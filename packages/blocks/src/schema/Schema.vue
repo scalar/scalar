@@ -12,6 +12,7 @@ import ExternalDocs from '../shared/ExternalDocs.vue'
 import ScreenReader from '../shared/ScreenReader.vue'
 import { resolveDynamicSchema } from './helpers/dynamic-scope'
 import { inferDiscriminatorMappingComposition } from './helpers/get-compositions-to-render'
+import { hasSchemaConstraints } from './helpers/has-schema-constraints'
 import { isEmptySchemaObject } from './helpers/is-empty-schema-object'
 import { isOnSchemaTargetPath } from './helpers/is-on-schema-target-path'
 import { isTypeObject } from './helpers/is-type-object'
@@ -28,6 +29,7 @@ import { hasArrayItemComposition } from './helpers/should-render-array-item-comp
 import { unwrapForRead } from './helpers/unwrap-for-read'
 import { useLocalization } from './localization'
 import SchemaComposition from './SchemaComposition.vue'
+import SchemaConstraints from './SchemaConstraints.vue'
 import SchemaGlyphPuck from './SchemaGlyphPuck.vue'
 import SchemaObjectProperties from './SchemaObjectProperties.vue'
 import SchemaProperty from './SchemaProperty.vue'
@@ -413,7 +415,10 @@ const toggle = (): void => {
       class="narrow:first:ml-0 my-2 first:ml-auto"
       :value="resolvedSchema.externalDocs" />
     <div
-      v-if="isEmptySchemaObject(resolvedSchema)"
+      v-if="
+        isEmptySchemaObject(resolvedSchema) &&
+        !hasSchemaConstraints(resolvedSchema)
+      "
       class="text-c-2 py-1.5">
       {{ translate('schema.emptyObject') }}
     </div>
@@ -523,6 +528,21 @@ const toggle = (): void => {
             :scrollTargetId="scrollTargetId"
             :specificationExtension="specificationExtension" />
         </template>
+        <li
+          v-if="
+            isTypeObject(resolvedSchema) && hasSchemaConstraints(resolvedSchema)
+          ">
+          <SchemaConstraints
+            :breadcrumb
+            :depth
+            :eventBus
+            :expansion
+            :level
+            :options
+            :schema="resolvedSchema"
+            :scrollTargetId
+            :specificationExtension />
+        </li>
       </ul>
     </div>
   </div>
