@@ -1217,6 +1217,7 @@ const scrollToLazyElement = (
   setBreadcrumb(id)
   sidebarState.setSelected(id)
   _scrollToLazy(id, sidebarState.setExpanded, sidebarState.getEntryById, {
+    root: documentRoot,
     focusTarget,
     response: responseProperty && {
       link: responseProperty,
@@ -2309,8 +2310,8 @@ useIntersection(
   {
     onExit: () => {
       const centerY = window.innerHeight / 2
-      const section = document
-        .elementsFromPoint(window.innerWidth / 2, centerY)
+      const section = documentRoot
+        ?.elementsFromPoint(window.innerWidth / 2, centerY)
         .find((el) => el.tagName === 'SECTION' && el.id)
 
       if (section?.id) {
