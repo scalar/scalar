@@ -151,10 +151,15 @@ const SINGLE_ITEM_COMPOSITIONS = ['oneOf', 'anyOf', 'allOf'] as const
  * whole subtree on the reactive and detect-changes proxies. See {@link unwrapForRead}.
  */
 const optimizedValue = computed(() => {
-  const view = openApiSchemaView(unwrapForRead(props.schema), props.options.document)
+  const view = openApiSchemaView(
+    unwrapForRead(props.schema),
+    props.options.document,
+  )
   const bound = resolveDynamicSchema(view)
   return normalizeObjectComposition(
-    optimizeValueForDisplay(bound && '$ref' in bound ? resolve.schema(bound) : bound),
+    optimizeValueForDisplay(
+      bound && '$ref' in bound ? resolve.schema(bound) : bound,
+    ),
     props.name,
   )
 })
