@@ -114,8 +114,7 @@ const dependencies = computed(() =>
           <span
             v-if="index"
             class="font-code text-c-1"
-            >{{ name }}</span
-          >{{ part }}
+            >{{ name }}</span>{{ part }}
         </template>
       </template>
     </SchemaConstraint>
