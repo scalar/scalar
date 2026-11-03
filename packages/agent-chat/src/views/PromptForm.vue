@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ScalarButton } from '@scalar/components/button'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarLoading } from '@scalar/components/loading'
 import { ScalarTooltip } from '@scalar/components/tooltip'
@@ -9,7 +10,7 @@ import {
   ScalarIconPlus,
   ScalarIconX,
 } from '@scalar/icons'
-import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
+import { computed, nextTick, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import ActionsDropdown from '@/components/ActionsDropdown.vue'
 import ApprovalSection from '@/components/ApprovalSection.vue'
@@ -17,10 +18,12 @@ import ErrorMessageMessage from '@/components/ErrorMessage.vue'
 import FreeMessagesInfoSection from '@/components/FreeMessagesInfoSection.vue'
 import PaymentSection from '@/components/PaymentSection.vue'
 import SearchPopover from '@/components/SearchPopover.vue'
+import UploadConsent from '@/components/UploadConsent.vue'
 import UploadSection from '@/components/UploadSection.vue'
 import { AgentErrorCodes } from '@/entities/error/constants'
 import { useRequestApprovals } from '@/hooks/use-chat-approvals'
 import { useChatError } from '@/hooks/use-chat-error'
+import { useUploadTmpDocument } from '@/hooks/use-upload-tmp-document'
 import { useState } from '@/state/state'
 
 const emit = defineEmits<{
@@ -92,6 +95,33 @@ watch(
 const { approvalRequiredParts, respondToRequestApprovals } =
   useRequestApprovals()
 
+const { uploadTempDocument } = useUploadTmpDocument()
+
+const requestUpload = (): void => {
+  const document =
+    state.getActiveDocumentJson?.() ?? state.uploadConsent.document.value
+  if (document) {
+    void uploadTempDocument(document, true)
+  }
+}
+
+const showUploadConsent = computed(
+  () => uploadState.value?.type === 'awaiting-consent',
+)
+const showUploadStatus = computed(
+  () =>
+    !!uploadState.value &&
+    uploadState.value.type !== 'cancelled' &&
+    uploadState.value.type !== 'awaiting-consent',
+)
+
+watch(showUploadConsent, async (visible) => {
+  if (!visible) {
+    await nextTick()
+    focusPrompt()
+  }
+})
+
 function acceptTerms() {
   state.terms.accept()
 }
@@ -106,6 +136,11 @@ const handleSubmit = (): void => {
   }
 
   cancelSubmittedQuestion()
+  if (uploadState.value?.type === 'cancelled') {
+    requestUpload()
+    return
+  }
+
   emit('submit')
 }
 
@@ -119,9 +154,17 @@ const chatError = useChatError()
 </script>
 
 <template>
+  <UploadConsent />
   <div class="actionContainer">
+    <ScalarButton
+      v-if="uploadState?.type === 'error' && state.uploadConsent.document.value"
+      class="m-2"
+      variant="outlined"
+      @click="requestUpload">
+      Try upload again
+    </ScalarButton>
     <UploadSection
-      v-if="uploadState || hasPendingDocuments"
+      v-if="showUploadStatus || hasPendingDocuments"
       :uploadState="uploadState ?? { type: 'loading' }" />
     <ErrorMessageMessage
       v-if="chatError"
@@ -209,7 +252,11 @@ const chatError = useChatError()
           </template>
           <div class="sendCheckboxContinue">
             <div
-              v-if="!state.terms.accepted.value && state.mode === 'preview'"
+              v-if="
+                !state.terms.accepted.value &&
+                state.mode === 'preview' &&
+                !state.uploadConsent.document.value
+              "
               class="relative flex items-center gap-1.5">
               <input
                 id="agentTermsAgree"

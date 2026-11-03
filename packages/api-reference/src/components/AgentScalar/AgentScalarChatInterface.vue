@@ -85,7 +85,9 @@ watch(
     :key="sessionKey"
     :baseUrl="externalUrls.apiBaseUrl"
     :dashboardUrl="externalUrls.dashboardUrl"
-    :getActiveDocumentJson="() => documentJson"
+    :getActiveDocumentJson="
+      agentScalarConfiguration?.key ? undefined : () => documentJson
+    "
     :getActiveDocumentSelection="() => selectedDocument"
     :getAgentKey="
       agentScalarConfiguration?.key

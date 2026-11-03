@@ -726,6 +726,10 @@ export type ApiReferenceTranslations = {
     shareTitle: string
     shareDescription: string
     uploadDocument: string
+    confirmShareTitle?: string
+    confirmShareDescription?: string
+    cancelShare?: string
+    confirmShare?: string
     temporaryLinkExpiration: string
     deployOnScalar: string
     deployFree: string

@@ -1,13 +1,16 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useAgent } from '@/hooks/use-agent'
 
 import AgentScalarChatInterface from './AgentScalarChatInterface.vue'
 
+enableAutoUnmount(afterEach)
+
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
   localStorage.clear()
 })
 
@@ -65,6 +68,7 @@ describe('AgentScalarChatInterface', () => {
       workspaceStore.update('x-scalar-active-document', 'events')
     }
     const wrapper = mount(AgentScalarChatInterface, {
+      attachTo: document.body,
       props: {
         workspaceStore,
         submittedQuestion,
@@ -91,9 +95,14 @@ describe('AgentScalarChatInterface', () => {
   })
   it('sends selection metadata without context messages when both formats share an agent key', async () => {
     const sentSelections: unknown[] = []
+    const uploads: string[] = []
     const sentTexts: string[][] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) => {
-      if (String(url).endsWith('/vector/openapi/chat')) {
+      const endpoint = String(url)
+      if (endpoint.includes('/upload/')) {
+        uploads.push(endpoint)
+      }
+      if (endpoint.endsWith('/vector/openapi/chat')) {
         const body = JSON.parse(String(options?.body))
         sentSelections.push(body.selectedDocument)
         sentTexts.push(
@@ -147,6 +156,7 @@ describe('AgentScalarChatInterface', () => {
       { source: 'events', title: 'Events', format: 'AsyncAPI', version: '1' },
     ])
     expect(sentTexts).toStrictEqual([['Explain this API'], ['Explain this API']])
+    expect(uploads).toStrictEqual([])
     wrapper.unmount()
   })
   it('automatically sends after consent and indexing, with the current preview document on each source', async () => {
@@ -211,6 +221,7 @@ describe('AgentScalarChatInterface', () => {
       return respond({ results: [] })
     })
     const wrapper = mount(AgentScalarChatInterface, {
+      attachTo: document.body,
       props: {
         workspaceStore,
         submittedQuestion,
@@ -222,14 +233,22 @@ describe('AgentScalarChatInterface', () => {
         },
       },
     })
+    const confirmUpload = async (): Promise<void> => {
+      const button = new DOMWrapper(document.body)
+        .findAll('button')
+        .find((item) => item.text() === 'Upload and continue')
+      expect(button?.text()).toBe('Upload and continue')
+      await button?.trigger('click')
+      await flushPromises()
+    }
+
     try {
       await flushPromises()
       expect(wrapper.get('textarea').element.value).toBe('Explain this API')
       expect(uploads).toStrictEqual([])
       expect(requests).toStrictEqual([])
 
-      await wrapper.get('input[type="checkbox"]').setValue(true)
-      await flushPromises()
+      await confirmUpload()
       expect(uploads).toStrictEqual([workspaceStore.exportActiveDocument('json')])
       expect(requests).toStrictEqual([])
 
@@ -239,10 +258,12 @@ describe('AgentScalarChatInterface', () => {
 
       workspaceStore.update('x-scalar-active-document', 'local-events')
       await flushPromises()
-      expect(uploads.at(-1)).toBe(workspaceStore.exportActiveDocument('json'))
-      expect(requests).toHaveLength(1)
+      expect(uploads).toHaveLength(1)
       openAgent('Explain this API')
       await flushPromises()
+      expect(requests).toHaveLength(1)
+      await confirmUpload()
+      expect(uploads.at(-1)).toBe(workspaceStore.exportActiveDocument('json'))
       expect(requests.map(({ selectedDocument }) => selectedDocument)).toStrictEqual([
         { source: 'local-http', title: 'HTTP', format: 'OpenAPI', version: '1' },
         { source: 'local-events', title: 'Events', format: 'AsyncAPI', version: '2' },
