@@ -32,7 +32,12 @@ export const getScrollContainers = (
   {
     getParent = (element) => element.parentElement,
     includeClippingAncestors = false,
-  }: { getParent?: (element: HTMLElement) => HTMLElement | null; includeClippingAncestors?: boolean } = {},
+    boundary,
+  }: {
+    getParent?: (element: HTMLElement) => HTMLElement | null
+    includeClippingAncestors?: boolean
+    boundary?: HTMLElement | null
+  } = {},
 ): HTMLElement[] => {
   const view = element.ownerDocument.defaultView
   if (!view) {
@@ -40,8 +45,8 @@ export const getScrollContainers = (
   }
 
   const containers: HTMLElement[] = []
-  const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
-  for (let parent = getParent(element); parent; parent = getParent(parent)) {
+  const root = boundary ?? element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
+  for (let parent = getParent(element); parent && parent !== boundary; parent = getParent(parent)) {
     if (parent === root) {
       continue
     }

@@ -3,7 +3,7 @@ import { watchDebounced } from '@vueuse/core'
 import { nanoid } from 'nanoid'
 import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 
-import { getReferenceScrollPane } from '../hooks/use-reference-scroll-pane'
+import { getReferenceScrollPane, getScrollportTop } from '../hooks/use-reference-scroll-pane'
 import { type ResponsePropertyLink, getSchemaParamsFromId } from './id-routing'
 import { getScrollContainers, getVisibleScrollport } from './scroll-containers'
 
@@ -557,8 +557,11 @@ export const getStickyHeaderOffset = (
   return bottom - scrollportTop
 }
 
-/** Scrolls nested containers natively before compensating for overlapping headers. */
-export const scrollToElement = (element: HTMLElement): void => scrollInContainers(element, getScrollContainers(element))
+/** Scroll to an anchor and compensate for overlapping headers. */
+export const scrollToElement = (element: HTMLElement): void => {
+  const pane = getReferenceScrollPane(element)
+  scrollInContainers(element, getScrollContainers(element, { boundary: pane }), pane)
+}
 
 const headingSelector = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
 
@@ -646,14 +649,32 @@ const getVisibleHeadingMargin = (
   return targetTop === undefined ? appliedMargin : appliedMargin + (targetTop - rect.top) / scale
 }
 
-const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): void => {
-  element.scrollIntoView({ block: 'start', behavior: 'instant' })
+/** Keep every scroll inside the host pane, including corrections for overlapping headers. */
+const scrollWithinPane = (element: HTMLElement, containers: HTMLElement[], margin: number): void => {
+  const view = element.ownerDocument.defaultView
+  for (const container of containers) {
+    const padding = view?.getComputedStyle(container).scrollPaddingTop ?? ''
+    const paddingValue = Number.parseFloat(padding) || 0
+    const paddingTop = padding.endsWith('%') ? (paddingValue / 100) * container.clientHeight : paddingValue
+    container.scrollBy({
+      top: element.getBoundingClientRect().top - getScrollportTop(container) - margin - paddingTop,
+      behavior: 'instant',
+    })
+  }
+}
+
+const scrollInContainers = (element: HTMLElement, containers: HTMLElement[], pane: HTMLElement | null): void => {
+  if (pane) {
+    scrollWithinPane(element, containers, getScrollMarginTop(element))
+  } else {
+    element.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
 
   // Measure after scrolling, when sticky elements have reached their pinned positions.
   const container = containers.find(
     (parent) => parent !== element.ownerDocument.scrollingElement && parent.scrollHeight > parent.clientHeight,
-  )
-  const scrollportTop = container ? Math.max(0, container.getBoundingClientRect().top + container.clientTop) : 0
+  ) ?? pane ?? undefined
+  const scrollportTop = container ? Math.max(0, getScrollportTop(container)) : 0
   const computed = element.ownerDocument.defaultView?.getComputedStyle(element)
   const margin = Number.parseFloat(computed?.scrollMarginTop ?? '') || 0
   const automaticInset = Number.parseFloat(computed?.getPropertyValue('--refs-registered-scroll-offset') ?? '')
@@ -671,13 +692,16 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
     : margin
   const offset = getStickyHeaderOffset(element, scrollportTop, { minimumOffset })
   const scrollWithMargin = (scrollMargin: number): void => {
+    if (pane) {
+      scrollWithinPane(element, containers, scrollMargin)
+      return
+    }
     withScrollStyles(element, { 'scroll-margin-top': `${scrollMargin}px` }, () => {
       element.scrollIntoView({ block: 'start', behavior: 'instant' })
     })
   }
   const appliedMargin = Math.max(offset, margin)
   if (appliedMargin > margin) {
-    // Keep using native scrolling so the active scroll containers receive the margin.
     scrollWithMargin(appliedMargin)
   }
   if (Number.isFinite(automaticInset)) {
@@ -745,6 +769,7 @@ const freeze = (
   let frame = 0
   let heldElement: HTMLElement | undefined
   let heldParent: HTMLElement | null | undefined
+  let pane: HTMLElement | null = null
   let containers = [document.scrollingElement ?? document.documentElement].filter(
     (element): element is HTMLElement => element instanceof HTMLElement,
   )
@@ -754,7 +779,8 @@ const freeze = (
     if (heldElement !== element || heldParent !== element.parentElement) {
       heldElement = element
       heldParent = element.parentElement
-      containers = getScrollContainers(element)
+      pane = getReferenceScrollPane(element)
+      containers = getScrollContainers(element, { boundary: pane })
       expectedScrollTops = containers.map((container) => container.scrollTop)
     }
   }
@@ -764,7 +790,7 @@ const freeze = (
 
   const scroll = (element: HTMLElement): void => {
     updateContainers(element)
-    scrollInContainers(element, containers)
+    scrollInContainers(element, containers, pane)
     expectedScrollTops = containers.map((container) => container.scrollTop)
   }
 
@@ -794,7 +820,6 @@ const freeze = (
   }
 
   const onUserInput = (event: Event): void => {
-    const pane = heldElement && getReferenceScrollPane(heldElement)
     // A reader can cross the pane's center band in a single wheel or keyboard scroll.
     // Resume intersection before that movement so the observer's new entry reaches the sidebar.
     cancel(!!pane && event.target instanceof Node && pane.contains(event.target))
