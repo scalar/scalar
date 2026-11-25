@@ -39,6 +39,7 @@ import {
   type DocumentLoadResult,
   type OverlaySource,
   getOverlayFileUri,
+  loadInlineDocument,
   loadOpenApiOverlays,
 } from '@/helpers/load-openapi-overlays'
 import { mergeObjects } from '@/helpers/merge-object'
@@ -495,16 +496,20 @@ const createDocumentLoaders = (options: DocumentLoading | null = {}): DocumentLo
 function loadDocument(
   workspaceDocument: OverlaySource,
   loaders: DocumentLoaders,
-): ReturnType<LoaderPlugin['exec']> {
+  compose = false,
+): Promise<DocumentLoadResult> {
   if ('url' in workspaceDocument || 'path' in workspaceDocument) {
     return loaders.load(workspaceDocument)
   }
 
-  return Promise.resolve({
-    ok: true,
-    data: workspaceDocument.document,
-    raw: JSON.stringify(workspaceDocument.document),
-  })
+  return loadInlineDocument(workspaceDocument.document, compose)
+}
+
+const getDocumentSource = (source: OverlaySource): string | undefined => {
+  if ('url' in source) {
+    return source.url
+  }
+  return 'path' in source ? source.path : source.documentSource
 }
 
 /** Resolves a retrieval URI for comparing Overlay and OpenAPI document identities. */
@@ -512,7 +517,7 @@ const getOverlaySourceUri = (source: OverlaySource): string | undefined => {
   if ('path' in source) {
     return getOverlayFileUri(source.path)
   }
-  return ('url' in source ? source.url : source.documentSource)?.split('#', 1)[0]
+  return getDocumentSource(source)?.split('#', 1)[0]
 }
 
 /**
@@ -951,7 +956,7 @@ export async function createServerWorkspaceStore(
 
     try {
       const documentLoaders = createDocumentLoaders(workspaceProps.documentLoading)
-      const document = await loadDocument(input, documentLoaders)
+      const document = await loadDocument(input, documentLoaders, Boolean(input.overlays?.length))
 
       if (!document.ok) {
         console.warn(`Failed to load document "${input.name}"`)
@@ -966,7 +971,7 @@ export async function createServerWorkspaceStore(
         const composed = await loadOpenApiOverlays(
           { ...document, data: loaded, sourceUri: document.retrievalUri ?? getOverlaySourceUri(input) },
           input.overlays,
-          (source) => loadDocument(source, documentLoaders),
+          (source) => loadDocument(source, documentLoaders, true),
           getOverlaySourceUri,
         )
         loaded = composed.document
@@ -974,8 +979,7 @@ export async function createServerWorkspaceStore(
       const isThreeTwo = typeof loaded.openapi === 'string' && /^3\.2\.\d+$/.test(loaded.openapi)
       // URI resolution adds working aliases; keep the caller's authored object unchanged.
       const data: Record<string, unknown> = JSON.parse(JSON.stringify(loaded))
-      const origin =
-        'url' in input ? (document.retrievalUrl ?? input.url) : 'path' in input ? input.path : input.documentSource
+      const origin = document.retrievalUri ?? document.retrievalUrl ?? getDocumentSource(input)
       const loaders = documentLoaders.plugins
       if (loaded.swagger === '2.0' || (typeof loaded.openapi === 'string' && loaded.openapi.startsWith('3.0.'))) {
         await bundle(data, {
