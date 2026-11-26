@@ -1,5 +1,6 @@
 export { type MarkdownSerializerOptions, createMarkdownSerializer, mdastFromHtml, parseMarkdown } from './convert'
 export {
+  type HtmlFromMarkdownOptions,
   type Node,
   getHeadings,
   htmlFromMarkdown,
