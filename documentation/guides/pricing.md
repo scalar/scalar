@@ -796,12 +796,12 @@
     --pr-box: min(calc(90dvh - var(--scalar-header-height, 48px)), 640px);
     --pr-line: 130.5px;
     --pr-top: max(48px, calc(var(--pr-box) / 2 - var(--pr-line)));
-    /* How far the sunset's canvas reaches below the words: its horizon
-       119px under the buttons, then the sea, 220px (the pricing
-       composition's land room in headless-hero.js), standing 8px above
-       the canvas's foot. The canvas then ends where the home page's
-       does, with the logo row right under it at the same height. */
-    --pr-land: calc(119px + 220px + 8px);
+    /* How far the sunset's canvas reaches below the words: the horizon,
+       then a short band of sea that pales into the page at the canvas's
+       foot. It is 150px less than the home page's scene, with no hill
+       in front of the sea, so that the logo row sits higher and the
+       first of the plans shows on a laptop's first screen. */
+    --pr-land: calc(119px + 220px + 8px - 150px);
     /* the room under the logos, as under the home page's: 24px, and
        40px from 1100px down, where its sections' padding takes over */
     --pr-under: 24px;
@@ -833,17 +833,6 @@
       --pr-line: 190.9px;
     }
   }
-  /* Between 390px and 423px wide the home page's hero copy wraps
-     to two more lines than this page's (its heading and its lede each
-     take one more), which puts its logo row 31.7px lower; the scene
-     reaches that much further below the words there, so the two logo
-     rows still line up. Measured on both pages at 390, 414 and 423 by
-     844. Drop it if either page's hero copy changes. */
-  @media screen and (min-width: 390px) and (max-width: 423px) {
-    .pr-scene {
-      --pr-land: calc(119px + 220px + 8px + 31.7px);
-    }
-  }
   /* The scene fills the hero from the header down, across the whole
      window (the page has no sidebar), and stops where the logos start:
      it is placed in the grid's first row and reaches up through the
@@ -872,7 +861,7 @@
     height: 100%;
   }
   /* The home page's hero copy: 680 wide at most, centred, the lines
-     balanced, a 460 measure under the heading, with the scene's room
+     balanced, a 540 measure under the heading, with the scene's room
      under it. */
   .pr-copy {
     position: relative;
@@ -898,9 +887,9 @@
     justify-content: center;
   }
   .pr-lede {
-    max-width: 460px;
+    max-width: 540px;
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: balance;

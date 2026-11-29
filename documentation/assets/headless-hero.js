@@ -5912,19 +5912,18 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
   /* --- the pricing composition ---------------------------------------------------------------------- */
 
   /* The hero of /pricing, after the sunset Cameron sent: the sun going down into a calm sea behind a thin layer of
-     haze, seen from the top of a green hill. A pastel sky falls from lavender high up through pink to peach and gold
-     round the sun, which sits on the horizon under the calls to action; the sea is /company's own water (see CO_SEA
-     and seaFragment) at the end of the day, lavender-blue and giving back the sky, with a broad path of glittering
-     light running from the sun towards us, gold far off and pink and white near; and in front, the top of a green
-     hill, the home hero's turf (see photoFragment), raked by the low sun's gold light and glittering all over with
-     tiny points of light (its dew, laid thickest where the light is). The picture starts under the words, as the home
-     hero's does: only the sky's first, nearly clear air rises behind the buttons. When the pointer rests on the path of
-     light the butterflies come to it. In a dark theme it is the same sea a little later, at dusk: the sun half gone,
-     the sky deep violet over a band of rose and ember, the path a dimmer rose, the hill dark with its glitter catching
-     the last light. */
+     haze. A pastel sky falls from lavender high up through pink to peach and gold round the sun, which sits on the
+     horizon under the calls to action; the sea is /company's own water (see CO_SEA and seaFragment) at the end of the
+     day, lavender-blue and giving back the sky, with a broad path of glittering light running from the sun towards us,
+     gold far off and pink and white near, until it pales into the page at the canvas's foot. There is no hill in front
+     of it: the picture is kept short so that the first of the plans shows on a laptop's first screen. The picture
+     starts under the words, as the home hero's does: only the sky's first, nearly clear air rises behind the buttons.
+     When the pointer rests on the path of light the butterflies come to it. In a dark theme it is the same sea a
+     little later, at dusk: the sun half gone, the sky deep violet over a band of rose and ember, the path a dimmer
+     rose. */
 
-  /* The sky's inks and the hill's, light and dark. The sky is air (see PR_AIR); the sea's shader has its own colours
-     (see PR_SEA); every other sheet's paint still names one of them. */
+  /* The sky's inks, light and dark. The sky is air (see PR_AIR); the sea's shader has its own colours (see PR_SEA);
+     every other sheet's paint still names one of them. */
   const PR_INKS = {
     ...LAND_INK,
     // the sky from the horizon up: a deep mauve haze low down at either side, darker than anything over it, so that the
@@ -5937,94 +5936,28 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
     prAirZone: ['#bf84a9', '#2a2148'],
     prAirHigh: ['#d294af', '#191934'],
     prAirGlow: ['#ffd2a5', '#e0704f'],
-    // the hill's turf, read by how much light a place has (see PR_TURF_PAINT): the home hero's greens, the lights going
-    // towards the low sun's gold rather than its noon yellow
-    turfDeep: ['#10230d', '#0b1a0f'],
-    turfDusk: ['#172e11', '#10241a'],
-    turfShade: ['#244020', '#163322'],
-    turfOpen: ['#30522a', '#1f4229'],
-    turfHalf: ['#557236', '#38562c'],
-    turfLit: ['#768f42', '#5a7230'],
-    turfSun: ['#9cad5c', '#7d8a3c'],
-    turfHot: ['#c4c574', '#a39448'],
-    turfGlow: ['#e6da9a', '#d2a468'],
-    // the air over the hill's far edge, the mist and a lamp it has none of (its photograph asks for three)
-    turfHaze: ['#c8a9c8', '#4a3150'],
-    turfMist: ['#b9c879', '#5d7a3e'],
-    turfLamp: ['#f6eed2', '#f2e2c0'],
   }
-  /* The hill's paint, by how much light a place has (0 none, 0.72 full sun, 1 lit through), as the home hero's. */
-  const PR_TURF_PAINT = [
-    [0, 'turfDeep', 1],
-    [0.12, 'turfDusk', 1],
-    [0.23, 'turfShade', 1],
-    [0.34, 'turfOpen', 1],
-    [0.47, 'turfHalf', 1],
-    [0.6, 'turfLit', 1],
-    [0.72, 'turfSun', 1],
-    [0.84, 'turfHot', 1],
-    [1, 'turfGlow', 1],
-  ]
-
   /* Where the horizon lies: this many pixels under the words' foot (the buttons' foot on a laptop), so that the sun on
-     it stands just under the calls to action and its glow rises behind them, and the sea and the hill have the rest of
-     the canvas. A phone's words are taller and its canvas narrow, so there it lies a little nearer them. */
+     it stands just under the calls to action and its glow rises behind them, and the sea has the rest of the canvas.
+     A phone's words are taller and its canvas narrow, so there it lies a little nearer them. */
   const PR_HORIZON = (stage) => stage.words.y + stage.words.b + (stage.w < 640 ? 52 : 76)
-  /* The hill's top line: how high over the canvas's foot it stands at each place across, in pixels (a share of that on
-     a short canvas), where ±1 are a laptop's canvas's sides and the rest is for wider ones: a dome, rounded over the
-     top with its crest a little left of the sun's path, falling away to the sides, faster on its right past a low
-     shoulder, as the reference's does, so that the low light turns round a form and its line is never an arc; and
-     under the path's foot, so that the sea between the sun and the crest keeps its room for the butterflies. */
-  const PR_HILL = [
-    [-1.6, 44],
-    [-1.25, 66],
-    [-1, 88],
-    [-0.76, 110],
-    [-0.52, 136],
-    [-0.3, 158],
-    [-0.12, 170],
-    [0.06, 167],
-    [0.22, 155],
-    [0.38, 137],
-    [0.52, 121],
-    [0.64, 113],
-    [0.76, 100],
-    [0.92, 76],
-    [1.1, 56],
-    [1.35, 38],
-    [1.6, 28],
-  ]
-  /* how high the hill stands at its crest over the canvas's foot, as a share of PR_HILL's, by the canvas's height: the
-     whole of it on a laptop, less on a short canvas, so the sea keeps its room; and on a narrow one, whose canvas is
-     tall for its width, a little more of it, so that the hill is as much of the picture as it is in the reference (a
-     third) rather than a strip at the foot of a tall sea, and the sea keeps its room over it */
-  const prHillScale = (stage) => clamp((stage.h - 420) / 280, 0.6, 1) * (1 + 0.14 * clamp((800 - stage.w) / 400, 0, 1))
   /* Each guide in the land's terms (rooms down from its top line), from pixels down the canvas. */
   const prRooms = (stage, px) => (px - stage.base) / stage.room
   const prLevel = (stage, px) => [
     [-1.6, prRooms(stage, px)],
     [1.6, prRooms(stage, px)],
   ]
-  /* (on a narrow canvas only the middle of the hill is in the picture, broad and running off both sides, rather than
-     the whole of it squeezed into a mound; on a canvas wider than a laptop's the hill keeps the size it has on a
-     laptop and falls away further towards the sides, rather than being drawn out into a long low strip; its line runs
-     through its points as the land's own curves do) */
-  const prHillCurve = footerCurve(PR_HILL)
-  const PR_HILL_ACROSS = Array.from({ length: 65 }, (_, k) => -1.6 + (3.2 * k) / 64)
-  const prHillTop = (stage) => {
-    const narrow = stage.w < 1512 ? clamp(stage.w / 1232, 0.42, 1) : Math.min(stage.w / 1512, 1.75)
-    return PR_HILL_ACROSS.map((x) => [x, prRooms(stage, stage.h - prHillCurve(x * narrow) * prHillScale(stage))])
-  }
-  /* The place that calls the butterflies: the path of light on the sea, from a little under the horizon to the hill's
-     crest under the sun, in CSS pixels on the canvas. */
+  /* The place that calls the butterflies: the path of light on the sea, from a little under the horizon to where the
+     sea starts to break into the page's specks (PR_SEA's `water.foot`, 56 pixels over the canvas's foot), in CSS
+     pixels on the canvas. */
   const prZone = (stage) => {
     const horizon = PR_HORIZON(stage)
-    const crest = stage.h - prHillCurve(0) * prHillScale(stage)
+    const near = stage.h - 56
     return {
       x: stage.w / 2,
-      y: (horizon + crest) / 2 + 6,
+      y: (horizon + near) / 2 + 6,
       a: Math.max(Math.min(stage.w, 1232) * 0.16, 110),
-      b: Math.max((crest - horizon) * 0.42, 40),
+      b: Math.max((near - horizon) * 0.42, 40),
     }
   }
 
@@ -6061,16 +5994,15 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
 
   /* The sea, /company's water at the end of the day (see CO_SEA for every knob): the same waves and glints, the water
      lavender-blue and giving back the sunset's sky, the sun low on the horizon ahead (`sun.high` degrees), so that
-     its path of light runs all the way from the horizon to the hill, broad (`light.path`) and thick with small glints:
-     its glitter gold under the sun and pink near us (`light.near`), its glints warm white in its middle and pink
-     towards its edges (`light.edge`), its sheen broken into the small crescents of light of the water's own chop
-     (`light.chop`). Over the horizon a bank of haze, mauve at the sides and lit orange where the sun shines through
+     its path of light runs all the way from the horizon to the canvas's foot, broad (`light.path`) and thick with
+     small glints: its glitter gold under the sun and pink near us (`light.near`), its glints warm white in its middle
+     and pink towards its edges (`light.edge`), its sheen broken into the small crescents of light of the water's own
+     chop (`light.chop`). Over the horizon a bank of haze, mauve at the sides and lit orange where the sun shines through
      it (`clouds.away`: how much of the haze away from the sun is lit, seen against the light), drifting slowly along
      the horizon (`clouds.drift`) and heavier on the left than on the right (`clouds.lean`), as the water is a little
      bluer on the left and more violet on the right (`water.drift`), so that the picture never mirrors about the sun.
      The sun itself is the sea's too (`sun.disc`, see the sun in SEA_PARTS): a soft disc half sunk into the haze. No far
-     hills and no koi; the water is not worked out where the hill is laid over it (`water.under`, how far under the
-     hill's top line, in pixels), and its far streaks lie level whatever the canvas's width (`water.level`). */
+     hills and no koi; its far streaks lie level whatever the canvas's width (`water.level`). */
   const PR_SEA = {
     horizon: 0,
     focal: 1400,
@@ -6132,7 +6064,6 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
       streaks: 0.16,
       slicks: 0.12,
       slickRough: 0.7,
-      under: 14,
       level: true,
       drift: [
         [0.95, 1, 1.05],
@@ -6207,70 +6138,14 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
     },
   }
 
-  /* The hill's turf, lit by the sun low ahead of us (see DOCS_PHOTO for every knob): its light rakes in over the
-     hill's left shoulder from behind it, a broad band of gold down its face, and the rest of the face towards us is in
-     its own shade, deep green; its crest is lit through against the sea. Its dew is laid as glitter (`glitter`, see
-     glitterFragment for each knob), fine and thick and thickest where the light is, so that the hill glitters all over
-     and most in the sun. No figure stands on it (no `lamp`), and it has no far edge for haze. At dusk the same hill
-     with less sun in it, and less glitter, more dimly. */
-  const PR_PHOTO = {
-    sun: { way: [-0.75, 0.45, -0.5], lit: [0.02, 0.45], power: [1.22, 0.42] },
-    beam: {
-      at: [-0.26, 0.63],
-      run: [-1, 1.4],
-      half: 0.3,
-      soft: [0.5, 0.85],
-      widen: 0.4,
-      ragged: 0.05,
-      creep: [
-        [0.06, 0.2, -1.25],
-        [0.025, 0.47, -2.94],
-      ],
-    },
-    shafts: [
-      [-0.75, 0.08, 0.22, 0.28, 0.07],
-      [0.8, 0.1, 0.3, 0.32, 0.05],
-    ],
-    dapple: { size: [210, 74], drift: 12, dim: 0.92 },
-    near: { from: 112, to: 56, light: [0.5, 0] },
-    lamp: null,
-    haze: [
-      [0, 0],
-      [14, 14],
-      [0, 0],
-    ],
-    dew: [1, 0.8, 0.9, 0.85],
-    glitter: {
-      shade: [0.12, 0.12],
-      light: [
-        [0.02, 0],
-        [0.3, 0.4],
-      ],
-      lustre: 0.15,
-      white: 0.3,
-      bright: [1.6, 0.85],
-      fleck: [3, 0.36, 0.55],
-      sizes: [0.3, 0.9],
-      halo: [0.08, 0.2],
-      glow: [0.3, 0],
-      tints: 0.6,
-      narrow: 0.75,
-      foot: 12,
-    },
-    foot: 44,
-    fringe: 9,
-    hide: 14,
-    inks: ['turfHaze', 'turfMist', 'turfLamp'],
-  }
-
   const PRICING = {
     ...HERO,
     intro: false,
     words: '.pr-copy',
-    /* Every sheet is air, the sea's or turf, and none draws lines, so of the lines' options only the oval round the
-       words is still read (the turf breaks into the page's specks in it). */
+    /* Every sheet is air or the sea's, and none draws lines, so of the lines' options only the oval round the words is
+       still read. */
     lines: { ...LINES, veil: [80, 18] },
-    /* The sea and the turf are worked out afresh for every pixel every frame, so on a canvas wider than any laptop's it
+    /* The sea is worked out afresh for every pixel every frame, so on a canvas wider than any laptop's it
        draws at a little less than the screen's density, the less the wider it is, as /company's does; and on a phone,
        whose tall canvas is nearly all sea and whose screen is three times as dense as its pixels, at a little under
        two, where nothing of the soft light and the fine glitter is lost that its screen would show. */
@@ -6279,7 +6154,7 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
     land: {
       ...HERO.land,
       // No hill line of the land's own: its top line is level, and every sheet is laid from the words and the canvas's
-      // foot in pixels (see PR_HORIZON and PR_HILL), so the land's room only sets the scale its guides are given in.
+      // foot in pixels (see PR_HORIZON), so the land's room only sets the scale its guides are given in.
       profile: [
         [-1.6, 0],
         [1.6, 0],
@@ -6290,14 +6165,11 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
       foot: 8,
       head: 0,
       least: 150,
-      // the sea, the haze and the sun are a photograph's (see PR_SEA, and each sheet's `sea`), and so is the hill (see
-      // PR_PHOTO and its `turf`)
+      // the sea, the haze and the sun are a photograph's (see PR_SEA, and each sheet's `sea`)
       sea: PR_SEA,
-      photo: PR_PHOTO,
       /* The sheets keep a paint and line options only because every sheet is given them: the air reads none of them,
-         a sheet with `sea` is painted by the sea's shader as what it names, and the hill's paint is the ramp its turf
-         is read by. Each has a paint of its own all the same, since the sea's shader tells its sheets apart by their
-         paint's row. None of them breathes. */
+         and a sheet with `sea` is painted by the sea's shader as what it names. Each has a paint of its own all the
+         same, since the sea's shader tells its sheets apart by their paint's row. None of them breathes. */
       sheets: [
         // the sky, as air (see PR_AIR), from just under the lede's last line, where it is still clear, down to the
         // horizon, so that the buttons stand in its first light as the home hero's do
@@ -6359,38 +6231,6 @@ ${intro}      /* (dithered a step either way wherever it shows, so that its long
           fill: 0.74,
           under: 0.7,
           breath: 0,
-        },
-        // the hill in front, on which we stand: the home hero's turf (see the turf's knobs at DOCS)
-        {
-          name: 'hill',
-          opaque: true,
-          top: prHillTop,
-          foot: (stage) => prLevel(stage, stage.h + 24),
-          paint: PR_TURF_PAINT,
-          lean: 0.3,
-          fill: 0.72,
-          under: 0.6,
-          patch: 0.2,
-          flow: 0.8,
-          breath: 0,
-          sheen: 0.6,
-          turf: {
-            off: 0,
-            round: 170,
-            scale: [0.55, 1.1, 130],
-            rough: 0.6,
-            blades: [1, 0.5],
-            grain: 0.18,
-            dew: 1,
-            form: [1.5, 0.18, 0.3],
-            take: 0.8,
-            crest: [0.45, 22],
-            ambient: [0.24, 0.14],
-            rim: [1, 6],
-            skyline: [0.5, 4, 2.5],
-            mist: [20, 0],
-            deep: [0.25, 150],
-          },
         },
       ],
     },
@@ -11957,7 +11797,7 @@ ${LINE_FILL}`,
      (the footer's) keeps more of it there. */
   const dewFloorFragment = (floor) =>
     PHOTO_WET.replace('(0.12 + 0.88 *', `(${floor.toFixed(3)} + ${(1 - floor).toFixed(3)} *`)
-  /* A hill whose dew is glitter (`photo.glitter`, the pricing hill's, after the sunset Cameron sent, where the grass
+  /* A hill whose dew is glitter (`photo.glitter`, first made for a hill under a sunset Cameron sent, where the grass
      glitters all over with tiny points of light): it lies thickest where the light is rather than along the light's
      edge (`shade`, how much of it lies even in deep shade, and `light`, the light at which it starts to thicken and
      the light at which it is thickest), so the hill glitters everywhere and most where the low sun rakes it; few of its

@@ -399,8 +399,8 @@ Spin up your first MCP server in under a minute—no boilerplate servers to main
   }
   /* the home page's lede: a narrow measure under the heading */
   .ag-copy p {
-    max-width: 460px;
-    font-size: 14px;
+    max-width: 540px;
+    font-size: 16px;
     line-height: 1.5;
     text-wrap: pretty;
   }

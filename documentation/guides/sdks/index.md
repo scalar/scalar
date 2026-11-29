@@ -57,8 +57,9 @@
     min-height: calc(var(--sh-docs) + var(--sh-under) - 76px);
     /* the line is inside the hero, where the home page has its logos, and
        the copy centres in what is left, which puts this heading on the line
-       the home, customers and company pages use */
-    padding: 48px 0 24px;
+       the home, customers and company pages use (measured at 1512 by 820
+       with its three lines of lede) */
+    padding: 57px 0 24px;
     /* the paragraph's own 12px margin gives way to this one, for 60px more than it had */
     margin-bottom: 72px;
   }
@@ -113,11 +114,11 @@
     justify-content: center;
   }
   .dh-lede {
-    /* a narrow measure: three lines under the heading */
-    max-width: 460px;
+    /* a narrow measure under the heading */
+    max-width: 540px;
     margin: 0 auto;
-    /* 14px, a step under the body size */
-    font-size: 14px;
+    /* 16px, as on the home page */
+    font-size: 16px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;
