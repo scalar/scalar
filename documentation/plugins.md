@@ -71,6 +71,7 @@ These plugins are built and maintained by third parties. Scalar does not review,
 | [SignalR](https://www.npmjs.com/package/@bielu/scalar-signalr) | Reads SignalR bindings from an AsyncAPI document to connect to hubs, invoke methods, and watch server events. |
 | [gRPC](https://www.npmjs.com/package/@bielu/scalar-grpc) | Reads gRPC bindings from an AsyncAPI document to invoke unary and server-streaming methods over gRPC-Web. |
 | [Message broker](https://www.npmjs.com/package/@bielu/scalar-broker) | Reads broker bindings from an AsyncAPI document to publish and tail messages through a server-side bridge, with a Kafka driver available. |
+| [LikeC4](https://www.npmjs.com/package/@bielu/scalar-likec4) | Renders the views of a LikeC4 architecture model, from the layout `likec4 export json` writes, next to the API documents they describe. |
 
 See the [plugin documentation](https://github.com/bielu/Bielu.AspNetCore.ApiDescriptions) for setup and the corresponding NuGet packages.
 
