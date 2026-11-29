@@ -50,7 +50,7 @@ import {
   scrollSidebarToTop,
   type Item,
 } from '@scalar/sidebar'
-import { getThemeStyles, hasObtrusiveScrollbars } from '@scalar/themes'
+import { getThemeStylesheets, hasObtrusiveScrollbars } from '@scalar/themes'
 import {
   DEFAULT_MODELS_SECTION_LABEL,
   type AnyApiReferenceConfiguration,
@@ -487,23 +487,33 @@ const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
   },
 )
 
-const themeStyle = computed(() =>
-  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
+/**
+ * The theme stylesheets in cascade order. A custom theme is its base preset followed by an
+ * `@import` of its stylesheet, both in the theme layer.
+ */
+const themeStylesheets = computed(() =>
+  getThemeStylesheets(toolbarTheme.value ?? mergedConfig.value.theme, {
+    customThemes: mergedConfig.value.customThemes,
     // Only the toolbar theme is unlayered, so hosted pages keep the layered output
     layer: toolbarTheme.value ? false : undefined,
   }),
 )
 
 /**
- * Keep the unlayered toolbar theme in its own style element before custom CSS.
- * This preserves custom CSS priority without invalidating its leading `@import` rules.
+ * Theme stylesheets that get their own style elements before the custom CSS.
+ *
+ * The unlayered toolbar theme goes first to preserve custom CSS priority without invalidating its
+ * leading `@import` rules. A custom theme needs its own elements too, because its `@import` only
+ * works at the start of a stylesheet.
  */
-const toolbarStyleContent = computed(() =>
-  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
+const separateThemeStyleContents = computed(() =>
+  toolbarTheme.value || themeStylesheets.value.length > 1
+    ? themeStylesheets.value.map(escapeCssForStyleTag)
+    : [],
 )
 
 /**
- * Custom CSS plus the layered theme when there is no toolbar override.
+ * Custom CSS plus the layered theme when it does not need its own style elements.
  *
  * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
  * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
@@ -519,7 +529,9 @@ const styleContent = computed(() => {
   const customCss = mergedConfig.value.customCss ?? ''
 
   return escapeCssForStyleTag(
-    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
+    separateThemeStyleContents.value.length
+      ? customCss
+      : `${customCss}\n${themeStylesheets.value[0] ?? ''}`,
   )
 })
 
@@ -2460,8 +2472,9 @@ const sidebarCta = computed((): SidebarCta => {
     <!-- eslint-disable vue/no-v-text-v-html-on-component -->
     <component
       :is="'style'"
-      v-if="toolbarStyleContent"
-      v-html="toolbarStyleContent" />
+      v-for="(themeStyleContent, index) in separateThemeStyleContents"
+      :key="index"
+      v-html="themeStyleContent" />
     <component
       :is="'style'"
       v-html="styleContent" />

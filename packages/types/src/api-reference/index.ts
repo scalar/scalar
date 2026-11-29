@@ -25,6 +25,7 @@ export type {
   ApiReferenceTranslations,
   AuthenticationConfiguration,
   BaseConfiguration,
+  CustomTheme,
   ExternalUrls,
   LifecycleHooks,
   ModelsSectionLabel,

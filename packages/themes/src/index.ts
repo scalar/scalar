@@ -268,3 +268,84 @@ export const getThemeStyles = (
   }
   return styles
 }
+
+/**
+ * A theme loaded from a stylesheet URL, which `theme` in the configuration can select by its slug.
+ *
+ * The stylesheet is imported into the same cascade layer as the built-in themes, on top of the
+ * theme it extends, so it only needs the variables it changes and `customCss` still overrides it.
+ */
+export type CustomTheme = {
+  /** Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win. */
+  slug: string
+  /** Display name, for example in the developer tools */
+  name: string
+  /** URL of the stylesheet, absolute or relative to the page */
+  url: string
+  /**
+   * Built-in theme the stylesheet builds on
+   *
+   * @default 'default'
+   */
+  extends?: Exclude<ThemeId, 'none'>
+  /** Description of the theme */
+  description?: string
+}
+
+/** Whether the value names a built-in theme */
+export const isThemeId = (value: unknown): value is ThemeId =>
+  typeof value === 'string' && (themeIds as readonly string[]).includes(value)
+
+/**
+ * Quotes a URL as a CSS string. Escaping quotes, backslashes and line breaks keeps a URL from
+ * ending the `@import` rule early and adding rules of its own.
+ */
+const toCssString = (value: string): string =>
+  `"${value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r\n|\r|\n|\f/g, '\\a ')}"`
+
+/**
+ * Get the stylesheets for a built-in or custom theme, in cascade order.
+ *
+ * A custom theme is its base preset followed by an `@import` of its stylesheet. Each entry belongs
+ * in its own style element, because an `@import` rule only works at the start of a stylesheet.
+ * Both land in the same cascade layer, and the import comes later, so the custom theme wins over
+ * its preset. A theme that is neither built-in nor configured falls back to the default theme.
+ */
+export const getThemeStylesheets = (
+  themeId: string | undefined,
+  opts?: {
+    /** Themes loaded from a stylesheet URL */
+    customThemes?: readonly CustomTheme[]
+    /**
+     * Cascade layer to assign the theme styles to
+     *
+     * @default 'scalar-theme'
+     */
+    layer?: string | false
+  },
+): string[] => {
+  const { customThemes = [], layer = 'scalar-theme' } = opts ?? {}
+
+  if (!themeId) {
+    return [getThemeStyles(undefined, { layer })]
+  }
+
+  if (isThemeId(themeId)) {
+    return [getThemeStyles(themeId, { layer })]
+  }
+
+  const customTheme = customThemes.find((theme) => theme.slug === themeId)
+
+  if (!customTheme) {
+    console.warn(`[@scalar/themes] Unknown theme "${themeId}", using the default theme instead.`)
+    return [getThemeStyles('default', { layer })]
+  }
+
+  return [
+    getThemeStyles(customTheme.extends ?? 'default', { layer }),
+    `@import url(${toCssString(customTheme.url)})${layer ? ` layer(${layer})` : ''};`,
+  ]
+}

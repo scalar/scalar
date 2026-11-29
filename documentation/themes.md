@@ -27,7 +27,50 @@ Just pass the theme name to your [API Reference configuration](configuration.md)
 > The `default` theme is … the default theme.
 > If you want to make sure **no** theme is applied, pass `none`.
 
-Wow, still nothing that fits your brand? Reach out to <support@scalar.com> and we'll make you a custom theme, just for you.
+Wow, still nothing that fits your brand? Bring your own stylesheet as a [custom theme](#custom-themes), or reach out to <support@scalar.com> and we'll make you a custom theme, just for you.
+
+## Custom Themes
+
+A custom theme is a stylesheet you host yourself. Add it to `customThemes` and select it with `theme`, like a built-in theme:
+
+```javascript
+{
+  theme: 'my-brand',
+  customThemes: [
+    {
+      slug: 'my-brand',
+      name: 'My Brand',
+      url: '/themes/my-brand.css',
+      // The built-in theme to start from, `default` if you leave it out
+      extends: 'default',
+    },
+  ],
+}
+```
+
+The stylesheet is imported into the `scalar-theme` [cascade layer](#how-scalar-css-layers-work), after the theme it extends. So it only needs the variables it changes, everything else comes from the base theme, and `customCss` still overrides it:
+
+```css
+/* my-brand.css */
+.light-mode {
+  --scalar-color-accent: #c2410c;
+  --scalar-background-accent: #c2410c1f;
+}
+.dark-mode {
+  --scalar-color-accent: #fb923c;
+  --scalar-background-accent: #fb923c1f;
+}
+```
+
+The configuration only holds the URL, so custom themes work in integrations that pass their configuration as JSON, too. The developer tools list them next to the built-in themes.
+
+A few things to know:
+
+* The URL can be absolute or relative to the page.
+* If your site has a Content Security Policy, its `style-src` has to allow the stylesheet.
+* A built-in theme name always wins, so pick a slug that is not one of them, like `my-brand`.
+* If `theme` names a custom theme that is not configured, the `default` theme is used and a warning is logged.
+* The stylesheet runs with the same trust as the page, so only link stylesheets you control.
 
 ## Layouts
 

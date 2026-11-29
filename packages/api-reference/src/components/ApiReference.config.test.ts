@@ -1664,3 +1664,99 @@ describe('ApiReference developer tools theme', () => {
     expect(getStyleContent(wrapper)).toContain('@layer scalar-theme {')
   })
 })
+
+describe('ApiReference custom themes', () => {
+  const brand = { slug: 'brand', name: 'Brand', url: 'https://example.com/brand.css' }
+  const brandImport = '@import url("https://example.com/brand.css") layer(scalar-theme);'
+
+  const getStyleContents = (wrapper: ReturnType<typeof mountComponent>): string[] =>
+    wrapper.findAll('style').map((style) => style.element.textContent ?? '')
+
+  it('imports the custom theme into the theme layer after its base preset and before customCss', async () => {
+    const customCss = '.custom-class { color: red; }'
+    const wrapper = mountComponent({
+      props: {
+        configuration: { content: createBasicDocument(), theme: 'brand', customThemes: [brand], customCss },
+      },
+    })
+    await flushPromises()
+
+    const [preset, theme, custom] = getStyleContents(wrapper)
+    expect(preset).toContain('@layer scalar-theme {')
+    expect(theme).toBe(brandImport)
+    expect(custom).toBe(customCss)
+  })
+
+  it('keeps the import as the first rule of its stylesheet', async () => {
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), theme: 'brand', customThemes: [brand] } },
+    })
+    await flushPromises()
+
+    const importStyle = wrapper.findAll('style')[1]?.element as HTMLStyleElement | undefined
+    expect(importStyle?.sheet?.cssRules[0]?.type).toBe(CSSRule.IMPORT_RULE)
+  })
+
+  it('builds the custom theme on the preset it extends', async () => {
+    const wrapper = mountComponent({
+      props: {
+        configuration: {
+          content: createBasicDocument(),
+          theme: 'brand',
+          customThemes: [{ ...brand, extends: 'moon' }],
+        },
+      },
+    })
+    await flushPromises()
+
+    // The Moon background color
+    expect(getStyleContents(wrapper)[0]).toContain('#fdf6e3')
+  })
+
+  it('imports the custom theme without a layer when the developer tools pick it', async () => {
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), customThemes: [brand] } },
+    })
+    await flushPromises()
+
+    const developerTools = wrapper.findComponent({ name: 'DeveloperTools' })
+    await developerTools.vm.$emit('update:overrides', { theme: 'brand' })
+    await flushPromises()
+
+    const [preset, theme] = getStyleContents(wrapper)
+    expect(preset).not.toContain('@layer')
+    expect(theme).toBe('@import url("https://example.com/brand.css");')
+  })
+
+  it('neutralizes a closing style tag in the stylesheet URL', async () => {
+    const wrapper = mountComponent({
+      props: {
+        configuration: {
+          content: createBasicDocument(),
+          theme: 'brand',
+          customThemes: [
+            { ...brand, url: 'https://example.com/a.css</style><script>globalThis.pwned = true</script>' },
+          ],
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(getStyleContents(wrapper).join('\n')).not.toContain('</style>')
+    expect(wrapper.find('script').exists()).toBe(false)
+    expect((globalThis as unknown as Record<string, unknown>).pwned).toBeUndefined()
+  })
+
+  it('falls back to the default theme when the custom theme is not configured', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), theme: 'brand' } },
+    })
+    await flushPromises()
+
+    const styles = getStyleContents(wrapper)
+    expect(styles).toHaveLength(1)
+    expect(styles[0]).toContain('@layer scalar-theme {')
+    expect(styles[0]).not.toContain('@import')
+  })
+})

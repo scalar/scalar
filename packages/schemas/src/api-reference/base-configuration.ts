@@ -105,9 +105,47 @@ export const baseConfigurationSchema = object({
       literal('laserwave'),
       literal('halloween'),
       literal('none'),
+      // The slug of one of the `customThemes`, resolved when rendering
+      string(),
     ],
     {
-      typeComment: 'A string to use one of the color presets',
+      typeComment: 'A built-in theme, or the slug of one of the `customThemes`',
+    },
+  ),
+  customThemes: optional(
+    array(
+      object({
+        slug: string({
+          typeComment:
+            "Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win.",
+        }),
+        name: string({ typeComment: 'Display name, for example in the developer tools' }),
+        url: string({ typeComment: 'URL of the stylesheet, absolute or relative to the page' }),
+        extends: optional(
+          union([
+            literal('default'),
+            literal('alternate'),
+            literal('moon'),
+            literal('purple'),
+            literal('solarized'),
+            literal('bluePlanet'),
+            literal('deepSpace'),
+            literal('saturn'),
+            literal('kepler'),
+            literal('elysiajs'),
+            literal('fastify'),
+            literal('mars'),
+            literal('laserwave'),
+            literal('halloween'),
+          ]),
+          { typeComment: "Built-in theme the stylesheet builds on. Defaults to 'default'." },
+        ),
+        description: optional(string(), { typeComment: 'Description of the theme' }),
+      }),
+    ),
+    {
+      typeComment:
+        'Themes loaded from a stylesheet URL, selected with `theme` by their slug. The stylesheet is imported into the same cascade layer as the built-in themes, on top of the theme it extends, so it only needs the variables it changes and `customCss` still overrides it.',
     },
   ),
   _integration: optional(

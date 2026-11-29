@@ -14,6 +14,46 @@ export type ExternalUrls = z.output<typeof externalUrlsSchema>
 export const OLD_PROXY_URL = 'https://api.scalar.com/request-proxy'
 export const NEW_PROXY_URL = 'https://proxy.scalar.com'
 
+/** The built-in themes */
+const themeIdSchema = z.enum([
+  'alternate',
+  'default',
+  'moon',
+  'purple',
+  'solarized',
+  'bluePlanet',
+  'deepSpace',
+  'saturn',
+  'kepler',
+  'elysiajs',
+  'fastify',
+  'mars',
+  'laserwave',
+  'halloween',
+  'none',
+])
+
+/** Lowercase words separated by hyphens, for example `my-brand` */
+const customThemeSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+
+/** A theme loaded from a stylesheet URL */
+const customThemeSchema = z.object({
+  /** Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win. */
+  slug: customThemeSlugSchema,
+  /** Display name, for example in the developer tools */
+  name: z.string(),
+  /** URL of the stylesheet, absolute or relative to the page */
+  url: z.string(),
+  /**
+   * Built-in theme the stylesheet builds on
+   *
+   * @default 'default'
+   */
+  extends: themeIdSchema.exclude(['none']).optional(),
+  /** Description of the theme */
+  description: z.string().optional(),
+})
+
 /** Shared configuration for the API Reference and API Client */
 export const baseConfigurationSchema = z.object({
   /**
@@ -107,28 +147,17 @@ export const baseConfigurationSchema = z.object({
    * @default 'summary'
    */
   operationTitleSource: z.enum(['summary', 'path']).optional().default('summary').catch('summary'),
-  /** A string to use one of the color presets */
-  theme: z
-    .enum([
-      'alternate',
-      'default',
-      'moon',
-      'purple',
-      'solarized',
-      'bluePlanet',
-      'deepSpace',
-      'saturn',
-      'kepler',
-      'elysiajs',
-      'fastify',
-      'mars',
-      'laserwave',
-      'halloween',
-      'none',
-    ])
-    .optional()
-    .default('default')
-    .catch('default'),
+  /** A built-in theme, or the slug of one of the `customThemes` */
+  theme: z.union([themeIdSchema, customThemeSlugSchema]).optional().default('default').catch('default'),
+  /**
+   * Themes loaded from a stylesheet URL, selected with `theme` by their slug.
+   *
+   * The stylesheet is imported into the same cascade layer as the built-in themes, on top of the
+   * theme it extends, so it only needs the variables it changes and `customCss` still overrides it.
+   *
+   * @example [{ slug: 'my-brand', name: 'My Brand', url: '/themes/my-brand.css' }]
+   */
+  customThemes: z.array(customThemeSchema).optional().catch(undefined),
   /** Integration type identifier */
   _integration: z
     .enum([

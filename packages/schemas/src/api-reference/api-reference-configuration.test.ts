@@ -194,9 +194,7 @@ describe('api-reference-configuration', () => {
     })
 
     it('validates theme enum values', () => {
-      const config = { theme: 'invalid-theme' }
-
-      expect(coerce(apiReferenceConfigurationSchema, config)).toMatchObject({ theme: 'default' })
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 42 })).toMatchObject({ theme: 'default' })
 
       const validThemes = [
         'alternate',
@@ -216,6 +214,28 @@ describe('api-reference-configuration', () => {
 
       validThemes.forEach((theme) => {
         expect(coerce(apiReferenceConfigurationSchema, { theme })).toMatchObject({ theme })
+      })
+    })
+
+    it('keeps a custom theme name, which is resolved against customThemes when rendering', () => {
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 'my-brand' })).toMatchObject({ theme: 'my-brand' })
+    })
+
+    it('keeps custom themes linked by URL', () => {
+      const customThemes = [
+        {
+          slug: 'my-brand',
+          name: 'My Brand',
+          url: 'https://example.com/my-brand.css',
+          extends: 'moon',
+          description: 'Our colors',
+        },
+        { slug: 'plain', name: 'Plain', url: '/themes/plain.css' },
+      ]
+
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 'my-brand', customThemes })).toMatchObject({
+        theme: 'my-brand',
+        customThemes,
       })
     })
 

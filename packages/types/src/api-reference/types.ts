@@ -308,6 +308,42 @@ export type ExternalUrls = {
   apiBaseUrl: string
 }
 
+/** The built-in themes */
+type ThemeId =
+  | 'default'
+  | 'alternate'
+  | 'moon'
+  | 'purple'
+  | 'solarized'
+  | 'bluePlanet'
+  | 'deepSpace'
+  | 'saturn'
+  | 'kepler'
+  | 'elysiajs'
+  | 'fastify'
+  | 'mars'
+  | 'laserwave'
+  | 'halloween'
+  | 'none'
+
+/** A theme loaded from a stylesheet URL */
+export type CustomTheme = {
+  /** Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win. */
+  slug: string
+  /** Display name, for example in the developer tools */
+  name: string
+  /** URL of the stylesheet, absolute or relative to the page */
+  url: string
+  /**
+   * Built-in theme the stylesheet builds on
+   *
+   * @default 'default'
+   */
+  extends?: Exclude<ThemeId, 'none'>
+  /** Description of the theme */
+  description?: string
+}
+
 export type BaseConfiguration = {
   /** The title of the OpenAPI document. */
   title?: string
@@ -364,23 +400,17 @@ export type BaseConfiguration = {
   showToolbar: 'localhost' | 'always' | 'never'
   /** Whether to use the operation summary or the operation path for the sidebar and search */
   operationTitleSource: 'summary' | 'path'
-  /** A string to use one of the color presets */
-  theme:
-    | 'default'
-    | 'alternate'
-    | 'moon'
-    | 'purple'
-    | 'solarized'
-    | 'bluePlanet'
-    | 'deepSpace'
-    | 'saturn'
-    | 'kepler'
-    | 'elysiajs'
-    | 'fastify'
-    | 'mars'
-    | 'laserwave'
-    | 'halloween'
-    | 'none'
+  /** A built-in theme, or the slug of one of the `customThemes` */
+  theme: ThemeId | (string & {})
+  /**
+   * Themes loaded from a stylesheet URL, selected with `theme` by their slug.
+   *
+   * The stylesheet is imported into the same cascade layer as the built-in themes, on top of the
+   * theme it extends, so it only needs the variables it changes and `customCss` still overrides it.
+   *
+   * @example [{ slug: 'my-brand', name: 'My Brand', url: '/themes/my-brand.css' }]
+   */
+  customThemes?: CustomTheme[]
   /** Integration type identifier */
   _integration?:
     | 'adonisjs'

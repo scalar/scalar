@@ -10,7 +10,6 @@ import {
   ScalarFormSection,
 } from '@scalar/components/form'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
-import { type ThemeId } from '@scalar/themes'
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
 import { computed } from 'vue'
 
@@ -41,7 +40,7 @@ const snippet = computed<string>(() => {
   })
 })
 
-const theme = computed<ThemeId>({
+const theme = computed<string>({
   get: () => overrides.value?.theme ?? configuration?.theme ?? 'default',
   set: (t) => (overrides.value = { ...overrides.value, theme: t }),
 })
@@ -96,6 +95,7 @@ const schemaPropertyOrder = computed<
       <template #label>{{ translate('developerTools.theme') }}</template>
       <ApiReferenceToolbarConfigTheme
         v-model="theme"
+        :customThemes="configuration?.customThemes"
         :flat />
     </ScalarFormField>
     <ScalarFormField>

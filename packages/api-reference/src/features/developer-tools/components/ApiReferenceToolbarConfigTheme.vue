@@ -4,34 +4,48 @@ import { ScalarFormInput } from '@scalar/components/form'
 import { ScalarListboxCheckbox } from '@scalar/components/listbox'
 import { ScalarThemeSwatches } from '@scalar/components/theme-swatches'
 import { ScalarIconCaretDown } from '@scalar/icons'
-import { presets, themeIds, themeLabels, type ThemeId } from '@scalar/themes'
+import {
+  type CustomTheme,
+  isThemeId,
+  presets,
+  themeIds,
+  themeLabels,
+} from '@scalar/themes'
 import { computed } from 'vue'
 
 type ThemeOption = {
-  id: Exclude<ThemeId, 'none'>
+  /** A built-in theme or the slug of a custom theme */
+  id: string
   label: string
+  /** The theme CSS for the swatches, empty for a custom theme that only has a URL */
   css: string
 }
 
-const { flat = false } = defineProps<{
+const { flat = false, customThemes = [] } = defineProps<{
   /**
    * The localhost shell's side panel: the chosen theme at full contrast like its other values, and a
    * teleported list, so it opens above the sticky toolbar instead of under it
    */
   flat?: boolean
+  /** Themes loaded from a stylesheet URL, listed after the built-in themes */
+  customThemes?: readonly CustomTheme[]
 }>()
 
-const model = defineModel<ThemeId>()
+const model = defineModel<string>()
 
-const options = computed<ThemeOption[]>(() =>
-  themeIds
+const options = computed<ThemeOption[]>(() => [
+  ...themeIds
     .filter((id) => id !== 'none')
     .map((id) => ({
       id,
       label: themeLabels[id],
       css: presets[id].theme,
     })),
-)
+  // Built-in theme names win, so a custom theme with one of them would never be used
+  ...customThemes
+    .filter((theme) => !isThemeId(theme.slug))
+    .map((theme) => ({ id: theme.slug, label: theme.name, css: '' })),
+])
 const selected = computed<ThemeOption>({
   get: () => {
     const theme = model.value ?? 'default'
@@ -57,6 +71,7 @@ const selected = computed<ThemeOption>({
           {{ selected.label }}
         </div>
         <ScalarThemeSwatches
+          v-if="selected.css"
           class="mr-2"
           :css="selected.css" />
         <ScalarIconCaretDown
@@ -69,7 +84,9 @@ const selected = computed<ThemeOption>({
       <span class="text-c-1 inline-block min-w-0 flex-1 truncate">
         {{ option.label }}
       </span>
-      <ScalarThemeSwatches :css="option.css" />
+      <ScalarThemeSwatches
+        v-if="option.css"
+        :css="option.css" />
     </template>
   </ScalarCombobox>
 </template>

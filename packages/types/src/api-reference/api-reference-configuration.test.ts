@@ -191,9 +191,8 @@ describe('api-reference-configuration', () => {
     })
 
     it('validates theme enum values', () => {
-      const config = { theme: 'invalid-theme' }
-
-      expect(apiReferenceConfigurationSchema.parse(config)).toMatchObject({ theme: 'default' })
+      expect(apiReferenceConfigurationSchema.parse({ theme: 'Not a theme!' })).toMatchObject({ theme: 'default' })
+      expect(apiReferenceConfigurationSchema.parse({ theme: 42 })).toMatchObject({ theme: 'default' })
 
       const validThemes = [
         'alternate',
@@ -213,6 +212,40 @@ describe('api-reference-configuration', () => {
 
       validThemes.forEach((theme) => {
         expect(apiReferenceConfigurationSchema.parse({ theme })).toMatchObject({ theme })
+      })
+    })
+
+    it('keeps a custom theme name, which is resolved against customThemes when rendering', () => {
+      expect(apiReferenceConfigurationSchema.parse({ theme: 'my-brand' })).toMatchObject({ theme: 'my-brand' })
+    })
+
+    it('accepts custom themes linked by URL', () => {
+      const customThemes = [
+        {
+          slug: 'my-brand',
+          name: 'My Brand',
+          url: 'https://example.com/my-brand.css',
+          extends: 'moon',
+          description: 'Our colors',
+        },
+        { slug: 'plain', name: 'Plain', url: '/themes/plain.css' },
+      ]
+
+      expect(apiReferenceConfigurationSchema.parse({ theme: 'my-brand', customThemes })).toMatchObject({
+        theme: 'my-brand',
+        customThemes,
+      })
+    })
+
+    it('ignores custom themes with an invalid slug or base theme', () => {
+      const invalid = [
+        { customThemes: [{ slug: 'My Brand', name: 'My Brand', url: '/my-brand.css' }] },
+        { customThemes: [{ slug: 'my-brand', name: 'My Brand', url: '/my-brand.css', extends: 'none' }] },
+        { customThemes: [{ slug: 'my-brand', name: 'My Brand' }] },
+      ]
+
+      invalid.forEach((config) => {
+        expect(apiReferenceConfigurationSchema.parse(config).customThemes).toBeUndefined()
       })
     })
 

@@ -63,4 +63,22 @@ describe('api-reference-configuration', () => {
       clientKey: 'not-a-client',
     })
   })
+
+  it('accepts built-in and custom theme names in the public configuration', () => {
+    assertType<PublicConfiguration['theme']>('moon')
+    assertType<PublicConfiguration['theme']>('my-brand')
+  })
+
+  it('accepts custom themes that extend a built-in theme', () => {
+    assertType<PublicConfiguration['customThemes']>([
+      { slug: 'my-brand', name: 'My Brand', url: '/my-brand.css', extends: 'moon' },
+    ])
+  })
+
+  it('rejects a custom theme that extends an unknown theme', () => {
+    assertType<PublicConfiguration['customThemes']>([
+      // @ts-expect-error A custom theme builds on a built-in theme.
+      { slug: 'my-brand', name: 'My Brand', url: '/my-brand.css', extends: 'my-other-brand' },
+    ])
+  })
 })

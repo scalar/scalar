@@ -488,6 +488,26 @@ In Vue or React you'd probably use other ways to add custom CSS.
 }
 ```
 
+### customThemes
+
+**Type:** `{ slug: string; name: string; url: string; extends?: string; description?: string }[]`
+
+Themes loaded from a stylesheet URL. Select one with [`theme`](#theme) by its slug. The stylesheet is imported into the same cascade layer as the built-in themes, on top of the theme it `extends` (`default` if you leave it out), so it only needs the variables it changes and `customCss` still overrides it. See [Custom Themes](themes.md#custom-themes).
+
+```javascript
+{
+  theme: 'my-brand',
+  customThemes: [
+    {
+      slug: 'my-brand',
+      name: 'My Brand',
+      url: '/themes/my-brand.css',
+      extends: 'default',
+    },
+  ],
+}
+```
+
 ### darkMode
 
 **Type:** `boolean`
@@ -1424,7 +1444,7 @@ To hide the toolbar, SDK generation buttons, local sidebar promotion, and the AP
 
 You don't like the color scheme? We've prepared some themes for you:
 
-Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**
+Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**, or the slug of one of your [`customThemes`](#customthemes)
 
 **Default:** `'default'`
 
