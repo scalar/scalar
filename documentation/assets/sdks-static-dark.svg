@@ -459,7 +459,7 @@
 .h-animation-header-2 {
     font-size: 14px;
     color: var(--scalar-color-1);
-    font-weight: 700;
+    font-weight: var(--scalar-bold);
     margin-bottom: 8px;
 }
 .popup-body {

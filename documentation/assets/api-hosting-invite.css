@@ -86,7 +86,7 @@ html.hosting-invite-open {
   margin: 0;
   color: var(--scalar-color-1);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: var(--scalar-bold);
   line-height: 1.375;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -295,7 +295,7 @@ html.hosting-invite-open {
 .hosting-invite-features strong {
   color: var(--scalar-color-1);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--scalar-bold);
   line-height: 24px;
 }
 .hosting-invite-features strong + span {
