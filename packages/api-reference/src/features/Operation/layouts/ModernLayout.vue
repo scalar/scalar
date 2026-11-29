@@ -257,7 +257,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               v-if="hasDivider"
               v-show="isAuthBesideBadges"
               aria-hidden="true"
-              class="operation-badges-divider absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px bg-(--scalar-border-color)" />
+              class="operation-badges-divider bg-border absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px" />
             <SecurityRequirementBadge :requiredSecurity />
           </div>
           <slot
