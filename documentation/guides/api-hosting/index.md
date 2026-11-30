@@ -217,8 +217,8 @@ Bring the app you already have, in the framework it is written in. Every pull re
   }
   /* the home page's lede: a narrow measure under the heading */
   .bf-copy p {
-    max-width: 460px;
-    font-size: 14px;
+    max-width: 540px;
+    font-size: 16px;
     line-height: 1.5;
     text-wrap: pretty;
   }

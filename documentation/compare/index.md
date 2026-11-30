@@ -163,8 +163,8 @@ Looking to move an existing setup across rather than compare? See the [migration
   }
   /* the home page's lede: a narrow measure under the heading */
   .cp-copy p {
-    max-width: 460px;
-    font-size: 14px;
+    max-width: 540px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;

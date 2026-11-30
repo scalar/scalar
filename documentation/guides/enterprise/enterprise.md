@@ -321,7 +321,7 @@ Validate contracts early so exploration and testing stay tied to the same API de
 
   /* ---- the copy ----------------------------------------------------- */
   /* The home page's hero copy, to the letter: 680 wide at most, centred,
-     the lines balanced, a 460 measure under the heading and the calls
+     the lines balanced, a 540 measure under the heading and the calls
      to action as pills, with the scene's room under it. */
   .ent-copy {
     position: relative;
@@ -356,10 +356,10 @@ Validate contracts early so exploration and testing stay tied to the same API de
   }
   .ent-lede {
     /* a narrow measure, as on the home page */
-    max-width: 460px;
+    max-width: 540px;
     margin: 0;
-    /* 14px, a step under the body size */
-    font-size: 14px;
+    /* 16px, as on the home page */
+    font-size: 16px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;

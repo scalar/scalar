@@ -280,8 +280,9 @@ Most migrations come down to moving Markdown files and pointing Scalar at your O
     min-height: min(calc(90dvh - var(--scalar-header-height, 48px)), 640px);
     /* the foot — the rule and the logos — is inside the hero, as the home
        page's is, and the copy centres in what is left, which puts this
-       heading on the line the home, customers and company pages use */
-    padding: 48px 0 24px;
+       heading on the line the home, customers and company pages use
+       (measured at 1512 by 820 with its three lines of lede) */
+    padding: 57px 0 24px;
   }
   .dh-copy {
     position: relative;
@@ -346,11 +347,11 @@ Most migrations come down to moving Markdown files and pointing Scalar at your O
     justify-content: center;
   }
   .dh-lede {
-    /* a narrow measure: three lines under the heading */
-    max-width: 460px;
+    /* a narrow measure under the heading */
+    max-width: 540px;
     margin: 0 auto;
-    /* 14px, a step under the body size */
-    font-size: 14px;
+    /* 16px, as on the home page */
+    font-size: 16px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;
