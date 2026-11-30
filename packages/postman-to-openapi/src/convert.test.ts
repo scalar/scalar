@@ -23,6 +23,35 @@ describe('fixtures', () => {
 })
 
 describe('convert', () => {
+  it('preserves deep response examples with a bounded schema', () => {
+    const depth = 2_000
+    const body = '{"child":'.repeat(depth) + 'null' + '}'.repeat(depth)
+    const result = convert({
+      info: {
+        name: 'Nested response',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [
+        {
+          name: 'Get example',
+          request: { method: 'GET', url: 'https://example.com/example' },
+          response: [{ code: 200, body }],
+        },
+      ],
+    })
+
+    const response = result.paths?.['/example']?.get?.responses?.['200'] as OpenAPIV3_1.ResponseObject
+    const content = response.content?.['application/json']
+    const example = content?.examples?.default as OpenAPIV3_1.ExampleObject
+    const expectedSchema = Array.from({ length: 32 }).reduce<OpenAPIV3_1.SchemaObject>(
+      (child) => ({ type: 'object', properties: { child } }),
+      {},
+    )
+
+    expect(content?.schema).toStrictEqual(expectedSchema)
+    expect(JSON.stringify(example.value)).toBe(body)
+  })
+
   it('imports query parameters with structured Postman descriptions', () => {
     const result = convert({
       info: {

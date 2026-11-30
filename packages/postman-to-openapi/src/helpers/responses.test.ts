@@ -482,6 +482,26 @@ describe('responses', () => {
   })
 
   describe('media-type selection', () => {
+    it.each([
+      { format: 'a raw header block', header: 'X-Response: saved\r\ncontent-type: Text/Plain; charset=utf-8' },
+      {
+        format: 'a mixed header list',
+        header: [
+          { key: 'Content-Type', value: 'application/json', disabled: true },
+          'Content-Type: text/plain; charset=utf-8',
+        ],
+      },
+    ])('honors Content-Type in $format', ({ header }) => {
+      const result = extractResponses([{ code: 200, header, body: '42' }], undefined, 'application/json')
+
+      expect(result?.['200']?.content).toStrictEqual({
+        'text/plain': {
+          schema: { type: 'string' },
+          examples: { default: { value: '42' } },
+        },
+      })
+    })
+
     it('uses the saved response Content-Type header', () => {
       const responses: Response[] = [
         {

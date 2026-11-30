@@ -1,24 +1,38 @@
-import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
+import { isObject } from '@scalar/helpers/object/is-object'
 import type { OpenAPIV3_1 } from '@scalar/openapi-types'
 
+// Keep inferred schemas small enough to import and render even when saved responses are large.
+const MAX_ARRAY_ITEM_SCHEMAS = 32
+const MAX_SCHEMA_DEPTH = 32
+
 /**
- * Infers the schema of an OpenAPI object based on an example value.
- * This function recursively analyzes the structure of the example value
- * and returns a corresponding OpenAPI schema object.
+ * Infers an OpenAPI schema from an example, leaving oversized branches unconstrained.
  */
-export function inferSchemaFromExample(example: unknown): OpenAPIV3_1.SchemaObject {
+export const inferSchemaFromExample = (example: unknown): OpenAPIV3_1.SchemaObject => inferSchema(example, 0)
+
+const inferSchema = (example: unknown, depth: number): OpenAPIV3_1.SchemaObject => {
+  if (depth >= MAX_SCHEMA_DEPTH) {
+    return {}
+  }
+
   if (Array.isArray(example)) {
-    const itemSchemas: OpenAPIV3_1.SchemaObject[] = []
+    const itemSchemas = new Map<string, OpenAPIV3_1.SchemaObject>()
     for (const item of example) {
-      const schema = inferSchemaFromExample(item)
-      if (!itemSchemas.some((itemSchema) => isObjectEqual(itemSchema, schema))) {
-        itemSchemas.push(schema)
+      const schema = inferSchema(item, depth + 1)
+      const key = getSchemaKey(schema)
+      if (itemSchemas.has(key)) {
+        continue
       }
+      if (itemSchemas.size >= MAX_ARRAY_ITEM_SCHEMAS) {
+        return { type: 'array', items: {} }
+      }
+      itemSchemas.set(key, schema)
     }
 
+    const schemas = [...itemSchemas.values()]
     return {
       type: 'array',
-      items: itemSchemas.length > 1 ? { anyOf: itemSchemas } : (itemSchemas[0] ?? {}),
+      items: schemas.length > 1 ? { anyOf: schemas } : (schemas[0] ?? {}),
     }
   }
   if (example === null) {
@@ -28,7 +42,7 @@ export function inferSchemaFromExample(example: unknown): OpenAPIV3_1.SchemaObje
     return {
       type: 'object',
       properties: Object.fromEntries(
-        Object.entries(example).map(([key, value]) => [key, inferSchemaFromExample(value)]),
+        Object.entries(example).map(([key, value]) => [key, inferSchema(value, depth + 1)]),
       ),
     }
   }
@@ -36,6 +50,18 @@ export function inferSchemaFromExample(example: unknown): OpenAPIV3_1.SchemaObje
     type: typeof example as OpenAPIV3_1.NonArraySchemaObjectType,
   }
 }
+
+/** Makes deduplication independent of the order in which object properties were saved. */
+const getSchemaKey = (schema: OpenAPIV3_1.SchemaObject): string =>
+  JSON.stringify(schema, (_key, value: unknown) =>
+    isObject(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, value[key]]),
+        )
+      : value,
+  )
 
 /**
  * Infers the schema type of a value based on its type.
