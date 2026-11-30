@@ -384,3 +384,33 @@ export const WithSearchButton: Story = {
 `,
   }),
 }
+
+/** A nested item opened by a custom button passed through the #button slot */
+export const CustomNestedButton: Story = {
+  render: (args) => ({
+    components: { ScalarSidebarPlayground, ScalarSidebarItems, ScalarSidebarItem, ScalarSidebarNestedItems },
+    setup() {
+      const open = ref(false)
+      return { args, open }
+    },
+    template: `
+<ScalarSidebarPlayground v-bind="args">
+  <ScalarSidebarItems>
+    <ScalarSidebarNestedItems v-model:open="open">
+      <template #button>
+        <button
+          type="button"
+          class="group/button flex rounded p-2 text-sidebar-c-2 hover:bg-sidebar-b-hover"
+          @click="open = true">
+          Custom Opener
+        </button>
+      </template>
+      <template #items>
+        <ScalarSidebarItem is="button">Nested Item</ScalarSidebarItem>
+      </template>
+    </ScalarSidebarNestedItems>
+  </ScalarSidebarItems>
+</ScalarSidebarPlayground>
+`,
+  }),
+}
