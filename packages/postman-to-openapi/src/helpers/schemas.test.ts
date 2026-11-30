@@ -95,6 +95,21 @@ describe('schemas', () => {
       })
     })
 
+    it('deduplicates nested item schemas with the same alternatives in different orders', () => {
+      const result = inferSchemaFromExample([
+        [null, 1],
+        [2, null],
+      ])
+
+      expect(result).toStrictEqual({
+        type: 'array',
+        items: {
+          type: 'array',
+          items: { anyOf: [{ type: 'null' }, { type: 'number' }] },
+        },
+      })
+    })
+
     it('keeps array items unconstrained when the example has too many distinct item shapes', () => {
       const example = Array.from({ length: 33 }, (_, index) => ({ [`item-${index}`]: index }))
 

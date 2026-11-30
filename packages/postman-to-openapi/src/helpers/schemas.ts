@@ -51,17 +51,25 @@ const inferSchema = (example: unknown, depth: number): OpenAPIV3_1.SchemaObject 
   }
 }
 
-/** Makes deduplication independent of the order in which object properties were saved. */
-const getSchemaKey = (schema: OpenAPIV3_1.SchemaObject): string =>
-  JSON.stringify(schema, (_key, value: unknown) =>
-    isObject(value)
-      ? Object.fromEntries(
-          Object.keys(value)
-            .sort()
-            .map((key) => [key, value[key]]),
-        )
-      : value,
-  )
+/** Keys inferred schemas independently of object property and `anyOf` branch order. */
+const getSchemaKey = (value: unknown, keyword?: string): string => {
+  if (Array.isArray(value)) {
+    const entries = value.map((item) => getSchemaKey(item))
+    if (keyword === 'anyOf') {
+      entries.sort()
+    }
+    return `[${entries.join(',')}]`
+  }
+
+  if (isObject(value)) {
+    const entries = Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${getSchemaKey(value[key], key)}`)
+    return `{${entries.join(',')}}`
+  }
+
+  return JSON.stringify(value)
+}
 
 /**
  * Infers the schema type of a value based on its type.
