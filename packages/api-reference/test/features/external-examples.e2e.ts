@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
+const holdDownload = (): { promise: Promise<void>; release: () => void } => {
+  let release!: () => void
+  const promise = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { promise, release }
+}
+
 test.describe('external examples', () => {
   test('loads only visible selections and shares their payload with Test Request', async ({ page }, testInfo) => {
     const downloads: string[] = []
@@ -123,8 +131,8 @@ test.describe('external examples', () => {
   for (const layout of ['classic', 'modern'] as const) {
     test(`localizes external-example fetch states in the ${layout} layout`, async ({ page }, testInfo) => {
       const exampleUrl = 'https://examples.test/shipment.json'
-      const firstDownload = Promise.withResolvers<void>()
-      const retriedDownload = Promise.withResolvers<void>()
+      const firstDownload = holdDownload()
+      const retriedDownload = holdDownload()
       let downloads = 0
 
       await page.route(exampleUrl, async (route) => {
@@ -189,7 +197,7 @@ test.describe('external examples', () => {
       await expect(request.getByRole('status')).toHaveText(loading)
       await expect.poll(() => downloads).toBe(1)
 
-      firstDownload.resolve()
+      firstDownload.release()
       await expect(response.getByRole('status')).toContainText(failure)
       await expect(request.getByRole('status')).toContainText(failure)
       await expect(request.getByRole('button', { name: retryLabel, exact: true })).toBeVisible()
@@ -226,7 +234,7 @@ test.describe('external examples', () => {
         await requestRegion.getByRole('button', { name: retryLabel, exact: true }).press('Enter')
         await expect(requestRegion.getByRole('status')).toHaveText(loading)
         await expect(send).toBeDisabled()
-        retriedDownload.resolve()
+        retriedDownload.release()
         await expect(dialog.locator('.cm-content').filter({ hasText: 'shippingType' })).toContainText('retrieved')
         await expect(send).toBeEnabled()
         await page.keyboard.press('Escape')
@@ -234,7 +242,7 @@ test.describe('external examples', () => {
       } else {
         await response.getByRole('button', { name: retryLabel, exact: true }).press('Enter')
         await expect(response.getByRole('status')).toHaveText(loading)
-        retriedDownload.resolve()
+        retriedDownload.release()
       }
 
       await expect(response.getByText('retrieved', { exact: false })).toBeVisible()
