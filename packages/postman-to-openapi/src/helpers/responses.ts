@@ -57,15 +57,15 @@ export function extractResponses(
     const savedContentType = parseMediaType(readHeader(response.header, 'Content-Type'))
     const mediaType = savedContentType ?? acceptMediaType ?? 'application/json'
 
-    const example = tryParseJson(response.body || '')
+    const body = response.body ?? ''
+    const example = isJsonMediaType(mediaType) ? tryParseJson(body) : body
 
     const content =
       hasNoContentStatusCode && !hasExplicitBodyExample
         ? undefined
         : {
             [mediaType]: {
-              // Describe a JSON body by its parsed shape, not by the text it was saved as.
-              schema: inferSchemaFromExample(isJsonMediaType(mediaType) ? example : (response.body ?? '')),
+              schema: inferSchemaFromExample(example),
               examples: {
                 default: {
                   value: example,

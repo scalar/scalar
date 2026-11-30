@@ -1,3 +1,4 @@
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { OpenAPIV3_1 } from '@scalar/openapi-types'
 
 /**
@@ -5,24 +6,30 @@ import type { OpenAPIV3_1 } from '@scalar/openapi-types'
  * This function recursively analyzes the structure of the example value
  * and returns a corresponding OpenAPI schema object.
  */
-export function inferSchemaFromExample(example: any): OpenAPIV3_1.SchemaObject {
+export function inferSchemaFromExample(example: unknown): OpenAPIV3_1.SchemaObject {
   if (Array.isArray(example)) {
+    const itemSchemas: OpenAPIV3_1.SchemaObject[] = []
+    for (const item of example) {
+      const schema = inferSchemaFromExample(item)
+      if (!itemSchemas.some((itemSchema) => isObjectEqual(itemSchema, schema))) {
+        itemSchemas.push(schema)
+      }
+    }
+
     return {
       type: 'array',
-      items: example.length > 0 ? inferSchemaFromExample(example[0]) : {},
+      items: itemSchemas.length > 1 ? { anyOf: itemSchemas } : (itemSchemas[0] ?? {}),
     }
   }
   if (example === null) {
     return { type: 'null' }
   }
   if (typeof example === 'object') {
-    const properties: { [key: string]: OpenAPIV3_1.SchemaObject } = {}
-    for (const [key, value] of Object.entries(example)) {
-      properties[key] = inferSchemaFromExample(value)
-    }
     return {
       type: 'object',
-      properties,
+      properties: Object.fromEntries(
+        Object.entries(example).map(([key, value]) => [key, inferSchemaFromExample(value)]),
+      ),
     }
   }
   return {

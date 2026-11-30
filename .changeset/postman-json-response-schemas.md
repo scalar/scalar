@@ -2,4 +2,4 @@
 "@scalar/postman-to-openapi": patch
 ---
 
-fix: infer response schemas from parsed JSON bodies
+fix: Infer response schemas from parsed JSON bodies, including mixed arrays, and preserve plain-text response examples.

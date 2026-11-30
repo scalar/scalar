@@ -136,7 +136,7 @@ describe('responses', () => {
     })
   })
 
-  it('keeps a string schema for a non-JSON body that looks like JSON', () => {
+  it('keeps the schema and example as strings for a non-JSON body that looks like JSON', () => {
     const responses: Response[] = [
       {
         code: 200,
@@ -147,7 +147,57 @@ describe('responses', () => {
 
     const result = extractResponses(responses)
 
-    expect(result?.['200']?.content?.['text/plain']?.schema).toEqual({ type: 'string' })
+    expect(result?.['200']?.content?.['text/plain']).toStrictEqual({
+      schema: { type: 'string' },
+      examples: { default: { value: '42' } },
+    })
+  })
+
+  it('infers item schemas for every shape in a JSON array', () => {
+    const responses: Response[] = [
+      {
+        code: 200,
+        body: '[null, {"id": 1}, {"id": "two"}, {"id": 3}]',
+      },
+    ]
+
+    const result = extractResponses(responses)
+
+    expect(result?.['200']?.content?.['application/json']).toStrictEqual({
+      schema: {
+        type: 'array',
+        items: {
+          anyOf: [
+            { type: 'null' },
+            { type: 'object', properties: { id: { type: 'number' } } },
+            { type: 'object', properties: { id: { type: 'string' } } },
+          ],
+        },
+      },
+      examples: { default: { value: [null, { id: 1 }, { id: 'two' }, { id: 3 }] } },
+    })
+  })
+
+  it('preserves a literal __proto__ property in the JSON response schema', () => {
+    const responses: Response[] = [
+      {
+        code: 200,
+        body: '{"__proto__": "literal", "id": 1}',
+      },
+    ]
+
+    const result = extractResponses(responses)
+
+    expect(result?.['200']?.content?.['application/json']).toStrictEqual({
+      schema: {
+        type: 'object',
+        properties: {
+          ['__proto__']: { type: 'string' },
+          id: { type: 'number' },
+        },
+      },
+      examples: { default: { value: { ['__proto__']: 'literal', id: 1 } } },
+    })
   })
 
   it('includes example from body', () => {
