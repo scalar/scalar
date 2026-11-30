@@ -988,6 +988,23 @@ describe('updateSelectedServer', () => {
     expect(findSelectedServer(servers, document['x-scalar-selected-server'])).toBe(eu)
   })
 
+  it.each(['', 'https://replacement.example.com'])(
+    'honors a URL override of %j with a retained duplicate selection key',
+    (url) => {
+      const template = 'https://{region}.example.com'
+      const servers = [
+        { name: 'US', url: template },
+        { name: 'EU', url: template },
+      ]
+      const document = createDocument({ servers, 'x-scalar-selected-server': template })
+      const key = getServerSelectionKeys(servers)[1]
+
+      updateSelectedServer(document, { url, key, meta: { type: 'document' } })
+
+      expect(document['x-scalar-selected-server']).toBe(url)
+    },
+  )
+
   it('can select a new unnamed server with an existing URL', () => {
     const url = 'https://example.com'
     const document = createDocument({ servers: [{ url }] })

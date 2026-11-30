@@ -6,7 +6,11 @@ import type { ServerEvents, ServerMeta } from '@/events/definitions/server'
 import { getPathItemOperation, getPathItemServerTarget } from '@/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { unpackProxyObject } from '@/helpers/unpack-proxy'
-import { findServerSelectionIndex, getServerSelectionKeys } from '@/request-example/context/servers'
+import {
+  findServerSelectionIndex,
+  getServerSelectionKeyFromUpdate,
+  getServerSelectionKeys,
+} from '@/request-example/context/servers'
 import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import { type ServerObject, ServerObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
@@ -302,7 +306,7 @@ export const updateSelectedServer = (
   }
 
   const current = target['x-scalar-selected-server']
-  const next = key ?? url
+  const next = getServerSelectionKeyFromUpdate({ url, key })
   const servers = resolveServerEntries(target.servers ?? [])
   const currentIndex = findServerSelectionIndex(servers, current)
   const isReselection =

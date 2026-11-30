@@ -160,12 +160,14 @@ export const getServerSelectionIndex = (servers: readonly ServerObject[], server
     : findUniqueServerIndex(servers, (candidate) => isObjectEqual(candidate, server))
 }
 
+type ServerSelectionUpdate = Pick<ServerEvents['server:update:selected'], 'url' | 'key'>
+
 /** Builds a selection event while keeping its URL available to consumers of the event. */
 export const getServerSelectionUpdate = (
   servers: readonly ServerObject[],
   key: string,
   selectedServer?: ServerObject | null,
-): Pick<ServerEvents['server:update:selected'], 'url' | 'key'> | undefined => {
+): ServerSelectionUpdate | undefined => {
   const index = getServerSelectionKeys(servers).indexOf(key)
   const server = servers[index]
   if (!server) {
@@ -175,6 +177,12 @@ export const getServerSelectionUpdate = (
     return { url: '' }
   }
   return key === server.url ? { url: server.url } : { url: server.url, key }
+}
+
+/** Honors a URL override from an event hook even if the hook retained the original key. */
+export const getServerSelectionKeyFromUpdate = ({ url, key }: ServerSelectionUpdate): string => {
+  // A duplicate key starts with the same JSON-escaped template. An empty URL always clears selection.
+  return url !== '' && key?.startsWith(`[${JSON.stringify(url)},`) ? key : url
 }
 
 /** Accepts stored selection keys and authored URLs from older callers. */
