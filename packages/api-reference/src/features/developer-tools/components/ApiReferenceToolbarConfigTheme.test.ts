@@ -52,6 +52,25 @@ describe('ApiReferenceToolbarConfigTheme', () => {
     expect(wrapper.emitted('update:modelValue')).toStrictEqual([['brand']])
   })
 
+  it('uses the slug when a theme display name is blank', async () => {
+    const wrapper = mount(ApiReferenceToolbarConfigTheme, {
+      props: {
+        modelValue: 'brand',
+        customThemes: [
+          { ...brand, name: '' },
+          { ...brand, slug: 'second-brand', name: '   ' },
+        ],
+      },
+    })
+
+    expect(wrapper.get('button').text()).toBe('brand')
+
+    await wrapper.get('button').trigger('click')
+    const labels = wrapper.findAll('[role="option"]').map((option) => option.text())
+
+    expect(labels.slice(-2)).toStrictEqual(['brand', 'second-brand'])
+  })
+
   it('shows Default for an unregistered theme', () => {
     const wrapper = mount(ApiReferenceToolbarConfigTheme, {
       props: { modelValue: 'missing-theme', customThemes: [brand] },

@@ -26,6 +26,7 @@ class ScalarConfigurationParityTest {
             "generateOperationSlug", "generateWebhookSlug", "setPageTitle", "redirect");
     private static final Set<String> DEPRECATED = Set.of("proxy", "hideDownloadButton", "showToolbar", "spec");
     private static final Set<String> EXCLUDED = Set.of(
+            "customThemes", // Java only exposes built-in theme presets.
             "isEditable", // The editor is outside the Java integration's scope.
             "_integration", // Internal frontend integration identifier.
             "default"); // Only meaningful per source; ScalarSource supports it.

@@ -46,7 +46,11 @@ const options = computed<ThemeOption[]>(() => {
   for (const { slug, name, url } of customThemes) {
     if (!seen.has(slug) && isCustomThemeSlug(slug) && isCustomThemeUrl(url)) {
       seen.add(slug)
-      customOptions.push({ id: slug, label: name, css: '' })
+      customOptions.push({
+        id: slug,
+        label: name.trim() ? name : slug,
+        css: '',
+      })
     }
   }
 
