@@ -484,8 +484,9 @@ const collectInlineItemDocs = (
 
 const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
   () => {
-    // Complex items render their own documentation in a child schema.
-    if (shouldRenderArrayOfObjects.value) {
+    // Complex items and mixed object compositions render their docs in a
+    // child schema.
+    if (shouldRenderArrayOfObjects.value || hasObjectComposition.value) {
       return
     }
 
@@ -496,17 +497,16 @@ const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
 
     // The first allOf segment inherits the parent's items. Keep the parent
     // link only if the segment has a different link at that depth.
-    const allOf = hasObjectComposition.value
-      ? optimizedValue.value
-      : compositionsToRender.value.find(
-          ({ composition }) => composition === 'allOf',
-        )?.value
+    const allOf = compositionsToRender.value.find(
+      ({ composition }) => composition === 'allOf',
+    )?.value
     const [segment] = partitionAllOfCompositions(allOf).segments
     const segmentSchema =
       segment?.kind === 'object' ? segment.schema : undefined
     const segmentDocs =
       segmentSchema &&
       isArraySchema(segmentSchema) &&
+      !isTypeObject(segmentSchema) &&
       !hasComplexArrayItems(segmentSchema)
         ? collectInlineItemDocs(resolve.schema(segmentSchema.items))
         : []

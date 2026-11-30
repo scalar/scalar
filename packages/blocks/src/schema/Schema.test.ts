@@ -160,6 +160,36 @@ describe('Schema', () => {
     wrapper.unmount()
   })
 
+  it('retains an inline item link when an allOf segment renders object properties', () => {
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        options: { expandAllSchemaProperties: true },
+        schema: coerceValue(SchemaObjectSchema, {
+          type: 'object',
+          properties: {
+            labels: {
+              type: ['array', 'object'],
+              items: { type: 'string', externalDocs: { url: 'https://example.com/item' } },
+              allOf: [
+                { maxItems: 1 },
+                {
+                  minItems: 1,
+                  properties: { name: { type: 'string' } },
+                  oneOf: [{ minItems: 1 }, { maxItems: 4 }],
+                },
+              ],
+            },
+          },
+        }),
+      },
+    })
+
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual(['https://example.com/item'])
+    expect(wrapper.text()).toContain('name')
+    wrapper.unmount()
+  })
+
   it('renders structural labels for nested references from the workspace store', async () => {
     const store = createWorkspaceStore()
     await store.addDocument({
