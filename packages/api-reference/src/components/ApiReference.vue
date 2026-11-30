@@ -2526,7 +2526,8 @@ const sidebarCta = computed((): SidebarCta => {
             :hideModels="mergedConfig.hideModels"
             :modelsSectionLabel="mergedConfig.modelsSectionLabel"
             :searchHotKey="mergedConfig.searchHotKey"
-            :showSidebar="mergedConfig.showSidebar" />
+            :showSidebar="mergedConfig.showSidebar"
+            teleportModal />
         </template>
         <template #sidebar="{ sidebarClasses }">
           <ScalarSidebar
