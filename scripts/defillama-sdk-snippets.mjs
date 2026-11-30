@@ -62,11 +62,6 @@ const baseMappings = new Map([
   ['/raises', mapEntry('ecosystem', 'getRaises', [], true)],
   ['/treasuries', mapEntry('ecosystem', 'getTreasuries', [], true)],
   ['/entities', mapEntry('ecosystem', 'getEntities', [], true)],
-  ['/bridges', mapEntry('bridges', 'getAll')],
-  ['/bridge/{id}', mapEntry('bridges', 'getById', ['1'])],
-  ['/bridgevolume/{chain}', mapEntry('bridges', 'getVolumeByChain', ["'<chain>'"])],
-  ['/bridgedaystats/{timestamp}/{chain}', mapEntry('bridges', 'getDayStats', ['1704067200', "'<chain>'"])],
-  ['/transactions/{id}', mapEntry('bridges', 'getTransactions', ['1'])],
   ['/snapshot', mapEntry('etfs', 'getOverview', [], true)],
   ['/flows', mapEntry('etfs', 'getHistory', [], true)],
   ['/performance/{period}', mapEntry('etfs', 'getFdvPerformance', ["'30'"], true)],
@@ -75,7 +70,7 @@ const baseMappings = new Map([
   ['/usage/{YOUR_API_KEY}', mapEntry('account', 'getUsage', [], true)],
 ])
 
-const prefixes = ['/api', '/coins', '/stablecoins', '/bridges', '/yields', '/etfs', '/fdv', '/dat']
+const prefixes = ['/api', '/coins', '/stablecoins', '/yields', '/etfs', '/fdv', '/dat']
 
 const resolveMapping = (path) => {
   if (baseMappings.has(path)) {

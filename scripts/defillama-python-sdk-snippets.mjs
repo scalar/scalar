@@ -10,7 +10,6 @@ const variableAliases = new Map([
   ['coins_param', 'coins'],
   ['start_timestamp', 'timestamp'],
   ['api_key', 'APIKEY'],
-  ['bridge_id', 'id'],
 ])
 
 const normalizeVariableName = (name) => variableAliases.get(name) ?? name
@@ -134,7 +133,7 @@ pathMappings.set('/usage/{YOUR_API_KEY}', {
   requiresAuth: true,
 })
 
-const prefixes = ['/api', '/coins', '/stablecoins', '/bridges', '/yields', '/etfs', '/fdv', '/dat']
+const prefixes = ['/api', '/coins', '/stablecoins', '/yields', '/etfs', '/fdv', '/dat']
 
 const resolveMapping = (path) => {
   if (pathMappings.has(path)) {
