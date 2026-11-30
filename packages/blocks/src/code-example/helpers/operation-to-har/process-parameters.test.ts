@@ -2540,7 +2540,7 @@ describe('allowReserved query parameter encoding', () => {
     expect(result.queryString).toEqual([{ name: 'query', value: 'hello world&foo=bar' }])
   })
 
-  it('does not URL encode query parameter values when allowReserved is true', () => {
+  it('escapes structural characters in reserved query values', () => {
     const result = runProcessParameters({
       harRequest: createHarRequest('/api/search'),
       parameters: [
@@ -2551,14 +2551,14 @@ describe('allowReserved query parameter encoding', () => {
           allowReserved: true,
           schema: coerceValue(SchemaObjectSchema, {
             type: 'string',
-            example: 'hello world&foo=bar',
+            example: 'a:b/c,d&e#f+g=h[ü] %2F{j}',
           }),
         },
       ],
     })
 
     expect(result.queryString).toStrictEqual([])
-    expect(result.url).toBe('/api/search?query=hello world&foo=bar')
+    expect(result.url).toBe('/api/search?query=a:b/c,d%26e%23f%2Bg%3Dh%5B%C3%BC%5D%20%252F%7Bj%7D')
   })
 
   it('keeps query parameter values raw when allowReserved is false', () => {
@@ -2606,7 +2606,7 @@ describe('allowReserved query parameter encoding', () => {
     ])
   })
 
-  it('does not URL encode form style array values when allowReserved is true', () => {
+  it('preserves repeated query keys and escapes reserved array values', () => {
     const result = runProcessParameters({
       harRequest: createHarRequest('/api/search'),
       parameters: [
@@ -2627,7 +2627,7 @@ describe('allowReserved query parameter encoding', () => {
     })
 
     expect(result.queryString).toStrictEqual([])
-    expect(result.url).toBe('/api/search?tags=tag one&tags=tag&two')
+    expect(result.url).toBe('/api/search?tags=tag%20one&tags=tag%26two')
   })
 
   it('keeps deepObject style values raw by default', () => {
@@ -2654,7 +2654,7 @@ describe('allowReserved query parameter encoding', () => {
     expect(result.queryString).toEqual([{ name: 'filter[name]', value: 'John Doe&Co' }])
   })
 
-  it('does not URL encode deepObject style values when allowReserved is true', () => {
+  it('escapes reserved deepObject values', () => {
     const result = runProcessParameters({
       harRequest: createHarRequest('/api/search'),
       parameters: [
@@ -2677,7 +2677,7 @@ describe('allowReserved query parameter encoding', () => {
     })
 
     expect(result.queryString).toStrictEqual([])
-    expect(result.url).toBe('/api/search?filter%5Bname%5D=John Doe&Co')
+    expect(result.url).toBe('/api/search?filter%5Bname%5D=John%20Doe%26Co')
   })
 
   it('keeps content-based parameter values raw by default', () => {
@@ -2704,7 +2704,7 @@ describe('allowReserved query parameter encoding', () => {
     expect(result.queryString).toEqual([{ name: 'data', value: '{"key":"value with spaces"}' }])
   })
 
-  it('does not URL encode content-based parameter values when allowReserved is true', () => {
+  it('escapes content-based query values with allowReserved', () => {
     const result = runProcessParameters({
       harRequest: createHarRequest('/api/search'),
       parameters: [
@@ -2727,7 +2727,7 @@ describe('allowReserved query parameter encoding', () => {
     })
 
     expect(result.queryString).toStrictEqual([])
-    expect(result.url).toBe('/api/search?data={"key":"value with spaces"}')
+    expect(result.url).toBe('/api/search?data=%7B%22key%22:%22value%20with%20spaces%22%7D')
   })
 
   it('keeps spaceDelimited style values raw by default', () => {

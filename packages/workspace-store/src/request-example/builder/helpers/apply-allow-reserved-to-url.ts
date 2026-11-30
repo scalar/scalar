@@ -28,6 +28,9 @@ const decodeReservedCharacters = (value: string): string =>
     (match, code: string) => DECODABLE_RESERVED_CHARACTERS_BY_PERCENT_ENCODING[code.toUpperCase()] ?? match,
   )
 
+/** Encodes a raw query value while keeping the reserved characters that are safe in query data. */
+export const encodeReservedQueryValue = (value: string): string => decodeReservedCharacters(encodeURIComponent(value))
+
 const decodeQueryKey = (key: string): string => {
   try {
     return decodeURIComponent(key.replaceAll('+', '%20'))

@@ -36,7 +36,7 @@ describe('operationToHar', () => {
     expect(snippet).toContain(mapClients.has(`${target}/${client}`) ? value : encodeURIComponent(value))
   })
 
-  it.each(snippetz().plugins())('preserves reserved expansion in $target/$client', ({ target, client }) => {
+  it.each(snippetz().plugins())('preserves reserved query values in $target/$client', ({ target, client }) => {
     const request = operationToHar({
       method: 'GET',
       path: '/events',
@@ -50,14 +50,15 @@ describe('operationToHar', () => {
             example: '2026-09-30T02:00:00Z',
             allowReserved: true,
           },
-          { name: 'q', in: 'query', schema: { type: 'string' }, example: 'a&b/%2F' },
+          { name: 'q', in: 'query', required: true, schema: { type: 'string' }, example: 'a&b#c', allowReserved: true },
+          { name: 'literal', in: 'query', schema: { type: 'string' }, example: 'a&b/%2F' },
         ],
       },
     })
     expect(request.queryString).toStrictEqual([])
-    expect(request.url).toBe('https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%2F%252F')
+    expect(request.url).toBe('https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%23c&literal=a%26b%2F%252F')
     expect(snippetz().findPlugin(target, client)?.generate(request)).toContain(
-      'since=2026-09-30T02:00:00Z&q=a%26b%2F%252F',
+      'since=2026-09-30T02:00:00Z&q=a%26b%23c&literal=a%26b%2F%252F',
     )
   })
 
@@ -331,6 +332,7 @@ describe('operationToHar', () => {
               name: 'term',
               in: 'query',
               required: true,
+              allowReserved: true,
               examples: { default: { serializedValue: 'term=a%20b&term=c%2Fd' } },
             },
             { name: 'flag', in: 'query', required: true, examples: { default: { dataValue: false } } },
