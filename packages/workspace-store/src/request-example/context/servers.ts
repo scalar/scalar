@@ -1,6 +1,8 @@
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { combineUrlAndPath } from '@scalar/helpers/url/merge-urls'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import type { ServerEvents } from '@/events/definitions/server'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import {
   getServerUrlBase,
@@ -68,7 +70,7 @@ const getDocumentBase = (documentUrl: string | undefined): string | undefined =>
   }
 }
 
-/** Prepares a server for resolution while keeping its authored URL as the selection key. */
+/** Prepares a server for resolution while preserving its authored template. */
 export const prepareServer = (
   server: ServerObject | null,
   { baseServerUrl, documentUrl, allowSchemelessHost }: ServerProcessingOptions = {},
@@ -131,13 +133,48 @@ export const getServerSelectionKeys = (servers: readonly ServerObject[]): string
   })
 }
 
-/** Locates the selected entry in the displayed list, including separately prepared server objects. */
+const findUniqueServerIndex = (
+  servers: readonly ServerObject[],
+  matches: (server: ServerObject) => boolean,
+): number => {
+  const index = servers.findIndex(matches)
+  return index !== -1 && servers.some((server, candidate) => candidate > index && matches(server)) ? -1 : index
+}
+
+/** Locates the selected entry, including an unambiguous match for separately prepared servers. */
 export const getServerSelectionIndex = (servers: readonly ServerObject[], server: ServerObject | null): number => {
   if (!server) {
     return -1
   }
   const index = servers.indexOf(server)
-  return index !== -1 ? index : servers.findIndex(({ url, name }) => url === server.url && name === server.name)
+  if (index !== -1) {
+    return index
+  }
+
+  const authoredMatch = findUniqueServerIndex(
+    servers,
+    ({ url, name }) => url === server.url && (name || undefined) === (server.name || undefined),
+  )
+  return authoredMatch !== -1
+    ? authoredMatch
+    : findUniqueServerIndex(servers, (candidate) => isObjectEqual(candidate, server))
+}
+
+/** Builds a selection event while keeping its URL available to consumers of the event. */
+export const getServerSelectionUpdate = (
+  servers: readonly ServerObject[],
+  key: string,
+  selectedServer?: ServerObject | null,
+): Pick<ServerEvents['server:update:selected'], 'url' | 'key'> | undefined => {
+  const index = getServerSelectionKeys(servers).indexOf(key)
+  const server = servers[index]
+  if (!server) {
+    return undefined
+  }
+  if (index === getServerSelectionIndex(servers, selectedServer ?? null)) {
+    return { url: '' }
+  }
+  return key === server.url ? { url: server.url } : { url: server.url, key }
 }
 
 /** Accepts stored selection keys and authored URLs from older callers. */
@@ -156,21 +193,19 @@ export const findServerSelectionIndex = (servers: readonly ServerObject[], key: 
   }
 
   // A stored name can still identify a server after its duplicate template is removed.
-  const namedMatch = (server: ServerObject): boolean => Boolean(server.name) && getNamedServerKey(server) === key
-  const namedIndex = servers.findIndex(namedMatch)
-  return servers.some((server, index) => index > namedIndex && namedMatch(server)) ? -1 : namedIndex
+  return findUniqueServerIndex(servers, (server) => Boolean(server.name) && getNamedServerKey(server) === key)
 }
 
 /** Finds a stored selection key first, then accepts an unambiguous legacy absolute URL. */
-export const findSelectedServer = (servers: ServerObject[], selectedServerUrl?: string): ServerObject | null => {
-  if (selectedServerUrl == null) {
+export const findSelectedServer = (servers: ServerObject[], selectionKey?: string): ServerObject | null => {
+  if (selectionKey == null) {
     return servers[0] ?? null
   }
-  if (selectedServerUrl === '') {
+  if (selectionKey === '') {
     return null
   }
 
-  const exact = servers[findServerSelectionIndex(servers, selectedServerUrl)]
+  const exact = servers[findServerSelectionIndex(servers, selectionKey)]
   if (exact) {
     return exact
   }
@@ -183,9 +218,9 @@ export const findSelectedServer = (servers: ServerObject[], selectedServerUrl?: 
     // Older clients joined rooted templates against the origin and collapsed consecutive slashes.
     const legacyBase = base.source === 'document' ? new URL(base.url).origin : base.url
     return (
-      resolveServerUrlTemplate(server) === selectedServerUrl ||
-      combineUrlAndPath(legacyBase, server.url) === selectedServerUrl ||
-      (!server.url.startsWith('//') && combineUrlAndPath('/', server.url) === selectedServerUrl)
+      resolveServerUrlTemplate(server) === selectionKey ||
+      combineUrlAndPath(legacyBase, server.url) === selectionKey ||
+      (!server.url.startsWith('//') && combineUrlAndPath('/', server.url) === selectionKey)
     )
   })
   return matches.length === 1 ? (matches[0] ?? null) : null

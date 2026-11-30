@@ -26,7 +26,7 @@ import { ScalarMarkdown } from '@scalar/components/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import {
   getServerSelectionIndex,
-  getServerSelectionKeys,
+  getServerSelectionUpdate,
 } from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { useId } from 'vue'
@@ -39,22 +39,13 @@ const id = useId()
 
 /** Update the selected server */
 const updateServer = (key: string): void => {
-  const index = getServerSelectionKeys(servers).indexOf(key)
-  const nextServer = servers[index]
-  if (!nextServer) {
-    return
+  const selection = getServerSelectionUpdate(servers, key, selectedServer)
+  if (selection) {
+    eventBus.emit('server:update:selected', {
+      ...selection,
+      meta: { type: 'document' },
+    })
   }
-  const url =
-    index === getServerSelectionIndex(servers, selectedServer)
-      ? ''
-      : nextServer.url
-  eventBus.emit('server:update:selected', {
-    url,
-    ...(url && url !== key ? { key } : {}),
-    meta: {
-      type: 'document',
-    },
-  })
 }
 
 /** Update the server variable */

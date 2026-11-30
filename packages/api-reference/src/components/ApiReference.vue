@@ -1234,7 +1234,7 @@ const addDocument = async (
       baseServerUrl: config.baseServerURL,
       documentUrl: document['x-scalar-original-source-url'],
     })
-    const selectedServerUrl = document['x-scalar-selected-server']
+    const selectedServerKey = document['x-scalar-selected-server']
 
     // An empty string is intentional deselection. A removed server is not: select the first
     // available server so live document edits do not leave the reference and requests blank.
@@ -1255,8 +1255,8 @@ const addDocument = async (
       getServerSelectionKeys(servers)[fallback ? servers.indexOf(fallback) : -1]
     if (
       servers.length > 0 &&
-      selectedServerUrl !== '' &&
-      selectedServerUrl !== resolvedSelection
+      selectedServerKey !== '' &&
+      selectedServerKey !== resolvedSelection
     ) {
       clientStore.updateDocument(
         input.name,

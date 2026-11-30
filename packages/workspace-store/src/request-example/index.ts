@@ -88,6 +88,7 @@ export {
   getSelectedServer,
   getServerSelectionIndex,
   getServerSelectionKeys,
+  getServerSelectionUpdate,
   getServers,
   isAuthOptional,
   mergeSecurity,

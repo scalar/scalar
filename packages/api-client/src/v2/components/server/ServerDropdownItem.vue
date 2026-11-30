@@ -37,6 +37,7 @@ const isExpanded = computed(() => selected && hasVariables())
     <button
       v-bind="isExpanded ? { 'aria-controls': formId } : {}"
       :aria-expanded="isExpanded"
+      :aria-pressed="selected"
       class="flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-1.5"
       :class="selected ? 'text-c-1 bg-b-2' : 'hover:bg-b-2'"
       type="button"

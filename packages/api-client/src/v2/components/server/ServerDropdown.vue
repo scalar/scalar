@@ -31,6 +31,7 @@ import type {
 import {
   getServerSelectionIndex,
   getServerSelectionKeys,
+  getServerSelectionUpdate,
   resolveServerUrlTemplate,
 } from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -73,14 +74,10 @@ const requestServerOptions = computed(() =>
 )
 const selectedIndex = computed(() => getServerSelectionIndex(servers, server))
 
-const selectServer = (index: number, key: string): void => {
-  const entry = servers[index]
-  if (entry) {
-    emit('update:selectedServer', {
-      url: entry.url,
-      ...(key !== entry.url ? { key } : {}),
-      meta,
-    })
+const selectServer = (key: string): void => {
+  const selection = getServerSelectionUpdate(servers, key)
+  if (selection) {
+    emit('update:selectedServer', { ...selection, meta })
   }
 }
 
@@ -131,7 +128,7 @@ const serverUrlWithoutTrailingSlash = computed(() =>
           :server="server"
           :serverOption="serverOption"
           type="request"
-          @update:selectedServer="selectServer(index, serverOption.id)"
+          @update:selectedServer="selectServer(serverOption.id)"
           @update:variable="
             (key, value) => emit('update:variable', { index, key, value, meta })
           " />

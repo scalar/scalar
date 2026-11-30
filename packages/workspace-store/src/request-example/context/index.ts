@@ -19,6 +19,7 @@ export {
   getSelectedServer,
   getServerSelectionIndex,
   getServerSelectionKeys,
+  getServerSelectionUpdate,
   getServers,
   prepareServer,
   prepareServerSelection,

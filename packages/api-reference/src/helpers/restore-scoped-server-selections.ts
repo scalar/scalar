@@ -44,15 +44,19 @@ export const getRestoredServerSelection = (
   const previousKey = getServerSelectionKeys(previousServers)[previousServers.indexOf(previousServer)]
   const currentServers = getServers(servers, options)
   const currentKeys = getServerSelectionKeys(currentServers)
+  const matchingIndex = getServerSelectionIndex(currentServers, previousServer)
+  if (matchingIndex !== -1) {
+    return currentKeys[matchingIndex]
+  }
   if (previousKey !== undefined && currentKeys.includes(previousKey)) {
     return previousKey
   }
 
-  // A named server retains its identity when a sibling with the same template is added or removed.
-  if (previousServer.name) {
-    const index = getServerSelectionIndex(currentServers, previousServer)
-    if (index !== -1) {
-      return currentKeys[index]
+  // An ambiguous legacy URL identified the first matching entry.
+  if (!previousServer.name && previousKey === previousServer.url) {
+    const authoredIndex = currentServers.findIndex(({ url }) => url === previousServer.url)
+    if (authoredIndex !== -1) {
+      return currentKeys[authoredIndex]
     }
   }
 

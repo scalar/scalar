@@ -21,6 +21,26 @@ describe('restore-scoped-server-selections', () => {
     expect(getRestoredServerSelection(before, [us], {})).toBeUndefined()
   })
 
+  it('keeps an unnamed server when its template becomes shared, moves, or becomes unique again', () => {
+    const url = 'https://{region}.example.test'
+    const elsewhere = { url: 'https://us.example.test' }
+    const eu = { url, variables: { region: { default: 'eu' } } }
+    const apac = { url, variables: { region: { default: 'apac' } } }
+    const unique = [elsewhere, eu]
+    const shared = [elsewhere, apac, eu]
+    const reordered = [elsewhere, eu, apac]
+    const saved = { servers: unique, 'x-scalar-selected-server': url }
+
+    const sharedKey = getRestoredServerSelection(saved, structuredClone(shared), {})
+    expect(sharedKey).toBe(getServerSelectionKeys(shared)[2])
+
+    const before = { servers: shared, 'x-scalar-selected-server': sharedKey }
+    expect(getRestoredServerSelection(before, structuredClone(reordered), {})).toBe(
+      getServerSelectionKeys(reordered)[1],
+    )
+    expect(getRestoredServerSelection(before, structuredClone(unique), {})).toBe(url)
+  })
+
   it.each(['constructor', 'toString'])('does not restore a selection from an inherited webhook named %s', (name) => {
     const info = { title: 'Webhooks', version: '1' }
     const webhook: PathItemObject = { servers: [{ url: '/one' }, { url: '/two' }], post: { responses: {} } }
