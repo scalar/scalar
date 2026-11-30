@@ -285,8 +285,7 @@ const getStringExample = (
 ): string | File => {
   const fallback = options?.emptyString ?? ''
   if (isFileSchema(schema, false)) {
-    const filePath = options?.generatedBinaryFilePath
-    if (filePath?.length === schemaPath.length && filePath.every((segment, index) => segment === schemaPath[index])) {
+    if (isGeneratedBinaryFilePath(options, schemaPath)) {
       return new File([], 'filename', { lastModified: 0 })
     }
     return '@filename'
@@ -1957,6 +1956,24 @@ export type GetExampleFromSchemaOptions = {
   compositionSelection?: Record<string, number>
 }
 
+const isGeneratedBinaryFilePath = (
+  options: GetExampleFromSchemaOptions | undefined,
+  schemaPath: readonly string[],
+): boolean => {
+  const filePath = options?.generatedBinaryFilePath
+  return filePath?.length === schemaPath.length && filePath.every((segment, index) => segment === schemaPath[index])
+}
+
+/** An allOf choice adds a selection key while still describing the same value. */
+const preserveGeneratedBinaryFilePath = (
+  options: GetExampleFromSchemaOptions | undefined,
+  schemaPath: string[],
+  memberPath: string[],
+): GetExampleFromSchemaOptions | undefined =>
+  memberPath !== schemaPath && isGeneratedBinaryFilePath(options, schemaPath)
+    ? { ...options, generatedBinaryFilePath: memberPath }
+    : options
+
 /** Create stable cache key from the options object */
 const createOptionsCacheKey = (options: GetExampleFromSchemaOptions | undefined) =>
   JSON.stringify({
@@ -2379,7 +2396,8 @@ const describeComposition = (
     // an explicit selection on an `allOf`-wrapped `oneOf` still resolves here.
     const isChoiceMember = !!resolved && (Array.isArray(resolved.oneOf) || Array.isArray(resolved.anyOf))
     const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
-    const value = resolved ? getMaxDepthValue(resolved, options, memberSchemaPath, seen) : undefined
+    const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath)
+    const value = resolved ? getMaxDepthValue(resolved, memberOptions, memberSchemaPath, seen) : undefined
     if (value !== undefined && value !== MAX_DEPTH_EXCEEDED) {
       merged = mergeExamples(merged, value)
     }
@@ -2845,7 +2863,8 @@ const generateExampleFromSchema = (
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
       let unsatisfiable = false
-      const ex = getExampleFromSchema(item as SchemaObject, options, {
+      const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath)
+      const ex = getExampleFromSchema(item as SchemaObject, memberOptions, {
         level: level + 1,
         parentSchema: _schema,
         schemaPath: memberSchemaPath,

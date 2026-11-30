@@ -2476,6 +2476,34 @@ describe('processBody', () => {
       })
     })
 
+    it.each(['oneOf', 'anyOf'])('preserves whole-body file intent inside an allOf %s choice', (keyword) => {
+      const contentType = 'application/octet-stream'
+      const schema = coerceValue(SchemaObjectSchema, {
+        allOf: [{ [keyword]: [{ type: 'string', format: 'binary' }, { type: 'integer' }] }],
+      })
+
+      expect(
+        processBody({
+          requestBody: { content: { [contentType]: { schema } } },
+          contentType,
+          requestBodyCompositionSelection: { [`requestBody.0.${keyword}`]: 0 },
+        }),
+      ).toStrictEqual({ mimeType: contentType, text: '@filename', fileName: 'filename' })
+    })
+
+    it('keeps a nested binary property as data even when its name is a numeric choice key', () => {
+      const contentType = 'application/octet-stream'
+      const schema = coerceValue(SchemaObjectSchema, {
+        type: 'object',
+        properties: { '0': { type: 'string', format: 'binary' } },
+      })
+
+      expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
+        mimeType: contentType,
+        text: '{"0":"@filename"}',
+      })
+    })
+
     it('extracts binary file examples', () => {
       const content = {
         'image/png': {
