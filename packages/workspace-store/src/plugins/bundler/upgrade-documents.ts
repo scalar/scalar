@@ -1,4 +1,5 @@
-import { parseJsonPointerSegments } from '@scalar/helpers/json/parse-json-pointer-segments'
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { isSchemaPath } from '@scalar/helpers/openapi/is-schema-path'
 import { type LifecyclePlugin, resolveReferencePath } from '@scalar/json-magic/bundle'
@@ -67,17 +68,6 @@ const metadata = (document: unknown): UpgradeMetadata | undefined => {
   const result = from && locations ? { from, locations, pointers } : undefined
   metadataCache.set(entry, result)
   return result
-}
-
-const pointerSegments = (fragment: string): string[] => {
-  let decoded = fragment
-  try {
-    decoded = decodeURIComponent(fragment)
-  } catch {
-    /* Retain legacy literal percent characters. */
-  }
-  // The shared helper decodes URI escapes too; protect literal percent signs from a second decode.
-  return decoded.startsWith('/') ? parseJsonPointerSegments(decoded.replaceAll('%', '%25')) : []
 }
 
 const atPath = (value: unknown, path: readonly string[]): unknown => getValueByPath(value, [...path]).value
@@ -164,7 +154,7 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
         if (!loaded.ok) {
           throw new Error(`Cannot upgrade referenced parameter: ${absolute}`)
         }
-        const target = atPath(loaded.data, pointerSegments(fragment))
+        const target = atPath(loaded.data, parseDecodedJsonPointer(decodeUriFragment(fragment)) ?? [])
         if (isObject(target) && typeof target.$ref === 'string') {
           return resolveSource(target.$ref, resource, visited)
         }

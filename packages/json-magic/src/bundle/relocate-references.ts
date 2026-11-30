@@ -1,6 +1,6 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { isObject } from '@scalar/helpers/object/is-object'
 
-import { decodeUriFragment } from '@/helpers/decode-uri-fragment'
 import { escapeJsonPointer } from '@/helpers/escape-json-pointer'
 import { getValueByPath } from '@/helpers/get-value-by-path'
 import { resolveResourcePath } from '@/helpers/resolve-resource-path'

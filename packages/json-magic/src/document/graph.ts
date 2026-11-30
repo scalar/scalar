@@ -1,7 +1,7 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { isObject as isDocument } from '@scalar/helpers/object/is-object'
 import { type Result, err, ok } from '@scalar/helpers/types/result'
 
-import { decodeUriFragment } from '@/helpers/decode-uri-fragment'
 import { escapeJsonPointer } from '@/helpers/escape-json-pointer'
 import { resolveReferencePath } from '@/helpers/resolve-reference-path'
 

@@ -11,6 +11,7 @@ import {
   migrateFormDataParameter,
   migrateSchema,
   parameterSchemaFields,
+  sharedResponseReference,
   transformParameterObject,
   transformResponseHeader,
   transformResponseObject,
@@ -62,7 +63,7 @@ export type FragmentUpgradeResult = {
   locations: FragmentLocation[]
   /** Effective operation media types, needed when later loading bare external fragments. */
   contexts: { path: readonly string[]; consumes: readonly string[]; produces: readonly string[] }[]
-  /** Find the shared response converter for an authored operation response path. */
+  /** Find the shared response converter for a component or operation response path. */
   resolveSharedResponse?: (
     path: readonly string[],
   ) => ((produces?: readonly string[]) => Promise<{ value: unknown; path: string[] } | undefined>) | undefined
@@ -130,12 +131,13 @@ export const upgradeFragment = async (
   const sourceDocument = v2 && options.kind === 'document' && isObject(source) ? source : undefined
   const defaultProduces = options.produces ?? ['application/json']
   const declaredProduces = sourceDocument?.produces
+  const globalProduces = Array.isArray(declaredProduces) ? declaredProduces : defaultProduces
   const { sourceUrl, resolveReferencePath } = options
   const sharedResponseResolver = createSharedResponseResolver({
     // Keep source response schemas and examples available after the component traversal.
     responses: sourceDocument ? structuredClone(sourceDocument.responses) : undefined,
     paths: sourceDocument?.paths,
-    globalProduces: Array.isArray(declaredProduces) ? declaredProduces : defaultProduces,
+    globalProduces,
     section: 'responses',
     referenceOrigin:
       sourceUrl !== undefined && resolveReferencePath
@@ -654,8 +656,16 @@ export const upgradeFragment = async (
   const components = isObject(value) && isObject(value.components) ? value.components : undefined
   const responses = isObject(components?.responses) ? components.responses : undefined
   const resolveSharedResponse: FragmentUpgradeResult['resolveSharedResponse'] = (path) => {
-    const response = sharedResponseAliases.get(JSON.stringify(path))
-    if (response === undefined || !responses || !sharedResponseResolver) {
+    if (!responses || !sharedResponseResolver) {
+      return undefined
+    }
+    // The bundler has already mapped an authored shared response pointer to its component.
+    const [section, category, name] = path
+    const response =
+      section === 'components' && category === 'responses' && name !== undefined && path.length === 3
+        ? { $ref: sharedResponseReference('responses', [name]) }
+        : sharedResponseAliases.get(JSON.stringify(path))
+    if (!sharedResponseResolver.resolve(response, globalProduces)) {
       return undefined
     }
     return async (produces = ['application/json']) => {
@@ -668,5 +678,5 @@ export const upgradeFragment = async (
       return { value, path: ['components', 'responses', name] }
     }
   }
-  return { value, locations, contexts, ...(sharedResponseAliases.size ? { resolveSharedResponse } : {}) }
+  return { value, locations, contexts, ...(sharedResponseResolver ? { resolveSharedResponse } : {}) }
 }

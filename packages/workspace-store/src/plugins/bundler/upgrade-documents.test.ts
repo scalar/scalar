@@ -331,6 +331,49 @@ describe('upgrade-documents', () => {
     }
   })
 
+  it('uses the consuming operation media types for direct references to external shared 2.0 responses', async () => {
+    const reference = { $ref: './export.json#/responses/Export' }
+    const input = {
+      swagger: '2.0',
+      info: { title: 'Reports', version: '1.0' },
+      produces: ['application/json'],
+      paths: {
+        '/report': {
+          get: { produces: ['text/csv'], responses: { '200': { ...reference } } },
+          post: { responses: { '200': { ...reference } } },
+        },
+      },
+    }
+    await bundle(input, {
+      origin: 'https://example.com/report.json',
+      traversal: 'document',
+      treeShake: false,
+      plugins: [
+        upgradeDocuments('2.0'),
+        openApiDocument(),
+        loader({
+          'https://example.com/export.json': {
+            swagger: '2.0',
+            info: { title: 'Exports', version: '1.0' },
+            produces: ['text/plain'],
+            responses: { Export: { description: 'Export', schema: { $ref: '#/definitions/Row' } } },
+            definitions: { Row: { type: 'string' } },
+            paths: {},
+          },
+        }),
+      ],
+    })
+
+    for (const [method, media] of [
+      ['get', 'text/csv'],
+      ['post', 'application/json'],
+    ] as const) {
+      const content = ['paths', '/report', method, 'responses', '200', '$ref-value', 'content']
+      expect(Object.keys(read(input, content) as object)).toStrictEqual([media])
+      expect(read(input, [...content, media, 'schema', '$ref-value', 'type'])).toBe('string')
+    }
+  })
+
   it('decodes the shared 2.0 response pointer before finding the operation variant', async () => {
     const input = {
       swagger: '2.0',

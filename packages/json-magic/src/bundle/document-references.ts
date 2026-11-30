@@ -1,7 +1,7 @@
-import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
 
-import { decodeUriFragment } from '@/helpers/decode-uri-fragment'
 import { escapeJsonPointer } from '@/helpers/escape-json-pointer'
 import { getId } from '@/helpers/get-schemas'
 import { getValueByPath } from '@/helpers/get-value-by-path'
@@ -505,7 +505,7 @@ export const documentReferences = (
           ? resolveResourcePath(base, prefix)
           : resolveReferencePath(base, prefix)
         : base.split('#', 1)[0]!
-      const pointer = fragment.startsWith('/') ? fragment.slice(1).split('/').map(unescapeJsonPointerSegment) : []
+      const pointer = parseDecodedJsonPointer(fragment) ?? []
       const documentResource = resources.get(uri)
       const localStorage = isObject(documentResource?.value) ? documentResource.value[externalDocumentsKey] : undefined
       const ownsBundledKey =

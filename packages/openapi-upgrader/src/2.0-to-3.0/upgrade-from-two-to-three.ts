@@ -1,5 +1,6 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
-import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObjectLike } from '@scalar/helpers/object/is-object'
 import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
@@ -1043,13 +1044,7 @@ const parseLocalReference = (reference: string, origin?: ReferenceOrigin): strin
     }
   }
 
-  let pointer = reference.slice(separator + 1)
-  try {
-    pointer = decodeURIComponent(pointer)
-  } catch {
-    // Legacy references can contain literal percent characters.
-  }
-  return pointer.startsWith('/') ? pointer.slice(1).split('/').map(unescapeJsonPointerSegment) : []
+  return parseDecodedJsonPointer(decodeUriFragment(reference.slice(separator + 1))) ?? []
 }
 
 /** Follow local aliases without looping on cyclic or unresolved parameter references. */
@@ -1094,7 +1089,8 @@ const own = (value: unknown, name: string): unknown => (isObjectLike(value) ? ge
 
 type SharedResponseSection = 'responses' | 'components/responses'
 
-const sharedResponseReference = (section: SharedResponseSection, segments: string[]): string =>
+/** Create a reference to a shared response or one of its descendants. */
+export const sharedResponseReference = (section: SharedResponseSection, segments: readonly string[]): string =>
   `#/${section}/${segments.map((segment) => encodeURIComponent(escapeJsonPointer(segment))).join('/')}`
 
 type SharedResponseContext = {
