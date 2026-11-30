@@ -26,14 +26,14 @@ describe('html-rendering', () => {
   ])('keeps custom CSS and themes containing %s inside their style element', (closingTag, escapedTag) => {
     const css = `/* ${closingTag}<script id="injected">window.injected = true</script><style> */`
     const configurations = [
-      renderApiReference({ config: { customCss: css } }),
-      renderApiReference({ config: {} }, css),
-      renderApiReference({ config: { customCss: css }, nonce: 'test-nonce' }, css),
+      { html: renderApiReference({ config: { customCss: css } }), styles: 1 },
+      { html: renderApiReference({ config: {} }, css), styles: 1 },
+      { html: renderApiReference({ config: { customCss: css }, nonce: 'test-nonce' }, css), styles: 2 },
     ]
 
-    for (const html of configurations) {
+    for (const { html, styles } of configurations) {
       const head = html.slice(0, html.indexOf('</head>'))
-      expect(head.match(/<\/style[\s/>]/gi)).toStrictEqual(['</style>'])
+      expect(head.match(/<\/style[\s/>]/gi)).toStrictEqual(Array.from({ length: styles }, () => '</style>'))
       expect(head.replace(/\s+/g, ' ')).toContain(
         `/* ${escapedTag}<script id="injected">window.injected = true</script><style> */`.replace(/\s+/g, ' '),
       )
@@ -131,6 +131,17 @@ describe('html-rendering', () => {
       expect(html).toContain('<style type="text/css">')
     })
 
+    it('marks only the integration default as a stylesheet that can be suspended', () => {
+      const customCss = '.light-mode { color: blue; }'
+      const integrationCss = 'body.light-mode { color: red; }'
+      const html = renderApiReference({ config: { customCss }, nonce: 'test-nonce' }, integrationCss)
+
+      expect(html).toContain(`<style type="text/css" nonce="test-nonce">\n      ${customCss}`)
+      expect(html).toContain(
+        `<style type="text/css" nonce="test-nonce" data-scalar-integration-theme>\n      ${integrationCss}`,
+      )
+    })
+
     it('includes only custom CSS when provided alone', () => {
       const customCss = 'body { color: blue; }'
       const html = renderApiReference({ config: { customCss } })
@@ -147,7 +158,7 @@ describe('html-rendering', () => {
         .trim()
       const html = renderApiReference({ config: {} }, customTheme)
       expect(html).toContain(customTheme)
-      expect(html).toContain('<style type="text/css">')
+      expect(html).toContain('<style type="text/css" data-scalar-integration-theme>')
     })
 
     it('excludes custom theme when theme property is set', () => {

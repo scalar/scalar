@@ -62,13 +62,15 @@ The stylesheet is imported into the `scalar-theme` [cascade layer](#how-scalar-c
 }
 ```
 
-The configuration only holds the URL, so custom themes work in integrations that pass their configuration as JSON, too. The developer tools list them next to the built-in themes.
+Integrations that forward the API Reference configuration accept custom themes as JSON. In FastAPI, pass the slug as `theme` and the list through `overrides={"customThemes": [...]}`. The .NET, Java, and Django Ninja configuration APIs currently support built-in presets only.
+
+The developer tools list custom themes next to the built-in themes.
 
 A few things to know:
 
 * The URL can be absolute or relative to the page.
 * If your site has a Content Security Policy, its `style-src` has to allow the stylesheet.
-* A built-in theme name always wins, so pick a slug that is not one of them, like `my-brand`.
+* Use a kebab-case slug such as `my-brand`. Built-in theme names take precedence.
 * If `theme` names a custom theme that is not configured, the `default` theme is used and a warning is logged.
 * The stylesheet runs with the same trust as the page, so only link stylesheets you control.
 

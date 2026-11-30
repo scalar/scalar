@@ -78,6 +78,16 @@ describe('index', () => {
       expect(stylesheets).toStrictEqual([getThemeStyles('moon')])
     })
 
+    it('falls back to the default preset for a matching registration with a malformed slug', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const slug = 'Brand Theme'
+
+      expect(getThemeStylesheets(slug, { customThemes: [{ ...brand, slug }] })).toStrictEqual([
+        getThemeStyles('default'),
+      ])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(slug))
+    })
+
     it('falls back to the default preset for an unknown theme and warns', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 

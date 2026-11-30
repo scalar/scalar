@@ -1713,19 +1713,41 @@ describe('ApiReference custom themes', () => {
     expect(getStyleContents(wrapper)[0]).toContain('#fdf6e3')
   })
 
-  it('imports the custom theme without a layer when the developer tools pick it', async () => {
+  it('previews a custom theme in the theme layer while suspending the integration default', async ({
+    onTestFinished,
+  }) => {
+    const integrationTheme = document.createElement('style')
+    integrationTheme.setAttribute('data-scalar-integration-theme', '')
+    integrationTheme.media = 'screen'
+    integrationTheme.textContent = '.light-mode { color: red; }'
+    document.head.append(integrationTheme)
+    onTestFinished(() => integrationTheme.remove())
+
+    const customCss = '.light-mode { color: blue; }'
     const wrapper = mountComponent({
-      props: { configuration: { content: createBasicDocument(), customThemes: [brand] } },
+      props: { configuration: { content: createBasicDocument(), customThemes: [brand], customCss } },
     })
     await flushPromises()
+    expect(integrationTheme.media).toBe('screen')
 
     const developerTools = wrapper.findComponent({ name: 'DeveloperTools' })
     await developerTools.vm.$emit('update:overrides', { theme: 'brand' })
     await flushPromises()
 
-    const [preset, theme] = getStyleContents(wrapper)
-    expect(preset).not.toContain('@layer')
-    expect(theme).toBe('@import url("https://example.com/brand.css");')
+    const [preset, theme, custom] = getStyleContents(wrapper)
+    expect(preset).toContain('@layer scalar-theme {')
+    expect(theme).toBe(brandImport)
+    expect(custom).toBe(customCss)
+    expect(integrationTheme.media).toBe('not all')
+
+    await developerTools.vm.$emit('update:overrides', { theme: 'default' })
+    await flushPromises()
+    expect(integrationTheme.media).toBe('screen')
+
+    await developerTools.vm.$emit('update:overrides', { theme: 'brand' })
+    await flushPromises()
+    wrapper.unmount()
+    expect(integrationTheme.media).toBe('screen')
   })
 
   it('neutralizes a closing style tag in the stylesheet URL', async () => {

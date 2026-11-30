@@ -221,6 +221,18 @@ describe('api-reference-configuration', () => {
       expect(coerce(apiReferenceConfigurationSchema, { theme: 'my-brand' })).toMatchObject({ theme: 'my-brand' })
     })
 
+    it('drops malformed custom slugs without dropping valid themes', () => {
+      const brand = { slug: 'brand-theme', name: 'Brand', url: '/brand.css' }
+
+      const parsed = apiReferenceConfigurationWithSourceSchema({
+        url: '/api.json',
+        theme: 'brand-theme',
+        customThemes: [{ ...brand, slug: 'Brand Theme' }, brand],
+      })
+
+      expect(parsed.customThemes).toStrictEqual([brand])
+    })
+
     it('keeps custom themes linked by URL', () => {
       const customThemes = [
         {

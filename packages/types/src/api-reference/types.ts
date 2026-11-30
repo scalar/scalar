@@ -1,4 +1,5 @@
 import type { MarkdownRenderHook } from '@scalar/helpers/markdown/markdown-render-hook'
+import type { CustomTheme, ThemeId } from '@scalar/themes'
 import type { PartialDeep } from 'type-fest'
 
 import type { AvailableClient, ClientId, DefaultHttpClientId, HttpClientPattern, TargetId } from '../snippetz'
@@ -306,42 +307,6 @@ export type ExternalUrls = {
   registryUrl: string
   proxyUrl: string
   apiBaseUrl: string
-}
-
-/** The built-in themes */
-type ThemeId =
-  | 'default'
-  | 'alternate'
-  | 'moon'
-  | 'purple'
-  | 'solarized'
-  | 'bluePlanet'
-  | 'deepSpace'
-  | 'saturn'
-  | 'kepler'
-  | 'elysiajs'
-  | 'fastify'
-  | 'mars'
-  | 'laserwave'
-  | 'halloween'
-  | 'none'
-
-/** A theme loaded from a stylesheet URL */
-export type CustomTheme = {
-  /** Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win. */
-  slug: string
-  /** Display name, for example in the developer tools */
-  name: string
-  /** URL of the stylesheet, absolute or relative to the page */
-  url: string
-  /**
-   * Built-in theme the stylesheet builds on
-   *
-   * @default 'default'
-   */
-  extends?: Exclude<ThemeId, 'none'>
-  /** Description of the theme */
-  description?: string
 }
 
 export type BaseConfiguration = {

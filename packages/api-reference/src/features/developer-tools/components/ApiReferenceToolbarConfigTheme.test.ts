@@ -1,18 +1,19 @@
 import { ScalarCombobox } from '@scalar/components/combobox'
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import ApiReferenceToolbarConfigTheme from './ApiReferenceToolbarConfigTheme.vue'
+
+enableAutoUnmount(afterEach)
 
 const brand = { slug: 'brand', name: 'Brand', url: 'https://example.com/brand.css' }
 
 type ThemeOption = { id: string; label: string }
 
 /** The combobox is generic, so its props are typed here */
-const getCombobox = (wrapper: ReturnType<typeof mount<typeof ApiReferenceToolbarConfigTheme>>) => {
+const getComboboxProps = (wrapper: ReturnType<typeof mount<typeof ApiReferenceToolbarConfigTheme>>) => {
   const combobox = wrapper.getComponent(ScalarCombobox)
-  const props = combobox.props() as unknown as { options: ThemeOption[]; modelValue?: ThemeOption }
-  return { combobox, props }
+  return combobox.props() as unknown as { options: ThemeOption[]; modelValue?: ThemeOption }
 }
 
 describe('ApiReferenceToolbarConfigTheme', () => {
@@ -21,7 +22,7 @@ describe('ApiReferenceToolbarConfigTheme', () => {
       props: { modelValue: 'default', customThemes: [brand] },
     })
 
-    const { options } = getCombobox(wrapper).props
+    const { options } = getComboboxProps(wrapper)
 
     expect(options.at(-1)).toMatchObject({ id: 'brand', label: 'Brand' })
     expect(options[0]).toMatchObject({ id: 'alternate', label: 'Alternate' })
@@ -32,7 +33,7 @@ describe('ApiReferenceToolbarConfigTheme', () => {
       props: { modelValue: 'brand', customThemes: [brand] },
     })
 
-    expect(getCombobox(wrapper).props.modelValue).toMatchObject({ id: 'brand' })
+    expect(getComboboxProps(wrapper).modelValue).toMatchObject({ id: 'brand' })
     expect(wrapper.text()).toContain('Brand')
   })
 
@@ -41,11 +42,32 @@ describe('ApiReferenceToolbarConfigTheme', () => {
       props: { modelValue: 'default', customThemes: [brand] },
     })
 
-    const { combobox, props } = getCombobox(wrapper)
-    const option = props.options.find(({ id }) => id === 'brand')
-    await combobox.vm.$emit('update:modelValue', option)
+    await wrapper.get('button').trigger('click')
+    const brandOption = wrapper.findAll('[role="option"]').find((option) => option.text() === 'Brand')
+    if (!brandOption) {
+      throw new Error('Expected the Brand option in the open picker')
+    }
+    await brandOption.trigger('click')
 
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toStrictEqual(['brand'])
+    expect(wrapper.emitted('update:modelValue')).toStrictEqual([['brand']])
+  })
+
+  it('shows Default for an unregistered theme', () => {
+    const wrapper = mount(ApiReferenceToolbarConfigTheme, {
+      props: { modelValue: 'missing-theme', customThemes: [brand] },
+    })
+
+    expect(wrapper.get('button').text()).toBe('Default')
+  })
+
+  it('leaves out a custom theme with a slug that is not kebab-case', async () => {
+    const wrapper = mount(ApiReferenceToolbarConfigTheme, {
+      props: { modelValue: 'default', customThemes: [{ ...brand, slug: 'Brand Theme' }] },
+    })
+
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.findAll('[role="option"]').map((option) => option.text())).not.toContain('Brand')
   })
 
   it('leaves out a custom theme that reuses a built-in name', () => {
@@ -53,7 +75,7 @@ describe('ApiReferenceToolbarConfigTheme', () => {
       props: { modelValue: 'default', customThemes: [{ ...brand, slug: 'moon', name: 'Not Moon' }] },
     })
 
-    const { options } = getCombobox(wrapper).props
+    const { options } = getComboboxProps(wrapper)
 
     expect(options.filter(({ id }) => id === 'moon')).toStrictEqual([expect.objectContaining({ label: 'Moon' })])
   })

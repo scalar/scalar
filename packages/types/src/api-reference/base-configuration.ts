@@ -1,3 +1,5 @@
+import { isCustomThemeSlug, themeIds } from '@scalar/themes/theme-ids'
+
 import { z } from '../zod'
 import { apiClientPluginSchema } from './api-client-plugin'
 
@@ -14,27 +16,10 @@ export type ExternalUrls = z.output<typeof externalUrlsSchema>
 export const OLD_PROXY_URL = 'https://api.scalar.com/request-proxy'
 export const NEW_PROXY_URL = 'https://proxy.scalar.com'
 
-/** The built-in themes */
-const themeIdSchema = z.enum([
-  'alternate',
-  'default',
-  'moon',
-  'purple',
-  'solarized',
-  'bluePlanet',
-  'deepSpace',
-  'saturn',
-  'kepler',
-  'elysiajs',
-  'fastify',
-  'mars',
-  'laserwave',
-  'halloween',
-  'none',
-])
+/** The built-in themes. */
+const themeIdSchema = z.enum(themeIds)
 
-/** Lowercase words separated by hyphens, for example `my-brand` */
-const customThemeSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+const customThemeSlugSchema = z.string().refine(isCustomThemeSlug)
 
 /** A theme loaded from a stylesheet URL */
 const customThemeSchema = z.object({

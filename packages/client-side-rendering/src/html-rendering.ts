@@ -65,26 +65,23 @@ const addIndent = (str: string, spaces: number = 2, initialIndent: boolean = fal
  * Generate the style tag with custom theme if needed
  */
 const getStyles = (configuration: Record<string, unknown>, customTheme: string, nonce?: string): string => {
-  const styles: string[] = []
-
-  if (configuration.customCss) {
-    styles.push('/* Custom CSS */')
-    styles.push(configuration.customCss as string)
-  }
-
-  if (!configuration.theme && customTheme) {
-    styles.push('/* Custom Theme */')
-    styles.push(customTheme)
-  }
-
-  if (styles.length === 0) {
-    return ''
-  }
-
-  return `
+  const { customCss } = configuration
+  const customStyles = customCss
+    ? `
     <style type="text/css"${nonceAttribute(nonce)}>
-      ${addIndent(escapeCssForStyleTag(styles.join('\n\n')), 6)}
+      ${addIndent(escapeCssForStyleTag(String(customCss)), 6)}
     </style>`
+    : ''
+  // The reference can suspend the integration default during a linked theme preview.
+  const integrationStyles =
+    !configuration.theme && customTheme
+      ? `
+    <style type="text/css"${nonceAttribute(nonce)} data-scalar-integration-theme>
+      ${addIndent(escapeCssForStyleTag(customTheme), 6)}
+    </style>`
+      : ''
+
+  return customStyles + integrationStyles
 }
 
 /**

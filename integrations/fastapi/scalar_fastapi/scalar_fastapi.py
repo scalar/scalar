@@ -786,6 +786,11 @@ def get_scalar_api_reference(
 
     page_title = escape_html(title) if title else "Scalar"
     config_json = _inline_script_json(config)
+    integration_styles = (
+        f"<style data-scalar-integration-theme>{scalar_theme}</style>"
+        if not config.get("theme")
+        else ""
+    )
 
     html = f"""
 <!doctype html>
@@ -800,9 +805,8 @@ def get_scalar_api_reference(
                 margin: 0;
                 padding: 0;
             }}
-
-            {scalar_theme if theme == Theme.DEFAULT.value else ""}
         </style>
+        {integration_styles}
     </head>
     <body>
         <div id="app"></div>

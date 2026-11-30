@@ -50,7 +50,11 @@ import {
   scrollSidebarToTop,
   type Item,
 } from '@scalar/sidebar'
-import { getThemeStylesheets, hasObtrusiveScrollbars } from '@scalar/themes'
+import {
+  getThemeStylesheets,
+  hasObtrusiveScrollbars,
+  isThemeId,
+} from '@scalar/themes'
 import {
   DEFAULT_MODELS_SECTION_LABEL,
   type AnyApiReferenceConfiguration,
@@ -467,11 +471,8 @@ const getSidebarItemHref = (item: Item): string =>
 /**
  * The theme picked in the localhost developer tools, if it differs from the configured one.
  *
- * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
- * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
- * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
- * We therefore emit the picked theme without a layer, which wins because our style tag comes
- * after the integration styles in the document.
+ * Keep the configured theme when the toolbar selects the same value so its original precedence
+ * is preserved.
  */
 const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
   () => {
@@ -494,9 +495,37 @@ const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
 const themeStylesheets = computed(() =>
   getThemeStylesheets(toolbarTheme.value ?? mergedConfig.value.theme, {
     customThemes: mergedConfig.value.customThemes,
-    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
-    layer: toolbarTheme.value ? false : undefined,
+    // Built-in previews also support older integrations with an unlayered default theme.
+    layer: isThemeId(toolbarTheme.value) ? false : undefined,
   }),
+)
+
+/**
+ * Server integrations can provide an unlayered default theme. Suspend it during a linked-theme
+ * preview so the preset, import, and custom CSS have the same precedence as on a deployed page.
+ */
+watch(
+  () => Boolean(toolbarTheme.value && themeStylesheets.value.length > 1),
+  (previewingCustomTheme, _previous, onCleanup) => {
+    if (!previewingCustomTheme) {
+      return
+    }
+
+    const integrationTheme = documentRoot?.querySelector<HTMLStyleElement>(
+      'head > style[data-scalar-integration-theme]',
+    )
+    if (integrationTheme) {
+      const media = integrationTheme.getAttribute('media')
+      integrationTheme.media = 'not all'
+      onCleanup(() => {
+        if (media === null) {
+          integrationTheme.removeAttribute('media')
+        } else {
+          integrationTheme.media = media
+        }
+      })
+    }
+  },
 )
 
 /**

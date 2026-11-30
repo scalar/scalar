@@ -18,6 +18,10 @@ export { hasObtrusiveScrollbars } from './utilities/has-obtrusive-scrollbars'
 
 import { nanoid } from 'nanoid'
 
+import { type ThemeId, isCustomThemeSlug, isThemeId } from './theme-ids'
+
+export { type ThemeId, isCustomThemeSlug, isThemeId, themeIds } from './theme-ids'
+
 /**
  * The font definitions Scalar used to load (Inter and JetBrains Mono). Scalar now uses the system font stack, so
  * there is nothing left to load.
@@ -60,28 +64,7 @@ export type Theme = {
   deprecated?: boolean
 }
 
-/** List of available theme IDs as a type. */
-export type ThemeId = (typeof themeIds)[number]
-
 export type IntegrationThemeId = 'elysiajs' | 'fastify'
-
-export const themeIds = [
-  'alternate',
-  'default',
-  'moon',
-  'purple',
-  'solarized',
-  'bluePlanet',
-  'deepSpace',
-  'saturn',
-  'kepler',
-  'elysiajs',
-  'fastify',
-  'mars',
-  'laserwave',
-  'halloween',
-  'none',
-] as const
 
 // ---------------------------------------------------------------------------
 
@@ -292,10 +275,6 @@ export type CustomTheme = {
   description?: string
 }
 
-/** Whether the value names a built-in theme */
-export const isThemeId = (value: unknown): value is ThemeId =>
-  typeof value === 'string' && (themeIds as readonly string[]).includes(value)
-
 /**
  * Quotes a URL as a CSS string. Escaping quotes, backslashes and line breaks keeps a URL from
  * ending the `@import` rule early and adding rules of its own.
@@ -337,7 +316,7 @@ export const getThemeStylesheets = (
     return [getThemeStyles(themeId, { layer })]
   }
 
-  const customTheme = customThemes.find((theme) => theme.slug === themeId)
+  const customTheme = isCustomThemeSlug(themeId) ? customThemes.find((theme) => theme.slug === themeId) : undefined
 
   if (!customTheme) {
     console.warn(`[@scalar/themes] Unknown theme "${themeId}", using the default theme instead.`)

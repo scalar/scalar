@@ -1,4 +1,18 @@
-import { any, array, boolean, fn, literal, nullable, object, optional, string, union } from '@scalar/validation'
+import { isObject } from '@scalar/helpers/object/is-object'
+import { isCustomThemeSlug, themeIds } from '@scalar/themes/theme-ids'
+import {
+  any,
+  array,
+  boolean,
+  evaluate,
+  fn,
+  literal,
+  nullable,
+  object,
+  optional,
+  string,
+  union,
+} from '@scalar/validation'
 
 const externalUrlsSchema = object(
   {
@@ -88,60 +102,31 @@ export const baseConfigurationSchema = object({
   operationTitleSource: union([literal('summary'), literal('path')], {
     typeComment: 'Whether to use the operation summary or the operation path for the sidebar and search',
   }),
-  theme: union(
-    [
-      literal('default'),
-      literal('alternate'),
-      literal('moon'),
-      literal('purple'),
-      literal('solarized'),
-      literal('bluePlanet'),
-      literal('deepSpace'),
-      literal('saturn'),
-      literal('kepler'),
-      literal('elysiajs'),
-      literal('fastify'),
-      literal('mars'),
-      literal('laserwave'),
-      literal('halloween'),
-      literal('none'),
-      // The slug of one of the `customThemes`, resolved when rendering
-      string(),
-    ],
-    {
-      typeComment: 'A built-in theme, or the slug of one of the `customThemes`',
-    },
-  ),
+  theme: union([literal('default'), ...themeIds.filter((id) => id !== 'default').map((id) => literal(id)), string()], {
+    typeComment: 'A built-in theme, or the slug of one of the `customThemes`',
+  }),
   customThemes: optional(
-    array(
-      object({
-        slug: string({
-          typeComment:
-            "Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win.",
+    evaluate(
+      (value) =>
+        Array.isArray(value) ? value.filter((theme: unknown) => isObject(theme) && isCustomThemeSlug(theme.slug)) : [],
+      array(
+        object({
+          slug: string({
+            typeComment:
+              "Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win.",
+          }),
+          name: string({ typeComment: 'Display name, for example in the developer tools' }),
+          url: string({ typeComment: 'URL of the stylesheet, absolute or relative to the page' }),
+          extends: optional(
+            union([
+              literal('default'),
+              ...themeIds.filter((id) => id !== 'default' && id !== 'none').map((id) => literal(id)),
+            ]),
+            { typeComment: "Built-in theme the stylesheet builds on. Defaults to 'default'." },
+          ),
+          description: optional(string(), { typeComment: 'Description of the theme' }),
         }),
-        name: string({ typeComment: 'Display name, for example in the developer tools' }),
-        url: string({ typeComment: 'URL of the stylesheet, absolute or relative to the page' }),
-        extends: optional(
-          union([
-            literal('default'),
-            literal('alternate'),
-            literal('moon'),
-            literal('purple'),
-            literal('solarized'),
-            literal('bluePlanet'),
-            literal('deepSpace'),
-            literal('saturn'),
-            literal('kepler'),
-            literal('elysiajs'),
-            literal('fastify'),
-            literal('mars'),
-            literal('laserwave'),
-            literal('halloween'),
-          ]),
-          { typeComment: "Built-in theme the stylesheet builds on. Defaults to 'default'." },
-        ),
-        description: optional(string(), { typeComment: 'Description of the theme' }),
-      }),
+      ),
     ),
     {
       typeComment:

@@ -1,3 +1,5 @@
+export type { CustomTheme } from '@scalar/themes'
+
 export type {
   PluginAuthSecrets,
   PluginAuthState,
@@ -25,7 +27,6 @@ export type {
   ApiReferenceTranslations,
   AuthenticationConfiguration,
   BaseConfiguration,
-  CustomTheme,
   ExternalUrls,
   LifecycleHooks,
   ModelsSectionLabel,

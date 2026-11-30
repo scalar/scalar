@@ -6,6 +6,7 @@ import { ScalarThemeSwatches } from '@scalar/components/theme-swatches'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import {
   type CustomTheme,
+  isCustomThemeSlug,
   isThemeId,
   presets,
   themeIds,
@@ -33,25 +34,26 @@ const { flat = false, customThemes = [] } = defineProps<{
 
 const model = defineModel<string>()
 
+const builtInOptions = themeIds
+  .filter((id) => id !== 'none')
+  .map((id) => ({ id, label: themeLabels[id], css: presets[id].theme }))
+
 const options = computed<ThemeOption[]>(() => [
-  ...themeIds
-    .filter((id) => id !== 'none')
-    .map((id) => ({
-      id,
-      label: themeLabels[id],
-      css: presets[id].theme,
-    })),
+  ...builtInOptions,
   // Built-in theme names win, so a custom theme with one of them would never be used
   ...customThemes
-    .filter((theme) => !isThemeId(theme.slug))
+    .filter((theme) => isCustomThemeSlug(theme.slug) && !isThemeId(theme.slug))
     .map((theme) => ({ id: theme.slug, label: theme.name, css: '' })),
 ])
 const selected = computed<ThemeOption>({
   get: () => {
     const theme = model.value ?? 'default'
     return (
-      options.value.find((o) => o.id === theme) ??
-      (options.value[0] as ThemeOption)
+      options.value.find((option) => option.id === theme) ?? {
+        id: 'default',
+        label: themeLabels.default,
+        css: presets.default.theme,
+      }
     )
   },
   set: (option) => (model.value = option.id),

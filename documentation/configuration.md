@@ -492,7 +492,7 @@ In Vue or React you'd probably use other ways to add custom CSS.
 
 **Type:** `{ slug: string; name: string; url: string; extends?: string; description?: string }[]`
 
-Themes loaded from a stylesheet URL. Select one with [`theme`](#theme) by its slug. The stylesheet is imported into the same cascade layer as the built-in themes, on top of the theme it `extends` (`default` if you leave it out), so it only needs the variables it changes and `customCss` still overrides it. See [Custom Themes](themes.md#custom-themes).
+Themes loaded from a stylesheet URL. Select one with [`theme`](#theme) by its slug. The stylesheet is imported into the same cascade layer as the built-in themes, on top of the theme it `extends` (`default` if you leave it out), so it only needs the variables it changes and `customCss` still overrides it. See [Custom Themes](themes.md#custom-themes) for slug rules and integration support.
 
 ```javascript
 {

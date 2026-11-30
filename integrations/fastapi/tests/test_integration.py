@@ -75,6 +75,22 @@ def client(app):
 class TestFastAPIIntegration:
     """Integration tests for FastAPI with Scalar"""
 
+    def test_linked_theme_from_overrides_replaces_the_integration_default(self):
+        response = get_scalar_api_reference(
+            openapi_url="/openapi.json",
+            overrides={
+                "theme": "my-brand",
+                "customThemes": [
+                    {"slug": "my-brand", "name": "Brand", "url": "/brand.css"}
+                ],
+            },
+        )
+        html = response.body.decode()
+
+        assert '"theme": "my-brand"' in html
+        assert '"customThemes": [{"slug": "my-brand", "name": "Brand", "url": "/brand.css"}]' in html
+        assert "data-scalar-integration-theme" not in html
+
     def test_basic_endpoints_work(self, client):
         """Test that basic API endpoints work"""
         response = client.get("/")
@@ -103,6 +119,7 @@ class TestFastAPIIntegration:
         assert "<html>" in html_content
         assert "<head>" in html_content
         assert "<body>" in html_content
+        assert "<style data-scalar-integration-theme>" in html_content
 
         # Check title
         assert f"<title>{app.title} - Scalar</title>" in html_content
