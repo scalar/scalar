@@ -29,7 +29,11 @@ const decodeReservedCharacters = (value: string): string =>
   )
 
 /** Encodes a raw query value while keeping the reserved characters that are safe in query data. */
-export const encodeReservedQueryValue = (value: string): string => decodeReservedCharacters(encodeURIComponent(value))
+export const encodeReservedQueryValue = (value: string): string => {
+  // Match the URLSearchParams conversion used by Test Request for lone surrogates.
+  const wellFormedValue = value.replace(/\p{Surrogate}/gu, '\uFFFD')
+  return decodeReservedCharacters(encodeURIComponent(wellFormedValue))
+}
 
 const decodeQueryKey = (key: string): string => {
   try {
