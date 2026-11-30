@@ -14,8 +14,10 @@ import { computed } from 'vue'
 import YAML from 'yaml'
 
 import { type WorkspaceDocumentInput, createWorkspaceStore } from '@/client'
-import { getPathItemOperation } from '@/helpers/for-each-path-item-operation'
+import { getPathItemOperation, getPathItemServerTarget } from '@/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { deleteServer, updateServer } from '@/mutators/server'
+import { getResolvedUrl } from '@/request-example/builder/helpers/get-resolved-url'
 import { isAsyncApiDocument, isOpenApiDocument, isPluginDocument } from '@/schemas'
 import type { DocumentTypeDefinition } from '@/schemas/plugin-document'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
@@ -379,6 +381,27 @@ describe('create-workspace-store', () => {
     }
   })
 
+  it('preserves an empty server default named __proto__ when importing OpenAPI', async () => {
+    const store = createWorkspaceStore()
+    const document = {
+      ...getDocument('3.2.1'),
+      servers: [
+        {
+          url: 'https://api.example.com{__proto__}',
+          variables: { ['__proto__']: { default: '' } },
+        },
+      ],
+    }
+
+    expect(await store.addDocument({ name: 'api', document })).toBe(true)
+    const activeDocument = store.workspace.documents.api
+    assert(isOpenApiDocument(activeDocument))
+
+    expect(getResolvedUrl({ server: activeDocument.servers?.[0] ?? null, path: '/users' })).toBe(
+      'https://api.example.com/users',
+    )
+  })
+
   it.each(['3.1.0', '3.2.0'])('preserves literal references when importing OpenAPI %s', async (openapi) => {
     const fetchDocument = vi.fn(() => Promise.resolve(new Response('{"type":"object"}')))
     const store = createWorkspaceStore({ fetch: fetchDocument })
@@ -649,6 +672,41 @@ describe('create-workspace-store', () => {
     // Should update a specific document
     store.updateDocument('default', 'x-scalar-selected-server', 'server-3')
     expect(getOpenApiDocument(store, 'default')?.['x-scalar-selected-server']).toBe('server-3')
+  })
+
+  it('keeps a legacy Path Item server selection through edits after adding a document', async () => {
+    const store = createWorkspaceStore()
+    const meta = { type: 'path', path: '/pets' } as const
+
+    await store.addDocument({
+      name: 'default',
+      documentSource: 'https://api.example.com/openapi.json',
+      document: {
+        openapi: '3.1.0',
+        info: { title: 'Pets', version: '1.0.0' },
+        paths: { '/pets': { $ref: '#/components/pathItems/Pets' } },
+        components: {
+          pathItems: {
+            Pets: {
+              servers: [{ url: '/stable' }, { url: '/preview' }],
+              'x-scalar-selected-server': 'https://api.example.com/preview',
+              get: { responses: { '200': { description: 'OK' } } },
+            },
+          },
+        },
+      },
+    })
+
+    const document = getActiveOpenApiDocument(store)
+    assert(document)
+    const pathItem = getPathItemServerTarget(document.paths?.['/pets'])
+    expect(pathItem?.['x-scalar-selected-server']).toBe('/preview')
+
+    updateServer(document, { meta, index: 1, server: { url: '/beta' } })
+    expect(pathItem?.['x-scalar-selected-server']).toBe('/beta')
+
+    deleteServer(document, { meta, index: 1 })
+    expect(pathItem?.['x-scalar-selected-server']).toBe('/stable')
   })
 
   it('preserves nullable array schemas with items when adding a document', async () => {
