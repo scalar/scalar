@@ -2514,6 +2514,35 @@ describe('processBody', () => {
       })
     })
 
+    it.each(['multipart/mixed', 'multipart/x-mixed-replace'])(
+      'distinguishes whole-body %s file placeholders from item schemas and inline examples',
+      (mediaType) => {
+        const contentType = `${mediaType}; boundary=batch`
+        const schema = coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary' })
+
+        expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
+          mimeType: contentType,
+          text: '@filename',
+          fileName: 'filename',
+        })
+        const itemBody = processBody({
+          requestBody: { content: { [contentType]: { itemSchema: schema } } },
+          contentType,
+        })
+        const boundary = itemBody?.mimeType.split('boundary=')[1]
+        expect(itemBody).toStrictEqual({
+          mimeType: `${mediaType}; boundary=${boundary}`,
+          text: `--${boundary}\r\nContent-Type: text/plain\r\n\r\n@filename\r\n--${boundary}--\r\n`,
+        })
+        expect(
+          processBody({
+            requestBody: { content: { [contentType]: { schema: { ...schema, example: '@filename' } } } },
+            contentType,
+          }),
+        ).toStrictEqual({ mimeType: contentType, text: '@filename' })
+      },
+    )
+
     it('extracts binary file examples', () => {
       const content = {
         'image/png': {

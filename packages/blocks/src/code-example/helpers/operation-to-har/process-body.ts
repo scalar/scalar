@@ -380,16 +380,19 @@ export const processBody = ({
     }
     // A migrated whole-body binary schema is empty. Do not infer files from
     // declared values, constraints, compositions, or schemas for individual stream items.
+    const streamFormat = getStreamFormat(_contentType)
     const isEmptyBinaryBody =
       !isFormData &&
       mediaType?.schema !== undefined &&
       Object.keys(exampleSchema).every((key) => ['__scalar_', 'title', 'description'].includes(key)) &&
-      !getStreamFormat(_contentType) &&
+      !streamFormat &&
       isFileSchema(exampleSchema, false, _contentType)
     if (isEmptyBinaryBody) {
       return filePostData('filename')
     }
     const schemaPath = ['requestBody']
+    // A legacy mixed multipart schema can describe a file containing the complete payload.
+    const isWholeBody = !streamFormat || (streamFormat === 'multipart' && mediaType?.schema !== undefined)
     const extractedExample = getExampleFromSchema(
       exampleSchema,
       {
@@ -398,7 +401,7 @@ export const processBody = ({
         openapiVersion,
         jsonSchemaDialect,
         binaryAsFile: _contentType === 'multipart/form-data',
-        generatedBinaryFilePath: isFormData || getStreamFormat(_contentType) ? undefined : schemaPath,
+        generatedBinaryFilePath: !isFormData && isWholeBody ? schemaPath : undefined,
       },
       {
         schemaPath,
