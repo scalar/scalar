@@ -1,5 +1,6 @@
 import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import type { HarRequest } from '@scalar/types/snippetz'
 import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { isFileSchema } from '@scalar/workspace-store/helpers/is-file-schema'
@@ -26,7 +27,7 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema, isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import type { Param, PostData } from 'har-format'
+import type { Param } from 'har-format'
 
 import type { OperationToHarProps } from './operation-to-har'
 
@@ -238,14 +239,16 @@ export const processBody = ({
   jsonSchemaDialect,
   requestBodyCompositionSelection,
   multipartNaming,
-}: ProcessBodyProps): PostData | undefined => {
+}: ProcessBodyProps): HarRequest['postData'] => {
   const _contentType = contentType || Object.keys(requestBody.content)[0] || ''
   /** Empty when "Other" is selected so snippets do not inject `Content-Type: other`. */
   const harMimeType = _contentType === 'other' ? '' : _contentType
-  const formatBinaryFile = (file: File) => {
-    const unwrappedFile = unpackProxyObject(file)
-    return `@${unwrappedFile.name || 'filename'}`
-  }
+  const getFileName = (file: File): string => unpackProxyObject(file).name || 'filename'
+  const filePostData = (fileName: string): HarRequest['postData'] => ({
+    mimeType: harMimeType,
+    text: `@${fileName}`,
+    fileName,
+  })
   const encoding = requestBody.content[_contentType]?.encoding
 
   const media = requestBody.content[_contentType]
@@ -285,7 +288,7 @@ export const processBody = ({
         text: encoded.chunks
           .map((chunk) => {
             if (chunk instanceof File) {
-              return formatBinaryFile(chunk)
+              return `@${getFileName(chunk)}`
             }
             return chunk instanceof Blob ? 'BINARY' : String(chunk)
           })
@@ -336,10 +339,7 @@ export const processBody = ({
     }
 
     if (exampleValue instanceof File) {
-      return {
-        mimeType: harMimeType,
-        text: formatBinaryFile(exampleValue),
-      }
+      return filePostData(getFileName(exampleValue))
     }
 
     return {
@@ -387,8 +387,9 @@ export const processBody = ({
       !getStreamFormat(_contentType) &&
       isFileSchema(exampleSchema, false, _contentType)
     if (isEmptyBinaryBody) {
-      return { mimeType: harMimeType, text: '@filename' }
+      return filePostData('filename')
     }
+    const schemaPath = ['requestBody']
     const extractedExample = getExampleFromSchema(
       exampleSchema,
       {
@@ -397,11 +398,16 @@ export const processBody = ({
         openapiVersion,
         jsonSchemaDialect,
         binaryAsFile: _contentType === 'multipart/form-data',
+        generatedBinaryFilePath: isFormData || getStreamFormat(_contentType) ? undefined : schemaPath,
       },
       {
-        schemaPath: ['requestBody'],
+        schemaPath,
       },
     )
+
+    if (extractedExample instanceof File) {
+      return filePostData(getFileName(extractedExample))
+    }
 
     if (extractedExample !== undefined) {
       if (isFormData && typeof extractedExample === 'object' && extractedExample !== null) {

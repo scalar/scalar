@@ -278,10 +278,17 @@ const fitFormattedStringExample = (format: string, value: string, minLength: num
  * Generate a string placeholder, honoring length bounds where the format allows it.
  * Binary examples use filename placeholders unless the caller requests File objects.
  */
-const getStringExample = (schema: SchemaObject, options: GetExampleFromSchemaOptions | undefined): string => {
+const getStringExample = (
+  schema: SchemaObject,
+  options: GetExampleFromSchemaOptions | undefined,
+  schemaPath: readonly string[],
+): string | File => {
   const fallback = options?.emptyString ?? ''
-  // Binary filename placeholders are converted to File objects only for multipart callers.
   if (isFileSchema(schema, false)) {
+    const filePath = options?.generatedBinaryFilePath
+    if (filePath?.length === schemaPath.length && filePath.every((segment, index) => segment === schemaPath[index])) {
+      return new File([], 'filename', { lastModified: 0 })
+    }
     return '@filename'
   }
 
@@ -1867,11 +1874,12 @@ const handleArraySchema = (
 const getPrimitiveValue = (
   schema: SchemaObject,
   options: GetExampleFromSchemaOptions | undefined,
-): string | number | boolean | [] | undefined => {
+  schemaPath: readonly string[],
+): string | number | boolean | File | [] | undefined => {
   if ('type' in schema && schema.type && !Array.isArray(schema.type)) {
     switch (schema.type) {
       case 'string':
-        return getStringExample(schema, options)
+        return getStringExample(schema, options, schemaPath)
       case 'boolean':
         return true
       case 'integer':
@@ -1890,7 +1898,8 @@ const getPrimitiveValue = (
 const getUnionPrimitiveValue = (
   schema: SchemaObject,
   options: GetExampleFromSchemaOptions | undefined,
-): string | number | boolean | null | undefined => {
+  schemaPath: readonly string[],
+): string | number | boolean | File | null | undefined => {
   if ('type' in schema && Array.isArray(schema.type)) {
     if (schema.type.includes('null')) {
       return null
@@ -1900,7 +1909,7 @@ const getUnionPrimitiveValue = (
     if (first) {
       switch (first) {
         case 'string':
-          return getStringExample(schema, options)
+          return getStringExample(schema, options, schemaPath)
         case 'boolean':
           return true
         case 'integer':
@@ -1928,6 +1937,8 @@ export type GetExampleFromSchemaOptions = {
   [EXAMPLE_EVALUATION]?: ExampleEvaluationState
   /** Preserve binary filename examples as File objects for multipart serializers. */
   binaryAsFile?: boolean
+  /** Keep a generated binary placeholder at this schema path distinct from an authored string. */
+  generatedBinaryFilePath?: readonly string[]
   /** Fallback string for empty string values. */
   emptyString?: string
   /** Keep the fallback unchanged when it represents a placeholder such as a path parameter. */
@@ -1953,6 +1964,7 @@ const createOptionsCacheKey = (options: GetExampleFromSchemaOptions | undefined)
     originalOpenapiVersion: options?.originalOpenapiVersion,
     jsonSchemaDialect: options?.jsonSchemaDialect,
     binaryAsFile: options?.binaryAsFile,
+    generatedBinaryFilePath: options?.generatedBinaryFilePath,
     emptyString: options?.emptyString,
     preserveStringFallback: options?.preserveStringFallback,
     ignoreSchemaConst: options?.ignoreSchemaConst,
@@ -2415,7 +2427,7 @@ const getMaxDepthValue = (
 
   // A schema with no children renders the same at every level, so nothing is lost and the cache stays
   // usable for the rest of the call.
-  const primitive = getPrimitiveValue(schema, options)
+  const primitive = getPrimitiveValue(schema, options, schemaPath)
   if (primitive !== undefined) {
     return primitive
   }
@@ -2441,7 +2453,7 @@ const getMaxDepthValue = (
     truncated = true
   }
 
-  const unionPrimitive = getUnionPrimitiveValue(schema, options)
+  const unionPrimitive = getUnionPrimitiveValue(schema, options, schemaPath)
   if (unionPrimitive !== undefined) {
     return unionPrimitive
   }
@@ -2782,7 +2794,7 @@ const generateExampleFromSchema = (
   }
 
   // Handle primitive types without allocating temporary objects
-  const primitive = getPrimitiveValue(_schema, options)
+  const primitive = getPrimitiveValue(_schema, options, schemaPath)
   if (primitive !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, primitive, cacheKey, skipCache)
@@ -2876,7 +2888,7 @@ const generateExampleFromSchema = (
   }
 
   // Handle union types (array of types)
-  const unionPrimitive = getUnionPrimitiveValue(_schema, options)
+  const unionPrimitive = getUnionPrimitiveValue(_schema, options, schemaPath)
   if (unionPrimitive !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, unionPrimitive, cacheKey, skipCache)

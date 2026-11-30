@@ -2472,6 +2472,7 @@ describe('processBody', () => {
       expect(result).toEqual({
         mimeType: 'application/octet-stream',
         text: '@payload.bin',
+        fileName: 'payload.bin',
       })
     })
 
@@ -2825,14 +2826,14 @@ describe('processBody', () => {
         requestBody: { content: { [contentType]: { schema: coerceValue(SchemaObjectSchema, {}) } } },
         contentType,
       })
-      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename' })
+      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename', fileName: 'filename' })
       expect(
         snippetz().print('shell', 'curl', {
           url: 'https://example.com/blob',
           method: 'PUT',
           postData: result,
         }),
-      ).toContain(contentType === 'application/octet-stream' ? "--data-binary '@filename'" : "--data '@filename'")
+      ).toContain("--data-binary '@filename'")
     },
   )
 
