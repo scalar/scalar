@@ -405,10 +405,6 @@ export const processBody = ({
       },
     )
 
-    if (extractedExample instanceof File) {
-      return filePostData(getFileName(extractedExample))
-    }
-
     if (extractedExample !== undefined) {
       if (isFormData && typeof extractedExample === 'object' && extractedExample !== null) {
         return {
@@ -421,6 +417,10 @@ export const processBody = ({
             contentSchema,
           ),
         }
+      }
+
+      if (extractedExample instanceof File) {
+        return filePostData(getFileName(extractedExample))
       }
 
       return {

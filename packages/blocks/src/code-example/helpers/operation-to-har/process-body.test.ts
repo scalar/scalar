@@ -2504,6 +2504,16 @@ describe('processBody', () => {
       })
     })
 
+    it.each([undefined, '@literal-note'])('keeps scalar multipart fallback in form mode (%s)', (example) => {
+      const contentType = 'multipart/form-data'
+      const schema = coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary', example })
+
+      expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
+        mimeType: contentType,
+        params: [],
+      })
+    })
+
     it('extracts binary file examples', () => {
       const content = {
         'image/png': {
