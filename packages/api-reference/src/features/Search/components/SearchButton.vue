@@ -2,6 +2,7 @@
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { useModal } from '@scalar/components/modal'
 import { ScalarSidebarSearchButton } from '@scalar/components/sidebar'
+import { ScalarTeleport } from '@scalar/components/teleport'
 import { isMacOS } from '@scalar/helpers/general/is-mac-os'
 import { ScalarIconMagnifyingGlass } from '@scalar/icons'
 import {
@@ -29,6 +30,14 @@ const {
   modelsSectionLabel?: ModelsSectionLabel
   document?: OpenApiDocument | AsyncApiDocument
   eventBus: WorkspaceEventBus
+  /**
+   * Renders the search modal outside the button's parent.
+   *
+   * The native dialog does not render inside an ancestor with `display: none`, even when it is
+   * open. Set this when the button sits in a container that can be hidden, such as the mobile
+   * header, so the search hotkey still shows the modal.
+   */
+  teleportModal?: boolean
 }>()
 
 const button = ref<InstanceType<typeof ScalarSidebarSearchButton>>()
@@ -114,7 +123,15 @@ function handleClick() {
     </template>
   </ScalarSidebarSearchButton>
 
+  <ScalarTeleport v-if="teleportModal">
+    <SearchModal
+      :document
+      :eventBus="eventBus"
+      :modalState="modalState"
+      :modelsSectionLabel="modelsSectionLabel" />
+  </ScalarTeleport>
   <SearchModal
+    v-else
     :document
     :eventBus="eventBus"
     :modalState="modalState"
