@@ -33,10 +33,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./theme-ids": {
-      "import": "./dist/theme-ids.js",
-      "types": "./dist/theme-ids.d.ts",
-      "default": "./dist/theme-ids.js"
+    "./theme-configuration": {
+      "import": "./dist/theme-configuration.js",
+      "types": "./dist/theme-configuration.d.ts",
+      "default": "./dist/theme-configuration.js"
     },
     "./tailwind.css": "./dist/tailwind.css",
     "./style.css": "./dist/style.css",

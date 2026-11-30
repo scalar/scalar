@@ -68,9 +68,10 @@ The developer tools list custom themes next to the built-in themes.
 
 A few things to know:
 
-* The URL can be absolute or relative to the page.
+* The stylesheet URL can be absolute or relative to the page and must be nonempty.
+* If an integration page supplies its own default theme and loads API Reference from a CDN, update the integration package and the CDN bundle before using developer tools to preview linked themes. Older integration packages can keep their default colors during previews.
 * If your site has a Content Security Policy, its `style-src` has to allow the stylesheet.
-* Use a kebab-case slug such as `my-brand`. Built-in theme names take precedence.
+* Use a unique kebab-case slug such as `my-brand`. Built-in theme names take precedence. If entries share a slug, Scalar uses the first one with a stylesheet URL.
 * If `theme` names a custom theme that is not configured, the `default` theme is used and a warning is logged.
 * The stylesheet runs with the same trust as the page, so only link stylesheets you control.
 

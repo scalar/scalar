@@ -2,7 +2,7 @@ import * as apiClientModalModule from '@scalar/api-client/modal'
 import { type ClientOptionGroup, CodeExample } from '@scalar/blocks/code-example'
 import type { TraversedEntry, TraversedTag } from '@scalar/workspace-store/schemas/navigation'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { toValue } from 'vue'
 
 import { ServerSelector } from '@/blocks/scalar-server-selector-block'
@@ -1748,6 +1748,55 @@ describe('ApiReference custom themes', () => {
     await flushPromises()
     wrapper.unmount()
     expect(integrationTheme.media).toBe('screen')
+  })
+
+  it.each(['initial', 'updated'] as const)(
+    'suspends the integration default with an %s configured linked theme',
+    async (mode) => {
+      const integrationTheme = document.createElement('style')
+      integrationTheme.setAttribute('data-scalar-integration-theme', '')
+      document.head.append(integrationTheme)
+      onTestFinished(() => integrationTheme.remove())
+
+      const baseConfig = { content: createBasicDocument(), customThemes: [brand] }
+      const withTheme = { ...baseConfig, theme: 'brand' }
+      const wrapper = mountComponent({
+        props: { configuration: mode === 'initial' ? withTheme : baseConfig },
+      })
+      await flushPromises()
+
+      if (mode === 'updated') {
+        expect(integrationTheme.getAttribute('media')).toBeNull()
+        await wrapper.setProps({ configuration: withTheme })
+        await flushPromises()
+      }
+
+      expect(integrationTheme.media).toBe('not all')
+      expect(wrapper.attributes('data-scalar-custom-theme')).toBe('true')
+      expect(getStyleContents(wrapper)[1]).toBe(brandImport)
+
+      await wrapper.setProps({ configuration: baseConfig })
+      await flushPromises()
+      expect(integrationTheme.getAttribute('media')).toBeNull()
+      expect(wrapper.attributes('data-scalar-custom-theme')).toBeUndefined()
+    },
+  )
+
+  it('restores the integration default when the last linked reference unmounts', async ({ onTestFinished }) => {
+    const integrationTheme = document.createElement('style')
+    integrationTheme.setAttribute('data-scalar-integration-theme', '')
+    document.head.append(integrationTheme)
+    onTestFinished(() => integrationTheme.remove())
+
+    const props = { configuration: { content: createBasicDocument(), theme: 'brand', customThemes: [brand] } }
+    const first = mountComponent({ props })
+    const second = mountComponent({ props })
+    await flushPromises()
+
+    first.unmount()
+    expect(integrationTheme.media).toBe('not all')
+    second.unmount()
+    expect(integrationTheme.getAttribute('media')).toBeNull()
   })
 
   it('neutralizes a closing style tag in the stylesheet URL', async () => {

@@ -18,9 +18,9 @@ export { hasObtrusiveScrollbars } from './utilities/has-obtrusive-scrollbars'
 
 import { nanoid } from 'nanoid'
 
-import { type ThemeId, isCustomThemeSlug, isThemeId } from './theme-ids'
+import { type ThemeId, isCustomThemeSlug, isCustomThemeUrl, isThemeId } from './theme-configuration'
 
-export { type ThemeId, isCustomThemeSlug, isThemeId, themeIds } from './theme-ids'
+export { type ThemeId, isCustomThemeSlug, isCustomThemeUrl, isThemeId, themeIds } from './theme-configuration'
 
 /**
  * The font definitions Scalar used to load (Inter and JetBrains Mono). Scalar now uses the system font stack, so
@@ -316,7 +316,9 @@ export const getThemeStylesheets = (
     return [getThemeStyles(themeId, { layer })]
   }
 
-  const customTheme = isCustomThemeSlug(themeId) ? customThemes.find((theme) => theme.slug === themeId) : undefined
+  const customTheme = isCustomThemeSlug(themeId)
+    ? customThemes.find((theme) => theme.slug === themeId && isCustomThemeUrl(theme.url))
+    : undefined
 
   if (!customTheme) {
     console.warn(`[@scalar/themes] Unknown theme "${themeId}", using the default theme instead.`)

@@ -237,11 +237,12 @@ describe('api-reference-configuration', () => {
       })
     })
 
-    it('ignores custom themes with an invalid slug or base theme', () => {
+    it('ignores malformed custom theme registrations', () => {
       const invalid = [
         { customThemes: [{ slug: 'My Brand', name: 'My Brand', url: '/my-brand.css' }] },
         { customThemes: [{ slug: 'my-brand', name: 'My Brand', url: '/my-brand.css', extends: 'none' }] },
         { customThemes: [{ slug: 'my-brand', name: 'My Brand' }] },
+        { customThemes: [{ slug: 'my-brand', name: 'My Brand', url: '  ' }] },
       ]
 
       invalid.forEach((config) => {

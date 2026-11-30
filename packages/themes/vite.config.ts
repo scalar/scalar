@@ -17,7 +17,7 @@ export default defineConfig({
       formats: ['es'],
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
-        'theme-ids': resolve(import.meta.dirname, 'src/theme-ids.ts'),
+        'theme-configuration': resolve(import.meta.dirname, 'src/theme-configuration.ts'),
         tailwind: resolve(import.meta.dirname, 'src/tailwind.css'),
         style: resolve(import.meta.dirname, 'src/style.css'),
         'fonts/fonts': resolve(import.meta.dirname, 'src/fonts/fonts.css'),

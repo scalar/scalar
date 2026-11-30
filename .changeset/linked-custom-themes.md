@@ -1,6 +1,8 @@
 ---
 '@scalar/api-reference': minor
 '@scalar/client-side-rendering': patch
+'@scalar/docusaurus': patch
+'@scalar/nuxt': patch
 '@scalar/schemas': minor
 '@scalar/themes': minor
 '@scalar/types': minor

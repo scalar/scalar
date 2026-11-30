@@ -27,3 +27,7 @@ export const isThemeId = (value: unknown): value is ThemeId =>
 /** Custom theme slugs use lowercase words separated by hyphens. */
 export const isCustomThemeSlug = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
+
+/** Whether the stylesheet has a nonempty URL. Relative URLs are allowed. */
+export const isCustomThemeUrl = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0

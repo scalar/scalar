@@ -1,5 +1,5 @@
 import { isObject } from '@scalar/helpers/object/is-object'
-import { isCustomThemeSlug, themeIds } from '@scalar/themes/theme-ids'
+import { isCustomThemeSlug, isCustomThemeUrl, themeIds } from '@scalar/themes/theme-configuration'
 import {
   any,
   array,
@@ -108,7 +108,11 @@ export const baseConfigurationSchema = object({
   customThemes: optional(
     evaluate(
       (value) =>
-        Array.isArray(value) ? value.filter((theme: unknown) => isObject(theme) && isCustomThemeSlug(theme.slug)) : [],
+        Array.isArray(value)
+          ? value.filter(
+              (theme: unknown) => isObject(theme) && isCustomThemeSlug(theme.slug) && isCustomThemeUrl(theme.url),
+            )
+          : [],
       array(
         object({
           slug: string({

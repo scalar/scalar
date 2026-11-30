@@ -88,6 +88,25 @@ describe('index', () => {
       expect(warn).toHaveBeenCalledWith(expect.stringContaining(slug))
     })
 
+    it('falls back to the default preset when a registered theme has a blank URL', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      expect(getThemeStylesheets('brand', { customThemes: [{ ...brand, url: '  ' }] })).toStrictEqual([
+        getThemeStyles('default'),
+      ])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('brand'))
+    })
+
+    it('loads the first usable stylesheet when multiple themes share a slug', () => {
+      const customThemes = [
+        { ...brand, url: '' },
+        { ...brand, url: '/brand.css' },
+        { ...brand, url: '/other.css' },
+      ]
+
+      expect(getThemeStylesheets('brand', { customThemes })[1]).toBe('@import url("/brand.css") layer(scalar-theme);')
+    })
+
     it('falls back to the default preset for an unknown theme and warns', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 

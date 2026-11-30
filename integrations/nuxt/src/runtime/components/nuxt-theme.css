@@ -1,7 +1,8 @@
 @import "@scalar/api-client/style.css";
 @import "@scalar/api-reference/style.css";
 
-.light-mode {
+/* Keep the Nuxt palette until the reference applies a linked theme. */
+:where(:root):not(:where(:has([data-scalar-custom-theme]))) .light-mode {
   --scalar-background-1: #fff;
   --scalar-background-2: #f8fafc;
   --scalar-background-3: #e7e7e7;
@@ -21,7 +22,7 @@
   --scalar-button-1-hover: rgba(0, 0, 0, 0.9);
   --scalar-button-1-color: #fff;
 }
-.dark-mode {
+:where(:root):not(:where(:has([data-scalar-custom-theme]))) .dark-mode {
   --scalar-background-1: #020420;
   --scalar-background-2: #121a31;
   --scalar-background-3: #1e293b;
@@ -41,8 +42,7 @@
   --scalar-button-1-hover: hsla(0, 0%, 100%, 0.8);
   --scalar-button-1-color: #000;
 }
-.dark-mode .t-doc__sidebar,
-.light-mode .t-doc__sidebar {
+:where(:root):not(:where(:has([data-scalar-custom-theme]))) :is(.dark-mode, .light-mode) .t-doc__sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-color-1: var(--scalar-color-1);
   --scalar-sidebar-color-2: var(--scalar-color-3);
@@ -58,12 +58,12 @@
   --scalar-sidebar-indent-border-hover: var(--scalar-color-1);
   --scalar-sidebar-indent-border-active: var(--scalar-color-accent);
 }
-.scalar-card .request-card-footer {
+:where(:root):not(:where(:has([data-scalar-custom-theme]))) .scalar-card .request-card-footer {
   --scalar-background-3: var(--scalar-background-2);
   --scalar-button-1: #0f172a;
   --scalar-button-1-hover: rgba(30, 41, 59, 0.5);
   --scalar-button-1-color: #fff;
 }
-.scalar-card .show-api-client-button {
+:where(:root):not(:where(:has([data-scalar-custom-theme]))) .scalar-card .show-api-client-button {
   border: 1px solid #334155 !important;
 }

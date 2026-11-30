@@ -233,6 +233,17 @@ describe('api-reference-configuration', () => {
       expect(parsed.customThemes).toStrictEqual([brand])
     })
 
+    it('drops custom themes with missing or blank stylesheet URLs', () => {
+      const brand = { slug: 'brand', name: 'Brand', url: '/brand.css' }
+
+      const parsed = apiReferenceConfigurationWithSourceSchema({
+        url: '/api.json',
+        customThemes: [{ slug: 'missing', name: 'Missing' }, { ...brand, slug: 'blank', url: '  ' }, brand],
+      })
+
+      expect(parsed.customThemes).toStrictEqual([brand])
+    })
+
     it('keeps custom themes linked by URL', () => {
       const customThemes = [
         {

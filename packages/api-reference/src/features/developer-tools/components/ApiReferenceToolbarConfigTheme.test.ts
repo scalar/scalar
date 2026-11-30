@@ -70,6 +70,26 @@ describe('ApiReferenceToolbarConfigTheme', () => {
     expect(wrapper.findAll('[role="option"]').map((option) => option.text())).not.toContain('Brand')
   })
 
+  it('lists the first usable registration for a slug', async () => {
+    const wrapper = mount(ApiReferenceToolbarConfigTheme, {
+      props: {
+        modelValue: 'default',
+        customThemes: [
+          { ...brand, url: '', name: 'No Stylesheet' },
+          brand,
+          { ...brand, url: '/second.css', name: 'Second Brand' },
+        ],
+      },
+    })
+
+    await wrapper.get('button').trigger('click')
+    const labels = wrapper.findAll('[role="option"]').map((option) => option.text())
+
+    expect(labels.filter((label) => ['No Stylesheet', 'Brand', 'Second Brand'].includes(label))).toStrictEqual([
+      'Brand',
+    ])
+  })
+
   it('leaves out a custom theme that reuses a built-in name', () => {
     const wrapper = mount(ApiReferenceToolbarConfigTheme, {
       props: { modelValue: 'default', customThemes: [{ ...brand, slug: 'moon', name: 'Not Moon' }] },

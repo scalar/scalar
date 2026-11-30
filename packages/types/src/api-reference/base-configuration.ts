@@ -1,4 +1,4 @@
-import { isCustomThemeSlug, themeIds } from '@scalar/themes/theme-ids'
+import { isCustomThemeSlug, isCustomThemeUrl, themeIds } from '@scalar/themes/theme-configuration'
 
 import { z } from '../zod'
 import { apiClientPluginSchema } from './api-client-plugin'
@@ -28,7 +28,7 @@ const customThemeSchema = z.object({
   /** Display name, for example in the developer tools */
   name: z.string(),
   /** URL of the stylesheet, absolute or relative to the page */
-  url: z.string(),
+  url: z.string().refine(isCustomThemeUrl),
   /**
    * Built-in theme the stylesheet builds on
    *

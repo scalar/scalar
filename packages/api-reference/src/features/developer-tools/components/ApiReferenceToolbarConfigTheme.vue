@@ -7,7 +7,7 @@ import { ScalarIconCaretDown } from '@scalar/icons'
 import {
   type CustomTheme,
   isCustomThemeSlug,
-  isThemeId,
+  isCustomThemeUrl,
   presets,
   themeIds,
   themeLabels,
@@ -38,13 +38,20 @@ const builtInOptions = themeIds
   .filter((id) => id !== 'none')
   .map((id) => ({ id, label: themeLabels[id], css: presets[id].theme }))
 
-const options = computed<ThemeOption[]>(() => [
-  ...builtInOptions,
-  // Built-in theme names win, so a custom theme with one of them would never be used
-  ...customThemes
-    .filter((theme) => isCustomThemeSlug(theme.slug) && !isThemeId(theme.slug))
-    .map((theme) => ({ id: theme.slug, label: theme.name, css: '' })),
-])
+const options = computed<ThemeOption[]>(() => {
+  const seen = new Set<string>(themeIds)
+  const customOptions: ThemeOption[] = []
+
+  // Match the resolver: built-in names win and only the first usable registration is selectable.
+  for (const { slug, name, url } of customThemes) {
+    if (!seen.has(slug) && isCustomThemeSlug(slug) && isCustomThemeUrl(url)) {
+      seen.add(slug)
+      customOptions.push({ id: slug, label: name, css: '' })
+    }
+  }
+
+  return [...builtInOptions, ...customOptions]
+})
 const selected = computed<ThemeOption>({
   get: () => {
     const theme = model.value ?? 'default'

@@ -191,6 +191,7 @@ import { resolveIntersectingEntry } from '@/helpers/resolve-intersecting-entry'
 import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
 import { safeDeepClone } from '@/helpers/safe-deep-clone'
 import { toStoreDocumentTypes } from '@/helpers/to-store-document-types'
+import { suspendIntegrationTheme } from '@/helpers/suspend-integration-theme'
 import { useDocumentEnvironment } from '@/helpers/use-document-environment'
 import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
@@ -500,14 +501,17 @@ const themeStylesheets = computed(() =>
   }),
 )
 
+/** A linked theme emits its own stylesheet after its base preset. */
+const hasCustomTheme = computed(() => themeStylesheets.value.length > 1)
+
 /**
- * Server integrations can provide an unlayered default theme. Suspend it during a linked-theme
- * preview so the preset, import, and custom CSS have the same precedence as on a deployed page.
+ * Server integrations can provide an unlayered default theme in the page template. Suspend it
+ * while a linked theme is active, including after the host updates the reference configuration.
  */
 watch(
-  () => Boolean(toolbarTheme.value && themeStylesheets.value.length > 1),
-  (previewingCustomTheme, _previous, onCleanup) => {
-    if (!previewingCustomTheme) {
+  hasCustomTheme,
+  (active, _previous, onCleanup) => {
+    if (!active) {
       return
     }
 
@@ -515,17 +519,10 @@ watch(
       'head > style[data-scalar-integration-theme]',
     )
     if (integrationTheme) {
-      const media = integrationTheme.getAttribute('media')
-      integrationTheme.media = 'not all'
-      onCleanup(() => {
-        if (media === null) {
-          integrationTheme.removeAttribute('media')
-        } else {
-          integrationTheme.media = media
-        }
-      })
+      onCleanup(suspendIntegrationTheme(integrationTheme))
     }
   },
+  { immediate: true },
 )
 
 /**
@@ -536,7 +533,7 @@ watch(
  * works at the start of a stylesheet.
  */
 const separateThemeStyleContents = computed(() =>
-  toolbarTheme.value || themeStylesheets.value.length > 1
+  toolbarTheme.value || hasCustomTheme.value
     ? themeStylesheets.value.map(escapeCssForStyleTag)
     : [],
 )
@@ -2487,7 +2484,9 @@ const sidebarCta = computed((): SidebarCta => {
 </script>
 
 <template>
-  <div v-bind="shellAttrs">
+  <div
+    v-bind="shellAttrs"
+    :data-scalar-custom-theme="hasCustomTheme || undefined">
     <!-- Keep a single root with no leading comment: hydration detection reads vnode.el. -->
     <!-- eslint-disable vue/no-v-text-v-html-on-component -->
     <component
