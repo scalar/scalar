@@ -50,8 +50,14 @@ const { cx } = useBindCx()
 <style>
 @reference "../../style.css";
 
-/* Hide the buttons from the keyboard when a nested item is open */
-.scalar-sidebar-items[data-nested-open] .scalar-sidebar-button {
+/*
+ * Hide the buttons from the keyboard when a nested item is open
+ *
+ * group/button still matches so custom buttons passed through a #button slot
+ * keep working. :is() keeps the specificity of a single class.
+ */
+.scalar-sidebar-items[data-nested-open]
+  :is(.scalar-sidebar-button, .group\/button) {
   /* Required to prevent the button from being focused */
   display: none;
   /* Required to prevent the button from taking up scroll space */
@@ -67,7 +73,7 @@ const { cx } = useBindCx()
 .scalar-sidebar-nested-items[data-open]
   > *
   > .scalar-sidebar-items:not([data-nested-open])
-  .scalar-sidebar-button {
+  :is(.scalar-sidebar-button, .group\/button) {
   max-height: calc(infinity * 1px);
   display: flex;
 }

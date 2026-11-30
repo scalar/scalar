@@ -626,20 +626,33 @@ describe('ScalarSidebarNestedItems', () => {
     })
 
     const wrapper = mount(TestComponent)
-    const outerItems = wrapper.find('.scalar-sidebar-items')
 
-    await wrapper.find('.scalar-sidebar-nested-items > .scalar-sidebar-button').trigger('click')
+    /** Find a button by its accessible name */
+    const getButton = (name: string) => {
+      const button = wrapper.findAll('button').find((b) => b.text() === name)
+      if (!button) {
+        throw new Error(`No button named ${name}`)
+      }
+      return button
+    }
+
+    /** The list a button sits in */
+    const listOf = (name: string) => getButton(name).element.closest('.scalar-sidebar-items')
+
+    const outerList = listOf('Outer')
+
+    await getButton('Outer').trigger('click')
 
     // The outer list is covered, the list it opened is still in view
-    const innerItems = wrapper.find('.scalar-sidebar-nested-items-panel > .scalar-sidebar-items')
-    expect(outerItems.attributes('data-nested-open')).toBeDefined()
-    expect(innerItems.attributes('data-nested-open')).toBeUndefined()
+    const innerList = listOf('Inner')
+    expect(outerList?.hasAttribute('data-nested-open')).toBe(true)
+    expect(innerList?.hasAttribute('data-nested-open')).toBe(false)
 
-    await innerItems.find('.scalar-sidebar-nested-items > .scalar-sidebar-button').trigger('click')
+    await getButton('Inner').trigger('click')
 
     // Opening the inner item covers the inner list, and the outer list stays covered
-    expect(outerItems.attributes('data-nested-open')).toBeDefined()
-    expect(innerItems.attributes('data-nested-open')).toBeDefined()
+    expect(outerList?.hasAttribute('data-nested-open')).toBe(true)
+    expect(innerList?.hasAttribute('data-nested-open')).toBe(true)
   })
 
   it('renders with correct indent level', () => {
