@@ -1,5 +1,13 @@
 # @scalar/components
 
+## 0.37.0
+
+### Minor Changes
+
+- [#11285](https://github.com/scalar/scalar/pull/11285): feat(components): add stable styling hooks to the sidebar
+
+  Layouts can now target the sidebar without relying on Tailwind utilities. Elements carry `scalar-sidebar-items`, `scalar-sidebar-nested-items`, `scalar-sidebar-nested-items-panel`, `scalar-sidebar-button` and `scalar-sidebar-search-shortcut` classes, and open state is exposed as `data-nested-open` on a list while a nested item inside it is open and `data-open` on the open nested item. The `group/nested-items-open` class is deprecated in favor of `data-open`.
+
 ## 0.36.1
 
 ### Patch Changes

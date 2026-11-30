@@ -9,6 +9,18 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.58 (2026-11-30)
+
+### Server selection respects OpenAPI scopes and trusted local origins
+
+This release improves how the client handles OpenAPI server URLs across document, path, and operation scopes, and adds support for trusted local origins in development environments.
+
+- Server selections now respect OpenAPI scopes: operations inherit from path items or the document, and choices persist correctly across reloads.
+- Added trustedLocalOrigins configuration to allow HTTP OAuth endpoints on internal development hosts without remote proxies.
+- Reduced bundle size by removing unnecessary Zod dependency from the OAuth2 authentication form.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1158)
+
 ## 1.1.57 (2026-11-26)
 
 ### System fonts, refreshed theme palettes, and HTTP client filtering

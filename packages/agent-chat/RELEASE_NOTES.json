@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.12.61",
+    "date": "2026-11-30",
+    "title": "Server selection now respects OpenAPI scope inheritance",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Operations can now properly inherit server URLs from their path item or document, with selections saved at the correct scope. When you change a server for a path, all operations under that path see the update unless they have their own override."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Operations without their own server list now share the selection from their path item or document.",
+          "Server changes made at the path level apply to all operations under that path automatically.",
+          "Individual operations can override inherited servers and maintain their own selection.",
+          "Server selections now survive reloads when the same template is still present in the specification."
+        ],
+        "ordered": false
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01261",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.12.60",
     "date": "2026-11-26",
     "title": "Fixed download filenames with special characters",

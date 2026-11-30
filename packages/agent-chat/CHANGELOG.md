@@ -1,5 +1,11 @@
 # @scalar/agent-chat
 
+## 0.12.61
+
+### Patch Changes
+
+- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
+
 ## 0.12.60
 
 ### Patch Changes
