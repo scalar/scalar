@@ -1,5 +1,9 @@
 import { createLocalization } from '@scalar/localization'
-import type { ApiClientTranslations, ApiReferenceBuiltInLocale } from '@scalar/types/api-reference'
+import type {
+  ApiClientTranslations,
+  ApiReferenceBuiltInLocale,
+  ApiReferenceTranslations,
+} from '@scalar/types/api-reference'
 
 import { ar } from './locales/ar'
 import { de } from './locales/de'
@@ -18,7 +22,7 @@ export type ApiClientTranslationKey = {
 
 /** API Client localization, also consumable beneath the API Reference provider. */
 export const { provideLocalization, useLocalization, resolveLocalization } = createLocalization<
-  { apiClient: ApiClientTranslations },
+  Pick<ApiReferenceTranslations, 'externalExample'> & { apiClient: ApiClientTranslations },
   ApiClientTranslationKey
 >({
   localeTranslations: {

@@ -143,3 +143,11 @@ When using the standalone `CodeExample` component or `createCodeExample`, pass `
 A code sample is a keyboard tab stop so it can be scrolled, and it is exposed as a named group so screen readers announce it when it receives focus. Override `operation.codeSample` for the API Reference in `localization.translations` to change the name (the selected client's title is appended, e.g. "Code sample: Shell cURL"). The API Client reuses `apiClient.requestCodeSnippet.codeSnippet`.
 
 When using the standalone `CodeExample` component or `createCodeExample`, pass `codeSampleLabel` to supply a localized name. It defaults to English.
+
+### External examples
+
+API Reference response examples, request code samples, and the embedded API Client use the same
+localized status messages when fetching an OpenAPI `externalValue` example. Override
+`externalExample.loading`, `externalExample.loadFailed`, and `externalExample.retry` in
+`localization.translations`. The pending request section in the API Client uses
+`externalExample.requestLabel` for its title and accessible name.

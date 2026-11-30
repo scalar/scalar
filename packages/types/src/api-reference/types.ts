@@ -440,6 +440,13 @@ export type { ApiClientTranslations } from './api-client-translations'
 export type ApiReferenceTranslations = {
   /** Optional API Client strings. The client supplies its own English fallback. */
   apiClient?: ApiClientTranslations
+  /** Status text shared by API Reference and API Client when loading remote examples. */
+  externalExample?: {
+    loading: string
+    loadFailed: string
+    retry: string
+    requestLabel: string
+  }
   common: {
     description: string
     httpMethod: string

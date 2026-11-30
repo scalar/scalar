@@ -183,6 +183,7 @@ import {
   type ComponentPublicInstance,
 } from 'vue'
 
+import ExternalExampleStatus from '../../shared/ExternalExampleStatus.vue'
 import { filterClientsByQuery } from '../helpers/filter-clients-by-query'
 import { findClient } from '../helpers/find-client'
 import { generateCodeSnippet } from '../helpers/generate-code-snippet'
@@ -582,21 +583,10 @@ const id = useId()
 
     <!-- Code snippet -->
     <ScalarCardSection class="request-editor-section custom-scroll p-0">
-      <div
+      <ExternalExampleStatus
         v-if="externalExamples.pending.value"
-        class="text-c-2 p-4"
-        role="status">
-        <template v-if="externalExamples.failed.value">
-          Could not load this example.
-          <ScalarButton
-            size="sm"
-            variant="ghost"
-            @click="externalExamples.retry">
-            Retry
-          </ScalarButton>
-        </template>
-        <template v-else>Loading example…</template>
-      </div>
+        :failed="externalExamples.failed.value"
+        @retry="externalExamples.retry" />
       <div
         v-else-if="generatedCode === null"
         class="text-c-2 p-4"

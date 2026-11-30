@@ -96,7 +96,10 @@ export type OperationBlockProps = {
 </script>
 <script setup lang="ts">
 import { generateClientOptions } from '@scalar/blocks/code-example'
-import { ScalarButton } from '@scalar/components/button'
+import {
+  ExternalExampleStatus,
+  useExternalExampleLocalization,
+} from '@scalar/blocks/shared'
 import { ERRORS } from '@scalar/helpers/errors/normalize-error'
 import { isElectron } from '@scalar/helpers/general/is-electron'
 import { isAllowedOAuthUrl } from '@scalar/helpers/url/is-allowed-oauth-url'
@@ -217,6 +220,7 @@ const {
 defineEmits<{ (e: 'retry:externalExamples'): void }>()
 
 const { translate } = useLocalization()
+const { translate: translateExternalExample } = useExternalExampleLocalization()
 
 const openapiVersion = computed<string>(
   () => document['x-original-oas-version'] || document.openapi,
@@ -818,22 +822,15 @@ onBeforeUnmount(() => {
         <!-- Request Section -->
         <ViewLayoutSection
           v-if="externalExamplesPending"
-          aria-label="Request">
-          <template #title>Request</template>
-          <div
-            class="text-c-2 p-4"
-            role="status">
-            <template v-if="externalExamplesFailed">
-              Could not load this example.
-              <ScalarButton
-                size="sm"
-                variant="ghost"
-                @click="$emit('retry:externalExamples')">
-                Retry
-              </ScalarButton>
-            </template>
-            <template v-else>Loading example…</template>
-          </div>
+          :aria-label="
+            translateExternalExample('externalExample.requestLabel')
+          ">
+          <template #title>
+            {{ translateExternalExample('externalExample.requestLabel') }}
+          </template>
+          <ExternalExampleStatus
+            :failed="externalExamplesFailed"
+            @retry="$emit('retry:externalExamples')" />
         </ViewLayoutSection>
         <RequestBlock
           v-else
