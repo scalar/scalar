@@ -305,13 +305,10 @@ export const updateSelectedServer = (
     return
   }
 
-  const current = target['x-scalar-selected-server']
   const next = getServerSelectionKeyFromUpdate({ url, key })
-  const servers = resolveServerEntries(target.servers ?? [])
-  const currentIndex = findServerSelectionIndex(servers, current)
-  const isReselection =
-    current === next || (currentIndex !== -1 && currentIndex === findServerSelectionIndex(servers, next))
-  target['x-scalar-selected-server'] = isReselection ? '' : next
+  // The picker can use configured servers in a different order to the authored list.
+  // A legacy URL becomes a specific choice when the picker first sends a duplicate key.
+  target['x-scalar-selected-server'] = target['x-scalar-selected-server'] === next ? '' : next
   return target['x-scalar-selected-server']
 }
 
