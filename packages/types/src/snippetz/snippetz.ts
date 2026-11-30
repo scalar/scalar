@@ -5,10 +5,12 @@ export type { Param as FormDataParam, PostDataCommon, Response as HarResponse } 
 
 /** HAR request with optional filename metadata for a whole-body upload. */
 export type HarRequest = Omit<Request, 'postData'> & {
-  postData?: PostData & {
-    /** File to read when generating a file upload command. */
-    fileName?: string
-  }
+  postData?:
+    | (PostData & {
+        /** File to read when generating a file upload command. */
+        fileName?: string
+      })
+    | undefined
 }
 
 /**
