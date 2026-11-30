@@ -26,7 +26,7 @@ pnpm add -D @scalar/release-notes
 ## CLI
 
 ```bash
-scalar-release-notes --all --provider anthropic --model claude-sonnet-4-5
+scalar-release-notes --all --provider anthropic --model claude-sonnet-4-6
 ```
 
 For a single package without a config file:
@@ -50,7 +50,7 @@ import { defineReleaseNotesConfig } from '@scalar/release-notes'
 export default defineReleaseNotesConfig({
   // A built-in provider name: 'anthropic' (default) or 'openai'.
   provider: 'anthropic',
-  model: 'claude-sonnet-4-5',
+  model: 'claude-sonnet-4-6',
   // Environment variable holding the provider API key.
   // Defaults to ANTHROPIC_API_KEY or OPENAI_API_KEY.
   apiKeyEnv: 'ANTHROPIC_API_KEY',
@@ -147,7 +147,7 @@ import { createAnthropicProvider, defineReleaseNotesConfig } from '@scalar/relea
 export default defineReleaseNotesConfig({
   provider: createAnthropicProvider({
     apiKey: process.env.ANTHROPIC_API_KEY,
-    model: 'claude-sonnet-4-5',
+    model: 'claude-sonnet-4-6',
   }),
 })
 ```
@@ -190,7 +190,7 @@ Anthropic:
 
 ```yaml
 - name: Generate release notes
-  run: pnpm scalar-release-notes --all --provider anthropic --model claude-sonnet-4-5
+  run: pnpm scalar-release-notes --all --provider anthropic --model claude-sonnet-4-6
   env:
     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
