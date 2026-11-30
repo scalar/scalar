@@ -83,6 +83,39 @@ describe('schemas', () => {
       })
     })
 
+    it('deduplicates item schemas whose object properties appear in different orders', () => {
+      const result = inferSchemaFromExample([
+        { id: 1, name: 'one' },
+        { name: 'two', id: 2 },
+      ])
+
+      expect(result).toStrictEqual({
+        type: 'array',
+        items: { type: 'object', properties: { id: { type: 'number' }, name: { type: 'string' } } },
+      })
+    })
+
+    it('deduplicates nested item schemas with the same alternatives in different orders', () => {
+      const result = inferSchemaFromExample([
+        [null, 1],
+        [2, null],
+      ])
+
+      expect(result).toStrictEqual({
+        type: 'array',
+        items: {
+          type: 'array',
+          items: { anyOf: [{ type: 'null' }, { type: 'number' }] },
+        },
+      })
+    })
+
+    it('keeps array items unconstrained when the example has too many distinct item shapes', () => {
+      const example = Array.from({ length: 33 }, (_, index) => ({ [`item-${index}`]: index }))
+
+      expect(inferSchemaFromExample(example)).toStrictEqual({ type: 'array', items: {} })
+    })
+
     it('infers nested object schema', () => {
       const example = {
         user: {
@@ -158,7 +191,7 @@ describe('schemas', () => {
       const result = inferSchemaFromExample(example)
 
       expect(result).toEqual({
-        type: 'object',
+        type: 'null',
       })
     })
   })
