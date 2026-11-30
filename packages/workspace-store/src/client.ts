@@ -1397,6 +1397,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
     const magicDocument = createMagicProxy(getRaw(strictDocument), {
       documentUri: resolveOpenApiDocument(getRaw(strictDocument), input.documentSource ?? '/')?.baseUri,
     }) as OpenApiDocument
+    migrateServerSelections(magicDocument)
     workspace.documents[name] = needsOverridesProxy(documentOverrides)
       ? createOverridesProxy(magicDocument, { overrides: documentOverrides })
       : magicDocument

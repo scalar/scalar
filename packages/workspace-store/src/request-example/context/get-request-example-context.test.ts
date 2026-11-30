@@ -7,6 +7,7 @@ import { generateClientMutators } from '@/mutators'
 import { buildRequest } from '@/request-example/builder/build-request'
 import { resolveServerUrl } from '@/request-example/builder/helpers/resolve-server-url'
 import { requestFactory } from '@/request-example/builder/request-factory'
+import type { XScalarSelectedServer } from '@/schemas/extensions/server/x-scalar-selected-server'
 import { isOpenApiDocument } from '@/schemas/type-guards'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 
@@ -46,7 +47,6 @@ describe('getRequestExampleContext', () => {
       const authoredUrl = '/tenant//v1{suffix}'
       const selection = {
         servers: [{ url: 'https://other.example.com' }, { url: authoredUrl, variables: { suffix: { default: '' } } }],
-        'x-scalar-selected-server': previousUrl,
       }
       await workspaceStore.addDocument({
         name: 'test',
@@ -63,7 +63,7 @@ describe('getRequestExampleContext', () => {
       })
 
       const meta = { path: '/pets', method: 'get', exampleName: 'default' }
-      const getSavedKey = (store: ReturnType<typeof createWorkspaceStore>): string | undefined => {
+      const getSelectionTarget = (store: ReturnType<typeof createWorkspaceStore>): XScalarSelectedServer => {
         const document = store.workspace.documents.test
         assert(isOpenApiDocument(document))
         const pathItem = getResolvedPathItem(document.paths?.['/pets'])
@@ -72,16 +72,20 @@ describe('getRequestExampleContext', () => {
           path: pathItem,
           operation: getResolvedRef(pathItem?.get),
         }[scope]
-        return target?.['x-scalar-selected-server']
+        assert(target)
+        return target
       }
+      // Emulate a legacy key already in memory so the read and hydration are exercised independently of ingestion.
+      const target = getSelectionTarget(workspaceStore)
+      target['x-scalar-selected-server'] = previousUrl
       const before = getRequestExampleContext(workspaceStore, 'test', meta)
       assert(before.ok)
       expect(before.data.servers.selected?.url).toBe(authoredUrl)
-      expect(getSavedKey(workspaceStore)).toBe(previousUrl)
+      expect(target['x-scalar-selected-server']).toBe(previousUrl)
 
       const restored = createWorkspaceStore()
       restored.loadWorkspace(JSON.parse(JSON.stringify(workspaceStore.exportWorkspace())))
-      expect(getSavedKey(restored)).toBe(authoredUrl)
+      expect(getSelectionTarget(restored)['x-scalar-selected-server']).toBe(authoredUrl)
       const after = getRequestExampleContext(restored, 'test', meta)
       assert(after.ok)
       expect(resolveServerUrl(after.data.servers.selected)).toBe('https://api.example.com/tenant//v1')

@@ -6,7 +6,7 @@ import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 
 type ServerScope = Pick<OpenApiDocument, 'servers' | 'x-scalar-selected-server'>
 
-/** Normalizes legacy URL keys when a persisted OpenAPI document is loaded. */
+/** Normalizes legacy URL keys before an OpenAPI document is exposed to readers and mutators. */
 export const migrateServerSelections = (document: OpenApiDocument): void => {
   const options = { documentUrl: document['x-scalar-original-source-url'] }
   const migrate = (scope: ServerScope | undefined): void => {

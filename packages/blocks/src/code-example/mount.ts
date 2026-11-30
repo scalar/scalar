@@ -1,5 +1,6 @@
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import type { AvailableClients } from '@scalar/snippetz'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -135,7 +136,7 @@ export const createCodeExample = (
     if (!isOpenApiDocument(activeDocument)) {
       return undefined
     }
-    const pathItem = activeDocument.paths?.[options.path]
+    const pathItem = getOwnEntry(activeDocument.paths, options.path)
     const operation = getResolvedRef(getPathItemOperation(pathItem, options.method))
     if (!operation) {
       return undefined
