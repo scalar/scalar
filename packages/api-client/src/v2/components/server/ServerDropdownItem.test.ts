@@ -28,6 +28,7 @@ describe('ServerDropdownItem', () => {
   it('renders the server option label correctly', () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server: defaultServer,
         serverOption: defaultServerOption,
       },
@@ -36,11 +37,12 @@ describe('ServerDropdownItem', () => {
     expect(wrapper.text()).toContain('https://api.example.com')
   })
 
-  it('renders checkbox component when server matches serverOption id', () => {
+  it('renders checkbox component for a selected server', () => {
     const server = { ...defaultServer, url: 'server-1' }
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -52,11 +54,12 @@ describe('ServerDropdownItem', () => {
     expect(checkbox.props('selected')).toBe(true)
   })
 
-  it('renders checkbox component when server does not match serverOption id', () => {
+  it('renders checkbox component for an unselected server', () => {
     const server = { ...defaultServer, url: 'different-server' }
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -73,6 +76,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -88,6 +92,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -102,6 +107,7 @@ describe('ServerDropdownItem', () => {
   it('emits update:selectedServer when button is clicked', async () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server: defaultServer,
         serverOption: defaultServerOption,
       },
@@ -119,6 +125,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -133,6 +140,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -147,6 +155,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -161,6 +170,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -176,6 +186,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -190,6 +201,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -207,6 +219,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -222,6 +235,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -235,6 +249,7 @@ describe('ServerDropdownItem', () => {
   it('handles undefined server gracefully', () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: false,
         server: null,
         serverOption: defaultServerOption,
       },
@@ -252,6 +267,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -269,6 +285,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -286,6 +303,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -300,6 +318,7 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
+        selected: true,
         server,
         serverOption: defaultServerOption,
       },

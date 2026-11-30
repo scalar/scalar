@@ -101,7 +101,67 @@ export const getServers = (servers: ServerObject[] | undefined, options?: Server
       })
     : []
 
-/** Finds an exact authored key first, then accepts an unambiguous legacy URL. */
+// JSON tuples cannot be confused with valid URL templates and keep arbitrary names intact.
+const getNamedServerKey = ({ url, name }: ServerObject): string => JSON.stringify([url, name || null])
+
+/** Keeps URL keys for unique templates and distinguishes entries that share a template. */
+export const getServerSelectionKeys = (servers: readonly ServerObject[]): string[] => {
+  const urls = new Map<string, number>()
+  const names = new Map<string, number>()
+  for (const server of servers) {
+    const key = getNamedServerKey(server)
+    urls.set(server.url, (urls.get(server.url) ?? 0) + 1)
+    names.set(key, (names.get(key) ?? 0) + 1)
+  }
+
+  const occurrences = new Map<string, number>()
+  return servers.map((server) => {
+    if (urls.get(server.url) === 1) {
+      return server.url
+    }
+
+    const key = getNamedServerKey(server)
+    if (server.name && names.get(key) === 1) {
+      return key
+    }
+    // Entries without a unique name are identified by their occurrence within this group.
+    const occurrence = occurrences.get(key) ?? 0
+    occurrences.set(key, occurrence + 1)
+    return JSON.stringify([server.url, server.name || null, occurrence])
+  })
+}
+
+/** Locates the selected entry in the displayed list, including separately prepared server objects. */
+export const getServerSelectionIndex = (servers: readonly ServerObject[], server: ServerObject | null): number => {
+  if (!server) {
+    return -1
+  }
+  const index = servers.indexOf(server)
+  return index !== -1 ? index : servers.findIndex(({ url, name }) => url === server.url && name === server.name)
+}
+
+/** Accepts stored selection keys and authored URLs from older callers. */
+export const findServerSelectionIndex = (servers: readonly ServerObject[], key: string | undefined): number => {
+  if (!key) {
+    return -1
+  }
+  const authoredIndex = servers.findIndex(({ url }) => url === key)
+  if (authoredIndex !== -1) {
+    return authoredIndex
+  }
+
+  const index = getServerSelectionKeys(servers).indexOf(key)
+  if (index !== -1) {
+    return index
+  }
+
+  // A stored name can still identify a server after its duplicate template is removed.
+  const namedMatch = (server: ServerObject): boolean => Boolean(server.name) && getNamedServerKey(server) === key
+  const namedIndex = servers.findIndex(namedMatch)
+  return servers.some((server, index) => index > namedIndex && namedMatch(server)) ? -1 : namedIndex
+}
+
+/** Finds a stored selection key first, then accepts an unambiguous legacy absolute URL. */
 export const findSelectedServer = (servers: ServerObject[], selectedServerUrl?: string): ServerObject | null => {
   if (selectedServerUrl == null) {
     return servers[0] ?? null
@@ -110,7 +170,7 @@ export const findSelectedServer = (servers: ServerObject[], selectedServerUrl?: 
     return null
   }
 
-  const exact = servers.find((server) => server.url === selectedServerUrl)
+  const exact = servers[findServerSelectionIndex(servers, selectedServerUrl)]
   if (exact) {
     return exact
   }

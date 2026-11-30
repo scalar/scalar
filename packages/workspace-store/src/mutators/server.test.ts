@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getPathItemOperation } from '@/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { findSelectedServer, getServerSelectionKeys } from '@/request-example/context/servers'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 
 import {
@@ -964,6 +965,39 @@ describe('syncVariablesForUrlChange', () => {
 })
 
 describe('updateSelectedServer', () => {
+  it('selects the requested duplicate and keeps it selected when the other entry is removed', () => {
+    const url = 'https://{region}.example.com'
+    const us = { url, name: 'US', variables: { region: { default: 'us' } } }
+    const eu = { url, name: 'EU', variables: { region: { default: 'eu' } } }
+    const servers = [us, eu]
+    const document = createDocument({ openapi: '3.2.0', servers, 'x-scalar-selected-server': url })
+    const meta = { type: 'document' } as const
+    const key = getServerSelectionKeys(servers)[1]
+
+    // A legacy URL selection identifies the first server.
+    expect(findSelectedServer(servers, document['x-scalar-selected-server'])).toBe(us)
+    updateSelectedServer(document, { url, key, meta })
+    expect(findSelectedServer(servers, document['x-scalar-selected-server'])).toBe(eu)
+    updateSelectedServer(document, { url, key, meta })
+    expect(document['x-scalar-selected-server']).toBe('')
+
+    updateSelectedServer(document, { url, key, meta })
+    updateServer(document, { index: 0, server: { url: 'https://us.example.com' }, meta })
+    expect(findSelectedServer(servers, document['x-scalar-selected-server'])).toBe(eu)
+    deleteServer(document, { index: 0, meta })
+    expect(findSelectedServer(servers, document['x-scalar-selected-server'])).toBe(eu)
+  })
+
+  it('can select a new unnamed server with an existing URL', () => {
+    const url = 'https://example.com'
+    const document = createDocument({ servers: [{ url }] })
+    const meta = { type: 'document' } as const
+
+    const next = addServer(document, { url, select: true, meta })
+    expect(findSelectedServer(document.servers ?? [], document['x-scalar-selected-server'])).toBe(next)
+    expect(next).not.toBe(document.servers?.[0])
+  })
+
   it('updates the selected server by url', () => {
     const document = createDocument({
       servers: [

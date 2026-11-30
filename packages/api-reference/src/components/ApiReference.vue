@@ -70,6 +70,7 @@ import { EXTERNAL_EXAMPLES } from '@scalar/workspace-store/helpers/use-external-
 import {
   getActiveEnvironment,
   getSelectedServer,
+  getServerSelectionKeys,
   getServers,
   prepareServer,
   resolveServerUrlTemplate,
@@ -1249,7 +1250,9 @@ const addDocument = async (
         ? undefined
         : getSelectedServer(document, null, null, servers)
     const fallback = sourceSelection ?? servers[0]
-    const resolvedSelection = previousSelection ?? fallback?.url
+    const resolvedSelection =
+      previousSelection ??
+      getServerSelectionKeys(servers)[fallback ? servers.indexOf(fallback) : -1]
     if (
       servers.length > 0 &&
       selectedServerUrl !== '' &&

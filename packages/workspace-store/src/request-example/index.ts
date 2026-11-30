@@ -86,6 +86,8 @@ export {
   getSecuritySchemes,
   getSelectedSecurity,
   getSelectedServer,
+  getServerSelectionIndex,
+  getServerSelectionKeys,
   getServers,
   isAuthOptional,
   mergeSecurity,

@@ -6,7 +6,12 @@ import {
 } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getPathEntries } from '@scalar/workspace-store/helpers/get-path-entries'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { prepareServerSelection } from '@scalar/workspace-store/request-example'
+import {
+  getSelectedServer,
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  getServers,
+} from '@scalar/workspace-store/request-example'
 import type {
   OpenApiDocument,
   OperationObject,
@@ -20,7 +25,7 @@ type ServerScope = Pick<OpenApiDocument, 'servers' | 'x-scalar-selected-server'>
 export const getRestoredServerSelection = (
   before: ServerScope | undefined,
   servers: ServerObject[] | undefined,
-  options: Parameters<typeof prepareServerSelection>[1],
+  options: Parameters<typeof getServers>[1],
 ): string | undefined => {
   const selected = before?.['x-scalar-selected-server']
   if (selected === '') {
@@ -30,28 +35,32 @@ export const getRestoredServerSelection = (
     return undefined
   }
 
-  const previousServer = prepareServerSelection(before, options)
+  const previousServers = getServers(before.servers, options)
+  const previousServer = getSelectedServer(null, before, null, previousServers)
   if (!previousServer) {
     return undefined
   }
 
-  // The previous list can recover a legacy key. The new list must contain the same authored template.
-  const key = previousServer.url
-  if (
-    servers?.some((server) => {
-      const resolved = getResolvedRef(server)
-      return resolved?.url === key
-    })
-  ) {
-    return key
+  const previousKey = getServerSelectionKeys(previousServers)[previousServers.indexOf(previousServer)]
+  const currentServers = getServers(servers, options)
+  const currentKeys = getServerSelectionKeys(currentServers)
+  if (previousKey !== undefined && currentKeys.includes(previousKey)) {
+    return previousKey
+  }
+
+  // A named server retains its identity when a sibling with the same template is added or removed.
+  if (previousServer.name) {
+    const index = getServerSelectionIndex(currentServers, previousServer)
+    if (index !== -1) {
+      return currentKeys[index]
+    }
   }
 
   // A legacy absolute key may survive the change from collapsed to authored relative slashes.
-  if (selected !== key && key.startsWith('/')) {
-    const migratedServer = prepareServerSelection({ servers, 'x-scalar-selected-server': selected }, options)
-    const migratedKey = migratedServer?.url
-    if (migratedKey?.startsWith('/')) {
-      return migratedKey
+  if (selected !== previousServer.url && previousServer.url.startsWith('/')) {
+    const migratedServer = getSelectedServer(null, before, null, currentServers)
+    if (migratedServer?.url.startsWith('/')) {
+      return currentKeys[currentServers.indexOf(migratedServer)]
     }
   }
   return undefined

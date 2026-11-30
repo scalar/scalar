@@ -28,7 +28,11 @@ import type {
   ApiReferenceEvents,
   ServerMeta,
 } from '@scalar/workspace-store/events'
-import { resolveServerUrlTemplate } from '@scalar/workspace-store/request-example'
+import {
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  resolveServerUrlTemplate,
+} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -58,13 +62,27 @@ const emit = defineEmits<{
 const { translate } = useLocalization()
 
 const requestServerOptions = computed(() =>
-  servers.map((s) => ({
-    id: s.url,
-    // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
-    label:
-      s.name || s.url || translate('apiClient.serverDropdown.unknownServer'),
-  })),
+  getServerSelectionKeys(servers).map((id, index) => {
+    const { name, url } = servers[index]!
+    return {
+      id,
+      // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL.
+      label: name || url || translate('apiClient.serverDropdown.unknownServer'),
+    }
+  }),
 )
+const selectedIndex = computed(() => getServerSelectionIndex(servers, server))
+
+const selectServer = (index: number, key: string): void => {
+  const entry = servers[index]
+  if (entry) {
+    emit('update:selectedServer', {
+      url: entry.url,
+      ...(key !== entry.url ? { key } : {}),
+      meta,
+    })
+  }
+}
 
 const serverUrlWithoutTrailingSlash = computed(() =>
   server ? resolveServerUrlTemplate(server).replace(/\/$/, '') : '',
@@ -109,12 +127,11 @@ const serverUrlWithoutTrailingSlash = computed(() =>
         <ServerDropdownItem
           v-for="(serverOption, index) in requestServerOptions"
           :key="serverOption.id"
+          :selected="index === selectedIndex"
           :server="server"
           :serverOption="serverOption"
           type="request"
-          @update:selectedServer="
-            emit('update:selectedServer', { url: serverOption.id, meta })
-          "
+          @update:selectedServer="selectServer(index, serverOption.id)"
           @update:variable="
             (key, value) => emit('update:variable', { index, key, value, meta })
           " />

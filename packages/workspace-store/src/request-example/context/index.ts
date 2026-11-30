@@ -17,6 +17,8 @@ export { mergeSecurity } from './security/merge-security'
 export {
   getOperationServerScope,
   getSelectedServer,
+  getServerSelectionIndex,
+  getServerSelectionKeys,
   getServers,
   prepareServer,
   prepareServerSelection,

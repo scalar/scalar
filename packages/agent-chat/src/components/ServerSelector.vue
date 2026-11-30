@@ -24,6 +24,10 @@ export default {}
 import { ServerVariablesForm } from '@scalar/api-client/components/Server'
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
+import {
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { useId } from 'vue'
 
@@ -34,9 +38,19 @@ const { eventBus, servers, selectedServer } = defineProps<SelectorProps>()
 const id = useId()
 
 /** Update the selected server */
-const updateServer = (newServer: string) => {
+const updateServer = (key: string): void => {
+  const index = getServerSelectionKeys(servers).indexOf(key)
+  const nextServer = servers[index]
+  if (!nextServer) {
+    return
+  }
+  const url =
+    index === getServerSelectionIndex(servers, selectedServer)
+      ? ''
+      : nextServer.url
   eventBus.emit('server:update:selected', {
-    url: selectedServer?.url === newServer ? '' : newServer,
+    url,
+    ...(url && url !== key ? { key } : {}),
     meta: {
       type: 'document',
     },
@@ -44,9 +58,8 @@ const updateServer = (newServer: string) => {
 }
 
 /** Update the server variable */
-const updateServerVariable = (key: string, value: string) => {
-  /** Find the index of the selected server */
-  const index = servers.findIndex((s) => s.url === selectedServer?.url)
+const updateServerVariable = (key: string, value: string): void => {
+  const index = getServerSelectionIndex(servers, selectedServer)
   if (index === -1) {
     return
   }

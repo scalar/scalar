@@ -2,7 +2,11 @@
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarListbox } from '@scalar/components/listbox'
 import { ScalarIconCaretDown } from '@scalar/icons'
-import { resolveServerUrlTemplate } from '@scalar/workspace-store/request-example'
+import {
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  resolveServerUrlTemplate,
+} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -25,11 +29,14 @@ const emit = defineEmits<{
 const { translate } = useLocalization()
 
 const serverOptions = computed(() =>
-  servers.map((server) => ({
-    id: server.url,
-    // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
-    label: server.name || server.url,
-  })),
+  getServerSelectionKeys(servers).map((id, index) => {
+    const server = servers[index]!
+    return {
+      id,
+      // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
+      label: server.name || server.url,
+    }
+  }),
 )
 
 const serverUrlWithoutTrailingSlash = computed(() =>
@@ -38,8 +45,8 @@ const serverUrlWithoutTrailingSlash = computed(() =>
     : '',
 )
 
-const selectedServerOption = computed(() =>
-  serverOptions.value.find((opt) => opt.id === selectedServer?.url),
+const selectedServerOption = computed(
+  () => serverOptions.value[getServerSelectionIndex(servers, selectedServer)],
 )
 
 // For testing
