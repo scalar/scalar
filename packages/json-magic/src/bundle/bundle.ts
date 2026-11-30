@@ -1,8 +1,8 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { preventPollution } from '@scalar/helpers/object/prevent-pollution'
 
-import { decodeUriFragment } from '@/helpers/decode-uri-fragment'
 import { getId } from '@/helpers/get-schemas'
 import { getValueByPath } from '@/helpers/get-value-by-path'
 import { isFilePath } from '@/helpers/is-file-path'
@@ -1731,10 +1731,12 @@ export const bundleDocument = async (
             initialTarget && !isChunk
               ? await prepareTarget(initialTarget, context, location, referenceSource)
               : initialTarget
+          // A hook can add a target after the complete external document was already traversed.
           if (
             target &&
             !isChunk &&
-            (references.identity(result.data)?.visitReferencedSubtrees ||
+            (target !== initialTarget ||
+              references.identity(result.data)?.visitReferencedSubtrees ||
               (customTraversal && target.document !== result.data))
           ) {
             await bundler(
