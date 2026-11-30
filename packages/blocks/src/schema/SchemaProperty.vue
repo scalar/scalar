@@ -463,6 +463,26 @@ const resolvedArrayItems = computed(() => {
   return hasSingleItemComposition ? optimizeValueForDisplay(items) : items
 })
 
+/** Show docs for items whose type is displayed inline in the array row. */
+const inlineArrayItemDocs = computed(() => {
+  if (shouldRenderArrayOfObjects.value) {
+    return
+  }
+
+  const docs: NonNullable<SchemaObject['externalDocs']>[] = []
+  let item = resolvedArrayItems.value
+  while (item) {
+    if (item.externalDocs) {
+      docs.push(item.externalDocs)
+    }
+    if (!isArraySchema(item) || hasComplexArrayItems(item)) {
+      break
+    }
+    item = resolve.schema(item.items)
+  }
+  return docs
+})
+
 /**
  * Cycle key for the array items schema, derived from the raw (unresolved) items
  * so a self-referential array element is detected as a cycle.
@@ -1147,7 +1167,13 @@ const onBeforeMatch = (): void => {
 
     <ExternalDocs
       class="narrow:first:ml-0 my-2 first:ml-auto"
+      :class="{ 'border-r-0!': inlineArrayItemDocs?.length }"
       :value="optimizedValue?.externalDocs" />
+    <ExternalDocs
+      v-for="(docs, index) in inlineArrayItemDocs"
+      :key="index"
+      class="my-2 border-r-0!"
+      :value="docs" />
 
     <!-- Description -->
     <!-- The heading's 20px slot already leaves slack under the name, so 4px is

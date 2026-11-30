@@ -44,6 +44,87 @@ describe('Schema', () => {
     expect(wrapper.text()).toContain('**Child**')
   })
 
+  it('renders array and inline item documentation in order', () => {
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        options: {},
+        schema: {
+          type: 'object',
+          properties: {
+            labels: {
+              type: 'array',
+              externalDocs: { url: 'https://example.com/labels', description: 'Array guide' },
+              items: {
+                type: 'string',
+                externalDocs: { url: 'https://example.com/label', description: 'Item guide' },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(wrapper.findAll('a').map((link) => [link.attributes('aria-label'), link.attributes('href')])).toStrictEqual([
+      ['Array guide', 'https://example.com/labels'],
+      ['Item guide', 'https://example.com/label'],
+    ])
+    expect(wrapper.find('button[aria-expanded]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('renders documentation on nested inline items without an array-level link', () => {
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        options: {},
+        schema: {
+          type: 'array',
+          items: {
+            type: 'array',
+            externalDocs: { url: 'https://example.com/row' },
+            items: { type: 'integer', externalDocs: { url: 'https://example.com/cell' } },
+          },
+        },
+      },
+    })
+
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual([
+      'https://example.com/row',
+      'https://example.com/cell',
+    ])
+    wrapper.unmount()
+  })
+
+  it('renders complex array item documentation once in the child schema', async () => {
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        options: {},
+        schema: {
+          type: 'object',
+          properties: {
+            labels: {
+              type: 'array',
+              items: {
+                type: 'object',
+                externalDocs: { url: 'https://example.com/item' },
+                properties: { name: { type: 'string' } },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(wrapper.find('a[href="https://example.com/item"]').exists()).toBe(false)
+    await wrapper.get('button[aria-expanded]').trigger('click')
+    expect(wrapper.findAll('a[href="https://example.com/item"]').map((link) => link.attributes('href'))).toStrictEqual([
+      'https://example.com/item',
+    ])
+    wrapper.unmount()
+  })
+
   it('renders structural labels for nested references from the workspace store', async () => {
     const store = createWorkspaceStore()
     await store.addDocument({
