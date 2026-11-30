@@ -24,7 +24,11 @@ describe('dts-resolution', () => {
         import { ApiReference } from '@scalar/nextjs-api-reference'
         import type { ApiReferenceConfiguration, ApiReferenceConfigurationFactory, ApiReferenceOptions } from '@scalar/nextjs-api-reference'
 
-        const configuration: Partial<ApiReferenceConfiguration> = { url: '/openapi.json' }
+        const configuration: Partial<ApiReferenceConfiguration> = {
+          url: '/openapi.json',
+          theme: 'my-brand',
+          customThemes: [{ slug: 'my-brand', name: 'My Brand', url: '/themes/my-brand.css', extends: 'kepler' }],
+        }
         const factory: ApiReferenceConfigurationFactory = (request) => ({ url: request.url })
         const options: ApiReferenceOptions = { headers: { 'Cache-Control': 'no-store' } }
         const staticHandler: () => Response = ApiReference(configuration, options)

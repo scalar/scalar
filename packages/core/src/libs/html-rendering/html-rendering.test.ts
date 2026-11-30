@@ -62,7 +62,7 @@ describe('html-rendering', () => {
         .trim()
       const html = getHtmlDocument({}, customTheme)
       expect(html).toContain(customTheme)
-      expect(html).toContain('<style type="text/css">')
+      expect(html).toContain('<style type="text/css" data-scalar-integration-theme>')
     })
 
     it('excludes custom theme when theme property is set', () => {

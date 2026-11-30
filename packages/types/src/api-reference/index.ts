@@ -1,4 +1,4 @@
-export type { CustomTheme } from '@scalar/themes'
+export type { CustomTheme } from '@scalar/themes/theme-configuration'
 
 export type {
   PluginAuthSecrets,

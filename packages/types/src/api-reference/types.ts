@@ -1,5 +1,5 @@
 import type { MarkdownRenderHook } from '@scalar/helpers/markdown/markdown-render-hook'
-import type { CustomTheme, ThemeId } from '@scalar/themes'
+import type { CustomTheme, ThemeId } from '@scalar/themes/theme-configuration'
 import type { PartialDeep } from 'type-fest'
 
 import type { AvailableClient, ClientId, DefaultHttpClientId, HttpClientPattern, TargetId } from '../snippetz'

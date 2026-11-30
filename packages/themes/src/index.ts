@@ -18,9 +18,22 @@ export { hasObtrusiveScrollbars } from './utilities/has-obtrusive-scrollbars'
 
 import { nanoid } from 'nanoid'
 
-import { type ThemeId, isCustomThemeSlug, isCustomThemeUrl, isThemeId } from './theme-configuration'
+import {
+  type CustomTheme,
+  type ThemeId,
+  isCustomThemeSlug,
+  isCustomThemeUrl,
+  isThemeId,
+} from './theme-configuration.js'
 
-export { type ThemeId, isCustomThemeSlug, isCustomThemeUrl, isThemeId, themeIds } from './theme-configuration'
+export {
+  type CustomTheme,
+  type ThemeId,
+  isCustomThemeSlug,
+  isCustomThemeUrl,
+  isThemeId,
+  themeIds,
+} from './theme-configuration.js'
 
 /**
  * The font definitions Scalar used to load (Inter and JetBrains Mono). Scalar now uses the system font stack, so
@@ -250,29 +263,6 @@ export const getThemeStyles = (
     return `@layer ${layer} {\n${styles}}`
   }
   return styles
-}
-
-/**
- * A theme loaded from a stylesheet URL, which `theme` in the configuration can select by its slug.
- *
- * The stylesheet is imported into the same cascade layer as the built-in themes, on top of the
- * theme it extends, so it only needs the variables it changes and `customCss` still overrides it.
- */
-export type CustomTheme = {
-  /** Name to select the theme with, for example `theme: 'my-brand'`. Built-in theme names always win. */
-  slug: string
-  /** Display name, for example in the developer tools */
-  name: string
-  /** URL of the stylesheet, absolute or relative to the page */
-  url: string
-  /**
-   * Built-in theme the stylesheet builds on
-   *
-   * @default 'default'
-   */
-  extends?: Exclude<ThemeId, 'none'>
-  /** Description of the theme */
-  description?: string
 }
 
 /**
