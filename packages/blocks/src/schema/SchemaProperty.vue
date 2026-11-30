@@ -11,6 +11,7 @@ const NO_LISTENERS = Object.freeze({})
 <script lang="ts" setup>
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { isDynamicRef } from '@scalar/workspace-store/helpers/dynamic-ref'
 import { resolve } from '@scalar/workspace-store/resolve'
@@ -463,25 +464,59 @@ const resolvedArrayItems = computed(() => {
   return hasSingleItemComposition ? optimizeValueForDisplay(items) : items
 })
 
-/** Show docs for items whose type is displayed inline in the array row. */
-const inlineArrayItemDocs = computed(() => {
-  if (shouldRenderArrayOfObjects.value) {
-    return
-  }
+type ItemDocumentation = NonNullable<SchemaObject['externalDocs']>
 
-  const docs: NonNullable<SchemaObject['externalDocs']>[] = []
-  let item = resolvedArrayItems.value
+/** Keep undocumented item positions so an inherited link can be matched at the same depth. */
+const collectInlineItemDocs = (
+  firstItem: SchemaObject | undefined,
+): (ItemDocumentation | undefined)[] => {
+  const docs: (ItemDocumentation | undefined)[] = []
+  let item = firstItem
   while (item) {
-    if (item.externalDocs) {
-      docs.push(item.externalDocs)
-    }
+    docs.push(item.externalDocs)
     if (!isArraySchema(item) || hasComplexArrayItems(item)) {
       break
     }
     item = resolve.schema(item.items)
   }
   return docs
-})
+}
+
+const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
+  () => {
+    // Complex items render their own documentation in a child schema.
+    if (shouldRenderArrayOfObjects.value) {
+      return
+    }
+
+    const docs = collectInlineItemDocs(resolvedArrayItems.value)
+    if (!docs.some(Boolean)) {
+      return
+    }
+
+    // The first allOf segment inherits the parent's items. Keep the parent
+    // link only if the segment has a different link at that depth.
+    const allOf = hasObjectComposition.value
+      ? optimizedValue.value
+      : compositionsToRender.value.find(
+          ({ composition }) => composition === 'allOf',
+        )?.value
+    const [segment] = partitionAllOfCompositions(allOf).segments
+    const segmentSchema =
+      segment?.kind === 'object' ? segment.schema : undefined
+    const segmentDocs =
+      segmentSchema &&
+      isArraySchema(segmentSchema) &&
+      !hasComplexArrayItems(segmentSchema)
+        ? collectInlineItemDocs(resolve.schema(segmentSchema.items))
+        : []
+
+    return docs.filter(
+      (doc, index): doc is ItemDocumentation =>
+        doc !== undefined && !isObjectEqual(doc, segmentDocs[index]),
+    )
+  },
+)
 
 /**
  * Cycle key for the array items schema, derived from the raw (unresolved) items

@@ -125,6 +125,41 @@ describe('Schema', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    { case: 'inherited', memberDocs: undefined, expected: ['https://example.com/item'] },
+    {
+      case: 'overridden',
+      memberDocs: { url: 'https://example.com/member' },
+      expected: ['https://example.com/item', 'https://example.com/member'],
+    },
+  ])('renders each distinct array item link alongside allOf ($case)', ({ memberDocs, expected }) => {
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        options: {},
+        schema: coerceValue(SchemaObjectSchema, {
+          type: 'object',
+          properties: {
+            labels: {
+              type: 'array',
+              items: { type: 'string', externalDocs: { url: 'https://example.com/item' } },
+              allOf: [
+                { maxItems: 1 },
+                {
+                  minItems: 1,
+                  ...(memberDocs && { type: 'array', items: { type: 'string', externalDocs: memberDocs } }),
+                },
+              ],
+            },
+          },
+        }),
+      },
+    })
+
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual(expected)
+    wrapper.unmount()
+  })
+
   it('renders structural labels for nested references from the workspace store', async () => {
     const store = createWorkspaceStore()
     await store.addDocument({
