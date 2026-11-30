@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.86.0 (2026-11-30)
+
+### OAuth for local development, server scope fixes, and dynamic schema references
+
+This release improves OAuth workflows with trusted local origins for HTTP authorization endpoints, fixes server URL resolution across document and path scopes, and resolves JSON Schema dynamic references correctly for rendering and examples.
+
+- Add trustedLocalOrigins configuration to allow HTTP OAuth endpoints on internal development hosts without requiring remote proxies.
+- Resolve relative server URLs correctly after variable substitution, preserving the API description base or configured baseServerURL.
+- Respect document, path item, and operation server scopes when selecting and editing OpenAPI servers in Try It and code samples.
+- Fix JSON Schema dynamic reference resolution to use lexical resource bindings, matching schema rendering with JSON and XML examples.
+- Show x-badges after the operation title beside the authentication badge in modern layout, separated by a divider instead of floating above the title.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1860)
+
 ## 1.85.0 (2026-11-26)
 
 ### Control available HTTP clients and switch to system fonts

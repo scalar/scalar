@@ -1,5 +1,16 @@
 # @scalar/api-client
 
+## 3.30.0
+
+### Minor Changes
+
+- [#11272](https://github.com/scalar/scalar/pull/11272): Add `trustedLocalOrigins` so explicitly configured development origins can use HTTP for OAuth authorization and bypass remote proxies for API and OAuth requests.
+
+### Patch Changes
+
+- [#11257](https://github.com/scalar/scalar/pull/11257): Stop the OAuth2 auth form from loading Zod. It only needed the list of PKCE methods, but importing that list from `@scalar/types/entities` also built that module's Zod schemas, which kept all of Zod in the initial bundle of the API Reference. Drop the unused `zod` dependency.
+- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
+
 ## 3.29.2
 
 ### Patch Changes
