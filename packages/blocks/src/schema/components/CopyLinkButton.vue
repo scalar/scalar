@@ -12,9 +12,11 @@ import { useLocalization } from '../localization'
  * as the LAST child of the heading: inside `WithBreadcrumb`, which wraps the
  * name, it would come before the type in the tab order (WCAG 2.4.3).
  */
-const { anchorId } = defineProps<{
+const { anchorId, propertyName } = defineProps<{
   /** The anchor this button copies a link to */
   anchorId: string
+  /** The original property name can contain dots that also separate segments in the anchor. */
+  propertyName: string
   eventBus: WorkspaceEventBus | null
 }>()
 
@@ -23,7 +25,7 @@ const { translate } = useLocalization()
 /** Screen-reader label for the copy-link button, naming the deep-linked item. */
 const copyLinkLabel = computed(() =>
   translate('actions.copyLinkTo', {
-    name: anchorId.split('.').pop() ?? '',
+    name: propertyName,
   }),
 )
 </script>
