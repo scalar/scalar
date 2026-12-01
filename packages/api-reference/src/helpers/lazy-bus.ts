@@ -449,7 +449,7 @@ export const getStickyHeaderOffset = (
       const rect = candidate.getBoundingClientRect()
       const overlaps = requireCenter
         ? rect.left <= targetX && rect.right > targetX
-        : rect.left < target.right && rect.right > target.left
+        : Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
       if (rect.height <= 0 || rect.bottom <= scrollportTop || !overlaps) {
         return []
       }
@@ -475,10 +475,13 @@ export const getStickyHeaderOffset = (
 }
 
 /** Finds potential scrollports before lazy content makes them overflow. */
-export const getScrollContainers = (element: HTMLElement): HTMLElement[] => {
+export const getScrollContainers = (
+  element: HTMLElement,
+  getParent: (element: HTMLElement) => HTMLElement | null = (element) => element.parentElement,
+): HTMLElement[] => {
   const containers: HTMLElement[] = []
   const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+  for (let parent = getParent(element); parent; parent = getParent(parent)) {
     if (parent !== root && /(auto|scroll|hidden)/.test(window.getComputedStyle(parent).overflowY)) {
       containers.push(parent)
     }

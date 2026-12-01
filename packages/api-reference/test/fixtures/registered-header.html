@@ -36,8 +36,17 @@
     <div id="app"></div>
     <script src="/scalar.js"></script>
     <script>
-      Scalar.createApiReference('#app', {
-        showDeveloperTools: new URLSearchParams(location.search).has('shell') ? 'always' : 'never',
+      const options = new URLSearchParams(location.search)
+      const host = document.getElementById('app')
+      let mount = host
+      if (options.has('shadow')) {
+        const shadow = host.attachShadow({ mode: 'open' })
+        mount = document.createElement('div')
+        shadow.append(document.getElementById('scalar-style').cloneNode(true), mount)
+      }
+
+      Scalar.createApiReference(mount, {
+        showDeveloperTools: options.has('shell') ? 'always' : 'never',
         content: {
           openapi: '3.2.1',
           info: { title: 'Projects API', version: '1.0.0' },

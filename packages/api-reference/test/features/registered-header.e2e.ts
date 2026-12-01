@@ -67,6 +67,15 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(120)
 
     await header.evaluate((element) => {
+      element.style.paddingInline = '0px'
+      element.style.width = '0px'
+      element.style.overflow = 'hidden'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await header.evaluate((element) => element.style.removeProperty('width'))
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+
+    await header.evaluate((element) => {
       const tabs = document.createElement('nav')
       tabs.setAttribute('data-scalar-scroll-header', '')
       tabs.setAttribute('aria-label', 'Host tabs')
@@ -130,25 +139,27 @@ test.describe('registered host header', () => {
     await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
   })
 
-  test('clears the registered header when the scrollport is partly above the viewport', async ({ page }) => {
-    await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+  for (const tree of ['light', 'shadow']) {
+    test(`clears the registered header in a partly offscreen scrollport with ${tree} DOM`, async ({ page }) => {
+      await page.goto(tree === 'shadow' ? `${server.url}/?shadow` : server.url)
+      const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+      const search = sidebar.getByRole('button', { name: /Search/ })
+      await expect(search).toBeVisible()
 
-    await page.locator('#app').evaluate((mount) => {
-      const scrollport = document.createElement('div')
-      scrollport.style.cssText = 'height: 600px; overflow: auto'
-      mount.before(scrollport)
-      scrollport.append(mount)
-      document.body.style.minHeight = '1800px'
-      window.scrollTo({ top: 176, behavior: 'instant' })
-      scrollport.scrollTop = 650
+      await page.locator('#app').evaluate((mount) => {
+        const scrollport = document.createElement('div')
+        scrollport.style.cssText = 'height: 600px; overflow: auto'
+        mount.before(scrollport)
+        scrollport.append(mount)
+        document.body.style.minHeight = '1800px'
+        window.scrollTo({ top: 176, behavior: 'instant' })
+        scrollport.scrollTop = 650
+      })
+      await expect.poll(() => topOf(sidebar)).toBe(96)
+      await search.click()
+      await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
     })
-    await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
-  })
+  }
 
   test('keeps Search reachable when body overflow applies to the viewport', async ({ page }) => {
     await page.goto(server.url)

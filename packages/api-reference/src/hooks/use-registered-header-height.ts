@@ -1,8 +1,19 @@
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type Ref, ref, watch } from 'vue'
 
 import { getScrollContainers, getStickyHeaderOffset } from '@/helpers/lazy-bus'
 
 const HEADER_SELECTOR = '[data-scalar-scroll-header]'
+
+/** Sticky positioning follows the rendered tree across slots and shadow hosts. */
+const getComposedParent = (element: HTMLElement): HTMLElement | null => {
+  const { assignedSlot, parentElement, parentNode } = element
+  return (
+    assignedSlot ??
+    parentElement ??
+    (isShadowRoot(parentNode) && parentNode.host instanceof HTMLElement ? parentNode.host : null)
+  )
+}
 
 const hasContainment = (style: CSSStyleDeclaration): boolean =>
   (style.contain || 'none') !== 'none' ||
@@ -11,7 +22,7 @@ const hasContainment = (style: CSSStyleDeclaration): boolean =>
 
 /** Match the scrollport CSS uses as the origin of the sticky inset. */
 const getScrollportTop = (navigation: HTMLElement): number => {
-  const [scrollport] = getScrollContainers(navigation)
+  const [scrollport] = getScrollContainers(navigation, getComposedParent)
   const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
   if (!scrollport || !defaultView || scrollport === scrollingElement) {
     return 0
