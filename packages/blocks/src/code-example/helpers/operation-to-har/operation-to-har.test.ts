@@ -9,6 +9,42 @@ import { describe, expect, it } from 'vitest'
 import { operationToHar } from './operation-to-har'
 
 describe('operationToHar', () => {
+  it('uses the same JSON query default in cURL and Test Request', () => {
+    const operation: OperationObject = {
+      parameters: [
+        {
+          name: 'filter',
+          in: 'query',
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', default: { status: 'a&b/%2F' } } } },
+        },
+      ],
+    }
+    const server = { url: 'https://example.com' }
+    const path = '/filters'
+    const openapiVersion = '3.1.2'
+    const { request } = requestFactory({
+      operation,
+      method: 'get',
+      path,
+      server,
+      openapiVersion,
+      exampleName: 'default',
+      environment: { color: '#FFFFFF', variables: [] },
+      globalCookies: [],
+      proxyUrl: '',
+      defaultHeaders: {},
+      isElectron: false,
+      selectedSecuritySchemes: [],
+    })
+    const sample = operationToHar({ operation, method: 'get', path, server, openapiVersion, example: 'default' })
+    const built = buildRequest(request, { envVariables: {} })
+    const expectedUrl = 'https://example.com/filters?filter=%7B%22status%22%3A%22a%26b%2F%252F%22%7D'
+
+    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
+    expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
+  })
+
   it.each(snippetz().plugins())('encodes query examples once in $target/$client', ({ target, client }) => {
     const value = '2026-09-30T02:00:00Z/%2F'
     const request = operationToHar({

@@ -52,6 +52,19 @@ describe('buildRequestParameters', () => {
     ).toBe('mediaType=Image')
   })
 
+  it('sends JSON enum suggestions only for required parameters', () => {
+    const parameter: ParameterObject = {
+      name: 'status',
+      in: 'query',
+      content: { 'application/json': { schema: { type: 'string', enum: ['active', 'pending'] } } },
+    }
+
+    expect([...buildRequestParameters([parameter]).urlParams]).toStrictEqual([])
+    expect([...buildRequestParameters([{ ...parameter, required: true }]).urlParams]).toStrictEqual([
+      ['status', '"active"'],
+    ])
+  })
+
   it.each([undefined, 'form', 'cookie'] as const)(
     'reports invalid active 3.2 cookies with style %s without emitting cookies',
     (style) => {

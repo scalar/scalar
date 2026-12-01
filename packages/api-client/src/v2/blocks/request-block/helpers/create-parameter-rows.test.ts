@@ -124,6 +124,25 @@ describe('createParameterRows', () => {
     expect(rows.map(({ value, isDisabled }) => ({ value, isDisabled }))).toStrictEqual([{ value, isDisabled: false }])
   })
 
+  it('prefills a JSON query parameter in a single editable row', () => {
+    const rows = createParameterRows(
+      {
+        name: 'filter',
+        in: 'query',
+        required: true,
+        content: {
+          'application/json': {
+            schema: { type: 'object', properties: { status: { type: 'string', default: 'active' } } },
+          },
+        },
+      },
+      'default',
+    )
+    expect(rows.map(({ name, value, isDisabled }) => ({ name, value, isDisabled }))).toStrictEqual([
+      { name: 'filter', value: '{"status":"active"}', isDisabled: false },
+    ])
+  })
+
   it('retains the whole-query value while disabled so it can be re-enabled', () => {
     const parameter: ParameterObject = {
       name: 'metadata',

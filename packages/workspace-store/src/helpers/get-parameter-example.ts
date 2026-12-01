@@ -1,6 +1,7 @@
 import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
+import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 
-import { getExampleValue, getExplicitExampleText } from '@/helpers/get-example-value'
+import { type ExampleValue, getExampleValue, getExplicitExampleText } from '@/helpers/get-example-value'
 import { getExample } from '@/request-example/builder/helpers/get-example'
 import type { ExampleObject, ParameterObject } from '@/schemas/v3.2/strict/openapi-document'
 
@@ -14,21 +15,26 @@ type ParameterExample = {
   mediaSerialized: boolean
 }
 
-/** Resolve new and legacy example fields without serializing parameter-level wire text again. */
+/** Resolve parameter examples and JSON schema fallbacks while preserving authored wire text. */
 export const getParameterExample = (parameter: ParameterObject, exampleName?: string): ParameterExample => {
   const authored = getExample({ ...parameter, content: undefined, schema: undefined }, exampleName, undefined)
-  const example = authored ?? getExample(parameter, exampleName, undefined)
-  const selected = getExampleValue(example)
-  const contentType = 'content' in parameter ? getFirstMediaType(parameter.content)?.[0] : undefined
-  const mediaText = contentType ? getExplicitExampleText(selected, contentType) : undefined
+  const parameterExample = authored ?? getExample(parameter, exampleName, undefined)
+  const [contentType, media] = ('content' in parameter ? getFirstMediaType(parameter.content) : undefined) ?? []
+  const schemaExample =
+    !parameterExample && parameter.in !== 'querystring' && isJsonMediaType(contentType)
+      ? getExample({ schema: media?.schema }, undefined, undefined)
+      : undefined
+
+  // Schema strings are data, and the original example tracks whether the value is only a suggestion.
+  const selected: ExampleValue | undefined = schemaExample
+    ? { source: 'data', value: schemaExample.value }
+    : getExampleValue(parameterExample)
+  const serialized = authored !== undefined && selected?.source === 'serialized'
+  const mediaText = contentType && !serialized ? getExplicitExampleText(selected, contentType) : undefined
   return {
-    example,
-    value:
-      contentType && selected && !(authored && selected.source === 'serialized')
-        ? (mediaText ?? selected.value)
-        : selected?.value,
-    mediaSerialized:
-      contentType !== undefined && mediaText !== undefined && !(authored && selected?.source === 'serialized'),
-    serialized: authored !== undefined && selected?.source === 'serialized',
+    example: parameterExample ?? schemaExample,
+    value: mediaText ?? selected?.value,
+    mediaSerialized: mediaText !== undefined,
+    serialized,
   }
 }
