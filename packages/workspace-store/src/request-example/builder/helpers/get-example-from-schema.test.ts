@@ -1,6 +1,7 @@
 import { isIP } from 'node:net'
 
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
+import Ajv2020 from 'ajv/dist/2020.js'
 import { assert, describe, expect, it, vi } from 'vitest'
 
 import { snapshotSchema } from '@/helpers/snapshot-schema'
@@ -147,7 +148,7 @@ describe('getExampleFromSchema', () => {
       schema: { items: {} as SchemaObject, minItems: 2 },
       expected: [null, null],
     },
-    { name: 'unique items', schema: { items: { type: 'number' }, minItems: 2, uniqueItems: true }, expected: [1] },
+    { name: 'unique items', schema: { items: { type: 'number' }, minItems: 2, uniqueItems: true }, expected: [1, 2] },
     { name: 'explicit example', schema: { items: { type: 'number' }, maxItems: 0, example: [4, 5] }, expected: [4, 5] },
   ] satisfies { name: string; schema: Omit<Extract<SchemaObject, { type: 'array' }>, 'type'>; expected: unknown[] }[])(
     'applies array length bounds for $name',
@@ -155,6 +156,108 @@ describe('getExampleFromSchema', () => {
       expect(getExampleFromSchema({ type: 'array', ...schema })).toStrictEqual(expected)
     },
   )
+
+  const colors = { type: 'string', enum: ['red', 'blue'] } satisfies SchemaObject
+  const uniqueArray = { type: 'array', minItems: 2, uniqueItems: true } satisfies SchemaObject
+  const ajv = new Ajv2020({ strict: false })
+
+  it.each([
+    { name: 'string enum', items: colors, expected: ['red', 'blue'] },
+    { name: 'untyped enum', items: { enum: colors.enum }, expected: ['red', 'blue'] },
+    {
+      name: 'referenced enum',
+      items: { $ref: '#/$defs/Color', '$ref-value': colors },
+      $defs: { Color: colors },
+      expected: ['red', 'blue'],
+    },
+    { name: 'booleans', items: { type: 'boolean' }, expected: [true, false] },
+    { name: 'strings without a default', items: { type: 'string' }, expected: ['string', 'a'] },
+    { name: 'strings with an empty default', items: { type: 'string', default: '' }, expected: ['', 'string'] },
+    {
+      name: 'integers with only an upper bound',
+      items: { type: 'integer', maximum: 10 },
+      minItems: 4,
+      expected: [1, 2, 3, 4],
+    },
+    {
+      name: 'numbers in a narrow closed interval',
+      items: { type: 'number', minimum: 0, maximum: 1 },
+      minItems: 5,
+      expected: [0, 0.25, 0.5, 0.75, 1],
+    },
+    {
+      name: 'numbers in a narrow open interval',
+      items: { type: 'number', exclusiveMinimum: 0.1, exclusiveMaximum: 0.2 },
+      minItems: 3,
+      expected: [0.15, 0.175, 0.125],
+    },
+    { name: 'tuple tail', items: colors, prefixItems: [{ const: 'red' }], expected: ['red', 'blue'] },
+    {
+      name: 'enum with extra entries',
+      items: { ...colors, enum: ['red', 'blue', 'green'] },
+      maxItems: 2,
+      expected: ['red', 'blue'],
+    },
+    {
+      name: 'enum filtered by another assertion',
+      items: { ...colors, minLength: 4, enum: ['red', 'blue', 'green'] },
+      expected: ['blue', 'green'],
+    },
+    {
+      name: 'valid enum members after many excluded members',
+      items: { ...colors, maxLength: 1, enum: [...Array.from({ length: 128 }, (_, index) => `n${index}`), 'x', 'y'] },
+      expected: ['x', 'y'],
+    },
+  ])('generates valid unique arrays for $name', ({ name: _name, expected, ...constraints }) => {
+    const schema = { ...uniqueArray, ...constraints }
+    const value = getExampleFromSchema(schema as SchemaObject)
+    const validate = ajv.compile(schema)
+    expect(value).toStrictEqual(expected)
+    expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
+  })
+
+  it('fills a unique array with every integer in its allowed interval', () => {
+    const schema = {
+      ...uniqueArray,
+      minItems: 7,
+      items: { type: 'integer', minimum: 100, maximum: 106 },
+    } satisfies SchemaObject
+    const value = getExampleFromSchema(schema)
+    const validate = ajv.compile(schema)
+    expect(value).toStrictEqual([100, 101, 102, 103, 104, 105, 106])
+    expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
+  })
+
+  it.each([
+    { name: 'omitted', items: undefined, expected: [] },
+    { name: 'true', items: true, expected: [] },
+    { name: 'empty', items: {}, expected: [] },
+    { name: 'annotation-only', items: { description: 'Any item' }, expected: [] },
+    { name: 'untyped with a default', items: { default: 'a' }, expected: ['a'] },
+  ])('skips fillers when items are $name', ({ items, expected }) => {
+    const schema = { ...uniqueArray, minItems: 3, ...(items === undefined ? {} : { items }) } as SchemaObject
+    expect(getExampleFromSchema(schema)).toStrictEqual(expected)
+  })
+
+  it.each([
+    { exclusive: true, expected: [1, 2, 3, 4] },
+    { exclusive: false, expected: [0, 1, 2, 3, 4, 5] },
+  ])('honors unupgraded OpenAPI 3.0 boolean exclusives set to $exclusive', ({ exclusive, expected }) => {
+    const schema = {
+      ...uniqueArray,
+      minItems: 6,
+      items: { type: 'integer', minimum: 0, maximum: 5, exclusiveMinimum: exclusive, exclusiveMaximum: exclusive },
+    } as unknown as SchemaObject
+    expect(getExampleFromSchema(schema, { openapiVersion: '3.0.4' })).toStrictEqual(expected)
+  })
+
+  it('returns the available values when a unique enum cannot reach minItems', () => {
+    expect(getExampleFromSchema({ ...uniqueArray, minItems: 3, items: colors })).toStrictEqual(['red', 'blue'])
+  })
+
+  it('preserves an authored item example in a unique array', () => {
+    expect(getExampleFromSchema({ ...uniqueArray, items: { ...colors, example: 'blue' } })).toStrictEqual(['blue'])
+  })
 
   it('keeps outer bounds when selecting a tuple inferred from prefixes', () => {
     const schema = coerceValue(SchemaObjectSchema, {
@@ -216,7 +319,7 @@ describe('getExampleFromSchema', () => {
       uniqueItems: true,
       anyOf: [{ type: 'array', uniqueItems: false }],
     }
-    expect(getExampleFromSchema(schema)).toStrictEqual([1])
+    expect(getExampleFromSchema(schema)).toStrictEqual([1, 2])
   })
 
   it('retains the tuple prefix when tail items are omitted in write mode', () => {

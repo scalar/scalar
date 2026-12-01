@@ -18,7 +18,7 @@ import { getLiteralPropertyPatternNames, matchPropertyPattern } from '@/request-
 import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
-import { generateContainsArray, getArrayDialect } from './array-contains'
+import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
 
@@ -1546,7 +1546,34 @@ const handleArraySchema = (
     return cache(schema, wrapItems ? { [itemsXmlTagName]: schema.example } : schema.example, cacheKey, skipCache)
   }
 
+  const uniqueItems = 'uniqueItems' in schema && schema.uniqueItems
+  const itemVariable = items?.['x-variable']
   const completeArrayExample = (examples: unknown[], sample: unknown = examples[0]): unknown => {
+    // Compare the data values before adding XML wrappers, which only represent serialization.
+    const candidates =
+      uniqueItems &&
+      sample !== undefined &&
+      values.length < minItems &&
+      !('contains' in schema) &&
+      !(itemVariable && options?.variables?.[itemVariable] !== undefined)
+        ? getUniqueArrayItemCandidates(items, sample, minItems)
+        : undefined
+    if (candidates) {
+      const used = new Set(values)
+      const itemNodeCount = wrapItems ? 2 : 1
+      let budget = MAX_PADDING_NODES - countExampleNodes(values, MAX_PADDING_NODES)
+      for (const candidate of candidates) {
+        if (values.length >= minItems || budget < itemNodeCount) {
+          break
+        }
+        if (!used.has(candidate)) {
+          values.push(wrapItems ? { [itemsXmlTagName]: candidate } : candidate)
+          budget -= itemNodeCount
+        }
+      }
+      return cache(schema, values, cacheKey, skipCache)
+    }
+
     for (const example of examples) {
       if (values.length >= maxItems || (prefixes && values.length >= minItems)) {
         break
@@ -1554,9 +1581,7 @@ const handleArraySchema = (
       values.push(wrapItems ? { [itemsXmlTagName]: example } : example)
     }
 
-    // Intentionally leave minItems unsatisfied for uniqueItems: repeating a sample violates
-    // uniqueness, and inventing distinct values can violate enum, bounds, or other constraints.
-    if (sample !== undefined && values.length < minItems && !('uniqueItems' in schema && schema.uniqueItems)) {
+    if (sample !== undefined && values.length < minItems && !uniqueItems) {
       const value = wrapItems ? { [itemsXmlTagName]: sample } : sample
       const remaining = MAX_PADDING_NODES - countExampleNodes(values, MAX_PADDING_NODES)
       const size = countExampleNodes(value, MAX_PADDING_NODES)
