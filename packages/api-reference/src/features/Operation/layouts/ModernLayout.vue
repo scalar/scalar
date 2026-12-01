@@ -42,6 +42,7 @@ import {
   isOperationDeprecated,
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
+import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -150,8 +151,8 @@ useResizeObserver(
   },
 )
 
-/** Track the selected request body content type so the code sample stays in sync */
-const selectedRequestBodyContentType = ref<string | undefined>()
+const { selectedRequestBodyContentType, selectedResponseContentTypes } =
+  useOperationMediaTypes(() => operation)
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -167,12 +168,6 @@ const requestBodyCompositionSelectionKey = computed(() =>
 )
 
 provide(REQUEST_BODY_COMPOSITION_INDEX_SYMBOL, requestBodyCompositionSelection)
-
-/**
- * Selected response content type per status code. Shared between the response list (which writes
- * the selection) and the example response panel (which reads it) so the two stay in sync.
- */
-const selectedResponseContentTypes = ref<Record<string, string>>({})
 
 const { level: headingLevel } = useDocumentOutline('operation')
 </script>

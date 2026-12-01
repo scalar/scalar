@@ -2,6 +2,7 @@ import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
+  type ParameterObject,
   ParameterObjectSchema,
   ResponseObjectSchema,
   SchemaObjectSchema,
@@ -27,7 +28,7 @@ const baseOptions = {
 
 describe('ParameterListItem', () => {
   it('updates the schema and readout when a query parameter changes media type', async () => {
-    const makeParameter = (mediaType: string, field: string) =>
+    const makeParameter = (mediaType: string, field: string): ParameterObject =>
       coerceValue(ParameterObjectSchema, {
         name: 'filter',
         in: 'query',

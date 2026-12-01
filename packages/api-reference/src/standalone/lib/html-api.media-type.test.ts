@@ -12,7 +12,7 @@ const xml = {
   example: '<root><xmlOnlyField>xml-example-marker</xmlOnlyField></root>',
 }
 
-const description = (content: Record<string, unknown>) => ({
+const description = (content: Record<string, unknown>): Record<string, unknown> => ({
   openapi: '3.2.0',
   info: { title: 'Widgets', version: '1' },
   paths: {
@@ -32,8 +32,9 @@ describe('html-api', () => {
       content: description({ 'application/json': json, 'application/xml': xml }),
     })
     try {
-      const row = () => element.querySelector<HTMLElement>('[aria-label="Responses"]')
-      const button = () => row()?.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')
+      const row = (): HTMLElement | null => element.querySelector<HTMLElement>('[aria-label="Responses"]')
+      const button = (): HTMLButtonElement | null =>
+        row()?.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]') ?? null
       await vi.waitFor(() => expect(button()?.textContent).toContain('application/json'), { timeout: 5_000 })
       button()?.click()
       await flushPromises()

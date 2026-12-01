@@ -20,7 +20,7 @@ import type {
   OpenApiDocument,
   RequestBodyObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, watchEffect } from 'vue'
+import { computed } from 'vue'
 
 import { SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
@@ -64,14 +64,6 @@ const selectedContentType = computed<string>({
   set: (type) => {
     mediaTypeSelection.value = type
   },
-})
-
-// The generated request sample reads this model, so update it even when the body disappears.
-watchEffect(() => {
-  const type = selectedContentType.value || undefined
-  if (mediaTypeSelection.value !== type) {
-    mediaTypeSelection.value = type
-  }
 })
 
 /** Raw schema (possibly with $ref) for the selected content type */

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { SchemaRenderingProps } from '@scalar/blocks/schema'
-import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
@@ -8,12 +7,11 @@ import type {
   OperationObject,
   ResponseObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, watchEffect } from 'vue'
+import { computed } from 'vue'
 
 import { SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
 import { useLocalization } from '@/features/localization'
-import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 
 import ParameterListItem from './ParameterListItem.vue'
@@ -58,23 +56,6 @@ const resolvedResponses = computed(() =>
     ),
   ),
 )
-
-// Store the fallback for a removed type so it cannot return as the selection after a later update.
-watchEffect(() => {
-  const current = selectedContentTypes.value
-  const next = Object.fromEntries(
-    Object.entries(resolvedResponses.value).flatMap(
-      ([status, response]): [string, string][] => {
-        const type = resolveMediaType(response.content, current[status])
-        return type === undefined ? [] : [[status, type]]
-      },
-    ),
-  )
-
-  if (!isObjectEqual(current, next)) {
-    selectedContentTypes.value = next
-  }
-})
 
 const selectContentType = (status: string, type: string | undefined): void => {
   if (type !== undefined) {
