@@ -7,9 +7,13 @@ import {
   getScrollContainers,
   getStickyHeaderOffset,
 } from '@/helpers/lazy-bus'
+import { selectRegisteredHeaderInset } from '@/helpers/select-registered-header-inset'
 
 const stylesheetSelector = 'style, link[rel~="stylesheet" i]'
 const hostLayoutSelector = `${SCROLL_HEADER_SELECTOR}, ${stylesheetSelector}`
+
+const getActions = (element: HTMLElement): HTMLElement[] =>
+  Array.from(element.querySelectorAll<HTMLElement>('button, a[href]')).filter((action) => !action.closest('dialog'))
 
 /** Sticky positioning follows the rendered tree across slots and shadow hosts. */
 const getComposedParent = (element: HTMLElement): HTMLElement | null => {
@@ -213,11 +217,7 @@ export const useRegisteredHeaderOffset = (
           return
         }
         const { element: navigation, controls, naturalTop } = target
-        const actions = controls.flatMap((control) =>
-          Array.from(control.querySelectorAll<HTMLElement>('button, a[href]')).filter(
-            (action) => !action.closest('dialog'),
-          ),
-        )
+        const actions = controls.flatMap(getActions)
         const currentControls = [...controls, ...actions]
         if (resizeObserver && navigation !== observedNavigation) {
           if (observedNavigation) {
@@ -250,11 +250,8 @@ export const useRegisteredHeaderOffset = (
         const chromeHeight = sidebarChromeHeight * scale
         const actionHeight = controlsBottom - navigationTop
         const clearanceHeight = chromeHeight + actionHeight
-        const controlHitPoint = targetRects.reduce(
-          (top, rect) => Math.min(top, rect.top + rect.height / 2),
-          Number.POSITIVE_INFINITY,
-        )
-        const firstControlOffset = Number.isFinite(controlHitPoint) ? controlHitPoint - navigationTop : 0
+        const firstControlTop = targetRects.reduce((top, rect) => Math.min(top, rect.top), Number.POSITIVE_INFINITY)
+        const firstControlOffset = Number.isFinite(firstControlTop) ? firstControlTop - navigationTop + 1 : 0
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
         // Keep the first control reachable in short panes, even when later actions need scrolling.
@@ -263,31 +260,8 @@ export const useRegisteredHeaderOffset = (
         const coveringRects = [...coverageRects]
           .flatMap(([header, rects]) => (header.contains(navigation) ? [] : rects))
           .filter((rect) => rect.right > navigationBounds.left && rect.left < navigationBounds.right)
-          .sort((a, b) => a.top - b.top)
         const coversPoint = (rect: DOMRectReadOnly, x: number, y: number): boolean =>
           rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom
-        const isActionReachable = (action: DOMRectReadOnly, bottom: number): boolean => {
-          const top = Math.max(naturalTop, bottom + chromeHeight) + action.top - navigationTop
-          const x = action.left + action.width / 2
-          let cursor = Math.max(visibleTop, top)
-          const end = Math.min(visibleBottom, top + action.height)
-          if (cursor >= end) {
-            return false
-          }
-          for (const rect of coveringRects) {
-            if (rect.left > x || rect.right <= x || rect.bottom <= cursor) {
-              continue
-            }
-            if (rect.top > cursor) {
-              return true
-            }
-            cursor = rect.bottom
-            if (cursor >= end) {
-              return false
-            }
-          }
-          return true
-        }
         const headerOptions = {
           headers,
           requireCenter: false,
@@ -382,36 +356,43 @@ export const useRegisteredHeaderOffset = (
           }
         }
 
-        // Check the whole proposed stack before choosing an inset. Controls can be blocked
-        // at an intermediate bar and become reachable again below another registered bar.
-        const initialActions = targetRects.map((action) => isActionReachable(action, minimumBottom))
-        let reachableCount = initialActions.filter(Boolean).length
-        let reachableBottom = minimumBottom
+        const hostRects = [...coverageRects].flatMap(([header, rects]) => (header.contains(root) ? [] : rects))
         const candidateBottoms = new Set([
           bottom,
-          ...[...coverageRects.values()].flatMap((rects) => rects.map((rect) => rect.bottom)),
+          ...hostRects.map((rect) => rect.bottom).filter((candidate) => candidate <= bottom),
         ])
-        for (const candidate of candidateBottoms) {
-          if (candidate <= minimumBottom || candidate < toolbarMinimum || candidate > bottom) {
-            continue
-          }
-          const actions = targetRects.map((action) => isActionReachable(action, candidate))
-          if (initialActions.some((wasReachable, index) => wasReachable && !actions[index])) {
-            continue
-          }
-          const count = actions.filter(Boolean).length
-          if (count > reachableCount || (count === reachableCount && candidate > reachableBottom)) {
-            reachableCount = count
-            reachableBottom = candidate
-          }
-        }
-        bottom = reachableBottom
+        const reachable = selectRegisteredHeaderInset(
+          candidateBottoms,
+          {
+            actions: targetRects,
+            headers: coveringRects,
+            measuredTop: navigationTop,
+            naturalTop,
+            chromeHeight,
+            visibleTop,
+            visibleBottom,
+            minimum: minimumBottom,
+          },
+          toolbar && pinned
+            ? {
+                actions: getActions(toolbar).flatMap((action) => Array.from(action.getClientRects())),
+                headers: hostRects,
+                measuredTop: toolbar.getBoundingClientRect().top,
+                naturalTop: root.getBoundingClientRect().top,
+                chromeHeight: 0,
+                visibleTop: pinned.visibleTop,
+                visibleBottom: pinned.visibleBottom,
+                minimum: toolbarMinimum,
+              }
+            : undefined,
+        )
+        bottom = reachable.navigationBottom
         if (bottom <= minimumBottom) {
           clearOffsets()
           return
         }
-        if (pinned) {
-          toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale
+        if (pinned && reachable.toolbarBottom !== undefined) {
+          toolbarInset.value = (reachable.toolbarBottom - pinned.scrollportTop) / pinned.scale
         } else {
           toolbarProbe.container.remove()
           toolbarInset.value = undefined

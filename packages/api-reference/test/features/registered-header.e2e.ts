@@ -850,6 +850,29 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('keeps Configure and Search reachable when a shared inset cannot clear both', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 })
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const toolbar = page.getByRole('region', { name: /developer tools/i })
+    const configure = toolbar.getByRole('button', { name: 'Configure', exact: true })
+    await expect(configure).toBeVisible()
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 96px 0 auto 300px; height: 179px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+    await configure.click({ trial: true })
+    await openSearch(search)
+  })
+
   test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const toolbar = page.getByRole('region', { name: /developer tools/i })
