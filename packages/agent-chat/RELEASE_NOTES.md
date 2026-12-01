@@ -9,6 +9,18 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.12.62 (2026-12-01)
+
+### Fix server selection when multiple servers share a URL template
+
+When two servers (for example US and EU) used the same URL template, selecting one could clear the picker or silently keep the wrong server active. Each entry is now independently selectable, the picker tells them apart by name or expanded URL, and request examples and the API client always use the correct host.
+
+- Selecting a server with a shared URL template no longer clears the picker or falls back to a different entry.
+- Request examples and Test Request generate curl commands against the host that matches the selected server's variables.
+- Unnamed servers in the picker now show their expanded URLs so each option is visually distinct.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01262)
+
 ## 0.12.61 (2026-11-30)
 
 ### Server selection now respects OpenAPI scope inheritance

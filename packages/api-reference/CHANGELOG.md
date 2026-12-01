@@ -1,5 +1,16 @@
 # @scalar/api-reference
 
+## 1.86.1
+
+### Patch Changes
+
+- [#11311](https://github.com/scalar/scalar/pull/11311): Keep media-type selections in sync with schemas and examples when an API description changes.
+- [#11310](https://github.com/scalar/scalar/pull/11310): Keep the selected response tab, example, schema, and description in sync when the API description adds or removes responses.
+- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
+- [#11306](https://github.com/scalar/scalar/pull/11306): Show response media-type pickers on hover or focus again on collapsed responses, keeping the room reserved beside response summaries on narrow screens.
+- [#11313](https://github.com/scalar/scalar/pull/11313): Add spacing between the Responses heading and the media-type picker in expanded response rows.
+- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
+
 ## 1.86.0
 
 ### Minor Changes

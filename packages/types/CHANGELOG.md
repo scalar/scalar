@@ -1,5 +1,11 @@
 # @scalar/types
 
+## 0.34.1
+
+### Patch Changes
+
+- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
+
 ## 0.34.0
 
 ### Minor Changes

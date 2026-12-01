@@ -1,5 +1,13 @@
 # @scalar/blocks
 
+## 0.11.2
+
+### Patch Changes
+
+- [#11298](https://github.com/scalar/scalar/pull/11298): Preserve query values containing characters like `&`, `#`, and `+` in generated code samples when `allowReserved` is enabled. Keep existing percent-encoded sequences in code samples and Test Request, and apply reserved expansion to the emitted keys of exploded query objects.
+- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
+- [#11300](https://github.com/scalar/scalar/pull/11300): Use the full property name in the accessible label of copy-link buttons, including any dots in the name.
+
 ## 0.11.1
 
 ### Patch Changes

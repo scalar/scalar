@@ -16,7 +16,7 @@
     "swagger",
     "cli"
   ],
-  "version": "0.21.10",
+  "version": "0.21.11",
   "engines": {
     "node": ">=22.19.0"
   },
