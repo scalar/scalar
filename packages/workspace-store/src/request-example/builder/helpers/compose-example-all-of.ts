@@ -104,6 +104,9 @@ const intersectEnum = (schemas: SchemaObject[], root: boolean): Replacement | un
 }
 
 const collect = (input: unknown, schemas: SchemaObject[], state: State, depth: number): boolean => {
+  if (input === true) {
+    return true
+  }
   if (--state.remaining < 0 || depth > MAX_DEPTH || !input || typeof input !== 'object') {
     return false
   }
@@ -130,7 +133,8 @@ const collect = (input: unknown, schemas: SchemaObject[], state: State, depth: n
         $status: _status,
         ...siblings
       } = input as Record<string, unknown>
-      if (!target || (!state.ignoreRefSiblings && !collect(siblings, schemas, state, depth + 1))) {
+      const hasSiblings = !state.ignoreRefSiblings && Object.keys(siblings).length > 0
+      if (!target || (hasSiblings && !collect(siblings, schemas, state, depth + 1))) {
         return false
       }
       return collect(target, schemas, state, depth + 1)
@@ -209,7 +213,7 @@ export const composeExampleAllOf = (
   raw: MaybeRefSchemaObject,
   options: { mode?: 'read' | 'write'; originalOpenapiVersion?: string; openapiVersion?: string } | undefined,
 ): ExampleIntersection | undefined => {
-  const excluded = options?.mode === 'read' ? 'writeOnly' : options?.mode === 'write' ? 'readOnly' : undefined
+  const excluded = options?.mode && ({ read: 'writeOnly', write: 'readOnly' } as const)[options.mode]
   const version = options?.originalOpenapiVersion ?? options?.openapiVersion
   const state: State = {
     remaining: MAX_SCHEMAS,

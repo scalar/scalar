@@ -1116,6 +1116,22 @@ const padDictionaryExample = (
   }
 }
 
+// A reference can appear many times in one walk, including in attempts at different depth caps.
+// Cache only within that walk so reloading or editing a document still recomputes its constraints.
+let intersections = new WeakMap<object, ExampleIntersection | undefined>()
+
+const getAllOfIntersection = (
+  schema: SchemaObject,
+  options: GetExampleFromSchemaOptions | undefined,
+): ExampleIntersection | undefined => {
+  if (intersections.has(schema)) {
+    return intersections.get(schema)
+  }
+  const intersection = composeExampleAllOf(schema, options)
+  intersections.set(schema, intersection)
+  return intersection
+}
+
 type ObjectIntersection = Extract<ExampleIntersection, { kind: 'object' }>
 
 /** An allOf projection changes only fields for which we can reconcile the constraints. */
@@ -1638,7 +1654,10 @@ const handleArraySchema = (
 
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
-      const projected = composeExampleAllOf(itemSchema && typeof itemSchema === 'object' ? itemSchema : items, options)
+      const projected = getAllOfIntersection(
+        (itemSchema && typeof itemSchema === 'object' ? itemSchema : items) as SchemaObject,
+        options,
+      )
       if (projected !== undefined) {
         let unsatisfiable = false
         const example = getExampleFromSchema(items, options, {
@@ -2545,7 +2564,7 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return cache(_schema, _schema.example, cacheKey, skipCache)
   }
-  const projected = _schema.allOf?.length ? (projectedAllOf ?? composeExampleAllOf(schema, options)) : undefined
+  const projected = _schema.allOf?.length ? (projectedAllOf ?? getAllOfIntersection(schema, options)) : undefined
   if (projected === false || projected?.kind === 'value') {
     seen.delete(targetValue)
     return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
@@ -2889,6 +2908,7 @@ export const getExampleFromSchema = (
   }
 
   resolveExampleDynamicRef = createSchemaDynamicRefResolver(schema)
+  intersections = new WeakMap()
   try {
     const full = attemptExample(schema, options, context, MAX_LEVELS_DEEP, MAX_EXAMPLE_VISITS)
     if (full) {
@@ -2913,5 +2933,6 @@ export const getExampleFromSchema = (
     return kept.value
   } finally {
     resolveExampleDynamicRef = undefined
+    intersections = new WeakMap()
   }
 }
