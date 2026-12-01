@@ -445,12 +445,14 @@ export const getStickyHeaderOffset = (
     minimumOffset,
     requireCenter = true,
     clearanceHeight = 0,
+    targetRects = [element.getBoundingClientRect()],
     getHeaderRect = (header) => header.getBoundingClientRect(),
   }: {
     headers?: Iterable<HTMLElement>
     minimumOffset?: number
     requireCenter?: boolean
     clearanceHeight?: number
+    targetRects?: readonly DOMRectReadOnly[]
     getHeaderRect?: (header: HTMLElement) => DOMRectReadOnly
   } = {},
 ): number => {
@@ -459,8 +461,6 @@ export const getStickyHeaderOffset = (
     return 0
   }
 
-  const target = element.getBoundingClientRect()
-  const targetX = target.left + target.width / 2
   const coveringHeaders = Array.from(headers)
     .flatMap((candidate) => {
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
@@ -468,9 +468,13 @@ export const getStickyHeaderOffset = (
       }
       // Ignore registered headers outside this target's horizontal scroll region.
       const rect = getHeaderRect(candidate)
-      const overlaps = requireCenter
-        ? rect.left <= targetX && rect.right > targetX
-        : Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
+      const overlaps = targetRects.some((target) => {
+        if (requireCenter) {
+          const center = target.left + target.width / 2
+          return rect.left <= center && rect.right > center
+        }
+        return Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
+      })
       if (rect.height <= 0 || rect.bottom <= scrollportTop || !overlaps) {
         return []
       }

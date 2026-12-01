@@ -230,6 +230,36 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('uses the rendered opacity of a registered header and keeps clearing its pointer-enabled children', async ({
+    page,
+  }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    await header.evaluate((element) => {
+      const wrapper = document.createElement('div')
+      wrapper.style.cssText = 'opacity: 0; pointer-events: none;'
+      element.before(wrapper)
+      wrapper.append(element)
+      element.style.height = '100dvh'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await openSearch(search)
+    await page.keyboard.press('Escape')
+
+    await header.evaluate((element) => {
+      const overlay = document.createElement('span')
+      overlay.style.cssText = 'position: absolute; inset: 0; pointer-events: auto;'
+      element.append(overlay)
+      element.style.height = '96px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
   test('updates the offset when a host stylesheet moves a registered header', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
@@ -356,6 +386,20 @@ test.describe('registered host header', () => {
     await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
+  test('keeps Search reachable beside a tall registered rail that only overlaps the sidebar padding', async ({
+    page,
+  }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.cssText = 'right: auto; width: 8px; height: 100dvh; padding: 0; overflow: hidden;'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
     await openSearch(search)
   })
 

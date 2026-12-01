@@ -156,6 +156,21 @@ export const useRegisteredHeaderOffset = (
         }
       }
 
+      const canCoverNavigation = (header: HTMLElement): boolean => {
+        if (window.getComputedStyle(header).pointerEvents !== 'none') {
+          return true
+        }
+        // A wrapper can make this header transparent without changing its computed opacity.
+        if (!getComposedAncestors(header).some((ancestor) => window.getComputedStyle(ancestor).opacity === '0')) {
+          return true
+        }
+        // Descendants can opt back into pointer events even when the header passes them through.
+        return Array.from(header.querySelectorAll('*')).some((child) => {
+          const { pointerEvents, visibility } = window.getComputedStyle(child)
+          return pointerEvents !== 'none' && visibility === 'visible' && child.getClientRects().length > 0
+        })
+      }
+
       const measure = (): void => {
         const target = headers.length ? getNavigation(card) : null
         if (!target) {
@@ -164,6 +179,12 @@ export const useRegisteredHeaderOffset = (
           return
         }
         const { element: navigation, controls } = target
+        const actions = controls.flatMap((control) =>
+          Array.from(control.querySelectorAll<HTMLElement>('button, a[href]')).filter(
+            (action) => !action.closest('dialog'),
+          ),
+        )
+        const currentControls = [...controls, ...actions]
         if (resizeObserver && navigation !== observedNavigation) {
           if (observedNavigation) {
             resizeObserver.unobserve(observedNavigation)
@@ -173,37 +194,32 @@ export const useRegisteredHeaderOffset = (
         }
         if (resizeObserver) {
           for (const control of observedControls) {
-            if (!controls.includes(control)) {
+            if (!currentControls.includes(control)) {
               resizeObserver.unobserve(control)
             }
           }
-          for (const control of controls) {
+          for (const control of currentControls) {
             if (!observedControls.includes(control)) {
               resizeObserver.observe(control)
             }
           }
-          observedControls = controls
+          observedControls = currentControls
         }
 
         const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
         const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
         const navigationTop = navigation.getBoundingClientRect().top
-        const controlsBottom = controls.reduce(
-          (bottom, control) =>
-            control.getClientRects().length ? Math.max(bottom, control.getBoundingClientRect().bottom) : bottom,
-          navigationTop,
-        )
+        const targetRects = actions.flatMap((action) => Array.from(action.getClientRects()))
+        const controlsBottom = targetRects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), navigationTop)
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
-        const visibleHeaders = headers.filter((header) => {
-          const { opacity, pointerEvents } = window.getComputedStyle(header)
-          return opacity !== '0' || pointerEvents !== 'none'
-        })
+        const visibleHeaders = headers.filter(canCoverNavigation)
         const offset = getStickyHeaderOffset(navigation, visibleTop, {
           headers: visibleHeaders,
           minimumOffset,
           requireCenter: false,
-          clearanceHeight: toolbarHeight + controlsBottom - navigationTop,
+          clearanceHeight: toolbarHeight + Math.max(0, controlsBottom - navigationTop),
+          targetRects: targetRects.length ? targetRects : undefined,
           getHeaderRect,
         })
         if (offset <= minimumOffset) {
@@ -355,6 +371,7 @@ export const useRegisteredHeaderOffset = (
           intersectionObserver?.observe(header)
           // A wrapper can reveal a registered header without changing its size.
           observeStyles(header)
+          styleObserver.observe(header, { attributes: true, childList: true, subtree: true })
         }
         if (headers.length) {
           resizeObserver?.observe(card)
