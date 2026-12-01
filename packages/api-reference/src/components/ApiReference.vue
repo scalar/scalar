@@ -2945,15 +2945,27 @@ const sidebarCta = computed((): SidebarCta => {
     /* The width of the sidebar */
     --refs-sidebar-width: var(--scalar-sidebar-width, 0px);
     --refs-sidebar-chrome-height: var(--scalar-header-height, 0px);
+    /* The sidebar falls back to the themed header height when no offset is measured. */
     --refs-sidebar-top: calc(
-      var(--refs-host-header-offset) + var(--refs-sidebar-chrome-height)
+      var(--refs-registered-header-offset) + var(--refs-sidebar-chrome-height)
     );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--refs-sidebar-top)
+      var(--full-height, 100dvh) -
+        var(--refs-sidebar-top, var(--refs-header-height, 0px))
     );
     /* The maximum width of the content column */
     --refs-content-max-width: var(--scalar-content-max-width, 1540px);
+  }
+
+  @media (width >= 1000px) {
+    .scalar-api-reference:not(.references-shell-card) {
+      /* Some themes reserve desktop space through the existing header height. */
+      --refs-manual-header-offset: max(
+        var(--scalar-custom-header-height, 0px),
+        var(--refs-header-height) - var(--refs-sidebar-chrome-height)
+      );
+    }
   }
 
   .scalar-api-reference.references-classic {
@@ -3048,7 +3060,10 @@ const sidebarCta = computed((): SidebarCta => {
   /* Stack view on mobile */
   .references-layout {
     --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
-    --refs-header-height: var(--refs-sidebar-top);
+    --refs-header-height: var(
+      --refs-sidebar-top,
+      var(--refs-manual-header-height)
+    );
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
       var(--full-height, 100dvh) - var(--refs-host-header-offset)
@@ -3282,7 +3297,8 @@ const sidebarCta = computed((): SidebarCta => {
        * the toolbar once the card's bottom gutter scrolls into view.
        */
       --refs-sidebar-height: calc(
-        var(--full-height, 100dvh) - var(--refs-sidebar-top) -
+        var(--full-height, 100dvh) -
+          var(--refs-sidebar-top, var(--refs-header-height, 0px)) -
           var(--refs-shell-gutter) - var(--scalar-border-width)
       );
     }

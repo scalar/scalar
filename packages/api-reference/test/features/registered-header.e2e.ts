@@ -507,6 +507,35 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
+  test('keeps desktop Search below the themed header height as a registered bar resizes', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.removeAttribute('data-scalar-scroll-header')
+    })
+    await page.addStyleTag({ content: '.scalar-api-reference { --refs-header-height: 96px; }' })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+    await search.page().getByRole('dialog', { name: 'Search', exact: true }).getByRole('combobox').press('Escape')
+
+    const tabs = page.getByRole('navigation', { name: 'Host tabs' })
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.setAttribute('aria-label', 'Host tabs')
+      tabs.style.cssText = 'position: fixed; inset: 0 0 auto; height: 120px; z-index: 1001'
+      element.after(tabs)
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+    await tabs.evaluate((element) => {
+      element.style.height = '24px'
+    })
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
   test('clears registered bars stacked below a manual reservation', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
