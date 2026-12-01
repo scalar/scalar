@@ -1,20 +1,12 @@
 import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 
-import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { unpackProxyShallow } from '@/helpers/unpack-proxy'
 import { resolve } from '@/resolve'
 import type { MaybeRefSchemaObject, SchemaObject } from '@/schemas/v3.2/strict/schema'
 
-const annotations = new Set([
-  '__scalar_',
-  '$ref',
-  '$comment',
-  'description',
-  'title',
-  'deprecated',
-  'readOnly',
-  'writeOnly',
-])
+import { matchesSchemaType } from './schema-value-type'
+
+const annotations = new Set(['__scalar_', '$comment', 'description', 'title', 'deprecated', 'readOnly', 'writeOnly'])
 const objectKeywords = new Set([...annotations, 'allOf', 'type', 'properties', 'required'])
 const enumKeywords = new Set([
   ...annotations,
@@ -25,89 +17,132 @@ const enumKeywords = new Set([
   'examples',
   'example',
   'default',
+  'format',
+  'minLength',
+  'maxLength',
   'xml',
 ])
 
-// Composition is a second walk over the schema. Bound it independently of the example walk so
-// a reused or recursive schema graph cannot exhaust the stack or expand exponentially here.
+// The projection must not exhaust the example generator's recursion or work budgets.
 const MAX_SCHEMAS = 256
 const MAX_DEPTH = 20
 
-type Projection = SchemaObject | false | undefined
-
 type State = {
   remaining: number
-  active: Set<unknown>
+  active: Set<object>
+  excluded: 'readOnly' | 'writeOnly' | undefined
+  ignoreRefSiblings: boolean
 }
+type Replacement = SchemaObject | false
 
-const matches = (left: unknown, right: unknown): boolean => left === right || isObjectEqual(left, right)
+/** Values and properties where the original branches provide enough information to generate together. */
+export type ExampleIntersection =
+  | { kind: 'value'; value: unknown }
+  | { kind: 'object'; properties: ReadonlyMap<string, Replacement>; required: ReadonlySet<string> }
+  | false
 
-const matchesType = (type: unknown, value: unknown): boolean => {
-  if (type === undefined) {
+const getType = (schema: SchemaObject) => ('type' in schema ? schema.type : undefined)
+const equals = (left: unknown, right: unknown): boolean => left === right || isObjectEqual(left, right)
+
+const enumMatchesSchema = (schema: SchemaObject, value: unknown): boolean => {
+  if (!matchesSchemaType(getType(schema), value)) {
+    return false
+  }
+  if (typeof value !== 'string' || (!('minLength' in schema) && !('maxLength' in schema))) {
     return true
   }
-  if (Array.isArray(type)) {
-    return type.some((entry) => matchesType(entry, value))
-  }
-  if (type === 'integer') {
-    return Number.isInteger(value)
-  }
-  const valueType = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
-  return type === valueType
+  const length = Array.from(value).length
+  return (
+    (!('minLength' in schema) || length >= (schema.minLength ?? 0)) &&
+    (!('maxLength' in schema) || length <= (schema.maxLength ?? Number.POSITIVE_INFINITY))
+  )
 }
 
-const getType = (schema: SchemaObject): unknown => ('type' in schema ? schema.type : undefined)
-
-const projectEnum = (schemas: SchemaObject[]): Projection => {
+const intersectEnum = (schemas: SchemaObject[], root: boolean): Replacement | undefined => {
   const constraints = schemas.flatMap((schema) => [
     ...(Array.isArray(schema.enum) ? [schema.enum] : []),
     ...(schema.const !== undefined ? [[schema.const]] : []),
   ])
-  const first = constraints[0]
+  const [first, ...others] = constraints
   if (
     !first ||
-    constraints.length < 2 ||
-    !schemas.every((schema) => Object.keys(schema).every((key) => enumKeywords.has(key)))
-  ) {
-    return undefined
-  }
-  const additionalConstraints = constraints.slice(1)
-  const remaining = first.filter(
-    (value) =>
-      additionalConstraints.every((values) => values.some((candidate) => matches(value, candidate))) &&
-      schemas.every((schema) => matchesType(getType(schema), value)),
-  )
-  if (remaining.length === 0) {
-    return false
-  }
-  // Retain a declared value only when it satisfies every member. A default is an annotation and
-  // can be outside the intersection even when it is valid for the member where it is declared.
-  const latestFirst = [...schemas].reverse()
-  const declared = latestFirst
-    .flatMap((schema) => [schema.examples?.[0], schema.example, schema.default])
-    .find((value) => remaining.some((candidate) => matches(value, candidate)))
-  return {
-    __scalar_: '',
-    enum: remaining,
-    ...(declared !== undefined ? { example: declared } : {}),
-    readOnly: schemas.some((schema) => schema.readOnly),
-    writeOnly: schemas.some((schema) => schema.writeOnly),
-    xml: latestFirst.find((schema) => schema.xml)?.xml,
-  }
-}
-
-const projectObject = (schemas: SchemaObject[], root: boolean, state: State, depth: number): Projection => {
-  const rootSchema = schemas[0]!
-  if (
-    !schemas.every(
-      (schema, index) =>
-        Object.keys(schema).every((key) => objectKeywords.has(key) || (index === 0 && root && key === 'xml')) &&
-        (getType(schema) === undefined || getType(schema) === 'object'),
+    !others.length ||
+    !schemas.every((schema) =>
+      Object.keys(schema).every((key) => enumKeywords.has(key) || (key.startsWith('x-') && key !== 'x-variable')),
     )
   ) {
     return undefined
   }
+  // Use set membership for primitive enum values, which are common in large API descriptions.
+  const candidates = others.map((values) => ({
+    exact: new Set(values),
+    structured: values.filter((value) => value !== null && typeof value === 'object'),
+  }))
+  const remaining = first.filter(
+    (value) =>
+      candidates.every(
+        ({ exact, structured }) =>
+          exact.has(value) ||
+          (value !== null && typeof value === 'object' && structured.some((candidate) => equals(value, candidate))),
+      ) && schemas.every((schema) => enumMatchesSchema(schema, value)),
+  )
+  if (!remaining.length) {
+    return false
+  }
 
+  const latestFirst = [...schemas].reverse()
+  const preferred = root ? [schemas[0]!, ...latestFirst] : latestFirst
+  const declared = preferred
+    .flatMap((schema) => [schema.examples?.[0], schema.example, schema.default])
+    .find((value) => remaining.some((candidate) => equals(value, candidate)))
+  return {
+    __scalar_: '',
+    enum: remaining,
+    example: declared === undefined ? remaining[0] : declared,
+    xml: latestFirst.find((schema) => schema.xml)?.xml,
+  }
+}
+
+const collect = (input: unknown, schemas: SchemaObject[], state: State, depth: number): boolean => {
+  if (--state.remaining < 0 || depth > MAX_DEPTH || !input || typeof input !== 'object') {
+    return false
+  }
+  const identity = unpackProxyShallow(input)
+  if (state.active.has(identity)) {
+    return false
+  }
+  const schema = resolve.schema(input as MaybeRefSchemaObject)
+  if (!schema) {
+    return false
+  }
+  if (state.excluded && schema[state.excluded]) {
+    return true
+  }
+
+  state.active.add(identity)
+  try {
+    if ('$ref' in input) {
+      // A display view spreads siblings over the target. Validation in 3.1+ applies both.
+      const {
+        $ref: _ref,
+        '$ref-value': target,
+        $global: _global,
+        $status: _status,
+        ...siblings
+      } = input as Record<string, unknown>
+      if (!target || (!state.ignoreRefSiblings && !collect(siblings, schemas, state, depth + 1))) {
+        return false
+      }
+      return collect(target, schemas, state, depth + 1)
+    }
+    schemas.push(schema)
+    return schema.allOf?.every((member) => collect(member, schemas, state, depth + 1)) ?? true
+  } finally {
+    state.active.delete(identity)
+  }
+}
+
+const getObjectProperties = (schemas: SchemaObject[]) => {
   const required = new Set<string>()
   const properties = new Map<string, MaybeRefSchemaObject[]>()
   for (const schema of schemas) {
@@ -125,18 +160,36 @@ const projectObject = (schemas: SchemaObject[], root: boolean, state: State, dep
       }
     }
   }
+  return { properties, required }
+}
 
-  if (!properties.size || (root && ![...properties.values()].some((members) => members.length > 1))) {
+/** Combine repeated fields inside a shared nested object when it has a plain property shape. */
+const projectProperty = (inputs: MaybeRefSchemaObject[], state: State, depth: number): Replacement | undefined => {
+  const schemas: SchemaObject[] = []
+  if (!inputs.every((schema) => collect(schema, schemas, state, depth)) || schemas.length < 2) {
+    return undefined
+  }
+  const enumSchema = intersectEnum(schemas, false)
+  if (enumSchema !== undefined) {
+    return enumSchema
+  }
+  if (
+    !schemas.every(
+      (schema) =>
+        (getType(schema) === undefined || getType(schema) === 'object') &&
+        Object.keys(schema).every((key) => objectKeywords.has(key)),
+    )
+  ) {
     return undefined
   }
 
+  const { properties, required } = getObjectProperties(schemas)
+  if (!properties.size || [...required].some((name) => !properties.has(name))) {
+    return undefined
+  }
   const result = new Map<string, MaybeRefSchemaObject>()
   for (const [name, members] of properties) {
-    if (members.length === 1) {
-      result.set(name, members[0]!)
-      continue
-    }
-    const child = project(members, false, state, depth + 1)
+    const child = members.length === 1 ? members[0]! : projectProperty(members, state, depth + 1)
     if (child === undefined) {
       return undefined
     }
@@ -144,59 +197,43 @@ const projectObject = (schemas: SchemaObject[], root: boolean, state: State, dep
       if (required.has(name)) {
         return false
       }
-      continue
+    } else {
+      result.set(name, child)
     }
-    result.set(name, child)
   }
-
-  return {
-    type: 'object',
-    properties: Object.fromEntries(result),
-    required: [...required],
-    readOnly: schemas.some((schema) => schema.readOnly),
-    writeOnly: schemas.some((schema) => schema.writeOnly),
-    xml: rootSchema.xml,
-  }
+  return { type: 'object', properties: Object.fromEntries(result), required: [...required] }
 }
 
-const project = (inputs: MaybeRefSchemaObject[], root: boolean, state: State, depth: number): Projection => {
-  if (depth > MAX_DEPTH) {
-    return undefined
+/** Keep unrelated fields and composition choices on the ordinary generation path. */
+export const composeExampleAllOf = (
+  raw: MaybeRefSchemaObject,
+  options: { mode?: 'read' | 'write'; originalOpenapiVersion?: string; openapiVersion?: string } | undefined,
+): ExampleIntersection | undefined => {
+  const excluded = options?.mode === 'read' ? 'writeOnly' : options?.mode === 'write' ? 'readOnly' : undefined
+  const version = options?.originalOpenapiVersion ?? options?.openapiVersion
+  const state: State = {
+    remaining: MAX_SCHEMAS,
+    active: new Set(),
+    excluded,
+    ignoreRefSiblings: /^(?:2\.0|3\.0)(?:\.|$)/.test(version ?? ''),
   }
-
   const schemas: SchemaObject[] = []
-  const collect = (input: MaybeRefSchemaObject, level: number): boolean => {
-    if (--state.remaining < 0 || level > MAX_DEPTH) {
-      return false
-    }
-    const target = getResolvedRef(input, (ref) => ref['$ref-value'])
-    if (!target || typeof target !== 'object') {
-      return false
-    }
-    const identity = unpackProxyShallow(target)
-    if (state.active.has(identity)) {
-      return false
-    }
-    const schema = resolve.schema(input)
-    if (!schema) {
-      return false
-    }
-    schemas.push(schema)
-    state.active.add(identity)
-    try {
-      return schema.allOf?.every((member) => collect(member, level + 1)) ?? true
-    } finally {
-      state.active.delete(identity)
-    }
-  }
-
-  if (!inputs.every((schema) => collect(schema, depth)) || schemas.length < 2) {
+  if (!collect(raw, schemas, state, 0) || schemas.length < 2) {
     return undefined
   }
-
-  return projectEnum(schemas) ?? projectObject(schemas, root, state, depth)
+  const enumSchema = intersectEnum(schemas, true)
+  if (enumSchema !== undefined) {
+    return enumSchema === false ? false : { kind: 'value', value: enumSchema.example }
+  }
+  const { properties, required } = getObjectProperties(schemas)
+  const replacements = new Map<string, Replacement>()
+  for (const [name, members] of properties) {
+    if (members.length > 1) {
+      const child = projectProperty(members, state, 1)
+      if (child !== undefined) {
+        replacements.set(name, child)
+      }
+    }
+  }
+  return replacements.size ? { kind: 'object', properties: replacements, required } : undefined
 }
-
-/** Combine supported intersections before choosing values. Undefined leaves other compositions to the normal generator. */
-export const composeExampleAllOf = (schema: SchemaObject): Projection =>
-  schema.allOf?.length ? project([schema], true, { remaining: MAX_SCHEMAS, active: new Set() }, 0) : undefined
