@@ -11,6 +11,7 @@ import { createServerWorkspaceStore } from '@/server'
 const source = 'https://api.example.test/v1/openapi.json'
 const schemaSource = 'https://schemas.example.test/v2/result.json'
 const externalDocs = { url: './guide.html' }
+const example = { externalDocs, __scalar_documentation_base_uri: 'Authored example field' }
 const document = {
   openapi: '3.1.2',
   info: {
@@ -38,8 +39,9 @@ const document = {
                     scoped: { $id: './scoped/result.json', type: 'string', externalDocs },
                     external: { $ref: schemaSource },
                     absolute: { type: 'string', externalDocs: { url: 'https://other.example.test/guide.html' } },
+                    blank: { type: 'string', externalDocs: { url: ' \n\t ' } },
                   },
-                  example: { externalDocs },
+                  example,
                 },
               },
             },
@@ -87,54 +89,122 @@ describe('documentation-links', () => {
       'https://other.example.test/guide.html',
     )
     expect(destination(getValueAtPath(active, [...response, 'example', 'externalDocs']))).toBe('./guide.html')
+    expect(destination(getValueAtPath(active, [...response, 'properties', 'blank', 'externalDocs']))).toBeUndefined()
 
     const editable = await client.getEditableDocument('api')
     assert(isOpenApiDocument(editable))
     expect(editable.externalDocs).toStrictEqual(externalDocs)
     expect(getValueAtPath(editable, [...response, 'properties', 'scoped', 'externalDocs'])).toStrictEqual(externalDocs)
-    expect(JSON.stringify(editable)).not.toContain('__scalar_documentation_base_uri')
+    expect(getValueAtPath(editable, [...response, 'example'])).toStrictEqual(example)
   })
 
-  it('carries documentation bases through server preprocessing and lazy operation chunks', async () => {
-    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(document))
-    try {
-      const server = await createServerWorkspaceStore({
-        mode: 'ssr',
-        baseUrl: 'https://docs.example.test',
-        documents: [{ name: 'api', url: source }],
-        documentLoading: { allowPrivateNetworks: true },
-      })
-      const rendered = server.getResolvedDocument('api')
-      assert(isOpenApiDocument(rendered))
-      expect(destination(rendered.externalDocs)).toBe('https://api.example.test/v1/guide.html')
-      expect(destination(getValueAtPath(rendered, [...response, 'properties', 'scoped', 'externalDocs']))).toBe(
-        'https://api.example.test/v1/scoped/guide.html',
-      )
-      expect(request).toHaveBeenCalledTimes(1)
+  it('uses the final retrieval URL after a redirect', async () => {
+    const result = Response.json(document)
+    Object.defineProperties(result, {
+      redirected: { value: true },
+      url: { value: 'https://api.example.test/v2/openapi.json' },
+    })
+    const client = createWorkspaceStore({
+      fetch: (input) => Promise.resolve(String(input) === schemaSource ? Response.json({ type: 'string' }) : result),
+    })
+    expect(await client.addDocument({ name: 'api', url: source })).toBe(true)
+    const active = client.workspace.documents.api
+    assert(isOpenApiDocument(active))
+    expect(destination(active.externalDocs)).toBe('https://api.example.test/v2/guide.html')
+  })
 
-      const client = createWorkspaceStore({
-        fetch: (input): Promise<Response> => {
-          const url = new URL(String(input))
-          return Promise.resolve(
-            Response.json(
-              url.hostname === 'docs.example.test' ? server.get('#' + url.pathname) : { type: 'string', externalDocs },
+  it('only assigns documentation bases to OpenAPI descriptions in a mixed workspace', async () => {
+    const client = createWorkspaceStore({
+      fetch: () => Promise.resolve(Response.json({ type: 'string' })),
+      documentTypes: [{ type: 'custom', detect: (value) => value.format === 'custom', traverse: () => [] }],
+    })
+    await client.addDocument({ name: 'openapi', document, documentSource: source })
+    await client.addDocument({
+      name: 'asyncapi',
+      documentSource: source,
+      document: { asyncapi: '3.0.0', info: { ...document.info, externalDocs } },
+    })
+    await client.addDocument({
+      name: 'custom',
+      documentSource: source,
+      document: { format: 'custom', openapi: '3.1.2', paths: {}, info: document.info, externalDocs },
+    })
+    const restored = createWorkspaceStore()
+    restored.loadWorkspace(client.exportWorkspace())
+    expect(destination(getValueAtPath(restored.workspace.documents.openapi, ['externalDocs']))).toBe(
+      'https://api.example.test/v1/guide.html',
+    )
+    expect(destination(getValueAtPath(restored.workspace.documents.asyncapi, ['info', 'externalDocs']))).toBe(
+      './guide.html',
+    )
+    expect(destination(getValueAtPath(restored.workspace.documents.custom, ['externalDocs']))).toBe('./guide.html')
+  })
+
+  it.each([false, true])(
+    'preserves server documentation bases and authored schema IDs (legacy snapshot: %s)',
+    async (legacy) => {
+      const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(document))
+      try {
+        const server = await createServerWorkspaceStore({
+          mode: 'ssr',
+          baseUrl: 'https://docs.example.test',
+          documents: [{ name: 'api', url: source }],
+          documentLoading: { allowPrivateNetworks: true },
+        })
+        const rendered = server.getResolvedDocument('api')
+        assert(isOpenApiDocument(rendered))
+        expect(destination(rendered.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+        expect(destination(getValueAtPath(rendered, [...response, 'properties', 'scoped', 'externalDocs']))).toBe(
+          'https://api.example.test/v1/scoped/guide.html',
+        )
+        expect(getValueAtPath(rendered, [...response, 'properties', 'scoped', '$id'])).toBe('./scoped/result.json')
+        expect(request).toHaveBeenCalledTimes(1)
+
+        const snapshotUrl = 'https://docs.example.test/api.json'
+        const wire = <T>(value: T): T =>
+          JSON.parse(
+            JSON.stringify(value, (key, entry: unknown) =>
+              legacy && key === '__scalar_documentation_base_uri' && entry !== example.__scalar_documentation_base_uri
+                ? undefined
+                : entry,
             ),
           )
-        },
-      })
-      const { documents } = JSON.parse(JSON.stringify(server.getWorkspace()))
-      client.loadWorkspace({ ...client.exportWorkspace(), documents })
-      const active = client.workspace.documents.api
-      assert(isOpenApiDocument(active))
-      expect(destination(active.externalDocs)).toBe('https://api.example.test/v1/guide.html')
-      await client.resolve(['paths', '/result', 'get'])
-      const operation = getResolvedRef(getPathItemOperation(active.paths?.['/result'], 'get'))
-      expect(destination(operation?.externalDocs)).toBe('https://api.example.test/v1/guide.html')
-      expect(
-        destination(getValueAtPath(operation, [...response.slice(3), 'properties', 'scoped', 'externalDocs'])),
-      ).toBe('https://api.example.test/v1/scoped/guide.html')
-    } finally {
-      request.mockRestore()
-    }
-  })
+        const { documents } = wire(server.getWorkspace())
+        const stored = structuredClone(documents.api)
+        const restored = createWorkspaceStore()
+        restored.loadWorkspace({ ...restored.exportWorkspace(), documents })
+        const restoredDocument = restored.workspace.documents.api
+        assert(isOpenApiDocument(restoredDocument))
+        expect(destination(restoredDocument.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+
+        const client = createWorkspaceStore({
+          fetch: (input): Promise<Response> => {
+            const url = new URL(String(input))
+            return Promise.resolve(
+              Response.json(
+                url.href === snapshotUrl
+                  ? stored
+                  : url.hostname === 'docs.example.test'
+                    ? wire(server.get('#' + url.pathname))
+                    : { type: 'string', externalDocs },
+              ),
+            )
+          },
+        })
+        expect(await client.addDocument({ name: 'api', url: snapshotUrl })).toBe(true)
+        const active = client.workspace.documents.api
+        assert(isOpenApiDocument(active))
+        expect(destination(active.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+        expect(JSON.parse(client.exportDocument('api', 'json') ?? '{}').externalDocs).toStrictEqual(externalDocs)
+        await client.resolve(['paths', '/result', 'get'])
+        const operation = getResolvedRef(getPathItemOperation(active.paths?.['/result'], 'get'))
+        expect(destination(operation?.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+        expect(
+          destination(getValueAtPath(operation, [...response.slice(3), 'properties', 'scoped', 'externalDocs'])),
+        ).toBe('https://api.example.test/v1/scoped/guide.html')
+      } finally {
+        request.mockRestore()
+      }
+    },
+  )
 })

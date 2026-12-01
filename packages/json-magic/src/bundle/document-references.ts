@@ -59,6 +59,8 @@ type Resource = {
   documentPath: string[]
 }
 
+type DocumentNodeVisitor = (node: Record<string, unknown>, origin: string, path: readonly string[]) => void
+
 /** A node's location within its own resource, independent of bundle storage. */
 export type DocumentLocation = { document: unknown; path: readonly string[]; uri: string }
 
@@ -167,7 +169,10 @@ export const documentReferences = (
   shouldVisit: (node: object) => boolean = () => true,
   identifySchema: typeof identifySchemaPosition = identifySchemaPosition,
   outputDocumentUri?: (retrievalUri: string) => string,
-  { includeCustomReferences = false }: { includeCustomReferences?: boolean } = {},
+  {
+    includeCustomReferences = false,
+    visitNode,
+  }: { includeCustomReferences?: boolean; visitNode?: DocumentNodeVisitor } = {},
 ): DocumentReferences => {
   const identities = new Map<unknown, DocumentIdentity>()
   const resources = new Map<string, Resource>()
@@ -354,6 +359,9 @@ export const documentReferences = (
       if (outputDocumentUri) outputOrigins.set(value, currentOutput)
       origins.set(value, current)
       retrievalOrigins.set(value, currentRetrieval)
+      if (visitNode && isObject(value) && context !== 'data' && context !== 'data-container') {
+        visitNode(value, current, location)
+      }
       // Relative identifiers would acquire a different identity after serialization elsewhere.
       // Use the indexed base before mutation so nested identifiers are resolved exactly once.
       if (canonicalizeIds && id !== undefined && isObject(value)) {
@@ -571,4 +579,15 @@ export const documentReferences = (
       }
     },
   }
+}
+
+/** Visits API description nodes with their lexical bases without resolving or rewriting references. */
+export const visitDocumentNodes = (
+  document: Record<string, unknown>,
+  origin: string,
+  visitNode: DocumentNodeVisitor,
+  resolveDocument?: DocumentResolver,
+): void => {
+  const references = documentReferences('x-ext', resolveDocument, false, undefined, undefined, undefined, { visitNode })
+  references.register(document, origin)
 }

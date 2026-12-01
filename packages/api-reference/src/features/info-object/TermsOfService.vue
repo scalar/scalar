@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { sanitizeUrl } from '@scalar/helpers/url/is-safe-url'
 import { ScalarIconScroll } from '@scalar/icons'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import type { InfoObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 
-const { value } = defineProps<{
+const { value, source } = defineProps<{
   value?: InfoObject['termsOfService']
+  source?: object
 }>()
 const { translate } = useLocalization()
 
@@ -15,7 +16,7 @@ const { translate } = useLocalization()
  * The terms of service URL comes from the OpenAPI document, which is untrusted input, so a
  * protocol like `javascript:` would execute script on click. Hide the link in that case.
  */
-const url = computed(() => sanitizeUrl(value))
+const url = computed(() => getDocumentationUrl(value, source))
 </script>
 
 <template>

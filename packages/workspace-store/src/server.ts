@@ -40,11 +40,11 @@ import { resolveSecurityRequirements } from '@/helpers/resolve-security-requirem
 import { createNavigation, traverseAsyncApiDocument } from '@/navigation'
 import type { NavigationOptions } from '@/navigation/get-navigation-options'
 import { codeSampleSources, loadCodeSampleSources } from '@/plugins/bundler/code-sample-sources'
-import { documentationLinks } from '@/plugins/bundler/documentation-links'
+import { documentationLinks, prepareDocumentationLinks } from '@/plugins/bundler/documentation-links'
 import { openApiDocument, resolveOpenApiDocument } from '@/plugins/bundler/openapi-document'
 import { upgradeDocuments } from '@/plugins/bundler/upgrade-documents'
 import { extensions } from '@/schemas/extensions'
-import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
+import { isAsyncApiDocument } from '@/schemas/type-guards'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import {
   type ComponentsObject,
@@ -843,7 +843,7 @@ export async function createServerWorkspaceStore(
       // URI resolution adds working aliases; keep the caller's authored object unchanged.
       const data: Record<string, unknown> = JSON.parse(JSON.stringify(loaded))
       const fileOrigin = 'path' in input ? input.path : undefined
-      const origin = 'url' in input ? input.url : fileOrigin
+      const origin = 'url' in input ? (document.retrievalUrl ?? input.url) : fileOrigin
       const options = workspaceProps.documentLoading
       const loaders = [
         fetchUrls({ blockPrivateNetworks: !options?.allowPrivateNetworks }),
@@ -879,17 +879,7 @@ export async function createServerWorkspaceStore(
       } else if (isAsyncApiDocument(data)) {
         await loadInlineAsyncApiSchemaResources(resolveLocalReferences(data), origin ?? '/', loaders)
       } else {
-        if (isOpenApiDocument(data) && /^3\.1\./.test(data.openapi)) {
-          await bundle(data, {
-            origin,
-            traversal: 'document',
-            treeShake: false,
-            urlMap: Object.hasOwn(data, bundleExtensions.externalDocumentsMappings),
-            // The server still loads references lazily. Only record bases for authored links here.
-            preserveReference: () => true,
-            plugins: [documentationLinks()],
-          })
-        }
+        prepareDocumentationLinks(data, origin)
         await loadCodeSampleSources(data, origin ?? '/', loaders)
       }
       addDocumentSync(

@@ -16,6 +16,7 @@ export const getDocumentationBaseUri = (node: object | undefined): string | unde
 
 /** Resolves a documentation link for rendering while leaving its authored value intact. */
 export const getDocumentationUrl = (url: string | undefined, node: object | undefined): string | undefined => {
+  const safeUrl = sanitizeUrl(url)
   const base = getDocumentationBaseUri(node)
-  return sanitizeUrl(url && base ? makeUrlAbsolute(url, { baseUrl: base }) : url)
+  return safeUrl && base ? sanitizeUrl(makeUrlAbsolute(safeUrl, { baseUrl: base })) : safeUrl
 }

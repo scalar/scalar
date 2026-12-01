@@ -1,6 +1,7 @@
 ---
 '@scalar/api-reference': patch
 '@scalar/blocks': patch
+'@scalar/json-magic': patch
 '@scalar/workspace-store': patch
 ---
 
