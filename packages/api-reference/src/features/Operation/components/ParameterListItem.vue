@@ -506,7 +506,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
             ? 'col-start-2 row-start-1 min-w-0 self-center justify-self-end'
             : 'absolute top-[calc(10px+0.5lh)] right-0 z-0 -translate-y-1/2',
           {
-            'mb-1': hasResponseContentPicker && !collapsableItems,
+            'mt-2.5 mb-1': hasResponseContentPicker && !collapsableItems,
             'opacity-0 group-focus-within/parameter-item:opacity-100 group-hover/parameter-item:opacity-100':
               collapsableItems && !open,
           },

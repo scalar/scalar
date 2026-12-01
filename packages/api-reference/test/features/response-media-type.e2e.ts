@@ -112,6 +112,11 @@ for (const layout of ['modern', 'classic'] as const) {
       await expect(responses.getByText('Item name', { exact: true })).toBeVisible()
       await expect.poll(() => getOpacity(picker)).toBe(1)
 
+      const heading = page.getByRole('heading', { name: 'Responses', exact: true })
+      const hairline = await heading.evaluate((element) => element.getBoundingClientRect().bottom)
+      const pickerTop = await picker.evaluate((element) => element.getBoundingClientRect().top)
+      expect(pickerTop - hairline).toBeCloseTo(10, 0)
+
       await picker.click()
       await page.getByRole('option', { name: 'text/csv', exact: true }).click()
       await expect(responses.getByText('CSV rows', { exact: true })).toBeVisible()
