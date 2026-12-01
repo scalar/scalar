@@ -3,6 +3,8 @@ import { isObject } from '@scalar/helpers/object/is-object'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
+import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
+
 const annotationKeywords = new Set([
   '__scalar_',
   '$global',
@@ -34,11 +36,11 @@ const resolveConstraint = (schema: unknown): Record<string, unknown> | undefined
 const isScalar = (value: unknown): value is string | number | boolean | null =>
   value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
 
+const isScalarType = (type: unknown): type is Exclude<SchemaPrimitiveType, 'object' | 'array'> =>
+  type === 'string' || type === 'number' || type === 'integer' || type === 'boolean' || type === 'null'
+
 /** Match supported exclusions without compiling arbitrary subschemas in the example generator. */
-export const getScalarExampleNegation = (
-  schema: SchemaObject,
-  isValueOfType: (value: unknown, type: unknown) => boolean,
-): ((value: unknown) => boolean) | undefined => {
+export const getScalarExampleNegation = (schema: SchemaObject): ((value: unknown) => boolean) | undefined => {
   const negated = resolveConstraint(schema.not)
   if (
     !negated ||
@@ -53,15 +55,14 @@ export const getScalarExampleNegation = (
     (forbiddenValue === undefined && !Array.isArray(forbiddenValues)) ||
     (forbiddenValue !== undefined && !isScalar(forbiddenValue)) ||
     (forbiddenValues !== undefined && (!Array.isArray(forbiddenValues) || !forbiddenValues.every(isScalar))) ||
-    (type !== undefined &&
-      (typeof type !== 'string' || !['string', 'number', 'integer', 'boolean', 'null'].includes(type)))
+    (type !== undefined && !isScalarType(type))
   ) {
     return undefined
   }
 
   const forbidden = Array.isArray(forbiddenValues) ? new Set<unknown>(forbiddenValues) : undefined
   return (value) =>
-    (type === undefined || isValueOfType(value, type)) &&
+    matchesSchemaType(type, value) &&
     (forbiddenValue === undefined || value === forbiddenValue) &&
     (forbidden === undefined || forbidden.has(value))
 }
@@ -69,13 +70,21 @@ export const getScalarExampleNegation = (
 const MAX_COMPOSITION_MEMBERS = 128
 const MAX_OMISSION_ATTEMPTS = 256
 
-const getObjectExampleNegation = (
-  schema: SchemaObject,
-): { forbidden: string[][]; required: Set<string>; minProperties: number; describesObject: boolean } | undefined => {
-  if (schema.not === undefined && !schema.allOf?.length) {
-    return undefined
-  }
+type ObjectExampleNegation = {
+  forbidden: string[][]
+  required: Set<string>
+  minProperties: number
+  describesObject: boolean
+}
 
+let objectExampleNegationCache = new WeakMap<SchemaObject, ObjectExampleNegation | undefined>()
+
+/** Resolved constraints are shared only within one generation walk. */
+export const resetObjectExampleNegationCache = (): void => {
+  objectExampleNegationCache = new WeakMap()
+}
+
+const collectObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegation | undefined => {
   const pending: Record<string, unknown>[] = [schema]
   const seen = new Set<Record<string, unknown>>()
   const required = new Set<string>()
@@ -146,6 +155,18 @@ const getObjectExampleNegation = (
   return forbidden.length > 0 ? { forbidden, required, minProperties, describesObject } : undefined
 }
 
+const getObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegation | undefined => {
+  if (schema.not === undefined && !schema.allOf?.length) {
+    return undefined
+  }
+  if (objectExampleNegationCache.has(schema)) {
+    return objectExampleNegationCache.get(schema)
+  }
+  const constraints = collectObjectExampleNegation(schema)
+  objectExampleNegationCache.set(schema, constraints)
+  return constraints
+}
+
 /** Use the object composition walker for array items whose examples need a presence check after merging. */
 export const hasObjectExampleNegation = (schema: SchemaObject): boolean =>
   getObjectExampleNegation(schema)?.describesObject === true
@@ -175,26 +196,35 @@ export const applyObjectExampleNegation = (
   let attempts = MAX_OMISSION_ATTEMPTS
   // Try another optional key if the current choice consumes too much of the
   // budget. The attempt limit bounds work for large combinations of exclusions.
-  const findOmissions = (): boolean => {
+  const findOmissions = (): 'found' | 'infeasible' | 'exhausted' => {
     const group = matched.find((names) => !names.some((name) => omitted.has(name)))
     if (!group) {
-      return true
+      return 'found'
     }
     if (omitted.size >= budget) {
-      return false
+      return 'infeasible'
     }
     for (const name of group) {
       if (attempts-- <= 0) {
-        break
+        return 'exhausted'
       }
       omitted.add(name)
-      if (findOmissions()) {
-        return true
+      const result = findOmissions()
+      if (result !== 'infeasible') {
+        return result
       }
       omitted.delete(name)
     }
-    return false
+    return 'infeasible'
   }
 
-  return findOmissions() ? Object.fromEntries(entries.filter(([name]) => !omitted.has(name))) : undefined
+  switch (findOmissions()) {
+    case 'found':
+      return Object.fromEntries(entries.filter(([name]) => !omitted.has(name)))
+    case 'infeasible':
+      return undefined
+    case 'exhausted':
+      // An unfinished search does not show that the example must be omitted.
+      return value
+  }
 }
