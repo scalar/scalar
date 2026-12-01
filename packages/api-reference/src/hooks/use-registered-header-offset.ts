@@ -5,7 +5,6 @@ import {
   SCROLL_HEADER_ATTRIBUTE,
   SCROLL_HEADER_SELECTOR,
   getScrollContainers,
-  getScrollMarginTop,
   getStickyHeaderOffset,
 } from '@/helpers/lazy-bus'
 
@@ -32,12 +31,12 @@ const hasContainment = (style: CSSStyleDeclaration): boolean =>
   (style.containerType || '').includes('size') ||
   (style.contentVisibility || 'visible') !== 'visible'
 
-/** Match the scrollport CSS uses as the origin of the sticky inset. */
-const getScrollportTop = (navigation: HTMLElement): number => {
+/** Finds the scrollport CSS uses as the origin of the sticky inset. */
+const getStickyScrollport = (navigation: HTMLElement): HTMLElement | null => {
   const [scrollport] = getScrollContainers(navigation, getComposedParent)
   const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
   if (!scrollport || !defaultView || scrollport === scrollingElement) {
-    return 0
+    return null
   }
 
   if (scrollport === body) {
@@ -48,11 +47,23 @@ const getScrollportTop = (navigation: HTMLElement): number => {
       !hasContainment(rootStyle) &&
       !hasContainment(defaultView.getComputedStyle(body))
     ) {
-      return 0
+      return null
     }
   }
 
-  return scrollport.getBoundingClientRect().top + scrollport.clientTop
+  return scrollport
+}
+
+/** Give percentages the same reference height as CSS sticky insets. */
+const createReservationProbe = (document: Document): { container: HTMLElement; reservation: HTMLElement } => {
+  const container = document.createElement('span')
+  container.setAttribute('aria-hidden', 'true')
+  container.style.cssText =
+    'position: absolute; bottom: 100%; left: 0; width: 0; visibility: hidden; overflow: clip; contain: strict;'
+  const reservation = document.createElement('span')
+  reservation.style.cssText = 'display: block; height: var(--scalar-custom-header-height, 0px);'
+  container.append(reservation)
+  return { container, reservation }
 }
 
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
@@ -76,6 +87,7 @@ export const useRegisteredHeaderOffset = (
       let headers: HTMLElement[] = []
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
+      const { container, reservation } = createReservationProbe(document)
 
       const scopes = new Set<Document | ShadowRoot>([document])
       for (const ancestor of getComposedAncestors(card)) {
@@ -93,6 +105,7 @@ export const useRegisteredHeaderOffset = (
 
         const navigation = getNavigation(card)
         if (!navigation) {
+          container.remove()
           inset.value = 0
           return
         }
@@ -104,9 +117,19 @@ export const useRegisteredHeaderOffset = (
           observedNavigation = navigation
         }
 
-        const scrollportTop = getScrollportTop(navigation)
+        const scrollport = getStickyScrollport(navigation)
+        const scrollportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0
+        const viewport = document.scrollingElement ?? document.documentElement
+        const referenceHeight = `${(scrollport ?? viewport).clientHeight}px`
+        if (container.style.height !== referenceHeight) {
+          container.style.height = referenceHeight
+        }
+        if (container.parentElement !== navigation) {
+          navigation.append(container)
+        }
+
         const visibleTop = Math.max(0, scrollportTop)
-        const manualOffset = getScrollMarginTop(navigation)
+        const manualOffset = Number.parseFloat(window.getComputedStyle(reservation).height) || 0
         const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
 
@@ -160,8 +183,10 @@ export const useRegisteredHeaderOffset = (
         }
         if (headers.length) {
           resizeObserver?.observe(card)
-          // Changing an inherited manual offset can move the mobile bar without resizing it.
+          resizeObserver?.observe(reservation)
           observeStyles(card)
+        } else {
+          container.remove()
         }
         measure()
       }
@@ -205,6 +230,7 @@ export const useRegisteredHeaderOffset = (
         registryObserver.disconnect()
         styleObserver.disconnect()
         resizeObserver?.disconnect()
+        container.remove()
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleMeasure, true)

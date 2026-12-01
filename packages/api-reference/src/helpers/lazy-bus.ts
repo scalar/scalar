@@ -429,7 +429,7 @@ export const SCROLL_HEADER_ATTRIBUTE = 'data-scalar-scroll-header'
 export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
 
 /** Reads the scroll margin resolved by the browser. */
-export const getScrollMarginTop = (element: HTMLElement): number =>
+const getScrollMarginTop = (element: HTMLElement): number =>
   Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
 
 /**

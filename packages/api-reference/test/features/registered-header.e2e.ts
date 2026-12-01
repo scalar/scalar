@@ -179,6 +179,27 @@ test.describe('registered host header', () => {
       element.style.height = '48px'
       document.documentElement.style.setProperty('--scalar-custom-header-height', '3rem')
     })
+    await sidebar.evaluate((element) => {
+      element.style.scrollMarginTop = '0px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await expect(sidebar).toHaveCSS('scroll-margin-top', '0px')
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('preserves a larger manual reservation with a percentage-based calculation', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.height = '48px'
+      document.documentElement.style.setProperty('--scalar-custom-header-height', 'calc(10% + 16px)')
+    })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await search.click()
@@ -327,14 +348,21 @@ test.describe('registered host header', () => {
     const openMenu = page.getByRole('button', { name: 'Open Menu' })
     await expect(openMenu).toBeVisible()
 
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    const mobileBar = page.locator('.t-doc__header')
+    await expect.poll(() => topOf(mobileBar)).toBe(96)
+    await mobileBar.evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '150px')
+    })
+    await expect.poll(() => topOf(mobileBar)).toBe(150)
+
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
       element.removeAttribute('data-scalar-scroll-header')
     })
-    await page.locator('.t-doc__header').evaluate((element) => {
+    await mobileBar.evaluate((element) => {
       element.style.setProperty('--scalar-custom-header-height', '96px')
     })
-    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
-    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await expect.poll(() => topOf(mobileBar)).toBe(96)
     await openMenu.click()
     await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
   })

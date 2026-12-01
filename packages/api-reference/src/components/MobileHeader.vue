@@ -23,20 +23,28 @@ defineSlots<{
 }>()
 
 const variants = cva({
-  base: 'lg:hidden items-center bg-b-1 sticky top-[var(--refs-registered-header-offset,var(--scalar-custom-header-height,0px))] scroll-mt-(--scalar-custom-header-height,0px) z-10 [grid-area:header]',
+  base: [
+    'lg:hidden items-center bg-b-1 sticky z-10 [grid-area:header]',
+    'top-[var(--refs-registered-header-offset,var(--scalar-custom-header-height,0px))]',
+  ],
   variants: {
     open: {
       true: 'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
     },
   },
 })
+
+const desktopSidebarClasses = [
+  'hidden lg:flex sticky [grid-area:navigation]',
+  'top-[var(--refs-sidebar-top,var(--refs-header-height))]',
+  'h-(--refs-sidebar-height) w-(--refs-sidebar-width)',
+].join(' ')
 </script>
 <template>
   <!-- Always render the desktop sidebar slot and let CSS handle breakpoints -->
   <slot
     v-bind="{
-      sidebarClasses:
-        'hidden lg:flex sticky top-[var(--refs-sidebar-top,var(--refs-header-height))] scroll-mt-(--scalar-custom-header-height,0px) h-(--refs-sidebar-height) w-(--refs-sidebar-width) [grid-area:navigation]',
+      sidebarClasses: desktopSidebarClasses,
     }"
     name="sidebar" />
   <div
