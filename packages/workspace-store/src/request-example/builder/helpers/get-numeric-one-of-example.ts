@@ -88,9 +88,9 @@ const matchesOneOf = (branches: NumericSchema[], value: number): boolean => {
 }
 
 /** Check numeric defaults for the supported direct assertions before using them as examples. */
-export const matchesNumericOneOf = (schema: SchemaObject, value: number): boolean | undefined => {
-  const branches = isNumericSchema(schema, true) ? getNumericBranches(schema) : undefined
-  return branches ? matches(schema, value) && matchesOneOf(branches, value) : undefined
+export const getNumericOneOfMatcher = (schema: SchemaObject): ((value: number) => boolean) | undefined => {
+  const branches = schema.oneOf && isNumericSchema(schema, true) ? getNumericBranches(schema) : undefined
+  return branches ? (value) => matches(schema, value) && matchesOneOf(branches, value) : undefined
 }
 
 /**
@@ -142,39 +142,71 @@ export const getNumericOneOfExample = (
       selected.exclusiveMaximum ?? Number.POSITIVE_INFINITY,
     ),
     format: selected.format ?? schema.format,
-    multipleOf: selected.multipleOf ?? schema.multipleOf,
+    multipleOf: selected.multipleOf,
   }
-  const fitted = getNumericExample(candidates, integer)
+  const fitted = getNumericExample(candidates, integer, schema.multipleOf)
   if (isExclusive(fitted)) {
     return fitted
   }
 
-  for (const branch of branches) {
+  const boundaries = new Set([fitted])
+  for (const branch of [schema, ...branches]) {
     for (const key of bounds) {
       const bound = branch[key]
-      if (bound === undefined) {
-        continue
-      }
-      const above = getNumericExample(
-        { ...candidates, exclusiveMinimum: Math.max(candidates.exclusiveMinimum, bound) },
-        integer,
-      )
-      if (isExclusive(above)) {
-        return above
-      }
-      const below = getNumericExample(
-        { ...candidates, exclusiveMaximum: Math.min(candidates.exclusiveMaximum, bound) },
-        integer,
-      )
-      if (isExclusive(below)) {
-        return below
+      if (bound !== undefined) {
+        boundaries.add(bound)
       }
     }
   }
 
-  // A sibling can overlap through a type (integer), a multiple, or a finite set with no bounds.
-  // Search from the fitted value so both directions stay on the selected branch's numeric grid.
-  const step = candidates.multipleOf ?? (integer ? 1 : 0.5)
+  const sortedBounds = [...boundaries].sort((first, second) => first - second)
+  for (const [index, boundary] of sortedBounds.entries()) {
+    const next = sortedBounds[index + 1]
+    if (next !== undefined) {
+      const middle = Number((boundary / 2 + next / 2).toPrecision(15))
+      if (isExclusive(middle)) {
+        return middle
+      }
+    }
+    const above = getNumericExample(
+      {
+        ...candidates,
+        exclusiveMinimum: Math.max(candidates.exclusiveMinimum, boundary),
+      },
+      integer,
+      schema.multipleOf,
+    )
+    if (isExclusive(above)) {
+      return above
+    }
+    const below = getNumericExample(
+      {
+        ...candidates,
+        exclusiveMaximum: Math.min(candidates.exclusiveMaximum, boundary),
+      },
+      integer,
+      schema.multipleOf,
+    )
+    if (isExclusive(below)) {
+      return below
+    }
+  }
+
+  if (!integer && candidates.multipleOf === undefined && schema.multipleOf === undefined) {
+    for (const branch of branches) {
+      if (branch.multipleOf !== undefined) {
+        const halfStep = branch.multipleOf / 2
+        for (const value of [fitted + halfStep, fitted - halfStep]) {
+          if (isExclusive(value)) {
+            return value
+          }
+        }
+      }
+    }
+  }
+
+  // A sibling can overlap through a type or a finite set with no bounds.
+  const step = candidates.multipleOf ?? schema.multipleOf ?? (integer ? 1 : 0.5)
   for (let offset = 1; offset <= maxEnumValues + 1; offset++) {
     for (const direction of [1, -1]) {
       const value = fitted + direction * offset * step

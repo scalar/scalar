@@ -328,6 +328,65 @@ describe('getExampleFromSchema', () => {
     expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBe(1.5)
   })
 
+  it('uses the parent numeric enum only where the values satisfy oneOf', () => {
+    const oneOf = [
+      { type: 'integer', minimum: 0 },
+      { type: 'integer', maximum: 0 },
+    ]
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, enum: [0, 1, -1] }))).toBe(1)
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, const: 0 }))).toBeUndefined()
+  })
+
+  it('repairs typeless numeric branches when their enum offers an exclusive value', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      oneOf: [{ enum: [0, 1] }, { type: 'integer', maximum: 0 }],
+    })
+    expect(getExampleFromSchema(schema)).toBe(1)
+  })
+
+  it('repairs a generated numeric sample when its variable has no supplied value', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      oneOf: [
+        { type: 'integer', minimum: 0, 'x-variable': 'amount' },
+        { type: 'integer', maximum: 0 },
+      ],
+    })
+    expect(getExampleFromSchema(schema, { variables: {} })).toBe(1)
+    expect(getExampleFromSchema(schema, { variables: { amount: 0 } })).toBe(0)
+  })
+
+  it('finds an exclusive integer on the intersection of the parent and selected grids', () => {
+    const schema = {
+      type: 'integer',
+      multipleOf: 67,
+      oneOf: [
+        { type: 'integer', minimum: 0, multipleOf: 71 },
+        { type: 'integer', maximum: 0 },
+      ],
+    }
+    const value = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+    expect(value).toBe(4757)
+    expect(new Ajv2020().compile(schema)(value)).toBe(true)
+  })
+
+  it.each([
+    {
+      competing: [
+        { type: 'number', maximum: 0.1 },
+        { type: 'number', minimum: 0.2 },
+      ],
+      expected: 0.15,
+    },
+    { competing: [{ type: 'number', multipleOf: 0.5 }], expected: 0.25 },
+  ])('finds a fractional sample between competing numeric constraints ($expected)', ({ competing, expected }) => {
+    const schema = {
+      oneOf: [{ type: 'number', minimum: 0, maximum: 1 }, ...competing],
+    }
+    const value = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+    expect(value).toBe(expected)
+    expect(new Ajv2020().compile(schema)(value)).toBe(true)
+  })
+
   it.each([
     {
       minItems: 2,

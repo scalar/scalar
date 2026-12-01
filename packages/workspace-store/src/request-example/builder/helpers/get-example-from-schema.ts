@@ -28,9 +28,9 @@ import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } 
 import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
+import { getNumericOneOfExample, getNumericOneOfMatcher } from './get-numeric-one-of-example'
 import { getNumericEnumOneOfMatcher } from './get-numeric-one-of-matcher'
 import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
-import { getNumericOneOfExample, matchesNumericOneOf } from './get-numeric-one-of-example'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
 const MAX_LEVELS_DEEP = 10
@@ -589,7 +589,7 @@ const INVALID_DEFAULT = Symbol('INVALID_DEFAULT')
 const normalizeSchemaDefault = (schema: SchemaObject): unknown | typeof INVALID_DEFAULT => {
   const defaultValue = schema.default
 
-  const numericMatch = typeof defaultValue === 'number' ? matchesNumericOneOf(schema, defaultValue) : undefined
+  const numericMatch = typeof defaultValue === 'number' ? getNumericOneOfMatcher(schema)?.(defaultValue) : undefined
   if (numericMatch ?? schemaAllowsValue(schema, defaultValue)) {
     return defaultValue
   }
@@ -1498,20 +1498,27 @@ const applyParentStringBounds = (parent: SchemaObject, selected: SchemaObject): 
   }
 }
 
-/** Preserve authored examples and variables while repairing examples synthesized for numeric unions. */
+/** Preserve authored examples and supplied variable values when repairing numeric samples. */
 const repairNumericComposition = (
   schema: SchemaObject,
   selected: SchemaObject | undefined,
   sample: unknown,
-): unknown =>
-  schema.oneOf &&
-  selected &&
-  typeof sample === 'number' &&
-  selected.example === undefined &&
-  selected.examples?.[0] === undefined &&
-  !('x-variable' in selected && selected['x-variable'])
-    ? getNumericOneOfExample(schema, selected, sample)
-    : sample
+  options: GetExampleFromSchemaOptions | undefined,
+): unknown => {
+  if (
+    !schema.oneOf ||
+    !selected ||
+    typeof sample !== 'number' ||
+    selected.example !== undefined ||
+    selected.examples?.[0] !== undefined
+  ) {
+    return sample
+  }
+  const variable = 'x-variable' in selected ? selected['x-variable'] : undefined
+  return variable && options?.variables?.[variable] !== undefined
+    ? sample
+    : getNumericOneOfExample(schema, selected, sample)
+}
 
 /** Keep surrounding constraints when selecting a composition branch. */
 const mergeSelectedSchema = (
@@ -1823,7 +1830,7 @@ const handleArraySchema = (
           dynamicScope: itemsScope,
         },
       )
-      const ex = repairNumericComposition(items, variant, sample)
+      const ex = repairNumericComposition(items, variant, sample, options)
       if (ex === undefined) {
         return values.length > 0 ? cache(schema, values, cacheKey, skipCache) : undefined
       }
@@ -2696,8 +2703,12 @@ const generateExampleFromSchema = (
     }
   }
   if (!options?.ignoreSchemaConst && _schema.const !== undefined) {
+    const value =
+      typeof _schema.const === 'number' && getNumericOneOfMatcher(_schema)?.(_schema.const) === false
+        ? undefined
+        : _schema.const
     seen.delete(targetValue)
-    return cache(_schema, _schema.const, cacheKey, skipCache)
+    return cache(_schema, value, cacheKey, skipCache)
   }
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
@@ -2776,7 +2787,7 @@ const generateExampleFromSchema = (
         },
       )
       seen.delete(targetValue)
-      return cache(_schema, repairNumericComposition(_schema, selectedVariant, result), cacheKey, skipCache)
+      return cache(_schema, repairNumericComposition(_schema, selectedVariant, result, options), cacheKey, skipCache)
     }
   }
 
@@ -2847,19 +2858,24 @@ const generateExampleFromSchema = (
       const resolved = resolve.schema(candidate)
       if (resolved) {
         seen.delete(targetValue)
+        const sample = getExampleFromSchema(
+          resolved,
+          consumeCompositionSelection(options, schemaPath, compositionKeyword),
+          {
+            level: level + 1,
+            schemaPath,
+            seen,
+            dynamicScope: childScope,
+            requiredScope: memberRequiredScope,
+            isRequiredProperty,
+          },
+        )
         return cache(
           _schema,
           withDiscriminatorTag(
             _schema,
             candidate,
-            getExampleFromSchema(resolved, consumeCompositionSelection(options, schemaPath, compositionKeyword), {
-              level: level + 1,
-              schemaPath,
-              seen,
-              dynamicScope: childScope,
-              requiredScope: memberRequiredScope,
-              isRequiredProperty,
-            }),
+            repairNumericComposition(_schema, resolved, sample, options),
             options,
             schemaPath,
           ),
