@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { ExamplePicker } from '@scalar/blocks/code-example'
-import { ScreenReader } from '@scalar/blocks/shared'
-import { ScalarButton } from '@scalar/components/button'
+import { ExternalExampleStatus, ScreenReader } from '@scalar/blocks/shared'
 import {
   ScalarCard,
   ScalarCardFooter,
@@ -335,21 +334,10 @@ const exampleContent = computed(() => exampleResult.value.content)
         </template>
       </template>
 
-      <div
+      <ExternalExampleStatus
         v-else-if="externalExamples.pending.value"
-        class="text-c-2 p-4"
-        role="status">
-        <template v-if="externalExamples.failed.value">
-          Could not load this example.
-          <ScalarButton
-            size="sm"
-            variant="ghost"
-            @click="externalExamples.retry">
-            Retry
-          </ScalarButton>
-        </template>
-        <template v-else>Loading example…</template>
-      </div>
+        :failed="externalExamples.failed.value"
+        @retry="externalExamples.retry" />
       <!-- Example -->
       <ExampleResponse
         v-else

@@ -23,6 +23,7 @@ export const fr = {
     'requestBody': 'Corps de la requête',
     'requestName': 'Nom de la requête',
     'label': 'Requête : {name}',
+    'requestLabel': 'Requête',
   },
   'responseBlock': {
     'requestFailed': 'Échec de la requête',

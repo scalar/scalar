@@ -23,6 +23,7 @@ export const pt = {
     'requestBody': 'Corpo da requisição',
     'requestName': 'Nome da requisição',
     'label': 'Requisição: {name}',
+    'requestLabel': 'Solicitação',
   },
   'responseBlock': {
     'requestFailed': 'Falha na requisição',

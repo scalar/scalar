@@ -23,6 +23,7 @@ export const es = {
     'requestBody': 'Cuerpo de la solicitud',
     'requestName': 'Nombre de la solicitud',
     'label': 'Solicitud: {name}',
+    'requestLabel': 'Solicitud',
   },
   'responseBlock': {
     'requestFailed': 'La solicitud ha fallado',

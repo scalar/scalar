@@ -23,6 +23,7 @@ export const en = {
     requestBody: 'Request Body',
     requestName: 'Request Name',
     label: 'Request: {name}',
+    requestLabel: 'Request',
   },
   responseBlock: {
     requestFailed: 'Request failed',
