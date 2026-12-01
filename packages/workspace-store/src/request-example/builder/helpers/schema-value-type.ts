@@ -22,12 +22,12 @@ const isValueOfType = (value: unknown, targetType: SchemaPrimitiveType): boolean
   }
 }
 
-/** An absent type leaves the candidate unconstrained. */
+/** An absent or empty type in a raw schema leaves the candidate unconstrained. */
 export const matchesSchemaType = (
-  type: SchemaPrimitiveType | readonly SchemaPrimitiveType[] | undefined,
+  type: SchemaPrimitiveType | readonly SchemaPrimitiveType[] | null | undefined,
   value: unknown,
 ): boolean => {
-  if (type === undefined) {
+  if (!type) {
     return true
   }
   const types = typeof type === 'string' ? [type] : type

@@ -1606,7 +1606,11 @@ const handleArraySchema = (
 
   const uniqueItems = 'uniqueItems' in schema && schema.uniqueItems
   const itemVariable = items?.['x-variable']
-  const completeArrayExample = (examples: unknown[], sample: unknown = examples[0]): unknown => {
+  const completeArrayExample = (
+    examples: unknown[],
+    sample: unknown = examples[0],
+    uniqueItemSchema: Record<string, unknown> | undefined = items,
+  ): unknown => {
     // Compare the data values before adding XML wrappers, which only represent serialization.
     const candidates =
       uniqueItems &&
@@ -1614,7 +1618,7 @@ const handleArraySchema = (
       values.length < minItems &&
       !('contains' in schema) &&
       !(itemVariable && options?.variables?.[itemVariable] !== undefined)
-        ? getUniqueArrayItemCandidates(items, sample, minItems)
+        ? getUniqueArrayItemCandidates(uniqueItemSchema, sample, minItems)
         : undefined
     if (candidates) {
       const used = new Set(values)
@@ -1671,9 +1675,15 @@ const handleArraySchema = (
             unsatisfiable = true
           },
         })
-        return unsatisfiable && values.length < minItems
-          ? UNSATISFIABLE_EXAMPLE
-          : completeArrayExample(example === undefined ? [] : [example])
+        if (unsatisfiable && values.length < minItems) {
+          return UNSATISFIABLE_EXAMPLE
+        }
+        // Fill unique arrays from the values that satisfy every member. Authored item examples stay fixed.
+        const uniqueItemSchema =
+          projected && projected.kind === 'value' && items.example === undefined && !items.examples?.length
+            ? { enum: projected.values }
+            : items
+        return completeArrayExample(example === undefined ? [] : [example], example, uniqueItemSchema)
       }
 
       const allOf = items.allOf.filter(isDefined)
@@ -2454,6 +2464,10 @@ const generateExampleFromSchema = (
     /** Use null for an unconstrained required property without confusing explicit values with the depth marker. */
     isRequiredProperty: boolean
     projectedAllOf: ExampleIntersection
+    /**
+     * Propagate impossible allOf values through required properties and allOf members. Union choices,
+     * pattern properties and ordinary array items still use best-effort generation and may omit a value.
+     */
     onUnsatisfiable: () => void
   }> = {},
 ): unknown => {

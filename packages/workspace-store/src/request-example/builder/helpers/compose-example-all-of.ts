@@ -37,7 +37,7 @@ type Replacement = SchemaObject | false
 
 /** Values and properties where the original branches provide enough information to generate together. */
 export type ExampleIntersection =
-  | { kind: 'value'; value: unknown }
+  | { kind: 'value'; value: unknown; values: unknown[] }
   | { kind: 'object'; properties: ReadonlyMap<string, Replacement>; required: ReadonlySet<string> }
   | false
 
@@ -59,7 +59,10 @@ const enumMatchesSchema = (schema: SchemaObject, value: unknown): boolean => {
   )
 }
 
-const intersectEnum = (schemas: SchemaObject[], root: boolean): Replacement | undefined => {
+const intersectEnum = (
+  schemas: SchemaObject[],
+  root: boolean,
+): (SchemaObject & { enum: unknown[] }) | false | undefined => {
   const constraints = schemas.flatMap((schema) => [
     ...(Array.isArray(schema.enum) ? [schema.enum] : []),
     ...(schema.const !== undefined ? [[schema.const]] : []),
@@ -67,7 +70,6 @@ const intersectEnum = (schemas: SchemaObject[], root: boolean): Replacement | un
   const [first, ...others] = constraints
   if (
     !first ||
-    !others.length ||
     !schemas.every((schema) =>
       Object.keys(schema).every((key) => enumKeywords.has(key) || (key.startsWith('x-') && key !== 'x-variable')),
     )
@@ -183,7 +185,7 @@ const projectProperty = (inputs: MaybeRefSchemaObject[], state: State, depth: nu
   if (enumSchema !== undefined) {
     return enumSchema
   }
-  // Repeated unconstrained scalar fields already agree, so they cannot block their siblings.
+  // Nested projections need the schema to keep the field. The root merge already has its value.
   const last = schemas.at(-1)!
   const type = getType(last)
   if (
@@ -195,7 +197,7 @@ const projectProperty = (inputs: MaybeRefSchemaObject[], state: State, depth: nu
         getType(schema) === type && Object.keys(schema).every((key) => key === 'type' || annotations.has(key)),
     )
   ) {
-    return last
+    return depth > 1 ? last : undefined
   }
   if (
     !schemas.every(
@@ -247,7 +249,7 @@ export const composeExampleAllOf = (
   }
   const enumSchema = intersectEnum(schemas, true)
   if (enumSchema !== undefined) {
-    return enumSchema === false ? false : { kind: 'value', value: enumSchema.example }
+    return enumSchema === false ? false : { kind: 'value', value: enumSchema.example, values: enumSchema.enum }
   }
   const { properties, required } = getObjectProperties(schemas)
   const replacements = new Map<string, Replacement>()

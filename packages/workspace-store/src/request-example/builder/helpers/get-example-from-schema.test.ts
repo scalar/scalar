@@ -165,6 +165,11 @@ describe('getExampleFromSchema', () => {
     { name: 'string enum', items: colors, expected: ['red', 'blue'] },
     { name: 'untyped enum', items: { enum: colors.enum }, expected: ['red', 'blue'] },
     {
+      name: 'intersected item enum',
+      items: { allOf: [{ enum: ['a', 'blue', 'green'] }, { type: 'string', minLength: 4 }] },
+      expected: ['blue', 'green'],
+    },
+    {
       name: 'referenced enum',
       items: { $ref: '#/$defs/Color', '$ref-value': colors },
       $defs: { Color: colors },
@@ -1847,6 +1852,44 @@ describe('getExampleFromSchema', () => {
       additionalProperty: 'anything',
       active: true,
     })
+  })
+
+  it('filters a single allOf enum through a string length constraint', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [{ enum: ['a', 'blue'] }, { type: 'string', minLength: 2 }],
+    })
+
+    expect(getExampleFromSchema(schema)).toBe('blue')
+  })
+
+  it('keeps a repeated property const alongside a type-only allOf member', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', properties: { color: { type: 'string', const: 'blue' } } },
+        { type: 'object', properties: { color: { type: 'string' } } },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ color: 'blue' })
+  })
+
+  it('uses the merged value for repeated unconstrained allOf properties', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', properties: { id: { type: 'integer' } } },
+        { type: 'object', properties: { id: { type: 'integer' } } },
+      ],
+    })
+    const capture: ExampleEvaluationState = { stack: [] }
+
+    expect(getExampleFromSchema(schema, { [EXAMPLE_EVALUATION]: capture })).toStrictEqual({ id: 1 })
+    expect(capture.root?.children.map(({ path }) => path)).toStrictEqual([[], []])
+  })
+
+  it('accepts a default when a raw schema has a null type', () => {
+    const schema = { type: null, default: 'blue' } as unknown as SchemaObject
+
+    expect(getExampleFromSchema(schema)).toBe('blue')
   })
 
   it('keeps a valid wrapper default ahead of a default on an allOf member', () => {
