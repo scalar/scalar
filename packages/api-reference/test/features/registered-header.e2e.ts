@@ -114,6 +114,60 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(96)
   })
 
+  test('refreshes registered headers for page scrolling and skips unrelated nested scrolling', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar } = await getSidebarSearch(page)
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    const refreshes = await sidebar.evaluate(async (element) => {
+      const header = document.querySelector('.host-header')
+      const scroller = document.createElement('div')
+      const content = document.createElement('div')
+      scroller.style.cssText = 'position: absolute; width: 20px; height: 20px; overflow: auto'
+      content.style.height = '100px'
+      scroller.append(content)
+      element.append(scroller)
+
+      const observe = IntersectionObserver.prototype.observe
+      let observations = 0
+      IntersectionObserver.prototype.observe = function (target) {
+        if (target === header) {
+          observations++
+        }
+        observe.call(this, target)
+      }
+
+      // A captured scroll schedules its measurement before this listener's animation frame.
+      const countRefreshes = (target: EventTarget, scroll: () => void): Promise<number> =>
+        new Promise((resolve) => {
+          target.addEventListener(
+            'scroll',
+            () => {
+              const before = observations
+              requestAnimationFrame(() => resolve(observations - before))
+            },
+            { once: true },
+          )
+          scroll()
+        })
+
+      try {
+        const nested = await countRefreshes(scroller, () => {
+          scroller.scrollTop = 50
+        })
+        const viewport = await countRefreshes(document, () => window.scrollTo({ top: 700, behavior: 'instant' }))
+        return { nested, viewport }
+      } finally {
+        IntersectionObserver.prototype.observe = observe
+        scroller.remove()
+      }
+    })
+
+    expect(refreshes.nested).toBe(0)
+    expect(refreshes.viewport).toBeGreaterThan(0)
+  })
+
   test('updates the offset for resized and stacked headers and honors the manual reservation', async ({ page }) => {
     await page.goto(server.url)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
@@ -380,6 +434,32 @@ test.describe('registered host header', () => {
         overlay.style.cssText = 'position: absolute; inset: 0; pointer-events: auto;'
       }
       element.style.height = '96px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
+  test('clears pointer-enabled controls that scroll into a transparent registered header', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.cssText = 'display: block; padding: 0; opacity: 0; pointer-events: none;'
+      const scroller = document.createElement('div')
+      scroller.id = 'host-header-scrollport'
+      scroller.style.cssText = 'height: 96px; overflow: auto;'
+      const spacer = document.createElement('div')
+      spacer.style.height = '96px'
+      const action = document.createElement('button')
+      action.textContent = 'Host action'
+      action.style.cssText = 'display: block; width: 100%; height: 96px; pointer-events: auto;'
+      scroller.append(spacer, action)
+      element.replaceChildren(scroller)
+      window.scrollTo({ top: 650, behavior: 'instant' })
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+
+    await page.locator('#host-header-scrollport').evaluate((element) => {
+      element.scrollTop = 96
     })
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)

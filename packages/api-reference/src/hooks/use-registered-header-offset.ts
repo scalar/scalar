@@ -503,8 +503,16 @@ export const useRegisteredHeaderOffset = (
       })
       const scrollOptions = { capture: true, passive: true }
       const scheduleForScroll = ({ target }: Event): void => {
-        // Only the viewport and observed layout or header ancestors can move the sticky controls.
         if (target === document || target === window || (target && styleTargets.has(target))) {
+          scheduleMeasure()
+          return
+        }
+        // Scrolling inside a registered header can move its pointer-enabled controls.
+        if (
+          target instanceof window.Node &&
+          !root.contains(target) &&
+          headers.some((header) => header.contains(target))
+        ) {
           scheduleMeasure()
         }
       }
