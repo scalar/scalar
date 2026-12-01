@@ -103,6 +103,8 @@ jobs:
         uses: docker/login-action@v4.8.0
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          # Match the publish job timeout in seconds.
+          DOCKERHUB_OIDC_EXPIREIN: '600'
         with:
           username: scalarapi
 
@@ -164,6 +166,8 @@ jobs:
         uses: docker/login-action@v4.8.0
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          # Match the publish job timeout in seconds.
+          DOCKERHUB_OIDC_EXPIREIN: '600'
         with:
           username: scalarapi
 
@@ -312,6 +316,8 @@ jobs:
         uses: docker/login-action@v4.8.0
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          # Match the publish job timeout in seconds.
+          DOCKERHUB_OIDC_EXPIREIN: '600'
         with:
           username: scalarapi
 
