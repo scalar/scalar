@@ -2989,6 +2989,7 @@ const sidebarCta = computed((): SidebarCta => {
 
   /* Stack view on mobile */
   .references-layout {
+    --refs-header-height: var(--refs-sidebar-top);
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
       var(--full-height, 100dvh) - var(--refs-host-header-height)
@@ -3147,7 +3148,7 @@ const sidebarCta = computed((): SidebarCta => {
         [tabindex]:not([tabindex='-1'])
       ):not([id])
     ) {
-    scroll-margin-top: calc(var(--refs-sidebar-top) + 8px);
+    scroll-margin-top: calc(var(--refs-header-height) + 8px);
   }
 
   /*
@@ -3191,14 +3192,12 @@ const sidebarCta = computed((): SidebarCta => {
 
   @layer scalar-config {
     .scalar-api-reference.references-shell-card {
-      /* Scroll offsets include the toolbar and the manual host reservation. */
-      --refs-header-height: calc(
-        var(--scalar-custom-header-height, 0px) +
-          var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
-      );
       --refs-sidebar-top: calc(
-        var(--refs-shell-top) + var(--scalar-header-height, 0px)
+        var(--refs-host-header-height) + var(--scalar-header-height, 0px) +
+          var(--refs-shell-toolbar-height)
       );
+      /* The toolbar spans the content even when the host only covers the sidebar. */
+      --refs-header-height: var(--refs-sidebar-top);
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.

@@ -4,6 +4,34 @@ import { getScrollContainers, getStickyHeaderOffset } from '@/helpers/lazy-bus'
 
 const HEADER_SELECTOR = '[data-scalar-scroll-header]'
 
+const hasContainment = (style: CSSStyleDeclaration): boolean =>
+  (style.contain || 'none') !== 'none' ||
+  (style.containerType || '').includes('size') ||
+  (style.contentVisibility || 'visible') !== 'visible'
+
+/** Match the scrollport CSS uses as the origin of the sticky inset. */
+const getScrollportTop = (navigation: HTMLElement): number => {
+  const [scrollport] = getScrollContainers(navigation)
+  const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
+  if (!scrollport || !defaultView || scrollport === scrollingElement) {
+    return 0
+  }
+
+  if (scrollport === body) {
+    // Visible root overflow lets the body supply the viewport's overflow unless contained.
+    const rootStyle = defaultView.getComputedStyle(documentElement)
+    if (
+      rootStyle.overflow === 'visible' &&
+      !hasContainment(rootStyle) &&
+      !hasContainment(defaultView.getComputedStyle(body))
+    ) {
+      return 0
+    }
+  }
+
+  return scrollport.getBoundingClientRect().top + scrollport.clientTop
+}
+
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
 export const useRegisteredHeaderHeight = (
   reference: Readonly<Ref<HTMLElement | null>>,
@@ -47,11 +75,7 @@ export const useRegisteredHeaderHeight = (
           observedNavigation = navigation
         }
 
-        const [container] = getScrollContainers(navigation)
-        const scrollportTop =
-          container && container !== document.scrollingElement
-            ? container.getBoundingClientRect().top + container.clientTop
-            : 0
+        const scrollportTop = getScrollportTop(navigation)
         const visibleTop = Math.max(0, scrollportTop)
         const manualOffset = Number.parseFloat(window.getComputedStyle(navigation).scrollMarginTop) || 0
         const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)

@@ -8,6 +8,13 @@ const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
 const topOf = (locator: Locator): Promise<number> =>
   locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
 
+const narrowHeader = (header: Locator): Promise<void> =>
+  header.evaluate((element) => {
+    element.style.right = 'auto'
+    element.style.width = '126px'
+    element.style.boxSizing = 'border-box'
+  })
+
 test.describe('registered host header', () => {
   let server: Awaited<ReturnType<typeof serveHTMLExample>>
 
@@ -53,7 +60,7 @@ test.describe('registered host header', () => {
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
 
-    const header = page.getByRole('banner')
+    const header = page.getByRole('banner', { name: 'Host navigation' })
     await header.evaluate((element) => {
       element.style.height = '120px'
     })
@@ -81,7 +88,7 @@ test.describe('registered host header', () => {
 
   test('keeps the sidebar below a sticky host header once it pins', async ({ page }) => {
     await page.goto(server.url)
-    const header = page.getByRole('banner')
+    const header = page.getByRole('banner', { name: 'Host navigation' })
     await header.evaluate((element) => {
       element.style.position = 'sticky'
     })
@@ -99,7 +106,7 @@ test.describe('registered host header', () => {
     const search = sidebar.getByRole('button', { name: /Search/ })
     await expect(search).toBeVisible()
 
-    await page.getByRole('banner').evaluate((element) => {
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
       element.style.top = '48px'
       element.style.height = '48px'
       document.documentElement.style.setProperty('--scalar-custom-header-height', '3rem')
@@ -116,11 +123,7 @@ test.describe('registered host header', () => {
     const search = sidebar.getByRole('button', { name: /Search/ })
     await expect(search).toBeVisible()
 
-    await page.getByRole('banner').evaluate((element) => {
-      element.style.right = 'auto'
-      element.style.width = '126px'
-      element.style.boxSizing = 'border-box'
-    })
+    await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await search.click()
@@ -147,16 +150,45 @@ test.describe('registered host header', () => {
     await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
   })
 
-  test('stacks the localhost toolbar between the host header and the sidebar', async ({ page }) => {
+  test('keeps Search reachable when body overflow applies to the viewport', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.evaluate(() => {
+      document.body.style.overflow = 'auto'
+      window.scrollTo({ top: 900, behavior: 'instant' })
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('keeps sidebar controls and operation jumps below the localhost toolbar', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
     const search = sidebar.getByRole('button', { name: /Search/ })
     await expect(search).toBeVisible()
 
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(144)
+    await sidebar.getByRole('link', { name: /^Read project 4/ }).click()
+    const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
+    await expect(operation).toBeInViewport()
+    await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(144)
+
     await search.click()
     await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await header.evaluate((element) => element.removeAttribute('data-scalar-scroll-header'))
+    await page.locator('.scalar-api-reference').evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '96px')
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(144)
   })
 
   test('keeps the mobile menu and its Search button reachable after scrolling', async ({ page }) => {
@@ -165,6 +197,7 @@ test.describe('registered host header', () => {
     const openMenu = page.getByRole('button', { name: 'Open Menu' })
     await expect(openMenu).toBeVisible()
 
+    await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
     await openMenu.click()
@@ -178,5 +211,11 @@ test.describe('registered host header', () => {
     await expect(search).toBeFocused()
     await page.getByRole('button', { name: 'Close Menu' }).press('Enter')
     await expect(sidebar).toBeHidden()
+
+    await openMenu.click()
+    await sidebar.getByRole('link', { name: /^Read project 4/ }).click()
+    const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
+    await expect(operation).toBeInViewport()
+    await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(146)
   })
 })
