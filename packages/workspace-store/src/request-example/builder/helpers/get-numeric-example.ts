@@ -183,6 +183,12 @@ const getFormatBounds = (format: unknown): FormatBounds | undefined => {
   }
 }
 
+/** Keep generated samples in the representable range of a known numeric format. */
+export const fitsNumericFormat = (value: number, format: string | undefined): boolean => {
+  const limits = getFormatBounds(format)
+  return !limits || (value >= limits.minimum && value <= limits.maximum && (!limits.integer || Number.isInteger(value)))
+}
+
 /** Generate a finite numeric sample from a normalized OpenAPI Schema Object. */
 export const getNumericExample = (schema: object, integerType: boolean): number => {
   const minimum = readBound('minimum' in schema ? schema.minimum : undefined)

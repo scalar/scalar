@@ -30,6 +30,7 @@ import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState
 import { getNumericExample } from './get-numeric-example'
 import { getNumericEnumOneOfMatcher } from './get-numeric-one-of-matcher'
 import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
+import { getNumericOneOfExample, matchesNumericOneOf } from './get-numeric-one-of-example'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
 const MAX_LEVELS_DEEP = 10
@@ -588,7 +589,8 @@ const INVALID_DEFAULT = Symbol('INVALID_DEFAULT')
 const normalizeSchemaDefault = (schema: SchemaObject): unknown | typeof INVALID_DEFAULT => {
   const defaultValue = schema.default
 
-  if (schemaAllowsValue(schema, defaultValue)) {
+  const numericMatch = typeof defaultValue === 'number' ? matchesNumericOneOf(schema, defaultValue) : undefined
+  if (numericMatch ?? schemaAllowsValue(schema, defaultValue)) {
     return defaultValue
   }
 
@@ -1496,6 +1498,21 @@ const applyParentStringBounds = (parent: SchemaObject, selected: SchemaObject): 
   }
 }
 
+/** Preserve authored examples and variables while repairing examples synthesized for numeric unions. */
+const repairNumericComposition = (
+  schema: SchemaObject,
+  selected: SchemaObject | undefined,
+  sample: unknown,
+): unknown =>
+  schema.oneOf &&
+  selected &&
+  typeof sample === 'number' &&
+  selected.example === undefined &&
+  selected.examples?.[0] === undefined &&
+  !('x-variable' in selected && selected['x-variable'])
+    ? getNumericOneOfExample(schema, selected, sample)
+    : sample
+
 /** Keep surrounding constraints when selecting a composition branch. */
 const mergeSelectedSchema = (
   schema: SchemaObject,
@@ -1795,7 +1812,7 @@ const handleArraySchema = (
         // Type inheritance can change default validation, so use it only for generated examples.
         selectedSchema = mergeSelectedSchema(items, variant, selectedType, 'string-keywords')
       }
-      const ex = getExampleFromSchema(
+      const sample = getExampleFromSchema(
         selectedSchema,
         consumeCompositionSelection(options, itemsSchemaPath, compositionKeyword),
         {
@@ -1806,6 +1823,7 @@ const handleArraySchema = (
           dynamicScope: itemsScope,
         },
       )
+      const ex = repairNumericComposition(items, variant, sample)
       if (ex === undefined) {
         return values.length > 0 ? cache(schema, values, cacheKey, skipCache) : undefined
       }
@@ -2758,7 +2776,7 @@ const generateExampleFromSchema = (
         },
       )
       seen.delete(targetValue)
-      return cache(_schema, result, cacheKey, skipCache)
+      return cache(_schema, repairNumericComposition(_schema, selectedVariant, result), cacheKey, skipCache)
     }
   }
 

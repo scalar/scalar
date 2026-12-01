@@ -24,6 +24,25 @@ describe('get-example-content', () => {
   })
 
   it.each([
+    { branch: 0, expected: '1' },
+    { branch: 1, expected: '-1' },
+  ])('renders an exclusive JSON example for numeric branch $branch', ({ branch, expected }) => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      oneOf: [
+        { type: 'integer', minimum: 0 },
+        { type: 'integer', maximum: 0 },
+      ],
+    })
+
+    expect(
+      getExampleContent({ schema }, undefined, {
+        contentType: 'application/json',
+        compositionSelection: { oneOf: branch },
+      }),
+    ).toBe(expected)
+  })
+
+  it.each([
     { openapiVersion: '3.0.4', jsonSchemaDialect: undefined, expected: [1, 1, 1] },
     { openapiVersion: '3.1.2', jsonSchemaDialect: undefined, expected: [2, 1, 1] },
     { openapiVersion: '3.1.2', jsonSchemaDialect: 'http://json-schema.org/draft-07/schema#', expected: [2, 1, 1] },
