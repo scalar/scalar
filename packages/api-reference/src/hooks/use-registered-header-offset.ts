@@ -244,14 +244,14 @@ export const useRegisteredHeaderOffset = (
         const actionHeight = controlsBottom - navigationTop
         const clearanceHeight = chromeHeight + actionHeight
         const controlHitPoint = targetRects.reduce(
-          (bottom, rect) => Math.max(bottom, rect.top + rect.height / 2),
-          navigationTop,
+          (top, rect) => Math.min(top, rect.top + rect.height / 2),
+          Number.POSITIVE_INFINITY,
         )
+        const firstControlOffset = Number.isFinite(controlHitPoint) ? controlHitPoint - navigationTop : 0
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
-        // Keep a reachable hit point when clearing a header in a short scrollport.
-        const lastUsableInset =
-          visibleBottom - Math.max(chromeHeight + controlHitPoint - navigationTop, toolbarHeight / 2, 1)
+        // Keep the first control reachable in short panes, even when later actions need scrolling.
+        const lastUsableInset = visibleBottom - Math.max(chromeHeight + firstControlOffset, toolbarHeight / 2, 1)
         const coverageRects = new Map(
           headers.map((header) => [header, readHeaderRects(header).filter((rect) => rect.bottom <= lastUsableInset)]),
         )
@@ -309,7 +309,11 @@ export const useRegisteredHeaderOffset = (
               continue
             }
             for (const header of lowerHeaders) {
-              if (coversPoint(header, x, movedY)) {
+              // Moving past the bar must leave the displaced link visible.
+              if (
+                Math.max(naturalTop, header.bottom + chromeHeight) + y < visibleBottom &&
+                coversPoint(header, x, movedY)
+              ) {
                 nextBottom = Math.max(nextBottom, header.bottom)
               }
             }

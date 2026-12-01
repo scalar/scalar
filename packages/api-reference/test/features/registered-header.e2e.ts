@@ -8,6 +8,17 @@ const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
 const topOf = (locator: Locator): Promise<number> =>
   locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
 
+const scrollShortPane = (page: Page, height: number): Promise<void> =>
+  page.locator('#app').evaluate((element, height) => {
+    const pane = document.createElement('div')
+    pane.id = 'host-scrollport'
+    pane.style.cssText = `height: ${height}px; overflow: auto;`
+    document.body.style.paddingTop = '0'
+    element.before(pane)
+    pane.append(element)
+    pane.scrollTop = 650
+  }, height)
+
 const narrowHeader = (header: Locator): Promise<void> =>
   header.evaluate((element) => {
     element.style.right = 'auto'
@@ -196,6 +207,37 @@ test.describe('registered host header', () => {
     await page.keyboard.press('Escape')
     await sidebar.getByRole('link', { name: /^Read project 3/ }).click()
     await expect(page).toHaveURL(/#GET\/projects\/3$/)
+  })
+
+  test('keeps the operation list usable when clearing a second bar would push the links out of view', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 400 })
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      document.documentElement.style.setProperty('--scalar-custom-header-height', '70px')
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.style.cssText = 'position: fixed; inset: 210px 0 auto; height: 140px; z-index: 1000'
+      element.after(tabs)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+    await page.keyboard.press('Escape')
+
+    const point = await sidebar.getByRole('link', { name: /^Read project 1\b/ }).evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      const x = left + width / 2
+      const y = top + height / 2
+      return { x, y, receivesClick: element.contains(element.ownerDocument.elementFromPoint(x, y)) }
+    })
+    expect(point.receivesClick).toBe(true)
+    await page.mouse.click(point.x, point.y)
+    await expect(page).toHaveURL(/#GET\/projects\/1$/)
   })
 
   test('remeasures the clearance when Search is enabled after scrolling', async ({ page }) => {
@@ -543,14 +585,7 @@ test.describe('registered host header', () => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
 
-    await page.locator('#app').evaluate((element) => {
-      const pane = document.createElement('div')
-      pane.style.cssText = 'height: 136px; overflow: auto;'
-      document.body.style.paddingTop = '0'
-      element.before(pane)
-      pane.append(element)
-      pane.scrollTop = 650
-    })
+    await scrollShortPane(page, 136)
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
   })
@@ -879,6 +914,27 @@ test.describe('registered host header', () => {
     const { search } = await getSidebarSearch(page)
     await expect.poll(() => topOf(search)).toBeGreaterThanOrEqual(112)
     await openSearch(search)
+  })
+
+  test('keeps mobile controls below the registered header when the open menu only partly fits', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+    await scrollShortPane(page, 170)
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+
+    const { search } = await getSidebarSearch(page)
+    const closeMenu = page.getByRole('button', { name: 'Close Menu' })
+    await expect.poll(() => topOf(closeMenu)).toBeGreaterThanOrEqual(96)
+    const point = await search.evaluate((element) => {
+      const { left, top, width, bottom } = element.getBoundingClientRect()
+      const paneBottom = element.closest('#host-scrollport')?.getBoundingClientRect().bottom ?? window.innerHeight
+      return { x: left + width / 2, y: (top + Math.min(bottom, paneBottom)) / 2 }
+    })
+    await page.mouse.click(point.x, point.y)
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
   })
 
   test('honors a manual reservation on the mobile bar itself', async ({ page }) => {
