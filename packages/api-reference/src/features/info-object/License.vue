@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { sanitizeUrl } from '@scalar/helpers/url/is-safe-url'
 import { ScalarIconGavel } from '@scalar/icons'
 import type { AsyncApiLicenseObject } from '@scalar/types/asyncapi/3.1'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import type { LicenseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -13,7 +13,7 @@ const { value } = defineProps<{
  * The license URL comes from the OpenAPI document, which is untrusted input, so a protocol like
  * `javascript:` would execute script on click. Fall back to the plain text label in that case.
  */
-const url = computed(() => sanitizeUrl(value?.url))
+const url = computed(() => getDocumentationUrl(value?.url, value))
 </script>
 
 <template>
@@ -31,7 +31,7 @@ const url = computed(() => sanitizeUrl(value?.url))
       <span class="ml-1 empty:hidden">{{
         value?.name ||
         (value && 'identifier' in value && value.identifier) ||
-        url
+        value?.url
       }}</span>
     </a>
     <template v-else>

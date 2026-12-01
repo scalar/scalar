@@ -9,6 +9,7 @@ import { isObject } from '@scalar/helpers/object/is-object'
 import { isSchemaPath } from '@scalar/helpers/openapi/is-schema-path'
 import { type LifecyclePlugin, resolveReferencePath } from '@scalar/json-magic/bundle'
 
+import { DOCUMENTATION_BASE_URI } from '@/helpers/documentation-url'
 import { isLocalRef } from '@/helpers/general'
 import {
   type MinimalParameterObject,
@@ -386,7 +387,7 @@ export const syncPathParameters = (): LifecyclePlugin => {
 }
 
 // A list of nested internal keys that should be removed from nodes at any level.
-const NESTED_INTERNAL_KEYS = ['__scalar_', '$status']
+const NESTED_INTERNAL_KEYS = ['__scalar_', '$status', DOCUMENTATION_BASE_URI]
 
 /**
  * Lifecycle plugin to remove extra Scalar internal keys from nodes.

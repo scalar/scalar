@@ -319,7 +319,8 @@ describe('chunk-index', () => {
   it('skips bundling, coercion and navigation generation for a compact document', async () => {
     const { compact, sparse } = await buildDocuments('static', 'doc', 'assets')
 
-    // The server stores built above generate navigation of their own, which is not what is counted.
+    // The server stores built above preprocess their documents and generate navigation.
+    bundleSpy.mockClear()
     createNavigationSpy.mockClear()
 
     const store = createWorkspaceStore()

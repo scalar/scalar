@@ -40,10 +40,11 @@ import { resolveSecurityRequirements } from '@/helpers/resolve-security-requirem
 import { createNavigation, traverseAsyncApiDocument } from '@/navigation'
 import type { NavigationOptions } from '@/navigation/get-navigation-options'
 import { codeSampleSources, loadCodeSampleSources } from '@/plugins/bundler/code-sample-sources'
+import { documentationLinks } from '@/plugins/bundler/documentation-links'
 import { openApiDocument, resolveOpenApiDocument } from '@/plugins/bundler/openapi-document'
 import { upgradeDocuments } from '@/plugins/bundler/upgrade-documents'
 import { extensions } from '@/schemas/extensions'
-import { isAsyncApiDocument } from '@/schemas/type-guards'
+import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import {
   type ComponentsObject,
@@ -870,6 +871,7 @@ export async function createServerWorkspaceStore(
             upgradeDocuments(loaded.openapi ?? loaded.swagger),
             codeSampleSources(),
             openApiDocument(),
+            documentationLinks(),
             ...loaders,
           ],
         })
@@ -877,6 +879,17 @@ export async function createServerWorkspaceStore(
       } else if (isAsyncApiDocument(data)) {
         await loadInlineAsyncApiSchemaResources(resolveLocalReferences(data), origin ?? '/', loaders)
       } else {
+        if (isOpenApiDocument(data) && /^3\.1\./.test(data.openapi)) {
+          await bundle(data, {
+            origin,
+            traversal: 'document',
+            treeShake: false,
+            urlMap: Object.hasOwn(data, bundleExtensions.externalDocumentsMappings),
+            // The server still loads references lazily. Only record bases for authored links here.
+            preserveReference: () => true,
+            plugins: [documentationLinks()],
+          })
+        }
         await loadCodeSampleSources(data, origin ?? '/', loaders)
       }
       addDocumentSync(

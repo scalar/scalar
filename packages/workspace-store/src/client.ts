@@ -61,6 +61,7 @@ import {
 } from '@/plugins/bundler'
 import { asyncApiSchemaResources } from '@/plugins/bundler/async-api-schema-resources'
 import { codeSampleSources } from '@/plugins/bundler/code-sample-sources'
+import { documentationLinks } from '@/plugins/bundler/documentation-links'
 import { extensions } from '@/schemas/extensions'
 import type { InMemoryWorkspace } from '@/schemas/inmemory-workspace'
 import type { TraversedDocument } from '@/schemas/navigation'
@@ -1348,6 +1349,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
               codeSampleSources(),
               upgradeDocuments(clonedRawInputDocument.openapi ?? clonedRawInputDocument.swagger),
               openApiDocument(),
+              documentationLinks(),
               normalizeRefs(),
               externalValueResolver({ lazy: true }),
               refsEverywhere(),
@@ -1837,6 +1839,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
           codeSampleSources(),
           asyncApiSchemaResources(),
           openApiDocument(),
+          documentationLinks(),
           fetchUrls({
             fetch: getOwnEntry(extraDocumentConfigurations, getActiveDocumentName())?.fetch ?? workspaceProps?.fetch,
             limit: EXTERNAL_FETCH_CONCURRENCY_LIMIT,

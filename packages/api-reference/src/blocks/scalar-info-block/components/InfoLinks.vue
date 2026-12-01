@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AsyncApiInfoObject } from '@scalar/types/asyncapi/3.1'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
   ExternalDocumentationObject,
@@ -61,7 +62,7 @@ const hasLinks = computed(() =>
       :value="getResolvedRef(info.license)" />
     <TermsOfService
       v-if="info.termsOfService"
-      :value="info.termsOfService" />
+      :value="getDocumentationUrl(info.termsOfService, info)" />
     <InfoLink
       v-for="link in links"
       :key="link.url"
