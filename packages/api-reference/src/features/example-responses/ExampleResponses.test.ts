@@ -1,7 +1,7 @@
 import { ScalarCopy } from '@scalar/components/copy'
 import { createDetectChangesProxy } from '@scalar/workspace-store/helpers/detect-changes-proxy'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
-import { SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { type ResponsesObject, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type VueWrapper, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick, reactive } from 'vue'
@@ -98,6 +98,42 @@ describe('ExampleResponses', () => {
     expect(JSON.parse(displayedExample(wrapper))).toStrictEqual({ message: 'problem' })
   })
 
+  it('uses the selected status code to retain or fall back from its media type after a response is inserted', async () => {
+    const created = {
+      description: 'Item created',
+      content: { 'application/json': { example: { id: 1 } } },
+    }
+    const invalid = {
+      description: 'Validation failed',
+      content: {
+        'application/json': { example: { error: 'invalid item' } },
+        'text/plain': { example: 'invalid item' },
+      },
+    }
+    const wrapper = mount(ExampleResponses, {
+      props: { responses: { '422': invalid }, selectedContentTypes: { '422': 'text/plain' } },
+    })
+
+    try {
+      await wrapper.setProps({ responses: { '201': created, '422': invalid } })
+
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('422')
+      expect(displayedExample(wrapper)).toBe('invalid item')
+
+      await wrapper.setProps({
+        responses: {
+          '201': created,
+          '422': { ...invalid, content: { 'application/json': invalid.content['application/json'] } },
+        },
+      })
+
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('422')
+      expect(JSON.parse(displayedExample(wrapper))).toStrictEqual({ error: 'invalid item' })
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not offer union alternatives when an empty enum excludes every value', () => {
     const schema = coerceValue(SchemaObjectSchema, {
       enum: [],
@@ -132,6 +168,56 @@ describe('ExampleResponses', () => {
   it('renders a response summary without a description or examples', () => {
     const wrapper = mount(ExampleResponses, { props: { responses: { '204': { summary: 'Deletion completed' } } } })
     expect(wrapper.text()).toContain('Deletion completed')
+  })
+
+  it.each([
+    ['retains 422 when a later response is added', ['200', '422'], ['200', '422', '500'], '422'],
+    ['retains 422 when the preceding response is removed', ['201', '422'], ['422'], '422'],
+    ['selects the remaining response when 422 is removed', ['201', '422'], ['201'], '201'],
+    ['selects the response at the previous position when 422 is removed', ['200', '422', '500'], ['200', '500'], '500'],
+  ] as const)('%s', async (_title, initial, updated, selected) => {
+    const responses = {
+      '200': {
+        description: 'Existing item',
+        content: { 'application/json': { example: { existing: true } } },
+      },
+      '201': {
+        description: 'New item created',
+        content: { 'application/json': { example: { created: true } } },
+      },
+      '422': {
+        description: 'Validation failed',
+        content: { 'application/json': { example: { invalid: true } } },
+      },
+      '500': {
+        description: 'Unexpected error',
+        content: { 'application/json': { example: { unexpected: true } } },
+      },
+    }
+    const responsesFor = (codes: readonly (keyof typeof responses)[]): ResponsesObject =>
+      Object.fromEntries(codes.map((code) => [code, responses[code]]))
+    const wrapper = mount(ExampleResponses, {
+      props: { responses: responsesFor(initial) },
+    })
+
+    try {
+      await wrapper.findAll('[role="tab"]')[initial.indexOf('422')]?.trigger('click')
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('422')
+
+      await wrapper.setProps({ responses: responsesFor(updated) })
+
+      const tabs = wrapper.findAll('[role="tab"]').map((tab) => ({
+        code: tab.text().match(/\b\d{3}\b/)?.[0],
+        selected: tab.attributes('aria-selected'),
+      }))
+      expect(tabs).toStrictEqual(updated.map((code) => ({ code, selected: String(code === selected) })))
+      expect(wrapper.get('.response-description-markdown').text()).toBe(responses[selected].description)
+      expect(JSON.parse(displayedExample(wrapper))).toStrictEqual(
+        responses[selected].content['application/json'].example,
+      )
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('preserves the selected variant through unrelated workspace proxy updates', async () => {
@@ -1197,7 +1283,7 @@ describe('ExampleResponses', () => {
     expect(wrapper.text()).not.toContain('Example 2')
   })
 
-  it('keeps the document-wide example when the status code list shrinks and the index clamps', async () => {
+  it('keeps the document-wide example when the selected response is removed', async () => {
     const wrapper = mount(ExampleResponses, {
       props: {
         selectedExample: 'example2',
@@ -1234,7 +1320,7 @@ describe('ExampleResponses', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('NotFound Two')
 
-    // Drop the 404 response so the list shrinks and the index clamps back to 200
+    // Removing the selected 404 response falls back to the remaining 200 response.
     await wrapper.setProps({
       responses: {
         '200': {

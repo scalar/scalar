@@ -7,7 +7,6 @@ import {
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarMarkdown } from '@scalar/components/markdown'
-import { objectKeys } from '@scalar/helpers/object/object-keys'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
@@ -22,17 +21,11 @@ import type {
   MediaTypeObject,
   ResponsesObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import {
-  computed,
-  ref,
-  toValue,
-  useId,
-  watch,
-  type ComponentPublicInstance,
-} from 'vue'
+import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
 
 import ExampleSchema from '@/features/example-responses/ExampleSchema.vue'
 import { useLocalization } from '@/features/localization'
+import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 
 import ExampleResponse from './ExampleResponse.vue'
 import ExampleResponseTab from './ExampleResponseTab.vue'
@@ -84,35 +77,28 @@ const statusCodesWithContent = computed<string[]>(() =>
   ),
 )
 
-// Keep track of the current selected tab
-const selectedResponseIndex = ref<number>(0)
+const selectedResponseCode = ref<string | undefined>(
+  statusCodesWithContent.value[0],
+)
+const selectedResponseIndex = computed<number>(() =>
+  statusCodesWithContent.value.indexOf(selectedResponseCode.value ?? ''),
+)
 
-/**
- * Clamp the selected index when the filtered list shrinks.
- * Without this, the index can become out of bounds and cause a mismatch
- * between the visible tabs and the displayed content.
- *
- * We re-resolve `selectedExampleKey` the same way `changeTab` does, so the picker keeps the
- * document-wide selection when the newly active response defines it instead of being blanked out.
- */
-watch(statusCodesWithContent, (codes) => {
-  if (codes.length === 0) {
-    selectedResponseIndex.value = 0
-  } else if (selectedResponseIndex.value >= codes.length) {
-    selectedResponseIndex.value = codes.length - 1
-  } else {
+watch(statusCodesWithContent, (codes, previousCodes) => {
+  const selectedCode = selectedResponseCode.value ?? ''
+  if (codes.includes(selectedCode)) {
     return
   }
-  selectedExampleKey.value = resolveExampleKey(selectedExample)
+
+  // Keep the previous tab position when the selected response is removed.
+  const previousIndex = previousCodes.indexOf(selectedCode)
+  const fallbackIndex = Math.max(0, Math.min(previousIndex, codes.length - 1))
+  selectedResponseCode.value = codes[fallbackIndex]
 })
 
-// Return the whole response object
-const currentResponse = computed(() => {
-  const currentStatusCode =
-    toValue(statusCodesWithContent)[toValue(selectedResponseIndex)] ?? ''
-
-  return getResolvedRef(responses?.[currentStatusCode])
-})
+const currentResponse = computed(() =>
+  getResolvedRef(responses?.[selectedResponseCode.value ?? '']),
+)
 
 /**
  * What a status code means, for screen reader users.
@@ -127,15 +113,13 @@ const getResponseMeaning = (statusCode: string): string | undefined => {
   return response?.summary || response?.description || undefined
 }
 
-const currentContentType = computed(() => {
-  // Keep the original keys so distinct media types retain their own examples.
-  const content = currentResponse.value?.content
-  const statusCode =
-    toValue(statusCodesWithContent)[toValue(selectedResponseIndex)] ?? ''
-  const selected = selectedContentTypes?.[statusCode]
-  const keys = objectKeys(content ?? {})
-  return selected && keys.includes(selected) ? selected : (keys[0] ?? '')
-})
+const currentContentType = computed<string>(
+  () =>
+    resolveMediaType(
+      currentResponse.value?.content,
+      selectedContentTypes?.[selectedResponseCode.value ?? ''],
+    ) ?? '',
+)
 
 const currentResponseContent = computed<MediaTypeObject | undefined>(
   () => currentResponse.value?.content?.[currentContentType.value],
@@ -165,8 +149,8 @@ const resolveExampleKey = (preferred: string | undefined): string => {
 // Initialize from the document-wide selection, falling back to the first example
 selectedExampleKey.value = resolveExampleKey(selectedExample)
 
-// Content-type changes can replace the available example keys.
-watch(currentResponseContent, () => {
+// A response or content-type change can replace the available example keys.
+watch([selectedResponseCode, currentResponseContent], () => {
   selectedExampleKey.value = resolveExampleKey(selectedExample)
 })
 
@@ -205,10 +189,11 @@ const selectedExampleObject = computed(() => {
   )
 })
 
-const changeTab = (index: number) => {
-  selectedResponseIndex.value = index
-  // Re-apply the document-wide selection for the newly selected response, falling back to its first example
-  selectedExampleKey.value = resolveExampleKey(selectedExample)
+const changeTab = (index: number): void => {
+  const code = statusCodesWithContent.value[index]
+  if (code !== undefined) {
+    selectedResponseCode.value = code
+  }
 }
 
 const card = ref<ComponentPublicInstance | null>(null)
@@ -238,7 +223,7 @@ const currentVariantKey = computed(() => {
 // A selection belongs to this response and content type, not the next tab.
 watch(
   [
-    selectedResponseIndex,
+    selectedResponseCode,
     currentResponse,
     currentContentType,
     currentResponseContent,
@@ -285,7 +270,9 @@ const exampleContent = computed(() => exampleResult.value.content)
     :aria-label="translate('response.exampleResponses')"
     class="response-card"
     role="region">
-    <ExampleResponseTabList @change="changeTab">
+    <ExampleResponseTabList
+      :selectedIndex="selectedResponseIndex"
+      @change="changeTab">
       <ExampleResponseTab
         v-for="statusCode in statusCodesWithContent"
         :key="statusCode"
