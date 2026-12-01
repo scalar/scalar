@@ -1556,7 +1556,7 @@ const handleArraySchema = (
       values.length < minItems &&
       !('contains' in schema) &&
       !(itemVariable && options?.variables?.[itemVariable] !== undefined)
-        ? getUniqueArrayItemCandidates(items ?? true, sample, minItems)
+        ? getUniqueArrayItemCandidates(items, sample, minItems)
         : undefined
     if (candidates) {
       const used = new Set(values)

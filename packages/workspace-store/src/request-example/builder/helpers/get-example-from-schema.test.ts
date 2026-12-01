@@ -171,6 +171,26 @@ describe('getExampleFromSchema', () => {
       expected: ['red', 'blue'],
     },
     { name: 'booleans', items: { type: 'boolean' }, expected: [true, false] },
+    { name: 'strings without a default', items: { type: 'string' }, expected: ['string', 'a'] },
+    { name: 'strings with an empty default', items: { type: 'string', default: '' }, expected: ['', 'string'] },
+    {
+      name: 'integers with only an upper bound',
+      items: { type: 'integer', maximum: 10 },
+      minItems: 4,
+      expected: [1, 2, 3, 4],
+    },
+    {
+      name: 'numbers in a narrow closed interval',
+      items: { type: 'number', minimum: 0, maximum: 1 },
+      minItems: 5,
+      expected: [0, 0.25, 0.5, 0.75, 1],
+    },
+    {
+      name: 'numbers in a narrow open interval',
+      items: { type: 'number', exclusiveMinimum: 0.1, exclusiveMaximum: 0.2 },
+      minItems: 3,
+      expected: [0.15, 0.175, 0.125],
+    },
     { name: 'tuple tail', items: colors, prefixItems: [{ const: 'red' }], expected: ['red', 'blue'] },
     {
       name: 'enum with extra entries',
@@ -204,9 +224,31 @@ describe('getExampleFromSchema', () => {
     } satisfies SchemaObject
     const value = getExampleFromSchema(schema)
     const validate = ajv.compile(schema)
-    assert(Array.isArray(value))
-    expect([...value].sort((left, right) => left - right)).toStrictEqual([100, 101, 102, 103, 104, 105, 106])
+    expect(value).toStrictEqual([100, 101, 102, 103, 104, 105, 106])
     expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
+  })
+
+  it.each([
+    { name: 'omitted', items: undefined, expected: [] },
+    { name: 'true', items: true, expected: [] },
+    { name: 'empty', items: {}, expected: [] },
+    { name: 'annotation-only', items: { description: 'Any item' }, expected: [] },
+    { name: 'untyped with a default', items: { default: 'a' }, expected: ['a'] },
+  ])('skips fillers when items are $name', ({ items, expected }) => {
+    const schema = { ...uniqueArray, minItems: 3, ...(items === undefined ? {} : { items }) } as SchemaObject
+    expect(getExampleFromSchema(schema)).toStrictEqual(expected)
+  })
+
+  it.each([
+    { exclusive: true, expected: [1, 2, 3, 4] },
+    { exclusive: false, expected: [0, 1, 2, 3, 4, 5] },
+  ])('honors unupgraded OpenAPI 3.0 boolean exclusives set to $exclusive', ({ exclusive, expected }) => {
+    const schema = {
+      ...uniqueArray,
+      minItems: 6,
+      items: { type: 'integer', minimum: 0, maximum: 5, exclusiveMinimum: exclusive, exclusiveMaximum: exclusive },
+    } as unknown as SchemaObject
+    expect(getExampleFromSchema(schema, { openapiVersion: '3.0.4' })).toStrictEqual(expected)
   })
 
   it('returns the available values when a unique enum cannot reach minItems', () => {

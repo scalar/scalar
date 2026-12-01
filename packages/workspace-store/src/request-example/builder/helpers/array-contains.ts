@@ -24,6 +24,7 @@ export const getArrayDialect = (dialect?: string, openapiVersion?: string): Arra
 
 const MAX_ITEMS = 999
 const MAX_CANDIDATES = 128
+const NUMERIC_BOUNDS = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'] as const
 const isPrimitive = (value: unknown): value is Primitive =>
   value === null ||
   typeof value === 'string' ||
@@ -154,7 +155,7 @@ const collectCandidates = (
         source.enum.forEach(add)
       }
       add(generate?.(source))
-      for (const key of ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'] as const) {
+      for (const key of NUMERIC_BOUNDS) {
         const limit = source[key]
         if (typeof limit === 'number') {
           for (const offset of [0, 1, -1]) {
@@ -196,41 +197,38 @@ const collectEnumCandidates = (
   return [...values]
 }
 
-/** Find distinct candidates for ordinary arrays with simple primitive item constraints. */
-export const getUniqueArrayItemCandidates = (
-  items: PrimitiveSchema,
-  sample: unknown,
-  minimum: number,
-): Primitive[] | undefined => {
-  if (!isPrimitive(sample)) {
-    return undefined
+/** Subdivide bounded gaps when whole numbers cannot fill a fractional interval. */
+const fillNumberGaps = (schema: Record<string, unknown>, values: Set<number>, minimum: number): void => {
+  const bounds = NUMERIC_BOUNDS.map((key) => schema[key]).filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  )
+  const points = [...new Set([...values, ...bounds])].sort((left, right) => left - right)
+  const gaps = points.slice(1).map((right, index) => [points[index]!, right] as const)
+  for (const [left, right] of gaps) {
+    if (values.size >= minimum) {
+      break
+    }
+    const value = getNumericExample({ exclusiveMinimum: left, exclusiveMaximum: right }, false)
+    if (value > left && value < right && matches(schema, value)) {
+      values.add(value)
+      gaps.push([left, value], [value, right])
+    }
   }
+}
 
-  // Resolved items can retain the original $ref for display.
-  const itemSchema = typeof items === 'boolean' ? undefined : items
-  const { $ref: _reference, enum: allowed, ...constraints } = itemSchema ?? {}
-  const schema = itemSchema ? constraints : items
-  if (!isSimple(schema) || hasItemExample(schema)) {
-    return undefined
+const collectNumericCandidates = (schema: Record<string, unknown>, sample: number, minimum: number): number[] => {
+  const values = new Set<number>()
+  if (matches(schema, sample)) {
+    values.add(sample)
   }
-  if (allowed !== undefined) {
-    return Array.isArray(allowed) ? collectEnumCandidates(allowed, schema, sample, minimum) : undefined
-  }
-
-  const candidates = collectCandidates(sample, [schema]).filter((value) => matches(schema, value))
-  if (typeof sample !== 'number' || typeof schema === 'boolean' || 'const' in schema) {
-    return candidates
-  }
-
-  // Nearby integers or numbers can fill gaps between the initial samples and the interval edges.
-  const values = new Set(candidates)
+  // Start with simple whole numbers near the sample before trying the interval's edges.
   for (const [keyword, direction] of [
     ['exclusiveMinimum', 1],
     ['exclusiveMaximum', -1],
   ] as const) {
     let previous = sample
-    for (let attempt = 0; values.size < minimum && attempt < minimum; attempt++) {
-      const value = getNumericExample({ ...schema, [keyword]: previous }, schema.type === 'integer')
+    while (values.size < minimum) {
+      const value = getNumericExample({ ...schema, [keyword]: previous }, true)
       if (Math.sign(value - previous) !== direction || !matches(schema, value)) {
         break
       }
@@ -238,7 +236,51 @@ export const getUniqueArrayItemCandidates = (
       previous = value
     }
   }
-  return [...values]
+  if (values.size < minimum) {
+    for (const candidate of collectCandidates(sample, [schema])) {
+      if (typeof candidate === 'number' && matches(schema, candidate)) {
+        values.add(candidate)
+      }
+    }
+  }
+  if (values.size < minimum && schema.type === 'number') {
+    fillNumberGaps(schema, values, minimum)
+  }
+
+  const ordered = [...values].sort((left, right) => left - right)
+  return [...ordered.filter((value) => value >= sample), ...ordered.filter((value) => value < sample).reverse()]
+}
+
+/** Find distinct candidates for ordinary arrays with simple primitive item constraints. */
+export const getUniqueArrayItemCandidates = (
+  items: PrimitiveSchema | undefined,
+  sample: unknown,
+  minimum: number,
+): Primitive[] | undefined => {
+  if (!isPrimitive(sample) || typeof items !== 'object') {
+    return undefined
+  }
+
+  // Resolved items can retain the original $ref for display.
+  const { $ref: _reference, enum: allowed, ...schema } = items
+  if (!isSimple(schema) || hasItemExample(schema)) {
+    return undefined
+  }
+  if (allowed !== undefined) {
+    return Array.isArray(allowed) ? collectEnumCandidates(allowed, schema, sample, minimum) : undefined
+  }
+  // Untyped items have no preferred filler type unless the schema specifies allowed values.
+  if (schema.type === undefined && !('const' in schema)) {
+    return undefined
+  }
+  if (typeof sample === 'number' && (schema.type === 'integer' || schema.type === 'number') && !('const' in schema)) {
+    return collectNumericCandidates(schema, sample, minimum)
+  }
+
+  const candidates = collectCandidates(sample, [schema]).filter((value) => matches(schema, value))
+  return schema.type === 'string' && schema.default !== ''
+    ? candidates.sort((left, right) => Number(left === '') - Number(right === ''))
+    : candidates
 }
 
 /**
