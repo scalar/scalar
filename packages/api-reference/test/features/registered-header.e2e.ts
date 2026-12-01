@@ -595,6 +595,19 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
+  test('keeps desktop Search below a sidebar-local header reservation', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.removeAttribute('data-scalar-scroll-header')
+    })
+    await page.addStyleTag({ content: '.t-doc__sidebar { --refs-header-height: 96px; }' })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
   test('keeps desktop Search below the themed header height as a registered bar resizes', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
