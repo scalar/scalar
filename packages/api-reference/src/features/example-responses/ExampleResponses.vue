@@ -7,7 +7,6 @@ import {
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarMarkdown } from '@scalar/components/markdown'
-import { objectKeys } from '@scalar/helpers/object/object-keys'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
@@ -26,6 +25,7 @@ import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
 
 import ExampleSchema from '@/features/example-responses/ExampleSchema.vue'
 import { useLocalization } from '@/features/localization'
+import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 
 import ExampleResponse from './ExampleResponse.vue'
 import ExampleResponseTab from './ExampleResponseTab.vue'
@@ -113,13 +113,13 @@ const getResponseMeaning = (statusCode: string): string | undefined => {
   return response?.summary || response?.description || undefined
 }
 
-const currentContentType = computed(() => {
-  // Keep the original keys so distinct media types retain their own examples.
-  const content = currentResponse.value?.content
-  const selected = selectedContentTypes?.[selectedResponseCode.value ?? '']
-  const keys = objectKeys(content ?? {})
-  return selected && keys.includes(selected) ? selected : (keys[0] ?? '')
-})
+const currentContentType = computed<string>(
+  () =>
+    resolveMediaType(
+      currentResponse.value?.content,
+      selectedContentTypes?.[selectedResponseCode.value ?? ''],
+    ) ?? '',
+)
 
 const currentResponseContent = computed<MediaTypeObject | undefined>(
   () => currentResponse.value?.content?.[currentContentType.value],

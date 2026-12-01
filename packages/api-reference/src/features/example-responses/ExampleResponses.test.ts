@@ -98,6 +98,42 @@ describe('ExampleResponses', () => {
     expect(JSON.parse(displayedExample(wrapper))).toStrictEqual({ message: 'problem' })
   })
 
+  it('uses the selected status code to retain or fall back from its media type after a response is inserted', async () => {
+    const created = {
+      description: 'Item created',
+      content: { 'application/json': { example: { id: 1 } } },
+    }
+    const invalid = {
+      description: 'Validation failed',
+      content: {
+        'application/json': { example: { error: 'invalid item' } },
+        'text/plain': { example: 'invalid item' },
+      },
+    }
+    const wrapper = mount(ExampleResponses, {
+      props: { responses: { '422': invalid }, selectedContentTypes: { '422': 'text/plain' } },
+    })
+
+    try {
+      await wrapper.setProps({ responses: { '201': created, '422': invalid } })
+
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('422')
+      expect(displayedExample(wrapper)).toBe('invalid item')
+
+      await wrapper.setProps({
+        responses: {
+          '201': created,
+          '422': { ...invalid, content: { 'application/json': invalid.content['application/json'] } },
+        },
+      })
+
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain('422')
+      expect(JSON.parse(displayedExample(wrapper))).toStrictEqual({ error: 'invalid item' })
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not offer union alternatives when an empty enum excludes every value', () => {
     const schema = coerceValue(SchemaObjectSchema, {
       enum: [],
