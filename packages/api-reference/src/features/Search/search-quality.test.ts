@@ -998,6 +998,31 @@ describe('search-quality', () => {
     expect(result[0]?.item?.title).toEqual('Create user')
   })
 
+  it.each([
+    { field: 'value', mediaType: 'application/json', payload: 'cobalt-orbit' },
+    { field: 'dataValue', mediaType: 'application/json', payload: 'cobalt-orbit' },
+    { field: 'serializedValue', mediaType: 'text/plain', payload: 'cobalt-orbit' },
+  ])('finds an OpenAPI 3.2 response example by $field', ({ field, mediaType, payload }) => {
+    const results = search(payload, {
+      openapi: '3.2.0',
+      paths: {
+        '/status': {
+          get: {
+            summary: 'Get status',
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { [mediaType]: { examples: { demo: { [field]: payload } } } },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(results.map(({ item }) => [item.type, item.title])).toStrictEqual([['operation', 'Get status']])
+  })
+
   it('finds operations by query parameter name', () => {
     const query = 'limit'
 
