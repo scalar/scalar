@@ -1,4 +1,4 @@
-import { parseMimeType } from '@scalar/helpers/http/mime-type'
+import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import type { ExampleObject } from '@/schemas/v3.2/strict/example'
@@ -32,8 +32,7 @@ export const getExplicitExampleText = (
   if (example?.source === 'serialized') {
     return example.value
   }
-  const { essence, subtype } = parseMimeType(contentType)
-  if (example?.source === 'data' && (essence === 'application/json' || subtype.endsWith('+json'))) {
+  if (example?.source === 'data' && isJsonMediaType(contentType)) {
     return JSON.stringify(example.value, null, indent)
   }
   return undefined

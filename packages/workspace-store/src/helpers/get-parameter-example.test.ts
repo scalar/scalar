@@ -33,13 +33,13 @@ describe('get-parameter-example', () => {
     ).toStrictEqual({ example: media, value: '"hello"', serialized: false, mediaSerialized: true })
   })
 
-  it('serializes structured JSON strings once at media level', () => {
+  it.each(['application/json', 'text/json'])('serializes structured strings once for %s parameters', (contentType) => {
     const example = { dataValue: 'hello' }
     expect(
       getParameterExample({
         name: 'q',
         in: 'query',
-        content: { 'application/json': { examples: { default: example } } },
+        content: { [contentType]: { examples: { default: example } } },
       }),
     ).toStrictEqual({ example, value: '"hello"', serialized: false, mediaSerialized: true })
   })
@@ -60,6 +60,16 @@ describe('get-parameter-example', () => {
         content: { 'application/json': { schema: { type, default: value } } },
       }),
     ).toStrictEqual({ example: { value }, value: text, serialized: false, mediaSerialized: true })
+  })
+
+  it('leaves text/plain parameters without an example when only a schema default is present', () => {
+    expect(
+      getParameterExample({
+        name: 'filter',
+        in: 'query',
+        content: { 'text/plain': { schema: { type: 'string', default: 'active' } } },
+      }),
+    ).toStrictEqual({ example: undefined, value: undefined, serialized: false, mediaSerialized: false })
   })
 
   it('uses the schema of a referenced JSON parameter value', () => {
