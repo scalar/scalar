@@ -311,7 +311,7 @@ const processQueryParameter = (
     const entries = serializeDeepObjectStyle(paramName, replacedValue)
     for (const entry of entries) {
       urlParams.append(entry.key, entry.value)
-      trackReservedKeys(allowReservedQueryParameters, allowReserved, paramName)
+      trackReservedKeys(allowReservedQueryParameters, allowReserved, entry.key)
     }
     return
   }
@@ -343,7 +343,7 @@ const processQueryParameter = (
       // If key is empty, use paramName (for arrays)
       const key = entry.key || paramName
       urlParams.append(key, String(entry.value))
-      trackReservedKeys(allowReservedQueryParameters, allowReserved, paramName)
+      trackReservedKeys(allowReservedQueryParameters, allowReserved, key)
     }
   } else {
     // Otherwise, convert to string for URLSearchParams

@@ -14,6 +14,7 @@ import {
 import { serializeQuerystringParameter } from '@/helpers/querystring-parameter'
 import type { RequestFactory } from '@/request-example/builder/request-factory'
 
+import { applyAllowReservedToUrl } from './helpers/apply-allow-reserved-to-url'
 import { resolveServerUrlWithBase } from './helpers/resolve-server-url'
 
 /**
@@ -37,7 +38,7 @@ const INCOMPLETE_MERGED_URL_MESSAGE =
 /**
  * Resolves the request URL string from a {@link RequestFactory} using the same
  * rules as {@link buildRequest} (path variables, query, security query params),
- * without proxy rewriting or reserved-query encoding.
+ * without proxy rewriting.
  */
 export const resolveRequestFactoryUrl = (
   request: RequestFactory,
@@ -139,8 +140,13 @@ export const resolveRequestFactoryUrl = (
   const url = urlParsed.data
 
   const operationQueryParams = new URLSearchParams()
+  const reservedQueryKeys = new Set<string>()
   for (const [key, value] of request.query.entries()) {
-    operationQueryParams.append(replaceEnvVariables(key, variables), replaceEnvVariables(value, variables))
+    const resolvedKey = replaceEnvVariables(key, variables)
+    operationQueryParams.append(resolvedKey, replaceEnvVariables(value, variables))
+    if (request.allowedReservedQueryParameters?.has(key) && !options.securityQueryParams.has(resolvedKey)) {
+      reservedQueryKeys.add(resolvedKey)
+    }
   }
 
   const securityQueryParams = new URLSearchParams()
@@ -148,20 +154,13 @@ export const resolveRequestFactoryUrl = (
     securityQueryParams.append(key, value)
   }
 
-  if (request.querystring) {
-    // A whole-query value replaces the server/path query and must never pass through
-    // URLSearchParams, which would add '=' and change existing percent encodings.
-    const query = serializeQuerystringParameter(request.querystring, variables)
-    const extra = mergeSearchParams(operationQueryParams, securityQueryParams).toString()
-    url.search = [query, extra].filter(Boolean).join('&')
-  } else {
-    url.search = mergeSearchParams(url.searchParams, operationQueryParams, securityQueryParams).toString()
-  }
-
-  if (request.serializedQuery?.length) {
-    const query = request.serializedQuery.map((value) => replaceEnvVariables(value, variables)).join('&')
-    url.search = [url.search.slice(1), query].filter(Boolean).join('&')
-  }
+  // Whole-query and serialized examples already contain wire text. Keep them out of reserved expansion.
+  const wholeQuery = request.querystring ? serializeQuerystringParameter(request.querystring, variables) : ''
+  const baseQuery = request.querystring ? new URLSearchParams() : url.searchParams
+  const mergedQuery = mergeSearchParams(baseQuery, operationQueryParams, securityQueryParams).toString()
+  const expandedQuery = applyAllowReservedToUrl(`?${mergedQuery}`, reservedQueryKeys).slice(1)
+  const serializedQuery = request.serializedQuery?.map((value) => replaceEnvVariables(value, variables)).join('&')
+  url.search = [wholeQuery, expandedQuery, serializedQuery].filter(Boolean).join('&')
 
   return ok(url.toString())
 }

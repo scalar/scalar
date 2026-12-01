@@ -2558,7 +2558,7 @@ describe('allowReserved query parameter encoding', () => {
     })
 
     expect(result.queryString).toStrictEqual([])
-    expect(result.url).toBe('/api/search?query=a:b/c,d%26e%23f%2Bg%3Dh%5B%C3%BC%5D%20%252F%7Bj%7D')
+    expect(result.url).toBe('/api/search?query=a:b/c,d%26e%23f%2Bg%3Dh%5B%C3%BC%5D%20%2F%7Bj%7D')
   })
 
   it('keeps query parameter values raw when allowReserved is false', () => {

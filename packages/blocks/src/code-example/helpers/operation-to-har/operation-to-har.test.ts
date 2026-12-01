@@ -50,16 +50,68 @@ describe('operationToHar', () => {
             example: '2026-09-30T02:00:00Z',
             allowReserved: true,
           },
-          { name: 'q', in: 'query', required: true, schema: { type: 'string' }, example: 'a&b#c', allowReserved: true },
+          {
+            name: 'q',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            example: 'a&b#c%2F',
+            allowReserved: true,
+          },
           { name: 'literal', in: 'query', schema: { type: 'string' }, example: 'a&b/%2F' },
         ],
       },
     })
     expect(request.queryString).toStrictEqual([])
-    expect(request.url).toBe('https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%23c&literal=a%26b%2F%252F')
-    expect(snippetz().findPlugin(target, client)?.generate(request)).toContain(
-      'since=2026-09-30T02:00:00Z&q=a%26b%23c&literal=a%26b%2F%252F',
+    expect(request.url).toBe(
+      'https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%23c%2F&literal=a%26b%2F%252F',
     )
+    expect(snippetz().findPlugin(target, client)?.generate(request)).toContain(
+      'since=2026-09-30T02:00:00Z&q=a%26b%23c%2F&literal=a%26b%2F%252F',
+    )
+  })
+
+  it.each([
+    { style: 'deepObject', query: 'filter%5Bname%5D=a:b%2f%26%2B%25zz' },
+    { style: 'form', query: 'name=a:b%2f%26%2B%25zz' },
+  ] as const)('uses the same reserved query expansion in samples and Test Request for $style', ({ style, query }) => {
+    const operation: OperationObject = {
+      parameters: [
+        {
+          name: 'filter',
+          in: 'query',
+          required: true,
+          style,
+          explode: true,
+          allowReserved: true,
+          schema: { type: 'object', properties: { name: { type: 'string' } } },
+          examples: { default: { dataValue: { name: 'a:b%2f&+%zz' } } },
+        },
+      ],
+    }
+    const server = { url: 'https://example.com' }
+    const path = '/events'
+    const openapiVersion = '3.2.1'
+    const { request } = requestFactory({
+      exampleName: 'default',
+      method: 'get',
+      path,
+      environment: { color: '#FFFFFF', variables: [] },
+      globalCookies: [],
+      proxyUrl: '',
+      server,
+      defaultHeaders: {},
+      isElectron: false,
+      selectedSecuritySchemes: [],
+      operation,
+      openapiVersion,
+    })
+    const expectedUrl = `${server.url}${path}?${query}`
+    const built = buildRequest(request, { envVariables: {} })
+    const sample = operationToHar({ operation, method: 'get', path, server, example: 'default', openapiVersion })
+
+    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
+    expect(sample.url).toBe(expectedUrl)
   })
 
   it.each(['%2e', '%2e%2E', '.%2e', '%2e.'])('rejects reserved dot segment %s in requests and examples', (value) => {

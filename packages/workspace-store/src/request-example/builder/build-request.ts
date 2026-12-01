@@ -9,7 +9,6 @@ import { encode as encodeBase64 } from 'js-base64'
 
 import { encodeMultipartBody } from '@/request-example/builder/body/encode-multipart-body'
 import { buildRequestCookieHeader } from '@/request-example/builder/header/build-request-cookie-header'
-import { applyAllowReservedToUrl } from '@/request-example/builder/helpers/apply-allow-reserved-to-url'
 import type { RequestFactory } from '@/request-example/builder/request-factory'
 import {
   type ResolveRequestFactoryUrlError,
@@ -98,7 +97,7 @@ export const resolveExecutableRequestUrl = (
     throw new Error(requestUrl.message ?? requestUrl.error)
   }
 
-  return applyAllowReservedToUrl(requestUrl.data, request.allowedReservedQueryParameters ?? new Set())
+  return requestUrl.data
 }
 
 /**
@@ -291,11 +290,9 @@ const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions
     })
   }
 
-  /** Encode the URL with the allowed reserved query parameters */
-  const encodedUrl = applyAllowReservedToUrl(requestUrl, request.allowedReservedQueryParameters ?? new Set())
   const finalUrl = isUsingProxy
-    ? redirectToProxy(request.proxyUrl, encodedUrl, options.trustedLocalOrigins)
-    : encodedUrl
+    ? redirectToProxy(request.proxyUrl, requestUrl, options.trustedLocalOrigins)
+    : requestUrl
 
   return ok({
     requestPayload: [

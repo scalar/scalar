@@ -45,4 +45,12 @@ describe('applyAllowReservedToUrl', () => {
 
     expect(result).toBe('https://api.example.com/users?filter%5Bsort%5D=name:asc')
   })
+
+  it('preserves authored percent-encoded triples in both query encoders', () => {
+    const value = 'a/b%2f%23%25%252F%2G%2%'
+    const expected = 'a/b%2f%23%25%252F%252G%252%25'
+
+    expect(encodeReservedQueryValue(value)).toBe(expected)
+    expect(applyAllowReservedToUrl(`?${new URLSearchParams({ q: value })}`, new Set(['q']))).toBe(`?q=${expected}`)
+  })
 })
