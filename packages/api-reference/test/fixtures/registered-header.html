@@ -38,6 +38,17 @@
     <script>
       const options = new URLSearchParams(location.search)
       const host = document.getElementById('app')
+      if (options.has('adjacent-scrollport')) {
+        const pane = document.createElement('aside')
+        pane.id = 'host-pane'
+        pane.setAttribute('aria-label', 'Host links')
+        pane.style.cssText = 'position: fixed; top: 120px; right: 0; width: 150px; height: 120px; overflow: auto'
+        const content = document.createElement('div')
+        content.style.height = '1200px'
+        content.textContent = 'Host links'
+        pane.append(content)
+        host.before(pane)
+      }
       let mount = host
       if (options.has('shadow')) {
         const shadow = host.attachShadow({ mode: 'open' })

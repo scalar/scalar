@@ -114,20 +114,24 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(96)
   })
 
-  test('refreshes registered headers for page scrolling and skips unrelated nested scrolling', async ({ page }) => {
-    await page.goto(server.url)
+  test('refreshes registered headers for page scrolling and skips unrelated panes', async ({ page }) => {
+    await page.goto(`${server.url}?adjacent-scrollport`)
     const { sidebar } = await getSidebarSearch(page)
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
 
     const refreshes = await sidebar.evaluate(async (element) => {
       const header = document.querySelector('.host-header')
-      const scroller = document.createElement('div')
+      const adjacentScroller = document.getElementById('host-pane')
+      if (!adjacentScroller) {
+        throw new Error('Expected the adjacent host scrollport')
+      }
+      const nestedScroller = document.createElement('div')
       const content = document.createElement('div')
-      scroller.style.cssText = 'position: absolute; width: 20px; height: 20px; overflow: auto'
+      nestedScroller.style.cssText = 'position: absolute; width: 20px; height: 20px; overflow: auto'
       content.style.height = '100px'
-      scroller.append(content)
-      element.append(scroller)
+      nestedScroller.append(content)
+      element.append(nestedScroller)
 
       const observe = IntersectionObserver.prototype.observe
       let observations = 0
@@ -153,18 +157,22 @@ test.describe('registered host header', () => {
         })
 
       try {
-        const nested = await countRefreshes(scroller, () => {
-          scroller.scrollTop = 50
+        const nested = await countRefreshes(nestedScroller, () => {
+          nestedScroller.scrollTop = 50
+        })
+        const adjacent = await countRefreshes(adjacentScroller, () => {
+          adjacentScroller.scrollTop = 50
         })
         const viewport = await countRefreshes(document, () => window.scrollTo({ top: 700, behavior: 'instant' }))
-        return { nested, viewport }
+        return { nested, adjacent, viewport }
       } finally {
         IntersectionObserver.prototype.observe = observe
-        scroller.remove()
+        nestedScroller.remove()
       }
     })
 
     expect(refreshes.nested).toBe(0)
+    expect(refreshes.adjacent).toBe(0)
     expect(refreshes.viewport).toBeGreaterThan(0)
   })
 

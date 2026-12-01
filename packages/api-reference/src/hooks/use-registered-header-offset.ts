@@ -85,6 +85,7 @@ export const useRegisteredHeaderOffset = (
       }
 
       let headers: HTMLElement[] = []
+      let scrollTargets = new Set<EventTarget>()
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
       let observedControls: HTMLElement[] = []
@@ -442,6 +443,7 @@ export const useRegisteredHeaderOffset = (
         headers = [...scopes]
           .flatMap((scope) => Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)))
           .filter((header) => !root.contains(header))
+        scrollTargets = new Set([card, ...headers].flatMap(getComposedAncestors))
         resizeObserver?.disconnect()
         intersectionObserver?.disconnect()
         headerRects.clear()
@@ -503,7 +505,7 @@ export const useRegisteredHeaderOffset = (
       })
       const scrollOptions = { capture: true, passive: true }
       const scheduleForScroll = ({ target }: Event): void => {
-        if (target === document || target === window || (target && styleTargets.has(target))) {
+        if (target === document || target === window || (target && scrollTargets.has(target))) {
           scheduleMeasure()
           return
         }
