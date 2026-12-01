@@ -1,11 +1,70 @@
 import { createSchemaExpansionStore } from '@scalar/blocks/schema/expansion'
 import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { mount } from '@vue/test-utils'
+import { type VueWrapper, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
 import Callbacks from './Callbacks.vue'
 
 describe('Callbacks', () => {
+  it('keeps the available media type selected when a removed callback type returns', async () => {
+    const makeCallbacks = (...mediaTypes: string[]): NonNullable<OperationObject['callbacks']> => {
+      const content = Object.fromEntries(mediaTypes.map((type) => [type, { schema: { type: 'string' as const } }]))
+      return {
+        onData: {
+          '{$request.query.callbackUrl}': {
+            post: {
+              requestBody: { content },
+              responses: { '200': { description: 'OK', content } },
+            },
+          },
+        },
+      }
+    }
+    const wrapper = mount(Callbacks, {
+      attachTo: document.body,
+      props: {
+        path: '/subscribe',
+        callbacks: makeCallbacks('application/json', 'application/xml'),
+        eventBus: null,
+        options: {
+          expandAllParameters: true,
+          hideModels: false,
+          orderRequiredPropertiesFirst: false,
+          orderSchemaPropertiesBy: 'alpha',
+          expandAllSchemaProperties: false,
+          schemaKeyboardNav: false,
+        },
+      },
+    })
+    try {
+      await wrapper.get('button[aria-expanded]').trigger('click')
+      const picker = (section: string): Omit<VueWrapper, 'exists'> =>
+        wrapper.getComponent({ name: section }).getComponent({ name: 'ContentTypeSelect' })
+      const sections = ['RequestBody', 'OperationResponses']
+      for (const section of sections) {
+        picker(section).getComponent({ name: 'ScalarListbox' }).vm.$emit('update:modelValue', {
+          id: 'application/xml',
+          label: 'application/xml',
+        })
+        await nextTick()
+        expect(picker(section).text()).toContain('application/xml')
+      }
+
+      await wrapper.setProps({ callbacks: makeCallbacks('application/json', 'text/csv') })
+      for (const section of sections) {
+        expect(picker(section).text()).toContain('application/json')
+      }
+
+      await wrapper.setProps({ callbacks: makeCallbacks('application/json', 'application/xml', 'text/csv') })
+      for (const section of sections) {
+        expect(picker(section).text()).toContain('application/json')
+      }
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('renders additional callback operations with their nested breadcrumb', () => {
     const wrapper = mount(Callbacks, {
       props: {
