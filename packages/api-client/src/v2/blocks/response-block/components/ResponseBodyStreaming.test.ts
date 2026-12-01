@@ -8,6 +8,27 @@ import ResponseBodyStreaming from './ResponseBodyStreaming.vue'
 enableAutoUnmount(afterEach)
 
 describe('ResponseBodyStreaming', () => {
+  it('shows an invalid UTF-8 record and keeps reading the JSON sequence', async () => {
+    const { readable, writable } = new TransformStream<Uint8Array>()
+    const writer = writable.getWriter()
+    const wrapper = mount(ResponseBodyStreaming, {
+      props: { reader: readable.getReader(), contentType: 'application/json-seq' },
+    })
+
+    await writer.write(Uint8Array.of(0x1e, 0xff))
+    await flushPromises()
+    expect(wrapper.text()).toContain('[Invalid UTF-8 record]')
+    expect(wrapper.text()).toContain('Listening')
+
+    await writer.write(new TextEncoder().encode('\x1e{"id":2}\n'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('"id": 2')
+    expect(wrapper.text()).toContain('Listening')
+    await writer.close()
+    await flushPromises()
+    expect(readable.locked).toBe(false)
+  })
+
   it('renders complete records while a real stream is open and cancels pending reads', async () => {
     const controllers: ReadableStreamDefaultController<Uint8Array>[] = []
     let cancelled = false

@@ -41,10 +41,16 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
   if (format === 'multipart') {
     return createMultipartParser(contentType, emit)
   }
-  const decoder = new TextDecoder('utf-8', { fatal: format !== 'text' && format !== undefined })
+  const decoderOptions = {
+    fatal: format !== 'text' && format !== undefined,
+    // Resetting the decoder at a separator must not strip a BOM inside a record.
+    ignoreBOM: format === 'json-seq',
+  }
+  let decoder = new TextDecoder('utf-8', decoderOptions)
+  let sequenceState: 'preamble' | 'record' | 'discard' = 'preamble'
   let buffer = ''
   let recordBytes = 0
-  let started = false
+  let collectingRecordText = false
   let depth = 0
   let quoted = false
   let escaped = false
@@ -82,12 +88,7 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
       return
     }
     for (const char of text) {
-      if (format === 'json-seq' && char === '\x1e') {
-        flush()
-        started = true
-        continue
-      }
-      if (format === 'json-seq' && !started) {
+      if (format === 'json-seq' && !collectingRecordText) {
         if (char.trim()) {
           throw new Error('JSON sequence record is missing its record separator.')
         }
@@ -121,15 +122,58 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
       }
       if (char === '\n' && !quoted && depth === 0 && buffer.trim()) {
         flush()
-        started = false
+        // Even after rendering, UTF-8 recovery is scoped to the next record separator.
+        collectingRecordText = false
       }
     }
   }
 
+  const decodeSequenceChunk = (bytes: Uint8Array | undefined, stream: boolean): void => {
+    if (sequenceState === 'discard') {
+      return
+    }
+
+    let text: string
+    try {
+      text = decoder.decode(bytes, { stream })
+    } catch (error) {
+      if (sequenceState === 'preamble') {
+        throw error
+      }
+      sequenceState = 'discard'
+      decoder = new TextDecoder('utf-8', decoderOptions)
+      buffer = ''
+      emit('[Invalid UTF-8 record]\n')
+      return
+    }
+    consume(text)
+  }
+
+  const pushJsonSequence = (chunk: Uint8Array): void => {
+    let offset = 0
+    while (offset < chunk.length) {
+      // RFC 7464 frames records with a raw byte that cannot be part of a multibyte character.
+      const separator = chunk.indexOf(0x1e, offset)
+      if (separator === -1) {
+        decodeSequenceChunk(chunk.subarray(offset), true)
+        return
+      }
+      decodeSequenceChunk(chunk.subarray(offset, separator), false)
+      flush()
+      collectingRecordText = true
+      sequenceState = 'record'
+      offset = separator + 1
+    }
+  }
+
   return {
-    push: (chunk) => consume(decoder.decode(chunk, { stream: true })),
+    push: format === 'json-seq' ? pushJsonSequence : (chunk) => consume(decoder.decode(chunk, { stream: true })),
     finish: () => {
-      consume(decoder.decode())
+      if (format === 'json-seq') {
+        decodeSequenceChunk(undefined, false)
+      } else {
+        consume(decoder.decode())
+      }
       flush()
     },
   }
