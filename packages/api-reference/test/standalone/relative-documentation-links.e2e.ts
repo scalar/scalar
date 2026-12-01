@@ -71,3 +71,47 @@ for (const layout of ['modern', 'classic'] as const) {
     }
   })
 }
+
+test('resolves documentation links for a relative description URL in a browser embed', async ({ context, page }) => {
+  const embedUrl = 'https://docs.example.test/reference/'
+  const descriptionUrl = 'https://docs.example.test/openapi.json'
+  const licenseUrl = 'https://docs.example.test/license.html'
+
+  await context.route(embedUrl, (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><div id="app"></div>' }),
+  )
+  await context.route(descriptionUrl, (route) =>
+    route.fulfill({
+      json: {
+        ...document,
+        info: { ...document.info, license: { name: '', url: './license.html' } },
+        externalDocs: { url: '#/info', description: 'Description info' },
+      },
+    }),
+  )
+  await context.route(licenseUrl, (route) => route.fulfill({ body: 'License' }))
+
+  await page.goto(embedUrl)
+  await page.addScriptTag({ content: getJsAsset() })
+  await page.evaluate(() => {
+    window.Scalar.createApiReference('#app', { url: '/openapi.json', withDefaultFonts: false, telemetry: false })
+  })
+
+  const fragment = page.getByRole('link', { name: 'Description info' })
+  const fragmentUrl = `${descriptionUrl}#/info`
+  await expect(fragment).toHaveAttribute('href', fragmentUrl)
+  const [descriptionPopup] = await Promise.all([page.waitForEvent('popup'), fragment.click()])
+  await expect(descriptionPopup).toHaveURL(fragmentUrl)
+  await descriptionPopup.close()
+
+  const license = page.getByRole('link', { name: licenseUrl, exact: true })
+  await expect(license).toHaveAttribute('href', licenseUrl)
+
+  await page.setViewportSize({ width: 320, height: 720 })
+  await fragment.focus()
+  await page.keyboard.press('Tab')
+  await expect(license).toBeFocused()
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')])
+  await expect(popup).toHaveURL(licenseUrl)
+  await popup.close()
+})

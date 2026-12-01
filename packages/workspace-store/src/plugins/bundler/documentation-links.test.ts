@@ -1,3 +1,7 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { getValueAtPath } from '@scalar/helpers/object/get-value-at-path'
 import { assert, describe, expect, it, vi } from 'vitest'
 
@@ -206,4 +210,49 @@ describe('documentation-links', () => {
       }
     },
   )
+
+  it('keeps the document and schema bases when loading a static operation chunk from the docs host', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'scalar-documentation-links-'))
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(document))
+
+    try {
+      const server = await createServerWorkspaceStore({
+        mode: 'static',
+        directory,
+        documents: [{ name: 'api', url: source }],
+        documentLoading: { allowPrivateNetworks: true },
+      })
+      await server.generateWorkspaceChunks()
+
+      const snapshotUrl = 'https://docs.example.test/reference/api.json'
+      const snapshot = JSON.parse(await readFile(join(directory, 'scalar-workspace.json'), 'utf8'))
+      const fetch = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+        if (String(input) === snapshotUrl) {
+          return Response.json(snapshot.documents.api)
+        }
+        if (String(input) === schemaSource) {
+          return Response.json({ type: 'string', externalDocs })
+        }
+        const path = new URL(String(input)).pathname.slice('/reference/'.length)
+        return new Response(await readFile(join(directory, path), 'utf8'))
+      })
+      const client = createWorkspaceStore({ fetch })
+      expect(await client.addDocument({ name: 'api', url: snapshotUrl })).toBe(true)
+      await client.resolve(['paths', '/result', 'get'])
+
+      const active = client.workspace.documents.api
+      assert(isOpenApiDocument(active))
+      const operation = getResolvedRef(getPathItemOperation(active.paths?.['/result'], 'get'))
+      expect(destination(operation?.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+      expect(
+        destination(getValueAtPath(operation, [...response.slice(3), 'properties', 'scoped', 'externalDocs'])),
+      ).toBe('https://api.example.test/v1/scoped/guide.html')
+      expect(fetch.mock.calls.map(([url]) => url)).toContain(
+        'https://docs.example.test/reference/chunks/api/operations/~1result/get.json',
+      )
+    } finally {
+      request.mockRestore()
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
 })
