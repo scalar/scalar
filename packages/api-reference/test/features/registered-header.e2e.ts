@@ -113,6 +113,50 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
+  test('clears a registered header revealed by its wrapper after scrolling', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      const wrapper = document.createElement('div')
+      wrapper.id = 'host-navigation-wrapper'
+      wrapper.style.visibility = 'hidden'
+      element.before(wrapper)
+      wrapper.append(element)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await page.locator('#host-navigation-wrapper').evaluate((element) => element.style.removeProperty('visibility'))
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('clears a registered header that slides into view after scrolling', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await header.evaluate((element) => {
+      element.style.transform = 'translateY(-100%)'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await header.evaluate((element) => {
+      element.style.transition = 'transform 180ms linear'
+      element.style.transform = 'none'
+    })
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
   test('clears registered bars stacked below a manual reservation', async ({ page }) => {
     await page.goto(server.url)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
@@ -191,8 +235,12 @@ test.describe('registered host header', () => {
     await expect(search).toBeVisible()
 
     const header = page.getByRole('banner', { name: 'Host navigation' })
+    const toolbar = page.getByRole('region', { name: /developer tools/i })
     await narrowHeader(header)
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(toolbar)).toBe(96)
+    await page.keyboard.press('Tab')
+    await expect(toolbar.getByRole('link', { name: /Scalar/ })).toBeFocused()
     await expect.poll(() => topOf(sidebar)).toBe(144)
     await sidebar.getByRole('link', { name: /^Read project 4/ }).click()
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })

@@ -2297,9 +2297,16 @@ const isShellPanelShown = computed(
 /** The reference card, which the reading position and the focus fallback look into */
 const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
+const getStickyNavigation = (card: HTMLElement): HTMLElement | null =>
+  Array.from(
+    card.querySelectorAll<HTMLElement>(
+      ':scope > :is(.t-doc__sidebar, .t-doc__header)',
+    ),
+  ).find((element) => element.getClientRects().length > 0) ?? null
 const registeredHeaderHeight = useRegisteredHeaderHeight(
   referenceRoot,
   referenceLayout,
+  getStickyNavigation,
 )
 
 /** The shell mirrors its layout with the document direction. Header measurements are client-only. */

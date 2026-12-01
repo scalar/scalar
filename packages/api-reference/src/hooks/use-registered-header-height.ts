@@ -19,6 +19,14 @@ const getComposedParent = (element: HTMLElement): HTMLElement | null => {
   )
 }
 
+const getComposedAncestors = (element: HTMLElement): HTMLElement[] => {
+  const ancestors: HTMLElement[] = []
+  for (let ancestor: HTMLElement | null = element; ancestor; ancestor = getComposedParent(ancestor)) {
+    ancestors.push(ancestor)
+  }
+  return ancestors
+}
+
 const hasContainment = (style: CSSStyleDeclaration): boolean =>
   (style.contain || 'none') !== 'none' ||
   (style.containerType || '').includes('size') ||
@@ -51,6 +59,7 @@ const getScrollportTop = (navigation: HTMLElement): number => {
 export const useRegisteredHeaderHeight = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
+  getNavigation: (layout: HTMLElement) => HTMLElement | null,
 ): Ref<number> => {
   const height = ref(0)
 
@@ -69,7 +78,7 @@ export const useRegisteredHeaderHeight = (
       let observedNavigation: HTMLElement | undefined
 
       const scopes = new Set<Document | ShadowRoot>([document])
-      for (let ancestor: HTMLElement | null = card; ancestor; ancestor = getComposedParent(ancestor)) {
+      for (const ancestor of getComposedAncestors(card)) {
         const scope = ancestor.getRootNode()
         if (isShadowRoot(scope)) {
           scopes.add(scope)
@@ -82,11 +91,8 @@ export const useRegisteredHeaderHeight = (
           return
         }
 
-        const sidebar = card.querySelector<HTMLElement>(':scope > .t-doc__sidebar')
-        const navigation = sidebar?.getClientRects().length
-          ? sidebar
-          : card.querySelector<HTMLElement>(':scope > .t-doc__header')
-        if (!navigation?.getClientRects().length) {
+        const navigation = getNavigation(card)
+        if (!navigation) {
           height.value = 0
           return
         }
@@ -121,6 +127,23 @@ export const useRegisteredHeaderHeight = (
       const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleMeasure)
       const styleObserver = new MutationObserver(scheduleMeasure)
       const styleAttributes = { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }
+      const styleTargets = new Set<EventTarget>()
+      const observeStyles = (element: HTMLElement): void => {
+        for (const ancestor of getComposedAncestors(element)) {
+          if (!styleTargets.has(ancestor)) {
+            styleTargets.add(ancestor)
+            styleObserver.observe(ancestor, styleAttributes)
+          }
+        }
+      }
+
+      const motionEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'] as const
+      const scheduleAfterMotion = (event: Event): void => {
+        if (event.target && styleTargets.has(event.target)) {
+          scheduleMeasure()
+        }
+      }
+
       const refreshHeaders = (): void => {
         // The mobile bar, breadcrumbs and shell toolbar have their own layout offsets.
         headers = [...scopes]
@@ -129,16 +152,16 @@ export const useRegisteredHeaderHeight = (
         resizeObserver?.disconnect()
         observedNavigation = undefined
         styleObserver.disconnect()
+        styleTargets.clear()
         for (const header of headers) {
           resizeObserver?.observe(header, { box: 'border-box' })
-          styleObserver.observe(header, styleAttributes)
+          // A wrapper can reveal a registered header without changing its size.
+          observeStyles(header)
         }
         if (headers.length) {
           resizeObserver?.observe(card)
           // Changing an inherited manual offset can move the mobile bar without resizing it.
-          for (let ancestor: HTMLElement | null = card; ancestor; ancestor = getComposedParent(ancestor)) {
-            styleObserver.observe(ancestor, styleAttributes)
-          }
+          observeStyles(card)
         }
         measure()
       }
@@ -170,6 +193,9 @@ export const useRegisteredHeaderHeight = (
         if (isShadowRoot(scope)) {
           scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
         }
+        for (const event of motionEvents) {
+          scope.addEventListener(event, scheduleAfterMotion, true)
+        }
       }
 
       refreshHeaders()
@@ -182,6 +208,9 @@ export const useRegisteredHeaderHeight = (
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleMeasure, true)
+          }
+          for (const event of motionEvents) {
+            scope.removeEventListener(event, scheduleAfterMotion, true)
           }
         }
         window.removeEventListener('scroll', scheduleMeasure, true)
