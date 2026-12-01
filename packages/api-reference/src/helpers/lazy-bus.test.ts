@@ -634,12 +634,12 @@ describe('lazy-bus', () => {
     expect(getStickyHeaderOffset(target)).toBe(0)
   })
 
-  it.each(['static', 'hidden'])('ignores a registered header that is %s', (state) => {
+  it.each(['static', 'hidden', 'collapse'])('ignores a registered header with state %s', (state) => {
     const target = document.createElement('h2')
     const header = document.createElement('nav')
     header.dataset.scalarScrollHeader = ''
     header.style.position = state === 'static' ? 'static' : 'fixed'
-    header.style.visibility = state === 'hidden' ? 'hidden' : 'visible'
+    header.style.visibility = state === 'static' ? 'visible' : state
     document.body.append(target, header)
     vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 0, 400, 30))
     vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 60))

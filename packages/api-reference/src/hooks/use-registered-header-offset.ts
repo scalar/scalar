@@ -56,17 +56,17 @@ const getScrollportTop = (navigation: HTMLElement): number => {
 }
 
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
-export const useRegisteredHeaderHeight = (
+export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
   getNavigation: (layout: HTMLElement) => HTMLElement | null,
 ): Ref<number> => {
-  const height = ref(0)
+  const inset = ref(0)
 
   watch(
     [reference, layout],
     ([root, card], _, onCleanup) => {
-      height.value = 0
+      inset.value = 0
       const document = root?.ownerDocument
       const window = document?.defaultView
       if (!root || !card || !document || !window) {
@@ -87,13 +87,13 @@ export const useRegisteredHeaderHeight = (
 
       const measure = (): void => {
         if (!headers.length) {
-          height.value = 0
+          inset.value = 0
           return
         }
 
         const navigation = getNavigation(card)
         if (!navigation) {
-          height.value = 0
+          inset.value = 0
           return
         }
         if (resizeObserver && navigation !== observedNavigation) {
@@ -111,7 +111,7 @@ export const useRegisteredHeaderHeight = (
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
 
         // A sticky inset is relative to the scrollport, even when the page clips its top.
-        height.value = offset > minimumOffset ? visibleTop + offset - scrollportTop : 0
+        inset.value = offset > minimumOffset ? visibleTop + offset - scrollportTop : 0
       }
 
       const scheduleMeasure = (): void => {
@@ -223,5 +223,5 @@ export const useRegisteredHeaderHeight = (
     { flush: 'post' },
   )
 
-  return height
+  return inset
 }

@@ -462,7 +462,7 @@ export const getStickyHeaderOffset = (
         return []
       }
       const style = window.getComputedStyle(candidate)
-      return (style.position === 'sticky' || style.position === 'fixed') && style.visibility !== 'hidden' ? [rect] : []
+      return (style.position === 'sticky' || style.position === 'fixed') && style.visibility === 'visible' ? [rect] : []
     })
     .sort((a, b) => a.top - b.top)
 

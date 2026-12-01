@@ -23,7 +23,7 @@ defineSlots<{
 }>()
 
 const variants = cva({
-  base: 'lg:hidden items-center bg-b-1 sticky top-[var(--refs-host-header-height,var(--scalar-custom-header-height,0px))] scroll-mt-(--scalar-custom-header-height,0px) z-10 [grid-area:header]',
+  base: 'lg:hidden items-center bg-b-1 sticky top-[var(--refs-registered-header-offset,var(--scalar-custom-header-height,0px))] scroll-mt-(--scalar-custom-header-height,0px) z-10 [grid-area:header]',
   variants: {
     open: {
       true: 'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',

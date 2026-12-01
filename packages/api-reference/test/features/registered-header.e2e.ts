@@ -80,6 +80,17 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(120)
 
     await header.evaluate((element) => {
+      element.style.visibility = 'collapse'
+      element.style.height = '900px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await page.locator('.host-header').evaluate((element) => {
+      element.style.removeProperty('visibility')
+      element.style.height = '120px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+
+    await header.evaluate((element) => {
       const tabs = document.createElement('nav')
       tabs.setAttribute('data-scalar-scroll-header', '')
       tabs.setAttribute('aria-label', 'Host tabs')
@@ -236,6 +247,7 @@ test.describe('registered host header', () => {
 
     const header = page.getByRole('banner', { name: 'Host navigation' })
     const toolbar = page.getByRole('region', { name: /developer tools/i })
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '0'))
     await narrowHeader(header)
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(toolbar)).toBe(96)
@@ -255,6 +267,7 @@ test.describe('registered host header', () => {
     await page.locator('.scalar-api-reference').evaluate((element) => {
       element.style.setProperty('--scalar-custom-header-height', '96px')
     })
+    await expect.poll(() => topOf(toolbar)).toBe(0)
     await expect.poll(() => topOf(sidebar)).toBe(144)
   })
 
@@ -264,6 +277,7 @@ test.describe('registered host header', () => {
     const openMenu = page.getByRole('button', { name: 'Open Menu' })
     await expect(openMenu).toBeVisible()
 
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '0'))
     await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
@@ -302,6 +316,24 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(openMenu)).toBeLessThan(48)
     await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '48px'))
 
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+    await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
+  })
+
+  test('honors a manual reservation on the mobile bar itself', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.removeAttribute('data-scalar-scroll-header')
+    })
+    await page.locator('.t-doc__header').evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '96px')
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
     await openMenu.click()
     await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
