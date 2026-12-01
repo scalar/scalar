@@ -432,6 +432,30 @@ export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
 const getScrollMarginTop = (element: HTMLElement): number =>
   Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).scrollMarginTop ?? '') || 0
 
+const withScrollStyles = <T>(element: HTMLElement, styles: Record<string, string>, run: () => T): T => {
+  const { style } = element
+  const hadStyle = element.hasAttribute('style')
+  const previous = Object.entries(styles).map(([name, value]) => {
+    const saved = { name, value: style.getPropertyValue(name), priority: style.getPropertyPriority(name) }
+    style.setProperty(name, value, 'important')
+    return saved
+  })
+  try {
+    return run()
+  } finally {
+    for (const { name, value, priority } of previous) {
+      if (value) {
+        style.setProperty(name, value, priority)
+      } else {
+        style.removeProperty(name)
+      }
+    }
+    if (!hadStyle && !style.length) {
+      element.removeAttribute('style')
+    }
+  }
+}
+
 /**
  * Measures registered headers covering the target at its scrollport's top.
  * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
@@ -550,23 +574,31 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
     (parent) => parent !== element.ownerDocument.scrollingElement && parent.scrollHeight > parent.clientHeight,
   )
   const scrollportTop = container ? Math.max(0, container.getBoundingClientRect().top + container.clientTop) : 0
-  const offset = getStickyHeaderOffset(element, scrollportTop)
-  const margin = getScrollMarginTop(element)
+  const computed = element.ownerDocument.defaultView?.getComputedStyle(element)
+  const margin = Number.parseFloat(computed?.scrollMarginTop ?? '') || 0
+  const automaticInset = Number.parseFloat(computed?.getPropertyValue('--refs-registered-scroll-offset') ?? '')
+  // The actual margin lands below Scalar's moved chrome. Use the manual margin to find
+  // contiguous host bars, so an automatically created gap cannot connect unrelated bars.
+  const minimumOffset = Number.isFinite(automaticInset)
+    ? withScrollStyles(
+        element,
+        {
+          '--refs-header-height': 'var(--refs-manual-header-height)',
+          '--refs-viewport-offset': 'var(--refs-manual-viewport-offset)',
+        },
+        () => getScrollMarginTop(element),
+      )
+    : margin
+  const offset = getStickyHeaderOffset(element, scrollportTop, { minimumOffset })
   if (offset <= margin) {
     return
   }
 
   // Native scrolling applies the margin to the actual scrolling ancestors and preserves
   // existing CSS offsets. Restore the inline declaration so host styling stays in control.
-  const previous = element.style.getPropertyValue('scroll-margin-top')
-  const priority = element.style.getPropertyPriority('scroll-margin-top')
-  element.style.setProperty('scroll-margin-top', `${offset}px`, 'important')
-  element.scrollIntoView({ block: 'start', behavior: 'instant' })
-  if (previous) {
-    element.style.setProperty('scroll-margin-top', previous, priority)
-  } else {
-    element.style.removeProperty('scroll-margin-top')
-  }
+  withScrollStyles(element, { 'scroll-margin-top': `${offset}px` }, () => {
+    element.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
 }
 
 /**

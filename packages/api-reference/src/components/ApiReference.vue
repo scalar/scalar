@@ -2927,8 +2927,12 @@ const sidebarCta = computed((): SidebarCta => {
       var(--refs-manual-header-offset)
     );
     /* The header height */
-    --refs-header-height: calc(
+    --refs-manual-header-height: calc(
       var(--scalar-custom-header-height, 0px) + var(--scalar-header-height, 0px)
+    );
+    --refs-header-height: var(--refs-manual-header-height);
+    --refs-manual-viewport-offset: calc(
+      var(--refs-manual-header-height) + var(--refs-content-offset, 0px)
     );
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
@@ -3043,6 +3047,7 @@ const sidebarCta = computed((): SidebarCta => {
 
   /* Stack view on mobile */
   .references-layout {
+    --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
     --refs-header-height: var(--refs-sidebar-top);
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
@@ -3256,6 +3261,13 @@ const sidebarCta = computed((): SidebarCta => {
     .scalar-api-reference.references-shell-card {
       --refs-sidebar-chrome-height: calc(
         var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
+      );
+      --refs-manual-header-height: calc(
+        var(--refs-manual-header-offset) + var(--refs-sidebar-chrome-height)
+      );
+      --refs-registered-scroll-offset: var(
+        --refs-registered-toolbar-offset,
+        none
       );
       /* Content jumps clear the full-width toolbar at its own position. */
       --refs-header-height: calc(

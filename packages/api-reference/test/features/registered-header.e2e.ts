@@ -1033,6 +1033,39 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(154)
   })
 
+  test('keeps mobile operation jumps in view when the menu offset leaves a gap between host bars', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 360 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      element.style.width = '50px'
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 114px 0 0 190px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+    const { search } = await getSidebarSearch(page)
+    await selectSearchOperation(search, 'Read project 4')
+    const heading = page.getByRole('heading', { name: 'Read project 4', exact: true })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(() =>
+        heading.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect()
+          return element.contains(element.ownerDocument.elementFromPoint(left + width / 2, top + height / 2))
+        }),
+      )
+      .toBe(true)
+  })
+
   test('updates the closed mobile menu when an inherited manual reservation changes', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 })
     await page.goto(server.url)
