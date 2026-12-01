@@ -49,22 +49,34 @@ function responseExampleValueToString(value: unknown): string {
   }
 
   try {
-    return JSON.stringify(value)
+    return JSON.stringify(value) ?? ''
   } catch (_error) {
     return ''
   }
 }
 
-function mediaTypeExamplesToStrings(mediaType: MediaTypeObject): string[] {
+function mediaTypeExamplesToStrings(mediaType: MediaTypeObject, supportsOpenApi32Examples: boolean): string[] {
   const examplesFromNamedMap = Object.values(mediaType.examples ?? {})
     .flatMap((example) => {
       const resolvedExample = getResolvedRef(example)
 
-      if (!resolvedExample || !('value' in resolvedExample)) {
+      if (!resolvedExample) {
         return []
       }
 
-      return responseExampleValueToString(resolvedExample.value)
+      const legacyValue = responseExampleValueToString(resolvedExample.value)
+      if (!supportsOpenApi32Examples) {
+        return legacyValue
+      }
+
+      // An example can provide both its data and wire forms. Count identical text once in search ranking.
+      return [
+        ...new Set([
+          legacyValue,
+          responseExampleValueToString(resolvedExample.dataValue),
+          responseExampleValueToString(resolvedExample.serializedValue),
+        ]),
+      ]
     })
     .filter((value) => value.length > 0)
 
@@ -90,7 +102,7 @@ const extractResponseDescriptions = (responses: ResponsesObject | undefined): st
   return [...descriptions]
 }
 
-function extractResponseExamples(responses: ResponsesObject | undefined): string[] {
+function extractResponseExamples(responses: ResponsesObject | undefined, supportsOpenApi32Examples: boolean): string[] {
   if (!responses) {
     return []
   }
@@ -108,7 +120,7 @@ function extractResponseExamples(responses: ResponsesObject | undefined): string
           return []
         }
 
-        return mediaTypeExamplesToStrings(resolvedMediaType)
+        return mediaTypeExamplesToStrings(resolvedMediaType, supportsOpenApi32Examples)
       })
     })
     .filter((value) => value.length > 0)
@@ -222,7 +234,10 @@ function addEntryToIndex(
     const parameters = extractParameterNames(operationWithPathParams.parameters ?? [])
     const parameterDescriptions = extractParameterDescriptions(operationWithPathParams.parameters ?? [])
     const { names: body, descriptions: bodyDescriptions } = extractFields.operation(operation)
-    const responseExamples = extractResponseExamples(operationWithPathParams.responses)
+    const responseExamples = extractResponseExamples(
+      operationWithPathParams.responses,
+      openApiDocument?.openapi.startsWith('3.2.') ?? false,
+    )
 
     index.push({
       type: 'operation',
