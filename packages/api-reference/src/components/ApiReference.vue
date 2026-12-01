@@ -3257,8 +3257,14 @@ const sidebarCta = computed((): SidebarCta => {
       --refs-sidebar-chrome-height: calc(
         var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
       );
-      /* The toolbar spans the content even when the host only covers the sidebar. */
-      --refs-header-height: var(--refs-sidebar-top);
+      /* Content jumps clear the full-width toolbar at its own position. */
+      --refs-header-height: calc(
+        var(
+            --refs-registered-toolbar-offset,
+            var(--refs-manual-header-offset)
+          ) +
+          var(--refs-sidebar-chrome-height)
+      );
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
