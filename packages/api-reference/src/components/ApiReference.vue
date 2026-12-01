@@ -2885,10 +2885,12 @@ const sidebarCta = computed((): SidebarCta => {
 /* Configurable Layout Variables */
 @layer scalar-config {
   .scalar-api-reference {
+    /* Resolve the desktop reservation on the card, which owns the sidebar inset. */
+    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
     /* A measured inset already includes any part reserved by the host. */
     --refs-host-header-offset: var(
       --refs-registered-header-offset,
-      var(--scalar-custom-header-height, 0px)
+      var(--refs-manual-header-offset)
     );
     /* The header height */
     --refs-header-height: calc(
@@ -3085,6 +3087,7 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   .references-shell-toolbar {
+    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
     /*
      * A sticky grid item only sticks within its own grid area, so the toolbar spans the whole grid
      * and sits at the top of it, while the first row keeps its height free.
@@ -3095,7 +3098,7 @@ const sidebarCta = computed((): SidebarCta => {
     /* Below an embedding page's own sticky header, like the sidebar */
     top: var(
       --refs-registered-toolbar-offset,
-      var(--scalar-custom-header-height, 0px)
+      var(--refs-manual-header-offset)
     );
     /* Above the frame and the panel, so its buttons sit on top of the backdrop the frame paints */
     z-index: 20;

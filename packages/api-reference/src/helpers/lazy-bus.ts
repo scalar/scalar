@@ -435,7 +435,7 @@ const getScrollMarginTop = (element: HTMLElement): number =>
 /**
  * Measures registered headers covering the target at its scrollport's top.
  * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
- * Content jumps match the target's horizontal center. Sticky navigation can match its full width.
+ * Content jumps match the target's horizontal center. Sticky chrome can also fit its visible box.
  */
 export const getStickyHeaderOffset = (
   element: HTMLElement,
@@ -444,7 +444,8 @@ export const getStickyHeaderOffset = (
     headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
     minimumOffset,
     requireCenter = true,
-  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number; requireCenter?: boolean } = {},
+    fitTarget = false,
+  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number; requireCenter?: boolean; fitTarget?: boolean } = {},
 ): number => {
   const target = element.getBoundingClientRect()
   const targetX = target.left + target.width / 2
@@ -473,8 +474,9 @@ export const getStickyHeaderOffset = (
   // An existing CSS offset can reserve space for a header below the scrollport's top.
   const reservedOffset = minimumOffset ?? getScrollMarginTop(element)
   let bottom = scrollportTop + Math.max(0, reservedOffset)
+  const targetHeight = fitTarget ? target.height : 0
   for (const header of coveringHeaders) {
-    if (header.top > bottom + 1) {
+    if (header.top > bottom + 1 && header.top >= bottom + targetHeight) {
       break
     }
     bottom = Math.max(bottom, header.bottom)
@@ -497,8 +499,12 @@ export const getScrollContainers = (
       continue
     }
 
-    const overflow = window.getComputedStyle(parent).overflowY
-    if (/(auto|scroll|hidden)/.test(overflow) || (includeClippingAncestors && overflow === 'clip')) {
+    const { display, overflowY } = window.getComputedStyle(parent)
+    if (display === 'inline' || display === 'contents') {
+      continue
+    }
+
+    if (/(auto|scroll|hidden)/.test(overflowY) || (includeClippingAncestors && overflowY === 'clip')) {
       containers.push(parent)
     }
   }

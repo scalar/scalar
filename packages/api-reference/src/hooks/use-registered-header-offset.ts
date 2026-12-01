@@ -83,7 +83,7 @@ const createReservationProbe = (document: Document): ReservationProbe => {
   container.style.cssText =
     'position: absolute; bottom: 100%; left: 0; width: 0; visibility: hidden; overflow: clip; contain: strict;'
   const reservation = document.createElement('span')
-  reservation.style.cssText = 'display: block; height: var(--scalar-custom-header-height, 0px);'
+  reservation.style.cssText = 'display: block; height: var(--refs-manual-header-offset, 0px);'
   container.append(reservation)
   return { container, reservation }
 }
@@ -136,6 +136,12 @@ export const useRegisteredHeaderOffset = (
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
 
+      const clearOffsets = (): void => {
+        toolbarProbe.container.remove()
+        navigationInset.value = 0
+        toolbarInset.value = undefined
+      }
+
       const scopes = new Set<Document | ShadowRoot>([document])
       for (const ancestor of getComposedAncestors(card)) {
         const scope = ancestor.getRootNode()
@@ -148,9 +154,7 @@ export const useRegisteredHeaderOffset = (
         const navigation = headers.length ? getNavigation(card) : null
         if (!navigation) {
           navigationProbe.container.remove()
-          toolbarProbe.container.remove()
-          navigationInset.value = 0
-          toolbarInset.value = undefined
+          clearOffsets()
           return
         }
         if (resizeObserver && navigation !== observedNavigation) {
@@ -165,20 +169,24 @@ export const useRegisteredHeaderOffset = (
         const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
         if (offset <= minimumOffset) {
-          toolbarProbe.container.remove()
-          navigationInset.value = 0
-          toolbarInset.value = undefined
+          clearOffsets()
           return
         }
 
         let bottom = visibleTop + offset
         const toolbar = getToolbar(root)
         if (toolbar) {
-          // The toolbar can inherit a different manual reservation from the reference card.
+          // A displaced toolbar can meet headers farther across the page than the sidebar.
           const pinned = measureStickyInset(toolbar, toolbarProbe)
-          const inset = Math.max(pinned.manualInset, (bottom - pinned.scrollportTop) / pinned.scale)
-          toolbarInset.value = inset
-          bottom = Math.max(bottom, pinned.scrollportTop + inset * pinned.scale)
+          const minimum = Math.max(bottom, pinned.scrollportTop + pinned.manualInset * pinned.scale) - pinned.visibleTop
+          const coverage = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
+            headers,
+            minimumOffset: minimum,
+            requireCenter: false,
+            fitTarget: true,
+          })
+          bottom = pinned.visibleTop + Math.max(minimum, coverage)
+          toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale
         } else {
           toolbarProbe.container.remove()
           toolbarInset.value = undefined

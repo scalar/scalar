@@ -25,7 +25,8 @@ defineSlots<{
 const variants = cva({
   base: [
     'lg:hidden items-center bg-b-1 sticky z-10 [grid-area:header]',
-    'top-[var(--refs-registered-header-offset,var(--scalar-custom-header-height,0px))]',
+    '[--refs-manual-header-offset:var(--scalar-custom-header-height,0px)]',
+    'top-[var(--refs-registered-header-offset,var(--refs-manual-header-offset))]',
   ],
   variants: {
     open: {
