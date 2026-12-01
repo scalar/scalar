@@ -175,6 +175,29 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(0)
   })
 
+  test('keeps operation links reachable when moving Search below registered headers', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      document.body.style.paddingTop = '234px'
+      element.style.height = '49px'
+
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.style.cssText = 'position: fixed; inset: 206px 0 auto; height: 28px; z-index: 1000'
+      element.after(tabs)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(234)
+    await openSearch(search)
+    await page.keyboard.press('Escape')
+    await sidebar.getByRole('link', { name: /^Read project 3/ }).click()
+    await expect(page).toHaveURL(/#GET\/projects\/3$/)
+  })
+
   test('remeasures the clearance when Search is enabled after scrolling', async ({ page }) => {
     await page.goto(`${server.url}/?hide-search`)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })

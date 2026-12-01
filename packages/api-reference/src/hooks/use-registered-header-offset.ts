@@ -171,7 +171,11 @@ export const useRegisteredHeaderOffset = (
 
       const readHeaderRects = (header: HTMLElement): DOMRectReadOnly[] => {
         const bounds = headerRects.get(header) ?? header.getBoundingClientRect()
-        if (window.getComputedStyle(header).pointerEvents !== 'none') {
+        const { pointerEvents, position, visibility } = window.getComputedStyle(header)
+        if ((position !== 'fixed' && position !== 'sticky') || visibility !== 'visible') {
+          return []
+        }
+        if (pointerEvents !== 'none') {
           return [bounds]
         }
         // A wrapper can make this header transparent without changing its computed opacity.
@@ -232,7 +236,8 @@ export const useRegisteredHeaderOffset = (
         const { scrollportTop, visibleTop, visibleBottom, manualInset, sidebarChromeHeight, scale } =
           measureStickyInset(navigation, navigationProbe)
         const minimumBottom = Math.max(visibleTop, scrollportTop + manualInset * scale)
-        const navigationTop = navigation.getBoundingClientRect().top
+        const navigationBounds = navigation.getBoundingClientRect()
+        const navigationTop = navigationBounds.top
         const targetRects = actions.flatMap((action) => Array.from(action.getClientRects()))
         const controlsBottom = targetRects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), navigationTop)
         const chromeHeight = sidebarChromeHeight * scale
@@ -250,6 +255,9 @@ export const useRegisteredHeaderOffset = (
         const coverageRects = new Map(
           headers.map((header) => [header, readHeaderRects(header).filter((rect) => rect.bottom <= lastUsableInset)]),
         )
+        const coveringRects = [...coverageRects]
+          .flatMap(([header, rects]) => (header.contains(navigation) ? [] : rects))
+          .filter((rect) => rect.right > navigationBounds.left && rect.left < navigationBounds.right)
         const headerOptions = {
           headers,
           requireCenter: false,
@@ -275,17 +283,53 @@ export const useRegisteredHeaderOffset = (
           })
           return flowOffset > naturalOffset ? visibleTop + flowOffset : pinnedBottom
         }
+        const coversPoint = (rect: DOMRectReadOnly, x: number, y: number): boolean =>
+          rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom
+        let linkRects: DOMRectReadOnly[] | undefined
+        const keepDisplacedLinksClear = (bottom: number): number => {
+          const lowerHeaders = coveringRects.filter((rect) => rect.bottom > bottom)
+          if (!lowerHeaders.length) {
+            return bottom
+          }
+          const originalTop = Math.max(naturalTop, minimumBottom + chromeHeight)
+          const movedTop = Math.max(naturalTop, bottom + chromeHeight)
+          if (movedTop <= originalTop) {
+            return bottom
+          }
+          linkRects ??= Array.from(navigation.querySelectorAll('a[href]')).flatMap((link) =>
+            Array.from(link.getClientRects()),
+          )
+          let nextBottom = bottom
+          for (const rect of linkRects) {
+            const x = rect.left + rect.width / 2
+            const y = rect.top + rect.height / 2 - navigationTop
+            const originalY = originalTop + y
+            const movedY = movedTop + y
+            if (y < 0 || movedY >= visibleBottom || coveringRects.some((header) => coversPoint(header, x, originalY))) {
+              continue
+            }
+            for (const header of lowerHeaders) {
+              if (coversPoint(header, x, movedY)) {
+                nextBottom = Math.max(nextBottom, header.bottom)
+              }
+            }
+          }
+          return nextBottom
+        }
         let bottom = getNavigationBottom(minimumBottom)
         if (bottom <= minimumBottom) {
           clearOffsets()
           return
         }
 
-        if (toolbar) {
-          const pinned = measureStickyInset(toolbar, toolbarProbe)
+        const pinned = toolbar && measureStickyInset(toolbar, toolbarProbe)
+        if (pinned) {
           bottom = Math.max(bottom, pinned.visibleTop, pinned.scrollportTop + pinned.manualInset * pinned.scale)
-          // Either surface can advance the shared inset to the next registered header edge.
-          while (true) {
+        }
+        // Moving the toolbar or navigation can expose another registered header along the stack.
+        while (true) {
+          const previousBottom = bottom
+          if (toolbar && pinned) {
             const minimumOffset = bottom - pinned.visibleTop
             const offset = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
               ...headerOptions,
@@ -295,12 +339,13 @@ export const useRegisteredHeaderOffset = (
             if (offset > minimumOffset) {
               bottom = pinned.visibleTop + offset
             }
-            const navigationBottom = getNavigationBottom(bottom)
-            if (navigationBottom <= bottom) {
-              break
-            }
-            bottom = navigationBottom
           }
+          bottom = keepDisplacedLinksClear(getNavigationBottom(bottom))
+          if (bottom <= previousBottom) {
+            break
+          }
+        }
+        if (pinned) {
           toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale
         } else {
           toolbarProbe.container.remove()
@@ -479,12 +524,15 @@ export const useRegisteredHeaderOffset = (
         }
       })
       const scrollOptions = { capture: true, passive: true }
+      const scheduleForHostHover = (event: Event): void => {
+        if (!event.composedPath().includes(root)) {
+          scheduleMeasure()
+        }
+      }
       // Pseudo-classes can reposition a header without changing its size or attributes.
       const layoutStateEvents = [
         'focusin',
         'focusout',
-        'pointerover',
-        'pointerout',
         'pointerdown',
         'pointerup',
         'pointercancel',
@@ -502,6 +550,8 @@ export const useRegisteredHeaderOffset = (
           scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
         }
         scope.addEventListener('load', scheduleForStylesheet, true)
+        scope.addEventListener('pointerover', scheduleForHostHover, scrollOptions)
+        scope.addEventListener('pointerout', scheduleForHostHover, scrollOptions)
         for (const event of layoutStateEvents) {
           scope.addEventListener(event, scheduleMeasure, scrollOptions)
         }
@@ -511,6 +561,8 @@ export const useRegisteredHeaderOffset = (
       }
 
       refreshHeaders()
+      root.addEventListener('pointerenter', scheduleMeasure)
+      root.addEventListener('pointerleave', scheduleMeasure)
       window.addEventListener('scroll', scheduleMeasure, scrollOptions)
       window.addEventListener('resize', scheduleMeasure, { passive: true })
       onCleanup(() => {
@@ -520,11 +572,15 @@ export const useRegisteredHeaderOffset = (
         intersectionObserver?.disconnect()
         navigationProbe.container.remove()
         toolbarProbe.container.remove()
+        root.removeEventListener('pointerenter', scheduleMeasure)
+        root.removeEventListener('pointerleave', scheduleMeasure)
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleMeasure, true)
           }
           scope.removeEventListener('load', scheduleForStylesheet, true)
+          scope.removeEventListener('pointerover', scheduleForHostHover, true)
+          scope.removeEventListener('pointerout', scheduleForHostHover, true)
           for (const event of layoutStateEvents) {
             scope.removeEventListener(event, scheduleMeasure, true)
           }
