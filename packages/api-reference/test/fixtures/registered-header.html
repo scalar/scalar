@@ -43,6 +43,12 @@
         const shadow = host.attachShadow({ mode: 'open' })
         mount = document.createElement('div')
         shadow.append(document.getElementById('scalar-style').cloneNode(true), mount)
+        if (options.has('local-header')) {
+          shadow.prepend(
+            document.querySelector('head style').cloneNode(true),
+            document.querySelector('.host-header'),
+          )
+        }
       }
 
       Scalar.createApiReference(mount, {

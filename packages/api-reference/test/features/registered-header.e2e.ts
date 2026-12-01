@@ -32,6 +32,10 @@ test.describe('registered host header', () => {
 
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
+    await page.keyboard.press('Tab')
+    await expect(search).toBeFocused()
+    await expect(search).toHaveCSS('outline-style', 'solid')
+    await expect.poll(() => topOf(search)).toBeGreaterThanOrEqual(96)
     await search.click()
 
     const dialog = page.getByRole('dialog', { name: 'Search', exact: true })
@@ -139,9 +143,13 @@ test.describe('registered host header', () => {
     await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
   })
 
-  for (const tree of ['light', 'shadow']) {
-    test(`clears the registered header in a partly offscreen scrollport with ${tree} DOM`, async ({ page }) => {
-      await page.goto(tree === 'shadow' ? `${server.url}/?shadow` : server.url)
+  for (const { name, query } of [
+    { name: 'light DOM', query: '' },
+    { name: 'shadow DOM', query: '?shadow' },
+    { name: 'a host header in shadow DOM', query: '?shadow&local-header' },
+  ]) {
+    test(`clears the registered header in a partly offscreen scrollport with ${name}`, async ({ page }) => {
+      await page.goto(`${server.url}/${query}`)
       const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
       const search = sidebar.getByRole('button', { name: /Search/ })
       await expect(search).toBeVisible()
@@ -211,7 +219,9 @@ test.describe('registered host header', () => {
     await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
-    await openMenu.click()
+    await page.keyboard.press('Tab')
+    await expect(openMenu).toBeFocused()
+    await openMenu.press('Enter')
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
     const search = sidebar.getByRole('button', { name: /Search/ })
@@ -228,5 +238,24 @@ test.describe('registered host header', () => {
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
     await expect(operation).toBeInViewport()
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(146)
+  })
+
+  test('updates the closed mobile menu when an inherited manual reservation changes', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.top = '48px'
+      element.style.height = '48px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(openMenu)).toBeLessThan(48)
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '48px'))
+
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+    await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
   })
 })

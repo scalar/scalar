@@ -424,6 +424,14 @@ const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown):
   }
 }
 
+/** Fixed and sticky headers register for offset calculations with this attribute. */
+export const SCROLL_HEADER_ATTRIBUTE = 'data-scalar-scroll-header'
+export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
+
+/** Reads the scroll margin resolved by the browser. */
+export const getScrollMarginTop = (element: HTMLElement): number =>
+  Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
+
 /**
  * Measures registered headers covering the target at its scrollport's top.
  * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
@@ -433,7 +441,7 @@ export const getStickyHeaderOffset = (
   element: HTMLElement,
   scrollportTop = 0,
   {
-    headers = element.ownerDocument.querySelectorAll<HTMLElement>('[data-scalar-scroll-header]'),
+    headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
     minimumOffset,
     requireCenter = true,
   }: { headers?: Iterable<HTMLElement>; minimumOffset?: number; requireCenter?: boolean } = {},
@@ -463,7 +471,7 @@ export const getStickyHeaderOffset = (
   }
 
   // An existing CSS offset can reserve space for a header below the scrollport's top.
-  const reservedOffset = minimumOffset ?? (Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0)
+  const reservedOffset = minimumOffset ?? getScrollMarginTop(element)
   let bottom = scrollportTop + Math.max(0, reservedOffset)
   for (const header of coveringHeaders) {
     if (header.top > bottom + 1) {
@@ -504,7 +512,7 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
   )
   const scrollportTop = container ? Math.max(0, container.getBoundingClientRect().top + container.clientTop) : 0
   const offset = getStickyHeaderOffset(element, scrollportTop)
-  const margin = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
+  const margin = getScrollMarginTop(element)
   if (offset <= margin) {
     return
   }

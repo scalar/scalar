@@ -1,9 +1,13 @@
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type Ref, ref, watch } from 'vue'
 
-import { getScrollContainers, getStickyHeaderOffset } from '@/helpers/lazy-bus'
-
-const HEADER_SELECTOR = '[data-scalar-scroll-header]'
+import {
+  SCROLL_HEADER_ATTRIBUTE,
+  SCROLL_HEADER_SELECTOR,
+  getScrollContainers,
+  getScrollMarginTop,
+  getStickyHeaderOffset,
+} from '@/helpers/lazy-bus'
 
 /** Sticky positioning follows the rendered tree across slots and shadow hosts. */
 const getComposedParent = (element: HTMLElement): HTMLElement | null => {
@@ -64,6 +68,14 @@ export const useRegisteredHeaderHeight = (
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
 
+      const scopes = new Set<Document | ShadowRoot>([document])
+      for (let ancestor: HTMLElement | null = card; ancestor; ancestor = getComposedParent(ancestor)) {
+        const scope = ancestor.getRootNode()
+        if (isShadowRoot(scope)) {
+          scopes.add(scope)
+        }
+      }
+
       const measure = (): void => {
         if (!headers.length) {
           height.value = 0
@@ -88,7 +100,7 @@ export const useRegisteredHeaderHeight = (
 
         const scrollportTop = getScrollportTop(navigation)
         const visibleTop = Math.max(0, scrollportTop)
-        const manualOffset = Number.parseFloat(window.getComputedStyle(navigation).scrollMarginTop) || 0
+        const manualOffset = getScrollMarginTop(navigation)
         const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
 
@@ -107,21 +119,26 @@ export const useRegisteredHeaderHeight = (
       }
 
       const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleMeasure)
-      const headerObserver = new MutationObserver(scheduleMeasure)
+      const styleObserver = new MutationObserver(scheduleMeasure)
+      const styleAttributes = { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }
       const refreshHeaders = (): void => {
         // The mobile bar, breadcrumbs and shell toolbar have their own layout offsets.
-        headers = Array.from(document.querySelectorAll<HTMLElement>(HEADER_SELECTOR)).filter(
-          (header) => !root.contains(header),
-        )
+        headers = [...scopes]
+          .flatMap((scope) => Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)))
+          .filter((header) => !root.contains(header))
         resizeObserver?.disconnect()
         observedNavigation = undefined
-        headerObserver.disconnect()
+        styleObserver.disconnect()
         for (const header of headers) {
           resizeObserver?.observe(header, { box: 'border-box' })
-          headerObserver.observe(header, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] })
+          styleObserver.observe(header, styleAttributes)
         }
         if (headers.length) {
           resizeObserver?.observe(card)
+          // Changing an inherited manual offset can move the mobile bar without resizing it.
+          for (let ancestor: HTMLElement | null = card; ancestor; ancestor = getComposedParent(ancestor)) {
+            styleObserver.observe(ancestor, styleAttributes)
+          }
         }
         measure()
       }
@@ -134,27 +151,39 @@ export const useRegisteredHeaderHeight = (
             (record.type === 'attributes' ||
               [...record.addedNodes, ...record.removedNodes].some(
                 (node) =>
-                  node instanceof Element && (node.matches(HEADER_SELECTOR) || node.querySelector(HEADER_SELECTOR)),
+                  node instanceof Element &&
+                  (node.matches(SCROLL_HEADER_SELECTOR) || node.querySelector(SCROLL_HEADER_SELECTOR)),
               )),
         )
         if (changed) {
           refreshHeaders()
         }
       })
-      registryObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-scalar-scroll-header'],
-        childList: true,
-        subtree: true,
-      })
+      const scrollOptions = { capture: true, passive: true }
+      for (const scope of scopes) {
+        registryObserver.observe(scope, {
+          attributes: true,
+          attributeFilter: [SCROLL_HEADER_ATTRIBUTE],
+          childList: true,
+          subtree: true,
+        })
+        if (isShadowRoot(scope)) {
+          scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
+        }
+      }
 
       refreshHeaders()
-      window.addEventListener('scroll', scheduleMeasure, { capture: true, passive: true })
+      window.addEventListener('scroll', scheduleMeasure, scrollOptions)
       window.addEventListener('resize', scheduleMeasure, { passive: true })
       onCleanup(() => {
         registryObserver.disconnect()
-        headerObserver.disconnect()
+        styleObserver.disconnect()
         resizeObserver?.disconnect()
+        for (const scope of scopes) {
+          if (isShadowRoot(scope)) {
+            scope.removeEventListener('scroll', scheduleMeasure, true)
+          }
+        }
         window.removeEventListener('scroll', scheduleMeasure, true)
         window.removeEventListener('resize', scheduleMeasure)
         if (frame !== undefined) {
