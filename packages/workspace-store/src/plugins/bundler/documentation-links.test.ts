@@ -180,15 +180,14 @@ describe('documentation-links', () => {
         const client = createWorkspaceStore({
           fetch: (input): Promise<Response> => {
             const url = new URL(String(input))
-            return Promise.resolve(
-              Response.json(
-                url.href === snapshotUrl
-                  ? stored
-                  : url.hostname === 'docs.example.test'
-                    ? wire(server.get('#' + url.pathname))
-                    : { type: 'string', externalDocs },
-              ),
-            )
+            if (url.href === snapshotUrl) {
+              return Promise.resolve(Response.json(stored))
+            }
+            const chunk =
+              url.hostname === 'docs.example.test'
+                ? wire(server.get('#' + url.pathname))
+                : { type: 'string', externalDocs }
+            return Promise.resolve(Response.json(chunk))
           },
         })
         expect(await client.addDocument({ name: 'api', url: snapshotUrl })).toBe(true)

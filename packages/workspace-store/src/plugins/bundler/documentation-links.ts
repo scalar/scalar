@@ -68,8 +68,8 @@ export const documentationLinks = (): LifecyclePlugin => {
       const parentBase =
         snapshotBase && parentNode ? (chunkBases.get(getRaw(parentNode)) ?? snapshotBase) : snapshotBase
       const id = referenceContext === 'schema' && typeof node.$id === 'string' ? node.$id : undefined
-      const base = parentBase ? (id ? makeUrlAbsolute(id, { baseUrl: parentBase }) : parentBase) : origin
-      if (inChunk && parentBase) {
+      const base = parentBase && id ? makeUrlAbsolute(id, { baseUrl: parentBase }) : (parentBase ?? origin)
+      if (parentBase) {
         chunkBases.set(getRaw(node), base)
       }
       if (isWebOrigin(base)) {
