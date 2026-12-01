@@ -482,15 +482,23 @@ export const getStickyHeaderOffset = (
   return bottom - scrollportTop
 }
 
-/** Finds potential scrollports before lazy content makes them overflow. */
+/** Finds potential scrollports and, on request, ancestors that only clip. */
 export const getScrollContainers = (
   element: HTMLElement,
-  getParent: (element: HTMLElement) => HTMLElement | null = (element) => element.parentElement,
+  {
+    getParent = (element) => element.parentElement,
+    includeClippingAncestors = false,
+  }: { getParent?: (element: HTMLElement) => HTMLElement | null; includeClippingAncestors?: boolean } = {},
 ): HTMLElement[] => {
   const containers: HTMLElement[] = []
   const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
   for (let parent = getParent(element); parent; parent = getParent(parent)) {
-    if (parent !== root && /(auto|scroll|hidden)/.test(window.getComputedStyle(parent).overflowY)) {
+    if (parent === root) {
+      continue
+    }
+
+    const overflow = window.getComputedStyle(parent).overflowY
+    if (/(auto|scroll|hidden)/.test(overflow) || (includeClippingAncestors && overflow === 'clip')) {
       containers.push(parent)
     }
   }

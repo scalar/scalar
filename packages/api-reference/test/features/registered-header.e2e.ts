@@ -15,6 +15,11 @@ const narrowHeader = (header: Locator): Promise<void> =>
     element.style.boxSizing = 'border-box'
   })
 
+const openSearch = async (search: Locator): Promise<void> => {
+  await search.click()
+  await expect(search.page().getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+}
+
 test.describe('registered host header', () => {
   let server: Awaited<ReturnType<typeof serveHTMLExample>>
 
@@ -142,8 +147,7 @@ test.describe('registered host header', () => {
     await page.locator('#host-navigation-wrapper').evaluate((element) => element.style.removeProperty('visibility'))
 
     await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   test('clears a registered header that slides into view after scrolling', async ({ page }) => {
@@ -164,8 +168,7 @@ test.describe('registered host header', () => {
     })
 
     await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   test('clears registered bars stacked below a manual reservation', async ({ page }) => {
@@ -185,8 +188,7 @@ test.describe('registered host header', () => {
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await expect(sidebar).toHaveCSS('scroll-margin-top', '0px')
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   test('preserves a larger manual reservation with a percentage-based calculation', async ({ page }) => {
@@ -202,8 +204,7 @@ test.describe('registered host header', () => {
     })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   test('clears a registered header that covers only part of the sidebar', async ({ page }) => {
@@ -215,8 +216,7 @@ test.describe('registered host header', () => {
     await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   for (const { name, query } of [
@@ -240,8 +240,41 @@ test.describe('registered host header', () => {
         scrollport.scrollTop = 650
       })
       await expect.poll(() => topOf(sidebar)).toBe(96)
-      await search.click()
-      await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+      await openSearch(search)
+    })
+  }
+
+  for (const overflow of ['auto', 'clip'] as const) {
+    test(`clears the registered header when an overflow:${overflow} ancestor clips the scrollport`, async ({
+      page,
+    }) => {
+      await page.goto(server.url)
+      const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+      const search = sidebar.getByRole('button', { name: /Search/ })
+      await expect(search).toBeVisible()
+
+      await page.locator('#app').evaluate((mount, overflow) => {
+        const header = document.querySelector<HTMLElement>('.host-header')!
+        const outer = document.createElement('div')
+        outer.style.cssText = `display: flow-root; height: 600px; overflow: ${overflow}; position: relative`
+        const inner = document.createElement('div')
+        inner.style.cssText = 'height: 600px; overflow: auto; margin-bottom: 300px'
+        document.body.style.paddingTop = '200px'
+        mount.before(outer)
+        if (overflow === 'auto') {
+          outer.append(header)
+          header.style.position = 'sticky'
+        } else {
+          header.style.top = '200px'
+          inner.style.marginTop = '-10px'
+        }
+        outer.append(inner)
+        inner.append(mount)
+        outer.scrollTop = 106
+        inner.scrollTop = 650
+      }, overflow)
+      await expect.poll(() => topOf(sidebar)).toBe(296)
+      await openSearch(search)
     })
   }
 
@@ -256,8 +289,7 @@ test.describe('registered host header', () => {
       window.scrollTo({ top: 900, behavior: 'instant' })
     })
     await expect.poll(() => topOf(sidebar)).toBe(96)
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
   })
 
   test('keeps sidebar controls and operation jumps below the localhost toolbar', async ({ page }) => {
@@ -280,8 +312,7 @@ test.describe('registered host header', () => {
     await expect(operation).toBeInViewport()
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(144)
 
-    await search.click()
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openSearch(search)
 
     await page.keyboard.press('Escape')
     await header.evaluate((element) => element.removeAttribute('data-scalar-scroll-header'))

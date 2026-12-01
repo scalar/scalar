@@ -31,15 +31,21 @@ const hasContainment = (style: CSSStyleDeclaration): boolean =>
   (style.containerType || '').includes('size') ||
   (style.contentVisibility || 'visible') !== 'visible'
 
-/** Finds the scrollport CSS uses as the origin of the sticky inset. */
-const getStickyScrollport = (navigation: HTMLElement): HTMLElement | null => {
-  const [scrollport] = getScrollContainers(navigation, getComposedParent)
+/** Finds the sticky scrollport and the top edge that remains visible through its ancestors. */
+const getStickyScrollport = (
+  navigation: HTMLElement,
+): { scrollport: HTMLElement | undefined; scrollportTop: number; visibleTop: number } => {
   const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
-  if (!scrollport || !defaultView || scrollport === scrollingElement) {
-    return null
+  if (!defaultView) {
+    return { scrollport: undefined, scrollportTop: 0, visibleTop: 0 }
   }
 
-  if (scrollport === body) {
+  const viewport = scrollingElement ?? documentElement
+  const ancestors = getScrollContainers(navigation, {
+    getParent: getComposedParent,
+    includeClippingAncestors: true,
+  }).filter((ancestor) => ancestor !== viewport)
+  if (body && ancestors.at(-1) === body) {
     // Visible root overflow lets the body supply the viewport's overflow unless contained.
     const rootStyle = defaultView.getComputedStyle(documentElement)
     if (
@@ -47,11 +53,23 @@ const getStickyScrollport = (navigation: HTMLElement): HTMLElement | null => {
       !hasContainment(rootStyle) &&
       !hasContainment(defaultView.getComputedStyle(body))
     ) {
-      return null
+      ancestors.pop()
     }
   }
 
-  return scrollport
+  let scrollport: HTMLElement | undefined
+  let scrollportTop = 0
+  let visibleTop = 0
+  for (const ancestor of ancestors) {
+    const top = ancestor.getBoundingClientRect().top + ancestor.clientTop
+    visibleTop = Math.max(visibleTop, top)
+    if (!scrollport && defaultView.getComputedStyle(ancestor).overflowY !== 'clip') {
+      scrollport = ancestor
+      scrollportTop = top
+    }
+  }
+
+  return { scrollport, scrollportTop, visibleTop }
 }
 
 /** Give percentages the same reference height as CSS sticky insets. */
@@ -117,8 +135,7 @@ export const useRegisteredHeaderOffset = (
           observedNavigation = navigation
         }
 
-        const scrollport = getStickyScrollport(navigation)
-        const scrollportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0
+        const { scrollport, scrollportTop, visibleTop } = getStickyScrollport(navigation)
         const viewport = document.scrollingElement ?? document.documentElement
         const referenceHeight = `${(scrollport ?? viewport).clientHeight}px`
         if (container.style.height !== referenceHeight) {
@@ -128,7 +145,6 @@ export const useRegisteredHeaderOffset = (
           navigation.append(container)
         }
 
-        const visibleTop = Math.max(0, scrollportTop)
         const manualOffset = Number.parseFloat(window.getComputedStyle(reservation).height) || 0
         const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
