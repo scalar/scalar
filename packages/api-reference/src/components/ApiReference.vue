@@ -2303,10 +2303,17 @@ const getStickyNavigation = (card: HTMLElement): HTMLElement | null =>
       ':scope > :is(.t-doc__sidebar, .t-doc__header)',
     ),
   ).find((element) => element.getClientRects().length > 0) ?? null
-const registeredHeaderOffset = useRegisteredHeaderOffset(
+const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
+  const toolbar = root.querySelector<HTMLElement>(
+    ':scope > .references-shell-toolbar',
+  )
+  return toolbar?.getClientRects().length ? toolbar : null
+}
+const { navigationInset, toolbarInset } = useRegisteredHeaderOffset(
   referenceRoot,
   referenceLayout,
   getStickyNavigation,
+  getStickyToolbar,
 )
 
 /** The shell mirrors its layout with the document direction. Header measurements are client-only. */
@@ -2319,11 +2326,17 @@ const referenceRootAttrs = computed(() => {
       }
     : {}
 
-  return registeredHeaderOffset.value
+  return navigationInset.value || toolbarInset.value !== undefined
     ? {
         ...shellAttrs,
         style: {
-          '--refs-registered-header-offset': `${registeredHeaderOffset.value}px`,
+          '--refs-registered-header-offset': navigationInset.value
+            ? `${navigationInset.value}px`
+            : undefined,
+          '--refs-registered-toolbar-offset':
+            toolbarInset.value === undefined
+              ? undefined
+              : `${toolbarInset.value}px`,
         },
       }
     : shellAttrs
@@ -2871,16 +2884,12 @@ const sidebarCta = computed((): SidebarCta => {
 <style scoped>
 /* Configurable Layout Variables */
 @layer scalar-config {
-  .scalar-api-reference,
-  .references-shell {
+  .scalar-api-reference {
     /* A measured inset already includes any part reserved by the host. */
     --refs-host-header-offset: var(
       --refs-registered-header-offset,
       var(--scalar-custom-header-height, 0px)
     );
-  }
-
-  .scalar-api-reference {
     /* The header height */
     --refs-header-height: calc(
       var(--scalar-custom-header-height, 0px) + var(--scalar-header-height, 0px)
@@ -3046,7 +3055,11 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-shell-gutter: 8px;
     /* Where the card starts: below an embedding page's own sticky header and the toolbar */
     --refs-shell-top: calc(
-      var(--refs-host-header-offset) + var(--refs-shell-toolbar-height)
+      var(
+          --refs-registered-toolbar-offset,
+          var(--scalar-custom-header-height, 0px)
+        ) +
+        var(--refs-shell-toolbar-height)
     );
     /* How tall the frame and the panel are while they stick: the viewport below the toolbar */
     --refs-shell-stuck-height: calc(
@@ -3080,7 +3093,10 @@ const sidebarCta = computed((): SidebarCta => {
     align-self: start;
     position: sticky;
     /* Below an embedding page's own sticky header, like the sidebar */
-    top: var(--refs-host-header-offset);
+    top: var(
+      --refs-registered-toolbar-offset,
+      var(--scalar-custom-header-height, 0px)
+    );
     /* Above the frame and the panel, so its buttons sit on top of the backdrop the frame paints */
     z-index: 20;
     background: var(--refs-shell-backdrop);

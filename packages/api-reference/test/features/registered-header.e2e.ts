@@ -129,22 +129,23 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
-  test('clears a registered header revealed by its wrapper after scrolling', async ({ page }) => {
+  test('clears a registered header when its wrapper state makes it visible', async ({ page }) => {
     await page.goto(server.url)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
     const search = sidebar.getByRole('button', { name: /Search/ })
     await expect(search).toBeVisible()
 
+    await page.addStyleTag({ content: '#host-navigation-wrapper[data-state="closed"] { visibility: hidden }' })
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
       const wrapper = document.createElement('div')
       wrapper.id = 'host-navigation-wrapper'
-      wrapper.style.visibility = 'hidden'
+      wrapper.setAttribute('data-state', 'closed')
       element.before(wrapper)
       wrapper.append(element)
     })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(0)
-    await page.locator('#host-navigation-wrapper').evaluate((element) => element.style.removeProperty('visibility'))
+    await page.locator('#host-navigation-wrapper').evaluate((element) => element.setAttribute('data-state', 'open'))
 
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
@@ -278,6 +279,24 @@ test.describe('registered host header', () => {
     })
   }
 
+  test('clears the registered header in a scaled scrollport', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.locator('#app').evaluate((mount) => {
+      const scrollport = document.createElement('div')
+      scrollport.style.cssText =
+        'height: 700px; overflow: auto; transform: scale(.75); transform-origin: top left; margin-top: -96px'
+      mount.before(scrollport)
+      scrollport.append(mount)
+      scrollport.scrollTop = 650
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
   test('keeps Search reachable when body overflow applies to the viewport', async ({ page }) => {
     await page.goto(server.url)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
@@ -321,6 +340,30 @@ test.describe('registered host header', () => {
     })
     await expect.poll(() => topOf(toolbar)).toBe(0)
     await expect.poll(() => topOf(sidebar)).toBe(144)
+
+    await toolbar.evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '96px')
+    })
+    await expect.poll(() => topOf(toolbar)).toBe(96)
+  })
+
+  test('preserves a larger manual reservation on the localhost toolbar', async ({ page }) => {
+    await page.goto(`${server.url}/?shell`)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '150px'))
+    await page.locator('.scalar-api-reference').evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '48px')
+    })
+    await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    const toolbar = page.getByRole('region', { name: /developer tools/i })
+    await expect.poll(() => topOf(toolbar)).toBe(150)
+    await expect.poll(() => topOf(sidebar)).toBe(198)
+    await openSearch(search)
   })
 
   test('keeps the mobile menu and its Search button reachable after scrolling', async ({ page }) => {

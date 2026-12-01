@@ -61,7 +61,9 @@ const getStickyScrollport = (
   let scrollportTop = 0
   let visibleTop = 0
   for (const ancestor of ancestors) {
-    const top = ancestor.getBoundingClientRect().top + ancestor.clientTop
+    const bounds = ancestor.getBoundingClientRect()
+    const scale = ancestor.offsetHeight ? bounds.height / ancestor.offsetHeight : 1
+    const top = bounds.top + ancestor.clientTop * scale
     visibleTop = Math.max(visibleTop, top)
     if (!scrollport && defaultView.getComputedStyle(ancestor).overflowY !== 'clip') {
       scrollport = ancestor
@@ -72,8 +74,10 @@ const getStickyScrollport = (
   return { scrollport, scrollportTop, visibleTop }
 }
 
+type ReservationProbe = { container: HTMLElement; reservation: HTMLElement }
+
 /** Give percentages the same reference height as CSS sticky insets. */
-const createReservationProbe = (document: Document): { container: HTMLElement; reservation: HTMLElement } => {
+const createReservationProbe = (document: Document): ReservationProbe => {
   const container = document.createElement('span')
   container.setAttribute('aria-hidden', 'true')
   container.style.cssText =
@@ -84,18 +88,42 @@ const createReservationProbe = (document: Document): { container: HTMLElement; r
   return { container, reservation }
 }
 
+/** Measures the manual inset in local CSS pixels and the scale that maps it to the viewport. */
+const measureStickyInset = (
+  element: HTMLElement,
+  { container, reservation }: ReservationProbe,
+): { scrollportTop: number; visibleTop: number; manualInset: number; scale: number } => {
+  const { scrollport, scrollportTop, visibleTop } = getStickyScrollport(element)
+  const { documentElement, scrollingElement } = element.ownerDocument
+  const referenceHeight = (scrollport ?? scrollingElement ?? documentElement).clientHeight
+  const height = `${referenceHeight}px`
+  if (container.style.height !== height) {
+    container.style.height = height
+  }
+  if (container.parentElement !== element) {
+    element.append(container)
+  }
+
+  const manualInset = Number.parseFloat(window.getComputedStyle(reservation).height) || 0
+  const scale = referenceHeight > 0 ? container.getBoundingClientRect().height / referenceHeight || 1 : 1
+  return { scrollportTop, visibleTop, manualInset, scale }
+}
+
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
   getNavigation: (layout: HTMLElement) => HTMLElement | null,
-): Ref<number> => {
-  const inset = ref(0)
+  getToolbar: (reference: HTMLElement) => HTMLElement | null,
+): { navigationInset: Ref<number>; toolbarInset: Ref<number | undefined> } => {
+  const navigationInset = ref(0)
+  const toolbarInset = ref<number>()
 
   watch(
     [reference, layout],
     ([root, card], _, onCleanup) => {
-      inset.value = 0
+      navigationInset.value = 0
+      toolbarInset.value = undefined
       const document = root?.ownerDocument
       const window = document?.defaultView
       if (!root || !card || !document || !window) {
@@ -105,7 +133,8 @@ export const useRegisteredHeaderOffset = (
       let headers: HTMLElement[] = []
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
-      const { container, reservation } = createReservationProbe(document)
+      const navigationProbe = createReservationProbe(document)
+      const toolbarProbe = createReservationProbe(document)
 
       const scopes = new Set<Document | ShadowRoot>([document])
       for (const ancestor of getComposedAncestors(card)) {
@@ -116,15 +145,12 @@ export const useRegisteredHeaderOffset = (
       }
 
       const measure = (): void => {
-        if (!headers.length) {
-          inset.value = 0
-          return
-        }
-
-        const navigation = getNavigation(card)
+        const navigation = headers.length ? getNavigation(card) : null
         if (!navigation) {
-          container.remove()
-          inset.value = 0
+          navigationProbe.container.remove()
+          toolbarProbe.container.remove()
+          navigationInset.value = 0
+          toolbarInset.value = undefined
           return
         }
         if (resizeObserver && navigation !== observedNavigation) {
@@ -135,22 +161,31 @@ export const useRegisteredHeaderOffset = (
           observedNavigation = navigation
         }
 
-        const { scrollport, scrollportTop, visibleTop } = getStickyScrollport(navigation)
-        const viewport = document.scrollingElement ?? document.documentElement
-        const referenceHeight = `${(scrollport ?? viewport).clientHeight}px`
-        if (container.style.height !== referenceHeight) {
-          container.style.height = referenceHeight
-        }
-        if (container.parentElement !== navigation) {
-          navigation.append(container)
-        }
-
-        const manualOffset = Number.parseFloat(window.getComputedStyle(reservation).height) || 0
-        const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)
+        const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
+        const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
         const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
+        if (offset <= minimumOffset) {
+          toolbarProbe.container.remove()
+          navigationInset.value = 0
+          toolbarInset.value = undefined
+          return
+        }
 
-        // A sticky inset is relative to the scrollport, even when the page clips its top.
-        inset.value = offset > minimumOffset ? visibleTop + offset - scrollportTop : 0
+        let bottom = visibleTop + offset
+        const toolbar = getToolbar(root)
+        if (toolbar) {
+          // The toolbar can inherit a different manual reservation from the reference card.
+          const pinned = measureStickyInset(toolbar, toolbarProbe)
+          const inset = Math.max(pinned.manualInset, (bottom - pinned.scrollportTop) / pinned.scale)
+          toolbarInset.value = inset
+          bottom = Math.max(bottom, pinned.scrollportTop + inset * pinned.scale)
+        } else {
+          toolbarProbe.container.remove()
+          toolbarInset.value = undefined
+        }
+
+        // Convert the visible edge back to the navigation's own sticky coordinate system.
+        navigationInset.value = (bottom - scrollportTop) / scale
       }
 
       const scheduleMeasure = (): void => {
@@ -165,13 +200,13 @@ export const useRegisteredHeaderOffset = (
 
       const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleMeasure)
       const styleObserver = new MutationObserver(scheduleMeasure)
-      const styleAttributes = { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }
       const styleTargets = new Set<EventTarget>()
       const observeStyles = (element: HTMLElement): void => {
         for (const ancestor of getComposedAncestors(element)) {
           if (!styleTargets.has(ancestor)) {
             styleTargets.add(ancestor)
-            styleObserver.observe(ancestor, styleAttributes)
+            // Host CSS can use any attribute to control visibility or positioning.
+            styleObserver.observe(ancestor, { attributes: true })
           }
         }
       }
@@ -199,10 +234,9 @@ export const useRegisteredHeaderOffset = (
         }
         if (headers.length) {
           resizeObserver?.observe(card)
-          resizeObserver?.observe(reservation)
+          resizeObserver?.observe(navigationProbe.reservation)
+          resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
-        } else {
-          container.remove()
         }
         measure()
       }
@@ -246,7 +280,8 @@ export const useRegisteredHeaderOffset = (
         registryObserver.disconnect()
         styleObserver.disconnect()
         resizeObserver?.disconnect()
-        container.remove()
+        navigationProbe.container.remove()
+        toolbarProbe.container.remove()
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleMeasure, true)
@@ -265,5 +300,5 @@ export const useRegisteredHeaderOffset = (
     { flush: 'post' },
   )
 
-  return inset
+  return { navigationInset, toolbarInset }
 }
