@@ -44,8 +44,7 @@ const variants = cva({
 
 const desktopSidebarClasses = [
   'hidden lg:flex sticky [grid-area:navigation]',
-  '[--refs-sidebar-fallback-top:max(var(--refs-header-height,0px),var(--refs-manual-header-height,0px))]',
-  'top-[var(--refs-sidebar-top,var(--refs-sidebar-fallback-top))]',
+  'top-[var(--refs-sidebar-top,var(--refs-header-height))]',
   'h-(--refs-sidebar-height) w-(--refs-sidebar-width)',
   navigationMaxHeight,
 ].join(' ')

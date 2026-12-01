@@ -2964,9 +2964,10 @@ const sidebarCta = computed((): SidebarCta => {
 
   @media (width >= 1000px) {
     .scalar-api-reference > :deep(.t-doc__sidebar) {
-      /* Measure the same reservation the sidebar uses, including its theme overrides. */
+      /* Resolve the card's defaults before the sidebar applies its own theme. */
+      --refs-header-height: var(--refs-sidebar-fallback-top);
       --refs-manual-header-offset: calc(
-        var(--refs-sidebar-fallback-top) - var(--refs-sidebar-chrome-height)
+        var(--refs-header-height) - var(--refs-sidebar-chrome-height)
       );
     }
   }
