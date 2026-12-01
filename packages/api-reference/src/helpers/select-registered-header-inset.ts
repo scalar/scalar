@@ -10,42 +10,56 @@ export type HeaderInsetSurface = {
   minimum: number
 }
 
-const projectActions = (surface: HeaderInsetSurface): ((inset: number) => boolean[]) => {
+// Actions can be blocked, have only an uncovered edge, or have a clear center.
+type ActionReachability = 0 | 1 | 2
+
+const projectActions = (surface: HeaderInsetSurface): ((inset: number) => ActionReachability[]) => {
   const headers = [...surface.headers].sort((a, b) => a.top - b.top)
+  const actions = surface.actions.map((action) => {
+    const x = action.left + action.width / 2
+    return { action, covering: headers.filter((header) => header.left <= x && x < header.right) }
+  })
 
   return (inset) => {
     const surfaceTop = Math.max(surface.naturalTop, inset + surface.chromeHeight)
-    return surface.actions.map((action) => {
+    return actions.map(({ action, covering }): ActionReachability => {
       const top = surfaceTop + action.top - surface.measuredTop
-      const x = action.left + action.width / 2
       let cursor = Math.max(surface.visibleTop, top)
       const end = Math.min(surface.visibleBottom, top + action.height)
       if (cursor >= end) {
-        return false
+        return 0
+      }
+
+      const center = (cursor + end) / 2
+      if (!covering.some((header) => header.top <= center && center < header.bottom)) {
+        return 2
       }
 
       // Advance the hit point past overlapping bars until a visible gap is available.
-      for (const header of headers) {
-        if (header.left > x || header.right <= x || header.bottom <= cursor) {
+      for (const header of covering) {
+        if (header.bottom <= cursor) {
           continue
         }
         if (header.top > cursor) {
-          return true
+          return 1
         }
         cursor = header.bottom
         if (cursor >= end) {
-          return false
+          return 0
         }
       }
-      return true
+      return 1
     })
   }
 }
 
-const keepsReachableActions = (initial: boolean[], projected: boolean[]): boolean =>
-  initial.every((reachable, index) => !reachable || projected[index])
+const keepsReachableActions = (initial: ActionReachability[], projected: ActionReachability[]): boolean =>
+  initial.every((reachable, index) => (projected[index] ?? 0) >= reachable)
 
-/** Prefer a shared inset when it makes as many sidebar actions reachable and keeps the toolbar usable. */
+const reachabilityScore = (actions: ActionReachability[]): number =>
+  actions.reduce<number>((score, action) => score + action, 0)
+
+/** Prefer a shared inset with equivalent sidebar reachability that keeps toolbar actions usable. */
 export const selectRegisteredHeaderInset = (
   candidates: Iterable<number>,
   navigation: HeaderInsetSurface,
@@ -57,9 +71,9 @@ export const selectRegisteredHeaderInset = (
   const initialToolbar = toolbar && projectToolbar?.(toolbar.minimum)
 
   let navigationBottom = navigation.minimum
-  let navigationCount = initialNavigation.filter(Boolean).length
+  let navigationScore = reachabilityScore(initialNavigation)
   let sharedBottom = navigation.minimum
-  let sharedCount = -1
+  let sharedScore = -1
   for (const candidate of candidates) {
     if (candidate <= navigation.minimum || (toolbar && candidate < toolbar.minimum)) {
       continue
@@ -68,23 +82,23 @@ export const selectRegisteredHeaderInset = (
     if (!keepsReachableActions(initialNavigation, actions)) {
       continue
     }
-    const count = actions.filter(Boolean).length
-    if (count > navigationCount || (count === navigationCount && candidate > navigationBottom)) {
-      navigationCount = count
+    const score = reachabilityScore(actions)
+    if (score > navigationScore || (score === navigationScore && candidate > navigationBottom)) {
+      navigationScore = score
       navigationBottom = candidate
     }
     if (
       projectToolbar &&
       initialToolbar &&
-      (count > sharedCount || (count === sharedCount && candidate > sharedBottom)) &&
+      (score > sharedScore || (score === sharedScore && candidate > sharedBottom)) &&
       keepsReachableActions(initialToolbar, projectToolbar(candidate))
     ) {
-      sharedCount = count
+      sharedScore = score
       sharedBottom = candidate
     }
   }
 
-  if (sharedCount === navigationCount) {
+  if (sharedScore === navigationScore) {
     return { navigationBottom: sharedBottom, toolbarBottom: sharedBottom }
   }
   return { navigationBottom }

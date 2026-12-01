@@ -37,8 +37,11 @@ describe('select-registered-header-inset', () => {
     expect(selectRegisteredHeaderInset([220, 300], navigation)).toEqual({ navigationBottom: 96 })
   })
 
-  it('keeps the toolbar at its existing inset when a shared position would block a toolbar action', () => {
-    const headers = [new DOMRect(0, 0, 126, 96), new DOMRect(300, 96, 980, 179)]
+  it.each([
+    { top: 96, bottom: 275, overlap: 'the whole action' },
+    { top: 115, bottom: 280, overlap: 'the action center' },
+  ])('keeps the toolbar inset when a shared position would cover $overlap', ({ top, bottom }) => {
+    const headers = [new DOMRect(0, 0, 126, 96), new DOMRect(300, top, 980, bottom - top)]
     const navigation = surface({
       actions: [new DOMRect(12, 60, 164, 32)],
       headers,
@@ -46,9 +49,9 @@ describe('select-registered-header-inset', () => {
       chromeHeight: 48,
       visibleBottom: 300,
     })
-    const toolbar = surface({ actions: [new DOMRect(400, 12, 96, 24)], headers, visibleBottom: 300 })
+    const toolbar = surface({ actions: [new DOMRect(400, 8, 96, 32)], headers, visibleBottom: 300 })
 
-    expect(selectRegisteredHeaderInset([96, 275], navigation, toolbar)).toEqual({ navigationBottom: 96 })
+    expect(selectRegisteredHeaderInset([96, bottom], navigation, toolbar)).toEqual({ navigationBottom: 96 })
   })
 
   it('uses a shared inset when the sidebar action still has a visible hit area', () => {
