@@ -110,6 +110,11 @@ const generatedSnippet = computed(() =>
   }),
 )
 const generatedCode = computed(() => generatedSnippet.value.content)
+const copyCode = computed(() =>
+  generatedSnippet.value.displayContent === undefined
+    ? undefined
+    : (generatedCode.value ?? undefined),
+)
 
 /** Check if there are any clients available (built-in or custom code samples) */
 const hasClients = computed(() =>
@@ -169,11 +174,7 @@ const hasClients = computed(() =>
               v-else
               class="text-base"
               :content="generatedSnippet.displayContent ?? generatedCode"
-              :copyContent="
-                generatedSnippet.displayContent === undefined
-                  ? undefined
-                  : generatedCode
-              "
+              :copyContent="copyCode"
               :hideCredentials="secretCredentials"
               :label="translate('apiClient.requestCodeSnippet.codeSnippet')"
               :lang="localSelectedClient?.lang ?? 'plaintext'"

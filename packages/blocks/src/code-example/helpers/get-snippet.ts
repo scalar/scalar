@@ -19,15 +19,10 @@ export const getSnippet = <T extends TargetId>(
       return [new Error('Please enter a URL to see a code snippet'), null]
     }
 
-    let url = harRequest.url
-    const separator = url.startsWith('/') ? '' : '/'
-
     // Hack to get around invalid URLS until we update the snippets lib
-    try {
-      new URL(url)
-    } catch {
-      url = `${INVALID_URLS_PREFIX}${separator}${url}`
-    }
+    const separator = harRequest.url.startsWith('/') ? '' : '/'
+    const prefix = URL.canParse(harRequest.url) ? '' : `${INVALID_URLS_PREFIX}${separator}`
+    const url = `${prefix}${harRequest.url}`
 
     // Ensure we have valid JSON
     if (harRequest.postData?.mimeType === 'application/json') {
@@ -44,7 +39,7 @@ export const getSnippet = <T extends TargetId>(
         return [new Error('Error generating snippet'), null]
       }
 
-      return [null, payload.replace(`${INVALID_URLS_PREFIX}${separator}`, '')]
+      return [null, prefix ? payload.replace(prefix, '') : payload]
     }
   } catch (error) {
     console.error('[getSnippet] Error generating snippet', error)

@@ -1,4 +1,4 @@
-import type { AvailableClient, ClientId, TargetId } from '@scalar/snippetz'
+import type { AvailableClient, ClientId, PluginConfiguration, TargetId } from '@scalar/snippetz'
 import type { MultipartNaming } from '@scalar/types/api-reference'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
@@ -46,6 +46,7 @@ type GenerateCodeSnippetProps = {
 }
 
 type GeneratedSnippet = { content: string | null; displayContent?: string }
+type BasicAuth = NonNullable<PluginConfiguration['auth']>
 
 const isBasicAuthScheme = (
   scheme: SecuritySchemeObjectSecret,
@@ -53,6 +54,25 @@ const isBasicAuthScheme = (
   scheme.type === 'http' && scheme.scheme === 'basic'
 
 const credentialMask = '••••••••'
+const basicAuthPlaceholders = { username: 'username', password: 'password' }
+const placeholderPair = `${basicAuthPlaceholders.username}:${basicAuthPlaceholders.password}`
+
+/** Find synthetic credentials whose literal and encoded forms cannot match authored snippet content. */
+const createPreviewAuth = (content: string, auth: BasicAuth): { auth: BasicAuth; token: string } => {
+  // Keep Unicode usernames on the same serialization path as the original.
+  const usernamePrefix = /\P{ASCII}/u.test(auth.username) ? 'é' : ''
+  let marker = '_SCALAR_BASIC_'
+  let suffix = 1
+  while (true) {
+    const username = auth.username ? `${usernamePrefix}${marker}USER_` : ''
+    const password = auth.password ? `${marker}PASSWORD_` : ''
+    const token = encode(`${username}:${password}`)
+    if (!content.includes(marker) && !content.includes(token)) {
+      return { auth: { username, password }, token }
+    }
+    marker = `_SCALAR_BASIC_${suffix++}_`
+  }
+}
 
 const generateSnippet = (
   {
@@ -101,11 +121,9 @@ const generateSnippet = (
     const basicScheme = securitySchemes.find(isBasicAuthScheme)
     const username = basicScheme?.['x-scalar-secret-username'] ?? ''
     const password = basicScheme?.['x-scalar-secret-password'] ?? ''
-    const auth = username
-      ? { username, password }
-      : basicScheme && !password
-        ? { username: 'username', password: 'password' }
-        : undefined
+    const hasCredentials = Boolean(username || password)
+    const auth = hasCredentials ? { username, password } : basicAuthPlaceholders
+    const configuration = basicScheme && auth.username ? { auth } : undefined
 
     const harRequest = operationToHar({
       operation,
@@ -127,44 +145,60 @@ const generateSnippet = (
     const [targetKey, clientKey] = clientId.split('/') as [TargetId, ClientId<TargetId>]
     const hasAuthorizationHeader = harRequest.headers.some(({ name }) => name.toLowerCase() === 'authorization')
     // Keep password-only examples runnable while the user is still editing the username.
-    const passwordOnlyToken = !auth && password && !hasAuthorizationHeader ? encode(`:${password}`) : undefined
-    if (passwordOnlyToken) {
-      const header = { name: 'Authorization', value: `Basic ${passwordOnlyToken}` }
-      harRequest.headers.push(header)
-      harRequest.headersSize += header.name.length + header.value.length + ': \r\n'.length
+    const passwordOnlyHeader =
+      !configuration && password && !hasAuthorizationHeader
+        ? { name: 'Authorization', value: `Basic ${encode(`:${password}`)}` }
+        : undefined
+    if (passwordOnlyHeader) {
+      harRequest.headers.push(passwordOnlyHeader)
+      harRequest.headersSize += `${passwordOnlyHeader.name}: ${passwordOnlyHeader.value}\r\n`.length
     }
 
-    const [error, content] = getSnippet(targetKey, clientKey, harRequest, auth ? { auth } : undefined)
+    const [error, content] = getSnippet(targetKey, clientKey, harRequest, configuration)
     if (error) {
       console.error('[generateCodeSnippet]', error)
       return { content: error.message }
     }
 
-    if (!includePreview || hasAuthorizationHeader || (!username && !password)) {
+    if (
+      !includePreview ||
+      !basicScheme ||
+      hasAuthorizationHeader ||
+      (!hasCredentials && !content.includes(encode(placeholderPair)))
+    ) {
       return { content }
     }
 
-    if (passwordOnlyToken) {
-      return { content, displayContent: content.replaceAll(passwordOnlyToken, credentialMask) }
+    // Generate the preview with synthetic credentials so language-specific escaping cannot reveal real values.
+    const { auth: previewAuth, token } = createPreviewAuth(content, auth)
+    const previewHeader = { name: 'Authorization', value: `Basic ${token}` }
+    const previewRequest = passwordOnlyHeader
+      ? {
+          ...harRequest,
+          headers: harRequest.headers.map((header) => (header === passwordOnlyHeader ? previewHeader : header)),
+          headersSize: harRequest.headersSize - passwordOnlyHeader.value.length + previewHeader.value.length,
+        }
+      : harRequest
+    const [, preview] = getSnippet(
+      targetKey,
+      clientKey,
+      previewRequest,
+      configuration ? { auth: previewAuth } : undefined,
+    )
+    let displayContent = preview?.replaceAll(token, hasCredentials ? credentialMask : placeholderPair) ?? ''
+    if (previewAuth.username) {
+      const usernameDisplay = hasCredentials ? credentialMask : basicAuthPlaceholders.username
+      displayContent = displayContent
+        .replaceAll(encodeURIComponent(previewAuth.username), usernameDisplay)
+        .replaceAll(previewAuth.username, usernameDisplay)
     }
-
-    // Generate the preview using masks as credentials so source escaping cannot expose fragments of the secret.
-    // Keep Unicode usernames on the same serialization path as the original.
-    const maskedUsername = /\P{ASCII}/u.test(username) ? 'é_SCALAR_BASIC_USER_' : '_SCALAR_BASIC_USER_'
-    const passwordMarker = '_SCALAR_BASIC_PASSWORD_'
-    const maskedPassword = password ? passwordMarker : ''
-    const [, preview] = getSnippet(targetKey, clientKey, harRequest, {
-      auth: { username: maskedUsername, password: maskedPassword },
-    })
-    return {
-      content,
-      displayContent:
-        preview
-          ?.replaceAll(encode(`${maskedUsername}:${maskedPassword}`), credentialMask)
-          .replaceAll(encodeURIComponent(maskedUsername), credentialMask)
-          .replaceAll(maskedUsername, credentialMask)
-          .replaceAll(passwordMarker, credentialMask) ?? '',
+    if (previewAuth.password) {
+      displayContent = displayContent.replaceAll(
+        previewAuth.password,
+        hasCredentials ? credentialMask : basicAuthPlaceholders.password,
+      )
     }
+    return displayContent === content ? { content } : { content, displayContent }
   } catch (error) {
     console.error('[generateCodeSnippet]', error)
     return { content: error instanceof CookieSerializationError ? error.message : 'Error generating code snippet' }

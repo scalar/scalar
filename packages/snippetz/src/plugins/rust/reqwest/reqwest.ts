@@ -31,7 +31,9 @@ export const rustReqwest: Plugin = {
     // Auth
     const auth = getBasicAuth(request, configuration)
     if (auth) {
-      chainedCalls.push(createChain('basic_auth', wrapInDoubleQuotes(auth.username), wrapInDoubleQuotes(auth.password)))
+      chainedCalls.push(
+        createChain('basic_auth', wrapInDoubleQuotes(auth.username), `Some(${wrapInDoubleQuotes(auth.password)})`),
+      )
     }
 
     // Headers

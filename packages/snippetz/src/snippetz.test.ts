@@ -18,16 +18,55 @@ describe('snippetz', () => {
     'python/python3',
   ])
 
+  const axiosEmptyPassword = "username: 'sample-basic-user',\n    password: ''"
+  const powershellEmptyPassword =
+    "$password = [System.Net.NetworkCredential]::new('', '').SecurePassword\n" +
+    "$credential = [pscredential]::new('sample-basic-user', $password)"
+  const nativeEmptyPasswords: Record<string, string> = {
+    'c/libcurl': 'CURLOPT_USERPWD, "sample-basic-user:"',
+    'csharp/restsharp': 'HttpBasicAuthenticator("sample-basic-user", "")',
+    'clojure/clj_http': ':basic-auth ["sample-basic-user" ""]',
+    'dart/http': "base64Encode(utf8.encode('sample-basic-user:'))",
+    'go/native': 'req.SetBasicAuth("sample-basic-user", "")',
+    'java/asynchttp': 'basicAuthRealm("sample-basic-user", "")',
+    'java/okhttp': 'okhttp3.Credentials.basic("sample-basic-user", "", java.nio.charset.StandardCharsets.UTF_8)',
+    'java/unirest': '.basicAuth("sample-basic-user", "")',
+    'js/axios': axiosEmptyPassword,
+    'julia/http': 'basicauth = ("sample-basic-user", "")',
+    'kotlin/okhttp': 'Credentials.basic("sample-basic-user", "", Charsets.UTF_8)',
+    'node/axios': axiosEmptyPassword,
+    'objc/nsurlsession': '[@"sample-basic-user:" dataUsingEncoding:NSUTF8StringEncoding]',
+    'ocaml/cohttp': 'Basic ("sample-basic-user", "")',
+    'php/curl': "CURLOPT_USERPWD, 'sample-basic-user:'",
+    'php/guzzle': "'auth' => [\n    'sample-basic-user',\n    ''",
+    'php/laravel': "withBasicAuth('sample-basic-user', '')",
+    'powershell/webrequest': powershellEmptyPassword,
+    'powershell/restmethod': powershellEmptyPassword,
+    'python/requests': 'auth=("sample-basic-user".encode("utf-8"), "".encode("utf-8"))',
+    'python/aiohttp': 'auth=aiohttp.BasicAuth("sample-basic-user", "", encoding="utf-8")',
+    'python/httpx_sync': 'auth=("sample-basic-user", "")',
+    'python/httpx_async': 'auth=("sample-basic-user", "")',
+    'r/httr2': 'req_auth_basic("sample-basic-user", "")',
+    'ruby/native': 'request.basic_auth("sample-basic-user", "")',
+    'rust/reqwest': '.basic_auth("sample-basic-user", Some(""))',
+    'shell/curl': "--user 'sample-basic-user:'",
+    'shell/wget': 'https://sample-basic-user:@example.com',
+    'shell/httpie': "--auth='sample-basic-user:'",
+    'swift/nsurlsession': 'let credentials = "sample-basic-user:"',
+  }
+
   it.each(snippetz().plugins())(
     'generates Basic auth with an empty password in $target/$client',
     ({ target, client }) => {
       const username = 'sample-basic-user'
       const request = { url: 'https://example.com', method: 'GET' }
       const snippet = snippetz().print(target, client, request, { auth: { username, password: '' } })
-      const expected = headerAuthClients.has(`${target}/${client}`)
+      const generator = `${target}/${client}`
+      const expected = headerAuthClients.has(generator)
         ? Buffer.from(`${username}:`).toString('base64')
-        : username
+        : nativeEmptyPasswords[generator]
 
+      expect(expected).toBeTypeOf('string')
       expect(snippet).toContain(expected)
     },
   )

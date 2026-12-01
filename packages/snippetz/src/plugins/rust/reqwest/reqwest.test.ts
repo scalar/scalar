@@ -175,7 +175,7 @@ let response = request.send().await?;`)
 
 let request = client
     .get("https://example.com")
-    .basic_auth("user", "pass");
+    .basic_auth("user", Some("pass"));
 
 let response = request.send().await?;`)
   })
@@ -229,7 +229,7 @@ let response = request.send().await?;`)
 
 let request = client
     .get("https://example.com")
-    .basic_auth("user@example.com", "pass:word!");
+    .basic_auth("user@example.com", Some("pass:word!"));
 
 let response = request.send().await?;`)
   })

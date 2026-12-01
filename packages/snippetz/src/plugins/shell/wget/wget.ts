@@ -37,15 +37,14 @@ export const shellWget: Plugin = {
 
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
     const auth = getBasicAuth(request, configuration)
-    const parsedUrl = auth && URL.canParse(url) ? new URL(url) : undefined
-    const credentialUrl = parsedUrl && ['http:', 'https:'].includes(parsedUrl.protocol) ? parsedUrl : undefined
-    // URL credentials keep preemptive authentication scoped to this request. Wget's global
-    // username/password flags would also send credentials to a different redirect origin.
-    // Keep the colon even for an empty password.
-    const requestUrl =
-      auth && credentialUrl
-        ? `${credentialUrl.protocol}//${encodeURIComponent(auth.username)}:${encodeURIComponent(auth.password)}@${credentialUrl.host}${credentialUrl.pathname}${credentialUrl.search}${credentialUrl.hash}`
-        : url
+    const [, scheme, authority] = auth ? (/^(https?:\/\/)([^/?#]+)/i.exec(url) ?? []) : []
+    // URL credentials scope preemptive auth to this origin. Insert them without normalizing the
+    // request target, which may contain encoded dot segments or an empty query.
+    const urlWithCredentials =
+      auth && scheme && authority && URL.canParse(url)
+        ? `${scheme}${encodeURIComponent(auth.username)}:${encodeURIComponent(auth.password)}@${authority.slice(authority.lastIndexOf('@') + 1)}${url.slice(scheme.length + authority.length)}`
+        : undefined
+    const requestUrl = urlWithCredentials ?? url
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)
     const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(requestUrl)
     const urlPart = isShellSafe ? requestUrl : `'${escapeSingleQuotes(requestUrl)}'`
@@ -53,7 +52,7 @@ export const shellWget: Plugin = {
     // Wget runs quietly and writes to stdout so the snippet stays focused on the request
     const parts: string[] = ['wget --quiet', `--method ${normalizedRequest.method}`]
 
-    if (credentialUrl) {
+    if (urlWithCredentials) {
       parts.push('--auth-no-challenge')
     }
 
@@ -67,7 +66,7 @@ export const shellWget: Plugin = {
     // Headers
     const headers = withBasicAuthHeader(
       multipart?.headers ?? mergeCookieHeaders(normalizedRequest),
-      credentialUrl ? undefined : configuration,
+      urlWithCredentials ? undefined : configuration,
     )
     if (headers?.length) {
       headers.forEach((header) => {

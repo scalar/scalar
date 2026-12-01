@@ -179,13 +179,13 @@ describe('shellWget', () => {
   --method GET \\
   --auth-no-challenge \\
   --output-document \\
-  - https://user:pass@example.com/`)
+  - https://user:pass@example.com`)
   })
 
   it('includes the password delimiter when the password is empty', () => {
     const result = shellWget.generate({ url: 'https://example.com' }, { auth: { username: 'user', password: '' } })
 
-    expect(result).toContain('- https://user:@example.com/')
+    expect(result).toContain('- https://user:@example.com')
   })
 
   it('omits auth when not provided', () => {
@@ -235,8 +235,24 @@ describe('shellWget', () => {
   --method GET \\
   --auth-no-challenge \\
   --output-document \\
-  - 'https://user%40example.com:pass%3Aword!@example.com/'`)
+  - 'https://user%40example.com:pass%3Aword!@example.com'`)
   })
+
+  it.each(['/objects/%2e%2e/query?next=/a/../b', '/users?'])(
+    'keeps the authored request target %s when adding credentials',
+    (requestTarget) => {
+      const result = shellWget.generate(
+        { url: `https://old:credentials@example.com${requestTarget}` },
+        { auth: { username: 'user', password: 'pass' } },
+      )
+
+      expect(result).toBe(`wget --quiet \\
+  --method GET \\
+  --auth-no-challenge \\
+  --output-document \\
+  - 'https://user:pass@example.com${requestTarget}'`)
+    },
+  )
 
   it('handles undefined auth object', () => {
     const result = shellWget.generate(
