@@ -259,7 +259,7 @@ describe('read-config', () => {
 
     expect(config.apiKeyEnv).toBeUndefined()
     expect(config.model).toBeUndefined()
-    expect(config.provider.defaultModel).toBe('claude-sonnet-4-5')
+    expect(config.provider.defaultModel).toBe('claude-sonnet-4-6')
   })
 
   it('treats a null provider as unset', async () => {
