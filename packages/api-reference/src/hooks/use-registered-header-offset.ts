@@ -75,7 +75,7 @@ const getStickyScrollport = (
   return { scrollport, scrollportTop, visibleTop }
 }
 
-type ReservationProbe = { container: HTMLElement; reservation: HTMLElement }
+type ReservationProbe = { container: HTMLElement; reservation: HTMLElement; sidebarChrome: HTMLElement }
 
 /** Give percentages the same reference height as CSS sticky insets. */
 const createReservationProbe = (document: Document): ReservationProbe => {
@@ -85,15 +85,17 @@ const createReservationProbe = (document: Document): ReservationProbe => {
     'position: absolute; bottom: 100%; left: 0; width: 0; visibility: hidden; overflow: clip; contain: strict;'
   const reservation = document.createElement('span')
   reservation.style.cssText = 'display: block; height: var(--refs-manual-header-offset, 0px);'
-  container.append(reservation)
-  return { container, reservation }
+  const sidebarChrome = document.createElement('span')
+  sidebarChrome.style.cssText = 'display: block; height: var(--refs-sidebar-chrome-height, 0px);'
+  container.append(reservation, sidebarChrome)
+  return { container, reservation, sidebarChrome }
 }
 
 /** Measures the manual inset in local CSS pixels and the scale that maps it to the viewport. */
 const measureStickyInset = (
   element: HTMLElement,
-  { container, reservation }: ReservationProbe,
-): { scrollportTop: number; visibleTop: number; manualInset: number; scale: number } => {
+  { container, reservation, sidebarChrome }: ReservationProbe,
+): { scrollportTop: number; visibleTop: number; manualInset: number; sidebarChromeHeight: number; scale: number } => {
   const { scrollport, scrollportTop, visibleTop } = getStickyScrollport(element)
   const { documentElement, scrollingElement } = element.ownerDocument
   const referenceHeight = (scrollport ?? scrollingElement ?? documentElement).clientHeight
@@ -105,10 +107,11 @@ const measureStickyInset = (
     element.append(container)
   }
 
-  const manualInset =
-    Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(reservation).height ?? '') || 0
+  const view = element.ownerDocument.defaultView
+  const manualInset = Number.parseFloat(view?.getComputedStyle(reservation).height ?? '') || 0
   const scale = referenceHeight > 0 ? container.getBoundingClientRect().height / referenceHeight || 1 : 1
-  return { scrollportTop, visibleTop, manualInset, scale }
+  const sidebarChromeHeight = Number.parseFloat(view?.getComputedStyle(sidebarChrome).height ?? '') || 0
+  return { scrollportTop, visibleTop, manualInset, sidebarChromeHeight, scale }
 }
 
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
@@ -139,8 +142,6 @@ export const useRegisteredHeaderOffset = (
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
       const headerRects = new Map<HTMLElement, DOMRectReadOnly>()
-      const getHeaderRect = (header: HTMLElement): DOMRectReadOnly =>
-        headerRects.get(header) ?? header.getBoundingClientRect()
 
       const clearOffsets = (): void => {
         toolbarProbe.container.remove()
@@ -156,18 +157,28 @@ export const useRegisteredHeaderOffset = (
         }
       }
 
-      const canCoverNavigation = (header: HTMLElement): boolean => {
+      const readHeaderRects = (header: HTMLElement): DOMRectReadOnly[] => {
+        const bounds = headerRects.get(header) ?? header.getBoundingClientRect()
         if (window.getComputedStyle(header).pointerEvents !== 'none') {
-          return true
+          return [bounds]
         }
         // A wrapper can make this header transparent without changing its computed opacity.
         if (!getComposedAncestors(header).some((ancestor) => window.getComputedStyle(ancestor).opacity === '0')) {
-          return true
+          return [bounds]
         }
         // Descendants can opt back into pointer events even when the header passes them through.
-        return Array.from(header.querySelectorAll('*')).some((child) => {
+        return Array.from(header.querySelectorAll('*')).flatMap((child) => {
           const { pointerEvents, visibility } = window.getComputedStyle(child)
-          return pointerEvents !== 'none' && visibility === 'visible' && child.getClientRects().length > 0
+          if (pointerEvents === 'none' || visibility !== 'visible') {
+            return []
+          }
+          return Array.from(child.getClientRects()).flatMap((rect) => {
+            const left = Math.max(bounds.left, rect.left)
+            const right = Math.min(bounds.right, rect.right)
+            const top = Math.max(bounds.top, rect.top)
+            const bottom = Math.min(bounds.bottom, rect.bottom)
+            return left < right && top < bottom ? [new window.DOMRect(left, top, right - left, bottom - top)] : []
+          })
         })
       }
 
@@ -206,40 +217,57 @@ export const useRegisteredHeaderOffset = (
           observedControls = currentControls
         }
 
-        const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
-        const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
+        const { scrollportTop, visibleTop, manualInset, sidebarChromeHeight, scale } = measureStickyInset(
+          navigation,
+          navigationProbe,
+        )
+        const minimumBottom = Math.max(visibleTop, scrollportTop + manualInset * scale)
         const navigationTop = navigation.getBoundingClientRect().top
         const targetRects = actions.flatMap((action) => Array.from(action.getClientRects()))
         const controlsBottom = targetRects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), navigationTop)
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
-        const visibleHeaders = headers.filter(canCoverNavigation)
-        const offset = getStickyHeaderOffset(navigation, visibleTop, {
-          headers: visibleHeaders,
-          minimumOffset,
+        const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
+        const headerOptions = {
+          headers,
           requireCenter: false,
-          clearanceHeight: toolbarHeight + Math.max(0, controlsBottom - navigationTop),
-          targetRects: targetRects.length ? targetRects : undefined,
-          getHeaderRect,
-        })
-        if (offset <= minimumOffset) {
+          getHeaderRects: (header: HTMLElement): readonly DOMRectReadOnly[] => coverageRects.get(header) ?? [],
+        }
+        const getNavigationBottom = (bottom: number): number => {
+          const offset = getStickyHeaderOffset(navigation, visibleTop, {
+            ...headerOptions,
+            minimumOffset: bottom - visibleTop,
+            clearanceHeight: sidebarChromeHeight * scale + controlsBottom - navigationTop,
+            targetRects: targetRects.length ? targetRects : undefined,
+          })
+          return offset > bottom - visibleTop ? visibleTop + offset : bottom
+        }
+        let bottom = getNavigationBottom(minimumBottom)
+        if (bottom <= minimumBottom) {
           clearOffsets()
           return
         }
 
-        let bottom = visibleTop + offset
         if (toolbar) {
-          // A displaced toolbar can meet headers farther across the page than the sidebar.
           const pinned = measureStickyInset(toolbar, toolbarProbe)
-          const minimum = Math.max(bottom, pinned.scrollportTop + pinned.manualInset * pinned.scale) - pinned.visibleTop
-          const coverage = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
-            headers: visibleHeaders,
-            minimumOffset: minimum,
-            requireCenter: false,
-            clearanceHeight: toolbarHeight,
-            getHeaderRect,
-          })
-          bottom = pinned.visibleTop + Math.max(minimum, coverage)
+          bottom = Math.max(bottom, pinned.visibleTop, pinned.scrollportTop + pinned.manualInset * pinned.scale)
+          // Either surface can advance the shared inset to the next registered header edge.
+          while (true) {
+            const minimumOffset = bottom - pinned.visibleTop
+            const offset = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
+              ...headerOptions,
+              minimumOffset,
+              clearanceHeight: toolbarHeight,
+            })
+            if (offset > minimumOffset) {
+              bottom = pinned.visibleTop + offset
+            }
+            const navigationBottom = getNavigationBottom(bottom)
+            if (navigationBottom <= bottom) {
+              break
+            }
+            bottom = navigationBottom
+          }
           toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale
         } else {
           toolbarProbe.container.remove()
@@ -376,6 +404,7 @@ export const useRegisteredHeaderOffset = (
         if (headers.length) {
           resizeObserver?.observe(card)
           resizeObserver?.observe(navigationProbe.reservation)
+          resizeObserver?.observe(navigationProbe.sidebarChrome)
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
           observeHostLayout()

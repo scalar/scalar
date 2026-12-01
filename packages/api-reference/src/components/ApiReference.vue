@@ -2924,8 +2924,9 @@ const sidebarCta = computed((): SidebarCta => {
     );
     /* The width of the sidebar */
     --refs-sidebar-width: var(--scalar-sidebar-width, 0px);
+    --refs-sidebar-chrome-height: var(--scalar-header-height, 0px);
     --refs-sidebar-top: calc(
-      var(--refs-host-header-offset) + var(--scalar-header-height, 0px)
+      var(--refs-host-header-offset) + var(--refs-sidebar-chrome-height)
     );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
@@ -3237,9 +3238,8 @@ const sidebarCta = computed((): SidebarCta => {
 
   @layer scalar-config {
     .scalar-api-reference.references-shell-card {
-      --refs-sidebar-top: calc(
-        var(--refs-host-header-offset) + var(--scalar-header-height, 0px) +
-          var(--refs-shell-toolbar-height)
+      --refs-sidebar-chrome-height: calc(
+        var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
       );
       /* The toolbar spans the content even when the host only covers the sidebar. */
       --refs-header-height: var(--refs-sidebar-top);

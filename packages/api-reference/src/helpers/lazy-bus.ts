@@ -446,14 +446,14 @@ export const getStickyHeaderOffset = (
     requireCenter = true,
     clearanceHeight = 0,
     targetRects = [element.getBoundingClientRect()],
-    getHeaderRect = (header) => header.getBoundingClientRect(),
+    getHeaderRects = (header) => [header.getBoundingClientRect()],
   }: {
     headers?: Iterable<HTMLElement>
     minimumOffset?: number
     requireCenter?: boolean
     clearanceHeight?: number
     targetRects?: readonly DOMRectReadOnly[]
-    getHeaderRect?: (header: HTMLElement) => DOMRectReadOnly
+    getHeaderRects?: (header: HTMLElement) => readonly DOMRectReadOnly[]
   } = {},
 ): number => {
   const view = element.ownerDocument.defaultView
@@ -466,20 +466,24 @@ export const getStickyHeaderOffset = (
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
         return []
       }
-      // Ignore registered headers outside this target's horizontal scroll region.
-      const rect = getHeaderRect(candidate)
-      const overlaps = targetRects.some((target) => {
-        if (requireCenter) {
-          const center = target.left + target.width / 2
-          return rect.left <= center && rect.right > center
-        }
-        return Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
-      })
-      if (rect.height <= 0 || rect.bottom <= scrollportTop || !overlaps) {
+      const { position, visibility } = view.getComputedStyle(candidate)
+      if ((position !== 'sticky' && position !== 'fixed') || visibility !== 'visible') {
         return []
       }
-      const style = view.getComputedStyle(candidate)
-      return (style.position === 'sticky' || style.position === 'fixed') && style.visibility === 'visible' ? [rect] : []
+      // Ignore registered headers outside this target's horizontal scroll region.
+      return getHeaderRects(candidate).filter((rect) => {
+        return (
+          rect.height > 0 &&
+          rect.bottom > scrollportTop &&
+          targetRects.some((target) => {
+            if (requireCenter) {
+              const center = target.left + target.width / 2
+              return rect.left <= center && rect.right > center
+            }
+            return Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
+          })
+        )
+      })
     })
     .sort((a, b) => a.top - b.top)
 

@@ -245,15 +245,20 @@ test.describe('registered host header', () => {
       element.before(wrapper)
       wrapper.append(element)
       element.style.height = '100dvh'
+
+      const overlay = document.createElement('span')
+      overlay.style.cssText = 'position: absolute; top: 0; right: 0; width: 24px; height: 24px; pointer-events: auto;'
+      element.append(overlay)
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await openSearch(search)
     await page.keyboard.press('Escape')
 
     await header.evaluate((element) => {
-      const overlay = document.createElement('span')
-      overlay.style.cssText = 'position: absolute; inset: 0; pointer-events: auto;'
-      element.append(overlay)
+      const overlay = element.lastElementChild
+      if (overlay instanceof HTMLElement) {
+        overlay.style.cssText = 'position: absolute; inset: 0; pointer-events: auto;'
+      }
       element.style.height = '96px'
     })
     await expect.poll(() => topOf(sidebar)).toBe(96)
@@ -342,6 +347,25 @@ test.describe('registered host header', () => {
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await expect(sidebar).toHaveCSS('scroll-margin-top', '0px')
+    await openSearch(search)
+  })
+
+  test('includes the configured desktop header height when clearing registered bars', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      document.documentElement.style.setProperty('--scalar-header-height', '60px')
+      element.style.height = '20px'
+
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.style.cssText = 'position: fixed; inset: 90px 0 auto; height: 60px; z-index: 1000'
+      element.after(tabs)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(210)
     await openSearch(search)
   })
 
@@ -612,7 +636,7 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
-  test('keeps the displaced localhost toolbar clear of a registered bar across its other end', async ({ page }) => {
+  test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const toolbar = page.getByRole('region', { name: /developer tools/i })
     const configure = toolbar.getByRole('button', { name: 'Configure', exact: true })
@@ -634,6 +658,14 @@ test.describe('registered host header', () => {
       element.style.top = '120px'
     })
     await expect.poll(() => topOf(toolbar)).toBe(168)
+
+    await header.evaluate((element) => {
+      const anotherBar = document.createElement('nav')
+      anotherBar.setAttribute('data-scalar-scroll-header', '')
+      anotherBar.style.cssText = 'position: fixed; top: 222px; left: 0; width: 126px; height: 48px; z-index: 1000'
+      element.after(anotherBar)
+    })
+    await expect.poll(() => topOf(toolbar)).toBe(270)
     await expect
       .poll(() =>
         configure.evaluate((element) => {
@@ -644,7 +676,7 @@ test.describe('registered host header', () => {
       .toBe(true)
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    await expect.poll(() => topOf(sidebar)).toBe(216)
+    await expect.poll(() => topOf(sidebar)).toBe(318)
     await openSearch(sidebar.getByRole('button', { name: /Search/ }))
   })
 
