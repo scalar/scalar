@@ -2,4 +2,4 @@
 "@scalar/api-reference": patch
 ---
 
-Restore keyboard navigation when API Reference search results reappear after an empty search.
+Restore keyboard navigation after an empty search and clear the active selection when API Reference search results change.

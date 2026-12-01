@@ -42,6 +42,11 @@ const { query, results } = useSearchIndex(
 
 const selectedIndex = ref<number | undefined>(undefined)
 
+// An index in the previous results can point to a different item after a search.
+watch(results, () => {
+  selectedIndex.value = undefined
+})
+
 /** Clear the query value when the modal is opened */
 watch(
   () => props.modalState.open,
