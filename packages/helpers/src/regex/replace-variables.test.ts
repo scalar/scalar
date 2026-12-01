@@ -78,4 +78,11 @@ describe('replace-variables', () => {
     })
     expect(keys).toEqual(['a', 'b.c'])
   })
+
+  it('replaces environment variables with whitespace inside the braces', () => {
+    expect(replaceEnvVariables('{{ baseUrl }}/users', { baseUrl: 'https://api.example.com' })).toBe(
+      'https://api.example.com/users',
+    )
+    expect(replaceEnvVariables('{{ name }}', (key) => (key === 'name' ? 'Ada' : null))).toBe('Ada')
+  })
 })

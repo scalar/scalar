@@ -33,6 +33,7 @@ export const replaceEnvVariables = (
   path: string,
   variables: Record<string, string> | ((match: string) => string | null) = {},
 ) =>
-  path.replace(REGEX.VARIABLES, (match, key) =>
-    typeof variables === 'function' ? (variables(key) ?? match) : (variables[key] ?? match),
-  )
+  path.replace(REGEX.VARIABLES, (match, rawKey: string) => {
+    const key = rawKey.trim()
+    return typeof variables === 'function' ? (variables(key) ?? match) : (variables[key] ?? match)
+  })
