@@ -62,12 +62,14 @@
         }
       }
 
+      const nestedTags = options.has('nested-tags')
       const configuration = {
         showDeveloperTools: options.has('shell') ? 'always' : 'never',
         hideSearch: options.has('hide-search'),
         content: {
           openapi: '3.2.1',
           info: { title: 'Projects API', version: '1.0.0' },
+          tags: nestedTags ? [{ name: 'Projects' }, { name: 'Internal', parent: 'Projects' }] : undefined,
           paths: Object.fromEntries(
             Array.from({ length: 10 }, (_, index) => {
               const project = index + 1
@@ -76,6 +78,7 @@
                 {
                   get: {
                     summary: `Read project ${project}`,
+                    tags: nestedTags ? ['Internal'] : undefined,
                     responses: { 200: { description: 'The project was found.' } },
                   },
                 },

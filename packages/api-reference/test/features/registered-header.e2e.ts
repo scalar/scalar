@@ -1265,6 +1265,21 @@ test.describe('registered host header', () => {
     await openSearch(sidebar.getByRole('button', { name: /Search/ }))
   })
 
+  test('keeps mobile breadcrumbs below a themed host header', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto(`${server.url}?nested-tags`)
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    const projects = breadcrumb.getByRole('button', { name: 'Projects', exact: true })
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.removeAttribute('data-scalar-scroll-header')
+    })
+    await page.addStyleTag({ content: '.scalar-api-reference { --refs-header-height: 96px; }' })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(breadcrumb)).toBe(96)
+    await projects.click()
+  })
+
   test('keeps the mobile menu and its Search button reachable after scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 })
     await page.goto(server.url)

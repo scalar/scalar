@@ -3064,10 +3064,7 @@ const sidebarCta = computed((): SidebarCta => {
   /* Stack view on mobile */
   .references-layout {
     --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
-    --refs-header-height: var(
-      --refs-sidebar-top,
-      var(--refs-manual-header-height)
-    );
+    --refs-content-header-height: var(--refs-sidebar-top);
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
       var(--full-height, 100dvh) - var(--refs-host-header-offset)
