@@ -2965,6 +2965,9 @@ const sidebarCta = computed((): SidebarCta => {
         var(--scalar-custom-header-height, 0px),
         var(--refs-header-height) - var(--refs-sidebar-chrome-height)
       );
+      --refs-sidebar-top: calc(
+        var(--refs-host-header-offset) + var(--refs-sidebar-chrome-height)
+      );
     }
   }
 

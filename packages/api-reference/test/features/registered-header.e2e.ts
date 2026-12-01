@@ -515,9 +515,10 @@ test.describe('registered host header', () => {
     })
     await page.addStyleTag({ content: '.scalar-api-reference { --refs-header-height: 96px; }' })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    const input = page.getByRole('dialog', { name: 'Search', exact: true }).getByRole('combobox')
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
-    await search.page().getByRole('dialog', { name: 'Search', exact: true }).getByRole('combobox').press('Escape')
+    await input.press('Escape')
 
     const tabs = page.getByRole('navigation', { name: 'Host tabs' })
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
@@ -533,6 +534,14 @@ test.describe('registered host header', () => {
     })
 
     await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+    await input.press('Escape')
+
+    await tabs.evaluate((element) => {
+      element.style.height = '110px'
+      document.documentElement.style.setProperty('--scalar-custom-header-height', '120px')
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(120)
     await openSearch(search)
   })
 
