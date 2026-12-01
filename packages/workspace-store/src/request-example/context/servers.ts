@@ -1,8 +1,10 @@
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { combineUrlAndPath } from '@scalar/helpers/url/merge-urls'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
-import type { ServerEvents } from '@/events/definitions/server'
+import type { ServerEvents, ServerMeta } from '@/events/definitions/server'
+import { getPathItemOperation, getPathItemServerTarget } from '@/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import {
   getServerUrlBase,
@@ -26,6 +28,23 @@ type ServerSelectionTarget = XScalarSelectedServer & { servers?: ServerObject[] 
 type OperationServerScope =
   | { type: 'document'; target?: ServerSelectionTarget; servers?: ServerObject[] }
   | { type: 'path' | 'operation'; target: ServerSelectionTarget; servers: ServerObject[] }
+
+/**
+ * Resolves the writable server target from its scope.
+ */
+export const getServerTarget = (document: WorkspaceDocument | null, meta: ServerMeta): ServerSelectionTarget | null => {
+  if (!isOpenApiDocument(document)) {
+    return null
+  }
+  if (meta.type === 'document') {
+    return document
+  }
+  const pathItem = getOwnEntry(document.paths, meta.path)
+  if (meta.type === 'path') {
+    return getPathItemServerTarget(pathItem) ?? null
+  }
+  return getResolvedRef(getPathItemOperation(pathItem, meta.method)) ?? null
+}
 
 /** Picks the owner of the effective server list and its selection key. */
 export const getOperationServerScope = ({
@@ -103,7 +122,7 @@ export const getServers = (servers: ServerObject[] | undefined, options?: Server
       })
     : []
 
-// JSON tuples cannot be confused with valid URL templates and keep arbitrary names intact.
+/** Encodes the authored URL and name without reserving any name characters as separators. */
 const getNamedServerKey = ({ url, name }: ServerObject): string => JSON.stringify([url, name || null])
 
 /** Keeps URL keys for unique templates and distinguishes entries that share a template. */
@@ -133,6 +152,7 @@ export const getServerSelectionKeys = (servers: readonly ServerObject[]): string
   })
 }
 
+/** Returns the index of the only matching server, or -1 if zero or multiple servers match. */
 const findUniqueServerIndex = (
   servers: readonly ServerObject[],
   matches: (server: ServerObject) => boolean,
@@ -179,12 +199,6 @@ export const getServerSelectionUpdate = (
   return key === server.url ? { url: server.url } : { url: server.url, key }
 }
 
-/** Honors a URL override from an event hook even if the hook retained the original key. */
-export const getServerSelectionKeyFromUpdate = ({ url, key }: ServerSelectionUpdate): string => {
-  // A duplicate key starts with the same JSON-escaped template. An empty URL always clears selection.
-  return url !== '' && key?.startsWith(`[${JSON.stringify(url)},`) ? key : url
-}
-
 /** Accepts stored selection keys and authored URLs from older callers. */
 export const findServerSelectionIndex = (servers: readonly ServerObject[], key: string | undefined): number => {
   if (!key) {
@@ -202,6 +216,19 @@ export const findServerSelectionIndex = (servers: readonly ServerObject[], key: 
 
   // A stored name can still identify a server after its duplicate template is removed.
   return findUniqueServerIndex(servers, (server) => Boolean(server.name) && getNamedServerKey(server) === key)
+}
+
+/** Resolves a selection key only when it identifies a server with the updated URL in this scope. */
+export const findServerForSelectionUpdate = (
+  servers: readonly ServerObject[],
+  { url, key }: ServerSelectionUpdate,
+): ServerObject | undefined => {
+  if (!url || !key || key === url) {
+    return undefined
+  }
+
+  const server = servers[findServerSelectionIndex(servers, key)]
+  return server?.url === url ? server : undefined
 }
 
 /** Finds a stored selection key first, then accepts an unambiguous legacy absolute URL. */

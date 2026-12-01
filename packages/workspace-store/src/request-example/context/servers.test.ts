@@ -9,7 +9,14 @@ import type { WorkspaceDocument } from '@/schemas'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 import type { OperationObject } from '@/schemas/v3.2/strict/operation'
 
-import { getSelectedServer, getServers } from './servers'
+import {
+  findServerForSelectionUpdate,
+  findServerSelectionIndex,
+  getSelectedServer,
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  getServers,
+} from './servers'
 
 describe('servers', () => {
   beforeEach(() => {
@@ -19,6 +26,76 @@ describe('servers', () => {
         origin: 'https://example.com',
       },
     })
+  })
+
+  it('stores the authored URL for a unique server template', () => {
+    const url = 'https://{region}.example.com'
+    expect(getServerSelectionKeys([{ url, name: 'EU' }])).toStrictEqual([url])
+  })
+
+  it('stores a tuple for each named server sharing a template', () => {
+    const url = 'https://{region}.example.com'
+    const servers = [
+      { url, name: 'US' },
+      { url, name: 'EU' },
+    ]
+
+    expect(getServerSelectionKeys(servers)).toStrictEqual([
+      '["https://{region}.example.com","US"]',
+      '["https://{region}.example.com","EU"]',
+    ])
+    expect(findServerSelectionIndex(servers, url)).toBe(0)
+    expect(findServerSelectionIndex(servers, '["https://{region}.example.com","EU"]')).toBe(1)
+  })
+
+  it('stores occurrence numbers separately for unnamed servers and servers with the same name', () => {
+    const url = 'https://{region}.example.com'
+    const servers = [{ url }, { url, name: 'EU' }, { url, name: 'EU' }, { url }]
+
+    expect(getServerSelectionKeys(servers)).toStrictEqual([
+      '["https://{region}.example.com",null,0]',
+      '["https://{region}.example.com","EU",0]',
+      '["https://{region}.example.com","EU",1]',
+      '["https://{region}.example.com",null,1]',
+    ])
+  })
+
+  it('finds a saved named key after its sibling is removed', () => {
+    const url = 'https://{region}.example.com'
+    const servers = [
+      { url, name: 'US' },
+      { url, name: 'EU' },
+    ]
+    const key = getServerSelectionKeys(servers)[1]
+
+    expect(findServerSelectionIndex(servers.slice(1), key)).toBe(0)
+    expect(findServerSelectionIndex(servers.slice(0, 1), key)).toBe(-1)
+  })
+
+  it('matches punctuation in the authored URL and name when handling an event key', () => {
+    const url = 'https://example.com/{region}/"east,west"'
+    const servers = [
+      { url, name: 'US' },
+      { url, name: 'EU, "primary"' },
+    ]
+    const key = getServerSelectionKeys(servers)[1]
+
+    expect(findServerForSelectionUpdate(servers, { url, key })).toBe(servers[1])
+    expect(findServerForSelectionUpdate(servers, { url: 'https://example.com/override', key })).toBeUndefined()
+    expect(findServerForSelectionUpdate(servers, { url: '', key })).toBeUndefined()
+    expect(findServerForSelectionUpdate(servers.slice(0, 1), { url, key })).toBeUndefined()
+  })
+
+  it('identifies a copied server by name or by its variables when the template is shared', () => {
+    const url = 'https://{region}.example.com'
+    const us = { url, variables: { region: { default: 'us' } } }
+    const eu = { url, variables: { region: { default: 'eu' } } }
+    const namedEu = { ...eu, name: 'EU' }
+
+    expect(getServerSelectionIndex([us, namedEu], { url, name: 'EU' })).toBe(1)
+    expect(getServerSelectionIndex([us, eu], structuredClone(eu))).toBe(1)
+    expect(getServerSelectionIndex([us, eu, structuredClone(eu)], structuredClone(eu))).toBe(-1)
+    expect(getServerSelectionIndex([us, eu, structuredClone(eu)], eu)).toBe(1)
   })
 
   it.each<{

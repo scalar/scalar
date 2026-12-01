@@ -1,45 +1,20 @@
-import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { findVariables } from '@scalar/helpers/regex/find-variables'
 import type { AsyncApiServerVariableObject } from '@scalar/types/asyncapi/3.1'
 
-import type { ServerEvents, ServerMeta } from '@/events/definitions/server'
-import { getPathItemOperation, getPathItemServerTarget } from '@/helpers/for-each-path-item-operation'
+import type { ServerEvents } from '@/events/definitions/server'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { unpackProxyObject } from '@/helpers/unpack-proxy'
 import {
+  findServerForSelectionUpdate,
   findServerSelectionIndex,
-  getServerSelectionKeyFromUpdate,
   getServerSelectionKeys,
+  getServerTarget,
+  getServers,
 } from '@/request-example/context/servers'
-import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
+import { isAsyncApiDocument } from '@/schemas/type-guards'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import { type ServerObject, ServerObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
 import type { WorkspaceDocument } from '@/schemas/workspace'
-
-/**
- * Documents, path items, and operations hold their own server list and selection.
- */
-type ServerTarget = {
-  servers?: ServerObject[]
-  'x-scalar-selected-server'?: string
-}
-
-/**
- * Resolves the writable server target from its scope.
- */
-const getServerTarget = (document: WorkspaceDocument | null, meta: ServerMeta): ServerTarget | null => {
-  if (!isOpenApiDocument(document)) {
-    return null
-  }
-  if (meta.type === 'document') {
-    return document
-  }
-  const pathItem = getOwnEntry(document.paths, meta.path)
-  if (meta.type === 'path') {
-    return getPathItemServerTarget(pathItem) ?? null
-  }
-  return getResolvedRef(getPathItemOperation(pathItem, meta.method)) ?? null
-}
 
 /** Resolves references while retaining each entry's index in the editable list. */
 const resolveServerEntries = (servers: ServerObject[]): ServerObject[] =>
@@ -305,8 +280,7 @@ export const updateSelectedServer = (
     return
   }
 
-  const next = getServerSelectionKeyFromUpdate({ url, key })
-  // The picker can use configured servers in a different order to the authored list.
+  const next = key && findServerForSelectionUpdate(getServers(target.servers), { url, key }) ? key : url
   // A legacy URL becomes a specific choice when the picker first sends a duplicate key.
   target['x-scalar-selected-server'] = target['x-scalar-selected-server'] === next ? '' : next
   return target['x-scalar-selected-server']

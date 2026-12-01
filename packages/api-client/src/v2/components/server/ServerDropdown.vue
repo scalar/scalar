@@ -32,6 +32,7 @@ import {
   getServerSelectionIndex,
   getServerSelectionKeys,
   getServerSelectionUpdate,
+  resolveServerUrl,
   resolveServerUrlTemplate,
 } from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -64,11 +65,14 @@ const { translate } = useLocalization()
 
 const requestServerOptions = computed(() =>
   getServerSelectionKeys(servers).map((id, index) => {
-    const { name, url } = servers[index]!
+    const server = servers[index]!
     return {
       id,
       // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL.
-      label: name || url || translate('apiClient.serverDropdown.unknownServer'),
+      label:
+        server.name ||
+        (id === server.url ? server.url : resolveServerUrl(server)) ||
+        translate('apiClient.serverDropdown.unknownServer'),
     }
   }),
 )
@@ -81,9 +85,20 @@ const selectServer = (key: string): void => {
   }
 }
 
-const serverUrlWithoutTrailingSlash = computed(() =>
-  server ? resolveServerUrlTemplate(server).replace(/\/$/, '') : '',
-)
+const serverTriggerLabel = computed(() => {
+  if (!server) {
+    return ''
+  }
+
+  const url = resolveServerUrlTemplate(server).replace(/\/$/, '')
+  const selected = requestServerOptions.value[selectedIndex.value]
+  if (!selected || selected.id === server.url) {
+    return url
+  }
+  return server.name
+    ? `${server.name} — ${url}`
+    : resolveServerUrl(server).replace(/\/$/, '')
+})
 </script>
 <template>
   <ScalarPopover
@@ -101,7 +116,7 @@ const serverUrlWithoutTrailingSlash = computed(() =>
         <span class="sr-only">{{
           translate('apiClient.serverDropdown.server')
         }}</span>
-        {{ serverUrlWithoutTrailingSlash }}
+        {{ serverTriggerLabel }}
       </template>
       <template v-else>
         <span class="sr-only">{{

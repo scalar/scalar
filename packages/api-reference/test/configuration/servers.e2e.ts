@@ -37,6 +37,10 @@ test.describe('servers', () => {
   ]
   const order = { responses: { 200: { description: 'OK' } } }
 
+  const recordServerChange = (server: string): void => {
+    Reflect.set(window, '__selectedServerUrl', server)
+  }
+
   for (const source of ['document', 'configuration'] as const) {
     test(`selects and edits the named server with a shared template from the ${source}`, async ({ page }) => {
       const example = await serveExample({
@@ -47,34 +51,65 @@ test.describe('servers', () => {
           paths: { '/orders': { get: order } },
         },
         ...(source === 'configuration' ? { servers: regionServers } : {}),
+        onServerChange: recordServerChange,
         defaultHttpClient: { targetKey: 'shell', clientKey: 'curl' },
       })
       await page.goto(example)
 
       const sample = page.locator('.request-card').filter({ hasText: 'curl' }).first()
-      const picker = page.getByRole('button', { name: `Server: ${url}`, exact: true })
+      const usPicker = page.getByRole('button', { name: `Server: US — ${url}`, exact: true })
+      const euPicker = page.getByRole('button', { name: `Server: EU — ${url}`, exact: true })
       await expect(sample).toContainText('curl https://us.example.test/orders')
-      await picker.press('Enter')
+      await usPicker.press('Enter')
       await expect(page.getByRole('option', { name: 'US', exact: true })).toHaveAttribute('aria-selected', 'true')
       await page.keyboard.press('End')
       await page.keyboard.press('Enter')
 
       await expect(sample).toContainText('curl https://eu.example.test/orders')
+      await expect(euPicker).toBeFocused()
+      await expect
+        .poll(() => page.evaluate(() => Reflect.get(window, '__selectedServerUrl')))
+        .toBe('https://eu.example.test')
       const region = page.getByRole('textbox', { name: /region/ })
       await expect(region).toHaveValue('eu')
       await region.fill('eu-west')
       await expect(sample).toContainText('curl https://eu-west.example.test/orders')
 
-      await picker.press('Enter')
+      await euPicker.press('Enter')
       await expect(page.getByRole('option', { name: 'EU', exact: true })).toHaveAttribute('aria-selected', 'true')
       await page.keyboard.press('Escape')
-      await expect(picker).toBeFocused()
+      await expect(euPicker).toBeFocused()
 
-      await picker.click()
+      await euPicker.click()
       await page.getByRole('option', { name: 'US', exact: true }).click()
       await expect(sample).toContainText('curl https://us.example.test/orders')
     })
   }
+
+  test('labels unnamed servers sharing a template with their expanded URLs', async ({ page }) => {
+    const example = await serveExample({
+      content: {
+        openapi: '3.1.1',
+        info: { title: 'Orders', version: '1' },
+        servers: regionServers.map(({ url, variables }) => ({ url, variables })),
+        paths: { '/orders': { get: order } },
+      },
+    })
+    await page.goto(example)
+
+    await page.getByRole('button', { name: 'Server: https://us.example.test', exact: true }).press('Enter')
+    await expect(page.getByRole('option', { name: 'https://us.example.test', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.getByRole('option', { name: 'https://eu.example.test', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Server: https://eu.example.test', exact: true })).toBeFocused()
+  })
 
   for (const scope of ['path', 'operation'] as const) {
     test(`sends to the selected ${scope} server with a shared template`, async ({ page }) => {
@@ -88,6 +123,7 @@ test.describe('servers', () => {
               scope === 'path' ? { servers: regionServers, get: order } : { get: { ...order, servers: regionServers } },
           },
         },
+        onServerChange: recordServerChange,
         defaultHttpClient: { targetKey: 'shell', clientKey: 'curl' },
       })
       await page.route('https://*.example.test/orders', (route) =>
@@ -99,13 +135,15 @@ test.describe('servers', () => {
       await expect(sample).toContainText('curl https://us.example.test/orders')
       await page.getByRole('button', { name: 'Test Request (get /orders)', exact: true }).click()
       const dialog = page.getByRole('dialog')
-      const picker = dialog.getByRole('button', { name: `Server: ${url}`, exact: true })
-      await picker.click()
+      await dialog.getByRole('button', { name: `Server: US — ${url}`, exact: true }).click()
       await expect(dialog.getByRole('button', { name: 'EU', exact: true })).toHaveAttribute('aria-expanded', 'false')
       await dialog.getByRole('button', { name: 'EU', exact: true }).click()
       await expect(sample).toContainText('curl https://eu.example.test/orders')
 
-      await picker.click()
+      await expect
+        .poll(() => page.evaluate(() => Reflect.get(window, '__selectedServerUrl')))
+        .toBe('https://eu.example.test')
+      await dialog.getByRole('button', { name: `Server: EU — ${url}`, exact: true }).click()
       const us = dialog.getByRole('button', { name: 'US', exact: true })
       const eu = dialog.getByRole('button', { name: 'EU', exact: true })
       await expect(us).toHaveAttribute('aria-expanded', 'false')

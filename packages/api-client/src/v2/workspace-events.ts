@@ -1,4 +1,3 @@
-import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { AuthenticationConfiguration } from '@scalar/types/api-reference'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import type { ApiReferenceEvents, CollectionType, WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -258,21 +257,9 @@ export function initializeWorkspaceEventHandlers({
   eventBus.on('server:update:variables', (payload) =>
     withHook('server:update:variables', mutators.value.active().server.updateServerVariables, hooks)(payload),
   )
-  eventBus.on('server:update:selected', (payload) => {
-    const { key, meta } = payload
-    const originalScope = { ...meta }
-    const updateSelection = mutators.value.active().server.updateSelectedServer
-
-    return withHook(
-      'server:update:selected',
-      (selection) => {
-        // An inherited key identifies an entry in the original scope, even when a hook redirects the URL.
-        const redirected = key !== undefined && selection.key === key && !isObjectEqual(selection.meta, originalScope)
-        return updateSelection(redirected ? { ...selection, key: undefined } : selection)
-      },
-      hooks,
-    )(payload)
-  })
+  eventBus.on('server:update:selected', (payload) =>
+    withHook('server:update:selected', mutators.value.active().server.updateSelectedServer, hooks)(payload),
+  )
   eventBus.on('asyncapi-server:update:selected', (payload) =>
     withHook(
       'asyncapi-server:update:selected',

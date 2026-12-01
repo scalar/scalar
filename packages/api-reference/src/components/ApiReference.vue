@@ -68,11 +68,14 @@ import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { ASYNC_API_SCHEMA_RESOURCES } from '@scalar/workspace-store/helpers/use-async-api-schema-resources'
 import { EXTERNAL_EXAMPLES } from '@scalar/workspace-store/helpers/use-external-examples'
 import {
+  findServerForSelectionUpdate,
   getActiveEnvironment,
   getSelectedServer,
   getServerSelectionKeys,
   getServers,
+  getServerTarget,
   prepareServer,
+  resolveServerUrl,
   resolveServerUrlTemplate,
 } from '@scalar/workspace-store/request-example'
 import type {
@@ -1840,23 +1843,34 @@ onBeforeUnmount(() => {
 // ---------------------------------------------------------------------------
 // Top level event handlers and user specified callbacks
 
-/** Ensure we call the onServerChange callback */
-eventBus.on('server:update:selected', ({ url }) => {
+/** Notify the host which server was selected. */
+eventBus.on('server:update:selected', (selection) => {
   const { onServerChange, baseServerURL, servers } = mergedConfig.value
-  if (onServerChange) {
-    const server = prepareServer(
-      { url },
-      {
-        allowSchemelessHost: servers !== undefined,
-        baseServerUrl: baseServerURL,
-        documentUrl:
-          clientStore.workspace.activeDocument?.[
-            'x-scalar-original-source-url'
-          ],
-      },
-    )
-    onServerChange(server ? resolveServerUrlTemplate(server) : url)
+  if (!onServerChange) {
+    return
   }
+
+  const document = clientStore.workspace.activeDocument
+  const options = {
+    allowSchemelessHost: servers !== undefined,
+    baseServerUrl: baseServerURL,
+    documentUrl: document?.['x-scalar-original-source-url'],
+  }
+  const { url, key, meta } = selection
+  const selected =
+    key && document
+      ? findServerForSelectionUpdate(
+          getServers(getServerTarget(document, meta)?.servers, options),
+          selection,
+        )
+      : undefined
+  if (selected) {
+    onServerChange(resolveServerUrl(selected))
+    return
+  }
+
+  const server = prepareServer({ url }, options)
+  onServerChange(server ? resolveServerUrlTemplate(server) : url)
 })
 
 /**

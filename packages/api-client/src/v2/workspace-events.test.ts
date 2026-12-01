@@ -103,9 +103,13 @@ describe('workspace-events', () => {
     stop()
   })
 
-  it.each([false, true])(
-    'uses the URL when a selection hook redirects to a new scope (in-place: %s)',
-    async (inPlace) => {
+  it.each([
+    { inPlace: false, matchingServer: false },
+    { inPlace: true, matchingServer: false },
+    { inPlace: false, matchingServer: true },
+  ])(
+    'validates the selection key in a redirected scope (in-place: $inPlace, matches: $matchingServer)',
+    async ({ inPlace, matchingServer }) => {
       const url = 'https://{region}.example.test'
       const servers = [
         { name: 'US', url, variables: { region: { default: 'us' } } },
@@ -120,7 +124,7 @@ describe('workspace-events', () => {
           servers,
           paths: {
             '/orders': {
-              servers: [{ name: 'APAC', url, variables: { region: { default: 'apac' } } }],
+              servers: matchingServer ? servers : [{ name: 'APAC', url, variables: { region: { default: 'apac' } } }],
               get: { responses: { '200': { description: 'OK' } } },
             },
           },
@@ -144,16 +148,17 @@ describe('workspace-events', () => {
         },
       })
       try {
+        const key = getServerSelectionKeys(servers)[1]
         eventBus.emit('server:update:selected', {
           url,
-          key: getServerSelectionKeys(servers)[1],
+          key,
           meta: { type: 'document' },
         })
         await flushPromises()
 
         const document = store.workspace.documents.api
         const pathItem = isOpenApiDocument(document) ? getPathItemServerTarget(document.paths?.['/orders']) : undefined
-        expect(pathItem?.['x-scalar-selected-server']).toBe(url)
+        expect(pathItem?.['x-scalar-selected-server']).toBe(matchingServer ? key : url)
       } finally {
         stop()
       }
