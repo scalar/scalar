@@ -8,6 +8,17 @@ import { coerceValue } from '@/schemas/typebox-coerce'
 import { type SchemaObject, SchemaObjectSchema } from './openapi-document'
 
 describe('schema', () => {
+  it('preserves definitions with dynamic anchors and boolean schemas during coercion', () => {
+    const definitions = {
+      item: { $dynamicAnchor: 'item', not: {} },
+      never: false,
+    }
+
+    const result = coerceValue(SchemaObjectSchema, { $defs: definitions })
+
+    expect(result.$defs).toStrictEqual(definitions)
+  })
+
   describe('strict type checking', () => {
     it('performs deep type checking on all schemas', () => {
       type SchemaType = RequiredDeep<Static<typeof SchemaObjectSchema>>
