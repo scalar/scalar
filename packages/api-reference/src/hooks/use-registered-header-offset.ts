@@ -35,10 +35,10 @@ const hasContainment = (style: CSSStyleDeclaration): boolean =>
 /** Finds the sticky scrollport and the top edge that remains visible through its ancestors. */
 const getStickyScrollport = (
   navigation: HTMLElement,
-): { scrollport: HTMLElement | undefined; scrollportTop: number; visibleTop: number } => {
+): { scrollport: HTMLElement | undefined; scrollportTop: number; visibleTop: number; visibleBottom: number } => {
   const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
   if (!defaultView) {
-    return { scrollport: undefined, scrollportTop: 0, visibleTop: 0 }
+    return { scrollport: undefined, scrollportTop: 0, visibleTop: 0, visibleBottom: 0 }
   }
 
   const viewport = scrollingElement ?? documentElement
@@ -61,18 +61,20 @@ const getStickyScrollport = (
   let scrollport: HTMLElement | undefined
   let scrollportTop = 0
   let visibleTop = 0
+  let visibleBottom = viewport.clientHeight || defaultView.innerHeight
   for (const ancestor of ancestors) {
     const bounds = ancestor.getBoundingClientRect()
     const scale = ancestor.offsetHeight ? bounds.height / ancestor.offsetHeight : 1
     const top = bounds.top + ancestor.clientTop * scale
     visibleTop = Math.max(visibleTop, top)
+    visibleBottom = Math.min(visibleBottom, top + ancestor.clientHeight * scale)
     if (!scrollport && defaultView.getComputedStyle(ancestor).overflowY !== 'clip') {
       scrollport = ancestor
       scrollportTop = top
     }
   }
 
-  return { scrollport, scrollportTop, visibleTop }
+  return { scrollport, scrollportTop, visibleTop, visibleBottom }
 }
 
 type ReservationProbe = { container: HTMLElement; reservation: HTMLElement; sidebarChrome: HTMLElement }
@@ -95,8 +97,15 @@ const createReservationProbe = (document: Document): ReservationProbe => {
 const measureStickyInset = (
   element: HTMLElement,
   { container, reservation, sidebarChrome }: ReservationProbe,
-): { scrollportTop: number; visibleTop: number; manualInset: number; sidebarChromeHeight: number; scale: number } => {
-  const { scrollport, scrollportTop, visibleTop } = getStickyScrollport(element)
+): {
+  scrollportTop: number
+  visibleTop: number
+  visibleBottom: number
+  manualInset: number
+  sidebarChromeHeight: number
+  scale: number
+} => {
+  const { scrollport, scrollportTop, visibleTop, visibleBottom } = getStickyScrollport(element)
   const { documentElement, scrollingElement } = element.ownerDocument
   const referenceHeight = (scrollport ?? scrollingElement ?? documentElement).clientHeight
   const height = `${referenceHeight}px`
@@ -111,7 +120,7 @@ const measureStickyInset = (
   const manualInset = Number.parseFloat(view?.getComputedStyle(reservation).height ?? '') || 0
   const scale = referenceHeight > 0 ? container.getBoundingClientRect().height / referenceHeight || 1 : 1
   const sidebarChromeHeight = Number.parseFloat(view?.getComputedStyle(sidebarChrome).height ?? '') || 0
-  return { scrollportTop, visibleTop, manualInset, sidebarChromeHeight, scale }
+  return { scrollportTop, visibleTop, visibleBottom, manualInset, sidebarChromeHeight, scale }
 }
 
 /** Reserve the part of the navigation scrollport covered by headers outside this reference. */
@@ -217,17 +226,20 @@ export const useRegisteredHeaderOffset = (
           observedControls = currentControls
         }
 
-        const { scrollportTop, visibleTop, manualInset, sidebarChromeHeight, scale } = measureStickyInset(
-          navigation,
-          navigationProbe,
-        )
+        const { scrollportTop, visibleTop, visibleBottom, manualInset, sidebarChromeHeight, scale } =
+          measureStickyInset(navigation, navigationProbe)
         const minimumBottom = Math.max(visibleTop, scrollportTop + manualInset * scale)
         const navigationTop = navigation.getBoundingClientRect().top
         const targetRects = actions.flatMap((action) => Array.from(action.getClientRects()))
         const controlsBottom = targetRects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), navigationTop)
+        const clearanceHeight = sidebarChromeHeight * scale + controlsBottom - navigationTop
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
-        const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
+        // Moving beneath a full-height rail can hide controls that were still reachable beside it.
+        const lastUsableInset = visibleBottom - Math.max(clearanceHeight, toolbarHeight, 1)
+        const coverageRects = new Map(
+          headers.map((header) => [header, readHeaderRects(header).filter((rect) => rect.bottom <= lastUsableInset)]),
+        )
         const headerOptions = {
           headers,
           requireCenter: false,
@@ -237,7 +249,7 @@ export const useRegisteredHeaderOffset = (
           const offset = getStickyHeaderOffset(navigation, visibleTop, {
             ...headerOptions,
             minimumOffset: bottom - visibleTop,
-            clearanceHeight: sidebarChromeHeight * scale + controlsBottom - navigationTop,
+            clearanceHeight,
             targetRects: targetRects.length ? targetRects : undefined,
           })
           return offset > bottom - visibleTop ? visibleTop + offset : bottom
@@ -441,6 +453,18 @@ export const useRegisteredHeaderOffset = (
         }
       })
       const scrollOptions = { capture: true, passive: true }
+      // Pseudo-classes can reposition a header without changing its size or attributes.
+      const layoutStateEvents = [
+        'focusin',
+        'focusout',
+        'pointerover',
+        'pointerout',
+        'pointerdown',
+        'pointerup',
+        'pointercancel',
+        'input',
+        'change',
+      ] as const
       for (const scope of scopes) {
         registryObserver.observe(scope, {
           attributes: true,
@@ -452,6 +476,9 @@ export const useRegisteredHeaderOffset = (
           scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
         }
         scope.addEventListener('load', scheduleForStylesheet, true)
+        for (const event of layoutStateEvents) {
+          scope.addEventListener(event, scheduleMeasure, scrollOptions)
+        }
         for (const event of motionEvents) {
           scope.addEventListener(event, scheduleForMotion, true)
         }
@@ -472,6 +499,9 @@ export const useRegisteredHeaderOffset = (
             scope.removeEventListener('scroll', scheduleMeasure, true)
           }
           scope.removeEventListener('load', scheduleForStylesheet, true)
+          for (const event of layoutStateEvents) {
+            scope.removeEventListener(event, scheduleMeasure, true)
+          }
           for (const event of motionEvents) {
             scope.removeEventListener(event, scheduleForMotion, true)
           }

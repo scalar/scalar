@@ -91,7 +91,7 @@ test.describe('registered host header', () => {
 
     await header.evaluate((element) => {
       element.style.visibility = 'collapse'
-      element.style.height = '900px'
+      element.style.height = '500px'
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await page.locator('.host-header').evaluate((element) => {
@@ -221,7 +221,7 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
 
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
-      element.style.height = '100dvh'
+      element.style.height = '50dvh'
       element.style.opacity = '0'
       element.style.pointerEvents = 'none'
     })
@@ -244,7 +244,7 @@ test.describe('registered host header', () => {
       wrapper.style.cssText = 'opacity: 0; pointer-events: none;'
       element.before(wrapper)
       wrapper.append(element)
-      element.style.height = '100dvh'
+      element.style.height = '50dvh'
 
       const overlay = document.createElement('span')
       overlay.style.cssText = 'position: absolute; top: 0; right: 0; width: 24px; height: 24px; pointer-events: auto;'
@@ -278,6 +278,28 @@ test.describe('registered host header', () => {
     await page.addStyleTag({ content: '.host-header { top: 0 !important; }' })
     await expect.poll(() => topOf(header)).toBe(0)
     await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
+  test('updates the offset when a host control repositions a registered header through CSS', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.addStyleTag({ content: 'body:has(#host-trigger:checked) .host-header { top: 64px; }' })
+    await page.evaluate(() => {
+      const input = document.createElement('input')
+      input.id = 'host-trigger'
+      input.type = 'checkbox'
+      input.setAttribute('aria-label', 'Move host navigation')
+      input.style.cssText = 'position: fixed; right: 24px; bottom: 24px; z-index: 1000'
+      document.body.append(input)
+      window.scrollTo({ top: 650, behavior: 'instant' })
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    await page.getByRole('checkbox', { name: 'Move host navigation' }).check()
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await expect.poll(() => topOf(header)).toBe(64)
+    await expect.poll(() => topOf(sidebar)).toBe(0)
     await openSearch(search)
   })
 
@@ -423,6 +445,20 @@ test.describe('registered host header', () => {
       element.style.cssText = 'right: auto; width: 8px; height: 100dvh; padding: 0; overflow: hidden;'
     })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await openSearch(search)
+  })
+
+  test('keeps Search reachable when moving below a tall registered rail would hide it', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    await header.evaluate((element) => {
+      element.style.cssText = 'right: auto; width: 32px; height: 100dvh; padding: 0; overflow: hidden;'
+    })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await openSearch(search)
   })

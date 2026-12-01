@@ -466,12 +466,8 @@ export const getStickyHeaderOffset = (
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
         return []
       }
-      const { position, visibility } = view.getComputedStyle(candidate)
-      if ((position !== 'sticky' && position !== 'fixed') || visibility !== 'visible') {
-        return []
-      }
       // Ignore registered headers outside this target's horizontal scroll region.
-      return getHeaderRects(candidate).filter((rect) => {
+      const rects = getHeaderRects(candidate).filter((rect) => {
         return (
           rect.height > 0 &&
           rect.bottom > scrollportTop &&
@@ -484,6 +480,11 @@ export const getStickyHeaderOffset = (
           })
         )
       })
+      if (!rects.length) {
+        return []
+      }
+      const { position, visibility } = view.getComputedStyle(candidate)
+      return (position === 'sticky' || position === 'fixed') && visibility === 'visible' ? rects : []
     })
     .sort((a, b) => a.top - b.top)
 
