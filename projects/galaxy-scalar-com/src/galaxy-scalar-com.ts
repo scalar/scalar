@@ -132,6 +132,10 @@ export const configureApiReference = (app: Hono): void => {
       theme: getSeasonalTheme(new Date(), { timeZone: getVisitorTimeZone(c.req.raw) }),
       proxyUrl: 'https://proxy.scalar.com',
       persistAuth: true,
+      // The processed Galaxy document ships SDK installation instructions, which otherwise
+      // replace the built-in HTTP clients in the introduction. Galaxy is a playground for
+      // both, so list the built-in clients after the SDKs.
+      showDefaultClientsWithSdkInstallation: true,
       // Staging and PR previews render the reference UI built from this branch;
       // production explicitly loads the published ESM build from jsDelivr.
       bundle: isProductionBuild ? true : LOCAL_BUNDLE_PATH,
