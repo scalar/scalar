@@ -40,10 +40,16 @@ describe('getExampleFromSchema', () => {
       { schema: { allOf: [object, negated] }, expected },
       { schema: { ...object, allOf: [negated] }, expected },
       { schema: { type: 'array', items: { ...object, ...negated } }, expected: [expected] },
+      { schema: { type: 'array', items: { ...negated, allOf: [object] } }, expected: [expected] },
+      { schema: { type: 'array', items: { allOf: [negated, object] } }, expected: [expected] },
       { schema: { ...object, not: { required: ['mode', 'extra'] } }, expected },
       { schema: { ...object, not: { required: ['extra', 'absent'] } }, expected: withExtra },
       { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { const: 'disabled' } }, expected: 'enabled' },
       { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { enum: ['disabled'] } }, expected: 'enabled' },
+      {
+        schema: { type: 'string', enum: ['disabled', 'enabled'], default: 'disabled', not: { const: 'disabled' } },
+        expected: 'enabled',
+      },
     ])('generates a valid example for $schema', ({ schema, expected }) => {
       const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
       expect(result).toStrictEqual(expected)
@@ -53,7 +59,7 @@ describe('getExampleFromSchema', () => {
 
     it.each([
       { ...object, ...negated, required: ['mode', 'extra'] },
-      { ...object, ...negated, minProperties: 2 },
+      { ...object, ...negated, minProperties: 2, additionalProperties: false },
       {
         allOf: [
           { ...object, ...negated },
@@ -63,6 +69,27 @@ describe('getExampleFromSchema', () => {
       { type: 'string', enum: ['disabled'], not: { const: 'disabled' } },
     ])('omits the generated example when $schema leaves no candidate', (schema) => {
       expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    })
+
+    it('finds optional fields to omit without going below minProperties', () => {
+      const schema = {
+        ...object,
+        properties: {
+          mode: properties.mode,
+          ...Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((name) => [name, { const: name }])),
+        },
+        minProperties: 4,
+        allOf: [
+          ['d', 'e'],
+          ['c', 'd'],
+          ['b', 'c'],
+          ['a', 'b'],
+        ].map((names) => ({ not: { required: names } })),
+      }
+      const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+      expect(result).toStrictEqual({ mode: 'basic', a: 'a', c: 'c', e: 'e' })
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
     })
 
     it('preserves an authored object example', () => {

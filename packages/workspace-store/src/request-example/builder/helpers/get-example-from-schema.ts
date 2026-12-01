@@ -18,7 +18,11 @@ import { getLiteralPropertyPatternNames, matchPropertyPattern } from '@/request-
 import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
-import { applyObjectExampleNegation, getNegatedEnumExample } from './apply-example-negation'
+import {
+  applyObjectExampleNegation,
+  getScalarExampleNegation,
+  hasObjectExampleNegation,
+} from './apply-example-negation'
 import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
 import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
@@ -490,6 +494,27 @@ const MAX_SCHEMA_VALIDATION_DEPTH = MAX_LEVELS_DEEP * 5
 
 /** Cache composed schema resolution to preserve identity across recursion checks. */
 const composedSchemaResolutionCache = new WeakMap<object, SchemaObject | undefined>()
+
+const isValueOfType = (value: unknown, targetType: unknown): boolean => {
+  switch (targetType) {
+    case 'string':
+      return typeof value === 'string'
+    case 'number':
+      return typeof value === 'number' && !Number.isNaN(value)
+    case 'integer':
+      return typeof value === 'number' && Number.isInteger(value)
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'object':
+      return typeof value === 'object' && value !== null && !Array.isArray(value)
+    case 'array':
+      return Array.isArray(value)
+    case 'null':
+      return value === null
+    default:
+      return false
+  }
+}
 
 const resolveComposedSchemaMember = (schema: SchemaObject): SchemaObject | undefined => {
   const rawSchema = getSchemaCacheTarget(schema)
@@ -1701,8 +1726,9 @@ const handleArraySchema = (
       const allOf = items.allOf.filter(isDefined)
       const first = resolve.schema(allOf[0])
 
-      if (first && typeof first === 'object' && 'type' in first && first.type === 'object') {
-        const combined: SchemaObject = { type: 'object', allOf }
+      const hasNegation = !options?.xml && hasObjectExampleNegation(items)
+      if (hasNegation || (first && typeof first === 'object' && 'type' in first && first.type === 'object')) {
+        const combined: SchemaObject = hasNegation ? { ...items, type: 'object', allOf } : { type: 'object', allOf }
         const merged = getExampleFromSchema(combined, options, {
           level: level + 1,
           parentSchema: schema,
@@ -2603,7 +2629,11 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
   }
-  if (_schema.default !== undefined) {
+  const rejectsEnumValue =
+    _schema.not !== undefined && Array.isArray(_schema.enum)
+      ? getScalarExampleNegation(_schema, isValueOfType)
+      : undefined
+  if (_schema.default !== undefined && !rejectsEnumValue?.(_schema.default)) {
     const normalizedDefault = normalizeSchemaDefault(_schema)
 
     if (normalizedDefault !== INVALID_DEFAULT) {
@@ -2618,9 +2648,9 @@ const generateExampleFromSchema = (
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
     const value =
-      _schema.not === undefined
+      rejectsEnumValue === undefined
         ? _schema.enum[0]
-        : getNegatedEnumExample(_schema, _schema.enum, (candidate) => schemaAllowsValue(_schema, candidate))
+        : _schema.enum.find((candidate) => !rejectsEnumValue(candidate) && schemaAllowsValue(_schema, candidate))
     return cache(_schema, value, cacheKey, skipCache)
   }
 

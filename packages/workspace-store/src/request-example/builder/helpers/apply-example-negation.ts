@@ -34,20 +34,19 @@ const resolveConstraint = (schema: unknown): Record<string, unknown> | undefined
 const isScalar = (value: unknown): value is string | number | boolean | null =>
   value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
 
-/** Find a generated enum value outside a negated scalar const or enum. */
-export const getNegatedEnumExample = (
+/** Match supported exclusions without compiling arbitrary subschemas in the example generator. */
+export const getScalarExampleNegation = (
   schema: SchemaObject,
-  values: unknown[],
-  allowsType: (value: unknown) => boolean,
-): unknown => {
+  isValueOfType: (value: unknown, type: unknown) => boolean,
+): ((value: unknown) => boolean) | undefined => {
   const negated = resolveConstraint(schema.not)
   if (
-    !isObject(negated) ||
+    !negated ||
     !hasOnlyKeywords(negated, ['type', 'const', 'enum']) ||
     !hasOnlyKeywords(schema, ['$schema', 'type', 'enum', 'not']) ||
-    !values.every(isScalar)
+    !schema.enum?.every(isScalar)
   ) {
-    return values[0]
+    return undefined
   }
   const { type, const: forbiddenValue, enum: forbiddenValues } = negated
   if (
@@ -57,31 +56,24 @@ export const getNegatedEnumExample = (
     (type !== undefined &&
       (typeof type !== 'string' || !['string', 'number', 'integer', 'boolean', 'null'].includes(type)))
   ) {
-    return values[0]
+    return undefined
   }
 
-  return values.find((value) => {
-    if (!allowsType(value)) {
-      return false
-    }
-    const matchesType =
-      type === undefined ||
-      (value === null ? type === 'null' : type === typeof value || (type === 'integer' && Number.isInteger(value)))
-    return (
-      !matchesType ||
-      (forbiddenValue !== undefined && value !== forbiddenValue) ||
-      (Array.isArray(forbiddenValues) && !forbiddenValues.includes(value))
-    )
-  })
+  const forbidden = Array.isArray(forbiddenValues) ? new Set<unknown>(forbiddenValues) : undefined
+  return (value) =>
+    (type === undefined || isValueOfType(value, type)) &&
+    (forbiddenValue === undefined || value === forbiddenValue) &&
+    (forbidden === undefined || forbidden.has(value))
 }
 
-/** Only deletions whose effect can be determined from the assembled object are attempted. */
-export const applyObjectExampleNegation = (
+const MAX_COMPOSITION_MEMBERS = 128
+const MAX_OMISSION_ATTEMPTS = 256
+
+const getObjectExampleNegation = (
   schema: SchemaObject,
-  value: Record<string, unknown>,
-): Record<string, unknown> | undefined => {
+): { forbidden: string[][]; required: Set<string>; minProperties: number; describesObject: boolean } | undefined => {
   if (schema.not === undefined && !schema.allOf?.length) {
-    return value
+    return undefined
   }
 
   const pending: Record<string, unknown>[] = [schema]
@@ -89,6 +81,7 @@ export const applyObjectExampleNegation = (
   const required = new Set<string>()
   const forbidden: string[][] = []
   let minProperties = 0
+  let describesObject = false
   while (pending.length > 0) {
     const branch = pending.pop()!
     if (seen.has(branch)) {
@@ -97,7 +90,7 @@ export const applyObjectExampleNegation = (
     const members: unknown[] = Array.isArray(branch.allOf) ? branch.allOf : []
     // These constraints can make a deletion change which object schemas apply.
     if (
-      seen.size + pending.length + members.length >= 128 ||
+      seen.size + pending.length + members.length >= MAX_COMPOSITION_MEMBERS ||
       [
         'anyOf',
         'oneOf',
@@ -114,9 +107,10 @@ export const applyObjectExampleNegation = (
         'const',
       ].some((key) => key in branch)
     ) {
-      return value
+      return undefined
     }
     seen.add(branch)
+    describesObject ||= branch.type === 'object' || isObject(branch.properties)
     if ('required' in branch && Array.isArray(branch.required)) {
       for (const name of branch.required) {
         if (typeof name === 'string') {
@@ -130,54 +124,77 @@ export const applyObjectExampleNegation = (
     if (branch.not !== undefined) {
       const negated = resolveConstraint(branch.not)
       if (
-        !isObject(negated) ||
+        !negated ||
         !hasOnlyKeywords(negated, ['type', 'required']) ||
         (negated.type !== undefined && negated.type !== 'object') ||
         !Array.isArray(negated.required) ||
         !negated.required.every((name): name is string => typeof name === 'string')
       ) {
-        return value
+        return undefined
       }
       forbidden.push(negated.required)
     }
     for (const member of members) {
       const resolved = resolveConstraint(member)
       if (!resolved) {
-        return value
+        return undefined
       }
       pending.push(resolved)
     }
   }
 
-  const matched = forbidden.filter((names) => names.every((name) => Object.hasOwn(value, name)))
+  return forbidden.length > 0 ? { forbidden, required, minProperties, describesObject } : undefined
+}
+
+/** Use the object composition walker for array items whose examples need a presence check after merging. */
+export const hasObjectExampleNegation = (schema: SchemaObject): boolean =>
+  getObjectExampleNegation(schema)?.describesObject === true
+
+/** Only deletions whose effect can be determined from the assembled object are attempted. */
+export const applyObjectExampleNegation = (
+  schema: SchemaObject,
+  value: Record<string, unknown>,
+): Record<string, unknown> | undefined => {
+  const constraints = getObjectExampleNegation(schema)
+  if (!constraints) {
+    return value
+  }
+
+  const { forbidden, required, minProperties } = constraints
+  const matched = forbidden
+    .filter((names) => names.every((name) => Object.hasOwn(value, name)))
+    .map((names) => names.filter((name) => !required.has(name)))
+    .sort((left, right) => left.length - right.length)
   if (matched.length === 0) {
     return value
   }
 
-  // Every forbidden group must lose at least one key. Prefer a key shared by
-  // several groups so that the generated value keeps as many properties as possible.
-  const optional = new Map<string, number>()
-  for (const names of matched) {
-    for (const name of names) {
-      if (!required.has(name)) {
-        optional.set(name, (optional.get(name) ?? 0) + 1)
-      }
-    }
-  }
+  const entries = Object.entries(value)
+  const budget = entries.length - minProperties
   const omitted = new Set<string>()
-  for (const names of matched) {
-    if (names.some((name) => omitted.has(name))) {
-      continue
+  let attempts = MAX_OMISSION_ATTEMPTS
+  // Try another optional key if the current choice consumes too much of the
+  // budget. The attempt limit bounds work for large combinations of exclusions.
+  const findOmissions = (): boolean => {
+    const group = matched.find((names) => !names.some((name) => omitted.has(name)))
+    if (!group) {
+      return true
     }
-    const name = names.reduce<string | undefined>((best, candidate) => {
-      const count = optional.get(candidate)
-      return count !== undefined && (best === undefined || count > (optional.get(best) ?? 0)) ? candidate : best
-    }, undefined)
-    if (name === undefined) {
-      return undefined
+    if (omitted.size >= budget) {
+      return false
     }
-    omitted.add(name)
+    for (const name of group) {
+      if (attempts-- <= 0) {
+        break
+      }
+      omitted.add(name)
+      if (findOmissions()) {
+        return true
+      }
+      omitted.delete(name)
+    }
+    return false
   }
-  const entries = Object.entries(value).filter(([name]) => !omitted.has(name))
-  return entries.length >= minProperties ? Object.fromEntries(entries) : undefined
+
+  return findOmissions() ? Object.fromEntries(entries.filter(([name]) => !omitted.has(name))) : undefined
 }
