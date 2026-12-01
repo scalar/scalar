@@ -127,15 +127,17 @@ const getEnumValueDescription = (
   return undefined
 }
 
+const isStructuredEnumValue = (enumValue: unknown): enumValue is object =>
+  enumValue !== null && typeof enumValue === 'object'
+
 /**
  * Formats an enum value with its variable name if available.
  * This supports both x-enum-varnames and x-enumNames extensions.
  */
 const formatEnumValueWithName = (enumValue: unknown, index: number): string => {
-  const label =
-    enumValue !== null && typeof enumValue === 'object'
-      ? JSON.stringify(enumValue)
-      : String(enumValue)
+  const label = isStructuredEnumValue(enumValue)
+    ? JSON.stringify(enumValue)
+    : String(enumValue)
   const varNames =
     enumSchema.value?.['x-enum-varnames'] ?? enumSchema.value?.['x-enumNames']
   const varName = Array.isArray(varNames) ? varNames[index] : undefined
@@ -178,6 +180,7 @@ const toggleExpanded = () => {
         v-for="(enumValue, index) in enumValues"
         :key="index"
         class="property-enum-chip font-code text-c-2 rounded-(--scalar-radius-lg) border px-1.5 py-px text-(length:--scalar-mini)"
+        :class="{ 'whitespace-pre-wrap': isStructuredEnumValue(enumValue) }"
         role="listitem">
         {{ formatEnumValueWithName(enumValue, index) }}
       </span>
@@ -190,7 +193,8 @@ const toggleExpanded = () => {
         v-for="(enumValue, index) in visibleEnumValues"
         :key="index"
         :description="getEnumValueDescription(enumValue, index)"
-        :label="formatEnumValueWithName(enumValue, index)" />
+        :label="formatEnumValueWithName(enumValue, index)"
+        :structured="isStructuredEnumValue(enumValue)" />
 
       <template v-if="shouldUseLongListDisplay && isExpanded">
         <SchemaEnumPropertyItem
@@ -201,7 +205,8 @@ const toggleExpanded = () => {
           "
           :label="
             formatEnumValueWithName(enumValue, initialVisibleCount + index)
-          " />
+          "
+          :structured="isStructuredEnumValue(enumValue)" />
       </template>
 
       <li

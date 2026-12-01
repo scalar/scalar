@@ -112,6 +112,24 @@ describe('SchemaEnumValues', () => {
       expect(second?.text()).toContain('Comma in the second item')
     })
 
+    it('preserves string contents inside structured enum rows', () => {
+      const firstRole = 'e  d\u2060it'
+      const secondRole = 'e dit'
+      const wrapper = mount(SchemaEnumValues, {
+        props: {
+          value: coerceValue(SchemaObjectSchema, {
+            enum: [{ role: firstRole }, { role: secondRole }],
+            'x-enum-varnames': ['First', 'Second'],
+            'x-enum-descriptions': ['First role', 'Second role'],
+          }),
+        },
+      })
+
+      const [first, second] = wrapper.findAll('li')
+      expect(first?.text()).toContain(`{"role":"${firstRole}"} = First`)
+      expect(second?.text()).toContain(`{"role":"${secondRole}"} = Second`)
+    })
+
     it('renders enum values from value.items.enum', () => {
       const wrapper = mount(SchemaEnumValues, {
         props: {
