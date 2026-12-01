@@ -404,9 +404,9 @@ describe('createSearchIndex', () => {
       })
     })
 
-    it('indexes distinct data and serialized values from resolved OpenAPI 3.2 response examples', () => {
+    it('ignores data and serialized values in OpenAPI 3.1 response examples', () => {
       const document = createMockDocument({
-        openapi: '3.2.0',
+        openapi: '3.1.2',
         paths: {
           '/status': {
             get: {
@@ -414,16 +414,11 @@ describe('createSearchIndex', () => {
                 '200': {
                   description: 'OK',
                   content: {
-                    'application/xml': {
-                      examples: {
-                        demo: {
-                          $ref: '#/components/examples/Status',
-                          '$ref-value': { dataValue: { status: 'ready' }, serializedValue: '<status>ready</status>' },
-                        },
-                      },
-                    },
                     'text/plain': {
-                      examples: { demo: { dataValue: 'ready', serializedValue: 'ready' } },
+                      examples: {
+                        data: { dataValue: 'ready' },
+                        serialized: { serializedValue: 'ready' },
+                      },
                     },
                   },
                 },
@@ -435,8 +430,45 @@ describe('createSearchIndex', () => {
 
       const operation = createSearchIndex(document).find((item) => item.type === 'operation')
 
-      expect(operation?.responseExamples).toStrictEqual(['{"status":"ready"}', '<status>ready</status>', 'ready'])
+      expect(operation?.responseExamples).toStrictEqual([])
     })
+
+    it.each(['3.2.0', '3.3.0'])(
+      'indexes distinct data and serialized values from resolved OpenAPI %s response examples',
+      (openapi) => {
+        const document = createMockDocument({
+          openapi,
+          paths: {
+            '/status': {
+              get: {
+                responses: {
+                  '200': {
+                    description: 'OK',
+                    content: {
+                      'application/xml': {
+                        examples: {
+                          demo: {
+                            $ref: '#/components/examples/Status',
+                            '$ref-value': { dataValue: { status: 'ready' }, serializedValue: '<status>ready</status>' },
+                          },
+                        },
+                      },
+                      'text/plain': {
+                        examples: { demo: { dataValue: 'ready', serializedValue: 'ready' } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        })
+
+        const operation = createSearchIndex(document).find((item) => item.type === 'operation')
+
+        expect(operation?.responseExamples).toStrictEqual(['{"status":"ready"}', '<status>ready</status>', 'ready'])
+      },
+    )
   })
 
   describe('schemas', () => {

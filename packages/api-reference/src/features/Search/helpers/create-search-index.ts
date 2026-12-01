@@ -1,3 +1,4 @@
+import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { DEFAULT_MODELS_SECTION_LABEL, type ModelsSectionLabel } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
@@ -155,13 +156,14 @@ export function createSearchIndex(
   options?: CreateSearchIndexOptions,
 ): FuseData[] {
   const index: FuseData[] = []
-  const extractFields = createSearchFieldExtractor(isOpenApiDocument(document) && /^3\.[12]\./.test(document.openapi))
+  const openApiDocument = isOpenApiDocument(document) ? document : undefined
+  const openApiVersion = openApiDocument?.openapi
+  const extractFields = createSearchFieldExtractor(/^3\.[12]\./.test(openApiVersion ?? ''))
+  const supportsOpenApi32Examples = openApiVersion !== undefined && !isVersionLessThan(openApiVersion, '3.2.0')
   const modelsSectionTitle = options?.modelsSectionLabel ?? DEFAULT_MODELS_SECTION_LABEL
   const labels = options?.labels ?? DEFAULT_SEARCH_INDEX_LABELS
   const tagTitles = new Map(
-    isOpenApiDocument(document)
-      ? document.tags?.map((tag) => [tag.name, tag['x-displayName'] ?? tag.summary ?? tag.name])
-      : [],
+    openApiDocument?.tags?.map((tag) => [tag.name, tag['x-displayName'] ?? tag.summary ?? tag.name]),
   )
 
   const asyncApiEntries = new Set<string>()
@@ -188,7 +190,16 @@ export function createSearchIndex(
           }
         }
       } else {
-        addEntryToIndex(entry, index, document, modelsSectionTitle, labels, extractFields, tagTitles)
+        addEntryToIndex(
+          entry,
+          index,
+          document,
+          modelsSectionTitle,
+          labels,
+          extractFields,
+          tagTitles,
+          supportsOpenApi32Examples,
+        )
       }
 
       // Recursively process children if they exist
@@ -216,6 +227,7 @@ function addEntryToIndex(
   labels: SearchIndexLabels,
   extractFields: ReturnType<typeof createSearchFieldExtractor>,
   tagTitles: ReadonlyMap<string, string>,
+  supportsOpenApi32Examples: boolean,
 ): void {
   // OpenAPI-only branches read fields that do not exist on AsyncAPI documents (paths, webhooks,
   // components.schemas). Narrow once here so each branch can dereference safely.
@@ -234,10 +246,7 @@ function addEntryToIndex(
     const parameters = extractParameterNames(operationWithPathParams.parameters ?? [])
     const parameterDescriptions = extractParameterDescriptions(operationWithPathParams.parameters ?? [])
     const { names: body, descriptions: bodyDescriptions } = extractFields.operation(operation)
-    const responseExamples = extractResponseExamples(
-      operationWithPathParams.responses,
-      openApiDocument?.openapi.startsWith('3.2.') ?? false,
-    )
+    const responseExamples = extractResponseExamples(operationWithPathParams.responses, supportsOpenApi32Examples)
 
     index.push({
       type: 'operation',
