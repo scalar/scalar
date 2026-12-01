@@ -198,6 +198,7 @@ export const useRegisteredHeaderOffset = (
         }
         const getNavigationBottom = (bottom: number): number => {
           const options = { ...headerOptions, targetRects: targetRects.length ? targetRects : undefined }
+          // The layout inset is the floor here. Scroll margins apply to content jumps.
           const offset = getStickyHeaderOffset(navigation, visibleTop, {
             ...options,
             minimumOffset: bottom - visibleTop,
@@ -501,6 +502,12 @@ export const useRegisteredHeaderOffset = (
         }
       })
       const scrollOptions = { capture: true, passive: true }
+      const scheduleForScroll = ({ target }: Event): void => {
+        // Only the viewport and observed layout or header ancestors can move the sticky controls.
+        if (target === document || target === window || (target && styleTargets.has(target))) {
+          scheduleMeasure()
+        }
+      }
       const scheduleForHostHover = (event: Event): void => {
         if (!event.composedPath().includes(root)) {
           scheduleMeasure()
@@ -524,7 +531,7 @@ export const useRegisteredHeaderOffset = (
           subtree: true,
         })
         if (isShadowRoot(scope)) {
-          scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
+          scope.addEventListener('scroll', scheduleForScroll, scrollOptions)
         }
         scope.addEventListener('load', scheduleForStylesheet, true)
         scope.addEventListener('pointerover', scheduleForHostHover, scrollOptions)
@@ -540,7 +547,7 @@ export const useRegisteredHeaderOffset = (
       refreshHeaders()
       root.addEventListener('pointerenter', scheduleMeasure)
       root.addEventListener('pointerleave', scheduleMeasure)
-      window.addEventListener('scroll', scheduleMeasure, scrollOptions)
+      window.addEventListener('scroll', scheduleForScroll, scrollOptions)
       window.addEventListener('resize', scheduleMeasure, { passive: true })
       onCleanup(() => {
         registryObserver.disconnect()
@@ -553,7 +560,7 @@ export const useRegisteredHeaderOffset = (
         root.removeEventListener('pointerleave', scheduleMeasure)
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
-            scope.removeEventListener('scroll', scheduleMeasure, true)
+            scope.removeEventListener('scroll', scheduleForScroll, true)
           }
           scope.removeEventListener('load', scheduleForStylesheet, true)
           scope.removeEventListener('pointerover', scheduleForHostHover, true)
@@ -565,7 +572,7 @@ export const useRegisteredHeaderOffset = (
             scope.removeEventListener(event, scheduleForMotion, true)
           }
         }
-        window.removeEventListener('scroll', scheduleMeasure, true)
+        window.removeEventListener('scroll', scheduleForScroll, true)
         window.removeEventListener('resize', scheduleMeasure)
         if (frame !== undefined) {
           window.cancelAnimationFrame(frame)
