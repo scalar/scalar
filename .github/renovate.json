@@ -16,6 +16,10 @@
     "ghActionsLock": "v0.5.1"
   },
   "vulnerabilityAlerts": {
+    "groupName": "security updates",
+    "groupSingleUpdates": true,
+    "separateMajorMinor": false,
+    "recreateWhen": "always",
     "rangeStrategy": "bump",
     "assignees": ["@hanspagel"],
     "labels": ["dependencies", "security"]
