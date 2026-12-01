@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "aspire.cli": {
-      "version": "13.2.1",
+      "version": "13.6.5",
       "commands": ["aspire"],
       "rollForward": false
     }
