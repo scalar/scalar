@@ -835,6 +835,21 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('clears Search below the registered header when the toolbar reserves space farther down', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 })
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const toolbar = page.getByRole('region', { name: /developer tools/i })
+    await toolbar.evaluate((element) => {
+      element.style.setProperty('--scalar-custom-header-height', '250px')
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+    await expect.poll(() => topOf(toolbar)).toBe(250)
+    await openSearch(search)
+  })
+
   test('clears a registered header below the initial localhost toolbar position', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const { sidebar, search } = await getSidebarSearch(page)

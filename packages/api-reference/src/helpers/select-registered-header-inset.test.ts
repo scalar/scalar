@@ -49,7 +49,10 @@ describe('select-registered-header-inset', () => {
       chromeHeight: 48,
       visibleBottom: 300,
     })
-    const toolbar = surface({ actions: [new DOMRect(400, 8, 96, 32)], headers, visibleBottom: 300 })
+    const toolbar = {
+      ...surface({ actions: [new DOMRect(400, 8, 96, 32)], headers, visibleBottom: 300 }),
+      bounds: new DOMRect(0, 0, 1280, 48),
+    }
 
     expect(selectRegisteredHeaderInset([96, bottom], navigation, toolbar)).toEqual({ navigationBottom: 96 })
   })
@@ -63,11 +66,43 @@ describe('select-registered-header-inset', () => {
       chromeHeight: 48,
       visibleBottom: 350,
     })
-    const toolbar = surface({ actions: [new DOMRect(400, 12, 96, 24)], headers, visibleBottom: 350 })
+    const toolbar = {
+      ...surface({ actions: [new DOMRect(400, 12, 96, 24)], headers, visibleBottom: 350 }),
+      bounds: new DOMRect(0, 0, 1280, 48),
+    }
 
     expect(selectRegisteredHeaderInset([96, 275], navigation, toolbar)).toEqual({
       navigationBottom: 275,
       toolbarBottom: 275,
     })
+  })
+
+  it.each([
+    { toolbarMinimum: 150, navigationBottom: 150, toolbarBottom: 150 },
+    { toolbarMinimum: 250, navigationBottom: 96, toolbarBottom: undefined },
+  ])('accounts for the toolbar itself at an independent $toolbarMinimum px reservation', (testCase) => {
+    const { toolbarMinimum, navigationBottom, toolbarBottom } = testCase
+    const headers = [new DOMRect(0, 0, 1280, 96)]
+    const navigation = surface({
+      actions: [new DOMRect(12, 60, 164, 32)],
+      headers,
+      measuredTop: 48,
+      chromeHeight: 48,
+      visibleBottom: 300,
+    })
+    const toolbar = {
+      ...surface({
+        actions: [new DOMRect(400, toolbarMinimum + 8, 96, 32)],
+        headers,
+        measuredTop: toolbarMinimum,
+        minimum: toolbarMinimum,
+        visibleBottom: 300,
+      }),
+      bounds: new DOMRect(0, toolbarMinimum, 1280, 48),
+    }
+
+    const insets = selectRegisteredHeaderInset([96, toolbarMinimum], navigation, toolbar)
+    expect(insets.navigationBottom).toBe(navigationBottom)
+    expect(insets.toolbarBottom).toBe(toolbarBottom)
   })
 })

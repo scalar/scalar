@@ -253,7 +253,8 @@ export const useRegisteredHeaderOffset = (
         const firstControlTop = targetRects.reduce((top, rect) => Math.min(top, rect.top), Number.POSITIVE_INFINITY)
         const firstControlOffset = Number.isFinite(firstControlTop) ? firstControlTop - navigationTop + 1 : 0
         const toolbar = getToolbar(root)
-        const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
+        const toolbarBounds = toolbar?.getBoundingClientRect()
+        const toolbarHeight = toolbarBounds?.height ?? 0
         // Keep the first control reachable in short panes, even when later actions need scrolling.
         const lastUsableInset = visibleBottom - Math.max(chromeHeight + firstControlOffset, toolbarHeight / 2, 1)
         const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
@@ -373,11 +374,12 @@ export const useRegisteredHeaderOffset = (
             visibleBottom,
             minimum: minimumBottom,
           },
-          toolbar && pinned
+          toolbar && pinned && toolbarBounds
             ? {
                 actions: getActions(toolbar).flatMap((action) => Array.from(action.getClientRects())),
                 headers: hostRects,
-                measuredTop: toolbar.getBoundingClientRect().top,
+                bounds: toolbarBounds,
+                measuredTop: toolbarBounds.top,
                 naturalTop: root.getBoundingClientRect().top,
                 chromeHeight: 0,
                 visibleTop: pinned.visibleTop,

@@ -1,7 +1,9 @@
+type HeaderBounds = Pick<DOMRectReadOnly, 'top' | 'right' | 'bottom' | 'left'>
+
 /** The current and projected geometry of sticky controls, in viewport pixels. */
 export type HeaderInsetSurface = {
   actions: readonly DOMRectReadOnly[]
-  headers: readonly DOMRectReadOnly[]
+  headers: readonly HeaderBounds[]
   measuredTop: number
   naturalTop: number
   chromeHeight: number
@@ -9,6 +11,11 @@ export type HeaderInsetSurface = {
   visibleBottom: number
   minimum: number
 }
+
+type ToolbarSurface = HeaderInsetSurface & { bounds: DOMRectReadOnly }
+
+const projectTop = (surface: HeaderInsetSurface, inset: number): number =>
+  Math.max(surface.naturalTop, inset + surface.chromeHeight)
 
 // Actions can be blocked, have only an uncovered edge, or have a clear center.
 type ActionReachability = 0 | 1 | 2
@@ -21,7 +28,7 @@ const projectActions = (surface: HeaderInsetSurface): ((inset: number) => Action
   })
 
   return (inset) => {
-    const surfaceTop = Math.max(surface.naturalTop, inset + surface.chromeHeight)
+    const surfaceTop = projectTop(surface, inset)
     return actions.map(({ action, covering }): ActionReachability => {
       const top = surfaceTop + action.top - surface.measuredTop
       let cursor = Math.max(surface.visibleTop, top)
@@ -59,14 +66,27 @@ const keepsReachableActions = (initial: ActionReachability[], projected: ActionR
 const reachabilityScore = (actions: ActionReachability[]): number =>
   actions.reduce<number>((score, action) => score + action, 0)
 
+const getToolbarObstacle = (toolbar: ToolbarSurface): HeaderBounds => {
+  const top = projectTop(toolbar, toolbar.minimum)
+  return {
+    top: Math.max(toolbar.visibleTop, top),
+    bottom: Math.min(toolbar.visibleBottom, top + toolbar.bounds.height),
+    left: toolbar.bounds.left,
+    right: toolbar.bounds.right,
+  }
+}
+
 /** Prefer a shared inset with equivalent sidebar reachability that keeps toolbar actions usable. */
 export const selectRegisteredHeaderInset = (
   candidates: Iterable<number>,
   navigation: HeaderInsetSurface,
-  toolbar?: HeaderInsetSurface,
+  toolbar?: ToolbarSurface,
 ): { navigationBottom: number; toolbarBottom?: number } => {
-  const projectNavigation = projectActions(navigation)
-  const initialNavigation = projectNavigation(navigation.minimum)
+  const projectSharedNavigation = projectActions(navigation)
+  const projectIndependentNavigation = toolbar
+    ? projectActions({ ...navigation, headers: [...navigation.headers, getToolbarObstacle(toolbar)] })
+    : projectSharedNavigation
+  const initialNavigation = projectIndependentNavigation(navigation.minimum)
   const projectToolbar = toolbar && projectActions(toolbar)
   const initialToolbar = toolbar && projectToolbar?.(toolbar.minimum)
 
@@ -75,22 +95,26 @@ export const selectRegisteredHeaderInset = (
   let sharedBottom = navigation.minimum
   let sharedScore = -1
   for (const candidate of candidates) {
-    if (candidate <= navigation.minimum || (toolbar && candidate < toolbar.minimum)) {
+    if (candidate <= navigation.minimum) {
       continue
     }
-    const actions = projectNavigation(candidate)
-    if (!keepsReachableActions(initialNavigation, actions)) {
-      continue
-    }
-    const score = reachabilityScore(actions)
-    if (score > navigationScore || (score === navigationScore && candidate > navigationBottom)) {
-      navigationScore = score
+    const independentActions = projectIndependentNavigation(candidate)
+    const independentScore = reachabilityScore(independentActions)
+    if (
+      (independentScore > navigationScore || (independentScore === navigationScore && candidate > navigationBottom)) &&
+      keepsReachableActions(initialNavigation, independentActions)
+    ) {
+      navigationScore = independentScore
       navigationBottom = candidate
     }
+    if (!toolbar || !projectToolbar || !initialToolbar || candidate < toolbar.minimum) {
+      continue
+    }
+    const sharedActions = projectSharedNavigation(candidate)
+    const score = reachabilityScore(sharedActions)
     if (
-      projectToolbar &&
-      initialToolbar &&
       (score > sharedScore || (score === sharedScore && candidate > sharedBottom)) &&
+      keepsReachableActions(initialNavigation, sharedActions) &&
       keepsReachableActions(initialToolbar, projectToolbar(candidate))
     ) {
       sharedScore = score
@@ -98,7 +122,7 @@ export const selectRegisteredHeaderInset = (
     }
   }
 
-  if (sharedScore === navigationScore) {
+  if (sharedScore >= navigationScore) {
     return { navigationBottom: sharedBottom, toolbarBottom: sharedBottom }
   }
   return { navigationBottom }
