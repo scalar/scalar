@@ -387,7 +387,7 @@ export const createParameterRows = (
     renamedValuePaths?: readonly { from: string[]; to: string[] }[]
   } = {},
 ): TableRow[] => {
-  const selected = getParameterExample(parameter, exampleKey)
+  const selected = getParameterExample(parameter, exampleKey, options.openapiVersion)
   const { example } = selected
   const displayValue = selected.value === null && example?.dataValue === null ? 'null' : selected.value
   const isDisabled = isParamDisabled(parameter, example)

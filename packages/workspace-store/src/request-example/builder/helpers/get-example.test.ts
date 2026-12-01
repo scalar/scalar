@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { resolve } from '@/resolve'
 
-import { getExample } from './get-example'
+import { getExample, isGeneratedExample } from './get-example'
 
 /** A resolved component reference, the way the store hands one to a consumer. */
 const schemaRef = (name: string, value: SchemaObject): SchemaReferenceType<SchemaObject> => ({
@@ -53,7 +53,7 @@ describe('content-based parameters', () => {
       },
     }
 
-    const result = getExample(param, 'sample', 'application/json')
+    const result = getExample(param, 'sample', { contentType: 'application/json' })
     expect(result?.value).toEqual({ ok: true })
   })
 
@@ -218,6 +218,38 @@ describe('content-based parameters', () => {
 })
 
 describe('schema-based parameters', () => {
+  it.each<{ schema: SchemaObject; value: unknown }>([
+    { schema: { type: 'string', const: 'v2', enum: ['v1', 'v2'] }, value: 'v2' },
+    { schema: { type: 'integer', const: 0 }, value: 0 },
+    { schema: { type: 'boolean', const: false }, value: false },
+    { schema: { type: 'string', const: '' }, value: '' },
+    { schema: { type: 'null', const: null }, value: null },
+  ])('uses the schema constant $value as a generated suggestion', ({ schema, value }) => {
+    const parameter: ParameterWithSchemaObject = {
+      name: 'version',
+      in: 'path',
+      required: true,
+      schema: { '$ref': '#/components/schemas/FixedValue', '$ref-value': schema },
+    }
+    const example = getExample(parameter, 'default', { openapiVersion: '3.1.1' })
+    expect(example).toStrictEqual({ value })
+    expect(isGeneratedExample(example)).toBe(true)
+  })
+
+  it.each([
+    { openapiVersion: '2.0', value: 'v1' },
+    { openapiVersion: '3.0.4', value: 'v1' },
+    { openapiVersion: '3.2.1', value: 'v2' },
+  ])('uses the supported path constraint in OpenAPI $openapiVersion', ({ openapiVersion, value }) => {
+    const parameter: ParameterWithSchemaObject = {
+      name: 'version',
+      in: 'path',
+      required: true,
+      schema: { type: 'string', const: 'v2', enum: ['v1', 'v2'] },
+    }
+    expect(getExample(parameter, 'default', { openapiVersion })).toStrictEqual({ value })
+  })
+
   it('collects declared property values without inventing missing examples', () => {
     const schema: SchemaObject = {
       type: 'object',
@@ -414,23 +446,36 @@ describe('schema-based parameters', () => {
     ).toStrictEqual({ value: { overridden: { id: 7 } } })
   })
 
-  it.each<{ schema: SchemaObject; value: unknown }>([
+  const authoredSchemaValues: { schema: SchemaObject; value: unknown }[] = [
     { schema: { type: 'number', default: 0, enum: [1, 0, 2, 3], examples: [2], example: 3 }, value: 0 },
     { schema: { type: 'boolean', enum: [false, true], examples: [true], example: true }, value: true },
     { schema: { type: 'string', examples: [''], example: 'fallback' }, value: '' },
     { schema: { type: 'null', example: null }, value: null },
-  ])('resolves schema references with authored values before enum suggestions ($value)', ({ schema, value }) => {
-    const param: ParameterWithSchemaObject = {
-      name: 'q',
-      in: 'query',
-      schema: { '$ref': '#/components/schemas/Query', '$ref-value': schema },
-    }
-    expect(getExample(param, 'default', undefined)).toEqual({ value })
-    expect(getExample({ ...param, example: 'explicit' }, 'default', undefined)).toEqual({ value: 'explicit' })
-    expect(
-      getExample({ ...param, examples: { default: { value: 'edited', 'x-disabled': true } } }, 'default', undefined),
-    ).toEqual({ value: 'edited', 'x-disabled': true })
-  })
+    { schema: { type: 'string', const: 'fixed', default: 'default' }, value: 'default' },
+    { schema: { type: 'string', const: 'fixed', examples: ['examples'] }, value: 'examples' },
+    { schema: { type: 'string', const: 'fixed', example: 'example' }, value: 'example' },
+  ]
+
+  it.each(
+    (['query', 'path'] as const).flatMap((location) => authoredSchemaValues.map((test) => ({ location, ...test }))),
+  )(
+    'resolves authored values before generated suggestions for a $location parameter ($value)',
+    ({ location, schema, value }) => {
+      const param: ParameterWithSchemaObject = {
+        name: 'version',
+        in: location,
+        required: location === 'path',
+        schema: { '$ref': '#/components/schemas/Version', '$ref-value': schema },
+      }
+      const options = { openapiVersion: '3.1.1' }
+      const example = getExample(param, 'default', options)
+      expect(example).toStrictEqual({ value })
+      expect(isGeneratedExample(example)).toBe(false)
+      expect(getExample({ ...param, example: 'explicit' }, 'default', options)).toStrictEqual({ value: 'explicit' })
+      const edited = { value: 'edited', 'x-disabled': true }
+      expect(getExample({ ...param, examples: { default: edited } }, 'default', options)).toStrictEqual(edited)
+    },
+  )
 
   it('preserves example annotations beside a schema reference', () => {
     const param: ParameterWithSchemaObject = {

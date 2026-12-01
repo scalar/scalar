@@ -1,3 +1,4 @@
+import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import type {
   ExampleObject,
   MediaTypeObject,
@@ -13,7 +14,7 @@ import { resolve } from '@/resolve'
 // Keep suggestion provenance out of API descriptions and persisted user examples.
 const generatedExamples = new WeakSet<ExampleObject>()
 
-/** Whether an example contains only enum suggestions rather than authored values. */
+/** Whether the example consists entirely of schema constraint suggestions. */
 export const isGeneratedExample = (example: ExampleObject | undefined): boolean =>
   example !== undefined && generatedExamples.has(example)
 
@@ -75,6 +76,7 @@ type SchemaExampleWalk = {
  */
 const getSchemaExample = (
   input: SchemaReferenceType<SchemaObject>,
+  useSchemaConst: boolean,
   walk: SchemaExampleWalk = { ancestors: new Set(), withoutValues: new Map(), stops: new Set() },
 ): ExampleObject | undefined => {
   const schema = resolve.schema(input)
@@ -88,8 +90,11 @@ const getSchemaExample = (
   if ('example' in schema && schema.example !== undefined) {
     return { value: schema.example }
   }
-  if ('enum' in schema && schema.enum?.[0] !== undefined) {
-    const example = { value: schema.enum[0] }
+  const constant = useSchemaConst && 'const' in schema ? schema.const : undefined
+  const enumValue = 'enum' in schema ? schema.enum?.[0] : undefined
+  const value = constant === undefined ? enumValue : constant
+  if (value !== undefined) {
+    const example = { value }
     generatedExamples.add(example)
     return example
   }
@@ -114,7 +119,7 @@ const getSchemaExample = (
   walk.stops = new Set()
   walk.ancestors.add(target)
   const properties = Object.entries(schema.properties).flatMap(([name, property]) => {
-    const example = getSchemaExample(property, walk)
+    const example = getSchemaExample(property, useSchemaConst, walk)
     return example === undefined ? [] : [{ name, example }]
   })
   walk.ancestors.delete(target)
@@ -134,6 +139,12 @@ const getSchemaExample = (
   return undefined
 }
 
+type GetExampleOptions = {
+  contentType?: string
+  /** The version before workspace normalization. */
+  openapiVersion?: string
+}
+
 /**
  * Resolve an example value for a parameter or requestBody from either `examples` or `content.*.examples`.
  * Or the [deprecated] `example` field.
@@ -145,9 +156,12 @@ const getSchemaExample = (
  */
 export const getExample = (
   param: ParameterObject | RequestBodyObject | MediaTypeObject,
-  exampleName: string | undefined,
-  contentType: string | undefined,
+  exampleName?: string,
+  options?: GetExampleOptions | string,
 ): ExampleObject | undefined => {
+  // Keep the positional content type accepted by existing consumers.
+  const { contentType, openapiVersion } = typeof options === 'string' ? { contentType: options } : (options ?? {})
+
   // Schema-based parameters and content-based parameter edits saved by older clients.
   if ('examples' in param || 'example' in param) {
     const result = getExampleFromExamples(param.examples, param.example, exampleName)
@@ -168,7 +182,13 @@ export const getExample = (
   // Derive value from the schema
   const resolvedParam = getResolvedRef(param)
   if (resolvedParam && 'schema' in resolvedParam && resolvedParam.schema) {
-    return getSchemaExample(resolvedParam.schema)
+    // The workspace upgrades older documents, so use their original OpenAPI version.
+    const useSchemaConst =
+      'in' in resolvedParam &&
+      resolvedParam.in === 'path' &&
+      openapiVersion !== undefined &&
+      !isVersionLessThan(openapiVersion, '3.1.0')
+    return getSchemaExample(resolvedParam.schema, useSchemaConst)
   }
 
   return undefined

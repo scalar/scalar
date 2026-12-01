@@ -336,7 +336,13 @@ const openInBrowser = async (): Promise<void> => {
   // Apply pending parameter and address-bar edits before resolving the destination.
   await nextTick()
 
-  if (!validatePathParameters(operation.parameters ?? [], exampleKey).ok) {
+  if (
+    !validatePathParameters(
+      operation.parameters ?? [],
+      exampleKey,
+      openapiVersion.value,
+    ).ok
+  ) {
     toast(translate('apiClient.operationBlock.pathParametersRequired'), 'error')
     return
   }
@@ -378,6 +384,7 @@ const handleExecute = async () => {
   const pathValidation = validatePathParameters(
     operation.parameters ?? [],
     exampleKey,
+    openapiVersion.value,
   )
   if (pathValidation.ok === false) {
     toast(translate('apiClient.operationBlock.pathParametersRequired'), 'error')

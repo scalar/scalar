@@ -146,6 +146,29 @@ describe('parameter styles', () => {
   }) => processParameters({ ...args, defaultDisabled: true })
 
   it.each([
+    { openapiVersion: '2.0', pathValue: '{version}' },
+    { openapiVersion: '3.0.4', pathValue: '{version}' },
+    { openapiVersion: '3.1.1', pathValue: 'v2' },
+    { openapiVersion: '3.2.1', pathValue: 'v2' },
+  ])('uses the path placeholder or constant in OpenAPI $openapiVersion', ({ openapiVersion, pathValue }) => {
+    const result = processParameters({
+      harRequest: createHarRequest('https://example.com/api/{version}/status'),
+      parameters: [
+        {
+          name: 'version',
+          in: 'path',
+          required: true,
+          schema: { '$ref': '#/components/schemas/Version', '$ref-value': { type: 'string', const: 'v2' } },
+        },
+      ],
+      defaultDisabled: true,
+      openapiVersion,
+    })
+
+    expect(result.url).toBe(`https://example.com/api/${pathValue}/status`)
+  })
+
+  it.each([
     { location: 'query', serialized: true, value: 'term=a%20b' },
     { location: 'path', serialized: true, value: 'a%20b' },
     { location: 'header', serialized: true, value: 'a b' },

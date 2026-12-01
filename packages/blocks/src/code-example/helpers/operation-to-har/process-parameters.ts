@@ -1,3 +1,4 @@
+import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { getCookieSerializationError } from '@scalar/helpers/http/get-cookie-serialization-error'
 import { replacePathVariables } from '@scalar/helpers/regex/replace-variables'
 import {
@@ -107,7 +108,7 @@ const getParameterValue = (
   jsonSchemaDialect?: string,
 ): unknown => {
   // Try to get value from example first
-  const selected = getParameterExample(param, example)
+  const selected = getParameterExample(param, example, openapiVersion)
   const exampleValue = selected.example
 
   const propertyStates =
@@ -140,7 +141,13 @@ const getParameterValue = (
   const options = {
     openapiVersion,
     jsonSchemaDialect,
-    ...(param.in === 'path' ? { emptyString: `{${param.name}}`, preserveStringFallback: true } : {}),
+    ...(param.in === 'path'
+      ? {
+          emptyString: `{${param.name}}`,
+          preserveStringFallback: true,
+          ignoreSchemaConst: openapiVersion !== undefined && isVersionLessThan(openapiVersion, '3.1.0'),
+        }
+      : {}),
   }
   const schema = getResolvedRef(param.schema)
   return schema ? getExampleFromSchema(schema, options) : undefined
@@ -222,7 +229,7 @@ export const processParameters = ({
       continue
     }
 
-    const selected = getParameterExample(param, example)
+    const selected = getParameterExample(param, example, openapiVersion)
     if (selected.serialized && !isParamDisabled(param, selected.example, defaultDisabled)) {
       const wireValue = String(selected.value)
       switch (param.in) {

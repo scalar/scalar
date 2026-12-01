@@ -16,13 +16,17 @@ type ParameterExample = {
 }
 
 /** Resolve parameter examples and JSON schema fallbacks while preserving authored wire text. */
-export const getParameterExample = (parameter: ParameterObject, exampleName?: string): ParameterExample => {
-  const authored = getExample({ ...parameter, content: undefined, schema: undefined }, exampleName, undefined)
-  const parameterExample = authored ?? getExample(parameter, exampleName, undefined)
+export const getParameterExample = (
+  parameter: ParameterObject,
+  exampleName?: string,
+  openapiVersion?: string,
+): ParameterExample => {
+  const authored = getExample({ ...parameter, content: undefined, schema: undefined }, exampleName)
+  const parameterExample = authored ?? getExample(parameter, exampleName, { openapiVersion })
   const [contentType, media] = ('content' in parameter ? getFirstMediaType(parameter.content) : undefined) ?? []
   const schemaExample =
     !parameterExample && parameter.in !== 'querystring' && isJsonMediaType(contentType)
-      ? getExample({ schema: media?.schema }, undefined, undefined)
+      ? getExample({ schema: media?.schema })
       : undefined
 
   // Schema strings are data, and the original example tracks whether the value is only a suggestion.

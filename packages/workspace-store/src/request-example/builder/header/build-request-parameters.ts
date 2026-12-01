@@ -49,7 +49,7 @@ export const buildRequestParameters = (
   parameters: ReferenceType<ParameterObject>[] = [],
   /** The key of the current example */
   exampleName: string = 'default',
-  /** Reserved path expansion was introduced in OpenAPI 3.2. */
+  /** The OpenAPI version declared before workspace normalization. */
   openapiVersion?: string,
 ): {
   cookies: XScalarCookie[]
@@ -83,7 +83,7 @@ export const buildRequestParameters = (
     if (!param) {
       continue
     }
-    const selected = getParameterExample(param, exampleName)
+    const selected = getParameterExample(param, exampleName, openapiVersion)
     const { example, value } = selected
 
     // Skip disabled examples
