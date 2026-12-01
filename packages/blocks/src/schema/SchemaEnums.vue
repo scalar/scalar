@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isObjectLike } from '@scalar/helpers/object/is-object'
 import { resolve } from '@scalar/workspace-store/resolve'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
@@ -127,15 +128,12 @@ const getEnumValueDescription = (
   return undefined
 }
 
-const isStructuredEnumValue = (enumValue: unknown): enumValue is object =>
-  enumValue !== null && typeof enumValue === 'object'
-
 /**
  * Formats an enum value with its variable name if available.
  * This supports both x-enum-varnames and x-enumNames extensions.
  */
 const formatEnumValueWithName = (enumValue: unknown, index: number): string => {
-  const label = isStructuredEnumValue(enumValue)
+  const label = isObjectLike(enumValue)
     ? JSON.stringify(enumValue)
     : String(enumValue)
   const varNames =
@@ -180,7 +178,7 @@ const toggleExpanded = () => {
         v-for="(enumValue, index) in enumValues"
         :key="index"
         class="property-enum-chip font-code text-c-2 rounded-(--scalar-radius-lg) border px-1.5 py-px text-(length:--scalar-mini)"
-        :class="{ 'whitespace-pre-wrap': isStructuredEnumValue(enumValue) }"
+        :class="{ 'whitespace-pre-wrap': isObjectLike(enumValue) }"
         role="listitem">
         {{ formatEnumValueWithName(enumValue, index) }}
       </span>
@@ -194,7 +192,7 @@ const toggleExpanded = () => {
         :key="index"
         :description="getEnumValueDescription(enumValue, index)"
         :label="formatEnumValueWithName(enumValue, index)"
-        :structured="isStructuredEnumValue(enumValue)" />
+        :structured="isObjectLike(enumValue)" />
 
       <template v-if="shouldUseLongListDisplay && isExpanded">
         <SchemaEnumPropertyItem
@@ -206,7 +204,7 @@ const toggleExpanded = () => {
           :label="
             formatEnumValueWithName(enumValue, initialVisibleCount + index)
           "
-          :structured="isStructuredEnumValue(enumValue)" />
+          :structured="isObjectLike(enumValue)" />
       </template>
 
       <li
