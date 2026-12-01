@@ -2936,7 +2936,8 @@ const sidebarCta = computed((): SidebarCta => {
     );
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
-      var(--refs-header-height, 0px) + var(--refs-content-offset, 0px)
+      var(--refs-content-header-height, var(--refs-header-height, 0px)) +
+        var(--refs-content-offset, 0px)
     );
     /* The calculated height of visible references content (minus headers) */
     --refs-viewport-height: calc(
@@ -2962,7 +2963,7 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   @media (width >= 1000px) {
-    .scalar-api-reference:not(.references-shell-card) > :deep(.t-doc__sidebar) {
+    .scalar-api-reference > :deep(.t-doc__sidebar) {
       /* Measure the same reservation the sidebar uses, including its theme overrides. */
       --refs-manual-header-offset: calc(
         var(--refs-sidebar-fallback-top) - var(--refs-sidebar-chrome-height)
@@ -3232,7 +3233,9 @@ const sidebarCta = computed((): SidebarCta => {
         [tabindex]:not([tabindex='-1'])
       ):not([id])
     ) {
-    scroll-margin-top: calc(var(--refs-header-height) + 8px);
+    scroll-margin-top: calc(
+      var(--refs-content-header-height, var(--refs-header-height)) + 8px
+    );
   }
 
   /*
@@ -3286,12 +3289,9 @@ const sidebarCta = computed((): SidebarCta => {
         --refs-registered-toolbar-offset,
         none
       );
-      /* Content jumps clear the full-width toolbar at its own position. */
-      --refs-header-height: calc(
-        var(
-            --refs-registered-toolbar-offset,
-            var(--refs-manual-header-offset)
-          ) +
+      /* Content jumps clear the moved toolbar while the sidebar keeps its manual reservation. */
+      --refs-content-header-height: calc(
+        var(--refs-registered-toolbar-offset) +
           var(--refs-sidebar-chrome-height)
       );
       /*

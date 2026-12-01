@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
     ref="navRef"
     :aria-hidden="!hasBreadcrumb"
     :aria-label="hasBreadcrumb ? 'Breadcrumb' : undefined"
-    class="context-bar bg-b-1.5 text-c-2 sticky top-(--refs-header-height) z-10 flex items-center gap-1.5 text-sm"
+    class="context-bar bg-b-1.5 text-c-2 sticky top-[var(--refs-content-header-height,var(--refs-header-height))] z-10 flex items-center gap-1.5 text-sm"
     data-scalar-scroll-header
     :data-stuck="isStuck || undefined">
     <template

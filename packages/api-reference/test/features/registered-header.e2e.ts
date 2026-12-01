@@ -608,6 +608,21 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('keeps the shell sidebar below its local reservation when a host header is registered', async ({ page }) => {
+    await page.goto(`${server.url}?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.addStyleTag({ content: '.t-doc__sidebar { --refs-header-height: 204px; }' })
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      const tabs = document.createElement('nav')
+      tabs.style.cssText = 'position: fixed; inset: 96px 0 auto; height: 108px; z-index: 1000'
+      element.after(tabs)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(204)
+    await openSearch(search)
+  })
+
   test('keeps desktop Search below the themed header height as a registered bar resizes', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
