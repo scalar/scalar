@@ -361,7 +361,7 @@ describe('SchemaEnumValues', () => {
           },
         })
 
-        expect(wrapper.findAll('li').map((item) => item.text().replace('\n', ' '))).toStrictEqual([
+        expect(wrapper.findAll('li').map((item) => item.text().replace(/\n/g, ' '))).toStrictEqual([
           '{"role":"editor"} = Editor Can edit',
           '{"role":"reader"} = Reader Can read',
           '["x,y","z"] = First Comma in the first item',
