@@ -1,4 +1,4 @@
-django>=6.0.4
+django>=6.1.3
 django-ninja==1.8.0
 pydantic==2.14.4
 pydantic_core==2.50.5
