@@ -1,6 +1,7 @@
 import { isIP } from 'node:net'
 
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
+import Ajv2020 from 'ajv/dist/2020.js'
 import { assert, describe, expect, it, vi } from 'vitest'
 
 import { snapshotSchema } from '@/helpers/snapshot-schema'
@@ -147,7 +148,7 @@ describe('getExampleFromSchema', () => {
       schema: { items: {} as SchemaObject, minItems: 2 },
       expected: [null, null],
     },
-    { name: 'unique items', schema: { items: { type: 'number' }, minItems: 2, uniqueItems: true }, expected: [1] },
+    { name: 'unique items', schema: { items: { type: 'number' }, minItems: 2, uniqueItems: true }, expected: [1, 2] },
     { name: 'explicit example', schema: { items: { type: 'number' }, maxItems: 0, example: [4, 5] }, expected: [4, 5] },
   ] satisfies { name: string; schema: Omit<Extract<SchemaObject, { type: 'array' }>, 'type'>; expected: unknown[] }[])(
     'applies array length bounds for $name',
@@ -155,6 +156,59 @@ describe('getExampleFromSchema', () => {
       expect(getExampleFromSchema({ type: 'array', ...schema })).toStrictEqual(expected)
     },
   )
+
+  const colors = { type: 'string', enum: ['red', 'blue'] }
+  const uniqueArray = { type: 'array', minItems: 2, uniqueItems: true }
+  const ajv = new Ajv2020({ strict: false })
+
+  it.each([
+    { name: 'string enum', items: colors, expected: ['red', 'blue'] },
+    { name: 'untyped enum', items: { enum: colors.enum }, expected: ['red', 'blue'] },
+    {
+      name: 'referenced enum',
+      items: { $ref: '#/$defs/Color', '$ref-value': colors },
+      $defs: { Color: colors },
+      expected: ['red', 'blue'],
+    },
+    { name: 'booleans', items: { type: 'boolean' }, expected: [true, false] },
+    {
+      name: 'bounded integers',
+      items: { type: 'integer', minimum: 100, maximum: 106 },
+      minItems: 7,
+      expected: [100, 101, 106, 105, 102, 103, 104],
+    },
+    { name: 'tuple tail', items: colors, prefixItems: [{ const: 'red' }], expected: ['red', 'blue'] },
+    {
+      name: 'enum with extra entries',
+      items: { ...colors, enum: ['red', 'blue', 'green'] },
+      maxItems: 2,
+      expected: ['red', 'blue'],
+    },
+    {
+      name: 'enum filtered by another assertion',
+      items: { ...colors, minLength: 4, enum: ['red', 'blue', 'green'] },
+      expected: ['blue', 'green'],
+    },
+  ])('generates valid unique arrays for $name', ({ name: _name, expected, ...constraints }) => {
+    const schema = { ...uniqueArray, ...constraints }
+    const value = getExampleFromSchema(schema as SchemaObject)
+    const validate = ajv.compile(schema)
+    expect(value).toStrictEqual(expected)
+    expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
+  })
+
+  it('returns the available values when a unique enum cannot reach minItems', () => {
+    expect(getExampleFromSchema({ ...uniqueArray, minItems: 3, items: colors } as SchemaObject)).toStrictEqual([
+      'red',
+      'blue',
+    ])
+  })
+
+  it('preserves an authored item example in a unique array', () => {
+    expect(
+      getExampleFromSchema({ ...uniqueArray, items: { ...colors, example: 'blue' } } as SchemaObject),
+    ).toStrictEqual(['blue'])
+  })
 
   it('keeps outer bounds when selecting a tuple inferred from prefixes', () => {
     const schema = coerceValue(SchemaObjectSchema, {
@@ -216,7 +270,7 @@ describe('getExampleFromSchema', () => {
       uniqueItems: true,
       anyOf: [{ type: 'array', uniqueItems: false }],
     }
-    expect(getExampleFromSchema(schema)).toStrictEqual([1])
+    expect(getExampleFromSchema(schema)).toStrictEqual([1, 2])
   })
 
   it('retains the tuple prefix when tail items are omitted in write mode', () => {

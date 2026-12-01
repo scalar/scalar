@@ -1,8 +1,11 @@
 import { isObject } from '@scalar/helpers/object/is-object'
 
+import { getNumericExample } from './get-numeric-example'
+
 /** Dialects whose direct array assertions this generator understands. */
 type ArrayDialect = 'modern' | 'draft7' | 'unsupported'
 type Primitive = string | number | boolean | null
+type PrimitiveSchema = boolean | Record<string, unknown>
 
 /** Unknown dialects and pre-3.1 OpenAPI must not acquire modern contains semantics. */
 export const getArrayDialect = (dialect?: string, openapiVersion?: string): ArrayDialect => {
@@ -53,7 +56,7 @@ const keywords = new Set([
 ])
 
 /** Complex assertions are left to the existing best-effort generator, never treated as nonmatches. */
-const isSimple = (schema: unknown): schema is boolean | Record<string, unknown> => {
+const isSimple = (schema: unknown, enumLimit = MAX_CANDIDATES): schema is PrimitiveSchema => {
   if (typeof schema === 'boolean') {
     return true
   }
@@ -71,14 +74,14 @@ const isSimple = (schema: unknown): schema is boolean | Record<string, unknown> 
   }
   return (
     !('enum' in schema) ||
-    (Array.isArray(schema.enum) && schema.enum.length <= MAX_CANDIDATES && schema.enum.every(isPrimitive))
+    (Array.isArray(schema.enum) && schema.enum.length <= enumLimit && schema.enum.every(isPrimitive))
   )
 }
 
 const bound = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fallback
 
-const matches = (schema: boolean | Record<string, unknown>, value: Primitive): boolean => {
+const matches = (schema: PrimitiveSchema, value: Primitive): boolean => {
   if (typeof schema === 'boolean') {
     return schema
   }
@@ -95,10 +98,16 @@ const matches = (schema: boolean | Record<string, unknown>, value: Primitive): b
     }
   }
   if (typeof value === 'number') {
-    if (typeof schema.minimum === 'number' && value < schema.minimum) {
+    if (
+      typeof schema.minimum === 'number' &&
+      (value < schema.minimum || (schema.exclusiveMinimum === true && value === schema.minimum))
+    ) {
       return false
     }
-    if (typeof schema.maximum === 'number' && value > schema.maximum) {
+    if (
+      typeof schema.maximum === 'number' &&
+      (value > schema.maximum || (schema.exclusiveMaximum === true && value === schema.maximum))
+    ) {
       return false
     }
     if (typeof schema.exclusiveMinimum === 'number' && value <= schema.exclusiveMinimum) {
@@ -115,6 +124,107 @@ const matches = (schema: boolean | Record<string, unknown>, value: Primitive): b
     }
   }
   return true
+}
+
+const hasItemExample = (schema: PrimitiveSchema): boolean =>
+  isObject(schema) && (schema.example !== undefined || (Array.isArray(schema.examples) && schema.examples.length > 0))
+
+/** Collect representative primitive values in the same order used for contains matching. */
+const collectCandidates = (
+  sample: unknown,
+  sources: readonly PrimitiveSchema[],
+  limit: number,
+  generate?: (schema: unknown) => unknown,
+): Primitive[] => {
+  const candidates: Primitive[] = []
+  const add = (value: unknown): void => {
+    if (isPrimitive(value) && candidates.length < limit && !candidates.includes(value)) {
+      candidates.push(value)
+    }
+  }
+  add(sample)
+  if (sources.length > 0) {
+    for (const source of sources) {
+      if (!isObject(source)) {
+        continue
+      }
+      if ('const' in source) {
+        add(source.const)
+      }
+      if (Array.isArray(source.enum)) {
+        source.enum.forEach(add)
+      }
+      add(generate?.(source))
+      for (const key of ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'] as const) {
+        const limit = source[key]
+        if (typeof limit === 'number') {
+          for (const offset of [0, 1, -1]) {
+            add(limit + offset)
+          }
+        }
+      }
+    }
+    for (const value of [null, 1, 2, 3, 0, -1, true, false, '', 'string', 'a']) {
+      add(value)
+    }
+    for (let index = 4; index < 32; index++) {
+      add(index)
+      add(`string${index}`)
+    }
+  }
+  return candidates
+}
+
+/** Find distinct candidates for ordinary arrays with simple primitive item constraints. */
+export const getUniqueArrayItemCandidates = (
+  items: unknown,
+  sample: unknown,
+  minimum: number,
+): Primitive[] | undefined => {
+  // Resolved items can retain the original $ref for display.
+  const { $ref: _reference, ...resolved } = isObject(items) ? items : {}
+  const schema = isObject(items) ? resolved : items
+  const enumLimit = Math.max(MAX_CANDIDATES, minimum)
+  const source =
+    isObject(schema) && Array.isArray(schema.enum) && schema.enum.length > enumLimit
+      ? { ...schema, enum: schema.enum.slice(0, enumLimit) }
+      : schema
+  if (!isSimple(source, enumLimit) || hasItemExample(source)) {
+    return undefined
+  }
+
+  const candidates = collectCandidates(sample, [source], enumLimit).filter((value) => matches(source, value))
+  // A declared default can be outside the bounded enum scan.
+  if (
+    isPrimitive(sample) &&
+    isObject(schema) &&
+    schema !== source &&
+    !candidates.includes(sample) &&
+    matches(schema, sample)
+  ) {
+    candidates.unshift(sample)
+  }
+  if (typeof sample !== 'number' || !isObject(source) || 'enum' in source || 'const' in source) {
+    return candidates
+  }
+
+  // Nearby integers or numbers can fill gaps between the initial samples and the interval edges.
+  const values = new Set(candidates)
+  for (const [keyword, direction] of [
+    ['exclusiveMinimum', 1],
+    ['exclusiveMaximum', -1],
+  ] as const) {
+    let previous = sample
+    for (let attempt = 0; values.size < minimum && attempt < minimum; attempt++) {
+      const value = getNumericExample({ ...source, [keyword]: previous }, source.type === 'integer')
+      if (Math.sign(value - previous) !== direction || !matches(source, value)) {
+        break
+      }
+      values.add(value)
+      previous = value
+    }
+  }
+  return [...values]
 }
 
 /**
@@ -139,7 +249,7 @@ export const generateContainsArray = (
   const contains = schema.contains
   const items = schema.items ?? true
   const tuple = dialect === 'modern' && Array.isArray(schema.prefixItems) ? schema.prefixItems : []
-  if (!isSimple(items) || !tuple.every(isSimple) || (dialect === 'draft7' && schema.prefixItems)) {
+  if (!isSimple(items) || !tuple.every((item) => isSimple(item)) || (dialect === 'draft7' && schema.prefixItems)) {
     return undefined
   }
   const minimum = dialect === 'modern' ? bound(schema.minContains, 1) : 1
@@ -147,12 +257,6 @@ export const generateContainsArray = (
   const maxItems = Math.min(bound(schema.maxItems, MAX_ITEMS), MAX_ITEMS)
   const length = Math.min(maxItems, Math.max(bound(schema.minItems, 0), minimum, prefixes.length))
   const values: Primitive[] = []
-  const candidates: Primitive[] = []
-  const add = (value: unknown): void => {
-    if (isPrimitive(value) && candidates.length < MAX_CANDIDATES && !candidates.includes(value)) {
-      candidates.push(value)
-    }
-  }
   // Authored item examples remain fixed even when they cannot satisfy the array constraints.
   const unrestricted =
     items === true ||
@@ -160,38 +264,8 @@ export const generateContainsArray = (
   const sampleSchema = unrestricted ? contains : items
   const generatedSample = typeof sampleSchema === 'boolean' ? null : generate(sampleSchema)
   const sample = unrestricted ? (generatedSample ?? null) : generatedSample
-  const authored =
-    isObject(items) && (items.example !== undefined || (Array.isArray(items.examples) && items.examples.length > 0))
-  add(sample)
-  if (!authored) {
-    for (const source of [contains, items]) {
-      if (!isObject(source)) {
-        continue
-      }
-      if ('const' in source) {
-        add(source.const)
-      }
-      if (Array.isArray(source.enum)) {
-        source.enum.forEach(add)
-      }
-      add(generate(source))
-      for (const key of ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'] as const) {
-        const limit = source[key]
-        if (typeof limit === 'number') {
-          for (const offset of [0, 1, -1]) {
-            add(limit + offset)
-          }
-        }
-      }
-    }
-    for (const value of [null, 1, 2, 3, 0, -1, true, false, '', 'string', 'a']) {
-      add(value)
-    }
-    for (let index = 4; index < 32; index++) {
-      add(index)
-      add(`string${index}`)
-    }
-  }
+  const authored = hasItemExample(items)
+  const candidates = collectCandidates(sample, authored ? [] : [contains, items], MAX_CANDIDATES, generate)
   const available = authored ? candidates : candidates.filter((value) => matches(items, value))
   let count = 0
   const append = (value: Primitive): boolean => {

@@ -26,6 +26,20 @@ describe('get-xml-example', () => {
     })
   })
 
+  it('serializes each distinct enum item with its XML name', () => {
+    const input = schema({
+      type: 'array',
+      items: { type: 'string', enum: ['red', 'blue'], xml: { name: 'color' } },
+      xml: { name: 'colors', wrapped: true },
+      minItems: 2,
+      uniqueItems: true,
+    })
+    expect(getXmlExampleFromSchema(input, compact)).toStrictEqual({
+      xml: '<colors><color>red</color><color>blue</color></colors>',
+      diagnostics: [],
+    })
+  })
+
   it('pads array items through XML serialization', () => {
     const input: SchemaObject = {
       type: 'array',
