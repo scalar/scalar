@@ -1131,7 +1131,8 @@ const onBeforeMatch = (): void => {
         #trailing>
         <CopyLinkButton
           :anchorId="childBreadcrumb.join('.')"
-          :eventBus="eventBus" />
+          :eventBus="eventBus"
+          :propertyName="name" />
       </template>
     </SchemaPropertyHeading>
 
