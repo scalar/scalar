@@ -306,6 +306,27 @@ describe('ParameterListItem', () => {
     wrapper.unmount()
   })
 
+  it('exposes a stable class on the response media type picker for custom CSS', () => {
+    const wrapper = mount(ParameterListItem, {
+      props: {
+        collapsableItems: true,
+        eventBus: null,
+        name: '200',
+        options: baseOptions,
+        parameter: coerceValue(ResponseObjectSchema, {
+          description: 'OK',
+          content: {
+            'application/json': { schema: { type: 'string' } },
+            'application/xml': { schema: { type: 'string' } },
+          },
+        }),
+      },
+    })
+    const picker = wrapper.get('.parameter-item .parameter-item-content-type')
+    expect(picker.text()).toContain('application/json')
+    wrapper.unmount()
+  })
+
   it('displays both the complete body and stream item schemas', () => {
     const wrapper = mount(ParameterListItem, {
       props: {

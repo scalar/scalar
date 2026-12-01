@@ -688,6 +688,14 @@ By default response sections are closed in the operations. This flag will open t
 }
 ```
 
+On a collapsed response, the media type picker only shows on hover or focus. To make it always stay visible, you can override it in your [theme](themes.md):
+
+```javascript
+{
+  customCss: `.parameter-item-content-type { opacity: 1 !important; }`
+}
+```
+
 ### maxVisibleRequestBodyProperties
 
 **Type:** `number`
