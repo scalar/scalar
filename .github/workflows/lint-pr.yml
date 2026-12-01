@@ -1,7 +1,7 @@
 name: Lint the PR Title
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -12,10 +12,10 @@ permissions:
 
 jobs:
   lint:
-    runs-on: blacksmith-2vcpu-ubuntu-2204
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
       # https://github.com/marketplace/actions/semantic-pull-request
-      - uses: amannn/action-semantic-pull-request@v6.1.2
+      - uses: amannn/action-semantic-pull-request@v6.1.4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

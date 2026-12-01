@@ -523,7 +523,7 @@ jobs:
       - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.actor, '[bot]') }}
         name: Add Netlify Playwright Report URL to the PR
         continue-on-error: true
-        uses: daun/playwright-report-summary@v4.0.0
+        uses: daun/playwright-report-summary@v4.1.1
         with:
           comment-title: 'Scalar Blocks Snapshot Test Results'
           icon-style: emojis
@@ -578,7 +578,7 @@ jobs:
       - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.actor, '[bot]') }}
         name: Add Netlify Playwright Report URL to the PR
         continue-on-error: true
-        uses: daun/playwright-report-summary@v4.0.0
+        uses: daun/playwright-report-summary@v4.1.1
         with:
           comment-title: 'Scalar References End to End Test Results'
           icon-style: emojis
@@ -626,7 +626,7 @@ jobs:
             --alias=${{env.DEPLOY_ID}}
       - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.actor, '[bot]') }}
         name: Add Netlify Playwright Report URL to the PR
-        uses: daun/playwright-report-summary@v4.0.0
+        uses: daun/playwright-report-summary@v4.1.1
         with:
           comment-title: 'Scalar App End to End Test Results'
           icon-style: emojis
@@ -675,7 +675,7 @@ jobs:
       - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && !contains(github.actor, '[bot]') }}
         name: Add Netlify Playwright Report URL to the PR
         continue-on-error: true
-        uses: daun/playwright-report-summary@v4.0.0
+        uses: daun/playwright-report-summary@v4.1.1
         with:
           comment-title: 'Scalar Components Snapshot Test Results'
           icon-style: emojis
