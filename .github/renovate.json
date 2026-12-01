@@ -4,7 +4,7 @@
     "enabled": false
   },
   "timezone": "Europe/Berlin",
-  "schedule": ["* 6-9 * * 1"],
+  "schedule": ["* * * * 1"],
   "prConcurrentLimit": 5,
   "prHourlyLimit": 0,
   "labels": ["dependencies"],
@@ -207,6 +207,12 @@
       "description": "Keep Spring Boot dependencies as low as possible for best compatibility",
       "matchFileNames": ["integrations/java/**"],
       "matchPackageNames": ["org.springframework.boot:*"],
+      "enabled": false
+    },
+    {
+      "description": "The Java release workflow sets the Scalar parent POM version",
+      "matchManagers": ["maven"],
+      "matchPackageNames": ["com.scalar.maven:scalar-parent"],
       "enabled": false
     },
     {
