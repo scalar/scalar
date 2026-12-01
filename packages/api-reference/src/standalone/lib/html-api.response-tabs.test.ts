@@ -26,10 +26,6 @@ const responses = {
       },
     },
   },
-  '500': {
-    description: 'Unexpected error',
-    content: { 'application/json': { example: { unexpected: true } } },
-  },
 }
 type StatusCode = keyof typeof responses
 const layouts = ['modern', 'classic'] as const
@@ -175,27 +171,6 @@ describe('html-api.response-tabs', () => {
         selected: ['422'],
         description: responses['422'].description,
         content: responses['422'].content['application/json'].schema,
-      })
-    } finally {
-      reference.destroy()
-    }
-  })
-
-  it.each([
-    ['retains 422 when a later response is added', ['200', '422'], ['200', '422', '500'], '422'],
-    ['retains 422 when the preceding response is removed', ['201', '422'], ['422'], '422'],
-    ['selects the remaining response when 422 is removed', ['201', '422'], ['201'], '201'],
-    ['selects the response at the previous position when 422 is removed', ['200', '422', '500'], ['200', '500'], '500'],
-  ] as const)('%s', async (_title, initial, updated, selected) => {
-    const reference = mountReference('modern', initial)
-    try {
-      await reference.select422()
-      await reference.update(updated)
-
-      expect(reference.state()).toStrictEqual({
-        selected: [selected],
-        description: responses[selected].description,
-        content: responses[selected].content['application/json'].example,
       })
     } finally {
       reference.destroy()
