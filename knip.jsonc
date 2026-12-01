@@ -413,7 +413,10 @@
       "entry": ["src/main.ts", "test/app.e2e-spec.ts"]
     },
     "examples/nuxt": {
-      "ignoreDependencies": ["@scalar/nuxt"]
+      "ignoreDependencies": [
+        "@scalar/nuxt",
+        "@nuxt/devtools" // Nuxt loads this dynamically when devtools.enabled is true.
+      ]
     },
     "examples/sveltekit": {
       "entry": ["src/lib/index.ts"]

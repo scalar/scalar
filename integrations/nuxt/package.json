@@ -70,6 +70,7 @@
     "vue": "catalog:*"
   },
   "devDependencies": {
+    "@nuxt/devtools": "catalog:*",
     "@nuxt/module-builder": "1.0.2",
     "@types/node": "catalog:*",
     "cross-env": "catalog:*",

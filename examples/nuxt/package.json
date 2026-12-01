@@ -24,6 +24,7 @@
     "nuxt": "^4.7.0"
   },
   "devDependencies": {
+    "@nuxt/devtools": "catalog:*",
     "@scalar/nuxt": "workspace:*"
   }
 }
