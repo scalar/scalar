@@ -7,11 +7,11 @@ export const iterateTitle = (title: string, checkDuplicates: (title: string) => 
     return title
   }
 
-  const split = title.split(separator)
-  const newTitle =
-    split.length > 1
-      ? `${split.slice(0, -1).join()}${separator}${Number(split.at(-1)) + 1}`
-      : `${split.join()}${separator}2`
+  const separatorIndex = title.lastIndexOf(separator)
+  const suffix = separatorIndex === -1 ? '' : title.slice(separatorIndex + separator.length)
+  const newTitle = /^\d+$/.test(suffix)
+    ? `${title.slice(0, separatorIndex)}${separator}${Number(suffix) + 1}`
+    : `${title}${separator}2`
 
   return iterateTitle(newTitle, checkDuplicates, separator)
 }
