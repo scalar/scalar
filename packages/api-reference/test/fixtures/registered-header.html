@@ -49,6 +49,25 @@
         pane.append(content)
         host.before(pane)
       }
+      if (options.has('slotted-scrollport')) {
+        const layout = document.createElement('div')
+        layout.style.cssText = 'display: block; position: relative'
+        host.before(layout)
+        layout.append(host)
+        host.slot = 'first'
+        host.style.paddingTop = '120px'
+        document.body.style.paddingTop = '0'
+        const header = document.querySelector('.host-header')
+        header.style.top = '64px'
+        header.style.height = '56px'
+
+        const shadow = layout.attachShadow({ mode: 'open' })
+        shadow.innerHTML = `
+          <div style="height:600px; overflow:auto; position:relative"><slot name="first"></slot></div>
+          <div id="second-scrollport" style="height:600px; overflow:auto; position:absolute; inset:0 0 auto">
+            <slot name="second"></slot>
+          </div>`
+      }
       let mount = host
       if (options.has('shadow')) {
         const shadow = host.attachShadow({ mode: 'open' })

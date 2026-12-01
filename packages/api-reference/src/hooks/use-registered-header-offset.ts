@@ -535,6 +535,12 @@ export const useRegisteredHeaderOffset = (
           refreshHeaders()
         }
       })
+      const refreshForSlotChange = ({ target }: Event): void => {
+        // A slot can move the embed to another scrollport without moving it in the light DOM.
+        if (target && scrollTargets.has(target)) {
+          refreshHeaders()
+        }
+      }
       const scrollOptions = { capture: true, passive: true }
       const scheduleForScroll = ({ target }: Event): void => {
         if (target === document || target === window || (target && scrollTargets.has(target))) {
@@ -574,6 +580,7 @@ export const useRegisteredHeaderOffset = (
         })
         if (isShadowRoot(scope)) {
           scope.addEventListener('scroll', scheduleForScroll, scrollOptions)
+          scope.addEventListener('slotchange', refreshForSlotChange)
         }
         scope.addEventListener('load', scheduleForStylesheet, true)
         scope.addEventListener('pointerover', scheduleForHostHover, scrollOptions)
@@ -603,6 +610,7 @@ export const useRegisteredHeaderOffset = (
         for (const scope of scopes) {
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleForScroll, true)
+            scope.removeEventListener('slotchange', refreshForSlotChange)
           }
           scope.removeEventListener('load', scheduleForStylesheet, true)
           scope.removeEventListener('pointerover', scheduleForHostHover, true)

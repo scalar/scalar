@@ -176,6 +176,31 @@ test.describe('registered host header', () => {
     expect(refreshes.viewport).toBeGreaterThan(0)
   })
 
+  test('refreshes header clearance after the reference changes its containing slot', async ({ page }) => {
+    await page.goto(`${server.url}?slotted-scrollport`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+
+    await page.locator('#app').evaluate(async (element) => {
+      const firstSlot = element.assignedSlot
+      if (!firstSlot) {
+        throw new Error('Expected the reference to be assigned to the first slot')
+      }
+      const reassigned = new Promise<void>((resolve) => {
+        firstSlot.addEventListener('slotchange', () => resolve(), { once: true })
+      })
+      element.slot = 'second'
+      await reassigned
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
+    await page.locator('#second-scrollport').evaluate((element) => {
+      element.scrollTop = 60
+    })
+    await expect(page.locator('#second-scrollport')).toHaveJSProperty('scrollTop', 60)
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+    await openSearch(search)
+  })
+
   test('updates the offset for resized and stacked headers and honors the manual reservation', async ({ page }) => {
     await page.goto(server.url)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
