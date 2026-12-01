@@ -22,6 +22,21 @@ describe('get-example-content', () => {
     expect(JSON.parse(getExampleContent({ schema }, undefined, options)!)).toStrictEqual(expected)
   })
 
+  it('formats the generated allOf response using the enum intersection', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        ['red', 'blue'],
+        ['green', 'blue'],
+      ].map((values) => ({
+        type: 'object',
+        required: ['color'],
+        properties: { color: { type: 'string', enum: values } },
+      })),
+    })
+
+    expect(getExampleContent({ schema }, undefined)).toBe('{\n  "color": "blue"\n}')
+  })
+
   it.each([false, true])('generates finite recursive array examples with a root reference: %s', (rootReference) => {
     const schema: SchemaObject = {
       type: 'object',

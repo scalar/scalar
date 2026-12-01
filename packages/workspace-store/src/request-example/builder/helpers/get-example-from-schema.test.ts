@@ -1807,6 +1807,71 @@ describe('getExampleFromSchema', () => {
     ).toMatchObject({ foo: 1 })
   })
 
+  it.each([false, true])('generates the color shared by both allOf branches (reversed: %s)', (reversed) => {
+    const members = [
+      ['red', 'blue'],
+      ['green', 'blue'],
+    ].map((values) => ({
+      type: 'object',
+      required: ['color'],
+      properties: { color: { type: 'string', enum: values } },
+    }))
+    const schema = coerceValue(SchemaObjectSchema, { allOf: reversed ? members.reverse() : members })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ color: 'blue' })
+    expect(getExampleFromSchema({ type: 'array', items: schema })).toStrictEqual([{ color: 'blue' }])
+  })
+
+  it('combines required properties under the same nested object in referenced allOf branches', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        {
+          $ref: '#/components/schemas/First',
+          '$ref-value': {
+            type: 'object',
+            properties: {
+              data: { type: 'object', required: ['name'], properties: { name: { type: 'string', const: 'Ada' } } },
+            },
+          },
+        },
+        {
+          type: 'object',
+          properties: {
+            data: { type: 'object', required: ['id'], properties: { id: { type: 'integer', const: 1 } } },
+          },
+        },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ data: { name: 'Ada', id: 1 } })
+  })
+
+  it('intersects schema and allOf member enums on scalar array items using JSON value equality', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'array',
+      items: {
+        enum: [{ id: 3 }, { id: 2 }],
+        allOf: [{ enum: [{ id: 1 }, { id: 2 }], default: { id: 1 } }, { enum: [{ id: 2 }, { id: 3 }] }],
+      },
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual([{ id: 2 }])
+  })
+
+  it.each([
+    { required: ['color'], expected: undefined },
+    { required: [], expected: {} },
+  ])('handles a disjoint property enum with required names $required', ({ required, expected }) => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', required, properties: { color: { type: 'string', enum: ['red'] } } },
+        { type: 'object', properties: { color: { type: 'string', enum: ['green'] } } },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual(expected)
+  })
+
   it('uses all examples in object allOf', () => {
     expect(
       getExampleFromSchema(

@@ -19,6 +19,7 @@ import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
+import { composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
 
@@ -1596,6 +1597,20 @@ const handleArraySchema = (
 
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
+      const projected = composeExampleAllOf(items)
+      if (projected !== undefined) {
+        const example = getExampleFromSchema(items, options, {
+          level: level + 1,
+          parentSchema: schema,
+          schemaPath: itemsSchemaPath,
+          seen: itemsSeen,
+          dynamicScope: itemsScope,
+        })
+        return example === undefined && values.length < minItems
+          ? undefined
+          : completeArrayExample(example === undefined ? [] : [example])
+      }
+
       const allOf = items.allOf.filter(isDefined)
       const first = resolve.schema(allOf[0])
 
@@ -2479,6 +2494,18 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return cache(_schema, _schema.example, cacheKey, skipCache)
   }
+  const projected = composeExampleAllOf(_schema)
+  if (
+    projected === false ||
+    (projected && shouldOmitProperty(projected, parentSchema, name, options, isRequiredProperty))
+  ) {
+    seen.delete(targetValue)
+    return undefined
+  }
+  if (projected?.enum?.length) {
+    seen.delete(targetValue)
+    return cache(_schema, projected.example !== undefined ? projected.example : projected.enum[0], cacheKey, skipCache)
+  }
   if (_schema.default !== undefined) {
     const normalizedDefault = normalizeSchemaDefault(_schema)
 
@@ -2591,6 +2618,21 @@ const generateExampleFromSchema = (
         return cache(_schema, JSON.stringify(content), cacheKey, skipCache)
       }
     }
+  }
+
+  if (projected) {
+    const result = handleObjectSchema(
+      projected,
+      options,
+      level,
+      seen,
+      cacheKey,
+      schemaPath,
+      dynamicScope,
+      requiredScope,
+    )
+    seen.delete(targetValue)
+    return cache(_schema, result, cacheKey, skipCache)
   }
 
   // Handle object types - check for properties to identify objects
