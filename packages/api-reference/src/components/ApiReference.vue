@@ -2299,7 +2299,7 @@ const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
 const getStickyNavigation = (
   card: HTMLElement,
-): { element: HTMLElement; controls: HTMLElement | null } | null => {
+): { element: HTMLElement; controls: HTMLElement[] } | null => {
   const element = Array.from(
     card.querySelectorAll<HTMLElement>(
       ':scope > :is(.t-doc__sidebar, .t-doc__header)',
@@ -2308,10 +2308,12 @@ const getStickyNavigation = (
   return element
     ? {
         element,
-        controls: element.querySelector<HTMLElement>(
-          element.matches('.t-doc__sidebar')
-            ? '[data-scalar-sidebar-actions]'
-            : ':scope > header',
+        controls: Array.from(
+          element.querySelectorAll<HTMLElement>(
+            element.matches('.t-doc__sidebar')
+              ? '[data-scalar-sidebar-actions]'
+              : ':scope > header, [data-scalar-sidebar-actions]',
+          ),
         ),
       }
     : null

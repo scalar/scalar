@@ -115,7 +115,7 @@ const measureStickyInset = (
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
-  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement | null } | null,
+  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement[] } | null,
   getToolbar: (reference: HTMLElement) => HTMLElement | null,
 ): { navigationInset: Ref<number>; toolbarInset: Ref<number | undefined> } => {
   const navigationInset = ref(0)
@@ -135,7 +135,7 @@ export const useRegisteredHeaderOffset = (
       let headers: HTMLElement[] = []
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
-      let observedControls: HTMLElement | null = null
+      let observedControls: HTMLElement[] = []
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
       const headerRects = new Map<HTMLElement, DOMRectReadOnly>()
@@ -171,26 +171,39 @@ export const useRegisteredHeaderOffset = (
           resizeObserver.observe(navigation)
           observedNavigation = navigation
         }
-        if (resizeObserver && controls !== observedControls) {
-          if (observedControls) {
-            resizeObserver.unobserve(observedControls)
+        if (resizeObserver) {
+          for (const control of observedControls) {
+            if (!controls.includes(control)) {
+              resizeObserver.unobserve(control)
+            }
           }
-          if (controls) {
-            resizeObserver.observe(controls)
+          for (const control of controls) {
+            if (!observedControls.includes(control)) {
+              resizeObserver.observe(control)
+            }
           }
           observedControls = controls
         }
 
         const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
         const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
-        const clearanceHeight = controls?.getClientRects().length
-          ? Math.max(0, controls.getBoundingClientRect().bottom - navigation.getBoundingClientRect().top)
-          : 0
+        const navigationTop = navigation.getBoundingClientRect().top
+        const controlsBottom = controls.reduce(
+          (bottom, control) =>
+            control.getClientRects().length ? Math.max(bottom, control.getBoundingClientRect().bottom) : bottom,
+          navigationTop,
+        )
+        const toolbar = getToolbar(root)
+        const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
+        const visibleHeaders = headers.filter((header) => {
+          const { opacity, pointerEvents } = window.getComputedStyle(header)
+          return opacity !== '0' || pointerEvents !== 'none'
+        })
         const offset = getStickyHeaderOffset(navigation, visibleTop, {
-          headers,
+          headers: visibleHeaders,
           minimumOffset,
           requireCenter: false,
-          clearanceHeight,
+          clearanceHeight: toolbarHeight + controlsBottom - navigationTop,
           getHeaderRect,
         })
         if (offset <= minimumOffset) {
@@ -199,16 +212,15 @@ export const useRegisteredHeaderOffset = (
         }
 
         let bottom = visibleTop + offset
-        const toolbar = getToolbar(root)
         if (toolbar) {
           // A displaced toolbar can meet headers farther across the page than the sidebar.
           const pinned = measureStickyInset(toolbar, toolbarProbe)
           const minimum = Math.max(bottom, pinned.scrollportTop + pinned.manualInset * pinned.scale) - pinned.visibleTop
           const coverage = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
-            headers,
+            headers: visibleHeaders,
             minimumOffset: minimum,
             requireCenter: false,
-            clearanceHeight: toolbar.getBoundingClientRect().height,
+            clearanceHeight: toolbarHeight,
             getHeaderRect,
           })
           bottom = pinned.visibleTop + Math.max(minimum, coverage)
@@ -319,6 +331,12 @@ export const useRegisteredHeaderOffset = (
         }
       }
 
+      const scheduleForStylesheet = ({ target }: Event): void => {
+        if (target instanceof window.HTMLLinkElement && target.relList.contains('stylesheet')) {
+          scheduleMeasure()
+        }
+      }
+
       const refreshHeaders = (): void => {
         // The mobile bar, breadcrumbs and shell toolbar have their own layout offsets.
         headers = [...scopes]
@@ -328,7 +346,7 @@ export const useRegisteredHeaderOffset = (
         intersectionObserver?.disconnect()
         headerRects.clear()
         observedNavigation = undefined
-        observedControls = null
+        observedControls = []
         styleObserver.disconnect()
         styleTargets.clear()
         layoutParents.clear()
@@ -344,6 +362,15 @@ export const useRegisteredHeaderOffset = (
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
           observeHostLayout()
+          // A late host stylesheet can move a header without changing its size or visible ratio.
+          if (document.head) {
+            styleObserver.observe(document.head, {
+              attributes: true,
+              characterData: true,
+              childList: true,
+              subtree: true,
+            })
+          }
         }
         if (!intersectionObserver || !headers.length) {
           measure()
@@ -378,6 +405,7 @@ export const useRegisteredHeaderOffset = (
         if (isShadowRoot(scope)) {
           scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
         }
+        scope.addEventListener('load', scheduleForStylesheet, true)
         for (const event of motionEvents) {
           scope.addEventListener(event, scheduleForMotion, true)
         }
@@ -397,6 +425,7 @@ export const useRegisteredHeaderOffset = (
           if (isShadowRoot(scope)) {
             scope.removeEventListener('scroll', scheduleMeasure, true)
           }
+          scope.removeEventListener('load', scheduleForStylesheet, true)
           for (const event of motionEvents) {
             scope.removeEventListener(event, scheduleForMotion, true)
           }

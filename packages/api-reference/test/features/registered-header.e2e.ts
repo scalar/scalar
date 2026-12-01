@@ -214,6 +214,38 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('keeps Search reachable when a registered header becomes transparent and non-interactive', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.height = '100dvh'
+      element.style.opacity = '0'
+      element.style.pointerEvents = 'none'
+    })
+
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await openSearch(search)
+  })
+
+  test('updates the offset when a host stylesheet moves a registered header', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await header.evaluate((element) => {
+      element.style.top = '120px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+
+    await page.addStyleTag({ content: '.host-header { top: 0 !important; }' })
+    await expect.poll(() => topOf(header)).toBe(0)
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
   test('clears a registered header that slides into view after scrolling', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
@@ -521,6 +553,21 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('clears a registered header below the initial localhost toolbar position', async ({ page }) => {
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.top = '60px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    const toolbar = page.getByRole('region', { name: /developer tools/i })
+    await expect.poll(() => topOf(toolbar)).toBe(156)
+    await expect.poll(() => topOf(sidebar)).toBe(204)
+    await openSearch(search)
+  })
+
   test('keeps the displaced localhost toolbar clear of a registered bar across its other end', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const toolbar = page.getByRole('region', { name: /developer tools/i })
@@ -609,6 +656,25 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(112)
     await openMenu.click()
     await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
+  })
+
+  test('keeps mobile Search below a registered bar that starts below the closed menu', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.top = '64px'
+      element.style.height = '48px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(openMenu)).toBeLessThan(64)
+    await openMenu.click()
+
+    const { search } = await getSidebarSearch(page)
+    await expect.poll(() => topOf(search)).toBeGreaterThanOrEqual(112)
+    await openSearch(search)
   })
 
   test('honors a manual reservation on the mobile bar itself', async ({ page }) => {
