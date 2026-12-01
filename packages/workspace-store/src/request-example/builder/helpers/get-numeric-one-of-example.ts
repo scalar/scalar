@@ -49,6 +49,7 @@ const isNumericSchema = (schema: SchemaObject | undefined, holder = false): sche
     (key) => supportedKeywords.has(key) || key.startsWith('x-') || (holder && key === 'oneOf'),
   ) &&
   bounds.every((key) => !(key in schema) || typeof (schema as NumericSchema)[key] === 'number') &&
+  (!('multipleOf' in schema) || (typeof schema.multipleOf === 'number' && Number.isFinite(schema.multipleOf))) &&
   (!schema.enum || schema.enum.length <= maxEnumValues)
 
 const getNumericBranches = (schema: SchemaObject): (SchemaObject & NumericSchema)[] | undefined => {
@@ -87,7 +88,7 @@ const matchesOneOf = (branches: NumericSchema[], value: number): boolean => {
   return matchesBranch
 }
 
-/** Check numeric defaults for the supported direct assertions before using them as examples. */
+/** Check declared numeric values against the supported direct assertions before using them as examples. */
 export const getNumericOneOfMatcher = (schema: SchemaObject): ((value: number) => boolean) | undefined => {
   const branches = schema.oneOf && isNumericSchema(schema, true) ? getNumericBranches(schema) : undefined
   return branches ? (value) => matches(schema, value) && matchesOneOf(branches, value) : undefined
@@ -161,6 +162,9 @@ export const getNumericOneOfExample = (
 
   const sortedBounds = [...boundaries].sort((first, second) => first - second)
   for (const [index, boundary] of sortedBounds.entries()) {
+    if (isExclusive(boundary)) {
+      return boundary
+    }
     const next = sortedBounds[index + 1]
     if (next !== undefined) {
       const middle = Number((boundary / 2 + next / 2).toPrecision(15))

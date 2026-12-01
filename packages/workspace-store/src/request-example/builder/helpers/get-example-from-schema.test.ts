@@ -378,6 +378,13 @@ describe('getExampleFromSchema', () => {
       expected: 0.15,
     },
     { competing: [{ type: 'number', multipleOf: 0.5 }], expected: 0.25 },
+    {
+      competing: [
+        { type: 'number', exclusiveMaximum: 0.1 },
+        { type: 'number', exclusiveMinimum: 0.1 },
+      ],
+      expected: 0.1,
+    },
   ])('finds a fractional sample between competing numeric constraints ($expected)', ({ competing, expected }) => {
     const schema = {
       oneOf: [{ type: 'number', minimum: 0, maximum: 1 }, ...competing],

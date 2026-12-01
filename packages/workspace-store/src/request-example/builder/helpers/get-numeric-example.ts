@@ -213,10 +213,11 @@ export const getNumericExample = (schema: object, integerType: boolean, parentMu
   const exclusiveMinimum = readBound('exclusiveMinimum' in schema ? schema.exclusiveMinimum : undefined)
   const exclusiveMaximum = readBound('exclusiveMaximum' in schema ? schema.exclusiveMaximum : undefined)
   const declaredMultipleOf = readBound('multipleOf' in schema ? schema.multipleOf : undefined)
-  const multipleOf = declaredMultipleOf ?? parentMultipleOf
+  const inheritedMultipleOf = readBound(parentMultipleOf)
+  const multipleOf = declaredMultipleOf ?? inheritedMultipleOf
   const additionalMultipleOf =
-    declaredMultipleOf !== undefined && parentMultipleOf !== undefined && parentMultipleOf > 0
-      ? parentMultipleOf
+    declaredMultipleOf !== undefined && inheritedMultipleOf !== undefined && inheritedMultipleOf > 0
+      ? inheritedMultipleOf
       : undefined
   const format = getFormatBounds('format' in schema ? schema.format : undefined)
   const integer = integerType || format?.integer === true
