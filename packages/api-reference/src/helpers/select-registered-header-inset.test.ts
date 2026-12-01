@@ -57,7 +57,7 @@ describe('select-registered-header-inset', () => {
     expect(selectRegisteredHeaderInset([96, bottom], navigation, toolbar)).toEqual({ navigationBottom: 96 })
   })
 
-  it('uses a shared inset when the sidebar action still has a visible hit area', () => {
+  it('keeps the full sidebar action visible when a shared inset would clip it', () => {
     const headers = [new DOMRect(0, 0, 126, 96), new DOMRect(300, 96, 980, 179)]
     const navigation = surface({
       actions: [new DOMRect(12, 60, 164, 32)],
@@ -71,7 +71,8 @@ describe('select-registered-header-inset', () => {
       bounds: new DOMRect(0, 0, 1280, 48),
     }
 
-    expect(selectRegisteredHeaderInset([96, 275], navigation, toolbar)).toEqual({
+    expect(selectRegisteredHeaderInset([96, 275], navigation, toolbar)).toEqual({ navigationBottom: 96 })
+    expect(selectRegisteredHeaderInset([275], navigation, toolbar)).toEqual({
       navigationBottom: 275,
       toolbarBottom: 275,
     })

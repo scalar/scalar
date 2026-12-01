@@ -38,6 +38,16 @@ const openSearch = async (search: Locator): Promise<void> => {
   await expect(search.page().getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
 }
 
+const selectSearchOperation = async (search: Locator, name: string): Promise<void> => {
+  await openSearch(search)
+  const dialog = search.page().getByRole('dialog', { name: 'Search', exact: true })
+  const input = dialog.getByRole('combobox')
+  await input.fill(name)
+  await expect(dialog.getByRole('option', { name })).toBeVisible()
+  await input.press('ArrowDown')
+  await input.press('Enter')
+}
+
 const openClippedSearch = async (search: Locator): Promise<void> => {
   const point = await search.evaluate((element) => {
     const { left, top, width, bottom } = element.getBoundingClientRect()
@@ -914,17 +924,34 @@ test.describe('registered host header', () => {
 
     await expect.poll(() => topOf(sidebar)).toBe(144)
     await expect.poll(() => topOf(toolbar)).toBe(0)
-    await openSearch(search)
-    const input = page.getByRole('dialog', { name: 'Search', exact: true }).getByRole('combobox')
-    await input.fill('Read project 4')
-    await expect(page.getByRole('option', { name: /Read project 4/ })).toBeVisible()
-    await input.press('ArrowDown')
-    await input.press('Enter')
+    await selectSearchOperation(search, 'Read project 4')
 
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
     await expect(operation).toBeInViewport()
     await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(48)
     await expect.poll(() => topOf(operation)).toBeLessThan(114)
+  })
+
+  test('keeps the full Search button and selected heading visible in a short shell', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 })
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      element.style.width = '96px'
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 52px 0 auto 1000px; height: 184px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+    await expect(search).toBeInViewport({ ratio: 1 })
+    await selectSearchOperation(search, 'Read project 4')
+    await expect(page.getByRole('heading', { name: 'Read project 4', exact: true })).toBeInViewport({ ratio: 1 })
   })
 
   test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {

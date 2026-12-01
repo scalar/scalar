@@ -17,8 +17,8 @@ type ToolbarSurface = HeaderInsetSurface & { bounds: DOMRectReadOnly }
 const projectTop = (surface: HeaderInsetSurface, inset: number): number =>
   Math.max(surface.naturalTop, inset + surface.chromeHeight)
 
-// Actions can be blocked, have only an uncovered edge, or have a clear center.
-type ActionReachability = 0 | 1 | 2
+// Prefer a fully visible action, then a clear center, then an uncovered edge.
+type ActionReachability = 0 | 1 | 2 | 3
 
 const projectActions = (surface: HeaderInsetSurface): ((inset: number) => ActionReachability[]) => {
   const headers = [...surface.headers].sort((a, b) => a.top - b.top)
@@ -39,7 +39,9 @@ const projectActions = (surface: HeaderInsetSurface): ((inset: number) => Action
 
       const center = (cursor + end) / 2
       if (!covering.some((header) => header.top <= center && center < header.bottom)) {
-        return 2
+        const fullyVisible = cursor === top && end === top + action.height
+        const overlapsHeader = covering.some((header) => header.top < end && header.bottom > cursor)
+        return fullyVisible && !overlapsHeader ? 3 : 2
       }
 
       // Advance the hit point past overlapping bars until a visible gap is available.
