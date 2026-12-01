@@ -24,6 +24,7 @@ const isEmptyParamValue = (value: unknown): boolean => {
 export const validatePathParameters = (
   parameters: ReferenceType<ParameterObject>[] = [],
   exampleKey: string = 'default',
+  openapiVersion?: string,
 ): ValidatePathParametersResult => {
   const invalidParams: string[] = []
 
@@ -33,7 +34,7 @@ export const validatePathParameters = (
       continue
     }
 
-    const example = getExample(param, exampleKey, undefined)
+    const example = getExample(param, exampleKey, undefined, openapiVersion)
     if (isParamDisabled(param, example)) {
       continue
     }

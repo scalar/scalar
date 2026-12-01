@@ -107,7 +107,7 @@ const getParameterValue = (
   jsonSchemaDialect?: string,
 ): unknown => {
   // Try to get value from example first
-  const selected = getParameterExample(param, example)
+  const selected = getParameterExample(param, example, openapiVersion)
   const exampleValue = selected.example
 
   const propertyStates =
@@ -222,7 +222,7 @@ export const processParameters = ({
       continue
     }
 
-    const selected = getParameterExample(param, example)
+    const selected = getParameterExample(param, example, openapiVersion)
     if (selected.serialized && !isParamDisabled(param, selected.example, defaultDisabled)) {
       const wireValue = String(selected.value)
       switch (param.in) {

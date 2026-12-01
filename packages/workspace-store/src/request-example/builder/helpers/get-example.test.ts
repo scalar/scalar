@@ -231,9 +231,23 @@ describe('schema-based parameters', () => {
       required: true,
       schema: { '$ref': '#/components/schemas/FixedValue', '$ref-value': schema },
     }
-    const example = getExample(parameter, 'default', undefined)
+    const example = getExample(parameter, 'default', undefined, '3.1.1')
     expect(example).toStrictEqual({ value })
     expect(isGeneratedExample(example)).toBe(true)
+  })
+
+  it.each([
+    { openapiVersion: '2.0', value: 'v1' },
+    { openapiVersion: '3.0.4', value: 'v1' },
+    { openapiVersion: '3.2.1', value: 'v2' },
+  ])('uses the supported path constraint in OpenAPI $openapiVersion', ({ openapiVersion, value }) => {
+    const parameter: ParameterWithSchemaObject = {
+      name: 'version',
+      in: 'path',
+      required: true,
+      schema: { type: 'string', const: 'v2', enum: ['v1', 'v2'] },
+    }
+    expect(getExample(parameter, 'default', undefined, openapiVersion)).toStrictEqual({ value })
   })
 
   it('collects declared property values without inventing missing examples', () => {
@@ -442,16 +456,22 @@ describe('schema-based parameters', () => {
     { schema: { type: 'string', const: 'v2', example: 'v2' }, value: 'v2' },
   ])('resolves schema references with authored values before generated suggestions ($value)', ({ schema, value }) => {
     const param: ParameterWithSchemaObject = {
-      name: 'q',
-      in: 'query',
-      schema: { '$ref': '#/components/schemas/Query', '$ref-value': schema },
+      name: 'version',
+      in: 'path',
+      required: true,
+      schema: { '$ref': '#/components/schemas/Version', '$ref-value': schema },
     }
-    const example = getExample(param, 'default', undefined)
+    const example = getExample(param, 'default', undefined, '3.1.1')
     expect(example).toStrictEqual({ value })
     expect(isGeneratedExample(example)).toBe(false)
-    expect(getExample({ ...param, example: 'explicit' }, 'default', undefined)).toEqual({ value: 'explicit' })
+    expect(getExample({ ...param, example: 'explicit' }, 'default', undefined, '3.1.1')).toEqual({ value: 'explicit' })
     expect(
-      getExample({ ...param, examples: { default: { value: 'edited', 'x-disabled': true } } }, 'default', undefined),
+      getExample(
+        { ...param, examples: { default: { value: 'edited', 'x-disabled': true } } },
+        'default',
+        undefined,
+        '3.1.1',
+      ),
     ).toEqual({ value: 'edited', 'x-disabled': true })
   })
 

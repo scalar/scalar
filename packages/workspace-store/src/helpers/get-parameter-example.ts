@@ -16,9 +16,13 @@ type ParameterExample = {
 }
 
 /** Resolve parameter examples and JSON schema fallbacks while preserving authored wire text. */
-export const getParameterExample = (parameter: ParameterObject, exampleName?: string): ParameterExample => {
+export const getParameterExample = (
+  parameter: ParameterObject,
+  exampleName?: string,
+  openapiVersion?: string,
+): ParameterExample => {
   const authored = getExample({ ...parameter, content: undefined, schema: undefined }, exampleName, undefined)
-  const parameterExample = authored ?? getExample(parameter, exampleName, undefined)
+  const parameterExample = authored ?? getExample(parameter, exampleName, undefined, openapiVersion)
   const [contentType, media] = ('content' in parameter ? getFirstMediaType(parameter.content) : undefined) ?? []
   const schemaExample =
     !parameterExample && parameter.in !== 'querystring' && isJsonMediaType(contentType)

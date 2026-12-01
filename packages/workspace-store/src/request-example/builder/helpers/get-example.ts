@@ -1,3 +1,4 @@
+import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import type {
   ExampleObject,
   MediaTypeObject,
@@ -75,6 +76,7 @@ type SchemaExampleWalk = {
  */
 const getSchemaExample = (
   input: SchemaReferenceType<SchemaObject>,
+  useSchemaConst: boolean,
   walk: SchemaExampleWalk = { ancestors: new Set(), withoutValues: new Map(), stops: new Set() },
 ): ExampleObject | undefined => {
   const schema = resolve.schema(input)
@@ -88,7 +90,7 @@ const getSchemaExample = (
   if ('example' in schema && schema.example !== undefined) {
     return { value: schema.example }
   }
-  const constant = 'const' in schema ? schema.const : undefined
+  const constant = useSchemaConst && 'const' in schema ? schema.const : undefined
   const enumValue = 'enum' in schema ? schema.enum?.[0] : undefined
   const value = constant === undefined ? enumValue : constant
   if (value !== undefined) {
@@ -117,7 +119,7 @@ const getSchemaExample = (
   walk.stops = new Set()
   walk.ancestors.add(target)
   const properties = Object.entries(schema.properties).flatMap(([name, property]) => {
-    const example = getSchemaExample(property, walk)
+    const example = getSchemaExample(property, useSchemaConst, walk)
     return example === undefined ? [] : [{ name, example }]
   })
   walk.ancestors.delete(target)
@@ -150,6 +152,7 @@ export const getExample = (
   param: ParameterObject | RequestBodyObject | MediaTypeObject,
   exampleName: string | undefined,
   contentType: string | undefined,
+  openapiVersion?: string,
 ): ExampleObject | undefined => {
   // Schema-based parameters and content-based parameter edits saved by older clients.
   if ('examples' in param || 'example' in param) {
@@ -171,7 +174,13 @@ export const getExample = (
   // Derive value from the schema
   const resolvedParam = getResolvedRef(param)
   if (resolvedParam && 'schema' in resolvedParam && resolvedParam.schema) {
-    return getSchemaExample(resolvedParam.schema)
+    // The workspace upgrades older documents, so use their original OpenAPI version.
+    const useSchemaConst =
+      'in' in resolvedParam &&
+      resolvedParam.in === 'path' &&
+      openapiVersion !== undefined &&
+      !isVersionLessThan(openapiVersion, '3.1.0')
+    return getSchemaExample(resolvedParam.schema, useSchemaConst)
   }
 
   return undefined
