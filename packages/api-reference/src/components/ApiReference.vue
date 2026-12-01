@@ -2322,8 +2322,8 @@ const getStickyNavigation = (
     controls: Array.from(
       element.querySelectorAll<HTMLElement>(
         isDesktop
-          ? '[data-scalar-sidebar-actions]'
-          : ':scope > header, [data-scalar-sidebar-actions]',
+          ? '.document-selector, [data-scalar-sidebar-actions]'
+          : ':scope > header, .document-selector, [data-scalar-sidebar-actions]',
       ),
     ),
     naturalTop: inFlow.getBoundingClientRect().top,

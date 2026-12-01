@@ -263,35 +263,39 @@ export const useRegisteredHeaderOffset = (
         const coveringRects = [...coverageRects]
           .flatMap(([header, rects]) => (header.contains(navigation) ? [] : rects))
           .filter((rect) => rect.right > navigationBounds.left && rect.left < navigationBounds.right)
+          .sort((a, b) => a.top - b.top)
         const coversPoint = (rect: DOMRectReadOnly, x: number, y: number): boolean =>
           rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom
-        const preservesActions = (header: DOMRectReadOnly, bottom: number): boolean => {
-          if (header.bottom > lastUsableInset) {
+        const isActionReachable = (action: DOMRectReadOnly, bottom: number): boolean => {
+          const top = Math.max(naturalTop, bottom + chromeHeight) + action.top - navigationTop
+          const x = action.left + action.width / 2
+          let cursor = Math.max(visibleTop, top)
+          const end = Math.min(visibleBottom, top + action.height)
+          if (cursor >= end) {
             return false
           }
-          const currentTop = Math.max(naturalTop, bottom + chromeHeight)
-          const movedTop = Math.max(naturalTop, header.bottom + chromeHeight)
-          return targetRects.every((action) => {
-            const actionTop = action.top - navigationTop
-            const start = Math.max(visibleTop, currentTop + actionTop)
-            const end = Math.min(visibleBottom, currentTop + actionTop + action.height)
-            if (start >= end || movedTop + actionTop < visibleBottom) {
+          for (const rect of coveringRects) {
+            if (rect.left > x || rect.right <= x || rect.bottom <= cursor) {
+              continue
+            }
+            if (rect.top > cursor) {
               return true
             }
-            // A lower bar should not hide a currently clickable action just to clear overlap.
-            const x = action.left + action.width / 2
-            const y = (start + end) / 2
-            return coveringRects.some((rect) => coversPoint(rect, x, y))
-          })
+            cursor = rect.bottom
+            if (cursor >= end) {
+              return false
+            }
+          }
+          return true
         }
-        const getHeaderOptions = (bottom: number) => ({
+        const headerOptions = {
           headers,
           requireCenter: false,
           getHeaderRects: (header: HTMLElement): readonly DOMRectReadOnly[] =>
-            (coverageRects.get(header) ?? []).filter((rect) => preservesActions(rect, bottom)),
-        })
+            (coverageRects.get(header) ?? []).filter((rect) => rect.bottom <= lastUsableInset),
+        }
         const getNavigationBottom = (bottom: number): number => {
-          const options = { ...getHeaderOptions(bottom), targetRects: targetRects.length ? targetRects : undefined }
+          const options = { ...headerOptions, targetRects: targetRects.length ? targetRects : undefined }
           const offset = getStickyHeaderOffset(navigation, visibleTop, {
             ...options,
             minimumOffset: bottom - visibleTop,
@@ -312,7 +316,7 @@ export const useRegisteredHeaderOffset = (
         }
         let linkRects: DOMRectReadOnly[] | undefined
         const keepDisplacedLinksClear = (bottom: number): number => {
-          const lowerHeaders = coveringRects.filter((rect) => rect.bottom > bottom && preservesActions(rect, bottom))
+          const lowerHeaders = coveringRects.filter((rect) => rect.bottom > bottom && rect.bottom <= lastUsableInset)
           if (!lowerHeaders.length) {
             return bottom
           }
@@ -352,8 +356,11 @@ export const useRegisteredHeaderOffset = (
         }
 
         const pinned = toolbar && measureStickyInset(toolbar, toolbarProbe)
+        const toolbarMinimum = pinned
+          ? Math.max(pinned.visibleTop, pinned.scrollportTop + pinned.manualInset * pinned.scale)
+          : minimumBottom
         if (pinned) {
-          bottom = Math.max(bottom, pinned.visibleTop, pinned.scrollportTop + pinned.manualInset * pinned.scale)
+          bottom = Math.max(bottom, toolbarMinimum)
         }
         // Moving the toolbar or navigation can expose another registered header along the stack.
         while (true) {
@@ -361,7 +368,7 @@ export const useRegisteredHeaderOffset = (
           if (toolbar && pinned) {
             const minimumOffset = bottom - pinned.visibleTop
             const offset = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
-              ...getHeaderOptions(bottom),
+              ...headerOptions,
               minimumOffset,
               clearanceHeight: toolbarHeight,
             })
@@ -373,6 +380,35 @@ export const useRegisteredHeaderOffset = (
           if (bottom <= previousBottom) {
             break
           }
+        }
+
+        // Check the whole proposed stack before choosing an inset. Controls can be blocked
+        // at an intermediate bar and become reachable again below another registered bar.
+        const initialActions = targetRects.map((action) => isActionReachable(action, minimumBottom))
+        let reachableCount = initialActions.filter(Boolean).length
+        let reachableBottom = minimumBottom
+        const candidateBottoms = new Set([
+          bottom,
+          ...[...coverageRects.values()].flatMap((rects) => rects.map((rect) => rect.bottom)),
+        ])
+        for (const candidate of candidateBottoms) {
+          if (candidate <= minimumBottom || candidate < toolbarMinimum || candidate > bottom) {
+            continue
+          }
+          const actions = targetRects.map((action) => isActionReachable(action, candidate))
+          if (initialActions.some((wasReachable, index) => wasReachable && !actions[index])) {
+            continue
+          }
+          const count = actions.filter(Boolean).length
+          if (count > reachableCount || (count === reachableCount && candidate > reachableBottom)) {
+            reachableCount = count
+            reachableBottom = candidate
+          }
+        }
+        bottom = reachableBottom
+        if (bottom <= minimumBottom) {
+          clearOffsets()
+          return
         }
         if (pinned) {
           toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale

@@ -89,10 +89,20 @@
         }, { once: true })
         host.append(frame)
       } else {
-        const reference = Scalar.createApiReference(mount, configuration)
+        const { content, ...config } = configuration
+        const referenceConfig = options.has('multiple')
+          ? {
+              ...config,
+              sources: [
+                { slug: 'projects', title: 'Projects API', content },
+                { slug: 'second', title: 'Second API', content: { ...content, info: { ...content.info, title: 'Second API' } } },
+              ],
+            }
+          : configuration
+        const reference = Scalar.createApiReference(mount, referenceConfig)
         if (options.has('hide-search')) {
           document.addEventListener('show-reference-search', () => {
-            reference.updateConfiguration({ ...configuration, hideSearch: false })
+            reference.updateConfiguration({ ...referenceConfig, hideSearch: false })
           })
         }
       }

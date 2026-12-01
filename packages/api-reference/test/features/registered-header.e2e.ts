@@ -38,6 +38,16 @@ const openSearch = async (search: Locator): Promise<void> => {
   await expect(search.page().getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
 }
 
+const openClippedSearch = async (search: Locator): Promise<void> => {
+  const point = await search.evaluate((element) => {
+    const { left, top, width, bottom } = element.getBoundingClientRect()
+    const paneBottom = element.closest('#host-scrollport')?.getBoundingClientRect().bottom ?? window.innerHeight
+    return { x: left + width / 2, y: (top + Math.min(bottom, paneBottom)) / 2 }
+  })
+  await search.page().mouse.click(point.x, point.y)
+  await expect(search.page().getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+}
+
 test.describe('registered host header', () => {
   let server: Awaited<ReturnType<typeof serveHTMLExample>>
 
@@ -603,6 +613,34 @@ test.describe('registered host header', () => {
     await expect(page).toHaveURL(/#GET\/projects\/5$/)
   })
 
+  test('keeps the document switcher and Search reachable below stacked bars in a short pane', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${server.url}/?multiple`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const switcher = sidebar.getByRole('button', { name: /^Projects API\b/ })
+    await expect(switcher).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.top = '42px'
+      element.style.height = '54px'
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 102px 0 auto; height: 34px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await scrollShortPane(page, 182)
+
+    await expect.poll(() => topOf(sidebar)).toBe(136)
+    await openClippedSearch(search)
+    await page.keyboard.press('Escape')
+    await switcher.click()
+    await expect(switcher).toHaveAttribute('aria-expanded', 'true')
+    const listbox = page.getByRole('listbox')
+    await listbox.press('End')
+    await listbox.press('Enter')
+    await expect(page.getByRole('complementary', { name: 'Sidebar for Second API' })).toBeVisible()
+  })
+
   for (const { name, query } of [
     { name: 'light DOM', query: '' },
     { name: 'shadow DOM', query: '?shadow' },
@@ -941,34 +979,41 @@ test.describe('registered host header', () => {
     const { search } = await getSidebarSearch(page)
     const closeMenu = page.getByRole('button', { name: 'Close Menu' })
     await expect.poll(() => topOf(closeMenu)).toBeGreaterThanOrEqual(96)
-    const point = await search.evaluate((element) => {
-      const { left, top, width, bottom } = element.getBoundingClientRect()
-      const paneBottom = element.closest('#host-scrollport')?.getBoundingClientRect().bottom ?? window.innerHeight
-      return { x: left + width / 2, y: (top + Math.min(bottom, paneBottom)) / 2 }
-    })
-    await page.mouse.click(point.x, point.y)
-    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+    await openClippedSearch(search)
   })
 
-  test('keeps mobile Search visible when moving past a lower bar would hide it', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 300 })
-    await page.goto(server.url)
-    const openMenu = page.getByRole('button', { name: 'Open Menu' })
-    await expect(openMenu).toBeVisible()
+  for (const { obstruction, bars } of [
+    { obstruction: 'outside the viewport', bars: [{ top: 182, height: 88 }] },
+    {
+      obstruction: 'behind another registered bar',
+      bars: [
+        { top: 182, height: 38 },
+        { top: 248, height: 52 },
+      ],
+    },
+  ]) {
+    test(`keeps mobile Search reachable when moving it would put it ${obstruction}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 300 })
+      await page.goto(server.url)
+      const openMenu = page.getByRole('button', { name: 'Open Menu' })
+      await expect(openMenu).toBeVisible()
 
-    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
-      document.documentElement.style.setProperty('--scalar-custom-header-height', '96px')
-      const lowerBar = document.createElement('nav')
-      lowerBar.setAttribute('data-scalar-scroll-header', '')
-      lowerBar.style.cssText = 'position: fixed; inset: 182px 0 auto; height: 88px; z-index: 1000'
-      element.after(lowerBar)
+      await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element, bars) => {
+        document.documentElement.style.setProperty('--scalar-custom-header-height', '96px')
+        for (const { top, height } of bars) {
+          const lowerBar = document.createElement('nav')
+          lowerBar.setAttribute('data-scalar-scroll-header', '')
+          lowerBar.style.cssText = `position: fixed; inset: ${top}px 0 auto; height: ${height}px; z-index: 1000`
+          element.after(lowerBar)
+        }
+      }, bars)
+      await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+      await openMenu.click()
+      const { search } = await getSidebarSearch(page)
+      await openSearch(search)
     })
-    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
-
-    await openMenu.click()
-    const { search } = await getSidebarSearch(page)
-    await openSearch(search)
-  })
+  }
 
   test('honors a manual reservation on the mobile bar itself', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 })
