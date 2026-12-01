@@ -44,6 +44,42 @@ test.describe('client modal', () => {
     await expect(page.getByRole('button', { name: 'Test Request' }).first()).toBeFocused()
   })
 
+  test('prefills a required constant path parameter and sends the request', async ({ page }) => {
+    const example = await serveExample({
+      proxyUrl: '',
+      content: {
+        openapi: '3.1.1',
+        info: { title: 'Versioned API', version: '1.0.0' },
+        servers: [{ url: '/' }],
+        paths: {
+          '/api/{version}/status': {
+            get: {
+              parameters: [{ name: 'version', in: 'path', required: true, schema: { type: 'string', const: 'v2' } }],
+              responses: { '204': { description: 'OK' } },
+            },
+          },
+        },
+      },
+    })
+    const requestUrl = `${example}/api/v2/status`
+    await page.route(requestUrl, (route) => route.fulfill({ status: 204 }))
+
+    await page.goto(example)
+    await page.getByRole('button', { name: 'Test Request (get /api/{version}/status)', exact: true }).click()
+
+    const dialog = page.getByRole('dialog')
+    const versionRow = dialog.getByRole('row').filter({
+      has: page.getByRole('checkbox', { name: 'Include version in request', exact: true }),
+    })
+    await expect(versionRow.getByRole('combobox', { name: 'Value', exact: true })).toHaveText('v2')
+
+    const [request] = await Promise.all([
+      page.waitForRequest(requestUrl),
+      dialog.getByRole('button', { name: /^Send Request/ }).click(),
+    ])
+    expect(request.method()).toBe('GET')
+  })
+
   test('opens a webhook with an editable request destination', async ({ page }) => {
     const example = await serveExample({
       content: {

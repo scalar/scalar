@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { resolve } from '@/resolve'
 
-import { getExample } from './get-example'
+import { getExample, isGeneratedExample } from './get-example'
 
 /** A resolved component reference, the way the store hands one to a consumer. */
 const schemaRef = (name: string, value: SchemaObject): SchemaReferenceType<SchemaObject> => ({
@@ -218,6 +218,24 @@ describe('content-based parameters', () => {
 })
 
 describe('schema-based parameters', () => {
+  it.each<{ schema: SchemaObject; value: unknown }>([
+    { schema: { type: 'string', const: 'v2', enum: ['v1', 'v2'] }, value: 'v2' },
+    { schema: { type: 'integer', const: 0 }, value: 0 },
+    { schema: { type: 'boolean', const: false }, value: false },
+    { schema: { type: 'string', const: '' }, value: '' },
+    { schema: { type: 'null', const: null }, value: null },
+  ])('uses the schema constant $value as a generated suggestion', ({ schema, value }) => {
+    const parameter: ParameterWithSchemaObject = {
+      name: 'version',
+      in: 'path',
+      required: true,
+      schema: { '$ref': '#/components/schemas/FixedValue', '$ref-value': schema },
+    }
+    const example = getExample(parameter, 'default', undefined)
+    expect(example).toStrictEqual({ value })
+    expect(isGeneratedExample(example)).toBe(true)
+  })
+
   it('collects declared property values without inventing missing examples', () => {
     const schema: SchemaObject = {
       type: 'object',
@@ -419,13 +437,18 @@ describe('schema-based parameters', () => {
     { schema: { type: 'boolean', enum: [false, true], examples: [true], example: true }, value: true },
     { schema: { type: 'string', examples: [''], example: 'fallback' }, value: '' },
     { schema: { type: 'null', example: null }, value: null },
-  ])('resolves schema references with authored values before enum suggestions ($value)', ({ schema, value }) => {
+    { schema: { type: 'string', const: 'v2', default: 'v2' }, value: 'v2' },
+    { schema: { type: 'string', const: 'v2', examples: ['v2'] }, value: 'v2' },
+    { schema: { type: 'string', const: 'v2', example: 'v2' }, value: 'v2' },
+  ])('resolves schema references with authored values before generated suggestions ($value)', ({ schema, value }) => {
     const param: ParameterWithSchemaObject = {
       name: 'q',
       in: 'query',
       schema: { '$ref': '#/components/schemas/Query', '$ref-value': schema },
     }
-    expect(getExample(param, 'default', undefined)).toEqual({ value })
+    const example = getExample(param, 'default', undefined)
+    expect(example).toStrictEqual({ value })
+    expect(isGeneratedExample(example)).toBe(false)
     expect(getExample({ ...param, example: 'explicit' }, 'default', undefined)).toEqual({ value: 'explicit' })
     expect(
       getExample({ ...param, examples: { default: { value: 'edited', 'x-disabled': true } } }, 'default', undefined),

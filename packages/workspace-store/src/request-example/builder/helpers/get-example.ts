@@ -13,7 +13,7 @@ import { resolve } from '@/resolve'
 // Keep suggestion provenance out of API descriptions and persisted user examples.
 const generatedExamples = new WeakSet<ExampleObject>()
 
-/** Whether an example contains only enum suggestions rather than authored values. */
+/** Whether the example consists entirely of schema constraint suggestions. */
 export const isGeneratedExample = (example: ExampleObject | undefined): boolean =>
   example !== undefined && generatedExamples.has(example)
 
@@ -88,8 +88,11 @@ const getSchemaExample = (
   if ('example' in schema && schema.example !== undefined) {
     return { value: schema.example }
   }
-  if ('enum' in schema && schema.enum?.[0] !== undefined) {
-    const example = { value: schema.enum[0] }
+  const constant = 'const' in schema ? schema.const : undefined
+  const enumValue = 'enum' in schema ? schema.enum?.[0] : undefined
+  const value = constant === undefined ? enumValue : constant
+  if (value !== undefined) {
+    const example = { value }
     generatedExamples.add(example)
     return example
   }
