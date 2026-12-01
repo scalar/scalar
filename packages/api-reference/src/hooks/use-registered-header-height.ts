@@ -1,0 +1,119 @@
+import { type Ref, ref, watch } from 'vue'
+
+import { getScrollContainers, getStickyHeaderOffset } from '@/helpers/lazy-bus'
+
+const HEADER_SELECTOR = '[data-scalar-scroll-header]'
+
+/** Reserve the part of the navigation scrollport covered by headers outside this reference. */
+export const useRegisteredHeaderHeight = (
+  reference: Readonly<Ref<HTMLElement | null>>,
+  layout: Readonly<Ref<HTMLElement | null>>,
+): Ref<number> => {
+  const height = ref(0)
+
+  watch(
+    [reference, layout],
+    ([root, card], _, onCleanup) => {
+      height.value = 0
+      const document = root?.ownerDocument
+      const window = document?.defaultView
+      if (!root || !card || !document || !window) {
+        return
+      }
+
+      let headers: HTMLElement[] = []
+      let frame: number | undefined
+
+      const measure = (): void => {
+        if (!headers.length) {
+          height.value = 0
+          return
+        }
+
+        const sidebar = card.querySelector<HTMLElement>(':scope > .t-doc__sidebar')
+        const navigation = sidebar?.getClientRects().length
+          ? sidebar
+          : card.querySelector<HTMLElement>(':scope > .t-doc__header')
+        if (!navigation?.getClientRects().length) {
+          height.value = 0
+          return
+        }
+
+        const [container] = getScrollContainers(navigation)
+        const top =
+          container && container !== document.scrollingElement
+            ? Math.max(0, container.getBoundingClientRect().top + container.clientTop)
+            : 0
+        height.value = getStickyHeaderOffset(navigation, top, { headers, minimumOffset: 0 })
+      }
+
+      const scheduleMeasure = (): void => {
+        if (frame !== undefined || !headers.length) {
+          return
+        }
+        frame = window.requestAnimationFrame(() => {
+          frame = undefined
+          measure()
+        })
+      }
+
+      const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleMeasure)
+      const headerObserver = new MutationObserver(scheduleMeasure)
+      const refreshHeaders = (): void => {
+        // The mobile bar, breadcrumbs and shell toolbar have their own layout offsets.
+        headers = Array.from(document.querySelectorAll<HTMLElement>(HEADER_SELECTOR)).filter(
+          (header) => !root.contains(header),
+        )
+        resizeObserver?.disconnect()
+        headerObserver.disconnect()
+        for (const header of headers) {
+          resizeObserver?.observe(header, { box: 'border-box' })
+          headerObserver.observe(header, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] })
+        }
+        if (headers.length) {
+          resizeObserver?.observe(card)
+        }
+        measure()
+      }
+
+      const registryObserver = new MutationObserver((records) => {
+        // Ignore Scalar's lazy rendering and changes unrelated to header registration.
+        const changed = records.some(
+          (record) =>
+            !root.contains(record.target) &&
+            (record.type === 'attributes' ||
+              [...record.addedNodes, ...record.removedNodes].some(
+                (node) =>
+                  node instanceof Element && (node.matches(HEADER_SELECTOR) || node.querySelector(HEADER_SELECTOR)),
+              )),
+        )
+        if (changed) {
+          refreshHeaders()
+        }
+      })
+      registryObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-scalar-scroll-header'],
+        childList: true,
+        subtree: true,
+      })
+
+      refreshHeaders()
+      window.addEventListener('scroll', scheduleMeasure, { capture: true, passive: true })
+      window.addEventListener('resize', scheduleMeasure, { passive: true })
+      onCleanup(() => {
+        registryObserver.disconnect()
+        headerObserver.disconnect()
+        resizeObserver?.disconnect()
+        window.removeEventListener('scroll', scheduleMeasure, true)
+        window.removeEventListener('resize', scheduleMeasure)
+        if (frame !== undefined) {
+          window.cancelAnimationFrame(frame)
+        }
+      })
+    },
+    { flush: 'post' },
+  )
+
+  return height
+}

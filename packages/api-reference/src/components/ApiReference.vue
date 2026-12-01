@@ -196,6 +196,7 @@ import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
 import { useIntersection } from '@/hooks/use-intersection'
 import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
+import { useRegisteredHeaderHeight } from '@/hooks/use-registered-header-height'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
 import { persistencePlugin } from '@/plugins/persistence-plugin'
 
@@ -2293,23 +2294,33 @@ const isShellPanelShown = computed(
     shellPanel.active.value !== undefined,
 )
 
-/**
- * Only the shell adds attributes to the root, so a hosted reference renders the same `<div>` as
- * before. The shell follows the reference's text direction, so the toolbar, the card and the panel
- * mirror together. `data-shell-panel` marks the narrower card, which the agent drawer stays inside.
- */
-const shellAttrs = computed(() =>
-  isShell.value
+/** The reference card, which the reading position and the focus fallback look into */
+const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
+const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
+const registeredHeaderHeight = useRegisteredHeaderHeight(
+  referenceRoot,
+  referenceLayout,
+)
+
+/** The shell mirrors its layout with the document direction. Header measurements are client-only. */
+const referenceRootAttrs = computed(() => {
+  const shellAttrs = isShell.value
     ? {
         'class': 'scalar-app references-shell',
         'dir': apiReferenceLocalization.direction.value,
         'data-shell-panel': isShellPanelShown.value ? '' : undefined,
       }
-    : {},
-)
+    : {}
 
-/** The reference card, which the reading position and the focus fallback look into */
-const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
+  return registeredHeaderHeight.value
+    ? {
+        ...shellAttrs,
+        style: {
+          '--refs-registered-header-height': `${registeredHeaderHeight.value}px`,
+        },
+      }
+    : shellAttrs
+})
 
 /**
  * The element the reader is looking at: the first piece of content that starts at or just below the
@@ -2463,7 +2474,9 @@ const sidebarCta = computed((): SidebarCta => {
 </script>
 
 <template>
-  <div v-bind="shellAttrs">
+  <div
+    ref="referenceRoot"
+    v-bind="referenceRootAttrs">
     <!-- Keep a single root with no leading comment: hydration detection reads vnode.el. -->
     <!-- eslint-disable vue/no-v-text-v-html-on-component -->
     <component
@@ -2851,6 +2864,14 @@ const sidebarCta = computed((): SidebarCta => {
 <style scoped>
 /* Configurable Layout Variables */
 @layer scalar-config {
+  .scalar-api-reference,
+  .references-shell {
+    --refs-host-header-height: max(
+      var(--scalar-custom-header-height, 0px),
+      var(--refs-registered-header-height, 0px)
+    );
+  }
+
   .scalar-api-reference {
     /* The header height */
     --refs-header-height: calc(
@@ -2866,9 +2887,12 @@ const sidebarCta = computed((): SidebarCta => {
     );
     /* The width of the sidebar */
     --refs-sidebar-width: var(--scalar-sidebar-width, 0px);
+    --refs-sidebar-top: calc(
+      var(--refs-host-header-height) + var(--scalar-header-height, 0px)
+    );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--refs-header-height, 0px)
+      var(--full-height, 100dvh) - var(--refs-sidebar-top)
     );
     /* The maximum width of the content column */
     --refs-content-max-width: var(--scalar-content-max-width, 1540px);
@@ -2967,7 +2991,7 @@ const sidebarCta = computed((): SidebarCta => {
   .references-layout {
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--scalar-custom-header-height, 0px)
+      var(--full-height, 100dvh) - var(--refs-host-header-height)
     );
 
     grid-template-columns: 100%;
@@ -3013,7 +3037,7 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-shell-gutter: 8px;
     /* Where the card starts: below an embedding page's own sticky header and the toolbar */
     --refs-shell-top: calc(
-      var(--scalar-custom-header-height, 0px) + var(--refs-shell-toolbar-height)
+      var(--refs-host-header-height) + var(--refs-shell-toolbar-height)
     );
     /* How tall the frame and the panel are while they stick: the viewport below the toolbar */
     --refs-shell-stuck-height: calc(
@@ -3047,7 +3071,7 @@ const sidebarCta = computed((): SidebarCta => {
     align-self: start;
     position: sticky;
     /* Below an embedding page's own sticky header, like the sidebar */
-    top: var(--scalar-custom-header-height, 0px);
+    top: var(--refs-host-header-height);
     /* Above the frame and the panel, so its buttons sit on top of the backdrop the frame paints */
     z-index: 20;
     background: var(--refs-shell-backdrop);
@@ -3123,7 +3147,7 @@ const sidebarCta = computed((): SidebarCta => {
         [tabindex]:not([tabindex='-1'])
       ):not([id])
     ) {
-    scroll-margin-top: calc(var(--refs-header-height) + 8px);
+    scroll-margin-top: calc(var(--refs-sidebar-top) + 8px);
   }
 
   /*
@@ -3167,17 +3191,20 @@ const sidebarCta = computed((): SidebarCta => {
 
   @layer scalar-config {
     .scalar-api-reference.references-shell-card {
-      /* The sticky toolbar is one more header that the sidebar and scroll offsets sit below */
+      /* Scroll offsets include the toolbar and the manual host reservation. */
       --refs-header-height: calc(
         var(--scalar-custom-header-height, 0px) +
           var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
+      );
+      --refs-sidebar-top: calc(
+        var(--refs-shell-top) + var(--scalar-header-height, 0px)
       );
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
        */
       --refs-sidebar-height: calc(
-        var(--full-height, 100dvh) - var(--refs-header-height) -
+        var(--full-height, 100dvh) - var(--refs-sidebar-top) -
           var(--refs-shell-gutter) - var(--scalar-border-width)
       );
     }

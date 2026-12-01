@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+    <title>Reference below a registered header</title>
+    <style>
+      body {
+        margin: 0;
+        padding-top: 96px;
+      }
+
+      .host-header {
+        position: fixed;
+        inset: 0 0 auto;
+        height: 96px;
+        z-index: 1000;
+        display: grid;
+        align-items: center;
+        padding-inline: 24px;
+        background: #23363f;
+        color: #fff;
+        font: 600 16px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <header
+      class="host-header"
+      data-scalar-scroll-header>
+      Host navigation
+    </header>
+    <div id="app"></div>
+    <script src="/scalar.js"></script>
+    <script>
+      Scalar.createApiReference('#app', {
+        showDeveloperTools: new URLSearchParams(location.search).has('shell') ? 'always' : 'never',
+        content: {
+          openapi: '3.2.1',
+          info: { title: 'Projects API', version: '1.0.0' },
+          paths: Object.fromEntries(
+            Array.from({ length: 10 }, (_, index) => {
+              const project = index + 1
+              return [
+                `/projects/${project}`,
+                {
+                  get: {
+                    summary: `Read project ${project}`,
+                    responses: { 200: { description: 'The project was found.' } },
+                  },
+                },
+              ]
+            }),
+          ),
+        },
+      })
+    </script>
+  </body>
+</html>

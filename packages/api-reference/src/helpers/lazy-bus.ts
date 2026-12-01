@@ -427,12 +427,19 @@ const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown):
 /**
  * Measures registered headers covering the target at its scrollport's top.
  * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
- * Horizontal overlap excludes sidebars; sorting also handles stacked navigation bars.
+ * The headers must cover the target's horizontal center, and stacked bars extend the offset.
  */
-export const getStickyHeaderOffset = (element: HTMLElement, scrollportTop = 0): number => {
+export const getStickyHeaderOffset = (
+  element: HTMLElement,
+  scrollportTop = 0,
+  {
+    headers = element.ownerDocument.querySelectorAll<HTMLElement>('[data-scalar-scroll-header]'),
+    minimumOffset,
+  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number } = {},
+): number => {
   const target = element.getBoundingClientRect()
   const targetX = target.left + target.width / 2
-  const headers = Array.from(element.ownerDocument.querySelectorAll<HTMLElement>('[data-scalar-scroll-header]'))
+  const coveringHeaders = Array.from(headers)
     .flatMap((candidate) => {
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
         return []
@@ -447,15 +454,14 @@ export const getStickyHeaderOffset = (element: HTMLElement, scrollportTop = 0): 
     })
     .sort((a, b) => a.top - b.top)
 
-  if (headers.length === 0) {
+  if (coveringHeaders.length === 0) {
     return 0
   }
 
-  // The resolved margin already reserves space for an embedding site's custom
-  // header, even when that header is not registered with Scalar.
-  const margin = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
-  let bottom = scrollportTop + Math.max(0, margin)
-  for (const header of headers) {
+  // An existing CSS offset can reserve space for a header below the scrollport's top.
+  const reservedOffset = minimumOffset ?? (Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0)
+  let bottom = scrollportTop + Math.max(0, reservedOffset)
+  for (const header of coveringHeaders) {
     if (header.top > bottom + 1) {
       break
     }
@@ -465,7 +471,7 @@ export const getStickyHeaderOffset = (element: HTMLElement, scrollportTop = 0): 
 }
 
 /** Finds potential scrollports before lazy content makes them overflow. */
-const getScrollContainers = (element: HTMLElement): HTMLElement[] => {
+export const getScrollContainers = (element: HTMLElement): HTMLElement[] => {
   const containers: HTMLElement[] = []
   const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {

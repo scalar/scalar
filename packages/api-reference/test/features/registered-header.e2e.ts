@@ -1,0 +1,128 @@
+import { join } from 'node:path'
+
+import { type Locator, expect, test } from '@playwright/test'
+import { serveHTMLExample } from '@test/utils/serve-example'
+
+const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
+
+const topOf = (locator: Locator): Promise<number> =>
+  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+
+test.describe('registered host header', () => {
+  let server: Awaited<ReturnType<typeof serveHTMLExample>>
+
+  test.beforeAll(async () => {
+    server = await serveHTMLExample(fixture)
+  })
+
+  test.afterAll(() => server?.shutdown())
+
+  test('keeps desktop Search clickable at the current page scroll position', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+
+    const dialog = page.getByRole('dialog', { name: 'Search', exact: true })
+    const input = dialog.getByRole('combobox')
+    await expect(input).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(650)
+    await input.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(search).toBeFocused()
+
+    await search.press('Enter')
+    await input.fill('Read project 4')
+    await expect(dialog.getByRole('option', { name: /Read project 4/ })).toBeVisible()
+    await input.press('ArrowDown')
+    await input.press('Enter')
+    await expect(dialog).toBeHidden()
+    const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
+    await expect(operation).toBeInViewport()
+    await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(96)
+  })
+
+  test('updates the offset for resized and stacked headers and honors the manual reservation', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    await expect(sidebar.getByRole('button', { name: /Search/ })).toBeVisible()
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+
+    const header = page.getByRole('banner')
+    await header.evaluate((element) => {
+      element.style.height = '120px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+
+    await header.evaluate((element) => {
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.setAttribute('aria-label', 'Host tabs')
+      tabs.style.cssText = 'position: fixed; inset: 120px 0 auto; height: 32px'
+      element.after(tabs)
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(152)
+
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '160px'))
+    await expect.poll(() => topOf(sidebar)).toBe(160)
+
+    await page.getByRole('navigation', { name: 'Host tabs' }).evaluate((element) => element.remove())
+    await header.evaluate((element) => element.removeAttribute('data-scalar-scroll-header'))
+    await expect.poll(() => topOf(sidebar)).toBe(160)
+
+    await page.evaluate(() => document.documentElement.style.removeProperty('--scalar-custom-header-height'))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+  })
+
+  test('keeps the sidebar below a sticky host header once it pins', async ({ page }) => {
+    await page.goto(server.url)
+    const header = page.getByRole('banner')
+    await header.evaluate((element) => {
+      element.style.position = 'sticky'
+    })
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    await expect(sidebar.getByRole('button', { name: /Search/ })).toBeVisible()
+
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(header)).toBe(0)
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+  })
+
+  test('stacks the localhost toolbar between the host header and the sidebar', async ({ page }) => {
+    await page.goto(`${server.url}/?shell`)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('keeps the mobile menu and its Search button reachable after scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await search.click()
+    const dialog = page.getByRole('dialog', { name: 'Search', exact: true })
+    await expect(dialog.getByRole('combobox')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(search).toBeFocused()
+    await page.getByRole('button', { name: 'Close Menu' }).press('Enter')
+    await expect(sidebar).toBeHidden()
+  })
+})
