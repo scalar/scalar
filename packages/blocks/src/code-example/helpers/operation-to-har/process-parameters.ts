@@ -15,6 +15,7 @@ import {
 } from '@scalar/workspace-store/helpers/querystring-parameter'
 import {
   deSerializeParameter,
+  encodeReservedQueryValue,
   filterDisabledProperties,
   getExampleFromSchema,
   isParamDisabled,
@@ -191,7 +192,7 @@ export const processParameters = ({
   const appendQueryParameter = (name: string, value: string, param: ParameterObject): void => {
     if (isAllowReserved(param)) {
       // HTTP clients cannot infer reserved expansion from a HAR name/value pair.
-      serializedQuery.push(`${encodeURIComponent(name)}=${value}`)
+      serializedQuery.push(`${encodeURIComponent(name)}=${encodeReservedQueryValue(value)}`)
     } else {
       newQueryString.push({ name, value })
     }

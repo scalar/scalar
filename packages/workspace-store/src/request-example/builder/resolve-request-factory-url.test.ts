@@ -85,6 +85,30 @@ describe('resolve-request-factory-url', () => {
     expect(unwrap(request, defaultOptions)).toBe('https://api.example.com/v1/users')
   })
 
+  it('expands reserved values after substitution and preserves same-name wire examples', () => {
+    const request = createRequestFactory({
+      allowedReservedQueryParameters: new Set(['{{key}}']),
+      query: new URLSearchParams({ '{{key}}': '{{value}}' }),
+      querystring: { value: 'q=%252F', contentType: 'application/x-www-form-urlencoded', kind: 'uri-ready' },
+      serializedQuery: ['q=%2F'],
+    })
+
+    expect(unwrap(request, { ...defaultOptions, envVariables: { key: 'q', value: 'a:b%2F' } })).toBe(
+      'https://api.example.com/v1/users?q=%252F&q=a:b%2F&q=%2F',
+    )
+  })
+
+  it('keeps a security value encoded when it replaces an allowReserved parameter', () => {
+    const request = createRequestFactory({
+      allowedReservedQueryParameters: new Set(['token']),
+      query: new URLSearchParams({ token: 'example' }),
+    })
+
+    expect(unwrap(request, { ...defaultOptions, securityQueryParams: new URLSearchParams({ token: '%2F' }) })).toBe(
+      'https://api.example.com/v1/users?token=%252F',
+    )
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
