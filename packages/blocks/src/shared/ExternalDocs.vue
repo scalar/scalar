@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { sanitizeUrl } from '@scalar/helpers/url/is-safe-url'
 import { ScalarIconBook } from '@scalar/icons'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import {
   getResolvedRef,
   type NodeInput,
@@ -20,7 +20,7 @@ const documentation = computed<ExternalDocumentationObject | undefined>(() => {
 })
 /** Unsafe URL protocols fall back to a plain-text label. */
 const url = computed<string | undefined>(() =>
-  sanitizeUrl(documentation.value?.url),
+  getDocumentationUrl(documentation.value?.url, documentation.value),
 )
 </script>
 

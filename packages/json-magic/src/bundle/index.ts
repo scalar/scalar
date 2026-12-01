@@ -21,3 +21,4 @@ export {
 export type { BundleResult, ReferenceDiagnostic } from './bundle-with-diagnostics'
 export { bundleWithDiagnostics } from './bundle-with-diagnostics'
 export type { DocumentIdentity, DocumentLocation, DocumentResolver } from './document-references'
+export { visitDocumentNodes } from './document-references'

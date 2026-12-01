@@ -40,6 +40,7 @@ import { resolveSecurityRequirements } from '@/helpers/resolve-security-requirem
 import { createNavigation, traverseAsyncApiDocument } from '@/navigation'
 import type { NavigationOptions } from '@/navigation/get-navigation-options'
 import { codeSampleSources, loadCodeSampleSources } from '@/plugins/bundler/code-sample-sources'
+import { documentationLinks, prepareDocumentationLinks } from '@/plugins/bundler/documentation-links'
 import { openApiDocument, resolveOpenApiDocument } from '@/plugins/bundler/openapi-document'
 import { upgradeDocuments } from '@/plugins/bundler/upgrade-documents'
 import { extensions } from '@/schemas/extensions'
@@ -842,7 +843,7 @@ export async function createServerWorkspaceStore(
       // URI resolution adds working aliases; keep the caller's authored object unchanged.
       const data: Record<string, unknown> = JSON.parse(JSON.stringify(loaded))
       const fileOrigin = 'path' in input ? input.path : undefined
-      const origin = 'url' in input ? input.url : fileOrigin
+      const origin = 'url' in input ? (document.retrievalUrl ?? input.url) : fileOrigin
       const options = workspaceProps.documentLoading
       const loaders = [
         fetchUrls({ blockPrivateNetworks: !options?.allowPrivateNetworks }),
@@ -870,6 +871,7 @@ export async function createServerWorkspaceStore(
             upgradeDocuments(loaded.openapi ?? loaded.swagger),
             codeSampleSources(),
             openApiDocument(),
+            documentationLinks(),
             ...loaders,
           ],
         })
@@ -877,6 +879,7 @@ export async function createServerWorkspaceStore(
       } else if (isAsyncApiDocument(data)) {
         await loadInlineAsyncApiSchemaResources(resolveLocalReferences(data), origin ?? '/', loaders)
       } else {
+        prepareDocumentationLinks(data, origin)
         await loadCodeSampleSources(data, origin ?? '/', loaders)
       }
       addDocumentSync(

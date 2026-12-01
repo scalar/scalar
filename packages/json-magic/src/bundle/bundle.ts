@@ -55,7 +55,10 @@ export function isLocalRef(value: string): boolean {
   return value.startsWith('#')
 }
 
-export type ResolveResult = { ok: true; data: unknown; raw: string } | { ok: false; status?: number }
+/** The loaded content and the final HTTP URL when the request followed a redirect. */
+export type ResolveResult =
+  | { ok: true; data: unknown; raw: string; retrievalUrl?: string }
+  | { ok: false; status?: number }
 
 /**
  * Resolves a string by finding and executing the appropriate plugin.
@@ -379,6 +382,8 @@ type NodeProcessContext = {
   rootNode: UnknownObject
   loaders: LoaderPlugin[]
   origin: string
+  /** Server workspace chunks keep the base of their referring description. */
+  inChunk?: boolean
   /** Resolve a reference in this node's resource, including bundled targets. */
   resolveReference: (
     reference: string,
@@ -1344,6 +1349,7 @@ export const bundleDocument = async (
       rootNode: documentRoot as UnknownObject,
       loaders: loaderPlugins,
       origin: nodeOrigin,
+      ...(isChunkParent ? { inChunk: true } : {}),
       resolveReference: (reference: string): ReturnType<NodeProcessContext['resolveReference']> => {
         const resolved = resolveReference(reference)
         return (

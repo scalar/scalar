@@ -34,6 +34,7 @@ import { compactUpgradeMetadata } from '@/helpers/compact-upgrade-metadata'
 import { deepClone } from '@/helpers/deep-clone'
 import { createDetectChangesProxy } from '@/helpers/detect-changes-proxy'
 import { bumpDocumentRevision, getDocumentRevision } from '@/helpers/document-revision'
+import { getDocumentationBaseUri } from '@/helpers/documentation-url'
 import { type ExternalExampleResolver, createExternalExampleResolver } from '@/helpers/external-examples'
 import { type UnknownObject, safeAssign } from '@/helpers/general'
 import { getFetch } from '@/helpers/get-fetch'
@@ -61,6 +62,12 @@ import {
 } from '@/plugins/bundler'
 import { asyncApiSchemaResources } from '@/plugins/bundler/async-api-schema-resources'
 import { codeSampleSources } from '@/plugins/bundler/code-sample-sources'
+import {
+  documentationLinks,
+  prepareDocumentationLinks,
+  prepareNavigationDocumentationLinks,
+  removeDocumentationBases,
+} from '@/plugins/bundler/documentation-links'
 import { extensions } from '@/schemas/extensions'
 import type { InMemoryWorkspace } from '@/schemas/inmemory-workspace'
 import type { TraversedDocument } from '@/schemas/navigation'
@@ -230,10 +237,10 @@ function loadDocument(
  * @param input - The workspace document input (either UrlDoc or ObjectDoc)
  * @returns The URL string if present, otherwise undefined
  */
-const getDocumentSource = (input: WorkspaceDocumentInput) => {
+const getDocumentSource = (input: WorkspaceDocumentInput, retrievalUrl?: string) => {
   if ('url' in input) {
     // Match browser fetch resolution, including a page's <base href>.
-    return makeUrlAbsolute(input.url, {
+    return makeUrlAbsolute(retrievalUrl ?? input.url, {
       baseUrl: typeof document === 'undefined' ? undefined : document.baseURI,
     })
   }
@@ -1158,11 +1165,18 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
     // baseline so an export before the first save cannot leak it or misclassify the document.
     delete clonedRawInputDocument[PLUGIN_DOCUMENT_TYPE_KEY]
 
+    // Registered detectors own the document before any format-specific processing.
+    const documentType = findDocumentType(workspaceProps?.documentTypes, clonedRawInputDocument)
+
     withMeasurementSync('initialize', () => {
       if (input.initialize !== false) {
+        const baseline = deepClone(clonedRawInputDocument)
+        if (!documentType && baseline[extensions.document.navigation] !== undefined) {
+          removeDocumentationBases(baseline)
+        }
         // Store the original document in the originalDocuments map
         // This is used to track the original state of the document as it was loaded into the workspace
-        originalDocuments[name] = deepClone(clonedRawInputDocument)
+        originalDocuments[name] = baseline
 
         // Store the intermediate document state for local edits
         // This is used to track the last saved state of the document
@@ -1170,7 +1184,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
         // This is important for local edits that are not yet synced with the remote registry
         // The intermediate document is used to store the latest saved state of the document
         // This allows us to track changes and revert to the last saved state if needed
-        intermediateDocuments[name] = deepClone(clonedRawInputDocument)
+        intermediateDocuments[name] = deepClone(baseline)
         // Store the overrides for this document, or an empty object if none are provided
         overrides[name] = input.overrides ?? {}
         // Store extra document configurations that can not be persisted
@@ -1195,7 +1209,6 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
 
     // Registered document types come first, so a format they claim never reaches the OpenAPI
     // upgrade and coercion below (which would turn it into a broken OpenAPI document).
-    const documentType = findDocumentType(workspaceProps?.documentTypes, clonedRawInputDocument)
     if (documentType) {
       // Third-party code runs here, so a failure ends up as the usual "could not be loaded" document
       // instead of leaving the workspace without this document.
@@ -1348,6 +1361,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
               codeSampleSources(),
               upgradeDocuments(clonedRawInputDocument.openapi ?? clonedRawInputDocument.swagger),
               openApiDocument(),
+              documentationLinks(),
               normalizeRefs(),
               externalValueResolver({ lazy: true }),
               refsEverywhere(),
@@ -1366,6 +1380,9 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
         coerce<Schema>(openapiSchema, normalizeBooleanSchemas(deepClone(strictDocument))),
       )
       withMeasurementSync('mergeObjects', () => mergeObjects(strictDocument, coerced))
+    } else {
+      const source = inputDocument['x-scalar-original-source-url']
+      prepareDocumentationLinks(getRaw(strictDocument), typeof source === 'string' ? source : input.documentSource)
     }
 
     const isValid = Value.Check(OpenAPIDocumentSchemaStrict, strictDocument)
@@ -1451,7 +1468,10 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
         {
           ...input,
           document: resolve.data,
-          documentSource: getDocumentSource(input),
+          documentSource: getDocumentSource(
+            input,
+            workspace['x-scalar-active-proxy'] ? undefined : resolve.retrievalUrl,
+          ),
           documentHash: generateHash(resolve.raw),
         },
         navigationOptions,
@@ -1504,6 +1524,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
     // exports read the cleaned saved baseline, so serializers need no marker filtering.
     // Reverse all external references and restore original $refs.
     const authoredDocument = deepClone(rawDocument)
+    removeDocumentationBases(authoredDocument)
     restoreSecurityRequirements(authoredDocument)
     const original = (await bundle(authoredDocument, {
       traversal: isAsyncApiDocument(authoredDocument) ? 'document' : undefined,
@@ -1633,6 +1654,17 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
       // A replaced or deleted document must not publish changes from a stale request.
       if (chunk === undefined || getOwnEntry(workspace.documents, documentName) !== document) {
         return
+      }
+
+      if (isOpenApiDocument(document)) {
+        const retrievalUrl = document['x-scalar-original-source-url']
+        const source =
+          getDocumentationBaseUri(document) ??
+          resolveOpenApiDocument(document, retrievalUrl ?? '/')?.baseUri ??
+          retrievalUrl
+        if (source) {
+          prepareNavigationDocumentationLinks(chunk, source)
+        }
       }
 
       // Assigned through the store's document, so the write is observed: a Vue effect reading the
@@ -1837,6 +1869,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
           codeSampleSources(),
           asyncApiSchemaResources(),
           openApiDocument(),
+          documentationLinks(),
           fetchUrls({
             fetch: getOwnEntry(extraDocumentConfigurations, getActiveDocumentName())?.fetch ?? workspaceProps?.fetch,
             limit: EXTERNAL_FETCH_CONCURRENCY_LIMIT,
@@ -1967,8 +2000,8 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
         workspace.documents,
         Object.fromEntries(
           Object.entries(documents).map(([name, doc]) => {
-            // Hydration only rewraps: an exported document has already been upgraded, bundled, coerced
-            // and given its navigation, so nothing here re-processes it.
+            // Reuse the processed document. Snapshots can predate stored documentation link bases.
+            prepareDocumentationLinks(doc, doc['x-scalar-original-source-url'])
             const magicDocument = createMagicProxy(doc, {
               documentUri: resolveOpenApiDocument(doc, doc['x-scalar-original-source-url'] ?? '/')?.baseUri,
             })
@@ -2179,7 +2212,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
               // when we are rebasing, we want to ensure that the navigation is always up to date
               [extensions.document.navigation]: undefined,
             },
-            documentSource: getDocumentSource(input),
+            documentSource: getDocumentSource(input, resolve.retrievalUrl),
             // Update the original document hash
             documentHash: generateHash(resolve.raw),
             initialize: false,

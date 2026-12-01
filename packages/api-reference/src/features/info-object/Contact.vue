@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { sanitizeUrl } from '@scalar/helpers/url/is-safe-url'
 import { ScalarIconEnvelopeSimple, ScalarIconLink } from '@scalar/icons'
 import { cva } from '@scalar/use-hooks/useBindCx'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import type { ContactObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -13,7 +13,7 @@ const { value } = defineProps<{
  * The contact URL comes from the OpenAPI document, which is untrusted input, so a protocol like
  * `javascript:` would execute script on click. Fall back to the plain text label in that case.
  */
-const url = computed(() => sanitizeUrl(value?.url))
+const url = computed(() => getDocumentationUrl(value?.url, value))
 
 const variants = cva({
   base: 'text-c-1 mr-2 flex min-h-7 min-w-7 items-center rounded-lg px-2 py-1 group-last:mr-0 narrow:border',
