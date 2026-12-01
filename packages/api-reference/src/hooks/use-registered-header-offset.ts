@@ -8,6 +8,9 @@ import {
   getStickyHeaderOffset,
 } from '@/helpers/lazy-bus'
 
+const stylesheetSelector = 'style, link[rel~="stylesheet" i]'
+const hostLayoutSelector = `${SCROLL_HEADER_SELECTOR}, ${stylesheetSelector}`
+
 /** Sticky positioning follows the rendered tree across slots and shadow hosts. */
 const getComposedParent = (element: HTMLElement): HTMLElement | null => {
   const { assignedSlot, parentElement, parentNode } = element
@@ -127,7 +130,7 @@ const measureStickyInset = (
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
-  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement[] } | null,
+  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement[]; naturalTop: number } | null,
   getToolbar: (reference: HTMLElement) => HTMLElement | null,
 ): { navigationInset: Ref<number>; toolbarInset: Ref<number | undefined> } => {
   const navigationInset = ref(0)
@@ -198,7 +201,7 @@ export const useRegisteredHeaderOffset = (
           clearOffsets()
           return
         }
-        const { element: navigation, controls } = target
+        const { element: navigation, controls, naturalTop } = target
         const actions = controls.flatMap((control) =>
           Array.from(control.querySelectorAll<HTMLElement>('button, a[href]')).filter(
             (action) => !action.closest('dialog'),
@@ -232,11 +235,18 @@ export const useRegisteredHeaderOffset = (
         const navigationTop = navigation.getBoundingClientRect().top
         const targetRects = actions.flatMap((action) => Array.from(action.getClientRects()))
         const controlsBottom = targetRects.reduce((bottom, rect) => Math.max(bottom, rect.bottom), navigationTop)
-        const clearanceHeight = sidebarChromeHeight * scale + controlsBottom - navigationTop
+        const chromeHeight = sidebarChromeHeight * scale
+        const actionHeight = controlsBottom - navigationTop
+        const clearanceHeight = chromeHeight + actionHeight
+        const controlHitPoint = targetRects.reduce(
+          (bottom, rect) => Math.max(bottom, rect.top + rect.height / 2),
+          navigationTop,
+        )
         const toolbar = getToolbar(root)
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
-        // Moving beneath a full-height rail can hide controls that were still reachable beside it.
-        const lastUsableInset = visibleBottom - Math.max(clearanceHeight, toolbarHeight, 1)
+        // Keep a reachable hit point when clearing a header in a short scrollport.
+        const lastUsableInset =
+          visibleBottom - Math.max(chromeHeight + controlHitPoint - navigationTop, toolbarHeight / 2, 1)
         const coverageRects = new Map(
           headers.map((header) => [header, readHeaderRects(header).filter((rect) => rect.bottom <= lastUsableInset)]),
         )
@@ -246,13 +256,24 @@ export const useRegisteredHeaderOffset = (
           getHeaderRects: (header: HTMLElement): readonly DOMRectReadOnly[] => coverageRects.get(header) ?? [],
         }
         const getNavigationBottom = (bottom: number): number => {
+          const options = { ...headerOptions, targetRects: targetRects.length ? targetRects : undefined }
           const offset = getStickyHeaderOffset(navigation, visibleTop, {
-            ...headerOptions,
+            ...options,
             minimumOffset: bottom - visibleTop,
             clearanceHeight,
-            targetRects: targetRects.length ? targetRects : undefined,
           })
-          return offset > bottom - visibleTop ? visibleTop + offset : bottom
+          const pinnedBottom = offset > bottom - visibleTop ? visibleTop + offset : bottom
+          if (naturalTop <= pinnedBottom + chromeHeight) {
+            return pinnedBottom
+          }
+          // A gapped header can overlap the controls while the navigation is still in flow.
+          const naturalOffset = naturalTop - visibleTop
+          const flowOffset = getStickyHeaderOffset(navigation, visibleTop, {
+            ...options,
+            minimumOffset: naturalOffset,
+            clearanceHeight: actionHeight,
+          })
+          return flowOffset > naturalOffset ? visibleTop + flowOffset : pinnedBottom
         }
         let bottom = getNavigationBottom(minimumBottom)
         if (bottom <= minimumBottom) {
@@ -388,7 +409,7 @@ export const useRegisteredHeaderOffset = (
       }
 
       const scheduleForStylesheet = ({ target }: Event): void => {
-        if (target instanceof window.HTMLLinkElement && target.relList.contains('stylesheet')) {
+        if (target instanceof window.HTMLLinkElement && target.matches(stylesheetSelector)) {
           scheduleMeasure()
         }
       }
@@ -420,14 +441,18 @@ export const useRegisteredHeaderOffset = (
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
           observeHostLayout()
-          // A late host stylesheet can move a header without changing its size or visible ratio.
-          if (document.head) {
-            styleObserver.observe(document.head, {
-              attributes: true,
-              characterData: true,
-              childList: true,
-              subtree: true,
-            })
+          // Host stylesheet edits can move a header without changing its visible ratio.
+          for (const scope of scopes) {
+            for (const stylesheet of scope.querySelectorAll(stylesheetSelector)) {
+              if (!root.contains(stylesheet)) {
+                styleObserver.observe(stylesheet, {
+                  attributes: true,
+                  characterData: true,
+                  childList: true,
+                  subtree: true,
+                })
+              }
+            }
           }
         }
         if (!intersectionObserver || !headers.length) {
@@ -440,12 +465,13 @@ export const useRegisteredHeaderOffset = (
         const changed = records.some(
           (record) =>
             !root.contains(record.target) &&
-            (record.type === 'attributes' ||
+            ((record.type === 'attributes' &&
+              (record.attributeName === SCROLL_HEADER_ATTRIBUTE || record.target instanceof window.HTMLLinkElement)) ||
               layoutParents.has(record.target) ||
               [...record.addedNodes, ...record.removedNodes].some(
                 (node) =>
                   node instanceof window.Element &&
-                  (node.matches(SCROLL_HEADER_SELECTOR) || node.querySelector(SCROLL_HEADER_SELECTOR)),
+                  (node.matches(hostLayoutSelector) || node.querySelector(hostLayoutSelector)),
               )),
         )
         if (changed) {
@@ -468,7 +494,7 @@ export const useRegisteredHeaderOffset = (
       for (const scope of scopes) {
         registryObserver.observe(scope, {
           attributes: true,
-          attributeFilter: [SCROLL_HEADER_ATTRIBUTE],
+          attributeFilter: [SCROLL_HEADER_ATTRIBUTE, 'rel'],
           childList: true,
           subtree: true,
         })

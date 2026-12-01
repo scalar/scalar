@@ -156,6 +156,25 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('clears a gapped registered header while the sidebar scrolls towards its sticky position', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      document.body.style.paddingTop = '120px'
+      element.style.top = '64px'
+      element.style.height = '56px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+    await page.evaluate(() => window.scrollTo({ top: 60, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(120)
+    await openSearch(search)
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+  })
+
   test('remeasures the clearance when Search is enabled after scrolling', async ({ page }) => {
     await page.goto(`${server.url}/?hide-search`)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
@@ -280,6 +299,39 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
   })
+
+  for (const { name, query } of [
+    { name: 'the document body', query: '' },
+    { name: 'the reference shadow root', query: '?shadow&local-header' },
+  ]) {
+    test(`remeasures when stylesheet text changes in ${name}`, async ({ page }) => {
+      await page.goto(`${server.url}/${query}`)
+      const { sidebar, search } = await getSidebarSearch(page)
+      const header = page.getByRole('banner', { name: 'Host navigation' })
+
+      await header.evaluate((element) => {
+        const scope = element.getRootNode()
+        const container = scope instanceof ShadowRoot ? scope : document.body
+        const stylesheet = document.createElement('style')
+        stylesheet.id = 'host-navigation-style'
+        stylesheet.textContent = '.host-header { top:0 }'
+        container.append(stylesheet)
+      })
+      await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+      await expect.poll(() => topOf(sidebar)).toBe(96)
+
+      await header.evaluate((element) => {
+        const scope = element.getRootNode() as Document | ShadowRoot
+        const text = scope.querySelector('#host-navigation-style')?.firstChild
+        if (text instanceof Text) {
+          text.data = '.host-header { top:32px }'
+        }
+      })
+      await expect.poll(() => topOf(header)).toBe(32)
+      await expect.poll(() => topOf(sidebar)).toBe(128)
+      await openSearch(search)
+    })
+  }
 
   test('updates the offset when a host control repositions a registered header through CSS', async ({ page }) => {
     await page.goto(server.url)
@@ -460,6 +512,23 @@ test.describe('registered host header', () => {
       element.style.cssText = 'right: auto; width: 32px; height: 100dvh; padding: 0; overflow: hidden;'
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
+    await openSearch(search)
+  })
+
+  test('clears the registered header when Search only partly fits in a short scrollport', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.locator('#app').evaluate((element) => {
+      const pane = document.createElement('div')
+      pane.style.cssText = 'height: 136px; overflow: auto;'
+      document.body.style.paddingTop = '0'
+      element.before(pane)
+      pane.append(element)
+      pane.scrollTop = 650
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
   })
 

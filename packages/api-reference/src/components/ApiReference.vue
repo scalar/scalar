@@ -2299,24 +2299,35 @@ const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
 const getStickyNavigation = (
   card: HTMLElement,
-): { element: HTMLElement; controls: HTMLElement[] } | null => {
+): {
+  element: HTMLElement
+  controls: HTMLElement[]
+  naturalTop: number
+} | null => {
   const element = Array.from(
     card.querySelectorAll<HTMLElement>(
       ':scope > :is(.t-doc__sidebar, .t-doc__header)',
     ),
   ).find((element) => element.getClientRects().length > 0)
-  return element
-    ? {
-        element,
-        controls: Array.from(
-          element.querySelectorAll<HTMLElement>(
-            element.matches('.t-doc__sidebar')
-              ? '[data-scalar-sidebar-actions]'
-              : ':scope > header, [data-scalar-sidebar-actions]',
-          ),
-        ),
-      }
-    : null
+  if (!element) {
+    return null
+  }
+  const isDesktop = element.matches('.t-doc__sidebar')
+  // The rendered content shares the desktop sidebar's grid row and stays in flow.
+  const inFlow = isDesktop
+    ? (card.querySelector(':scope > .references-rendered') ?? card)
+    : card
+  return {
+    element,
+    controls: Array.from(
+      element.querySelectorAll<HTMLElement>(
+        isDesktop
+          ? '[data-scalar-sidebar-actions]'
+          : ':scope > header, [data-scalar-sidebar-actions]',
+      ),
+    ),
+    naturalTop: inFlow.getBoundingClientRect().top,
+  }
 }
 const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
   const toolbar = root.querySelector<HTMLElement>(
