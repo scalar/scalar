@@ -16,7 +16,7 @@ import type { OperationProps } from '@/features/Operation/Operation.vue'
 
 import ParameterListItem from './ParameterListItem.vue'
 
-const { responses, selectedContentTypes = {} } = defineProps<
+const { responses } = defineProps<
   {
     responses: OperationObject['responses']
     breadcrumb?: string[]
@@ -24,11 +24,6 @@ const { responses, selectedContentTypes = {} } = defineProps<
     eventBus: WorkspaceEventBus | null
     /** The document the operation belongs to, used to resolve schema references for display */
     document?: OpenApiDocument
-    /**
-     * Selected response content type per status code, shared with the example response panel
-     * so the two stay in sync. Keyed by status code (e.g. "200"), valued by MIME type.
-     */
-    selectedContentTypes?: Record<string, string>
     options: Pick<
       OperationProps['options'],
       | 'hideModels'
@@ -42,9 +37,13 @@ const { responses, selectedContentTypes = {} } = defineProps<
   } & SchemaRenderingProps
 >()
 
-const emit = defineEmits<{
-  (e: 'update:selectedContentTypes', value: Record<string, string>): void
-}>()
+/** The response rows and example panel share one selection keyed by status code. */
+const selectedContentTypes = defineModel<Record<string, string>>(
+  'selectedContentTypes',
+  {
+    default: () => ({}),
+  },
+)
 const { translate } = useLocalization()
 
 const resolvedResponses = computed(() =>
@@ -88,13 +87,11 @@ const { level: headingLevel } = useDocumentOutline('operationSection')
         :options
         :parameter="response"
         :scrollTargetId="scrollTargetId"
+        :selectedContentType="selectedContentTypes[status]"
         :specificationExtension="specificationExtension"
         @update:selectedContentType="
           (type) =>
-            emit('update:selectedContentTypes', {
-              ...selectedContentTypes,
-              [status]: type,
-            })
+            (selectedContentTypes = { ...selectedContentTypes, [status]: type })
         " />
     </ul>
   </div>

@@ -32,6 +32,7 @@ import type {
 import { computed, inject, ref, watch } from 'vue'
 
 import { useLocalization } from '@/features/localization'
+import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { isOnScrollTargetPath, scrollTargetId } from '@/helpers/lazy-bus'
 import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
@@ -76,9 +77,9 @@ const {
   } & SchemaRenderingProps
 >()
 
-const emit = defineEmits<{
-  (e: 'update:selectedContentType', value: string): void
-}>()
+const mediaTypeSelection = defineModel<string>('selectedContentType', {
+  default: '',
+})
 
 defineSlots<{
   /** Additional metadata displayed alongside the schema details. */
@@ -119,17 +120,11 @@ const hasResponseContentPicker = computed<boolean>(
   () => !('in' in parameter) && Object.keys(content.value ?? {}).length > 1,
 )
 
-const selectedContentType = ref<string>(
-  Object.keys(content.value || {})[0] ?? '',
-)
-
-/**
- * Report the selected content type upward so the example response panel can mirror it.
- * The parent decides whether the value is relevant (only response items are wired up),
- * so this item does not need to know whether it represents a response or a parameter.
- */
-watch(selectedContentType, (type) => {
-  emit('update:selectedContentType', type)
+const selectedContentType = computed<string>({
+  get: () => resolveMediaType(content.value, mediaTypeSelection.value) ?? '',
+  set: (type) => {
+    mediaTypeSelection.value = type
+  },
 })
 
 /** Response headers */
