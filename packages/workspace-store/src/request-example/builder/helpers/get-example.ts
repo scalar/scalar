@@ -139,6 +139,12 @@ const getSchemaExample = (
   return undefined
 }
 
+type GetExampleOptions = {
+  contentType?: string
+  /** The version before workspace normalization. */
+  openapiVersion?: string
+}
+
 /**
  * Resolve an example value for a parameter or requestBody from either `examples` or `content.*.examples`.
  * Or the [deprecated] `example` field.
@@ -150,10 +156,12 @@ const getSchemaExample = (
  */
 export const getExample = (
   param: ParameterObject | RequestBodyObject | MediaTypeObject,
-  exampleName: string | undefined,
-  contentType: string | undefined,
-  openapiVersion?: string,
+  exampleName?: string,
+  options?: GetExampleOptions | string,
 ): ExampleObject | undefined => {
+  // Keep the positional content type accepted by existing consumers.
+  const { contentType, openapiVersion } = typeof options === 'string' ? { contentType: options } : (options ?? {})
+
   // Schema-based parameters and content-based parameter edits saved by older clients.
   if ('examples' in param || 'example' in param) {
     const result = getExampleFromExamples(param.examples, param.example, exampleName)

@@ -1,3 +1,4 @@
+import { getExampleValue } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getExample, isParamDisabled } from '@scalar/workspace-store/request-example'
 import type { ParameterObject, ReferenceType } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -34,12 +35,12 @@ export const validatePathParameters = (
       continue
     }
 
-    const example = getExample(param, exampleKey, undefined, openapiVersion)
+    const example = getExample(param, exampleKey, { openapiVersion })
     if (isParamDisabled(param, example)) {
       continue
     }
 
-    if (isEmptyParamValue(example?.value)) {
+    if (isEmptyParamValue(getExampleValue(example)?.value)) {
       invalidParams.push(param.name)
     }
   }

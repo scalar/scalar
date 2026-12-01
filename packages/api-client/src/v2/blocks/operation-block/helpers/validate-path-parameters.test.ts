@@ -57,6 +57,27 @@ describe('validatePathParameters', () => {
     })
   })
 
+  it.each([{ dataValue: 0 }, { dataValue: false }, { serializedValue: 'a%20b' }])(
+    'accepts a required path parameter with the OpenAPI 3.2 example %j',
+    (example) => {
+      const params: ParameterObject[] = [{ name: 'userId', in: 'path', required: true, examples: { default: example } }]
+
+      expect(validatePathParameters(params, 'default', '3.2.1')).toStrictEqual({ ok: true })
+    },
+  )
+
+  it.each([{ dataValue: '' }, { dataValue: null }, { serializedValue: '   ' }])(
+    'rejects a required path parameter with the empty OpenAPI 3.2 example %j',
+    (example) => {
+      const params: ParameterObject[] = [{ name: 'userId', in: 'path', required: true, examples: { default: example } }]
+
+      expect(validatePathParameters(params, 'default', '3.2.1')).toStrictEqual({
+        ok: false,
+        invalidParams: ['userId'],
+      })
+    },
+  )
+
   it('returns invalidParams for undefined values', () => {
     const params = [createPathParam('userId', undefined)]
     expect(validatePathParameters(params)).toEqual({ ok: false, invalidParams: ['userId'] })

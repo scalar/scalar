@@ -1,3 +1,4 @@
+import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { getCookieSerializationError } from '@scalar/helpers/http/get-cookie-serialization-error'
 import { replacePathVariables } from '@scalar/helpers/regex/replace-variables'
 import {
@@ -140,7 +141,13 @@ const getParameterValue = (
   const options = {
     openapiVersion,
     jsonSchemaDialect,
-    ...(param.in === 'path' ? { emptyString: `{${param.name}}`, preserveStringFallback: true } : {}),
+    ...(param.in === 'path'
+      ? {
+          emptyString: `{${param.name}}`,
+          preserveStringFallback: true,
+          ignoreSchemaConst: openapiVersion !== undefined && isVersionLessThan(openapiVersion, '3.1.0'),
+        }
+      : {}),
   }
   const schema = getResolvedRef(param.schema)
   return schema ? getExampleFromSchema(schema, options) : undefined

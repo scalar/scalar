@@ -53,7 +53,7 @@ describe('content-based parameters', () => {
       },
     }
 
-    const result = getExample(param, 'sample', 'application/json')
+    const result = getExample(param, 'sample', { contentType: 'application/json' })
     expect(result?.value).toEqual({ ok: true })
   })
 
@@ -231,7 +231,7 @@ describe('schema-based parameters', () => {
       required: true,
       schema: { '$ref': '#/components/schemas/FixedValue', '$ref-value': schema },
     }
-    const example = getExample(parameter, 'default', undefined, '3.1.1')
+    const example = getExample(parameter, 'default', { openapiVersion: '3.1.1' })
     expect(example).toStrictEqual({ value })
     expect(isGeneratedExample(example)).toBe(true)
   })
@@ -247,7 +247,7 @@ describe('schema-based parameters', () => {
       required: true,
       schema: { type: 'string', const: 'v2', enum: ['v1', 'v2'] },
     }
-    expect(getExample(parameter, 'default', undefined, openapiVersion)).toStrictEqual({ value })
+    expect(getExample(parameter, 'default', { openapiVersion })).toStrictEqual({ value })
   })
 
   it('collects declared property values without inventing missing examples', () => {
@@ -446,34 +446,36 @@ describe('schema-based parameters', () => {
     ).toStrictEqual({ value: { overridden: { id: 7 } } })
   })
 
-  it.each<{ schema: SchemaObject; value: unknown }>([
+  const authoredSchemaValues: { schema: SchemaObject; value: unknown }[] = [
     { schema: { type: 'number', default: 0, enum: [1, 0, 2, 3], examples: [2], example: 3 }, value: 0 },
     { schema: { type: 'boolean', enum: [false, true], examples: [true], example: true }, value: true },
     { schema: { type: 'string', examples: [''], example: 'fallback' }, value: '' },
     { schema: { type: 'null', example: null }, value: null },
-    { schema: { type: 'string', const: 'v2', default: 'v2' }, value: 'v2' },
-    { schema: { type: 'string', const: 'v2', examples: ['v2'] }, value: 'v2' },
-    { schema: { type: 'string', const: 'v2', example: 'v2' }, value: 'v2' },
-  ])('resolves schema references with authored values before generated suggestions ($value)', ({ schema, value }) => {
-    const param: ParameterWithSchemaObject = {
-      name: 'version',
-      in: 'path',
-      required: true,
-      schema: { '$ref': '#/components/schemas/Version', '$ref-value': schema },
-    }
-    const example = getExample(param, 'default', undefined, '3.1.1')
-    expect(example).toStrictEqual({ value })
-    expect(isGeneratedExample(example)).toBe(false)
-    expect(getExample({ ...param, example: 'explicit' }, 'default', undefined, '3.1.1')).toEqual({ value: 'explicit' })
-    expect(
-      getExample(
-        { ...param, examples: { default: { value: 'edited', 'x-disabled': true } } },
-        'default',
-        undefined,
-        '3.1.1',
-      ),
-    ).toEqual({ value: 'edited', 'x-disabled': true })
-  })
+    { schema: { type: 'string', const: 'fixed', default: 'default' }, value: 'default' },
+    { schema: { type: 'string', const: 'fixed', examples: ['examples'] }, value: 'examples' },
+    { schema: { type: 'string', const: 'fixed', example: 'example' }, value: 'example' },
+  ]
+
+  it.each(
+    (['query', 'path'] as const).flatMap((location) => authoredSchemaValues.map((test) => ({ location, ...test }))),
+  )(
+    'resolves authored values before generated suggestions for a $location parameter ($value)',
+    ({ location, schema, value }) => {
+      const param: ParameterWithSchemaObject = {
+        name: 'version',
+        in: location,
+        required: location === 'path',
+        schema: { '$ref': '#/components/schemas/Version', '$ref-value': schema },
+      }
+      const options = { openapiVersion: '3.1.1' }
+      const example = getExample(param, 'default', options)
+      expect(example).toStrictEqual({ value })
+      expect(isGeneratedExample(example)).toBe(false)
+      expect(getExample({ ...param, example: 'explicit' }, 'default', options)).toStrictEqual({ value: 'explicit' })
+      const edited = { value: 'edited', 'x-disabled': true }
+      expect(getExample({ ...param, examples: { default: edited } }, 'default', options)).toStrictEqual(edited)
+    },
+  )
 
   it('preserves example annotations beside a schema reference', () => {
     const param: ParameterWithSchemaObject = {

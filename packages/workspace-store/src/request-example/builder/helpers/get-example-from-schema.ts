@@ -414,7 +414,9 @@ const shouldOmitProperty = (
   schema: SchemaObject,
   parentSchema: SchemaObject | undefined,
   propertyName: string | undefined,
-  options: Pick<GetExampleFromSchemaOptions, 'omitEmptyAndOptionalProperties' | 'mode'> | undefined,
+  options:
+    | Pick<GetExampleFromSchemaOptions, 'omitEmptyAndOptionalProperties' | 'mode' | 'ignoreSchemaConst'>
+    | undefined,
   isRequiredProperty = false,
 ): boolean => {
   // Early exits for schemas that should not be included (readOnly, writeOnly)
@@ -437,7 +439,7 @@ const shouldOmitProperty = (
     ('examples' in schema && Array.isArray(schema.examples) && schema.examples.length > 0) ||
     ('example' in schema && schema.example !== undefined) ||
     ('default' in schema && schema.default !== undefined) ||
-    ('const' in schema && schema.const !== undefined) ||
+    (!options?.ignoreSchemaConst && 'const' in schema && schema.const !== undefined) ||
     ('enum' in schema && Array.isArray(schema.enum) && schema.enum.length > 0)
   ) {
     return false
@@ -690,7 +692,7 @@ const getDiscriminatorSelectionIndex = (
   const variableValue = resolvedProperty?.['x-variable']
     ? options?.variables?.[resolvedProperty['x-variable']]
     : undefined
-  const declaredValue = resolvedProperty ? getDeclaredValue(resolvedProperty) : undefined
+  const declaredValue = resolvedProperty ? getDeclaredValue(resolvedProperty, options) : undefined
   const schemaValue = variableValue !== undefined ? variableValue : declaredValue
   const tag = value ? value[propertyName] : schemaValue
   const findReference = (reference: string): number =>
@@ -762,7 +764,9 @@ const hasPreservedDiscriminatorValue = (
   const nextSeen = new Set(seen).add(target)
   const variable = resolved['x-variable']
   const value =
-    variable && options?.variables?.[variable] !== undefined ? options.variables[variable] : getDeclaredValue(resolved)
+    variable && options?.variables?.[variable] !== undefined
+      ? options.variables[variable]
+      : getDeclaredValue(resolved, options)
   if (value !== undefined) {
     return (
       propertyName === undefined || (value !== null && typeof value === 'object' && Object.hasOwn(value, propertyName))
@@ -1656,7 +1660,7 @@ const handleArraySchema = (
         variant &&
         ('minLength' in items || 'maxLength' in items || 'minLength' in variant || 'maxLength' in variant) &&
         (selectedType === 'string' || (Array.isArray(selectedType) && selectedType[0] === 'string')) &&
-        getDeclaredValue(variant) === undefined
+        getDeclaredValue(variant, options) === undefined
       ) {
         // Type inheritance can change default validation, so use it only for generated examples.
         selectedSchema = mergeSelectedSchema(items, variant, selectedType, 'string-keywords')
@@ -1687,7 +1691,7 @@ const handleArraySchema = (
     typeof items === 'object' &&
     (('type' in items && items.type === 'array') || 'items' in items || 'prefixItems' in items)
 
-  const hasDeclaredItem = values.length < minItems && items && getDeclaredValue(items) !== undefined
+  const hasDeclaredItem = values.length < minItems && items && getDeclaredValue(items, options) !== undefined
   if (items && (('type' in items && items.type) || isObjectItems || isArray || hasDeclaredItem)) {
     const ex = getExampleFromSchema(items, options, {
       level: level + 1,
@@ -1799,6 +1803,8 @@ export type GetExampleFromSchemaOptions = {
   emptyString?: string
   /** Keep the fallback unchanged when it represents a placeholder such as a path parameter. */
   preserveStringFallback?: boolean
+  /** Skip schema constants when generating path examples for OpenAPI versions before 3.1. */
+  ignoreSchemaConst?: boolean
   /** @deprecated Use getXmlExampleFromSchema for schema-aware XML serialization. */
   xml?: boolean
   /** Whether to show read-only/write-only properties. */
@@ -1820,6 +1826,7 @@ const createOptionsCacheKey = (options: GetExampleFromSchemaOptions | undefined)
     binaryAsFile: options?.binaryAsFile,
     emptyString: options?.emptyString,
     preserveStringFallback: options?.preserveStringFallback,
+    ignoreSchemaConst: options?.ignoreSchemaConst,
     xml: options?.xml,
     mode: options?.mode,
     variables: options?.variables,
@@ -2179,7 +2186,7 @@ const getSelectedVariant = (
  * composition member reached from below the cap has not, and answering an `allOf`-wrapped enum with an
  * empty string hands back a value that very schema forbids.
  */
-const getDeclaredValue = (schema: SchemaObject): unknown => {
+const getDeclaredValue = (schema: SchemaObject, options: GetExampleFromSchemaOptions | undefined): unknown => {
   if (Array.isArray(schema.examples) && schema.examples.length > 0) {
     return schema.examples[0]
   }
@@ -2192,7 +2199,7 @@ const getDeclaredValue = (schema: SchemaObject): unknown => {
       return normalizedDefault
     }
   }
-  if (schema.const !== undefined) {
+  if (!options?.ignoreSchemaConst && schema.const !== undefined) {
     return schema.const
   }
   if (Array.isArray(schema.enum) && schema.enum.length > 0) {
@@ -2265,7 +2272,7 @@ const getMaxDepthValue = (
   emptySchemaValue: string | null = MAX_DEPTH_EXCEEDED,
 ): unknown => {
   // A stated value beats any stand-in, and matches what a full render would have produced.
-  const declared = getDeclaredValue(schema)
+  const declared = getDeclaredValue(schema, options)
   if (declared !== undefined) {
     return declared
   }
@@ -2487,7 +2494,7 @@ const generateExampleFromSchema = (
       return cache(_schema, normalizedDefault, cacheKey, skipCache)
     }
   }
-  if (_schema.const !== undefined) {
+  if (!options?.ignoreSchemaConst && _schema.const !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, _schema.const, cacheKey, skipCache)
   }
@@ -2540,7 +2547,10 @@ const generateExampleFromSchema = (
   if (selectedComposition && selectedVariant) {
     const selectedType = getSelectedType(selectedVariant, _schema)
     // A declared null must be selected directly: merging it into shared object properties loses it.
-    if (selectedType !== undefined && (selectedType !== 'object' || getDeclaredValue(selectedVariant) === null)) {
+    if (
+      selectedType !== undefined &&
+      (selectedType !== 'object' || getDeclaredValue(selectedVariant, options) === null)
+    ) {
       if (seen.has(getSchemaCacheTarget(selectedVariant))) {
         seen.delete(targetValue)
         return undefined
