@@ -123,6 +123,11 @@ const CorePropertiesWithSchema = Type.Object({
   $dynamicAnchor: Type.Optional(Type.String()),
   /** Dynamic reference, resolved against the outermost matching `$dynamicAnchor` in the dynamic scope. */
   $dynamicRef: Type.Optional(Type.String()),
+  /**
+   * Reusable subschemas, including boolean schemas and dialect-specific keywords.
+   * Definition values stay `unknown` so coercion preserves their keywords and anchors.
+   */
+  $defs: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
   name: Type.Optional(Type.String()),
   /** A title for the schema. */
   title: Type.Optional(Type.String()),
@@ -192,6 +197,11 @@ type CoreProperties = {
   $dynamicAnchor?: string
   /** Dynamic reference, resolved against the outermost matching `$dynamicAnchor` in the dynamic scope. */
   $dynamicRef?: string
+  /**
+   * Reusable subschemas, including boolean schemas and dialect-specific keywords.
+   * Definition values stay `unknown` so coercion preserves their keywords and anchors.
+   */
+  $defs?: Record<string, unknown>
   name?: string
   /** A title for the schema. */
   title?: string
