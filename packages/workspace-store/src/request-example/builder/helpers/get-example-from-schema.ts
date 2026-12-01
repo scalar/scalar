@@ -19,11 +19,16 @@ import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
+import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
+import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
 const MAX_LEVELS_DEEP = 10
+
+/** Keep an impossible required value distinct from an ordinarily omitted value. */
+const UNSATISFIABLE_EXAMPLE = Symbol('UNSATISFIABLE_EXAMPLE')
 
 /**
  * How many schemas one example may visit at full depth. An example that fits is rendered exactly as the
@@ -478,32 +483,10 @@ const mergeExamples = (baseValue: unknown, newValue: unknown): unknown => {
 }
 
 type CompositionKeyword = 'anyOf' | 'oneOf'
-type SchemaPrimitiveType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'integer'
 const MAX_SCHEMA_VALIDATION_DEPTH = MAX_LEVELS_DEEP * 5
 
 /** Cache composed schema resolution to preserve identity across recursion checks. */
 const composedSchemaResolutionCache = new WeakMap<object, SchemaObject | undefined>()
-
-const isValueOfType = (value: unknown, targetType: SchemaPrimitiveType): boolean => {
-  switch (targetType) {
-    case 'string':
-      return typeof value === 'string'
-    case 'number':
-      return typeof value === 'number' && !Number.isNaN(value)
-    case 'integer':
-      return typeof value === 'number' && Number.isInteger(value)
-    case 'boolean':
-      return typeof value === 'boolean'
-    case 'object':
-      return typeof value === 'object' && value !== null && !Array.isArray(value)
-    case 'array':
-      return Array.isArray(value)
-    case 'null':
-      return value === null
-    default:
-      return false
-  }
-}
 
 const resolveComposedSchemaMember = (schema: SchemaObject): SchemaObject | undefined => {
   const rawSchema = getSchemaCacheTarget(schema)
@@ -534,20 +517,9 @@ const schemaAllowsValue = (
   }
   seen.add(rawSchema)
 
-  if ('type' in schema && schema.type) {
-    const types = Array.isArray(schema.type) ? schema.type : [schema.type]
-    const matchesType = types.some((targetType) => {
-      if (targetType === 'number' && isValueOfType(value, 'integer')) {
-        return true
-      }
-
-      return isValueOfType(value, targetType)
-    })
-
-    if (!matchesType) {
-      seen.delete(rawSchema)
-      return false
-    }
+  if ('type' in schema && !matchesSchemaType(schema.type, value)) {
+    seen.delete(rawSchema)
+    return false
   }
 
   const anyOf = schema.anyOf
@@ -1144,6 +1116,69 @@ const padDictionaryExample = (
   }
 }
 
+// A reference can appear many times in one walk, including in attempts at different depth caps.
+// Cache only within that walk so reloading or editing a document still recomputes its constraints.
+let intersections = new WeakMap<object, ExampleIntersection | undefined>()
+
+const getAllOfIntersection = (
+  schema: SchemaObject,
+  options: GetExampleFromSchemaOptions | undefined,
+): ExampleIntersection | undefined => {
+  if (intersections.has(schema)) {
+    return intersections.get(schema)
+  }
+  const intersection = composeExampleAllOf(schema, options)
+  intersections.set(schema, intersection)
+  return intersection
+}
+
+type ObjectIntersection = Extract<ExampleIntersection, { kind: 'object' }>
+
+/** An allOf projection changes only fields for which we can reconcile the constraints. */
+const applyObjectIntersection = (
+  response: Record<string, unknown>,
+  intersection: ObjectIntersection,
+  options: GetExampleFromSchemaOptions | undefined,
+  context: Parameters<typeof getExampleFromSchema>[2] = {},
+): boolean => {
+  const { level = 0, schemaPath = [] } = context
+  for (const [name, schema] of intersection.properties) {
+    const required = intersection.required.has(name)
+    if (level > levelsDeep && !required) {
+      continue
+    }
+    if (schema === false) {
+      if (required) {
+        return false
+      }
+      delete response[name]
+      continue
+    }
+    const key = options?.xml ? (schema.xml?.name ?? name) : name
+    if (!Object.hasOwn(response, key)) {
+      continue
+    }
+    let unsatisfiable = false
+    const value = getExampleFromSchema(schema, options, {
+      ...context,
+      level: level + 1,
+      schemaPath: [...schemaPath, name],
+      name,
+      isRequiredProperty: required,
+      onUnsatisfiable: () => {
+        unsatisfiable = true
+      },
+    })
+    if (unsatisfiable && required) {
+      return false
+    }
+    if (value !== undefined) {
+      Object.defineProperty(response, key, { value, enumerable: true, writable: true, configurable: true })
+    }
+  }
+  return true
+}
+
 /**
  * Build an example for an object schema, including properties, patternProperties,
  * additionalProperties, and composition (allOf/oneOf/anyOf) merging.
@@ -1157,6 +1192,7 @@ const handleObjectSchema = (
   schemaPath: string[],
   dynamicScope: DynamicScope,
   requiredScope: ReadonlySet<string> | undefined,
+  intersection: ObjectIntersection | undefined,
 ): unknown => {
   const response: Record<string, unknown> = {}
   // Children are evaluated with this schema added to the dynamic scope so nested `$dynamicRef`s bind here.
@@ -1180,6 +1216,7 @@ const handleObjectSchema = (
     const properties = schema.properties
     const propertyNames = sortPropertyNamesByXOrder(properties)
     const limit = propertyNames.length
+    const requiredNames = getRequiredNames(schema)
 
     for (let i = 0; i < limit; i++) {
       const propertyName = propertyNames[i]!
@@ -1202,6 +1239,7 @@ const handleObjectSchema = (
       if (discriminatorExample?.evaluation) {
         options?.[EXAMPLE_EVALUATION]?.stack.at(-1)?.children.push(discriminatorExample.evaluation)
       }
+      let unsatisfiable = false
       const value = discriminatorExample
         ? discriminatorExample.value
         : getExampleFromSchema(propertySchema, options, {
@@ -1212,7 +1250,13 @@ const handleObjectSchema = (
             schemaPath: [...schemaPath, propertyName],
             seen,
             dynamicScope: childScope,
+            onUnsatisfiable: () => {
+              unsatisfiable = true
+            },
           })
+      if (unsatisfiable && (requiredNames?.has(propertyName) || memberRequiredScope?.has(propertyName))) {
+        return UNSATISFIABLE_EXAMPLE
+      }
 
       if (typeof value !== 'undefined') {
         response[propertyXmlName ?? propertyName] = value
@@ -1294,6 +1338,7 @@ const handleObjectSchema = (
       const resolvedItem = resolve.schema(item)
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
+      let unsatisfiable = false
       const ex = getExampleFromSchema(resolvedItem, options, {
         level: level + 1,
         parentSchema: schema,
@@ -1301,12 +1346,25 @@ const handleObjectSchema = (
         dynamicScope: childScope,
         schemaPath: memberSchemaPath,
         requiredScope: memberRequiredScope,
+        onUnsatisfiable: () => {
+          unsatisfiable = true
+        },
       })
+      if (unsatisfiable) {
+        return UNSATISFIABLE_EXAMPLE
+      }
       merged = mergeExamples(merged, ex)
     }
     if (merged && typeof merged === 'object') {
       Object.assign(response, merged)
     }
+  }
+
+  if (
+    intersection &&
+    !applyObjectIntersection(response, intersection, options, { level, seen, schemaPath, dynamicScope: childScope })
+  ) {
+    return UNSATISFIABLE_EXAMPLE
   }
 
   if (!required && padAfterComposition) {
@@ -1548,7 +1606,11 @@ const handleArraySchema = (
 
   const uniqueItems = 'uniqueItems' in schema && schema.uniqueItems
   const itemVariable = items?.['x-variable']
-  const completeArrayExample = (examples: unknown[], sample: unknown = examples[0]): unknown => {
+  const completeArrayExample = (
+    examples: unknown[],
+    sample: unknown = examples[0],
+    uniqueItemSchema: Record<string, unknown> | undefined = items,
+  ): unknown => {
     // Compare the data values before adding XML wrappers, which only represent serialization.
     const candidates =
       uniqueItems &&
@@ -1556,7 +1618,7 @@ const handleArraySchema = (
       values.length < minItems &&
       !('contains' in schema) &&
       !(itemVariable && options?.variables?.[itemVariable] !== undefined)
-        ? getUniqueArrayItemCandidates(items, sample, minItems)
+        ? getUniqueArrayItemCandidates(uniqueItemSchema, sample, minItems)
         : undefined
     if (candidates) {
       const used = new Set(values)
@@ -1596,6 +1658,34 @@ const handleArraySchema = (
 
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
+      const projected = getAllOfIntersection(
+        (itemSchema && typeof itemSchema === 'object' ? itemSchema : items) as SchemaObject,
+        options,
+      )
+      if (projected !== undefined) {
+        let unsatisfiable = false
+        const example = getExampleFromSchema(items, options, {
+          level: level + 1,
+          parentSchema: schema,
+          schemaPath: itemsSchemaPath,
+          seen: itemsSeen,
+          dynamicScope: itemsScope,
+          projectedAllOf: projected,
+          onUnsatisfiable: () => {
+            unsatisfiable = true
+          },
+        })
+        if (unsatisfiable && values.length < minItems) {
+          return UNSATISFIABLE_EXAMPLE
+        }
+        // Fill unique arrays from the values that satisfy every member. Authored item examples stay fixed.
+        const uniqueItemSchema =
+          projected && projected.kind === 'value' && items.example === undefined && !items.examples?.length
+            ? { enum: projected.values }
+            : items
+        return completeArrayExample(example === undefined ? [] : [example], example, uniqueItemSchema)
+      }
+
       const allOf = items.allOf.filter(isDefined)
       const first = resolve.schema(allOf[0])
 
@@ -2358,6 +2448,8 @@ const generateExampleFromSchema = (
     dynamicScope = [],
     requiredScope,
     isRequiredProperty = false,
+    projectedAllOf,
+    onUnsatisfiable,
   }: Partial<{
     level: number
     parentSchema: SchemaObject
@@ -2371,6 +2463,12 @@ const generateExampleFromSchema = (
     requiredScope: ReadonlySet<string>
     /** Use null for an unconstrained required property without confusing explicit values with the depth marker. */
     isRequiredProperty: boolean
+    projectedAllOf: ExampleIntersection
+    /**
+     * Propagate impossible allOf values through required properties and allOf members. Union choices,
+     * pattern properties and ordinary array items still use best-effort generation and may omit a value.
+     */
+    onUnsatisfiable: () => void
   }> = {},
 ): unknown => {
   // Cache restrictions only apply to the current traversal, so every attempt starts clean.
@@ -2421,6 +2519,7 @@ const generateExampleFromSchema = (
         dynamicScope: childScope,
         requiredScope,
         isRequiredProperty,
+        onUnsatisfiable,
       })
     }
   }
@@ -2478,6 +2577,11 @@ const generateExampleFromSchema = (
   if (_schema.example !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, _schema.example, cacheKey, skipCache)
+  }
+  const projected = _schema.allOf?.length ? (projectedAllOf ?? getAllOfIntersection(schema, options)) : undefined
+  if (projected === false || projected?.kind === 'value') {
+    seen.delete(targetValue)
+    return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
   }
   if (_schema.default !== undefined) {
     const normalizedDefault = normalizeSchemaDefault(_schema)
@@ -2595,7 +2699,17 @@ const generateExampleFromSchema = (
 
   // Handle object types - check for properties to identify objects
   if ('properties' in _schema || ('type' in _schema && _schema.type === 'object')) {
-    const result = handleObjectSchema(_schema, options, level, seen, cacheKey, schemaPath, dynamicScope, requiredScope)
+    const result = handleObjectSchema(
+      _schema,
+      options,
+      level,
+      seen,
+      cacheKey,
+      schemaPath,
+      dynamicScope,
+      requiredScope,
+      projected,
+    )
     seen.delete(targetValue)
     return result
   }
@@ -2658,6 +2772,7 @@ const generateExampleFromSchema = (
       const resolvedItem = resolve.schema(item)
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
+      let unsatisfiable = false
       const ex = getExampleFromSchema(item as SchemaObject, options, {
         level: level + 1,
         parentSchema: _schema,
@@ -2666,7 +2781,14 @@ const generateExampleFromSchema = (
         dynamicScope: childScope,
         requiredScope: memberRequiredScope,
         isRequiredProperty,
+        onUnsatisfiable: () => {
+          unsatisfiable = true
+        },
       })
+      if (unsatisfiable) {
+        seen.delete(targetValue)
+        return UNSATISFIABLE_EXAMPLE
+      }
       if (merged === undefined) {
         merged = ex
       } else if (merged && typeof merged === 'object' && ex && typeof ex === 'object') {
@@ -2678,6 +2800,12 @@ const generateExampleFromSchema = (
       }
     }
     seen.delete(targetValue)
+    if (projected && isObject(merged)) {
+      const result = { ...merged }
+      return applyObjectIntersection(result, projected, options, { level, seen, schemaPath, dynamicScope: childScope })
+        ? cache(_schema, result, cacheKey, skipCache)
+        : UNSATISFIABLE_EXAMPLE
+    }
     return cache(_schema, merged ?? null, cacheKey, skipCache)
   }
 
@@ -2718,10 +2846,17 @@ const generateWithCapture = (
   if (schema && typeof schema === 'object' && '$schema' in schema && typeof schema.$schema === 'string') {
     options = { ...options, jsonSchemaDialect: schema.$schema }
   }
+  const generate = (): unknown => {
+    const value = generateExampleFromSchema(schema, options, context)
+    if (value === UNSATISFIABLE_EXAMPLE) {
+      context.onUnsatisfiable?.()
+      return undefined
+    }
+    return asBinaryFile(schema, value, options, context.schemaPath)
+  }
   const capture = options?.[EXAMPLE_EVALUATION]
   if (!capture) {
-    const value = generateExampleFromSchema(schema, options, context)
-    return asBinaryFile(schema, value, options, context.schemaPath)
+    return generate()
   }
   const node: ExampleEvaluation = {
     schema,
@@ -2739,7 +2874,7 @@ const generateWithCapture = (
   }
   capture.stack.push(node)
   try {
-    node.value = asBinaryFile(schema, generateExampleFromSchema(schema, options, context), options, context.schemaPath)
+    node.value = generate()
     return node.value
   } finally {
     capture.stack.pop()
@@ -2787,6 +2922,7 @@ export const getExampleFromSchema = (
   }
 
   resolveExampleDynamicRef = createSchemaDynamicRefResolver(schema)
+  intersections = new WeakMap()
   try {
     const full = attemptExample(schema, options, context, MAX_LEVELS_DEEP, MAX_EXAMPLE_VISITS)
     if (full) {
@@ -2811,5 +2947,6 @@ export const getExampleFromSchema = (
     return kept.value
   } finally {
     resolveExampleDynamicRef = undefined
+    intersections = new WeakMap()
   }
 }

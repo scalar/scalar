@@ -165,6 +165,11 @@ describe('getExampleFromSchema', () => {
     { name: 'string enum', items: colors, expected: ['red', 'blue'] },
     { name: 'untyped enum', items: { enum: colors.enum }, expected: ['red', 'blue'] },
     {
+      name: 'intersected item enum',
+      items: { allOf: [{ enum: ['a', 'blue', 'green'] }, { type: 'string', minLength: 4 }] },
+      expected: ['blue', 'green'],
+    },
+    {
       name: 'referenced enum',
       items: { $ref: '#/$defs/Color', '$ref-value': colors },
       $defs: { Color: colors },
@@ -1805,6 +1810,217 @@ describe('getExampleFromSchema', () => {
         }),
       ),
     ).toMatchObject({ foo: 1 })
+  })
+
+  it.each([false, true])('generates the color shared by both allOf branches (reversed: %s)', (reversed) => {
+    const members = [
+      ['red', 'blue'],
+      ['green', 'blue'],
+    ].map((values) => ({
+      type: 'object',
+      required: ['color'],
+      properties: { color: { type: 'string', enum: values } },
+    }))
+    const schema = coerceValue(SchemaObjectSchema, { allOf: reversed ? members.reverse() : members })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ color: 'blue' })
+    expect(getExampleFromSchema({ type: 'array', items: schema })).toStrictEqual([{ color: 'blue' }])
+  })
+
+  it('intersects enums alongside repeated fields and an independent alternative', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        {
+          type: 'object',
+          additionalProperties: true,
+          properties: {
+            color: { type: 'string', enum: ['red', 'blue'], 'x-enum-varnames': ['Red', 'Blue'] },
+            id: { type: 'integer' },
+          },
+        },
+        {
+          type: 'object',
+          properties: { color: { type: 'string', enum: ['green', 'blue'] }, id: { type: 'integer' } },
+        },
+        { anyOf: [{ type: 'object', properties: { active: { type: 'boolean', const: true } } }] },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({
+      color: 'blue',
+      id: 1,
+      additionalProperty: 'anything',
+      active: true,
+    })
+  })
+
+  it('filters a single allOf enum through a string length constraint', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [{ enum: ['a', 'blue'] }, { type: 'string', minLength: 2 }],
+    })
+
+    expect(getExampleFromSchema(schema)).toBe('blue')
+  })
+
+  it('keeps a repeated property const alongside a type-only allOf member', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', properties: { color: { type: 'string', const: 'blue' } } },
+        { type: 'object', properties: { color: { type: 'string' } } },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ color: 'blue' })
+  })
+
+  it('uses the merged value for repeated unconstrained allOf properties', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', properties: { id: { type: 'integer' } } },
+        { type: 'object', properties: { id: { type: 'integer' } } },
+      ],
+    })
+    const capture: ExampleEvaluationState = { stack: [] }
+
+    expect(getExampleFromSchema(schema, { [EXAMPLE_EVALUATION]: capture })).toStrictEqual({ id: 1 })
+    expect(capture.root?.children.map(({ path }) => path)).toStrictEqual([[], []])
+  })
+
+  it('accepts a default when a raw schema has a null type', () => {
+    const schema = { type: null, default: 'blue' } as unknown as SchemaObject
+
+    expect(getExampleFromSchema(schema)).toBe('blue')
+  })
+
+  it('keeps a valid wrapper default ahead of a default on an allOf member', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'string',
+      default: 'blue',
+      allOf: [
+        { type: 'string', enum: ['red', 'blue', 'cyan'] },
+        { type: 'string', enum: ['blue', 'cyan'], default: 'cyan' },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toBe('blue')
+  })
+
+  it('declines an example when a required property has a disjoint allOf enum', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      required: ['data'],
+      properties: {
+        data: {
+          type: 'object',
+          required: ['color'],
+          properties: { color: { allOf: [{ enum: ['red'] }, { enum: ['green'] }] } },
+        },
+      },
+    })
+
+    expect(getExampleFromSchema(schema)).toBeUndefined()
+  })
+
+  it('intersects the enums from a reference target and its OpenAPI 3.1 sibling', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        {
+          type: 'object',
+          required: ['color'],
+          properties: {
+            color: {
+              $ref: '#/components/schemas/Color',
+              '$ref-value': { type: 'string', enum: ['purple', 'blue'] },
+              enum: ['purple', 'blue', 'red'],
+            },
+          },
+        },
+        { type: 'object', properties: { color: { enum: ['red'] } } },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema, { openapiVersion: '3.1.0' })).toBeUndefined()
+  })
+
+  it.each([
+    { mode: 'write', annotation: 'readOnly' },
+    { mode: 'read', annotation: 'writeOnly' },
+  ] as const)('omits a disjoint required enum marked $annotation in $mode mode', ({ mode, annotation }) => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [['red'], ['green']].map((values) => ({
+        type: 'object',
+        required: ['color'],
+        properties: { color: { type: 'string', enum: values, [annotation]: true } },
+      })),
+    })
+
+    expect(getExampleFromSchema(schema, { mode })).toStrictEqual({})
+  })
+
+  it('combines required properties under the same nested object in referenced allOf branches', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        {
+          $ref: '#/components/schemas/First',
+          '$ref-value': {
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                required: ['name', 'id', 'color'],
+                properties: {
+                  name: { type: 'string', const: 'Ada' },
+                  id: { type: 'integer' },
+                  color: { type: 'string', enum: ['red', 'blue'] },
+                },
+              },
+            },
+          },
+        },
+        {
+          type: 'object',
+          properties: {
+            data: {
+              type: 'object',
+              required: ['active', 'id', 'color'],
+              properties: {
+                active: { type: 'boolean', const: true },
+                id: { type: 'integer' },
+                color: { type: 'string', enum: ['green', 'blue'] },
+              },
+            },
+          },
+        },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual({ data: { name: 'Ada', id: 1, color: 'blue', active: true } })
+  })
+
+  it('intersects schema and allOf member enums on scalar array items using JSON value equality', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'array',
+      items: {
+        enum: [{ id: 3 }, { id: 2 }],
+        allOf: [{ enum: [{ id: 1 }, { id: 2 }], default: { id: 1 } }, { enum: [{ id: 2 }, { id: 3 }] }],
+      },
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual([{ id: 2 }])
+  })
+
+  it.each([
+    { required: ['color'], expected: undefined },
+    { required: [], expected: {} },
+  ])('handles a disjoint property enum with required names $required', ({ required, expected }) => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        { type: 'object', required, properties: { color: { type: 'string', enum: ['red'] } } },
+        { type: 'object', properties: { color: { type: 'string', enum: ['green'] } } },
+      ],
+    })
+
+    expect(getExampleFromSchema(schema)).toStrictEqual(expected)
   })
 
   it('uses all examples in object allOf', () => {

@@ -23,6 +23,24 @@ describe('get-request-body-example', () => {
     })
   })
 
+  it('generates the color shared by both allOf branches in a request body', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      allOf: [
+        ['red', 'blue'],
+        ['green', 'blue'],
+      ].map((values) => ({
+        type: 'object',
+        required: ['color'],
+        properties: { color: { type: 'string', enum: values } },
+      })),
+    })
+    const contentType = 'application/json'
+
+    expect(getSchemaExampleFromBody({ content: { [contentType]: { schema } } }, contentType)).toStrictEqual({
+      color: 'blue',
+    })
+  })
+
   it.each([
     {
       bound: 'exclusive minimum',
