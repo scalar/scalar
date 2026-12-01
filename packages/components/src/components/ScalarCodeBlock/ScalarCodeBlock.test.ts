@@ -42,10 +42,52 @@ beforeEach(() => {
 })
 
 describe('ScalarCodeBlock', () => {
+  it('keeps bounded small blocks fully rendered and highlighted', () => {
+    const content = 'const first = 1\nconst second = 2'
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: 'javascript', maxHeight: '240px' },
+    })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      expect(wrapper.findAll('.hljs-keyword').map((token) => token.text())).toEqual(['const', 'const'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('only windows large content when a height limit is supplied', async () => {
+    const content = `first line\n${'example row\n'.repeat(150)}last line`
+    const wrapper = mount(ScalarCodeBlock, { props: { prettyPrintedContent: content } })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      await wrapper.setProps({ maxHeight: '240px' })
+      expect(wrapper.get('code').text()).toContain('first line')
+      expect(wrapper.get('code').text()).not.toContain('last line')
+      await wrapper.setProps({ maxHeight: undefined })
+      expect(wrapper.get('code').text()).toBe(content)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('masks credentials throughout large bounded blocks', () => {
+    const credential = 'sample-private-value'
+    const content = `token=${credential}\n${'example row\n'.repeat(150)}token=${credential}\nlast line`
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, hideCredentials: [credential], maxHeight: '240px' },
+    })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      expect(wrapper.findAll('.credential-value').map((token) => token.text())).toEqual([credential, credential])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('mounts a window of source lines and copies the complete document after scrolling', async () => {
     const content = Array.from({ length: 250 }, (_, index) => `value ${index + 1}`).join('\n')
     const wrapper = mount(ScalarCodeBlock, {
-      props: { prettyPrintedContent: content, virtualize: true, lineNumbers: true },
+      props: { prettyPrintedContent: content, maxHeight: '240px', lineNumbers: true },
     })
     try {
       const region = wrapper.get<HTMLElement>('[role="group"]')
@@ -67,7 +109,7 @@ describe('ScalarCodeBlock', () => {
   it('keeps a long minified response readable without mounting its tokens', async () => {
     const content = '<p>one</p>'.repeat(1024)
     const wrapper = mount(ScalarCodeBlock, {
-      props: { prettyPrintedContent: content, lang: 'html', virtualize: true, lineNumbers: true },
+      props: { prettyPrintedContent: content, lang: 'html', maxHeight: '240px', lineNumbers: true },
     })
     try {
       expect(wrapper.get('code').text()).toBe(`1${content}`)
@@ -86,7 +128,7 @@ describe('ScalarCodeBlock', () => {
         prettyPrintedContent: 'a {\n  color: red;\n}\n'.repeat(100),
         lang: 'css',
         foldable: true,
-        virtualize: true,
+        maxHeight: '240px',
       },
     })
     try {
@@ -111,7 +153,7 @@ describe('ScalarCodeBlock', () => {
         prettyPrintedContent: `a {\n  color: red;\n}\n${'\n'.repeat(20)}b {\n  color: blue;\n}${'\n'.repeat(100)}`,
         lang: 'css',
         foldable: true,
-        virtualize: true,
+        maxHeight: '240px',
       },
     })
     try {
@@ -138,7 +180,7 @@ describe('ScalarCodeBlock', () => {
   it('reveals collapsed rows when folding is disabled', async () => {
     const content = 'a {\n  color: red;\n}\n'.repeat(100)
     const wrapper = mount(ScalarCodeBlock, {
-      props: { prettyPrintedContent: content, lang: 'css', foldable: true, virtualize: true },
+      props: { prettyPrintedContent: content, lang: 'css', foldable: true, maxHeight: '240px' },
     })
     try {
       const code = wrapper.get('code')

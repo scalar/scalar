@@ -1,7 +1,6 @@
 import { ExamplePicker } from '@scalar/blocks/code-example'
 import { ScalarCodeBlock } from '@scalar/components/code-block'
 import { ScalarCopy } from '@scalar/components/copy'
-import { ScalarVirtualCodeBlock } from '@scalar/components/virtual-code-block'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
@@ -41,10 +40,10 @@ describe('MessageExamples', () => {
     expect(wrapper.getComponent(ScalarCodeBlock).props('lang')).toBe('json')
   })
 
-  it('preserves the media type and clipboard for virtualized XML', () => {
+  it('preserves the media type and clipboard for a huge single-line XML example', () => {
     const payload = `<event>${'x'.repeat(20_001)}</event>`
     const wrapper = mount(MessageExamples, { props: { contentType: 'application/xml', examples: [{ payload }] } })
-    expect(wrapper.getComponent(ScalarVirtualCodeBlock).props('lang')).toBe('xml')
+    expect(wrapper.getComponent(ScalarCodeBlock).props('lang')).toBe('xml')
     expect(wrapper.getComponent(ScalarCopy).props('content')).toBe(payload)
   })
 
@@ -199,7 +198,7 @@ describe('MessageExamples', () => {
       },
     })
     expect(
-      wrapper.findAllComponents(ScalarVirtualCodeBlock).map((block) => block.get('button').attributes('aria-label')),
+      wrapper.findAllComponents(ScalarCodeBlock).map((block) => block.get('button').attributes('aria-label')),
     ).toStrictEqual(['Copy headers', 'Copy payload'])
     expect(wrapper.findAllComponents(ScalarCopy).map((copy) => copy.props('content'))).toStrictEqual([
       JSON.stringify({ trace: value }, null, 2),
@@ -207,10 +206,11 @@ describe('MessageExamples', () => {
     ])
   })
 
-  it('virtualizes large examples without changing the copied content', () => {
-    const payload = 'x'.repeat(20_001)
+  it('preserves the full clipboard content when the example is windowed', () => {
+    const payload = `first line\n${'example row\n'.repeat(1_000)}last line`
     const wrapper = mount(MessageExamples, { props: { examples: [{ payload }] } })
-    expect(wrapper.getComponent(ScalarVirtualCodeBlock).props('content')).toBe(payload)
+    expect(wrapper.text()).toContain('first line')
+    expect(wrapper.text()).not.toContain('last line')
     expect(wrapper.getComponent(ScalarCopy).props('content')).toBe(payload)
     expect(wrapper.findAllComponents(ScalarCopy).length).toBe(1)
   })

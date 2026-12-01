@@ -1,5 +1,6 @@
 ---
 "@scalar/api-client": patch
+"@scalar/api-reference": patch
 "@scalar/components": patch
 "@scalar/highlight": patch
 "@scalar/oas-utils": patch
@@ -11,3 +12,7 @@ Render read-only API Client responses with ScalarCodeBlock and keep the CodeMirr
 Render long responses in a viewport and progressively highlight their source. Apply JSON Preview formatting edits in one pass.
 
 Use one Tab stop for code folds and move between them with the Up and Down arrow keys.
+
+Use ScalarCodeBlock with `maxHeight` for bounded API Reference examples and API Client Raw and JSON Preview. Replace imports of ScalarVirtualCodeBlock with ScalarCodeBlock and pass a CSS height limit such as `100vh`.
+
+Browser Find and native selection are limited to mounted lines in virtualized code blocks. Use Copy for the complete source.

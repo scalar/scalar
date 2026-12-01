@@ -55,14 +55,14 @@ const codeContent = computed(() => displayContent.value.replace(/\r\n?/g, '\n'))
         copyLabel="Copy response body" />
     </div>
     <ScalarCodeBlock
-      class="max-h-[75dvh] text-base"
+      class="text-base"
       :copy="false"
       foldable
       label="Response body"
       :lang="language"
       lineNumbers
+      maxHeight="75dvh"
       :prettyPrintedContent="codeContent"
-      virtualize
       :wrap="isLineWrapping" />
   </div>
 </template>

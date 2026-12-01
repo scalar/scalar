@@ -5,7 +5,6 @@ import {
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarCodeBlock } from '@scalar/components/code-block'
-import { ScalarVirtualCodeBlock } from '@scalar/components/virtual-code-block'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { computed } from 'vue'
@@ -43,18 +42,12 @@ const language = computed<string>(() =>
       {{ format }}
     </ScalarCardHeader>
     <ScalarCardSection class="flex-col">
-      <ScalarVirtualCodeBlock
-        v-if="content.length > 20_000"
-        class="bg-transparent"
-        :content="content"
-        label="Schema source"
-        :lang="language" />
       <ScalarCodeBlock
-        v-else
         class="bg-transparent"
         copyLabel="Copy schema source"
         label="Schema source"
         :lang="language"
+        maxHeight="100vh"
         :prettyPrintedContent="content" />
     </ScalarCardSection>
   </ScalarCard>

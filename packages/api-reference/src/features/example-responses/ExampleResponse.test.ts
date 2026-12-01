@@ -82,8 +82,8 @@ describe('ExampleResponse', () => {
     wrapper.unmount()
   })
 
-  it.each([20_000, 20_001])('preserves the CSV label and clipboard at %i characters', (length) => {
-    const value = `id,name\n${'1,Ada\n'.repeat(4000)}`.slice(0, length)
+  it('preserves the CSV label and clipboard for a large example', () => {
+    const value = `id,name\n${'1,Ada\n'.repeat(4_000)}`
     const wrapper = mount(ExampleResponse, {
       props: { contentType: 'text/csv', response: undefined, example: { value } },
     })

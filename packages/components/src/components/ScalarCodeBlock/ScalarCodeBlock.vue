@@ -57,8 +57,11 @@ type BaseProps = {
   wrap?: boolean
   /** Show disclosure buttons for multi-line blocks in supported languages. */
   foldable?: boolean
-  /** Limit mounted lines in long blocks. Use inside a bounded scroll area. */
-  virtualize?: boolean
+  /**
+   * Maximum height as a CSS length. Large blocks can virtualize within this scroll area.
+   * Browser Find and native selection are limited to mounted lines. Copy uses the full source.
+   */
+  maxHeight?: string
   hideCredentials?: string | string[]
   copy?: 'always' | 'hover' | false
   /** Show the language in the copy button for multiline code. */
@@ -88,7 +91,7 @@ const {
   lineNumbers = false,
   wrap = false,
   foldable = false,
-  virtualize = false,
+  maxHeight,
   copy = 'hover',
   showCopyLanguage = true,
   label = 'Code sample',
@@ -138,7 +141,7 @@ const sourceLines = computed(() => prettyContent.value.split('\n'))
 // Credentials must never be exposed on plain lines while highlighting catches up.
 const isVirtual = computed(
   () =>
-    virtualize &&
+    !!maxHeight &&
     !hideCredentials?.length &&
     (prettyContent.value.length > MAX_HIGHLIGHTED_LINE_LENGTH ||
       sourceLines.value.length > 100),
@@ -319,7 +322,7 @@ const showCopy = computed(() => copy && isContentValid.value)
 
 /**
  * A one-liner has the copy button floating over the end of the line, so the line needs room to
- * scroll clear of the button. The padding goes on the `w-fit` <pre> because browsers disagree about
+ * scroll clear of the button. The padding goes on the code content because browsers disagree about
  * whether trailing padding on an `overflow-x` container is scrollable.
  */
 const reserveCopySpace = computed(() => isOneLine.value && showCopy.value)
@@ -334,7 +337,8 @@ const { cx } = useBindCx()
         'scalar-code-block group/code-block flex flex-col',
         'relative bg-b-1 min-h-0 min-w-0 focus-visible:outline',
       )
-    ">
+    "
+    :style="maxHeight ? { maxHeight } : undefined">
     <!--
       Inherits the corners so the inset focus ring follows a rounded code block.
       Always a tab stop so code that scrolls stays reachable by keyboard (WCAG 2.1.1). A named
@@ -356,7 +360,10 @@ const { cx } = useBindCx()
         v-if="renderedAsRows"
         :id="id"
         class="scalar-code-block-pre scalar-code-block-folded"
-        :class="wrap ? 'scalar-code-block-wrap w-full' : 'w-max min-w-full'"
+        :class="[
+          wrap ? 'scalar-code-block-wrap w-full' : 'w-max min-w-full',
+          { 'pr-6': reserveCopySpace },
+        ]"
         :style="{
           '--line-digits': sourceLines.length.toString().length,
           '--code-columns': isVirtual && !wrap ? maxColumns : undefined,
