@@ -57,4 +57,16 @@ describe('iterateTitle', () => {
 
     expect(result).toBe('My Title 123 #3')
   })
+
+  it('should append a number when the text after the separator is not a number', () => {
+    const checkDuplicates = (title: string) => title === 'Issue #abc'
+
+    expect(iterateTitle('Issue #abc', checkDuplicates)).toBe('Issue #abc #2')
+  })
+
+  it('should keep earlier separators in the title', () => {
+    const checkDuplicates = (title: string) => ['Ticket #a #2'].includes(title)
+
+    expect(iterateTitle('Ticket #a #2', checkDuplicates)).toBe('Ticket #a #3')
+  })
 })
