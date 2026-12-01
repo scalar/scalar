@@ -8,19 +8,24 @@ import ResponseBodyStreaming from './ResponseBodyStreaming.vue'
 enableAutoUnmount(afterEach)
 
 describe('ResponseBodyStreaming', () => {
-  it('shows an invalid UTF-8 record and keeps reading the JSON sequence', async () => {
+  it.each([
+    ['application/json-seq', '\x1e{"id":1}\n', '\x1e{"id":2}\n'],
+    ['application/x-ndjson', '{"id":1}\n', '\n{"id":2}\n'],
+  ])('keeps displaying %s records around an invalid UTF-8 record', async (contentType, first, next) => {
     const { readable, writable } = new TransformStream<Uint8Array>()
     const writer = writable.getWriter()
+    const encoder = new TextEncoder()
     const wrapper = mount(ResponseBodyStreaming, {
-      props: { reader: readable.getReader(), contentType: 'application/json-seq' },
+      props: { reader: readable.getReader(), contentType },
     })
 
-    await writer.write(Uint8Array.of(0x1e, 0xff))
+    await writer.write(Uint8Array.of(...encoder.encode(first), 0xff))
     await flushPromises()
+    expect(wrapper.text()).toContain('"id": 1')
     expect(wrapper.text()).toContain('[Invalid UTF-8 record]')
     expect(wrapper.text()).toContain('Listening')
 
-    await writer.write(new TextEncoder().encode('\x1e{"id":2}\n'))
+    await writer.write(encoder.encode(next))
     await flushPromises()
     expect(wrapper.text()).toContain('"id": 2')
     expect(wrapper.text()).toContain('Listening')
