@@ -20,6 +20,12 @@ export const getComposedAncestors = (element: HTMLElement): HTMLElement[] => {
   return ancestors
 }
 
+const hasScrollableOverflow = (overflowY: string): boolean =>
+  overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden'
+
+const hasPaintContainment = ({ contain, contentVisibility }: CSSStyleDeclaration): boolean =>
+  /\b(paint|content|strict)\b/.test(contain) || contentVisibility === 'auto' || contentVisibility === 'hidden'
+
 /** Finds potential scrollports and, on request, ancestors that only clip. */
 export const getScrollContainers = (
   element: HTMLElement,
@@ -40,12 +46,16 @@ export const getScrollContainers = (
       continue
     }
 
-    const { display, overflowY } = view.getComputedStyle(parent)
+    const style = view.getComputedStyle(parent)
+    const { display, overflowY } = style
     if (display === 'inline' || display === 'contents') {
       continue
     }
 
-    if (/(auto|scroll|hidden)/.test(overflowY) || (includeClippingAncestors && overflowY === 'clip')) {
+    if (
+      hasScrollableOverflow(overflowY) ||
+      (includeClippingAncestors && (overflowY === 'clip' || hasPaintContainment(style)))
+    ) {
       containers.push(parent)
     }
   }
@@ -96,7 +106,7 @@ export const getVisibleScrollport = (
     const top = bounds.top + ancestor.clientTop * scale
     visibleTop = Math.max(visibleTop, top)
     visibleBottom = Math.min(visibleBottom, top + ancestor.clientHeight * scale)
-    if (!scrollport && defaultView.getComputedStyle(ancestor).overflowY !== 'clip') {
+    if (!scrollport && hasScrollableOverflow(defaultView.getComputedStyle(ancestor).overflowY)) {
       scrollport = ancestor
       scrollportTop = top
     }

@@ -690,6 +690,36 @@ test.describe('registered host header', () => {
     })
   }
 
+  for (const containment of [
+    'contain: paint',
+    'contain: layout paint',
+    'contain: content',
+    'contain: strict',
+    'content-visibility: auto',
+  ]) {
+    test(`keeps Search clickable when ${containment} clips a taller scrollport`, async ({ page }) => {
+      await page.goto(server.url)
+      const { search } = await getSidebarSearch(page)
+      await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+        element.style.height = '10px'
+        const lowerBar = document.createElement('nav')
+        lowerBar.setAttribute('data-scalar-scroll-header', '')
+        lowerBar.style.cssText = 'position: fixed; inset: 47px 0 auto; height: 25px; z-index: 1000'
+        element.after(lowerBar)
+      })
+      await scrollShortPane(page, 650)
+      await page.locator('#host-scrollport').evaluate((pane, containment) => {
+        const wrapper = document.createElement('div')
+        wrapper.style.cssText = `height: 58px; ${containment}`
+        pane.before(wrapper)
+        wrapper.append(pane)
+        pane.scrollTop = 650
+      }, containment)
+
+      await openSearch(search)
+    })
+  }
+
   for (const overflow of ['auto', 'clip'] as const) {
     test(`clears the registered header when an overflow:${overflow} ancestor clips the scrollport`, async ({
       page,
