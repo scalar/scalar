@@ -105,26 +105,26 @@
                 80.1%, 100% { background: #fb2c90; }
               }
               .banner-text-oner:before {
-                content: "#1 hanspagel - 149 commits 92,823 ++ 51,744 --";
+                content: "#1 hanspagel - 267 commits 118,734 ++ 36,742 --";
                 animation: bannertextchange 50s infinite linear;
               }
               @keyframes bannertextchange {
-                0%, 20% { content: "#1 hanspagel - 149 commits 92,823 ++ 51,744 --"; }
-                20.1%, 40% { content: "#3 hwkr - 23 commits 4,047 ++ 3,434 --"; }
-                40.1%, 60% { content: "#5 marclave - 11 commits 3,197 ++ 559 --"; }
-                60.1%, 80% { content: "#7 AdzerKI - 7 commits 404 ++ 57 --"; }
-                80.1%, 100% { content: "#9 tmastrom - 3 commits 411 ++ 367 --"; }
+                0%, 20% { content: "#1 hanspagel - 267 commits 118,734 ++ 36,742 --"; }
+                20.1%, 40% { content: "#3 hwkr - 21 commits 13,189 ++ 1,408 --"; }
+                40.1%, 60% { content: "#5 kunalgoesbyken - 19 commits 8,769 ++ 753 --"; }
+                60.1%, 80% { content: "#7 bielu - 9 commits 3,298 ++ 607 --"; }
+                80.1%, 100% { content: "#9 DanShinde - 7 commits 1,836 ++ 281 --"; }
               }
               .banner-text-twoer:before {
-                content: "#2 cameronrohani - 29 commits 30,784 ++ 6,991 --";
+                content: "#2 cameronrohani - 37 commits 46,589 ++ 29,972 --";
                 animation: bannertexttwochange 45s infinite linear;
               }
               @keyframes bannertexttwochange {
-                0%, 20% { content: "#2 cameronrohani - 29 commits 30,784 ++ 6,991 --"; }
-                20.1%, 40% { content: "#4 amritk - 12 commits 8,491 ++ 1,700 --"; }
-                40.1%, 60% { content: "#6 charan-rathore - 8 commits 566 ++ 42 --"; }
-                60.1%, 80% { content: "#8 DemonHa - 4 commits 884 ++ 39 --"; }
-                80.1%, 100% { content: "#10 lazerg - 3 commits 301 ++ 26 --"; }
+                0%, 20% { content: "#2 cameronrohani - 37 commits 46,589 ++ 29,972 --"; }
+                20.1%, 40% { content: "#4 amritk - 19 commits 13,183 ++ 1,544 --"; }
+                40.1%, 60% { content: "#6 DemonHa - 12 commits 3,770 ++ 308 --"; }
+                60.1%, 80% { content: "#8 marclave - 9 commits 313 ++ 57 --"; }
+                80.1%, 100% { content: "#10 lazerg - 7 commits 1,192 ++ 169 --"; }
               }
               .banner-bunny-bounce2 .banner-text { background: #0082d0; }
               .banner-bunny { background: transparent; width: 190px; height: 80px; z-index: 10; position: relative; }
