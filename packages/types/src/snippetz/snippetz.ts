@@ -7,8 +7,8 @@ export type { Param as FormDataParam, PostDataCommon, Response as HarResponse } 
 export type HarRequest = Omit<Request, 'postData'> & {
   postData?:
     | (PostData & {
-        /** File to read when generating a file upload command. */
-        fileName?: string
+        /** HAR extension for the file to read when generating a whole-body upload command. */
+        _fileName?: string
       })
     | undefined
 }

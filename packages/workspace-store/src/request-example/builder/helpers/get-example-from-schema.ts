@@ -1967,10 +1967,11 @@ const isGeneratedBinaryFilePath = (
 /** An allOf choice adds a selection key while still describing the same value. */
 const preserveGeneratedBinaryFilePath = (
   options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: string[],
-  memberPath: string[],
+  schemaPath: readonly string[],
+  memberPath: readonly string[],
+  isChoiceMember: boolean,
 ): GetExampleFromSchemaOptions | undefined =>
-  memberPath !== schemaPath && isGeneratedBinaryFilePath(options, schemaPath)
+  isChoiceMember && isGeneratedBinaryFilePath(options, schemaPath)
     ? { ...options, generatedBinaryFilePath: memberPath }
     : options
 
@@ -2396,7 +2397,7 @@ const describeComposition = (
     // an explicit selection on an `allOf`-wrapped `oneOf` still resolves here.
     const isChoiceMember = !!resolved && (Array.isArray(resolved.oneOf) || Array.isArray(resolved.anyOf))
     const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
-    const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath)
+    const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath, isChoiceMember)
     const value = resolved ? getMaxDepthValue(resolved, memberOptions, memberSchemaPath, seen) : undefined
     if (value !== undefined && value !== MAX_DEPTH_EXCEEDED) {
       merged = mergeExamples(merged, value)
@@ -2863,7 +2864,7 @@ const generateExampleFromSchema = (
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
       let unsatisfiable = false
-      const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath)
+      const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath, isChoiceMember)
       const ex = getExampleFromSchema(item as SchemaObject, memberOptions, {
         level: level + 1,
         parentSchema: _schema,

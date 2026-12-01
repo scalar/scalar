@@ -2472,7 +2472,7 @@ describe('processBody', () => {
       expect(result).toEqual({
         mimeType: 'application/octet-stream',
         text: '@payload.bin',
-        fileName: 'payload.bin',
+        _fileName: 'payload.bin',
       })
     })
 
@@ -2488,7 +2488,7 @@ describe('processBody', () => {
           contentType,
           requestBodyCompositionSelection: { [`requestBody.0.${keyword}`]: 0 },
         }),
-      ).toStrictEqual({ mimeType: contentType, text: '@filename', fileName: 'filename' })
+      ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
     })
 
     it('keeps a nested binary property as data even when its name is a numeric choice key', () => {
@@ -2523,7 +2523,7 @@ describe('processBody', () => {
         expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
           mimeType: contentType,
           text: '@filename',
-          fileName: 'filename',
+          _fileName: 'filename',
         })
         const itemBody = processBody({
           requestBody: { content: { [contentType]: { itemSchema: schema } } },
@@ -2893,7 +2893,7 @@ describe('processBody', () => {
         requestBody: { content: { [contentType]: { schema: coerceValue(SchemaObjectSchema, {}) } } },
         contentType,
       })
-      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename', fileName: 'filename' })
+      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
       expect(
         snippetz().print('shell', 'curl', {
           url: 'https://example.com/blob',

@@ -102,9 +102,9 @@ export const shellCurl: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData.fileName !== undefined) {
+      if (normalizedRequest.postData._fileName !== undefined) {
         // With cURL's @ syntax, a path of "-" means stdin.
-        const filePath = normalizedRequest.postData.fileName === '-' ? './-' : normalizedRequest.postData.fileName
+        const filePath = normalizedRequest.postData._fileName === '-' ? './-' : normalizedRequest.postData._fileName
         parts.push(`--data-binary '@${escapeSingleQuotes(filePath)}'`)
       } else if (isJsonMediaType(normalizedRequest.postData.mimeType)) {
         // Pretty print JSON data

@@ -247,7 +247,7 @@ export const processBody = ({
   const filePostData = (fileName: string): HarRequest['postData'] => ({
     mimeType: harMimeType,
     text: `@${fileName}`,
-    fileName,
+    _fileName: fileName,
   })
   const encoding = requestBody.content[_contentType]?.encoding
 

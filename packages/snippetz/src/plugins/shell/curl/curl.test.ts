@@ -453,7 +453,7 @@ describe('shellCurl', () => {
     const snippet = shellCurl.generate({
       url: 'https://example.com',
       method: 'POST',
-      postData: { mimeType: 'image/png', text: `@${fileName}`, fileName },
+      postData: { mimeType: 'image/png', text: `@${fileName}`, _fileName: fileName },
     })
 
     expect(snippet).toBe(`curl https://example.com \\
