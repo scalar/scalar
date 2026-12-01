@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid'
 import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 
 import { type ResponsePropertyLink, getSchemaParamsFromId } from './id-routing'
+import { getScrollContainers, getVisibleScrollport } from './scroll-containers'
 
 /**
  * List of items that are in the priority queue and will be rendered first (e.g. scroll target).
@@ -546,41 +547,6 @@ export const getStickyHeaderOffset = (
   return bottom - scrollportTop
 }
 
-/** Finds potential scrollports and, on request, ancestors that only clip. */
-export const getScrollContainers = (
-  element: HTMLElement,
-  {
-    getParent = (element) => element.parentElement,
-    includeClippingAncestors = false,
-  }: { getParent?: (element: HTMLElement) => HTMLElement | null; includeClippingAncestors?: boolean } = {},
-): HTMLElement[] => {
-  const view = element.ownerDocument.defaultView
-  if (!view) {
-    return []
-  }
-
-  const containers: HTMLElement[] = []
-  const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
-  for (let parent = getParent(element); parent; parent = getParent(parent)) {
-    if (parent === root) {
-      continue
-    }
-
-    const { display, overflowY } = view.getComputedStyle(parent)
-    if (display === 'inline' || display === 'contents') {
-      continue
-    }
-
-    if (/(auto|scroll|hidden)/.test(overflowY) || (includeClippingAncestors && overflowY === 'clip')) {
-      containers.push(parent)
-    }
-  }
-  if (root instanceof view.HTMLElement) {
-    containers.push(root)
-  }
-  return containers
-}
-
 /** Scrolls nested containers natively before compensating for overlapping headers. */
 export const scrollToElement = (element: HTMLElement): void => scrollInContainers(element, getScrollContainers(element))
 
@@ -615,10 +581,7 @@ const getVisibleHeadingMargin = (
 
   const bounds = container?.getBoundingClientRect()
   const scale = bounds && container?.offsetHeight ? bounds.height / container.offsetHeight || 1 : 1
-  const innerTop = bounds && container ? bounds.top + container.clientTop * scale : 0
-  const visibleTop = Math.max(0, innerTop)
-  const viewportBottom = document.documentElement.clientHeight || view.innerHeight
-  const visibleBottom = Math.min(viewportBottom, container ? innerTop + container.clientHeight * scale : viewportBottom)
+  const { visibleTop, visibleBottom } = getVisibleScrollport(heading)
   const root = heading.getRootNode()
   const headers = [document, ...(isShadowRoot(root) ? [root] : [])].flatMap((scope) =>
     Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)),

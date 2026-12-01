@@ -1,12 +1,8 @@
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type Ref, ref, watch } from 'vue'
 
-import {
-  SCROLL_HEADER_ATTRIBUTE,
-  SCROLL_HEADER_SELECTOR,
-  getScrollContainers,
-  getStickyHeaderOffset,
-} from '@/helpers/lazy-bus'
+import { SCROLL_HEADER_ATTRIBUTE, SCROLL_HEADER_SELECTOR, getStickyHeaderOffset } from '@/helpers/lazy-bus'
+import { getComposedAncestors, getVisibleScrollport } from '@/helpers/scroll-containers'
 import { selectRegisteredHeaderInset } from '@/helpers/select-registered-header-inset'
 
 const stylesheetSelector = 'style, link[rel~="stylesheet" i]'
@@ -14,75 +10,6 @@ const hostLayoutSelector = `${SCROLL_HEADER_SELECTOR}, ${stylesheetSelector}`
 
 const getActions = (element: HTMLElement): HTMLElement[] =>
   Array.from(element.querySelectorAll<HTMLElement>('button, a[href]')).filter((action) => !action.closest('dialog'))
-
-/** Sticky positioning follows the rendered tree across slots and shadow hosts. */
-const getComposedParent = (element: HTMLElement): HTMLElement | null => {
-  const { assignedSlot, parentElement, parentNode } = element
-  const view = element.ownerDocument.defaultView
-  return (
-    assignedSlot ??
-    parentElement ??
-    (view && isShadowRoot(parentNode) && parentNode.host instanceof view.HTMLElement ? parentNode.host : null)
-  )
-}
-
-const getComposedAncestors = (element: HTMLElement): HTMLElement[] => {
-  const ancestors: HTMLElement[] = []
-  for (let ancestor: HTMLElement | null = element; ancestor; ancestor = getComposedParent(ancestor)) {
-    ancestors.push(ancestor)
-  }
-  return ancestors
-}
-
-const hasContainment = (style: CSSStyleDeclaration): boolean =>
-  (style.contain || 'none') !== 'none' ||
-  (style.containerType || '').includes('size') ||
-  (style.contentVisibility || 'visible') !== 'visible'
-
-/** Finds the sticky scrollport and the top edge that remains visible through its ancestors. */
-const getStickyScrollport = (
-  navigation: HTMLElement,
-): { scrollport: HTMLElement | undefined; scrollportTop: number; visibleTop: number; visibleBottom: number } => {
-  const { body, defaultView, documentElement, scrollingElement } = navigation.ownerDocument
-  if (!defaultView) {
-    return { scrollport: undefined, scrollportTop: 0, visibleTop: 0, visibleBottom: 0 }
-  }
-
-  const viewport = scrollingElement ?? documentElement
-  const ancestors = getScrollContainers(navigation, {
-    getParent: getComposedParent,
-    includeClippingAncestors: true,
-  }).filter((ancestor) => ancestor !== viewport)
-  if (body && ancestors.at(-1) === body) {
-    // Visible root overflow lets the body supply the viewport's overflow unless contained.
-    const rootStyle = defaultView.getComputedStyle(documentElement)
-    if (
-      rootStyle.overflow === 'visible' &&
-      !hasContainment(rootStyle) &&
-      !hasContainment(defaultView.getComputedStyle(body))
-    ) {
-      ancestors.pop()
-    }
-  }
-
-  let scrollport: HTMLElement | undefined
-  let scrollportTop = 0
-  let visibleTop = 0
-  let visibleBottom = viewport.clientHeight || defaultView.innerHeight
-  for (const ancestor of ancestors) {
-    const bounds = ancestor.getBoundingClientRect()
-    const scale = ancestor.offsetHeight ? bounds.height / ancestor.offsetHeight : 1
-    const top = bounds.top + ancestor.clientTop * scale
-    visibleTop = Math.max(visibleTop, top)
-    visibleBottom = Math.min(visibleBottom, top + ancestor.clientHeight * scale)
-    if (!scrollport && defaultView.getComputedStyle(ancestor).overflowY !== 'clip') {
-      scrollport = ancestor
-      scrollportTop = top
-    }
-  }
-
-  return { scrollport, scrollportTop, visibleTop, visibleBottom }
-}
 
 type ReservationProbe = { container: HTMLElement; reservation: HTMLElement; sidebarChrome: HTMLElement }
 
@@ -112,7 +39,7 @@ const measureStickyInset = (
   sidebarChromeHeight: number
   scale: number
 } => {
-  const { scrollport, scrollportTop, visibleTop, visibleBottom } = getStickyScrollport(element)
+  const { scrollport, scrollportTop, visibleTop, visibleBottom } = getVisibleScrollport(element)
   const { documentElement, scrollingElement } = element.ownerDocument
   const referenceHeight = (scrollport ?? scrollingElement ?? documentElement).clientHeight
   const height = `${referenceHeight}px`

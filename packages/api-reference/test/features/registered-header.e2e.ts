@@ -1117,6 +1117,29 @@ test.describe('registered host header', () => {
     await expectHeadingVisible(page, 'Read project 4')
   })
 
+  for (const overflow of ['clip', 'hidden']) {
+    test(`reveals the selected mobile heading inside an outer overflow ${overflow} wrapper`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 720 })
+      await page.goto(server.url)
+      const openMenu = page.getByRole('button', { name: 'Open Menu' })
+      await expect(openMenu).toBeVisible()
+      await scrollShortPane(page, 500)
+      await page.locator('#host-scrollport').evaluate((pane, overflow) => {
+        const wrapper = document.createElement('div')
+        wrapper.style.cssText = `height: 220px; overflow: ${overflow};`
+        pane.before(wrapper)
+        wrapper.append(pane)
+        pane.scrollTop = 650
+      }, overflow)
+
+      await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+      await openMenu.click()
+      const { search } = await getSidebarSearch(page)
+      await selectSearchOperation(search, 'Read project 4')
+      await expectHeadingVisible(page, 'Read project 4')
+    })
+  }
+
   test('clears a registered bar that only covers the upper part of a mobile operation heading', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 720 })
     await page.goto(server.url)
