@@ -4,6 +4,7 @@ import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 import { computed, ref } from 'vue'
 
+import { formatStructuredValue } from './helpers/format-structured-value'
 import { useLocalization } from './localization'
 import SchemaEnumPropertyItem from './SchemaEnumPropertyItem.vue'
 import SchemaGlyphPuck from './SchemaGlyphPuck.vue'
@@ -55,11 +56,38 @@ const shouldUseLongListDisplay = computed(
   () => enumValues.value.length > ENUM_DISPLAY_THRESHOLD,
 )
 
-const initialVisibleCount = computed(() =>
-  shouldUseLongListDisplay.value
-    ? INITIAL_VISIBLE_COUNT
-    : enumValues.value.length,
-)
+const isExpanded = ref(false)
+
+/** Format visible values once for chips, rows, and description lookup. */
+const visibleEnumEntries = computed(() => {
+  const values =
+    shouldUseLongListDisplay.value && !isExpanded.value
+      ? enumValues.value.slice(0, INITIAL_VISIBLE_COUNT)
+      : enumValues.value
+  const schema = enumSchema.value
+  const descriptions =
+    schema?.['x-enumDescriptions'] ?? schema?.['x-enum-descriptions']
+  const varNames = schema?.['x-enum-varnames'] ?? schema?.['x-enumNames']
+
+  return values.map((enumValue, index) => {
+    const json = formatStructuredValue(enumValue)
+    const text = json ?? String(enumValue)
+    const varName = Array.isArray(varNames) ? varNames[index] : undefined
+
+    let description: string | undefined
+    if (Array.isArray(descriptions)) {
+      description = descriptions[index]
+    } else if (descriptions && Object.hasOwn(descriptions, text)) {
+      description = descriptions[text]
+    }
+
+    return {
+      label: varName ? `${text}${THIN_SPACE}=${THIN_SPACE}${varName}` : text,
+      description: description || undefined,
+      structured: json !== undefined,
+    }
+  })
+})
 
 /**
  * Short flat enums render as wrapped chips: three lines instead of a 40-row
@@ -76,74 +104,11 @@ const shouldRenderAsChips = computed(
     !propertyNames &&
     enumValues.value.length > 0 &&
     !shouldUseLongListDisplay.value &&
-    enumValues.value.every(
-      // Measure the text the chip actually renders (value plus any varname), not
-      // the bare value, so a short value with a long x-enum-varname still wraps.
-      (entry, index) =>
-        formatEnumValueWithName(entry, index).length <= CHIP_MAX_LENGTH,
-    ) &&
-    !hasAnyDescription.value,
+    visibleEnumEntries.value.every(
+      ({ label, description }) =>
+        label.length <= CHIP_MAX_LENGTH && !description,
+    ),
 )
-
-/** Whether any value carries an x-enum description (chips have nowhere to put one) */
-const hasAnyDescription = computed(() =>
-  enumValues.value.some(
-    (entry, index) => getEnumValueDescription(entry, index) !== undefined,
-  ),
-)
-
-const visibleEnumValues = computed(() =>
-  enumValues.value.slice(0, initialVisibleCount.value),
-)
-
-const hiddenEnumValues = computed(() =>
-  enumValues.value.slice(initialVisibleCount.value),
-)
-
-/**
- * Gets the description for an enum value.
- * Supports both array and object formats for x-enumDescriptions.
- */
-const getEnumValueDescription = (
-  enumValue: any,
-  index: number,
-): string | undefined => {
-  const schema = enumSchema.value
-  const descriptions =
-    schema?.['x-enumDescriptions'] ?? schema?.['x-enum-descriptions']
-
-  if (!descriptions) {
-    return undefined
-  }
-
-  if (Array.isArray(descriptions)) {
-    return descriptions[index] || undefined
-  }
-
-  if (typeof descriptions === 'object' && descriptions !== null) {
-    return descriptions[String(enumValue)] || undefined
-  }
-
-  return undefined
-}
-
-/**
- * Formats an enum value with its variable name if available.
- * This supports both x-enum-varnames and x-enumNames extensions.
- */
-const formatEnumValueWithName = (enumValue: any, index: number): string => {
-  const varNames =
-    enumSchema.value?.['x-enum-varnames'] ?? enumSchema.value?.['x-enumNames']
-  const varName = Array.isArray(varNames) ? varNames[index] : undefined
-  return varName
-    ? `${enumValue}${THIN_SPACE}=${THIN_SPACE}${varName}`
-    : String(enumValue)
-}
-
-/**
- * Controls whether the hidden enum values are visible.
- */
-const isExpanded = ref(false)
 
 const toggleExpanded = () => {
   isExpanded.value = !isExpanded.value
@@ -173,11 +138,12 @@ const toggleExpanded = () => {
       class="property-enum-chip-list flex flex-wrap gap-1 border-t px-3 py-2"
       role="list">
       <span
-        v-for="(enumValue, index) in enumValues"
+        v-for="({ label, structured }, index) in visibleEnumEntries"
         :key="index"
         class="property-enum-chip font-code text-c-2 rounded-(--scalar-radius-lg) border px-1.5 py-px text-(length:--scalar-mini)"
+        :class="{ 'whitespace-pre-wrap': structured }"
         role="listitem">
-        {{ formatEnumValueWithName(enumValue, index) }}
+        {{ label }}
       </span>
     </div>
     <ul
@@ -185,22 +151,13 @@ const toggleExpanded = () => {
       class="property-enum-values-card"
       role="list">
       <SchemaEnumPropertyItem
-        v-for="(enumValue, index) in visibleEnumValues"
+        v-for="(
+          { label, description, structured }, index
+        ) in visibleEnumEntries"
         :key="index"
-        :description="getEnumValueDescription(enumValue, index)"
-        :label="formatEnumValueWithName(enumValue, index)" />
-
-      <template v-if="shouldUseLongListDisplay && isExpanded">
-        <SchemaEnumPropertyItem
-          v-for="(enumValue, index) in hiddenEnumValues"
-          :key="initialVisibleCount + index"
-          :description="
-            getEnumValueDescription(enumValue, initialVisibleCount + index)
-          "
-          :label="
-            formatEnumValueWithName(enumValue, initialVisibleCount + index)
-          " />
-      </template>
+        :description="description"
+        :label="label"
+        :structured="structured" />
 
       <li
         v-if="shouldUseLongListDisplay"

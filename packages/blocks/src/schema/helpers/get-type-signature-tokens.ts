@@ -2,6 +2,7 @@ import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref
 import { resolve } from '@scalar/workspace-store/resolve'
 import type { ReferenceType, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import { formatStructuredValue } from './format-structured-value'
 import { getRefName } from './get-ref-name'
 
 /**
@@ -22,15 +23,8 @@ const INLINE_ENUM_LIMIT = 3
 const ENUM_ANNOTATION_KEYS = ['x-enumDescriptions', 'x-enum-descriptions', 'x-enum-varnames', 'x-enumNames'] as const
 
 /** Quote an enum or const value the way JSON would. */
-const formatLiteral = (value: unknown): string => {
-  // Objects and arrays have no meaningful String() form (`[object Object]`), so
-  // serialize them the way JSON would; primitives keep their existing rendering.
-  if (value !== null && typeof value === 'object') {
-    return JSON.stringify(value)
-  }
-
-  return typeof value === 'string' ? `"${value}"` : String(value)
-}
+const formatLiteral = (value: unknown): string =>
+  typeof value === 'string' ? `"${value}"` : (formatStructuredValue(value) ?? String(value))
 
 const word = (text: string): TypeSignatureToken => ({ kind: 'word', text })
 const ident = (text: string): TypeSignatureToken => ({ kind: 'ident', text })
