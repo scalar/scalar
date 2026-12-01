@@ -495,6 +495,9 @@ const triggerAnchorId = computed<string | undefined>(() =>
           v-else
           class="flex-1" />
       </component>
+      <!-- Only a collapsed row hides its picker until hover or focus. With
+           expandAllResponses the row is not collapsible and its schema is
+           already showing, so the picker stays visible. -->
       <div
         v-if="shouldCollapse && content"
         class="flex items-center text-base"
@@ -505,7 +508,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           {
             'mb-1': hasResponseContentPicker && !collapsableItems,
             'opacity-0 group-focus-within/parameter-item:opacity-100 group-hover/parameter-item:opacity-100':
-              !hasResponseContentPicker && !open,
+              collapsableItems && !open,
           },
         ]">
         <div
