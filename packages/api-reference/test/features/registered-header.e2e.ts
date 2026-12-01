@@ -590,6 +590,19 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('keeps the operation list scrollable in the space below a registered header', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await scrollShortPane(page, 285)
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+    await page.keyboard.press('Escape')
+    await sidebar.getByRole('link', { name: /^Read project 5\b/ }).click()
+    await expect(page).toHaveURL(/#GET\/projects\/5$/)
+  })
+
   for (const { name, query } of [
     { name: 'light DOM', query: '' },
     { name: 'shadow DOM', query: '?shadow' },
@@ -935,6 +948,26 @@ test.describe('registered host header', () => {
     })
     await page.mouse.click(point.x, point.y)
     await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('keeps mobile Search visible when moving past a lower bar would hide it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 300 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      document.documentElement.style.setProperty('--scalar-custom-header-height', '96px')
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 182px 0 auto; height: 88px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await openMenu.click()
+    const { search } = await getSidebarSearch(page)
+    await openSearch(search)
   })
 
   test('honors a manual reservation on the mobile bar itself', async ({ page }) => {

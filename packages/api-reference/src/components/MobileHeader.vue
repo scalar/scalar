@@ -22,6 +22,9 @@ defineSlots<{
   search?(): never
 }>()
 
+const navigationMaxHeight =
+  'max-h-[var(--refs-registered-navigation-max-height,none)]'
+
 const variants = cva({
   base: [
     'lg:hidden items-center bg-b-1 sticky z-10 [grid-area:header]',
@@ -31,7 +34,10 @@ const variants = cva({
   ],
   variants: {
     open: {
-      true: 'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
+      true: [
+        'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
+        navigationMaxHeight,
+      ],
     },
   },
 })
@@ -40,6 +46,7 @@ const desktopSidebarClasses = [
   'hidden lg:flex sticky [grid-area:navigation]',
   'top-[var(--refs-sidebar-top,var(--refs-header-height))]',
   'h-(--refs-sidebar-height) w-(--refs-sidebar-width)',
+  navigationMaxHeight,
 ].join(' ')
 </script>
 <template>

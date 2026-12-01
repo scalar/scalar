@@ -2335,12 +2335,13 @@ const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
   )
   return toolbar?.getClientRects().length ? toolbar : null
 }
-const { navigationInset, toolbarInset } = useRegisteredHeaderOffset(
-  referenceRoot,
-  referenceLayout,
-  getStickyNavigation,
-  getStickyToolbar,
-)
+const { navigationInset, navigationMaxHeight, toolbarInset } =
+  useRegisteredHeaderOffset(
+    referenceRoot,
+    referenceLayout,
+    getStickyNavigation,
+    getStickyToolbar,
+  )
 
 /** The shell mirrors its layout with the document direction. Header measurements are client-only. */
 const referenceRootAttrs = computed(() => {
@@ -2359,6 +2360,10 @@ const referenceRootAttrs = computed(() => {
           '--refs-registered-header-offset': navigationInset.value
             ? `${navigationInset.value}px`
             : undefined,
+          '--refs-registered-navigation-max-height':
+            navigationMaxHeight.value === undefined
+              ? undefined
+              : `${navigationMaxHeight.value}px`,
           '--refs-registered-toolbar-offset':
             toolbarInset.value === undefined
               ? undefined

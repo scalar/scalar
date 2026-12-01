@@ -132,14 +132,20 @@ export const useRegisteredHeaderOffset = (
   layout: Readonly<Ref<HTMLElement | null>>,
   getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement[]; naturalTop: number } | null,
   getToolbar: (reference: HTMLElement) => HTMLElement | null,
-): { navigationInset: Ref<number>; toolbarInset: Ref<number | undefined> } => {
+): {
+  navigationInset: Ref<number>
+  navigationMaxHeight: Ref<number | undefined>
+  toolbarInset: Ref<number | undefined>
+} => {
   const navigationInset = ref(0)
+  const navigationMaxHeight = ref<number>()
   const toolbarInset = ref<number>()
 
   watch(
     [reference, layout],
     ([root, card], _, onCleanup) => {
       navigationInset.value = 0
+      navigationMaxHeight.value = undefined
       toolbarInset.value = undefined
       const document = root?.ownerDocument
       const window = document?.defaultView
@@ -158,6 +164,7 @@ export const useRegisteredHeaderOffset = (
       const clearOffsets = (): void => {
         toolbarProbe.container.remove()
         navigationInset.value = 0
+        navigationMaxHeight.value = undefined
         toolbarInset.value = undefined
       }
 
@@ -252,19 +259,39 @@ export const useRegisteredHeaderOffset = (
         const toolbarHeight = toolbar?.getBoundingClientRect().height ?? 0
         // Keep the first control reachable in short panes, even when later actions need scrolling.
         const lastUsableInset = visibleBottom - Math.max(chromeHeight + firstControlOffset, toolbarHeight / 2, 1)
-        const coverageRects = new Map(
-          headers.map((header) => [header, readHeaderRects(header).filter((rect) => rect.bottom <= lastUsableInset)]),
-        )
+        const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
         const coveringRects = [...coverageRects]
           .flatMap(([header, rects]) => (header.contains(navigation) ? [] : rects))
           .filter((rect) => rect.right > navigationBounds.left && rect.left < navigationBounds.right)
-        const headerOptions = {
+        const coversPoint = (rect: DOMRectReadOnly, x: number, y: number): boolean =>
+          rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom
+        const preservesActions = (header: DOMRectReadOnly, bottom: number): boolean => {
+          if (header.bottom > lastUsableInset) {
+            return false
+          }
+          const currentTop = Math.max(naturalTop, bottom + chromeHeight)
+          const movedTop = Math.max(naturalTop, header.bottom + chromeHeight)
+          return targetRects.every((action) => {
+            const actionTop = action.top - navigationTop
+            const start = Math.max(visibleTop, currentTop + actionTop)
+            const end = Math.min(visibleBottom, currentTop + actionTop + action.height)
+            if (start >= end || movedTop + actionTop < visibleBottom) {
+              return true
+            }
+            // A lower bar should not hide a currently clickable action just to clear overlap.
+            const x = action.left + action.width / 2
+            const y = (start + end) / 2
+            return coveringRects.some((rect) => coversPoint(rect, x, y))
+          })
+        }
+        const getHeaderOptions = (bottom: number) => ({
           headers,
           requireCenter: false,
-          getHeaderRects: (header: HTMLElement): readonly DOMRectReadOnly[] => coverageRects.get(header) ?? [],
-        }
+          getHeaderRects: (header: HTMLElement): readonly DOMRectReadOnly[] =>
+            (coverageRects.get(header) ?? []).filter((rect) => preservesActions(rect, bottom)),
+        })
         const getNavigationBottom = (bottom: number): number => {
-          const options = { ...headerOptions, targetRects: targetRects.length ? targetRects : undefined }
+          const options = { ...getHeaderOptions(bottom), targetRects: targetRects.length ? targetRects : undefined }
           const offset = getStickyHeaderOffset(navigation, visibleTop, {
             ...options,
             minimumOffset: bottom - visibleTop,
@@ -283,11 +310,9 @@ export const useRegisteredHeaderOffset = (
           })
           return flowOffset > naturalOffset ? visibleTop + flowOffset : pinnedBottom
         }
-        const coversPoint = (rect: DOMRectReadOnly, x: number, y: number): boolean =>
-          rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom
         let linkRects: DOMRectReadOnly[] | undefined
         const keepDisplacedLinksClear = (bottom: number): number => {
-          const lowerHeaders = coveringRects.filter((rect) => rect.bottom > bottom)
+          const lowerHeaders = coveringRects.filter((rect) => rect.bottom > bottom && preservesActions(rect, bottom))
           if (!lowerHeaders.length) {
             return bottom
           }
@@ -336,7 +361,7 @@ export const useRegisteredHeaderOffset = (
           if (toolbar && pinned) {
             const minimumOffset = bottom - pinned.visibleTop
             const offset = getStickyHeaderOffset(toolbar, pinned.visibleTop, {
-              ...headerOptions,
+              ...getHeaderOptions(bottom),
               minimumOffset,
               clearanceHeight: toolbarHeight,
             })
@@ -358,6 +383,8 @@ export const useRegisteredHeaderOffset = (
 
         // Convert the visible edge back to the navigation's own sticky coordinate system.
         navigationInset.value = (bottom - scrollportTop) / scale
+        const navigationTopAfterOffset = Math.max(naturalTop, bottom + chromeHeight)
+        navigationMaxHeight.value = Math.max(0, visibleBottom - navigationTopAfterOffset) / scale
       }
 
       const movingElements = new Set<Element>()
@@ -602,5 +629,5 @@ export const useRegisteredHeaderOffset = (
     { flush: 'post' },
   )
 
-  return { navigationInset, toolbarInset }
+  return { navigationInset, navigationMaxHeight, toolbarInset }
 }
