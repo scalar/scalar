@@ -71,6 +71,47 @@ describe('SchemaEnumValues', () => {
       expect(wrapper.text()).toContain('blue')
     })
 
+    it('distinguishes object enum values', () => {
+      const wrapper = mount(SchemaEnumValues, {
+        props: {
+          value: coerceValue(SchemaObjectSchema, {
+            type: 'object',
+            enum: [{ role: 'editor' }, { role: 'reader' }, { role: 'owner' }, { role: 'guest' }],
+          }),
+        },
+      })
+
+      expect(wrapper.findAll('li, [role="listitem"]').map((item) => item.text())).toStrictEqual([
+        '{"role":"editor"}',
+        '{"role":"reader"}',
+        '{"role":"owner"}',
+        '{"role":"guest"}',
+      ])
+    })
+
+    it('preserves array item boundaries in named enum values', () => {
+      const wrapper = mount(SchemaEnumValues, {
+        props: {
+          value: coerceValue(SchemaObjectSchema, {
+            type: 'array',
+            items: { type: 'string' },
+            enum: [
+              ['x,y', 'z'],
+              ['x', 'y,z'],
+            ],
+            'x-enum-varnames': ['First', 'Second'],
+            'x-enum-descriptions': ['Comma in the first item', 'Comma in the second item'],
+          }),
+        },
+      })
+
+      const [first, second] = wrapper.findAll('li')
+      expect(first?.text()).toContain('["x,y","z"] = First')
+      expect(first?.text()).toContain('Comma in the first item')
+      expect(second?.text()).toContain('["x","y,z"] = Second')
+      expect(second?.text()).toContain('Comma in the second item')
+    })
+
     it('renders enum values from value.items.enum', () => {
       const wrapper = mount(SchemaEnumValues, {
         props: {

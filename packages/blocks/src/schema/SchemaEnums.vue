@@ -131,13 +131,15 @@ const getEnumValueDescription = (
  * Formats an enum value with its variable name if available.
  * This supports both x-enum-varnames and x-enumNames extensions.
  */
-const formatEnumValueWithName = (enumValue: any, index: number): string => {
+const formatEnumValueWithName = (enumValue: unknown, index: number): string => {
+  const label =
+    enumValue !== null && typeof enumValue === 'object'
+      ? JSON.stringify(enumValue)
+      : String(enumValue)
   const varNames =
     enumSchema.value?.['x-enum-varnames'] ?? enumSchema.value?.['x-enumNames']
   const varName = Array.isArray(varNames) ? varNames[index] : undefined
-  return varName
-    ? `${enumValue}${THIN_SPACE}=${THIN_SPACE}${varName}`
-    : String(enumValue)
+  return varName ? `${label}${THIN_SPACE}=${THIN_SPACE}${varName}` : label
 }
 
 /**
