@@ -77,8 +77,8 @@ export const rHttr2: Plugin = {
     // Collect pipe steps
     const steps: string[] = []
 
-    // Method (GET is default, so only add for non-GET)
-    if (method !== 'GET') {
+    // httr2 defaults to POST when it sends a body, so keep GET explicit for file uploads.
+    if (method !== 'GET' || normalizedRequest.postData?._fileName !== undefined) {
       steps.push(`  req_method(${toRString(method)})`)
     }
 

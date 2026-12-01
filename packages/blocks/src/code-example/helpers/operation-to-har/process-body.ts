@@ -1,5 +1,6 @@
 import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import type { HarRequest } from '@scalar/types/snippetz'
 import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
@@ -31,6 +32,26 @@ import { isArraySchema, isObjectSchema } from '@scalar/workspace-store/schemas/v
 import type { Param } from 'har-format'
 
 import type { OperationToHarProps } from './operation-to-har'
+
+// These fields describe or identify a schema without applying assertions to the body.
+const binarySchemaMetadata = new Set([
+  '__scalar_',
+  '$schema',
+  '$id',
+  '$anchor',
+  '$dynamicAnchor',
+  '$comment',
+  '$defs',
+  '$vocabulary',
+  'definitions',
+  'title',
+  'description',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'externalDocs',
+  'xml',
+])
 
 type ProcessBodyProps = Pick<
   OperationToHarProps,
@@ -355,7 +376,13 @@ export const processBody = ({
   // OpenAPI 3.1+ can describe a raw binary body using just its media type.
   const streamFormat = getStreamFormat(_contentType)
   const { essence } = parseMimeType(_contentType)
-  const isNonFormWholeBody = !isFormData && !streamFormat && essence !== 'application/x-www-form-urlencoded'
+  const isNonFormWholeBody =
+    !isFormData &&
+    !streamFormat &&
+    !isYamlMediaType(essence) &&
+    !['application/x-www-form-urlencoded', 'application/edn', 'application/graphql', 'application/javascript'].includes(
+      essence,
+    )
   const supportsRawBinaryMediaType = openapiVersion === undefined || /^3\.[1-9]\d*(?:\.|$)/.test(openapiVersion)
   if (
     media &&
@@ -396,16 +423,15 @@ export const processBody = ({
     }
     // A raw binary schema can omit its type and carry only annotations.
     // Any constraints or authored examples still go through schema example generation.
-    const isEmptyBinaryBody =
+    const isMetadataOnlyBinaryBody =
       isNonFormWholeBody &&
       media?.schema !== undefined &&
+      !exampleSchema.readOnly &&
       Object.keys(exampleSchema).every(
-        (key) =>
-          ['__scalar_', 'title', 'description'].includes(key) ||
-          (supportsRawBinaryMediaType && key === 'contentMediaType'),
+        (key) => binarySchemaMetadata.has(key) || (supportsRawBinaryMediaType && key === 'contentMediaType'),
       ) &&
       isFileSchema(exampleSchema, false, _contentType)
-    if (isEmptyBinaryBody) {
+    if (isMetadataOnlyBinaryBody) {
       return filePostData('filename')
     }
     const schemaPath = ['requestBody']

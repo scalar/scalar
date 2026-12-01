@@ -48,7 +48,7 @@ export const phpCurl: Plugin = {
     // Method
     if (normalizedRequest.method === 'POST') {
       parts.push('curl_setopt($ch, CURLOPT_POST, true);')
-    } else if (normalizedRequest.method !== 'GET') {
+    } else if (normalizedRequest.method !== 'GET' || normalizedRequest.postData?._fileName !== undefined) {
       parts.push(`curl_setopt($ch, CURLOPT_CUSTOMREQUEST, ${objectToString(normalizedRequest.method)});`)
     }
 

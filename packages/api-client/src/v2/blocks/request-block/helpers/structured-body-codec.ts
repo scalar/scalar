@@ -1,4 +1,5 @@
 import { YAML_MAX_ALIAS_COUNT } from '@scalar/helpers/general/yaml-max-alias-count'
+import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 
@@ -22,8 +23,6 @@ const yamlCodec: StructuredBodyCodec = {
   stringify: (value) => stringifyYaml(value),
 }
 
-const YAML_ESSENCES = new Set(['application/yaml', 'application/x-yaml', 'text/yaml', 'text/x-yaml'])
-
 /**
  * Return the codec for content types whose body is a structured document we can edit as
  * a form (JSON and YAML families, including `+json` / `+yaml` vendor suffixes), or
@@ -35,7 +34,7 @@ export const getStructuredBodyCodec = (contentType: string): StructuredBodyCodec
   if (essence === 'application/json' || essence.endsWith('+json')) {
     return jsonCodec
   }
-  if (YAML_ESSENCES.has(essence) || essence.endsWith('+yaml')) {
+  if (isYamlMediaType(essence)) {
     return yamlCodec
   }
   return undefined

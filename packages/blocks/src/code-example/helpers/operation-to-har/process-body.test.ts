@@ -2918,11 +2918,39 @@ describe('processBody', () => {
     },
   )
 
+  it.each([
+    { $id: 'https://example.com/image' },
+    { deprecated: true, writeOnly: true },
+    { $defs: { title: { type: 'string' } } },
+  ])('infers a binary upload from a PNG schema with metadata %j', (metadata) => {
+    const contentType = 'image/png'
+    const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType, ...metadata })
+
+    expect(
+      processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType, openapiVersion: '3.2.1' }),
+    ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
+  })
+
+  it('omits a read-only binary schema from a request body', () => {
+    const contentType = 'image/png'
+    const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType, readOnly: true })
+
+    expect(
+      processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType, openapiVersion: '3.2.1' }),
+    ).toBeUndefined()
+  })
+
   it('only infers an upload for a schema-less binary media type in OpenAPI 3.1 or later', () => {
     for (const [contentType, openapiVersion] of [
       ['application/json', '3.2.1'],
       ['text/plain', '3.2.1'],
       ['application/jsonl', '3.2.1'],
+      ['application/yaml', '3.2.1'],
+      ['application/x-yaml', '3.2.1'],
+      ['Application/Vnd.Example+YAML; charset=utf-8', '3.2.1'],
+      ['application/edn', '3.2.1'],
+      ['application/graphql', '3.2.1'],
+      ['application/javascript', '3.2.1'],
       ['application/x-www-form-urlencoded; charset=utf-8', '3.2.1'],
       ['application/*', '3.2.1'],
       ['image/png', '3.0.4'],
@@ -2941,6 +2969,8 @@ describe('processBody', () => {
     ['application/octet-stream', { allOf: [{ const: null }, { contentMediaType: 'image/png' }] }, 'null'],
     ['application/octet-stream', { type: 'string', contentEncoding: 'base64' }, 'c2NhbGFy'],
     ['image/png', { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }, 'c2NhbGFy'],
+    ['image/png', { contentMediaType: 'image/png', deprecated: true, example: '@sample' }, '@sample'],
+    ['application/yaml', { contentMediaType: 'application/yaml' }, 'null'],
     ['application/jsonl', {}, 'null\n'],
   ])('preserves existing body generation for %s and %j', (contentType, definition, text) => {
     expect(
