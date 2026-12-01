@@ -18,6 +18,7 @@ import { getLiteralPropertyPatternNames, matchPropertyPattern } from '@/request-
 import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
+import { applyObjectExampleNegation, getNegatedEnumExample } from './apply-example-negation'
 import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
 import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
@@ -1197,6 +1198,7 @@ const handleObjectSchema = (
   dynamicScope: DynamicScope,
   requiredScope: ReadonlySet<string> | undefined,
   intersection: ObjectIntersection | undefined,
+  deferObjectNegation: boolean,
 ): unknown => {
   const response: Record<string, unknown> = {}
   // Children are evaluated with this schema added to the dynamic scope so nested `$dynamicRef`s bind here.
@@ -1353,6 +1355,7 @@ const handleObjectSchema = (
         onUnsatisfiable: () => {
           unsatisfiable = true
         },
+        deferObjectNegation: true,
       })
       if (unsatisfiable) {
         return UNSATISFIABLE_EXAMPLE
@@ -1375,13 +1378,18 @@ const handleObjectSchema = (
     padDictionaryExample(response, schema, options, dictionaryContext)
   }
 
+  const value = deferObjectNegation || options?.xml ? response : applyObjectExampleNegation(schema, response)
+  if (value === undefined) {
+    return undefined
+  }
+
   if (options?.xml && 'xml' in schema && schema.xml?.name && level === 0) {
     const wrapped: Record<string, unknown> = {}
-    wrapped[schema.xml.name] = response
+    wrapped[schema.xml.name] = value
     return cache(schema, wrapped, cacheKey, skipCache)
   }
 
-  return cache(schema, response, cacheKey, skipCache)
+  return cache(schema, value, cacheKey, skipCache)
 }
 
 /** Bound padding per collection by the size of the values it would serialize. */
@@ -2454,6 +2462,7 @@ const generateExampleFromSchema = (
     schemaPath = [],
     dynamicScope = [],
     requiredScope,
+    deferObjectNegation = false,
     isRequiredProperty = false,
     projectedAllOf,
     onUnsatisfiable,
@@ -2468,6 +2477,8 @@ const generateExampleFromSchema = (
     dynamicScope: DynamicScope
     /** Past the depth cap, the required names of the object a composition member belongs to. */
     requiredScope: ReadonlySet<string>
+    /** allOf members contribute to one object, which is checked once all properties are present. */
+    deferObjectNegation: boolean
     /** Use null for an unconstrained required property without confusing explicit values with the depth marker. */
     isRequiredProperty: boolean
     projectedAllOf: ExampleIntersection
@@ -2525,6 +2536,7 @@ const generateExampleFromSchema = (
         schemaPath,
         dynamicScope: childScope,
         requiredScope,
+        deferObjectNegation,
         isRequiredProperty,
         onUnsatisfiable,
       })
@@ -2544,6 +2556,7 @@ const generateExampleFromSchema = (
   /** Make the cache key unique per options and schema path */
   const cacheKey =
     getOptionsCacheKey(options, level) +
+    (deferObjectNegation ? ':defer-object-negation' : '') +
     (levelsDeep === MAX_LEVELS_DEEP ? '' : `:depth:${levelsDeep}`) +
     (schemaPath.length > 0 ? `:path:${schemaPath.join('.')}` : '')
 
@@ -2604,7 +2617,11 @@ const generateExampleFromSchema = (
   }
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
-    return cache(_schema, _schema.enum[0], cacheKey, skipCache)
+    const value =
+      _schema.not === undefined
+        ? _schema.enum[0]
+        : getNegatedEnumExample(_schema, _schema.enum, (candidate) => schemaAllowsValue(_schema, candidate))
+    return cache(_schema, value, cacheKey, skipCache)
   }
 
   // Stop descending once the walk is too deep to keep going, which also breaks circular references.
@@ -2719,6 +2736,7 @@ const generateExampleFromSchema = (
       dynamicScope,
       requiredScope,
       projected,
+      deferObjectNegation,
     )
     seen.delete(targetValue)
     return result
@@ -2790,6 +2808,7 @@ const generateExampleFromSchema = (
         seen,
         dynamicScope: childScope,
         requiredScope: memberRequiredScope,
+        deferObjectNegation: true,
         isRequiredProperty,
         onUnsatisfiable: () => {
           unsatisfiable = true
@@ -2812,11 +2831,16 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     if (projected && isObject(merged)) {
       const result = { ...merged }
-      return applyObjectIntersection(result, projected, options, { level, seen, schemaPath, dynamicScope: childScope })
-        ? cache(_schema, result, cacheKey, skipCache)
-        : UNSATISFIABLE_EXAMPLE
+      if (!applyObjectIntersection(result, projected, options, { level, seen, schemaPath, dynamicScope: childScope })) {
+        return UNSATISFIABLE_EXAMPLE
+      }
+      merged = result
     }
-    return cache(_schema, merged ?? null, cacheKey, skipCache)
+    const value =
+      !deferObjectNegation && !options?.xml && isObject(merged)
+        ? applyObjectExampleNegation(_schema, merged)
+        : (merged ?? null)
+    return cache(_schema, value, cacheKey, skipCache)
   }
 
   // Handle union types (array of types)

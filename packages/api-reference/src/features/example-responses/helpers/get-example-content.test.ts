@@ -5,6 +5,24 @@ import { describe, expect, it } from 'vitest'
 import { getExampleContent } from './get-example-content'
 
 describe('get-example-content', () => {
+  it('omits a forbidden property from generated JSON and XML responses', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      xml: { name: 'result' },
+      required: ['mode'],
+      properties: {
+        mode: { type: 'string', enum: ['basic'] },
+        extra: { type: 'string', enum: ['generated'] },
+      },
+      not: { required: ['extra'] },
+    })
+
+    expect(getExampleContent({ schema }, undefined)).toBe(JSON.stringify({ mode: 'basic' }, null, 2))
+    expect(getExampleContent({ schema }, undefined, { contentType: 'application/xml' })).toBe(
+      '<?xml version="1.0" encoding="UTF-8"?>\n<result>\n  <mode>basic</mode>\n</result>',
+    )
+  })
+
   it.each([
     { openapiVersion: '3.0.4', jsonSchemaDialect: undefined, expected: [1, 1, 1] },
     { openapiVersion: '3.1.2', jsonSchemaDialect: undefined, expected: [2, 1, 1] },

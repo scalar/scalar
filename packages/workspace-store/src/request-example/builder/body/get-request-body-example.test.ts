@@ -11,6 +11,23 @@ import { describe, expect, it, vi } from 'vitest'
 import { getExampleFromBody, getSchemaExampleFromBody } from './get-request-body-example'
 
 describe('get-request-body-example', () => {
+  it('omits a forbidden property from a generated request body', () => {
+    const contentType = 'application/json'
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      required: ['mode'],
+      properties: {
+        mode: { type: 'string', enum: ['basic'] },
+        extra: { type: 'string' },
+      },
+      not: { required: ['extra'] },
+    })
+
+    expect(getSchemaExampleFromBody({ content: { [contentType]: { schema } } }, contentType)).toStrictEqual({
+      mode: 'basic',
+    })
+  })
+
   it('generates the required number of coordinates in a JSON request body', () => {
     const schema: SchemaObject = {
       type: 'object',

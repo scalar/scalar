@@ -24,6 +24,53 @@ const NULLABLE_TAGS = { type: ['array', 'null'], items: { type: 'string', exampl
 const DOG = { type: 'object', properties: { bark: { type: 'boolean' } } }
 
 describe('getExampleFromSchema', () => {
+  describe('negation', () => {
+    const required = ['mode']
+    const properties = {
+      mode: { type: 'string', enum: ['basic'] },
+      extra: { type: 'string', enum: ['generated'] },
+    }
+    const object = { type: 'object', properties, required }
+    const negated = { not: { required: ['extra'] } }
+    const expected = { mode: 'basic' }
+    const withExtra = { ...expected, extra: 'generated' }
+
+    it.each([
+      { schema: { ...object, ...negated }, expected },
+      { schema: { allOf: [object, negated] }, expected },
+      { schema: { ...object, allOf: [negated] }, expected },
+      { schema: { type: 'array', items: { ...object, ...negated } }, expected: [expected] },
+      { schema: { ...object, not: { required: ['mode', 'extra'] } }, expected },
+      { schema: { ...object, not: { required: ['extra', 'absent'] } }, expected: withExtra },
+      { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { const: 'disabled' } }, expected: 'enabled' },
+      { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { enum: ['disabled'] } }, expected: 'enabled' },
+    ])('generates a valid example for $schema', ({ schema, expected }) => {
+      const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+      expect(result).toStrictEqual(expected)
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+    })
+
+    it.each([
+      { ...object, ...negated, required: ['mode', 'extra'] },
+      { ...object, ...negated, minProperties: 2 },
+      {
+        allOf: [
+          { ...object, ...negated },
+          { type: 'object', required: ['extra'] },
+        ],
+      },
+      { type: 'string', enum: ['disabled'], not: { const: 'disabled' } },
+    ])('omits the generated example when $schema leaves no candidate', (schema) => {
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    })
+
+    it('preserves an authored object example', () => {
+      const schema = coerceValue(SchemaObjectSchema, { ...object, ...negated, examples: [withExtra] })
+      expect(getExampleFromSchema(schema)).toStrictEqual(withExtra)
+    })
+  })
+
   it.each([
     {
       minItems: 2,
