@@ -653,7 +653,6 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
     ? withScrollStyles(
         element,
         {
-          '--refs-header-height': 'var(--refs-manual-header-height)',
           '--refs-content-header-height': 'initial',
           '--refs-viewport-offset': 'var(--refs-manual-viewport-offset)',
         },

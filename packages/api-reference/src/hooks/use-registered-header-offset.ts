@@ -15,6 +15,7 @@ type ReservationProbe = {
   container: HTMLElement
   reservation: HTMLElement
   configuredReservation: HTMLElement
+  contentReservation: HTMLElement
   sidebarChrome: HTMLElement
 }
 
@@ -28,10 +29,12 @@ const createReservationProbe = (document: Document): ReservationProbe => {
   reservation.style.cssText = 'display: block; height: var(--refs-manual-header-offset, 0px);'
   const configuredReservation = document.createElement('span')
   configuredReservation.style.cssText = 'display: block; height: var(--refs-configured-header-offset, 0px);'
+  const contentReservation = document.createElement('span')
+  contentReservation.style.cssText = 'display: block; height: var(--refs-content-reservation, 0px);'
   const sidebarChrome = document.createElement('span')
   sidebarChrome.style.cssText = 'display: block; height: var(--refs-sidebar-chrome-height, 0px);'
-  container.append(reservation, configuredReservation, sidebarChrome)
-  return { container, reservation, configuredReservation, sidebarChrome }
+  container.append(reservation, configuredReservation, contentReservation, sidebarChrome)
+  return { container, reservation, configuredReservation, contentReservation, sidebarChrome }
 }
 
 /** Measures the manual inset in local CSS pixels and the scale that maps it to the viewport. */
@@ -68,16 +71,20 @@ const measureStickyInset = (
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
-  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement[]; naturalTop: number } | null,
+  getNavigation: (
+    layout: HTMLElement,
+  ) => { element: HTMLElement; controls: HTMLElement[]; naturalTop: number; isDesktop: boolean } | null,
   getToolbar: (reference: HTMLElement) => HTMLElement | null,
 ): {
   navigationInset: Ref<number>
   navigationMaxHeight: Ref<number | undefined>
   toolbarInset: Ref<number | undefined>
+  contentReservation: Ref<number>
 } => {
   const navigationInset = ref(0)
   const navigationMaxHeight = ref<number>()
   const toolbarInset = ref<number>()
+  const contentReservation = ref(0)
 
   watch(
     [reference, layout],
@@ -85,6 +92,7 @@ export const useRegisteredHeaderOffset = (
       navigationInset.value = 0
       navigationMaxHeight.value = undefined
       toolbarInset.value = undefined
+      contentReservation.value = 0
       const document = root?.ownerDocument
       const window = document?.defaultView
       if (!root || !card || !document || !window) {
@@ -105,6 +113,7 @@ export const useRegisteredHeaderOffset = (
         navigationInset.value = 0
         navigationMaxHeight.value = undefined
         toolbarInset.value = undefined
+        contentReservation.value = 0
       }
 
       const scopes = new Set<Document | ShadowRoot>([document])
@@ -151,7 +160,7 @@ export const useRegisteredHeaderOffset = (
           clearOffsets()
           return
         }
-        const { element: navigation, controls, naturalTop } = target
+        const { element: navigation, controls, naturalTop, isDesktop } = target
         const actions = controls.flatMap(getActions)
         const currentControls = [...controls, ...actions]
         if (resizeObserver && navigation !== observedNavigation) {
@@ -344,6 +353,12 @@ export const useRegisteredHeaderOffset = (
           toolbarInset.value = undefined
         }
 
+        // A CSS size resolves the authored content reservation, including unitless zero.
+        contentReservation.value =
+          !isDesktop || toolbarInset.value !== undefined
+            ? Number.parseFloat(window.getComputedStyle(navigationProbe.contentReservation).height) || 0
+            : 0
+
         // Convert the visible edge back to the navigation's own sticky coordinate system.
         navigationInset.value = (bottom - scrollportTop) / scale
         const navigationTopAfterOffset = Math.max(naturalTop, bottom + chromeHeight)
@@ -478,6 +493,7 @@ export const useRegisteredHeaderOffset = (
           resizeObserver?.observe(card)
           resizeObserver?.observe(navigationProbe.reservation)
           resizeObserver?.observe(navigationProbe.configuredReservation)
+          resizeObserver?.observe(navigationProbe.contentReservation)
           resizeObserver?.observe(navigationProbe.sidebarChrome)
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
@@ -608,5 +624,5 @@ export const useRegisteredHeaderOffset = (
     { flush: 'post' },
   )
 
-  return { navigationInset, navigationMaxHeight, toolbarInset }
+  return { navigationInset, navigationMaxHeight, toolbarInset, contentReservation }
 }

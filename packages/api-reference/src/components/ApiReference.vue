@@ -2303,6 +2303,7 @@ const getStickyNavigation = (
   element: HTMLElement
   controls: HTMLElement[]
   naturalTop: number
+  isDesktop: boolean
 } | null => {
   const element = Array.from(
     card.querySelectorAll<HTMLElement>(
@@ -2327,6 +2328,7 @@ const getStickyNavigation = (
       ),
     ),
     naturalTop: inFlow.getBoundingClientRect().top,
+    isDesktop,
   }
 }
 const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
@@ -2335,13 +2337,17 @@ const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
   )
   return toolbar?.getClientRects().length ? toolbar : null
 }
-const { navigationInset, navigationMaxHeight, toolbarInset } =
-  useRegisteredHeaderOffset(
-    referenceRoot,
-    referenceLayout,
-    getStickyNavigation,
-    getStickyToolbar,
-  )
+const {
+  navigationInset,
+  navigationMaxHeight,
+  toolbarInset,
+  contentReservation,
+} = useRegisteredHeaderOffset(
+  referenceRoot,
+  referenceLayout,
+  getStickyNavigation,
+  getStickyToolbar,
+)
 
 /** The shell mirrors its layout with the document direction. Header measurements are client-only. */
 const referenceRootAttrs = computed(() => {
@@ -2368,6 +2374,9 @@ const referenceRootAttrs = computed(() => {
             toolbarInset.value === undefined
               ? undefined
               : `${toolbarInset.value}px`,
+          '--refs-measured-content-reservation': contentReservation.value
+            ? `${contentReservation.value}px`
+            : undefined,
         },
       }
     : shellAttrs
@@ -2931,8 +2940,9 @@ const sidebarCta = computed((): SidebarCta => {
       var(--scalar-custom-header-height, 0px) + var(--scalar-header-height, 0px)
     );
     --refs-header-height: var(--refs-manual-header-height);
+    --refs-content-reservation: var(--refs-header-height, 0px);
     --refs-manual-viewport-offset: calc(
-      var(--refs-manual-header-height) + var(--refs-content-offset, 0px)
+      var(--refs-content-reservation) + var(--refs-content-offset, 0px)
     );
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
@@ -3061,7 +3071,10 @@ const sidebarCta = computed((): SidebarCta => {
   /* Stack view on mobile */
   .references-layout {
     --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
-    --refs-content-header-height: var(--refs-sidebar-top);
+    --refs-content-header-height: max(
+      var(--refs-measured-content-reservation, 0px),
+      var(--refs-sidebar-top)
+    );
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
       var(--full-height, 100dvh) - var(--refs-host-header-offset)
@@ -3285,9 +3298,12 @@ const sidebarCta = computed((): SidebarCta => {
         none
       );
       /* Content jumps clear the moved toolbar while the sidebar keeps its manual reservation. */
-      --refs-content-header-height: calc(
-        var(--refs-registered-toolbar-offset) +
-          var(--refs-sidebar-chrome-height)
+      --refs-content-header-height: max(
+        var(--refs-measured-content-reservation, 0px),
+        calc(
+          var(--refs-registered-toolbar-offset) +
+            var(--refs-sidebar-chrome-height)
+        )
       );
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
