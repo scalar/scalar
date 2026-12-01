@@ -56,7 +56,7 @@ const keywords = new Set([
 ])
 
 /** Complex assertions are left to the existing best-effort generator, never treated as nonmatches. */
-const isSimple = (schema: unknown, enumLimit = MAX_CANDIDATES): schema is PrimitiveSchema => {
+const isSimple = (schema: unknown): schema is PrimitiveSchema => {
   if (typeof schema === 'boolean') {
     return true
   }
@@ -74,7 +74,7 @@ const isSimple = (schema: unknown, enumLimit = MAX_CANDIDATES): schema is Primit
   }
   return (
     !('enum' in schema) ||
-    (Array.isArray(schema.enum) && schema.enum.length <= enumLimit && schema.enum.every(isPrimitive))
+    (Array.isArray(schema.enum) && schema.enum.length <= MAX_CANDIDATES && schema.enum.every(isPrimitive))
   )
 }
 
@@ -133,12 +133,11 @@ const hasItemExample = (schema: PrimitiveSchema): boolean =>
 const collectCandidates = (
   sample: unknown,
   sources: readonly PrimitiveSchema[],
-  limit: number,
   generate?: (schema: unknown) => unknown,
 ): Primitive[] => {
   const candidates: Primitive[] = []
   const add = (value: unknown): void => {
-    if (isPrimitive(value) && candidates.length < limit && !candidates.includes(value)) {
+    if (isPrimitive(value) && candidates.length < MAX_CANDIDATES && !candidates.includes(value)) {
       candidates.push(value)
     }
   }
@@ -175,36 +174,51 @@ const collectCandidates = (
   return candidates
 }
 
+const collectEnumCandidates = (
+  allowed: unknown[],
+  schema: PrimitiveSchema,
+  sample: Primitive,
+  minimum: number,
+): Primitive[] => {
+  const values = new Set<Primitive>()
+  if (allowed.includes(sample) && matches(schema, sample)) {
+    values.add(sample)
+  }
+  for (const value of allowed) {
+    // Limit the valid candidates, since earlier enum members can fail other item assertions.
+    if (values.size >= minimum) {
+      break
+    }
+    if (isPrimitive(value) && matches(schema, value)) {
+      values.add(value)
+    }
+  }
+  return [...values]
+}
+
 /** Find distinct candidates for ordinary arrays with simple primitive item constraints. */
 export const getUniqueArrayItemCandidates = (
-  items: unknown,
+  items: PrimitiveSchema,
   sample: unknown,
   minimum: number,
 ): Primitive[] | undefined => {
-  // Resolved items can retain the original $ref for display.
-  const { $ref: _reference, ...resolved } = isObject(items) ? items : {}
-  const schema = isObject(items) ? resolved : items
-  const enumLimit = Math.max(MAX_CANDIDATES, minimum)
-  const source =
-    isObject(schema) && Array.isArray(schema.enum) && schema.enum.length > enumLimit
-      ? { ...schema, enum: schema.enum.slice(0, enumLimit) }
-      : schema
-  if (!isSimple(source, enumLimit) || hasItemExample(source)) {
+  if (!isPrimitive(sample)) {
     return undefined
   }
 
-  const candidates = collectCandidates(sample, [source], enumLimit).filter((value) => matches(source, value))
-  // A declared default can be outside the bounded enum scan.
-  if (
-    isPrimitive(sample) &&
-    isObject(schema) &&
-    schema !== source &&
-    !candidates.includes(sample) &&
-    matches(schema, sample)
-  ) {
-    candidates.unshift(sample)
+  // Resolved items can retain the original $ref for display.
+  const itemSchema = typeof items === 'boolean' ? undefined : items
+  const { $ref: _reference, enum: allowed, ...constraints } = itemSchema ?? {}
+  const schema = itemSchema ? constraints : items
+  if (!isSimple(schema) || hasItemExample(schema)) {
+    return undefined
   }
-  if (typeof sample !== 'number' || !isObject(source) || 'enum' in source || 'const' in source) {
+  if (allowed !== undefined) {
+    return Array.isArray(allowed) ? collectEnumCandidates(allowed, schema, sample, minimum) : undefined
+  }
+
+  const candidates = collectCandidates(sample, [schema]).filter((value) => matches(schema, value))
+  if (typeof sample !== 'number' || typeof schema === 'boolean' || 'const' in schema) {
     return candidates
   }
 
@@ -216,8 +230,8 @@ export const getUniqueArrayItemCandidates = (
   ] as const) {
     let previous = sample
     for (let attempt = 0; values.size < minimum && attempt < minimum; attempt++) {
-      const value = getNumericExample({ ...source, [keyword]: previous }, source.type === 'integer')
-      if (Math.sign(value - previous) !== direction || !matches(source, value)) {
+      const value = getNumericExample({ ...schema, [keyword]: previous }, schema.type === 'integer')
+      if (Math.sign(value - previous) !== direction || !matches(schema, value)) {
         break
       }
       values.add(value)
@@ -249,7 +263,7 @@ export const generateContainsArray = (
   const contains = schema.contains
   const items = schema.items ?? true
   const tuple = dialect === 'modern' && Array.isArray(schema.prefixItems) ? schema.prefixItems : []
-  if (!isSimple(items) || !tuple.every((item) => isSimple(item)) || (dialect === 'draft7' && schema.prefixItems)) {
+  if (!isSimple(items) || !tuple.every(isSimple) || (dialect === 'draft7' && schema.prefixItems)) {
     return undefined
   }
   const minimum = dialect === 'modern' ? bound(schema.minContains, 1) : 1
@@ -265,7 +279,7 @@ export const generateContainsArray = (
   const generatedSample = typeof sampleSchema === 'boolean' ? null : generate(sampleSchema)
   const sample = unrestricted ? (generatedSample ?? null) : generatedSample
   const authored = hasItemExample(items)
-  const candidates = collectCandidates(sample, authored ? [] : [contains, items], MAX_CANDIDATES, generate)
+  const candidates = collectCandidates(sample, authored ? [] : [contains, items], generate)
   const available = authored ? candidates : candidates.filter((value) => matches(items, value))
   let count = 0
   const append = (value: Primitive): boolean => {

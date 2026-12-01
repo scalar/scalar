@@ -157,8 +157,8 @@ describe('getExampleFromSchema', () => {
     },
   )
 
-  const colors = { type: 'string', enum: ['red', 'blue'] }
-  const uniqueArray = { type: 'array', minItems: 2, uniqueItems: true }
+  const colors = { type: 'string', enum: ['red', 'blue'] } satisfies SchemaObject
+  const uniqueArray = { type: 'array', minItems: 2, uniqueItems: true } satisfies SchemaObject
   const ajv = new Ajv2020({ strict: false })
 
   it.each([
@@ -171,12 +171,6 @@ describe('getExampleFromSchema', () => {
       expected: ['red', 'blue'],
     },
     { name: 'booleans', items: { type: 'boolean' }, expected: [true, false] },
-    {
-      name: 'bounded integers',
-      items: { type: 'integer', minimum: 100, maximum: 106 },
-      minItems: 7,
-      expected: [100, 101, 106, 105, 102, 103, 104],
-    },
     { name: 'tuple tail', items: colors, prefixItems: [{ const: 'red' }], expected: ['red', 'blue'] },
     {
       name: 'enum with extra entries',
@@ -189,6 +183,11 @@ describe('getExampleFromSchema', () => {
       items: { ...colors, minLength: 4, enum: ['red', 'blue', 'green'] },
       expected: ['blue', 'green'],
     },
+    {
+      name: 'valid enum members after many excluded members',
+      items: { ...colors, maxLength: 1, enum: [...Array.from({ length: 128 }, (_, index) => `n${index}`), 'x', 'y'] },
+      expected: ['x', 'y'],
+    },
   ])('generates valid unique arrays for $name', ({ name: _name, expected, ...constraints }) => {
     const schema = { ...uniqueArray, ...constraints }
     const value = getExampleFromSchema(schema as SchemaObject)
@@ -197,17 +196,25 @@ describe('getExampleFromSchema', () => {
     expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
   })
 
+  it('fills a unique array with every integer in its allowed interval', () => {
+    const schema = {
+      ...uniqueArray,
+      minItems: 7,
+      items: { type: 'integer', minimum: 100, maximum: 106 },
+    } satisfies SchemaObject
+    const value = getExampleFromSchema(schema)
+    const validate = ajv.compile(schema)
+    assert(Array.isArray(value))
+    expect([...value].sort((left, right) => left - right)).toStrictEqual([100, 101, 102, 103, 104, 105, 106])
+    expect({ valid: validate(value), errors: validate.errors }).toStrictEqual({ valid: true, errors: null })
+  })
+
   it('returns the available values when a unique enum cannot reach minItems', () => {
-    expect(getExampleFromSchema({ ...uniqueArray, minItems: 3, items: colors } as SchemaObject)).toStrictEqual([
-      'red',
-      'blue',
-    ])
+    expect(getExampleFromSchema({ ...uniqueArray, minItems: 3, items: colors })).toStrictEqual(['red', 'blue'])
   })
 
   it('preserves an authored item example in a unique array', () => {
-    expect(
-      getExampleFromSchema({ ...uniqueArray, items: { ...colors, example: 'blue' } } as SchemaObject),
-    ).toStrictEqual(['blue'])
+    expect(getExampleFromSchema({ ...uniqueArray, items: { ...colors, example: 'blue' } })).toStrictEqual(['blue'])
   })
 
   it('keeps outer bounds when selecting a tuple inferred from prefixes', () => {
