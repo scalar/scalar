@@ -26,6 +26,36 @@ const baseOptions = {
 }
 
 describe('ParameterListItem', () => {
+  it('updates the schema and readout when a query parameter changes media type', async () => {
+    const makeParameter = (mediaType: string, field: string) =>
+      coerceValue(ParameterObjectSchema, {
+        name: 'filter',
+        in: 'query',
+        content: {
+          [mediaType]: { schema: { type: 'object', properties: { [field]: { type: 'string' } } } },
+        },
+      })
+    const wrapper = mount(ParameterListItem, {
+      props: {
+        name: 'filter',
+        eventBus: null,
+        options: baseOptions,
+        parameter: makeParameter('application/xml', 'xmlOnlyField'),
+      },
+    })
+    try {
+      expect(wrapper.get('[role="group"]').text()).toBe('application/xml')
+      expect(wrapper.text()).toContain('xmlOnlyField')
+
+      await wrapper.setProps({ parameter: makeParameter('application/json', 'jsonOnlyField') })
+      expect(wrapper.get('[role="group"]').text()).toBe('application/json')
+      expect(wrapper.text()).not.toContain('xmlOnlyField')
+      expect(wrapper.text()).toContain('jsonOnlyField')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('forwards schema events with their emit options', () => {
     const operationId = 'api/GET/orders'
     const eventBus = createWorkspaceEventBus()

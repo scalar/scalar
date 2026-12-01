@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SchemaRenderingProps } from '@scalar/blocks/schema'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
@@ -7,16 +8,17 @@ import type {
   OperationObject,
   ResponseObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 import { SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
 import { useLocalization } from '@/features/localization'
+import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 
 import ParameterListItem from './ParameterListItem.vue'
 
-const { responses, selectedContentTypes = {} } = defineProps<
+const { responses } = defineProps<
   {
     responses: OperationObject['responses']
     breadcrumb?: string[]
@@ -24,11 +26,6 @@ const { responses, selectedContentTypes = {} } = defineProps<
     eventBus: WorkspaceEventBus | null
     /** The document the operation belongs to, used to resolve schema references for display */
     document?: OpenApiDocument
-    /**
-     * Selected response content type per status code, shared with the example response panel
-     * so the two stay in sync. Keyed by status code (e.g. "200"), valued by MIME type.
-     */
-    selectedContentTypes?: Record<string, string>
     options: Pick<
       OperationProps['options'],
       | 'hideModels'
@@ -42,9 +39,13 @@ const { responses, selectedContentTypes = {} } = defineProps<
   } & SchemaRenderingProps
 >()
 
-const emit = defineEmits<{
-  (e: 'update:selectedContentTypes', value: Record<string, string>): void
-}>()
+/** The response rows and example panel share one selection keyed by status code. */
+const selectedContentTypes = defineModel<Record<string, string>>(
+  'selectedContentTypes',
+  {
+    default: () => ({}),
+  },
+)
 const { translate } = useLocalization()
 
 const resolvedResponses = computed(() =>
@@ -57,6 +58,32 @@ const resolvedResponses = computed(() =>
     ),
   ),
 )
+
+// Store the fallback for a removed type so it cannot return as the selection after a later update.
+watchEffect(() => {
+  const current = selectedContentTypes.value
+  const next = Object.fromEntries(
+    Object.entries(resolvedResponses.value).flatMap(
+      ([status, response]): [string, string][] => {
+        const type = resolveMediaType(response.content, current[status])
+        return type === undefined ? [] : [[status, type]]
+      },
+    ),
+  )
+
+  if (!isObjectEqual(current, next)) {
+    selectedContentTypes.value = next
+  }
+})
+
+const selectContentType = (status: string, type: string | undefined): void => {
+  if (type !== undefined) {
+    selectedContentTypes.value = {
+      ...selectedContentTypes.value,
+      [status]: type,
+    }
+  }
+}
 
 const { level: headingLevel } = useDocumentOutline('operationSection')
 </script>
@@ -88,13 +115,10 @@ const { level: headingLevel } = useDocumentOutline('operationSection')
         :options
         :parameter="response"
         :scrollTargetId="scrollTargetId"
+        :selectedContentType="selectedContentTypes[status]"
         :specificationExtension="specificationExtension"
         @update:selectedContentType="
-          (type) =>
-            emit('update:selectedContentTypes', {
-              ...selectedContentTypes,
-              [status]: type,
-            })
+          (type) => selectContentType(status, type)
         " />
     </ul>
   </div>

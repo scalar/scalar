@@ -140,7 +140,6 @@ const parameterSections = computed<{
 
   <!-- Request body -->
   <RequestBody
-    v-if="requestBody"
     v-model:selectedContentType="selectedContentType"
     :breadcrumb="breadcrumb ? [...breadcrumb, 'body'] : undefined"
     :document="document"
