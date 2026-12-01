@@ -23,6 +23,7 @@ export const zhCn = {
     'requestBody': '请求体',
     'requestName': '请求名称',
     'label': '请求：{name}',
+    'requestLabel': '请求',
   },
   'responseBlock': {
     'requestFailed': '请求失败',

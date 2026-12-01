@@ -96,10 +96,7 @@ export type OperationBlockProps = {
 </script>
 <script setup lang="ts">
 import { generateClientOptions } from '@scalar/blocks/code-example'
-import {
-  ExternalExampleStatus,
-  useExternalExampleLocalization,
-} from '@scalar/blocks/shared'
+import { ExternalExampleStatus } from '@scalar/blocks/shared'
 import { ERRORS } from '@scalar/helpers/errors/normalize-error'
 import { isElectron } from '@scalar/helpers/general/is-electron'
 import { isAllowedOAuthUrl } from '@scalar/helpers/url/is-allowed-oauth-url'
@@ -220,7 +217,6 @@ const {
 defineEmits<{ (e: 'retry:externalExamples'): void }>()
 
 const { translate } = useLocalization()
-const { translate: translateExternalExample } = useExternalExampleLocalization()
 
 const openapiVersion = computed<string>(
   () => document['x-original-oas-version'] || document.openapi,
@@ -822,11 +818,9 @@ onBeforeUnmount(() => {
         <!-- Request Section -->
         <ViewLayoutSection
           v-if="externalExamplesPending"
-          :aria-label="
-            translateExternalExample('externalExample.requestLabel')
-          ">
+          :aria-label="translate('apiClient.requestBlock.requestLabel')">
           <template #title>
-            {{ translateExternalExample('externalExample.requestLabel') }}
+            {{ translate('apiClient.requestBlock.requestLabel') }}
           </template>
           <ExternalExampleStatus
             :failed="externalExamplesFailed"

@@ -23,6 +23,7 @@ export const ru = {
     'requestBody': 'Тело запроса',
     'requestName': 'Название запроса',
     'label': 'Запрос: {name}',
+    'requestLabel': 'Запрос',
   },
   'responseBlock': {
     'requestFailed': 'Ошибка запроса',

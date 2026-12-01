@@ -23,6 +23,7 @@ export const zhTw = {
     'requestBody': '請求主體',
     'requestName': '請求名稱',
     'label': '請求：{name}',
+    'requestLabel': '請求',
   },
   'responseBlock': {
     'requestFailed': '請求失敗',

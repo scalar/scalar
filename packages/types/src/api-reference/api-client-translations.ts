@@ -20,6 +20,7 @@ export type ApiClientTranslations = {
     requestBody: string
     requestName: string
     label: string
+    requestLabel: string
   }
   responseBlock: {
     requestFailed: string

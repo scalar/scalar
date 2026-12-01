@@ -23,6 +23,7 @@ export const de = {
     'requestBody': 'Anfrageinhalt',
     'requestName': 'Anfragename',
     'label': 'Anfrage: {name}',
+    'requestLabel': 'Anfrage',
   },
   'responseBlock': {
     'requestFailed': 'Anfrage fehlgeschlagen',

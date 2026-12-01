@@ -3,7 +3,10 @@ import { ScalarButton } from '@scalar/components/button'
 
 import { useExternalExampleLocalization } from './external-example-localization'
 
-const { failed } = defineProps<{ failed: boolean }>()
+const { failed } = defineProps<{
+  /** Show the error message and Retry button after the download fails. */
+  failed: boolean
+}>()
 const emit = defineEmits<{ retry: [] }>()
 
 const { translate } = useExternalExampleLocalization()

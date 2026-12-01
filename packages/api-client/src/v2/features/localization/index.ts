@@ -22,7 +22,7 @@ export type ApiClientTranslationKey = {
 
 /** API Client localization, also consumable beneath the API Reference provider. */
 export const { provideLocalization, useLocalization, resolveLocalization } = createLocalization<
-  Pick<ApiReferenceTranslations, 'externalExample'> & { apiClient: ApiClientTranslations },
+  Partial<Pick<ApiReferenceTranslations, 'externalExample'>> & { apiClient: ApiClientTranslations },
   ApiClientTranslationKey
 >({
   localeTranslations: {

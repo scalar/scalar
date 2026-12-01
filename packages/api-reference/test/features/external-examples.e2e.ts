@@ -199,6 +199,7 @@ test.describe('external examples', () => {
 
       firstDownload.release()
       await expect(response.getByRole('status')).toContainText(failure)
+      await expect(response.getByRole('button', { name: retryLabel, exact: true })).toBeVisible()
       await expect(request.getByRole('status')).toContainText(failure)
       await expect(request.getByRole('button', { name: retryLabel, exact: true })).toBeVisible()
 
