@@ -1882,7 +1882,7 @@ Callback function that is triggered when a request is sent through the API clien
 
 **Type:** `(server: string) => void`
 
-You can listen to changes with onServerChange that runs on server change.
+The callback receives the selected server URL. When multiple OpenAPI servers share a URL template, the callback uses the selected entry's variable values to resolve its URL.
 
 ```javascript
 {

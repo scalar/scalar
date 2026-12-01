@@ -28,7 +28,13 @@ import type {
   ApiReferenceEvents,
   ServerMeta,
 } from '@scalar/workspace-store/events'
-import { resolveServerUrlTemplate } from '@scalar/workspace-store/request-example'
+import {
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  getServerSelectionUpdate,
+  resolveServerUrl,
+  resolveServerUrlTemplate,
+} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -58,17 +64,41 @@ const emit = defineEmits<{
 const { translate } = useLocalization()
 
 const requestServerOptions = computed(() =>
-  servers.map((s) => ({
-    id: s.url,
-    // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
-    label:
-      s.name || s.url || translate('apiClient.serverDropdown.unknownServer'),
-  })),
+  getServerSelectionKeys(servers).map((id, index) => {
+    const server = servers[index]!
+    return {
+      id,
+      // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL.
+      label:
+        server.name ||
+        (id === server.url ? server.url : resolveServerUrl(server)) ||
+        translate('apiClient.serverDropdown.unknownServer'),
+    }
+  }),
 )
+const selectedIndex = computed(() => getServerSelectionIndex(servers, server))
 
-const serverUrlWithoutTrailingSlash = computed(() =>
-  server ? resolveServerUrlTemplate(server).replace(/\/$/, '') : '',
-)
+const selectServer = (key: string): void => {
+  const selection = getServerSelectionUpdate(servers, key)
+  if (selection) {
+    emit('update:selectedServer', { ...selection, meta })
+  }
+}
+
+const serverTriggerLabel = computed(() => {
+  if (!server) {
+    return ''
+  }
+
+  const url = resolveServerUrlTemplate(server).replace(/\/$/, '')
+  const selected = requestServerOptions.value[selectedIndex.value]
+  if (!selected || selected.id === server.url) {
+    return url
+  }
+  return server.name
+    ? `${server.name} — ${url}`
+    : resolveServerUrl(server).replace(/\/$/, '')
+})
 </script>
 <template>
   <ScalarPopover
@@ -86,7 +116,7 @@ const serverUrlWithoutTrailingSlash = computed(() =>
         <span class="sr-only">{{
           translate('apiClient.serverDropdown.server')
         }}</span>
-        {{ serverUrlWithoutTrailingSlash }}
+        {{ serverTriggerLabel }}
       </template>
       <template v-else>
         <span class="sr-only">{{
@@ -109,12 +139,11 @@ const serverUrlWithoutTrailingSlash = computed(() =>
         <ServerDropdownItem
           v-for="(serverOption, index) in requestServerOptions"
           :key="serverOption.id"
+          :selected="index === selectedIndex"
           :server="server"
           :serverOption="serverOption"
           type="request"
-          @update:selectedServer="
-            emit('update:selectedServer', { url: serverOption.id, meta })
-          "
+          @update:selectedServer="selectServer(serverOption.id)"
           @update:variable="
             (key, value) => emit('update:variable', { index, key, value, meta })
           " />

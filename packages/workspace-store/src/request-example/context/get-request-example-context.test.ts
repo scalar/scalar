@@ -12,7 +12,7 @@ import { isOpenApiDocument } from '@/schemas/type-guards'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 
 import { getRequestExampleContext } from './get-request-example-context'
-import { prepareServerSelection } from './servers'
+import { getServerSelectionKeys, getServerSelectionUpdate, prepareServerSelection } from './servers'
 
 const createMinimalDocument = (overrides: Partial<OpenApiDocument> = {}): OpenApiDocument => ({
   openapi: '3.1.1',
@@ -144,6 +144,43 @@ describe('getRequestExampleContext', () => {
     assert(isOpenApiDocument(document))
     expect(document['x-scalar-selected-server']).toBe('https://production.example.com')
     expect(getResolvedPathItem(document.paths?.['/pets'])?.get).toStrictEqual({ responses: {} })
+  })
+
+  it('selects a configured duplicate when the authored list orders the servers differently', async () => {
+    const url = 'https://{region}.example.test'
+    const us = { name: 'US', url, variables: { region: { default: 'us' } } }
+    const eu = { name: 'EU', url, variables: { region: { default: 'eu' } } }
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'test',
+      document: createMinimalDocument({
+        openapi: '3.2.0',
+        servers: [eu, us],
+        'x-scalar-selected-server': url,
+      }),
+    })
+
+    const options = { servers: [us, eu] }
+    const request = { path: '/pets', method: 'get', exampleName: 'default' } as const
+    const before = getRequestExampleContext(store, 'test', request, options)
+    assert(before.ok)
+    expect(resolveServerUrl(before.data.servers.selected)).toBe('https://us.example.test')
+    const servers = before.data.servers.list
+    const key = getServerSelectionKeys(servers)[1]
+    assert(key)
+    const selection = getServerSelectionUpdate(servers, key)
+    assert(selection)
+
+    const updateSelectedServer = generateClientMutators(store).doc('test').server.updateSelectedServer
+    updateSelectedServer({ ...selection, meta: before.data.servers.meta })
+    const after = getRequestExampleContext(store, 'test', request, options)
+    assert(after.ok)
+    expect(resolveServerUrl(after.data.servers.selected)).toBe('https://eu.example.test')
+
+    updateSelectedServer({ ...selection, meta: before.data.servers.meta })
+    const cleared = getRequestExampleContext(store, 'test', request, options)
+    assert(cleared.ok)
+    expect(cleared.data.servers.selected).toBeNull()
   })
 
   it('targets document variables when configured servers override operation servers', async () => {

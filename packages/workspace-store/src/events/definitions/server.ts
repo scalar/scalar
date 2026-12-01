@@ -62,8 +62,10 @@ export type ServerEvents = {
    * Update the selected server for the target collection
    */
   'server:update:selected': {
-    /** The URL of the server to select */
+    /** The URL of the server to select, or an empty string to clear */
     url: string
+    /** Distinguishes a selection when multiple servers share this URL. */
+    key?: string
     /** The meta information for the server */
     meta: ServerMeta
   }

@@ -15,8 +15,13 @@ export { isAuthOptional } from './security/is-auth-optional'
 export type { MergedSecuritySchemes } from './security/merge-security'
 export { mergeSecurity } from './security/merge-security'
 export {
+  findServerForSelectionUpdate,
   getOperationServerScope,
   getSelectedServer,
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  getServerSelectionUpdate,
+  getServerTarget,
   getServers,
   prepareServer,
   prepareServerSelection,

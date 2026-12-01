@@ -1,40 +1,24 @@
-import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { findVariables } from '@scalar/helpers/regex/find-variables'
 import type { AsyncApiServerVariableObject } from '@scalar/types/asyncapi/3.1'
 
-import type { ServerEvents, ServerMeta } from '@/events/definitions/server'
-import { getPathItemOperation, getPathItemServerTarget } from '@/helpers/for-each-path-item-operation'
+import type { ServerEvents } from '@/events/definitions/server'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { unpackProxyObject } from '@/helpers/unpack-proxy'
-import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
+import {
+  findServerForSelectionUpdate,
+  findServerSelectionIndex,
+  getServerSelectionKeys,
+  getServerTarget,
+  getServers,
+} from '@/request-example/context/servers'
+import { isAsyncApiDocument } from '@/schemas/type-guards'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import { type ServerObject, ServerObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
 import type { WorkspaceDocument } from '@/schemas/workspace'
 
-/**
- * Documents, path items, and operations hold their own server list and selection.
- */
-type ServerTarget = {
-  servers?: ServerObject[]
-  'x-scalar-selected-server'?: string
-}
-
-/**
- * Resolves the writable server target from its scope.
- */
-const getServerTarget = (document: WorkspaceDocument | null, meta: ServerMeta): ServerTarget | null => {
-  if (!isOpenApiDocument(document)) {
-    return null
-  }
-  if (meta.type === 'document') {
-    return document
-  }
-  const pathItem = getOwnEntry(document.paths, meta.path)
-  if (meta.type === 'path') {
-    return getPathItemServerTarget(pathItem) ?? null
-  }
-  return getResolvedRef(getPathItemOperation(pathItem, meta.method)) ?? null
-}
+/** Resolves references while retaining each entry's index in the editable list. */
+const resolveServerEntries = (servers: ServerObject[]): ServerObject[] =>
+  servers.map((server) => getResolvedRef(server) ?? server)
 
 /**
  * Initializes the server list for the target.
@@ -80,7 +64,7 @@ export const addServer = (
   target.servers.push(parsed)
 
   if (select) {
-    target['x-scalar-selected-server'] = parsed.url
+    target['x-scalar-selected-server'] = getServerSelectionKeys(resolveServerEntries(target.servers)).at(-1)
   }
 
   return parsed
@@ -184,12 +168,14 @@ export const updateServer = (
     return undefined
   }
 
-  const oldServer = unpackProxyObject(target.servers?.[index], { depth: 1 })
-  if (!oldServer) {
+  const servers = target.servers
+  const oldServer = unpackProxyObject(servers?.[index], { depth: 1 })
+  if (!servers || !oldServer) {
     console.error('Server not found at index:', index)
     return undefined
   }
 
+  const selectedIndex = findServerSelectionIndex(resolveServerEntries(servers), target['x-scalar-selected-server'])
   const oldUrl = oldServer.url
   const updatedServer = coerceValue(ServerObjectSchema, { ...oldServer, ...server })
 
@@ -197,16 +183,11 @@ export const updateServer = (
   if (hasUrlChanged) {
     const existingVariables = updatedServer.variables ?? {}
     updatedServer.variables = syncVariablesForUrlChange(updatedServer.url, oldUrl, existingVariables)
-
-    if (target['x-scalar-selected-server'] === oldUrl) {
-      target['x-scalar-selected-server'] = updatedServer.url
-    }
   }
 
-  if (!target.servers) {
-    target.servers = [updatedServer]
-  } else {
-    target.servers[index] = updatedServer
+  servers[index] = updatedServer
+  if (selectedIndex !== -1) {
+    target['x-scalar-selected-server'] = getServerSelectionKeys(resolveServerEntries(servers))[selectedIndex]
   }
 
   return updatedServer
@@ -224,15 +205,19 @@ export const deleteServer = (
   { index, meta }: ServerEvents['server:delete:server'],
 ) => {
   const target = getServerTarget(document, meta)
-  if (!target?.servers) {
+  if (!target?.servers?.[index]) {
     return
   }
 
-  const url = target.servers[index]?.url
+  const selectedIndex = findServerSelectionIndex(
+    resolveServerEntries(target.servers),
+    target['x-scalar-selected-server'],
+  )
   target.servers.splice(index, 1)
 
-  if (target['x-scalar-selected-server'] === url) {
-    target['x-scalar-selected-server'] = target.servers[0]?.url ?? undefined
+  if (selectedIndex !== -1) {
+    const nextIndex = selectedIndex === index ? 0 : selectedIndex - Number(selectedIndex > index)
+    target['x-scalar-selected-server'] = getServerSelectionKeys(resolveServerEntries(target.servers))[nextIndex]
   }
 }
 
@@ -284,23 +269,20 @@ export const updateServerVariables = (
  * @param document - The document to update the selected server in
  * @param url - The URL of the server to select (or '' to clear)
  * @param meta - Owner of the server list
- * @returns the url of the selected server or undefined if the target is not found
+ * @returns the selection key or undefined if the target is not found
  */
 export const updateSelectedServer = (
   document: WorkspaceDocument | null,
-  { url, meta }: ServerEvents['server:update:selected'],
+  { url, key, meta }: ServerEvents['server:update:selected'],
 ): string | undefined => {
   const target = getServerTarget(document, meta)
   if (!target) {
     return
   }
 
-  if (url === '') {
-    target['x-scalar-selected-server'] = ''
-    return ''
-  }
-
-  target['x-scalar-selected-server'] = target['x-scalar-selected-server'] === url ? '' : url
+  const next = key && findServerForSelectionUpdate(getServers(target.servers), { url, key }) ? key : url
+  // A legacy URL becomes a specific choice when the picker first sends a duplicate key.
+  target['x-scalar-selected-server'] = target['x-scalar-selected-server'] === next ? '' : next
   return target['x-scalar-selected-server']
 }
 

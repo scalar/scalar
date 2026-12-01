@@ -2,7 +2,12 @@
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarListbox } from '@scalar/components/listbox'
 import { ScalarIconCaretDown } from '@scalar/icons'
-import { resolveServerUrlTemplate } from '@scalar/workspace-store/request-example'
+import {
+  getServerSelectionIndex,
+  getServerSelectionKeys,
+  resolveServerUrl,
+  resolveServerUrlTemplate,
+} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -25,11 +30,16 @@ const emit = defineEmits<{
 const { translate } = useLocalization()
 
 const serverOptions = computed(() =>
-  servers.map((server) => ({
-    id: server.url,
-    // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
-    label: server.name || server.url,
-  })),
+  getServerSelectionKeys(servers).map((id, index) => {
+    const server = servers[index]!
+    return {
+      id,
+      // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
+      label:
+        server.name ||
+        (id === server.url ? server.url : resolveServerUrl(server)),
+    }
+  }),
 )
 
 const serverUrlWithoutTrailingSlash = computed(() =>
@@ -38,9 +48,23 @@ const serverUrlWithoutTrailingSlash = computed(() =>
     : '',
 )
 
-const selectedServerOption = computed(() =>
-  serverOptions.value.find((opt) => opt.id === selectedServer?.url),
+const selectedServerOption = computed(
+  () => serverOptions.value[getServerSelectionIndex(servers, selectedServer)],
 )
+
+const serverTriggerLabel = computed(() => {
+  const url = serverUrlWithoutTrailingSlash.value
+  if (
+    !selectedServer ||
+    !selectedServerOption.value ||
+    selectedServerOption.value.id === selectedServer.url
+  ) {
+    return url
+  }
+  return selectedServer.name
+    ? `${selectedServer.name} — ${url}`
+    : resolveServerUrl(selectedServer).replace(/\/$/, '')
+})
 
 // For testing
 defineExpose({
@@ -66,7 +90,7 @@ defineExpose({
       variant="ghost">
       <span class="sr-only">{{ translate('server.label') }}:</span>
       <span class="overflow-x-auto">
-        {{ serverUrlWithoutTrailingSlash || translate('server.select') }}
+        {{ serverTriggerLabel || translate('server.select') }}
       </span>
       <ScalarIconCaretDown
         class="text-c-2 ui-open:rotate-180 mt-0.25 size-3 transition-transform duration-100"

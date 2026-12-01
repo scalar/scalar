@@ -6,7 +6,8 @@ import { computed, useId } from 'vue'
 
 import ServerVariablesForm from '@/components/Server/ServerVariablesForm.vue'
 
-const { server, serverOption } = defineProps<{
+const { selected, server, serverOption } = defineProps<{
+  selected: boolean
   server: ServerObject | null
   serverOption: {
     id: string
@@ -27,21 +28,21 @@ const hasVariables = () => {
   return Object.keys(server?.variables ?? {}).length > 0
 }
 
-const isSelectedServer = computed(() => serverOption.id === server?.url)
-const isExpanded = computed(() => isSelectedServer.value && hasVariables())
+const isExpanded = computed(() => selected && hasVariables())
 </script>
 <template>
   <div
     class="group/item flex min-h-fit flex-col rounded border"
-    :class="{ 'border-transparent': !isSelectedServer }">
+    :class="{ 'border-transparent': !selected }">
     <button
       v-bind="isExpanded ? { 'aria-controls': formId } : {}"
       :aria-expanded="isExpanded"
+      :aria-pressed="selected"
       class="flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-1.5"
-      :class="isSelectedServer ? 'text-c-1 bg-b-2' : 'hover:bg-b-2'"
+      :class="selected ? 'text-c-1 bg-b-2' : 'hover:bg-b-2'"
       type="button"
       @click="emit('update:selectedServer')">
-      <ScalarListboxCheckbox :selected="isSelectedServer" />
+      <ScalarListboxCheckbox :selected="selected" />
       <span class="overflow-hidden text-ellipsis whitespace-nowrap">
         {{ serverOption.label }}
       </span>
