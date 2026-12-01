@@ -55,7 +55,10 @@ const expectHeadingVisible = async (page: Page, name: string): Promise<void> => 
     .poll(() =>
       heading.evaluate((element) => {
         const { left, top, width, height } = element.getBoundingClientRect()
-        return element.contains(element.ownerDocument.elementFromPoint(left + width / 2, top + height / 2))
+        const x = left + width / 2
+        return [top + 1, top + height / 2, top + height - 1].every((y) =>
+          element.contains(element.ownerDocument.elementFromPoint(x, y)),
+        )
       }),
     )
     .toBe(true)
@@ -967,26 +970,35 @@ test.describe('registered host header', () => {
     await expectHeadingVisible(page, 'Read project 4')
   })
 
-  test('clears a lower registered bar that covers the selected heading after the toolbar moves', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto(`${server.url}/?shell`)
-    const { sidebar } = await getSidebarSearch(page)
+  for (const pointerEvents of ['auto', 'none']) {
+    test(`clears the selected heading below a registered bar with pointer-events ${pointerEvents}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(`${server.url}/?shell`)
+      const { sidebar } = await getSidebarSearch(page)
 
-    const header = page.getByRole('banner', { name: 'Host navigation' })
-    await narrowHeader(header)
-    await header.evaluate((element) => {
-      element.style.width = '220px'
-      const lowerBar = document.createElement('nav')
-      lowerBar.setAttribute('data-scalar-scroll-header', '')
-      lowerBar.style.cssText = 'position: fixed; inset: 216px 90px auto 300px; height: 72px; z-index: 1000'
-      element.after(lowerBar)
+      const header = page.getByRole('banner', { name: 'Host navigation' })
+      await narrowHeader(header)
+      await header.evaluate((element, pointerEvents) => {
+        element.style.width = '220px'
+        const lowerBar = document.createElement('nav')
+        lowerBar.setAttribute('data-scalar-scroll-header', '')
+        lowerBar.style.cssText =
+          'position: fixed; inset: 216px 90px auto 300px; height: 72px; z-index: 1000; background: #23363f'
+        lowerBar.style.pointerEvents = pointerEvents
+        element.after(lowerBar)
+      }, pointerEvents)
+      await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+      await expect.poll(() => topOf(sidebar)).toBe(144)
+      await sidebar.getByRole('link', { name: /^Read project 4\b/ }).click()
+      await expect
+        .poll(() => topOf(page.getByRole('heading', { name: 'Read project 4', exact: true })))
+        .toBeGreaterThanOrEqual(288)
+      await expectHeadingVisible(page, 'Read project 4')
     })
-    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
-
-    await expect.poll(() => topOf(sidebar)).toBe(144)
-    await sidebar.getByRole('link', { name: /^Read project 4\b/ }).click()
-    await expectHeadingVisible(page, 'Read project 4')
-  })
+  }
 
   test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
@@ -1096,6 +1108,26 @@ test.describe('registered host header', () => {
     await page.goto(server.url)
     const openMenu = page.getByRole('button', { name: 'Open Menu' })
     await expect(openMenu).toBeVisible()
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+    const { search } = await getSidebarSearch(page)
+    await selectSearchOperation(search, 'Read project 4')
+    await expectHeadingVisible(page, 'Read project 4')
+  })
+
+  test('clears a registered bar that only covers the upper part of a mobile operation heading', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 720 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 231px 0 auto; height: 14px; z-index: 1000; background: #23363f'
+      element.after(lowerBar)
+    })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
 
     await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)

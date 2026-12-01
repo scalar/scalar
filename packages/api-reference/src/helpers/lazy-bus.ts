@@ -1,3 +1,4 @@
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { watchDebounced } from '@vueuse/core'
 import { nanoid } from 'nanoid'
 import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
@@ -463,7 +464,9 @@ type HeaderCoverage = {
   getHeaderRects?: (header: HTMLElement) => readonly DOMRectReadOnly[]
 }
 
-const getCoveringHeaderRects = (
+type CoveringHeader = { element: HTMLElement; rect: DOMRectReadOnly }
+
+const getCoveringHeaders = (
   element: HTMLElement,
   scrollportTop: number,
   {
@@ -472,7 +475,7 @@ const getCoveringHeaderRects = (
     targetRects = [element.getBoundingClientRect()],
     getHeaderRects = (header) => [header.getBoundingClientRect()],
   }: HeaderCoverage = {},
-): DOMRectReadOnly[] => {
+): CoveringHeader[] => {
   const view = element.ownerDocument.defaultView
   if (!view) {
     return []
@@ -501,9 +504,11 @@ const getCoveringHeaderRects = (
         return []
       }
       const { position, visibility } = view.getComputedStyle(candidate)
-      return (position === 'sticky' || position === 'fixed') && visibility === 'visible' ? rects : []
+      return (position === 'sticky' || position === 'fixed') && visibility === 'visible'
+        ? rects.map((rect) => ({ element: candidate, rect }))
+        : []
     })
-    .sort((a, b) => a.top - b.top)
+    .sort((a, b) => a.rect.top - b.rect.top)
 }
 
 /**
@@ -523,7 +528,7 @@ export const getStickyHeaderOffset = (
     clearanceHeight?: number
   } = {},
 ): number => {
-  const coveringHeaders = getCoveringHeaderRects(element, scrollportTop, coverage)
+  const coveringHeaders = getCoveringHeaders(element, scrollportTop, coverage)
 
   if (coveringHeaders.length === 0) {
     return 0
@@ -532,7 +537,7 @@ export const getStickyHeaderOffset = (
   // An existing CSS offset can reserve space for a header below the scrollport's top.
   const reservedOffset = minimumOffset ?? getScrollMarginTop(element)
   let bottom = scrollportTop + Math.max(0, reservedOffset)
-  for (const header of coveringHeaders) {
+  for (const { rect: header } of coveringHeaders) {
     if (header.top > bottom + 1 && header.top >= bottom + clearanceHeight) {
       break
     }
@@ -581,6 +586,15 @@ export const scrollToElement = (element: HTMLElement): void => scrollInContainer
 
 const headingSelector = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
 
+const hitsHeader = (header: HTMLElement, x: number, y: number): boolean => {
+  const root = header.getRootNode()
+  const hit = header.ownerDocument.elementFromPoint?.(x, y)
+  if (isShadowRoot(root) && hit === root.host) {
+    return header.contains(root.elementFromPoint?.(x, y) ?? null)
+  }
+  return header.contains(hit ?? null)
+}
+
 /** Keep the destination heading visible if the automatic margin lands under a separate bar or outside a short pane. */
 const getVisibleHeadingMargin = (
   element: HTMLElement,
@@ -605,21 +619,46 @@ const getVisibleHeadingMargin = (
   const visibleTop = Math.max(0, innerTop)
   const viewportBottom = document.documentElement.clientHeight || view.innerHeight
   const visibleBottom = Math.min(viewportBottom, container ? innerTop + container.clientHeight * scale : viewportBottom)
+  const root = heading.getRootNode()
+  const headers = [document, ...(isShadowRoot(root) ? [root] : [])].flatMap((scope) =>
+    Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)),
+  )
+  const coveringHeaders = getCoveringHeaders(heading, visibleTop, { headers, targetRects: [rect] }).flatMap(
+    (header) => {
+      const { pointerEvents, opacity } = view.getComputedStyle(header.element)
+      const pointerTransparent = pointerEvents === 'none'
+      if (
+        pointerTransparent &&
+        (opacity === '0' || header.element.checkVisibility?.({ opacityProperty: true }) === false)
+      ) {
+        return []
+      }
+      return [{ ...header, pointerTransparent }]
+    },
+  )
   const x = rect.left + rect.width / 2
-  const y = rect.top + rect.height / 2
-  const hit = document.elementFromPoint?.(x, y)
-  const obstruction = hit?.closest(SCROLL_HEADER_SELECTOR)
-  if (rect.top >= visibleTop && rect.bottom <= visibleBottom && (!obstruction || obstruction.contains(heading))) {
+  const isCovered = coveringHeaders.some(({ element: header, rect: bounds, pointerTransparent }) => {
+    // Sample the overlap, so a thin bar over the top of a title cannot pass a center-only check.
+    const top = Math.max(rect.top, bounds.top)
+    const bottom = Math.min(rect.bottom, bounds.bottom)
+    if (top >= bottom) {
+      return false
+    }
+    const y = (top + bottom) / 2
+    return pointerTransparent
+      ? withScrollStyles(header, { 'pointer-events': 'auto' }, () => hitsHeader(header, x, y))
+      : hitsHeader(header, x, y)
+  })
+  if (rect.top >= visibleTop && rect.bottom <= visibleBottom && !isCovered) {
     return appliedMargin
   }
 
   const earliest = rect.top + (minimumOffset - appliedMargin) * scale
-  const coveringHeaders = getCoveringHeaderRects(heading, visibleTop, { targetRects: [rect] })
   // A pixel of clearance keeps a native scroll rounding at the pane edge from clipping the title.
   const headingHeight = rect.height + scale
   let gapTop = Math.max(visibleTop, earliest)
   let precedingTop: number | undefined
-  for (const header of coveringHeaders) {
+  for (const { rect: header } of coveringHeaders) {
     const gapEnd = Math.min(visibleBottom, header.top) - headingHeight
     if (gapTop <= gapEnd) {
       if (rect.top <= gapEnd) {
