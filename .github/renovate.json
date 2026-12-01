@@ -118,6 +118,25 @@
       "enabled": false
     },
     {
+      "description": "Preserve dependency compatibility ranges for FastAPI consumers",
+      "matchManagers": ["pep621"],
+      "matchFileNames": ["integrations/fastapi/pyproject.toml"],
+      "rangeStrategy": "widen"
+    },
+    {
+      "description": "Keep changes to the supported Python versions deliberate",
+      "matchManagers": ["pep621"],
+      "matchFileNames": ["integrations/fastapi/pyproject.toml"],
+      "matchDepTypes": ["requires-python"],
+      "enabled": false
+    },
+    {
+      "description": "Update Rust's lockfile for compatible releases without raising consumer minimums",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["integrations/rust/Cargo.toml"],
+      "rangeStrategy": "update-lockfile"
+    },
+    {
       "description": "Preserve the Node 24 runtime and type lane; Node 26 is deferred",
       "matchDatasources": ["npm", "node-version"],
       "matchPackageNames": ["node", "@types/node"],

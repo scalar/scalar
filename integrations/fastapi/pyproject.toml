@@ -7,7 +7,7 @@ name = "scalar-fastapi"
 dynamic = ["version"]
 description = "FastAPI plugin to serve beautiful, interactive API documentation from OpenAPI/Swagger documents."
 readme = "README.md"
-requires-python = ">=3.15.2"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Scalar", email = "support@scalar.com" }]
 keywords = [
@@ -34,7 +34,7 @@ classifiers = [
   "Topic :: Software Development :: Documentation",
   "Typing :: Typed",
 ]
-dependencies = ["fastapi", "pydantic>=2.14.4", "typing_extensions>=4.16.0"]
+dependencies = ["fastapi", "pydantic>=2", "typing_extensions>=4.8"]
 
 [project.urls]
 Homepage = "https://github.com/scalar/scalar"
