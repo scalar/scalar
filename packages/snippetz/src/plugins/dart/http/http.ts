@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
@@ -49,7 +49,7 @@ export const dartHttp: Plugin = {
 
     // Handle headers
     const headers =
-      mergeCookieHeaders(normalizedRequest).reduce<Record<string, string>>((acc, header) => {
+      prepareRequestHeaders(normalizedRequest).reduce<Record<string, string>>((acc, header) => {
         if (header.value && !/[; ]/.test(header.name) && !(multipart && header.name.toLowerCase() === 'content-type')) {
           acc[header.name] = header.value
         }

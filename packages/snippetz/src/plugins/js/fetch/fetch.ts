@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { prepareBrowserCookies } from '@/libs/browser-request'
+import { prepareBrowserRequestHeaders } from '@/libs/browser-request'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
@@ -33,7 +33,7 @@ export const jsFetch: Plugin = {
     // Query
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
 
-    const { headers: cookieHeaders, setup, withCredentials } = prepareBrowserCookies(normalizedRequest)
+    const { headers: cookieHeaders, setup, withCredentials } = prepareBrowserRequestHeaders(normalizedRequest)
     if (withCredentials) {
       options.credentials = 'include'
     }

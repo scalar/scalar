@@ -1,7 +1,7 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from './basic-auth'
-import { mergeCookieHeaders } from './cookies'
+import { prepareRequestHeaders } from './cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from './http'
 
 /** A body segment is either literal UTF-8 text or a file read when the snippet runs. */
@@ -51,7 +51,7 @@ export const prepareRequest = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
 ): PreparedRequest => {
-  const headers = withBasicAuthHeader(mergeCookieHeaders(request), configuration)
+  const headers = withBasicAuthHeader(prepareRequestHeaders(request), configuration)
   const postData = request.postData
   const multipart =
     postData?._fileName === undefined && postData?.mimeType === 'multipart/form-data' && postData.params

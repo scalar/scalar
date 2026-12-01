@@ -1,7 +1,7 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { accumulateRepeatedValue, buildQueryString, normalizeRequest } from '@/libs/http'
 import { dispositionValue } from '@/libs/prepare-request'
 import { formatPythonValue, pythonFileBody } from '@/plugins/python/requestsLike'
@@ -188,7 +188,7 @@ export const pythonPython3: Plugin = {
     const parsedUrl = parseRequestUrl(requestUrl)
     const queryString = mergeQueryString(parsedUrl, normalizedRequest.queryString)
     const path = `${parsedUrl.pathname || '/'}${queryString}`
-    const headers = withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration).reduce<
+    const headers = withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration).reduce<
       Record<string, string>
     >((acc, header) => {
       if (!(header.name in acc)) {

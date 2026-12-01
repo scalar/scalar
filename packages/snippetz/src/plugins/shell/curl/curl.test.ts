@@ -462,6 +462,23 @@ describe('shellCurl', () => {
   --data-binary ${quotedPath}`)
   })
 
+  it.each([
+    {
+      label: 'a whole-body file',
+      postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' },
+      parts: ["--header 'Content-Type: image/png'", "--data-binary '@photo.png'"],
+    },
+    {
+      label: 'a literal leading @',
+      postData: { mimeType: 'text/plain', text: '@literal' },
+      parts: ["--data-raw '@literal'"],
+    },
+  ])('keeps GET explicit when sending $label', ({ postData, parts }) => {
+    expect(shellCurl.generate({ url: 'https://example.com', method: 'GET', postData })).toBe(
+      ['curl https://example.com', '--request GET', ...parts].join(' \\\n  '),
+    )
+  })
+
   it('handles binary data flag', () => {
     const result = shellCurl.generate({
       url: 'https://example.com',

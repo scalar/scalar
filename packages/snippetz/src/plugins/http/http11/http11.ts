@@ -2,7 +2,7 @@ import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { dispositionValue } from '@/libs/prepare-request'
 
@@ -40,7 +40,8 @@ export const httpHttp11: Plugin = {
     const host = url?.host || 'UNKNOWN_HOSTNAME'
 
     // Start building the request
-    let requestString = `${normalizedRequest.method} ${joinUrlAndQuery(path, normalizedRequest.queryString)} HTTP/1.1\r\n`
+    const requestTarget = joinUrlAndQuery(path, normalizedRequest.queryString)
+    let requestString = `${normalizedRequest.method} ${requestTarget} HTTP/1.1\r\n`
 
     // Store all headers
     const headers = new Map()
@@ -49,7 +50,7 @@ export const httpHttp11: Plugin = {
     headers.set('Host', host)
 
     // Passed headers
-    withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration).forEach((header) => {
+    withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration).forEach((header) => {
       if (headers.has(header.name)) {
         headers.set(header.name, `${headers.get(header.name)}, ${header.value}`)
       } else {
@@ -66,7 +67,9 @@ export const httpHttp11: Plugin = {
         const file = /[\r\n]/.test(normalizedRequest.postData._fileName)
           ? 'filename'
           : normalizedRequest.postData._fileName
-        requestString = `// File inclusion uses VS Code REST Client syntax.\r\n${requestString}`
+        // REST Client otherwise guesses the scheme from the Host port.
+        const absoluteTarget = url ? `${url.origin}${requestTarget}` : requestTarget
+        requestString = `// File inclusion uses VS Code REST Client syntax.\r\n${normalizedRequest.method} ${absoluteTarget} HTTP/1.1\r\n`
         body = `< ${file}`
       } else if (isJsonMediaType(normalizedRequest.postData.mimeType) && normalizedRequest.postData.text) {
         // Keep the media type as written, so `application/vnd.api+json` or a charset stays intact

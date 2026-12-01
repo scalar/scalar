@@ -2,7 +2,7 @@ import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes } from '@/libs/shell'
@@ -71,7 +71,7 @@ export const shellWget: Plugin = {
 
     // Headers
     const headers = withBasicAuthHeader(
-      multipart?.headers ?? mergeCookieHeaders(normalizedRequest),
+      multipart?.headers ?? prepareRequestHeaders(normalizedRequest),
       urlWithCredentials ? undefined : configuration,
     )
     if (headers?.length) {

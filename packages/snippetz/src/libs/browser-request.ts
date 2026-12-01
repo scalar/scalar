@@ -6,8 +6,8 @@ import { buildFormData, formDataHeaders } from './form-data'
 import { joinUrlAndQuery, normalizeMethod } from './http'
 import { type Raw, buildFileBody } from './javascript'
 
-/** Move cookies into the browser store because browsers forbid setting the Cookie header. */
-export const prepareBrowserCookies = (
+/** Normalize file upload headers and move cookies into the browser store. */
+export const prepareBrowserRequestHeaders = (
   request: Partial<HarRequest>,
 ): {
   headers: HarRequest['headers']
@@ -24,6 +24,7 @@ export const prepareBrowserCookies = (
     ...(request.cookies ?? []).map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`),
     ...headerCookies.filter((cookie) => cookie.includes('=')),
   ]
+  // Browsers manage the Content-Length for uploaded files and forbid setting Cookie directly.
   const headers = fileUploadHeaders(request).filter(({ name }) => name.toLowerCase() !== 'cookie')
   const setup = headerCookies
     .filter((cookie) => !cookie.includes('='))
@@ -49,7 +50,7 @@ export const prepareBrowserRequest = (
   body: string
   withCredentials: boolean
 } => {
-  const { headers, setup, withCredentials } = prepareBrowserCookies(request)
+  const { headers, setup, withCredentials } = prepareBrowserRequestHeaders(request)
   const postData = request.postData
   const file = postData?._fileName
   const multipart = file === undefined && postData?.mimeType === 'multipart/form-data' && postData.params

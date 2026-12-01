@@ -1,7 +1,7 @@
 import type { Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 const escapeCString = (value: string): string =>
@@ -90,7 +90,7 @@ export const cLibcurl: Plugin = {
     const file = body?._fileName
     const isMultipartBody =
       file === undefined && body?.mimeType === 'multipart/form-data' && Boolean(body.params?.length)
-    const mergedHeaders = mergeCookieHeaders(request)
+    const mergedHeaders = prepareRequestHeaders(request)
     const headers = mergedHeaders.filter(({ name }) => name.toLowerCase() !== 'cookie')
     const hasHeaders = headers.length > 0
     const shouldEnableCompression = headers.some(

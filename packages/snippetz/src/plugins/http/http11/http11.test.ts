@@ -33,6 +33,23 @@ describe('httpHttp11', () => {
     expect(result).toBe('GET / HTTP/1.1\r\n' + 'Host: example.com\r\n' + 'Content-Type: application/json\r\n' + '\r\n')
   })
 
+  it('keeps the absolute HTTPS URL in a REST Client upload', () => {
+    expect(
+      httpHttp11.generate({
+        url: 'https://example.com/photo?size=full',
+        method: 'PUT',
+        queryString: [{ name: 'file', value: 'new photo' }],
+        postData: { mimeType: 'image/png', text: '', _fileName: 'photo file.png' },
+      }),
+    ).toBe(
+      '// File inclusion uses VS Code REST Client syntax.\r\n' +
+        'PUT https://example.com/photo?size=full&file=new%20photo HTTP/1.1\r\n' +
+        'Host: example.com\r\n' +
+        'Content-Type: image/png\r\n\r\n' +
+        '< photo file.png',
+    )
+  })
+
   it("doesn't add the JSON header twice", () => {
     const result = httpHttp11.generate({
       url: 'https://example.com',

@@ -1,5 +1,6 @@
 import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import type { HarRequest } from '@scalar/types/snippetz'
 import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -351,9 +352,24 @@ export const processBody = ({
     }
   }
 
-  // Try to extract examples from the schema
-  const mediaType = requestBody.content[_contentType]
-  const contentSchema = getResolvedRef(mediaType?.schema ?? mediaType?.itemSchema)
+  // OpenAPI 3.1+ can describe a raw binary body using just its media type.
+  const streamFormat = getStreamFormat(_contentType)
+  const { essence } = parseMimeType(_contentType)
+  const isNonFormWholeBody = !isFormData && !streamFormat && essence !== 'application/x-www-form-urlencoded'
+  const supportsRawBinaryMediaType = openapiVersion === undefined || /^3\.[1-9]\d*(?:\.|$)/.test(openapiVersion)
+  if (
+    media &&
+    media.schema === undefined &&
+    media.itemSchema === undefined &&
+    supportsRawBinaryMediaType &&
+    isNonFormWholeBody &&
+    !essence.includes('*') &&
+    isFileSchema({ __scalar_: '' }, false, _contentType)
+  ) {
+    return filePostData('filename')
+  }
+
+  const contentSchema = getResolvedRef(media?.schema ?? media?.itemSchema)
   if (typeof contentSchema !== 'undefined') {
     const exampleSchema = snapshotSchema(contentSchema)
     if (_contentType === 'multipart/form-data' && isObjectSchema(exampleSchema)) {
@@ -378,21 +394,23 @@ export const processBody = ({
         }
       }
     }
-    // A migrated whole-body binary schema is empty. Do not infer files from
-    // declared values, constraints, compositions, or schemas for individual stream items.
-    const streamFormat = getStreamFormat(_contentType)
+    // A raw binary schema can omit its type and carry only annotations.
+    // Any constraints or authored examples still go through schema example generation.
     const isEmptyBinaryBody =
-      !isFormData &&
-      mediaType?.schema !== undefined &&
-      Object.keys(exampleSchema).every((key) => ['__scalar_', 'title', 'description'].includes(key)) &&
-      !streamFormat &&
+      isNonFormWholeBody &&
+      media?.schema !== undefined &&
+      Object.keys(exampleSchema).every(
+        (key) =>
+          ['__scalar_', 'title', 'description'].includes(key) ||
+          (supportsRawBinaryMediaType && key === 'contentMediaType'),
+      ) &&
       isFileSchema(exampleSchema, false, _contentType)
     if (isEmptyBinaryBody) {
       return filePostData('filename')
     }
     const schemaPath = ['requestBody']
     // A legacy mixed multipart schema can describe a file containing the complete payload.
-    const isWholeBody = !streamFormat || (streamFormat === 'multipart' && mediaType?.schema !== undefined)
+    const isWholeBody = !streamFormat || (streamFormat === 'multipart' && media?.schema !== undefined)
     const extractedExample = getExampleFromSchema(
       exampleSchema,
       {
@@ -429,7 +447,7 @@ export const processBody = ({
       return {
         mimeType: harMimeType,
         text:
-          serializeStreamExample(extractedExample, _contentType, mediaType?.schema === undefined) ??
+          serializeStreamExample(extractedExample, _contentType, media?.schema === undefined) ??
           (typeof extractedExample === 'string' ? extractedExample : JSON.stringify(extractedExample)),
       }
     }

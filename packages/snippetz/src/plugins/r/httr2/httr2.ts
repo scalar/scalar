@@ -2,7 +2,7 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 /** Quotes a value as an R string literal, escaping backslashes and double quotes. */
@@ -85,7 +85,7 @@ export const rHttr2: Plugin = {
     // Headers
     const headers: Record<string, string> = {}
 
-    for (const header of mergeCookieHeaders(normalizedRequest)) {
+    for (const header of prepareRequestHeaders(normalizedRequest)) {
       headers[header.name] = header.value
     }
 

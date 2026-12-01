@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { objectToString, quotePhpFilePath } from '@/libs/php'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
@@ -60,7 +60,7 @@ export const phpCurl: Plugin = {
 
     // Collect all headers to emit once, avoiding duplicate CURLOPT_HTTPHEADER calls.
     // Body processing may add a Content-Type header, so we determine it first.
-    const mergedHeaders = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
+    const mergedHeaders = multipart?.headers ?? prepareRequestHeaders(normalizedRequest)
     const allHeaders = mergedHeaders.filter(({ name }) => name.toLowerCase() !== 'cookie')
 
     // Helper to add Content-Type header if not already present

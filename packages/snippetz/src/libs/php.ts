@@ -15,6 +15,10 @@ export const quotePhpString = (value: string): string => `'${escapePhpString(val
 export const quotePhpFilePath = (path: string): string =>
   quotePhpString(/^[a-z][a-z0-9+.-]*:\/\//i.test(path) ? `./${path}` : path)
 
+/** Render a file open that throws before Guzzle can send an empty request. */
+export const openGuzzleUploadFile = (path: string): string =>
+  `\\GuzzleHttp\\Psr7\\Utils::tryFopen(${quotePhpFilePath(path)}, 'rb')`
+
 /** Returns the host a cookie jar should scope cookies to, falling back to localhost. */
 export const getCookieDomain = (url: string): string => {
   if (!url) {

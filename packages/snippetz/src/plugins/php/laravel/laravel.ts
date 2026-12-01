@@ -3,7 +3,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, hasRepeatedName, joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, getCookieDomain, objectToString, quotePhpFilePath, quotePhpString } from '@/libs/php'
+import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, quotePhpString } from '@/libs/php'
 
 /**
  * php/laravel
@@ -76,7 +76,7 @@ export const phpLaravel: Plugin = {
       if (file !== undefined) {
         const contentType =
           headersWithFileType.find(({ name }) => isContentType(name))?.value || 'application/octet-stream'
-        chain.push(`withBody(fopen(${quotePhpFilePath(file)}, 'rb'), ${quotePhpString(contentType)})`)
+        chain.push(`withBody(${openGuzzleUploadFile(file)}, ${quotePhpString(contentType)})`)
       } else if (postData.mimeType === 'application/json') {
         if (postData.text) {
           try {

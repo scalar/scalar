@@ -2904,6 +2904,35 @@ describe('processBody', () => {
     },
   )
 
+  it.each(['3.1.2', '3.2.1'])(
+    'recognizes raw binary bodies with and without a schema in OpenAPI %s',
+    (openapiVersion) => {
+      const contentType = 'image/png'
+      const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType })
+
+      for (const media of [{}, { schema }]) {
+        expect(
+          processBody({ requestBody: { content: { [contentType]: media } }, contentType, openapiVersion }),
+        ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
+      }
+    },
+  )
+
+  it('only infers an upload for a schema-less binary media type in OpenAPI 3.1 or later', () => {
+    for (const [contentType, openapiVersion] of [
+      ['application/json', '3.2.1'],
+      ['text/plain', '3.2.1'],
+      ['application/jsonl', '3.2.1'],
+      ['application/x-www-form-urlencoded; charset=utf-8', '3.2.1'],
+      ['application/*', '3.2.1'],
+      ['image/png', '3.0.4'],
+    ] as const) {
+      expect(
+        processBody({ requestBody: { content: { [contentType]: {} } }, contentType, openapiVersion }),
+      ).toBeUndefined()
+    }
+  })
+
   it.each([
     ['application/json', {}, 'null'],
     ['text/plain', {}, 'null'],
@@ -2911,6 +2940,7 @@ describe('processBody', () => {
     ['application/octet-stream', { const: null }, 'null'],
     ['application/octet-stream', { allOf: [{ const: null }, { contentMediaType: 'image/png' }] }, 'null'],
     ['application/octet-stream', { type: 'string', contentEncoding: 'base64' }, 'c2NhbGFy'],
+    ['image/png', { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }, 'c2NhbGFy'],
     ['application/jsonl', {}, 'null\n'],
   ])('preserves existing body generation for %s and %j', (contentType, definition, text) => {
     expect(

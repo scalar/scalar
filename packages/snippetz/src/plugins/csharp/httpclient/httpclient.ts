@@ -2,7 +2,7 @@ import { HTTP_TOKEN } from '@scalar/helpers/http/http-token'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
@@ -79,7 +79,7 @@ function getHttpMethod(method: string): string {
  * Add headers and authentication to the request
  */
 function addHeadersAndAuth(lines: string[], request: Partial<HarRequest>, configuration?: PluginConfiguration): void {
-  const headers = withBasicAuthHeader(mergeCookieHeaders(request), configuration)
+  const headers = withBasicAuthHeader(prepareRequestHeaders(request), configuration)
 
   // Check for explicit Authorization header first
   const authHeader = headers.find((header) => header.name.toLowerCase() === 'authorization')

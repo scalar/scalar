@@ -2,7 +2,7 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 /**
@@ -137,7 +137,7 @@ export const clojureCljhttp: Plugin = {
     const queryObj = reduceQueryParams(request?.queryString)
 
     // Reduce headers into a plain object (last value wins for duplicates).
-    const headers = mergeCookieHeaders(request ?? {}).reduce<Record<string, unknown>>((accumulator, header) => {
+    const headers = prepareRequestHeaders(request ?? {}).reduce<Record<string, unknown>>((accumulator, header) => {
       accumulator[header.name] = header.value ?? ''
       return accumulator
     }, {})

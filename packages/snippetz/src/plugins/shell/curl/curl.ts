@@ -3,7 +3,7 @@ import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-conten
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes } from '@/libs/shell'
@@ -50,8 +50,12 @@ export const shellCurl: Plugin = {
       parts.push('--globoff')
     }
 
-    // Method
-    if (normalizedRequest.method !== 'GET') {
+    // cURL defaults to POST when it sends data, so keep GET explicit for these bodies.
+    if (
+      normalizedRequest.method !== 'GET' ||
+      normalizedRequest.postData?._fileName !== undefined ||
+      normalizedRequest.postData?.text?.startsWith('@')
+    ) {
       parts.push(`--request ${normalizedRequest.method}`)
     }
 
@@ -80,7 +84,7 @@ export const shellCurl: Plugin = {
     const boundary = multipartFileBoundary(multipart)
 
     // Headers
-    const headers = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
+    const headers = multipart?.headers ?? prepareRequestHeaders(normalizedRequest)
     if (headers?.length) {
       headers.forEach((header) => {
         if (header.name.toLowerCase() === 'cookie' && normalizedRequest.cookies?.length) {

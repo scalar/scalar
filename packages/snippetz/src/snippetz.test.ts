@@ -1,3 +1,11 @@
+import { execFile } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
 import type { AvailableClient } from '@scalar/types/snippetz'
 import { describe, expect, it } from 'vitest'
 
@@ -233,8 +241,8 @@ describe('snippetz', () => {
     'objc/nsurlsession': 'dataWithContentsOfFile:@"photo file.bin"',
     'ocaml/cohttp': 'Lwt_io.with_file ~mode:Lwt_io.Input "photo file.bin"',
     'php/curl': "file_get_contents('photo file.bin')",
-    'php/guzzle': "'body' => fopen('photo file.bin', 'rb')",
-    'php/laravel': "withBody(fopen('photo file.bin', 'rb'), 'image/png')",
+    'php/guzzle': "'body' => \\GuzzleHttp\\Psr7\\Utils::tryFopen('photo file.bin', 'rb')",
+    'php/laravel': "withBody(\\GuzzleHttp\\Psr7\\Utils::tryFopen('photo file.bin', 'rb'), 'image/png')",
     'powershell/restmethod': "[System.IO.File]::ReadAllBytes('photo file.bin')",
     'powershell/webrequest': "[System.IO.File]::ReadAllBytes('photo file.bin')",
     'python/aiohttp': 'data=payload',
@@ -288,6 +296,56 @@ describe('snippetz', () => {
       placeholder,
     )
   })
+
+  it('sends the file bytes as the entire request body in a generated Node Fetch snippet', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'scalar-snippet-upload-'))
+    const fileName = "photo's data.bin"
+    const bytes = Buffer.from([0, 0xff, 0x80, 0x0d, 0x0a])
+    const received: { method: string | undefined; contentType: string | undefined; body: Buffer }[] = []
+    const server = createServer((request, response) => {
+      const chunks: Buffer[] = []
+      request.on('data', (chunk: Buffer) => chunks.push(chunk))
+      request.on('end', () => {
+        received.push({
+          method: request.method,
+          contentType: request.headers['content-type'],
+          body: Buffer.concat(chunks),
+        })
+        response.end()
+      })
+    })
+
+    try {
+      await writeFile(join(directory, fileName), bytes)
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a local server address')
+      }
+
+      const snippet = snippetz().print('node', 'fetch', {
+        url: `http://127.0.0.1:${address.port}/photo`,
+        method: 'PUT',
+        headers: [{ name: 'Content-Length', value: '861234' }],
+        postData: { mimeType: 'image/png', text: '', _fileName: fileName },
+      })
+      if (!snippet) {
+        throw new Error('Expected a Node Fetch snippet')
+      }
+      await promisify(execFile)(process.execPath, ['--input-type=module', '-e', snippet], {
+        cwd: directory,
+        timeout: 5000,
+      })
+      expect(received).toStrictEqual([{ method: 'PUT', contentType: 'image/png', body: bytes }])
+    } finally {
+      server.closeAllConnections()
+      if (server.listening) {
+        await new Promise<void>((resolve) => server.close(() => resolve()))
+      }
+      await rm(directory, { recursive: true, force: true })
+    }
+  }, 10000)
 
   it('returns code for undici', () => {
     const snippet = snippetz().print('node', 'undici', {

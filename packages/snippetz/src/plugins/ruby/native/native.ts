@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /** Escapes a double-quoted Ruby string, including a `#` that would otherwise start `#{}`, `#$` or `#@` interpolation. */
@@ -116,7 +116,7 @@ export const rubyNative: Plugin = {
       lines.push(`request.basic_auth("${username}", "${password}")`)
     }
 
-    for (const header of mergeCookieHeaders(normalizedRequest)) {
+    for (const header of prepareRequestHeaders(normalizedRequest)) {
       lines.push(`request["${escapeRubyDoubleQuoted(header.name)}"] = '${escapeRubySingleQuoted(header.value)}'`)
     }
 

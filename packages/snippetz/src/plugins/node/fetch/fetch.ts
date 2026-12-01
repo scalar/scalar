@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
@@ -36,7 +36,7 @@ export const nodeFetch: Plugin = {
     // Headers
     const headers = formDataHeaders({
       ...normalizedRequest,
-      headers: withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration),
+      headers: withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration),
     })
     if (headers?.length) {
       options.headers = {}

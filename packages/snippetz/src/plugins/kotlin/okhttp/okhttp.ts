@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
 /** Methods OkHttp exposes as dedicated builder calls (anything else uses `.method(...)`). */
@@ -27,7 +27,7 @@ export const kotlinOkhttp: Plugin = {
     const method = normalizeMethod(request?.method)
     const url = normalizeUrl(joinUrlAndQuery(request?.url ?? '', request?.queryString))
     const postData = request?.postData
-    const headers = mergeCookieHeaders(request ?? {})
+    const headers = prepareRequestHeaders(request ?? {})
 
     const lines: string[] = ['val client = OkHttpClient()', '']
 
