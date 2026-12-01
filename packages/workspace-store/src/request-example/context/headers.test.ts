@@ -52,6 +52,26 @@ describe('filterDisabledDefaultHeaders', () => {
 })
 
 describe('getDefaultHeaders', () => {
+  it('hides the automatic User-Agent when a JSON parameter default supplies it', () => {
+    expect(
+      getDefaultHeaders({
+        method: 'get',
+        operation: {
+          parameters: [
+            {
+              name: 'User-Agent',
+              in: 'header',
+              content: { 'application/json': { schema: { type: 'string', default: 'Example/1.0' } } },
+            },
+          ],
+        },
+        exampleName: 'default',
+        hideOverriddenHeaders: true,
+        options: { isElectron: true, appVersion: '1.0.0' },
+      }),
+    ).toStrictEqual({ accept: '*/*' })
+  })
+
   it.each([true, false])('respects a content-based header edit with disabled state %s', (isDisabled) => {
     const param: ParameterWithContentObject = {
       name: 'Accept',

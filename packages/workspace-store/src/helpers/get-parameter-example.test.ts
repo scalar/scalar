@@ -43,4 +43,53 @@ describe('get-parameter-example', () => {
       }),
     ).toStrictEqual({ example, value: '"hello"', serialized: false, mediaSerialized: true })
   })
+
+  it.each([
+    { type: 'object', value: { status: 'active' }, text: '{"status":"active"}' },
+    { type: 'string', value: 'active', text: '"active"' },
+    { type: 'string', value: '', text: '""' },
+    { type: 'boolean', value: false, text: 'false' },
+    { type: 'integer', value: 0, text: '0' },
+    { type: 'null', value: null, text: 'null' },
+  ] as const)('serializes a JSON schema default as $text', ({ type, value, text }) => {
+    expect(
+      getParameterExample({
+        name: 'filter',
+        in: 'query',
+        required: true,
+        content: { 'application/json': { schema: { type, default: value } } },
+      }),
+    ).toStrictEqual({ example: { value }, value: text, serialized: false, mediaSerialized: true })
+  })
+
+  it('uses the schema of a referenced JSON parameter value', () => {
+    const value = { status: 'active' }
+    expect(
+      getParameterExample({
+        name: 'filter',
+        in: 'query',
+        content: {
+          'application/vnd.example+json; charset=utf-8': {
+            schema: { $ref: '#/components/schemas/Filter', '$ref-value': { type: 'object', default: value } },
+          },
+        },
+      }),
+    ).toStrictEqual({ example: { value }, value: '{"status":"active"}', serialized: false, mediaSerialized: true })
+  })
+
+  it('keeps an explicitly disabled media example ahead of the schema default', () => {
+    const example = { dataValue: { status: 'pending' }, 'x-disabled': true }
+    expect(
+      getParameterExample({
+        name: 'filter',
+        in: 'query',
+        content: {
+          'application/json': {
+            schema: { type: 'object', default: { status: 'active' } },
+            examples: { default: example },
+          },
+        },
+      }),
+    ).toStrictEqual({ example, value: '{"status":"pending"}', serialized: false, mediaSerialized: true })
+  })
 })

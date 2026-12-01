@@ -2,8 +2,8 @@ import { canMethodHaveBody } from '@scalar/helpers/http/can-method-have-body'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import { getParameterExample } from '@/helpers/get-parameter-example'
 import { isParamDisabled } from '@/request-example/builder/header/is-param-disabled'
-import { getExample } from '@/request-example/builder/helpers/get-example'
 
 /** Default Accept header value to accept all response types. */
 const DEFAULT_ACCEPT = '*/*'
@@ -40,7 +40,7 @@ const getEnabledOperationHeaderParameterNames = (operation: OperationObject, exa
     if (param?.in !== 'header') {
       continue
     }
-    const example = getExample(param, exampleName, undefined)
+    const { example } = getParameterExample(param, exampleName)
     if (!isParamDisabled(param, example)) {
       names.add(param.name.toLowerCase())
     }
