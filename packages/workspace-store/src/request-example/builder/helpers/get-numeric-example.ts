@@ -13,6 +13,16 @@ const toDecimal = (value: number): Decimal => {
 const scaleDecimal = ({ coefficient, exponent }: Decimal, scale: number): bigint =>
   coefficient * 10n ** BigInt(exponent - scale)
 
+const isDecimalMultiple = (value: number, step: Decimal): boolean => {
+  const decimal = toDecimal(value)
+  const scale = Math.min(decimal.exponent, step.exponent)
+  return scaleDecimal(decimal, scale) % scaleDecimal(step, scale) === 0n
+}
+
+/** Compare JSON numbers on their decimal grid without floating-point modulo errors. */
+export const isNumericMultiple = (value: number, step: number): boolean =>
+  Number.isFinite(value) && Number.isFinite(step) && step > 0 && isDecimalMultiple(value, toDecimal(step))
+
 const greatestCommonDivisor = (first: bigint, second: bigint): bigint => {
   let left = first
   let right = second
@@ -97,12 +107,8 @@ const findRepresentableMultiple = (
 ): number | undefined => {
   let value = lower
   for (let attempt = 0; attempt < MAX_PRECISION_CANDIDATES && Number.isFinite(value) && value <= upper; attempt++) {
-    if (!integer || Number.isInteger(value)) {
-      const decimal = toDecimal(value)
-      const scale = Math.min(decimal.exponent, step.exponent)
-      if (scaleDecimal(decimal, scale) % scaleDecimal(step, scale) === 0n) {
-        return value
-      }
+    if ((!integer || Number.isInteger(value)) && isDecimalMultiple(value, step)) {
+      return value
     }
     value = adjacentNumber(value, 1)
   }

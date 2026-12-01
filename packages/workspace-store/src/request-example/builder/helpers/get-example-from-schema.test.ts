@@ -77,6 +77,19 @@ describe('getExampleFromSchema', () => {
     })
 
     it.each([
+      { openapiVersion: '3.1.2', value: expected },
+      { openapiVersion: '3.0.4', value: withExtra },
+    ])(
+      'applies assertions beside allOf references according to OpenAPI $openapiVersion',
+      ({ openapiVersion, value }) => {
+        const schema = {
+          allOf: [{ $ref: '#/components/schemas/Mode', '$ref-value': object, ...negated }],
+        } as unknown as SchemaObject
+        expect(getExampleFromSchema(schema, { openapiVersion })).toStrictEqual(value)
+      },
+    )
+
+    it.each([
       { ...object, ...negated, required: ['mode', 'extra'] },
       { ...object, ...negated, minProperties: 2, additionalProperties: false },
       {
@@ -174,6 +187,49 @@ describe('getExampleFromSchema', () => {
         expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
       },
     )
+
+    const numericChoice = {
+      type: 'integer',
+      enum: [2.5, 2, 9, 7, 4],
+      oneOf: [{ maximum: 3 }, { minimum: 2, maximum: 7 }],
+      not: { const: 7 },
+    }
+
+    it.each([
+      { schema: numericChoice, expected: 4 },
+      { schema: { ...numericChoice, not: undefined }, expected: 7 },
+      { schema: { ...numericChoice, default: 2 }, expected: 4 },
+      { schema: { ...numericChoice, default: 7 }, expected: 4 },
+      { schema: { type: 'array', items: numericChoice }, expected: [4] },
+      {
+        schema: {
+          type: 'number',
+          enum: [0.3, 0.1, 0.4],
+          oneOf: [{ multipleOf: 0.1 }, { minimum: 0.3, maximum: 0.3 }],
+          not: { enum: [0.1] },
+        },
+        expected: 0.4,
+      },
+    ])(
+      'selects an enum value that satisfies exactly one numeric branch and the type and negation: $schema',
+      ({ schema, expected }) => {
+        const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+        expect(result).toStrictEqual(expected)
+        const validate = new Ajv2020({ strict: false }).compile(schema)
+        expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+      },
+    )
+
+    it('omits a required enum field when every value overlaps or is excluded', () => {
+      const child = { ...numericChoice, enum: [2, 7] }
+      const schema = { type: 'object', required: ['child'], properties: { child } }
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    })
+
+    it('preserves an authored example for a numeric enum with oneOf', () => {
+      const schema = coerceValue(SchemaObjectSchema, { ...numericChoice, example: 2 })
+      expect(getExampleFromSchema(schema)).toBe(2)
+    })
 
     it('preserves an authored object example', () => {
       const schema = coerceValue(SchemaObjectSchema, { ...object, ...negated, examples: [withExtra] })

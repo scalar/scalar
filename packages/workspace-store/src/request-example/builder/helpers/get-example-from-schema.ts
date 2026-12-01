@@ -28,6 +28,7 @@ import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } 
 import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
+import { getNumericEnumOneOfMatcher } from './get-numeric-one-of-matcher'
 import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
@@ -1388,7 +1389,7 @@ const handleObjectSchema = (
     padDictionaryExample(response, schema, options, dictionaryContext)
   }
 
-  const value = deferObjectNegation || options?.xml ? response : applyObjectExampleNegation(schema, response)
+  const value = deferObjectNegation || options?.xml ? response : applyObjectExampleNegation(schema, response, options)
   if (value === undefined) {
     return UNSATISFIABLE_EXAMPLE
   }
@@ -1682,6 +1683,8 @@ const handleArraySchema = (
     return cache(schema, values, cacheKey, skipCache)
   }
 
+  const numericEnumOneOf = items && getNumericEnumOneOfMatcher(items)
+
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
       const projected = getAllOfIntersection(
@@ -1715,7 +1718,7 @@ const handleArraySchema = (
       const allOf = items.allOf.filter(isDefined)
       const first = resolve.schema(allOf[0])
 
-      const hasNegation = !options?.xml && hasObjectExampleNegation(items)
+      const hasNegation = !options?.xml && hasObjectExampleNegation(items, options)
       if (hasNegation || (first && typeof first === 'object' && 'type' in first && first.type === 'object')) {
         const combined: SchemaObject = hasNegation ? { ...items, type: 'object', allOf } : { type: 'object', allOf }
         const merged = getExampleFromSchema(combined, options, {
@@ -1758,7 +1761,7 @@ const handleArraySchema = (
 
     const compositionKeyword = items.oneOf ? 'oneOf' : anyOfKeyword
     const union = compositionKeyword ? items[compositionKeyword] : undefined
-    if (compositionKeyword && union && union.length > 0) {
+    if (compositionKeyword && union && union.length > 0 && !numericEnumOneOf) {
       const selectedIndex =
         getCompositionSelectionIndex(itemsSchemaPath, compositionKeyword, options, union.length) ??
         getDiscriminatorSelectionIndex(items, union, options) ??
@@ -1812,7 +1815,8 @@ const handleArraySchema = (
     typeof items === 'object' &&
     (('type' in items && items.type === 'array') || 'items' in items || 'prefixItems' in items)
 
-  const hasDeclaredItem = values.length < minItems && items && getDeclaredValue(items, options) !== undefined
+  const hasDeclaredItem =
+    (values.length < minItems || numericEnumOneOf) && items && getDeclaredValue(items, options) !== undefined
   if (items && (('type' in items && items.type) || isObjectItems || isArray || hasDeclaredItem)) {
     const ex = getExampleFromSchema(items, options, {
       level: level + 1,
@@ -2627,9 +2631,14 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
   }
+  const matchesNumericOneOf = getNumericEnumOneOfMatcher(_schema)
   const rejectsEnumValue =
-    _schema.not !== undefined && Array.isArray(_schema.enum) ? getScalarExampleNegation(_schema) : undefined
-  if (_schema.default !== undefined && !rejectsEnumValue?.(_schema.default)) {
+    _schema.not !== undefined && Array.isArray(_schema.enum)
+      ? getScalarExampleNegation(_schema, matchesNumericOneOf !== undefined)
+      : undefined
+  const acceptsEnumValue = (value: unknown): boolean =>
+    !rejectsEnumValue?.(value) && (matchesNumericOneOf?.(value) ?? true)
+  if (_schema.default !== undefined && acceptsEnumValue(_schema.default)) {
     const normalizedDefault = normalizeSchemaDefault(_schema)
 
     if (normalizedDefault !== INVALID_DEFAULT) {
@@ -2643,7 +2652,7 @@ const generateExampleFromSchema = (
   }
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
-    const value = pickEnumValue(_schema, (candidate) => !rejectsEnumValue?.(candidate))
+    const value = pickEnumValue(_schema, acceptsEnumValue)
     return value === undefined ? UNSATISFIABLE_EXAMPLE : cache(_schema, value, cacheKey, skipCache)
   }
 
@@ -2861,7 +2870,7 @@ const generateExampleFromSchema = (
     }
     const value =
       !deferObjectNegation && !options?.xml && isObject(merged)
-        ? applyObjectExampleNegation(_schema, merged)
+        ? applyObjectExampleNegation(_schema, merged, options)
         : (merged ?? null)
     return value === undefined ? UNSATISFIABLE_EXAMPLE : cache(_schema, value, cacheKey, skipCache)
   }

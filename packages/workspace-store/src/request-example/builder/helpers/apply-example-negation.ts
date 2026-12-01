@@ -3,7 +3,8 @@ import { isObject } from '@scalar/helpers/object/is-object'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
-import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
+import { type AllOfCollectionOptions, createAllOfCollector } from './collect-example-all-of'
+import { type SchemaPrimitiveType, getSchemaValueMatcher } from './schema-value-type'
 
 const annotationKeywords = new Set([
   '__scalar_',
@@ -40,12 +41,15 @@ const isScalarType = (type: unknown): type is Exclude<SchemaPrimitiveType, 'obje
   type === 'string' || type === 'number' || type === 'integer' || type === 'boolean' || type === 'null'
 
 /** Match supported exclusions without compiling arbitrary subschemas in the example generator. */
-export const getScalarExampleNegation = (schema: SchemaObject): ((value: unknown) => boolean) | undefined => {
+export const getScalarExampleNegation = (
+  schema: SchemaObject,
+  matchesNumericOneOf: boolean,
+): ((value: unknown) => boolean) | undefined => {
   const negated = resolveConstraint(schema.not)
   if (
     !negated ||
     !hasOnlyKeywords(negated, ['type', 'const', 'enum']) ||
-    !hasOnlyKeywords(schema, ['$schema', 'type', 'enum', 'not']) ||
+    (!matchesNumericOneOf && !hasOnlyKeywords(schema, ['$schema', 'type', 'enum', 'not'])) ||
     !schema.enum?.every(isScalar)
   ) {
     return undefined
@@ -60,11 +64,7 @@ export const getScalarExampleNegation = (schema: SchemaObject): ((value: unknown
     return undefined
   }
 
-  const forbidden = Array.isArray(forbiddenValues) ? new Set<unknown>(forbiddenValues) : undefined
-  return (value) =>
-    matchesSchemaType(type, value) &&
-    (forbiddenValue === undefined || value === forbiddenValue) &&
-    (forbidden === undefined || forbidden.has(value))
+  return getSchemaValueMatcher(negated)
 }
 
 const MAX_COMPOSITION_MEMBERS = 128
@@ -84,22 +84,28 @@ export const resetObjectExampleNegationCache = (): void => {
   objectExampleNegationCache = new WeakMap()
 }
 
-const collectObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegation | undefined => {
-  const pending: Record<string, unknown>[] = [schema]
-  const seen = new Set<Record<string, unknown>>()
+const collectObjectExampleNegation = (
+  schema: SchemaObject,
+  options: AllOfCollectionOptions | undefined,
+): ObjectExampleNegation | undefined => {
+  const branches: SchemaObject[] = []
+  const collect = createAllOfCollector(options, {
+    maxSchemas: MAX_COMPOSITION_MEMBERS,
+    resolvedRoot: true,
+    // Preserve which optional field is omitted first when several choices satisfy the same schema.
+    reverseMembers: true,
+  })
+  if (!collect(schema, branches)) {
+    return undefined
+  }
+
   const required = new Set<string>()
   const forbidden: string[][] = []
   let minProperties = 0
   let describesObject = false
-  while (pending.length > 0) {
-    const branch = pending.pop()!
-    if (seen.has(branch)) {
-      continue
-    }
-    const members: unknown[] = Array.isArray(branch.allOf) ? branch.allOf : []
+  for (const branch of branches) {
     // These constraints can make a deletion change which object schemas apply.
     if (
-      seen.size + pending.length + members.length >= MAX_COMPOSITION_MEMBERS ||
       [
         'anyOf',
         'oneOf',
@@ -118,8 +124,8 @@ const collectObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegati
     ) {
       return undefined
     }
-    seen.add(branch)
-    describesObject ||= branch.type === 'object' || isObject(branch.properties)
+    describesObject ||=
+      ('type' in branch && branch.type === 'object') || ('properties' in branch && isObject(branch.properties))
     if ('required' in branch && Array.isArray(branch.required)) {
       for (const name of branch.required) {
         if (typeof name === 'string') {
@@ -143,40 +149,37 @@ const collectObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegati
       }
       forbidden.push(negated.required)
     }
-    for (const member of members) {
-      const resolved = resolveConstraint(member)
-      if (!resolved) {
-        return undefined
-      }
-      pending.push(resolved)
-    }
   }
 
   return forbidden.length > 0 ? { forbidden, required, minProperties, describesObject } : undefined
 }
 
-const getObjectExampleNegation = (schema: SchemaObject): ObjectExampleNegation | undefined => {
+const getObjectExampleNegation = (
+  schema: SchemaObject,
+  options: AllOfCollectionOptions | undefined,
+): ObjectExampleNegation | undefined => {
   if (schema.not === undefined && !schema.allOf?.length) {
     return undefined
   }
   if (objectExampleNegationCache.has(schema)) {
     return objectExampleNegationCache.get(schema)
   }
-  const constraints = collectObjectExampleNegation(schema)
+  const constraints = collectObjectExampleNegation(schema, options)
   objectExampleNegationCache.set(schema, constraints)
   return constraints
 }
 
 /** Use the object composition walker for array items whose examples need a presence check after merging. */
-export const hasObjectExampleNegation = (schema: SchemaObject): boolean =>
-  getObjectExampleNegation(schema)?.describesObject === true
+export const hasObjectExampleNegation = (schema: SchemaObject, options: AllOfCollectionOptions | undefined): boolean =>
+  getObjectExampleNegation(schema, options)?.describesObject === true
 
 /** Only deletions whose effect can be determined from the assembled object are attempted. */
 export const applyObjectExampleNegation = (
   schema: SchemaObject,
   value: Record<string, unknown>,
+  options: AllOfCollectionOptions | undefined,
 ): Record<string, unknown> | undefined => {
-  const constraints = getObjectExampleNegation(schema)
+  const constraints = getObjectExampleNegation(schema, options)
   if (!constraints) {
     return value
   }
