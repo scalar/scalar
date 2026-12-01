@@ -2297,12 +2297,25 @@ const isShellPanelShown = computed(
 /** The reference card, which the reading position and the focus fallback look into */
 const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
-const getStickyNavigation = (card: HTMLElement): HTMLElement | null =>
-  Array.from(
+const getStickyNavigation = (
+  card: HTMLElement,
+): { element: HTMLElement; controls: HTMLElement | null } | null => {
+  const element = Array.from(
     card.querySelectorAll<HTMLElement>(
       ':scope > :is(.t-doc__sidebar, .t-doc__header)',
     ),
-  ).find((element) => element.getClientRects().length > 0) ?? null
+  ).find((element) => element.getClientRects().length > 0)
+  return element
+    ? {
+        element,
+        controls: element.querySelector<HTMLElement>(
+          element.matches('.t-doc__sidebar')
+            ? '[data-scalar-sidebar-actions]'
+            : ':scope > header',
+        ),
+      }
+    : null
+}
 const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
   const toolbar = root.querySelector<HTMLElement>(
     ':scope > .references-shell-toolbar',
@@ -2655,7 +2668,8 @@ const sidebarCta = computed((): SidebarCta => {
               <!-- Search -->
               <div
                 v-if="!mergedConfig.hideSearch"
-                class="flex gap-1.5 px-3 pt-3">
+                class="flex gap-1.5 px-3 pt-3"
+                data-scalar-sidebar-actions>
                 <SearchButton
                   :document="activeSearchableDocument"
                   :eventBus="eventBus"

@@ -51,7 +51,7 @@
         }
       }
 
-      Scalar.createApiReference(mount, {
+      const configuration = {
         showDeveloperTools: options.has('shell') ? 'always' : 'never',
         content: {
           openapi: '3.2.1',
@@ -71,7 +71,25 @@
             }),
           ),
         },
-      })
+      }
+
+      if (options.has('iframe')) {
+        const frame = document.createElement('iframe')
+        frame.title = 'Embedded API Reference'
+        frame.style.cssText = 'display: block; width: 100%; height: 800px; border: 0'
+        frame.srcdoc = '<!doctype html><div id="frame-app"></div>'
+        frame.addEventListener('load', () => {
+          const innerDocument = frame.contentDocument
+          innerDocument.head.append(
+            document.querySelector('head style').cloneNode(true),
+            document.getElementById('scalar-style').cloneNode(true),
+          )
+          Scalar.createApiReference(innerDocument.getElementById('frame-app'), configuration)
+        }, { once: true })
+        host.append(frame)
+      } else {
+        Scalar.createApiReference(mount, configuration)
+      }
     </script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-import { type Locator, expect, test } from '@playwright/test'
+import { type FrameLocator, type Locator, type Page, expect, test } from '@playwright/test'
 import { serveHTMLExample } from '@test/utils/serve-example'
 
 const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
@@ -14,6 +14,13 @@ const narrowHeader = (header: Locator): Promise<void> =>
     element.style.width = '126px'
     element.style.boxSizing = 'border-box'
   })
+
+const getSidebarSearch = async (scope: Page | FrameLocator): Promise<{ sidebar: Locator; search: Locator }> => {
+  const sidebar = scope.getByRole('complementary', { name: 'Sidebar for Projects API' })
+  const search = sidebar.getByRole('button', { name: /Search/ })
+  await expect(search).toBeVisible()
+  return { sidebar, search }
+}
 
 const openSearch = async (search: Locator): Promise<void> => {
   await search.click()
@@ -31,9 +38,7 @@ test.describe('registered host header', () => {
 
   test('keeps desktop Search clickable at the current page scroll position', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
     await expect.poll(() => topOf(sidebar)).toBe(96)
@@ -129,11 +134,53 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
+  test('keeps Search below registered bars that have vertical gaps', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await header.evaluate((element) => {
+      element.style.top = '8px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(104)
+
+    await header.evaluate((element) => {
+      element.style.removeProperty('top')
+      const tabs = document.createElement('nav')
+      tabs.setAttribute('data-scalar-scroll-header', '')
+      tabs.style.cssText = 'position: fixed; inset: 104px 0 auto; height: 48px; z-index: 1000'
+      element.after(tabs)
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(152)
+    await openSearch(search)
+  })
+
+  test('reserves only the visible portion of a clipped registered header', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      const wrapper = document.createElement('div')
+      wrapper.id = 'host-navigation-clip'
+      wrapper.style.cssText = 'position: fixed; inset: 0 0 auto; height: 0; overflow: hidden; transform: translateZ(0)'
+      element.style.height = '800px'
+      element.before(wrapper)
+      wrapper.append(element)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+
+    await page.locator('#host-navigation-clip').evaluate((element) => {
+      element.style.height = '48px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(48)
+    await openSearch(search)
+  })
+
   test('clears a registered header when its wrapper state makes it visible', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.addStyleTag({ content: '#host-navigation-wrapper[data-state="closed"] { visibility: hidden }' })
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
@@ -153,9 +200,7 @@ test.describe('registered host header', () => {
 
   test('clears a registered header that slides into view after scrolling', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     const header = page.getByRole('banner', { name: 'Host navigation' })
     await header.evaluate((element) => {
@@ -174,9 +219,7 @@ test.describe('registered host header', () => {
 
   test('clears registered bars stacked below a manual reservation', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
       element.style.top = '48px'
@@ -195,9 +238,7 @@ test.describe('registered host header', () => {
   test('preserves a larger manual reservation with a percentage-based calculation', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
       element.style.height = '48px'
@@ -210,9 +251,7 @@ test.describe('registered host header', () => {
 
   test('uses the desktop card reservation when the sidebar sets a different CSS value', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.locator('.scalar-api-reference').evaluate((element) => {
       element.style.setProperty('--scalar-custom-header-height', '150px')
@@ -232,9 +271,7 @@ test.describe('registered host header', () => {
 
   test('clears a registered header that covers only part of the sidebar', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
@@ -249,9 +286,7 @@ test.describe('registered host header', () => {
   ]) {
     test(`clears the registered header in a partly offscreen scrollport with ${name}`, async ({ page }) => {
       await page.goto(`${server.url}/${query}`)
-      const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-      const search = sidebar.getByRole('button', { name: /Search/ })
-      await expect(search).toBeVisible()
+      const { sidebar, search } = await getSidebarSearch(page)
 
       await page.locator('#app').evaluate((mount) => {
         const scrollport = document.createElement('div')
@@ -272,9 +307,7 @@ test.describe('registered host header', () => {
       page,
     }) => {
       await page.goto(server.url)
-      const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-      const search = sidebar.getByRole('button', { name: /Search/ })
-      await expect(search).toBeVisible()
+      const { sidebar, search } = await getSidebarSearch(page)
 
       await page.locator('#app').evaluate((mount, overflow) => {
         const header = document.querySelector<HTMLElement>('.host-header')!
@@ -303,9 +336,7 @@ test.describe('registered host header', () => {
 
   test('clears the registered header in a scaled scrollport', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.locator('#app').evaluate((mount) => {
       const scrollport = document.createElement('div')
@@ -319,11 +350,55 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('remeasures an existing scrollport when an adjacent host element moves it', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+
+    await page.locator('#app').evaluate((mount) => {
+      document.body.style.paddingTop = '0'
+      const spacer = document.createElement('div')
+      spacer.id = 'host-spacer'
+      spacer.style.height = '96px'
+      const scrollport = document.createElement('div')
+      scrollport.id = 'host-scrollport'
+      scrollport.style.cssText = 'height: 700px; overflow: auto; overflow-anchor: none'
+      mount.before(spacer, scrollport)
+      scrollport.append(mount)
+      scrollport.scrollTop = 650
+    })
+    const scrollport = page.locator('#host-scrollport')
+    await expect.poll(() => topOf(scrollport)).toBe(96)
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await page.locator('#host-spacer').evaluate((element) => {
+      element.style.height = '0px'
+    })
+    await expect.poll(() => topOf(scrollport)).toBe(0)
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await openSearch(search)
+  })
+
+  test('discovers a registered header added to the document of an iframe reference', async ({ page }) => {
+    await page.goto(`${server.url}/?iframe`)
+    const frame = page.frameLocator('iframe')
+    const { sidebar, search } = await getSidebarSearch(frame)
+
+    await search.evaluate((element) => {
+      const document = element.ownerDocument
+      const header = document.createElement('header')
+      header.className = 'host-header'
+      header.textContent = 'Frame navigation'
+      header.setAttribute('data-scalar-scroll-header', '')
+      document.body.prepend(header)
+      document.defaultView?.scrollTo({ top: 650, behavior: 'instant' })
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(frame.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
   test('keeps Search reachable when body overflow applies to the viewport', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.evaluate(() => {
       document.body.style.overflow = 'auto'
@@ -335,9 +410,7 @@ test.describe('registered host header', () => {
 
   test('keeps Search below the registered header when host overflow is on an inline wrapper', async ({ page }) => {
     await page.goto(server.url)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.locator('#app').evaluate((element) => {
       element.style.cssText = 'display: inline; overflow: auto'
@@ -351,9 +424,7 @@ test.describe('registered host header', () => {
 
   test('keeps sidebar controls and operation jumps below the localhost toolbar', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     const header = page.getByRole('banner', { name: 'Host navigation' })
     const toolbar = page.getByRole('region', { name: /developer tools/i })
@@ -387,9 +458,7 @@ test.describe('registered host header', () => {
 
   test('preserves a larger manual reservation on the localhost toolbar', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
-    const search = sidebar.getByRole('button', { name: /Search/ })
-    await expect(search).toBeVisible()
+    const { sidebar, search } = await getSidebarSearch(page)
 
     await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '150px'))
     await page.locator('.scalar-api-reference').evaluate((element) => {
@@ -447,9 +516,13 @@ test.describe('registered host header', () => {
     await expect(openMenu).toBeVisible()
 
     await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '0'))
-    await narrowHeader(page.getByRole('banner', { name: 'Host navigation' }))
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      element.style.top = '8px'
+    })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
-    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(104)
     await page.keyboard.press('Tab')
     await expect(openMenu).toBeFocused()
     await openMenu.press('Enter')
@@ -468,7 +541,7 @@ test.describe('registered host header', () => {
     await sidebar.getByRole('link', { name: /^Read project 4/ }).click()
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
     await expect(operation).toBeInViewport()
-    await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(146)
+    await expect.poll(() => topOf(operation)).toBeGreaterThanOrEqual(154)
   })
 
   test('updates the closed mobile menu when an inherited manual reservation changes', async ({ page }) => {
@@ -478,14 +551,14 @@ test.describe('registered host header', () => {
     await expect(openMenu).toBeVisible()
 
     await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
-      element.style.top = '48px'
+      element.style.top = '64px'
       element.style.height = '48px'
     })
     await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
-    await expect.poll(() => topOf(openMenu)).toBeLessThan(48)
-    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '48px'))
+    await expect.poll(() => topOf(openMenu)).toBeLessThan(64)
+    await page.evaluate(() => document.documentElement.style.setProperty('--scalar-custom-header-height', '64px'))
 
-    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(112)
     await openMenu.click()
     await expect(page.getByRole('button', { name: 'Close Menu' })).toBeVisible()
   })

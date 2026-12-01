@@ -11,10 +11,11 @@ import {
 /** Sticky positioning follows the rendered tree across slots and shadow hosts. */
 const getComposedParent = (element: HTMLElement): HTMLElement | null => {
   const { assignedSlot, parentElement, parentNode } = element
+  const view = element.ownerDocument.defaultView
   return (
     assignedSlot ??
     parentElement ??
-    (isShadowRoot(parentNode) && parentNode.host instanceof HTMLElement ? parentNode.host : null)
+    (view && isShadowRoot(parentNode) && parentNode.host instanceof view.HTMLElement ? parentNode.host : null)
   )
 }
 
@@ -104,7 +105,8 @@ const measureStickyInset = (
     element.append(container)
   }
 
-  const manualInset = Number.parseFloat(window.getComputedStyle(reservation).height) || 0
+  const manualInset =
+    Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(reservation).height ?? '') || 0
   const scale = referenceHeight > 0 ? container.getBoundingClientRect().height / referenceHeight || 1 : 1
   return { scrollportTop, visibleTop, manualInset, scale }
 }
@@ -113,7 +115,7 @@ const measureStickyInset = (
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
-  getNavigation: (layout: HTMLElement) => HTMLElement | null,
+  getNavigation: (layout: HTMLElement) => { element: HTMLElement; controls: HTMLElement | null } | null,
   getToolbar: (reference: HTMLElement) => HTMLElement | null,
 ): { navigationInset: Ref<number>; toolbarInset: Ref<number | undefined> } => {
   const navigationInset = ref(0)
@@ -135,6 +137,9 @@ export const useRegisteredHeaderOffset = (
       let observedNavigation: HTMLElement | undefined
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
+      const headerRects = new Map<HTMLElement, DOMRectReadOnly>()
+      const getHeaderRect = (header: HTMLElement): DOMRectReadOnly =>
+        headerRects.get(header) ?? header.getBoundingClientRect()
 
       const clearOffsets = (): void => {
         toolbarProbe.container.remove()
@@ -151,12 +156,13 @@ export const useRegisteredHeaderOffset = (
       }
 
       const measure = (): void => {
-        const navigation = headers.length ? getNavigation(card) : null
-        if (!navigation) {
+        const target = headers.length ? getNavigation(card) : null
+        if (!target) {
           navigationProbe.container.remove()
           clearOffsets()
           return
         }
+        const { element: navigation, controls } = target
         if (resizeObserver && navigation !== observedNavigation) {
           if (observedNavigation) {
             resizeObserver.unobserve(observedNavigation)
@@ -167,7 +173,16 @@ export const useRegisteredHeaderOffset = (
 
         const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
         const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
-        const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
+        const clearanceHeight = controls
+          ? Math.max(0, controls.getBoundingClientRect().bottom - navigation.getBoundingClientRect().top)
+          : 0
+        const offset = getStickyHeaderOffset(navigation, visibleTop, {
+          headers,
+          minimumOffset,
+          requireCenter: false,
+          clearanceHeight,
+          getHeaderRect,
+        })
         if (offset <= minimumOffset) {
           clearOffsets()
           return
@@ -183,7 +198,8 @@ export const useRegisteredHeaderOffset = (
             headers,
             minimumOffset: minimum,
             requireCenter: false,
-            fitTarget: true,
+            clearanceHeight: toolbar.getBoundingClientRect().height,
+            getHeaderRect,
           })
           bottom = pinned.visibleTop + Math.max(minimum, coverage)
           toolbarInset.value = (bottom - pinned.scrollportTop) / pinned.scale
@@ -202,19 +218,59 @@ export const useRegisteredHeaderOffset = (
         }
         frame = window.requestAnimationFrame(() => {
           frame = undefined
-          measure()
+          if (intersectionObserver) {
+            // Ask the browser for fresh clipping rectangles even when the visible ratio stays steady.
+            for (const header of headers) {
+              intersectionObserver.unobserve(header)
+              intersectionObserver.observe(header)
+            }
+          } else {
+            measure()
+          }
         })
       }
 
-      const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleMeasure)
-      const styleObserver = new MutationObserver(scheduleMeasure)
+      const intersectionObserver = window.IntersectionObserver
+        ? new window.IntersectionObserver((entries) => {
+            for (const entry of entries) {
+              if (entry.target instanceof window.HTMLElement && headers.includes(entry.target)) {
+                headerRects.set(entry.target, entry.intersectionRect)
+              }
+            }
+            measure()
+          })
+        : undefined
+      const resizeObserver = window.ResizeObserver ? new window.ResizeObserver(scheduleMeasure) : undefined
+      const styleObserver = new window.MutationObserver(scheduleMeasure)
       const styleTargets = new Set<EventTarget>()
+      const layoutParents = new Set<Node>()
       const observeStyles = (element: HTMLElement): void => {
         for (const ancestor of getComposedAncestors(element)) {
           if (!styleTargets.has(ancestor)) {
             styleTargets.add(ancestor)
             // Host CSS can use any attribute to control visibility or positioning.
             styleObserver.observe(ancestor, { attributes: true })
+          }
+        }
+      }
+
+      const observeHostLayout = (): void => {
+        for (const ancestor of getComposedAncestors(root)) {
+          const parent = ancestor.parentNode
+          if (parent) {
+            layoutParents.add(parent)
+          }
+          if (ancestor !== root) {
+            resizeObserver?.observe(ancestor)
+          }
+          const siblings =
+            ancestor.assignedSlot?.assignedElements({ flatten: true }) ??
+            (parent instanceof window.Element || isShadowRoot(parent) ? Array.from(parent.children) : [])
+          for (const sibling of siblings) {
+            if (sibling !== ancestor && sibling instanceof window.HTMLElement) {
+              resizeObserver?.observe(sibling)
+              observeStyles(sibling)
+            }
           }
         }
       }
@@ -232,11 +288,15 @@ export const useRegisteredHeaderOffset = (
           .flatMap((scope) => Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)))
           .filter((header) => !root.contains(header))
         resizeObserver?.disconnect()
+        intersectionObserver?.disconnect()
+        headerRects.clear()
         observedNavigation = undefined
         styleObserver.disconnect()
         styleTargets.clear()
+        layoutParents.clear()
         for (const header of headers) {
           resizeObserver?.observe(header, { box: 'border-box' })
+          intersectionObserver?.observe(header)
           // A wrapper can reveal a registered header without changing its size.
           observeStyles(header)
         }
@@ -245,19 +305,23 @@ export const useRegisteredHeaderOffset = (
           resizeObserver?.observe(navigationProbe.reservation)
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)
+          observeHostLayout()
         }
-        measure()
+        if (!intersectionObserver || !headers.length) {
+          measure()
+        }
       }
 
-      const registryObserver = new MutationObserver((records) => {
+      const registryObserver = new window.MutationObserver((records) => {
         // Ignore Scalar's lazy rendering and changes unrelated to header registration.
         const changed = records.some(
           (record) =>
             !root.contains(record.target) &&
             (record.type === 'attributes' ||
+              layoutParents.has(record.target) ||
               [...record.addedNodes, ...record.removedNodes].some(
                 (node) =>
-                  node instanceof Element &&
+                  node instanceof window.Element &&
                   (node.matches(SCROLL_HEADER_SELECTOR) || node.querySelector(SCROLL_HEADER_SELECTOR)),
               )),
         )
@@ -288,6 +352,7 @@ export const useRegisteredHeaderOffset = (
         registryObserver.disconnect()
         styleObserver.disconnect()
         resizeObserver?.disconnect()
+        intersectionObserver?.disconnect()
         navigationProbe.container.remove()
         toolbarProbe.container.remove()
         for (const scope of scopes) {

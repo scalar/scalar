@@ -430,7 +430,7 @@ export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
 
 /** Reads the scroll margin resolved by the browser. */
 const getScrollMarginTop = (element: HTMLElement): number =>
-  Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
+  Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).scrollMarginTop ?? '') || 0
 
 /**
  * Measures registered headers covering the target at its scrollport's top.
@@ -444,9 +444,21 @@ export const getStickyHeaderOffset = (
     headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
     minimumOffset,
     requireCenter = true,
-    fitTarget = false,
-  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number; requireCenter?: boolean; fitTarget?: boolean } = {},
+    clearanceHeight = 0,
+    getHeaderRect = (header) => header.getBoundingClientRect(),
+  }: {
+    headers?: Iterable<HTMLElement>
+    minimumOffset?: number
+    requireCenter?: boolean
+    clearanceHeight?: number
+    getHeaderRect?: (header: HTMLElement) => DOMRectReadOnly
+  } = {},
 ): number => {
+  const view = element.ownerDocument.defaultView
+  if (!view) {
+    return 0
+  }
+
   const target = element.getBoundingClientRect()
   const targetX = target.left + target.width / 2
   const coveringHeaders = Array.from(headers)
@@ -455,14 +467,14 @@ export const getStickyHeaderOffset = (
         return []
       }
       // Ignore registered headers outside this target's horizontal scroll region.
-      const rect = candidate.getBoundingClientRect()
+      const rect = getHeaderRect(candidate)
       const overlaps = requireCenter
         ? rect.left <= targetX && rect.right > targetX
         : Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
       if (rect.height <= 0 || rect.bottom <= scrollportTop || !overlaps) {
         return []
       }
-      const style = window.getComputedStyle(candidate)
+      const style = view.getComputedStyle(candidate)
       return (style.position === 'sticky' || style.position === 'fixed') && style.visibility === 'visible' ? [rect] : []
     })
     .sort((a, b) => a.top - b.top)
@@ -474,9 +486,8 @@ export const getStickyHeaderOffset = (
   // An existing CSS offset can reserve space for a header below the scrollport's top.
   const reservedOffset = minimumOffset ?? getScrollMarginTop(element)
   let bottom = scrollportTop + Math.max(0, reservedOffset)
-  const targetHeight = fitTarget ? target.height : 0
   for (const header of coveringHeaders) {
-    if (header.top > bottom + 1 && header.top >= bottom + targetHeight) {
+    if (header.top > bottom + 1 && header.top >= bottom + clearanceHeight) {
       break
     }
     bottom = Math.max(bottom, header.bottom)
@@ -492,6 +503,11 @@ export const getScrollContainers = (
     includeClippingAncestors = false,
   }: { getParent?: (element: HTMLElement) => HTMLElement | null; includeClippingAncestors?: boolean } = {},
 ): HTMLElement[] => {
+  const view = element.ownerDocument.defaultView
+  if (!view) {
+    return []
+  }
+
   const containers: HTMLElement[] = []
   const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
   for (let parent = getParent(element); parent; parent = getParent(parent)) {
@@ -499,7 +515,7 @@ export const getScrollContainers = (
       continue
     }
 
-    const { display, overflowY } = window.getComputedStyle(parent)
+    const { display, overflowY } = view.getComputedStyle(parent)
     if (display === 'inline' || display === 'contents') {
       continue
     }
@@ -508,7 +524,7 @@ export const getScrollContainers = (
       containers.push(parent)
     }
   }
-  if (root instanceof HTMLElement) {
+  if (root instanceof view.HTMLElement) {
     containers.push(root)
   }
   return containers
