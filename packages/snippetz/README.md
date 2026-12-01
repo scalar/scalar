@@ -62,7 +62,8 @@ Individual plugins accept the same configuration as the second argument to
 `generate(request, configuration)`. Snippets use the client's authentication
 API where available and an `Authorization` header where needed. An explicit
 `Authorization` header takes precedence, regardless of its casing. Pass
-`password: ''` to supply an empty password.
+an empty string for either credential to generate Basic Auth with an empty
+username or password.
 
 ### Get all plugins
 

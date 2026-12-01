@@ -226,27 +226,6 @@ try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
 }`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = javaAsynchttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
-  Response response = client.prepare("GET", "https://example.com")
-    .execute()
-    .get();
-  System.out.println(response.getResponseBody());
-}`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = javaAsynchttp.generate(
       {

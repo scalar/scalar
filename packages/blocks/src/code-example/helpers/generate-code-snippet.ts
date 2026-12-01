@@ -123,7 +123,7 @@ const generateSnippet = (
     const password = basicScheme?.['x-scalar-secret-password'] ?? ''
     const hasCredentials = Boolean(username || password)
     const auth = hasCredentials ? { username, password } : basicAuthPlaceholders
-    const configuration = basicScheme && auth.username ? { auth } : undefined
+    const configuration = basicScheme ? { auth } : undefined
 
     const harRequest = operationToHar({
       operation,
@@ -144,16 +144,6 @@ const generateSnippet = (
 
     const [targetKey, clientKey] = clientId.split('/') as [TargetId, ClientId<TargetId>]
     const hasAuthorizationHeader = harRequest.headers.some(({ name }) => name.toLowerCase() === 'authorization')
-    // Keep password-only examples runnable while the user is still editing the username.
-    const passwordOnlyHeader =
-      !configuration && password && !hasAuthorizationHeader
-        ? { name: 'Authorization', value: `Basic ${encode(`:${password}`)}` }
-        : undefined
-    if (passwordOnlyHeader) {
-      harRequest.headers.push(passwordOnlyHeader)
-      harRequest.headersSize += `${passwordOnlyHeader.name}: ${passwordOnlyHeader.value}\r\n`.length
-    }
-
     const [error, content] = getSnippet(targetKey, clientKey, harRequest, configuration)
     if (error) {
       console.error('[generateCodeSnippet]', error)
@@ -171,20 +161,7 @@ const generateSnippet = (
 
     // Generate the preview with synthetic credentials so language-specific escaping cannot reveal real values.
     const { auth: previewAuth, token } = createPreviewAuth(content, auth)
-    const previewHeader = { name: 'Authorization', value: `Basic ${token}` }
-    const previewRequest = passwordOnlyHeader
-      ? {
-          ...harRequest,
-          headers: harRequest.headers.map((header) => (header === passwordOnlyHeader ? previewHeader : header)),
-          headersSize: harRequest.headersSize - passwordOnlyHeader.value.length + previewHeader.value.length,
-        }
-      : harRequest
-    const [, preview] = getSnippet(
-      targetKey,
-      clientKey,
-      previewRequest,
-      configuration ? { auth: previewAuth } : undefined,
-    )
+    const [, preview] = getSnippet(targetKey, clientKey, harRequest, { auth: previewAuth })
     let displayContent = preview?.replaceAll(token, hasCredentials ? credentialMask : placeholderPair) ?? ''
     if (previewAuth.username) {
       const usernameDisplay = hasCredentials ? credentialMask : basicAuthPlaceholders.username

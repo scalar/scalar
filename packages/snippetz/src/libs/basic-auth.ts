@@ -10,7 +10,7 @@ export const getBasicAuth = (
 ): BasicAuth | undefined => {
   const auth = configuration?.auth
   if (
-    !auth?.username ||
+    typeof auth?.username !== 'string' ||
     typeof auth.password !== 'string' ||
     request?.headers?.some(({ name }) => name.toLowerCase() === 'authorization')
   ) {

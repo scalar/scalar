@@ -20,6 +20,9 @@ const prettyPrintJson = (text: string): string => {
   }
 }
 
+/** Replace unpaired surrogates as UTF-8 encoders do before percent-encoding URL credentials. */
+const encodeUserInfo = (value: string): string => encodeURIComponent(value.replace(/[\uD800-\uDFFF]/gu, '\uFFFD'))
+
 /**
  * shell/wget
  */
@@ -38,11 +41,12 @@ export const shellWget: Plugin = {
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
     const auth = getBasicAuth(request, configuration)
     const [, scheme, authority] = auth ? (/^(https?:\/\/)([^/?#]+)/i.exec(url) ?? []) : []
+    // Wget rejects an empty username in URL credentials. Use the header for those requests.
     // URL credentials scope preemptive auth to this origin. Insert them without normalizing the
     // request target, which may contain encoded dot segments or an empty query.
     const urlWithCredentials =
-      auth && scheme && authority && URL.canParse(url)
-        ? `${scheme}${encodeURIComponent(auth.username)}:${encodeURIComponent(auth.password)}@${authority.slice(authority.lastIndexOf('@') + 1)}${url.slice(scheme.length + authority.length)}`
+      auth?.username && scheme && authority && URL.canParse(url)
+        ? `${scheme}${encodeUserInfo(auth.username)}:${encodeUserInfo(auth.password)}@${authority.slice(authority.lastIndexOf('@') + 1)}${url.slice(scheme.length + authority.length)}`
         : undefined
     const requestUrl = urlWithCredentials ?? url
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)

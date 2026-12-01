@@ -269,31 +269,6 @@ try (Response response = client.newCall(request).execute()) {
 }`)
   })
 
-  it('curl: omits auth when username is missing', () => {
-    const result = javaOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`OkHttpClient client = new OkHttpClient();
-
-Request request = new Request.Builder()
-  .url("https://example.com")
-  .method("GET", null)
-  .build();
-
-try (Response response = client.newCall(request).execute()) {
-  System.out.println(response.body().string());
-}`)
-  })
-
   it('curl: handles special characters in auth credentials', () => {
     const result = javaOkhttp.generate(
       {

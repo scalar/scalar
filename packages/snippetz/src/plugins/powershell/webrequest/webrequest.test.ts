@@ -189,23 +189,6 @@ $response`)
 $response`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = powershellWebrequest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET'
-$response`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = powershellWebrequest.generate(
       {

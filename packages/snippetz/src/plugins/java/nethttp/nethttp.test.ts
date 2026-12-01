@@ -246,29 +246,6 @@ HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.o
 System.out.println(response.body());`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = javaNethttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`HttpClient client = HttpClient.newHttpClient();
-HttpRequest request = HttpRequest.newBuilder()
-  .uri(java.net.URI.create("https://example.com"))
-  .method("GET", HttpRequest.BodyPublishers.noBody())
-  .build();
-
-HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-System.out.println(response.body());`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = javaNethttp.generate(
       {

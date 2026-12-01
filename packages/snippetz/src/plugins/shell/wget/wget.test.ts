@@ -199,25 +199,6 @@ describe('shellWget', () => {
   - https://example.com`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = shellWget.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`wget --quiet \\
-  --method GET \\
-  --output-document \\
-  - https://example.com`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = shellWget.generate(
       {

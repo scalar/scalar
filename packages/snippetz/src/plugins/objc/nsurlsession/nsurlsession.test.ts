@@ -172,22 +172,6 @@ describe('objcNsurlsession', () => {
     expect(result).not.toContain('Authorization')
   })
 
-  it('omits auth when username is missing', () => {
-    const result = objcNsurlsession.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).not.toContain('authValue')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = objcNsurlsession.generate(
       {

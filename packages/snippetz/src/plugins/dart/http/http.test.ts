@@ -211,27 +211,6 @@ void main() async {
 }`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = dartHttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`import 'package:http/http.dart' as http;
-
-void main() async {
-  final response = await http.get(Uri.parse('https://example.com'));
-  print(response.body);
-}`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = dartHttp.generate(
       {

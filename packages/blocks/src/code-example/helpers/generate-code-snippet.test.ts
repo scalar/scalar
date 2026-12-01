@@ -106,39 +106,46 @@ describe('generateCodeSnippet', () => {
     'x-scalar-secret-token': '',
   } as const
 
-  it('masks the Basic header while the username is still empty', () => {
+  it('masks the password in a native Basic Auth option with an empty username', () => {
     const result = generateCodeSnippetWithPreview({
       ...baseParams,
       clientId: 'shell/curl',
       securitySchemes: [passwordOnlyScheme],
     })
-    const encoded = Buffer.from(':sample-password').toString('base64')
-
-    expect(result.content).toContain(`--header 'Authorization: Basic ${encoded}'`)
-    expect(result.displayContent).toBe(result.content?.replace(encoded, '••••••••'))
+    expect(result.content).toContain("--user ':sample-password'")
+    expect(result.displayContent).toBe(result.content?.replace('sample-password', '••••••••'))
   })
 
   it.each([
-    { username: 'sample-user', body: '_SCALAR_BASIC_PASSWORD_', authPreview: "--user '••••••••:••••••••'" },
     {
+      clientId: 'shell/curl',
+      username: 'sample-user',
+      body: '_SCALAR_BASIC_PASSWORD_',
+      authPreview: "--user '••••••••:••••••••'",
+    },
+    {
+      clientId: 'js/fetch',
       username: '',
       body: Buffer.from(':sample-password').toString('base64'),
-      authPreview: "--header 'Authorization: Basic ••••••••'",
+      authPreview: "Authorization: 'Basic ••••••••'",
     },
-  ])('preserves a body that matches an auth redaction marker or token', ({ username, body, authPreview }) => {
-    const result = generateCodeSnippetWithPreview({
-      ...baseParams,
-      clientId: 'shell/curl',
-      method: 'post',
-      contentType: 'text/plain',
-      operation: { requestBody: { content: { 'text/plain': { example: body } } } },
-      securitySchemes: [{ ...passwordOnlyScheme, 'x-scalar-secret-username': username }],
-    })
+  ] as const)(
+    'preserves a body that matches an auth redaction marker or token',
+    ({ clientId, username, body, authPreview }) => {
+      const result = generateCodeSnippetWithPreview({
+        ...baseParams,
+        clientId,
+        method: 'post',
+        contentType: 'text/plain',
+        operation: { requestBody: { content: { 'text/plain': { example: body } } } },
+        securitySchemes: [{ ...passwordOnlyScheme, 'x-scalar-secret-username': username }],
+      })
 
-    expect(result.content).toContain(`--data '${body}'`)
-    expect(result.displayContent).toContain(`--data '${body}'`)
-    expect(result.displayContent).toContain(authPreview)
-  })
+      expect(result.content).toContain(body)
+      expect(result.displayContent).toContain(body)
+      expect(result.displayContent).toContain(authPreview)
+    },
+  )
 
   it('lets an explicit Authorization header override a password-only Basic scheme', () => {
     const result = generateCodeSnippetWithPreview({

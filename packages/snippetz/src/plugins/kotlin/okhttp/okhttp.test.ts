@@ -246,29 +246,6 @@ val request = Request.Builder()
 val response = client.newCall(request).execute()`)
   })
 
-  it('curl case: omits auth when username is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
   it('curl case: handles special characters in auth credentials', () => {
     const result = kotlinOkhttp.generate(
       {
@@ -1235,29 +1212,6 @@ val response = client.newCall(request).execute()`)
     const result = kotlinOkhttp.generate({
       url: 'https://example.com',
     })
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
-  it('omits auth when username is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
 
     expect(result).toBe(`val client = OkHttpClient()
 

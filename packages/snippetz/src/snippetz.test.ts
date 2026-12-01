@@ -18,58 +18,77 @@ describe('snippetz', () => {
     'python/python3',
   ])
 
-  const axiosEmptyPassword = "username: 'sample-basic-user',\n    password: ''"
-  const powershellEmptyPassword =
-    "$password = [System.Net.NetworkCredential]::new('', '').SecurePassword\n" +
+  const axiosAuth = "username: 'sample-basic-user',\n    password: 'sample-basic-password'"
+  const powershellAuth =
+    "$password = [System.Net.NetworkCredential]::new('', 'sample-basic-password').SecurePassword\n" +
     "$credential = [pscredential]::new('sample-basic-user', $password)"
-  const nativeEmptyPasswords: Record<string, string> = {
-    'c/libcurl': 'CURLOPT_USERPWD, "sample-basic-user:"',
-    'csharp/restsharp': 'HttpBasicAuthenticator("sample-basic-user", "")',
-    'clojure/clj_http': ':basic-auth ["sample-basic-user" ""]',
-    'dart/http': "base64Encode(utf8.encode('sample-basic-user:'))",
-    'go/native': 'req.SetBasicAuth("sample-basic-user", "")',
-    'java/asynchttp': 'basicAuthRealm("sample-basic-user", "")',
-    'java/okhttp': 'okhttp3.Credentials.basic("sample-basic-user", "", java.nio.charset.StandardCharsets.UTF_8)',
-    'java/unirest': '.basicAuth("sample-basic-user", "")',
-    'js/axios': axiosEmptyPassword,
-    'julia/http': 'basicauth = ("sample-basic-user", "")',
-    'kotlin/okhttp': 'Credentials.basic("sample-basic-user", "", Charsets.UTF_8)',
-    'node/axios': axiosEmptyPassword,
-    'objc/nsurlsession': '[@"sample-basic-user:" dataUsingEncoding:NSUTF8StringEncoding]',
-    'ocaml/cohttp': 'Basic ("sample-basic-user", "")',
-    'php/curl': "CURLOPT_USERPWD, 'sample-basic-user:'",
-    'php/guzzle': "'auth' => [\n    'sample-basic-user',\n    ''",
-    'php/laravel': "withBasicAuth('sample-basic-user', '')",
-    'powershell/webrequest': powershellEmptyPassword,
-    'powershell/restmethod': powershellEmptyPassword,
-    'python/requests': 'auth=("sample-basic-user".encode("utf-8"), "".encode("utf-8"))',
-    'python/aiohttp': 'auth=aiohttp.BasicAuth("sample-basic-user", "", encoding="utf-8")',
-    'python/httpx_sync': 'auth=("sample-basic-user", "")',
-    'python/httpx_async': 'auth=("sample-basic-user", "")',
-    'r/httr2': 'req_auth_basic("sample-basic-user", "")',
-    'ruby/native': 'request.basic_auth("sample-basic-user", "")',
-    'rust/reqwest': '.basic_auth("sample-basic-user", Some(""))',
-    'shell/curl': "--user 'sample-basic-user:'",
-    'shell/wget': 'https://sample-basic-user:@example.com',
-    'shell/httpie': "--auth='sample-basic-user:'",
-    'swift/nsurlsession': 'let credentials = "sample-basic-user:"',
+  const nativeAuth: Record<string, string> = {
+    'c/libcurl': 'CURLOPT_USERPWD, "sample-basic-user:sample-basic-password"',
+    'csharp/restsharp': 'HttpBasicAuthenticator("sample-basic-user", "sample-basic-password")',
+    'clojure/clj_http': ':basic-auth ["sample-basic-user" "sample-basic-password"]',
+    'dart/http': "base64Encode(utf8.encode('sample-basic-user:sample-basic-password'))",
+    'go/native': 'req.SetBasicAuth("sample-basic-user", "sample-basic-password")',
+    'java/asynchttp': 'basicAuthRealm("sample-basic-user", "sample-basic-password")',
+    'java/okhttp':
+      'okhttp3.Credentials.basic("sample-basic-user", "sample-basic-password", java.nio.charset.StandardCharsets.UTF_8)',
+    'java/unirest': '.basicAuth("sample-basic-user", "sample-basic-password")',
+    'js/axios': axiosAuth,
+    'julia/http': 'basicauth = ("sample-basic-user", "sample-basic-password")',
+    'kotlin/okhttp': 'Credentials.basic("sample-basic-user", "sample-basic-password", Charsets.UTF_8)',
+    'node/axios': axiosAuth,
+    'objc/nsurlsession': '[@"sample-basic-user:sample-basic-password" dataUsingEncoding:NSUTF8StringEncoding]',
+    'ocaml/cohttp': 'Basic ("sample-basic-user", "sample-basic-password")',
+    'php/curl': "CURLOPT_USERPWD, 'sample-basic-user:sample-basic-password'",
+    'php/guzzle': "'auth' => [\n    'sample-basic-user',\n    'sample-basic-password'",
+    'php/laravel': "withBasicAuth('sample-basic-user', 'sample-basic-password')",
+    'powershell/webrequest': powershellAuth,
+    'powershell/restmethod': powershellAuth,
+    'python/requests': 'auth=("sample-basic-user".encode("utf-8"), "sample-basic-password".encode("utf-8"))',
+    'python/aiohttp': 'auth=aiohttp.BasicAuth("sample-basic-user", "sample-basic-password", encoding="utf-8")',
+    'python/httpx_sync': 'auth=("sample-basic-user", "sample-basic-password")',
+    'python/httpx_async': 'auth=("sample-basic-user", "sample-basic-password")',
+    'r/httr2': 'req_auth_basic("sample-basic-user", "sample-basic-password")',
+    'ruby/native': 'request.basic_auth("sample-basic-user", "sample-basic-password")',
+    'rust/reqwest': '.basic_auth("sample-basic-user", Some("sample-basic-password"))',
+    'shell/curl': "--user 'sample-basic-user:sample-basic-password'",
+    'shell/wget': 'https://sample-basic-user:sample-basic-password@example.com',
+    'shell/httpie': "--auth='sample-basic-user:sample-basic-password'",
+    'swift/nsurlsession': 'let credentials = "sample-basic-user:sample-basic-password"',
   }
 
-  it.each(snippetz().plugins())(
-    'generates Basic auth with an empty password in $target/$client',
-    ({ target, client }) => {
-      const username = 'sample-basic-user'
-      const request = { url: 'https://example.com', method: 'GET' }
-      const snippet = snippetz().print(target, client, request, { auth: { username, password: '' } })
-      const generator = `${target}/${client}`
-      const expected = headerAuthClients.has(generator)
-        ? Buffer.from(`${username}:`).toString('base64')
-        : nativeEmptyPasswords[generator]
+  const request = { url: 'https://example.com', method: 'GET' }
+  const credentials = [
+    { field: 'password', auth: { username: 'sample-basic-user', password: '' } },
+    { field: 'username', auth: { username: '', password: 'sample-basic-password' } },
+  ]
 
-      expect(expected).toBeTypeOf('string')
-      expect(snippet).toContain(expected)
-    },
-  )
+  it.each(
+    snippetz()
+      .plugins()
+      .flatMap((plugin) => credentials.map((test) => ({ ...plugin, ...test }))),
+  )('generates Basic auth with an empty $field in $target/$client', ({ target, client, auth }) => {
+    const snippet = snippetz().print(target, client, request, { auth })
+    const generator = `${target}/${client}`
+    const requiresHeader =
+      !auth.username && ['powershell/webrequest', 'powershell/restmethod', 'shell/wget'].includes(generator)
+    const expected =
+      headerAuthClients.has(generator) || requiresHeader
+        ? Buffer.from(`${auth.username}:${auth.password}`).toString('base64')
+        : nativeAuth[generator]
+            ?.replace('sample-basic-user', auth.username)
+            .replace('sample-basic-password', auth.password)
+
+    expect(expected).toBeTypeOf('string')
+    expect(snippet).toContain(expected)
+  })
+
+  it.each(snippetz().plugins())('omits Basic auth with a missing password in $target/$client', ({ target, client }) => {
+    const engine = snippetz()
+    // @ts-expect-error Check malformed configuration from an untyped caller.
+    const snippet = engine.print(target, client, request, { auth: { username: 'sample-basic-user' } })
+
+    expect(snippet).toBe(engine.print(target, client, request))
+  })
 
   it.each(snippetz().plugins())('keeps an authored Authorization header in $target/$client', ({ target, client }) => {
     const request = {
@@ -83,6 +102,52 @@ describe('snippetz', () => {
     expect(snippet).toContain('supplied-token')
     expect(snippet).toBe(engine.print(target, client, request))
     expect(request.headers).toStrictEqual([{ name: 'aUtHoRiZaTiOn', value: 'Bearer supplied-token' }])
+  })
+
+  it.each([
+    ['csharp', 'restsharp', 'HttpBasicAuthenticator("u\\"s\'e\\\\r$x", "p\\"a\'ss\\nw$o`rd é")'],
+    ['ocaml', 'cohttp', 'Basic ("u\\"s\'e\\\\r$x", "p\\"a\'ss\\010w$o`rd é")'],
+    [
+      'java',
+      'okhttp',
+      'Credentials.basic("u\\"s\'e\\\\r$x", "p\\"a\'ss\\nw$o`rd é", java.nio.charset.StandardCharsets.UTF_8)',
+    ],
+    ['java', 'asynchttp', 'basicAuthRealm("u\\"s\'e\\\\r$x", "p\\"a\'ss\\nw$o`rd é")'],
+    ['java', 'unirest', '.basicAuth("u\\"s\'e\\\\r$x", "p\\"a\'ss\\nw$o`rd é")'],
+    ['rust', 'reqwest', '.basic_auth("u\\"s\'e\\\\r$x", Some("p\\"a\'ss\\nw$o`rd é"))'],
+    [
+      'powershell',
+      'webrequest',
+      "$password = [System.Net.NetworkCredential]::new('', 'p\"a''ss\nw$o`rd é').SecurePassword\n$credential = [pscredential]::new('u\"s''e\\r$x', $password)",
+    ],
+    [
+      'powershell',
+      'restmethod',
+      "$password = [System.Net.NetworkCredential]::new('', 'p\"a''ss\nw$o`rd é').SecurePassword\n$credential = [pscredential]::new('u\"s''e\\r$x', $password)",
+    ],
+    ['shell', 'httpie', "--auth='u\"s'\\''e\\r$x:p\"a'\\''ss\nw$o`rd é'"],
+    ['shell', 'wget', "'https://u%22s'\\''e%5Cr%24x:p%22a'\\''ss%0Aw%24o%60rd%20%C3%A9@example.com'"],
+  ] as const)('quotes Basic credentials literally in %s/%s', (target, client, expected) => {
+    const auth = { username: 'u"s\'e\\r$x', password: 'p"a\'ss\nw$o`rd é' }
+    const snippet = snippetz().print(target, client, request, { auth })
+
+    expect(snippet).toContain(expected)
+  })
+
+  it.each([
+    [
+      'csharp',
+      'restsharp',
+      'one\u0085two\u2028three\u2029four',
+      'HttpBasicAuthenticator("user", "one\\u0085two\\u2028three\\u2029four")',
+    ],
+    ['kotlin', 'okhttp', '\f\\f$', 'Credentials.basic("user", "\\u000c\\\\f\\$", Charsets.UTF_8)'],
+    ['swift', 'nsurlsession', '\b\f\u0001\\b', 'let credentials = "user:\\u{0008}\\u{000c}\\u{0001}\\\\b"'],
+    ['shell', 'wget', 'pass\ud800🦋', 'https://user:pass%EF%BF%BD%F0%9F%A6%8B@example.com'],
+  ] as const)('escapes credential edge cases in %s/%s', (target, client, password, expected) => {
+    const snippet = snippetz().print(target, client, request, { auth: { username: 'user', password } })
+
+    expect(snippet).toContain(expected)
   })
 
   it('encodes Unicode credentials for a browser Axios username', () => {

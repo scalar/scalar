@@ -191,24 +191,6 @@ System.out.println(response.getBody());`)
 System.out.println(response.getBody());`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = javaUnirest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`HttpResponse<String> response = Unirest.request("GET", "https://example.com")
-  .asString();
-System.out.println(response.getBody());`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = javaUnirest.generate(
       {

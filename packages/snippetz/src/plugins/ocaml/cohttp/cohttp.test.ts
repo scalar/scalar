@@ -281,32 +281,6 @@ let () =
   )`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = ocamlCohttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`open Lwt.Infix
-
-let () =
-  Lwt_main.run (
-    let uri = Uri.of_string "https://example.com" in
-    let headers = Cohttp.Header.of_list [
-    ] in
-    Cohttp_lwt_unix.Client.call ~headers (Cohttp.Code.method_of_string "GET") uri
-    >>= fun (_response, body) ->
-    Cohttp_lwt.Body.to_string body >>= Lwt_io.printl
-  )`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = ocamlCohttp.generate(
       {

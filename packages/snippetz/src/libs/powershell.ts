@@ -12,8 +12,9 @@ export const generatePowershell = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
 ): string => {
-  // The cmdlets reject native Basic authentication for plaintext HTTP URLs.
-  const auth = /^https:\/\//i.test(request.url ?? '') ? getBasicAuth(request, configuration) : undefined
+  const credentials = getBasicAuth(request, configuration)
+  // The cmdlets require HTTPS for native Basic auth, and PSCredential needs a nonempty username.
+  const auth = credentials?.username && /^https:\/\//i.test(request.url ?? '') ? credentials : undefined
   const prepared = prepareRequest(request, auth ? undefined : configuration)
   const { url, method, headers, body } = prepared
   const boundary = multipartFileBoundary(prepared)

@@ -252,29 +252,6 @@ $.ajax({
     expect(() => new Function(result)).not.toThrow()
   })
 
-  it('omits auth when username is missing', () => {
-    const result = jsJquery.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`$.ajax({
-  url: "https://example.com",
-  method: "GET",
-  processData: false,
-  contentType: false,
-  data: null
-}).done((response) => console.log(response));`)
-    expect(() => new Function(result)).not.toThrow()
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = jsJquery.generate(
       {

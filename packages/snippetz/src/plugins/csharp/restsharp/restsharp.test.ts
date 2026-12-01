@@ -190,22 +190,6 @@ var response = await client.ExecuteAsync(request);`)
     expect(result).not.toContain('Authorization')
   })
 
-  it('omits auth when username is missing', () => {
-    const result = csharpRestsharp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).not.toContain('Authorization')
-  })
-
   it('handles undefined auth object', () => {
     const result = csharpRestsharp.generate(
       {

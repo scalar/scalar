@@ -11,7 +11,10 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD']
 const METHODS_WITH_BODY = ['POST', 'PUT', 'DELETE', 'PATCH']
 
 /** Wrap a value in double quotes, escaping anything that would break the Kotlin string. */
-const quote = (value: string): string => JSON.stringify(value).replaceAll('$', '\\$')
+const quote = (value: string): string =>
+  JSON.stringify(value)
+    .replace(/\\./g, (sequence) => (sequence === '\\f' ? '\\u000c' : sequence))
+    .replaceAll('$', '\\$')
 
 /**
  * kotlin/okhttp

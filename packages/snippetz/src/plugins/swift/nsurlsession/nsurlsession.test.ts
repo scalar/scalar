@@ -151,23 +151,6 @@ describe('swiftNsurlsession', () => {
     expect(result).not.toContain('forHTTPHeaderField: "Authorization"')
   })
 
-  it('omits auth when username is missing', () => {
-    const result = swiftNsurlsession.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).not.toContain('encodedCredentials')
-    expect(result).not.toContain('forHTTPHeaderField: "Authorization"')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = swiftNsurlsession.generate(
       {

@@ -167,24 +167,6 @@ curl_exec($ch);`)
 curl_exec($ch);`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = phpCurl.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`$ch = curl_init('https://example.com');
-
-curl_exec($ch);`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = phpCurl.generate(
       {

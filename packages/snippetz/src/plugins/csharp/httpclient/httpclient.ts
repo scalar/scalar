@@ -1,3 +1,4 @@
+import { HTTP_TOKEN } from '@scalar/helpers/http/http-token'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
@@ -85,7 +86,7 @@ function addHeadersAndAuth(lines: string[], request: Partial<HarRequest>, config
   if (authHeader) {
     const separator = authHeader.value.indexOf(' ')
     const scheme = separator === -1 ? authHeader.value : authHeader.value.slice(0, separator)
-    if (scheme) {
+    if (HTTP_TOKEN.test(scheme)) {
       const parameter = separator === -1 ? '' : authHeader.value.slice(separator + 1)
       lines.push(
         `request.Headers.Authorization = new AuthenticationHeaderValue("${escapeCSharpString(scheme)}", "${escapeCSharpString(parameter)}");`,

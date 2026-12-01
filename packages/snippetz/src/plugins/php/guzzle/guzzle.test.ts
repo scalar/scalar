@@ -208,24 +208,6 @@ $response = $client->request('GET', 'https://example.com', [
 $response = $client->request('GET', 'https://example.com');`)
   })
 
-  it('omits auth when username is missing', () => {
-    const result = phpGuzzle.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`$client = new GuzzleHttp\\Client();
-
-$response = $client->request('GET', 'https://example.com');`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = phpGuzzle.generate(
       {
