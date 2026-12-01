@@ -62,7 +62,7 @@ for (const layout of ['modern', 'classic'] as const) {
     for (const [label, url] of [
       ['API guide', guideUrl],
       ['Result guide', propertyUrl],
-    ]) {
+    ] as const) {
       const link = page.getByRole('link', { name: label, exact: true })
       await expect(link).toHaveAttribute('href', url)
       const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()])
