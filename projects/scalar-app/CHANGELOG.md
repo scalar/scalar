@@ -1,5 +1,9 @@
 # scalar-app
 
+## 1.1.59
+
+No changes in this release.
+
 ## 1.1.58
 
 ### Patch Changes

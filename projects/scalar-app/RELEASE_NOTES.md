@@ -9,6 +9,18 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.59 (2026-12-01)
+
+### Server picker and localization fixes
+
+This release ships two targeted fixes from the API client. Servers that share a URL template can now each be selected independently, and external example status messages now respect your configured locale.
+
+- Fixed a bug where selecting a server with a shared URL template (such as EU and US on the same template) would clear the selection or keep the wrong host active.
+- The server picker and Test Request now identify each entry by name or expanded URL, so curl examples and live requests always target the correct host.
+- Loading, error, and retry messages shown while fetching external examples are now localized and honor custom labels you configure.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1159)
+
 ## 1.1.58 (2026-11-30)
 
 ### Server selection respects OpenAPI scopes and trusted local origins

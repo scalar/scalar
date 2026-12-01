@@ -1,5 +1,15 @@
 # @scalar/workspace-store
 
+## 0.79.1
+
+### Patch Changes
+
+- [#11298](https://github.com/scalar/scalar/pull/11298): Preserve query values containing characters like `&`, `#`, and `+` in generated code samples when `allowReserved` is enabled. Keep existing percent-encoded sequences in code samples and Test Request, and apply reserved expansion to the emitted keys of exploded query objects.
+- [#11312](https://github.com/scalar/scalar/pull/11312): Fill generated unique arrays with distinct values that satisfy simple item schemas. For example, an array with `minItems: 2` and an item enum of `red` and `blue` now generates both colors.
+- [#11309](https://github.com/scalar/scalar/pull/11309): Use JSON parameter schema values, including defaults, examples, and enum suggestions, to prefill the request editor and supply enabled values to Test Request and generated code samples.
+- [#11307](https://github.com/scalar/scalar/pull/11307): Preserve JSON Schema `$defs` during server coercion so dynamic references keep their item bindings in generated examples and rendered schema properties.
+- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
+
 ## 0.79.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @scalar/agent-chat
 
+## 0.12.62
+
+### Patch Changes
+
+- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
+
 ## 0.12.61
 
 ### Patch Changes

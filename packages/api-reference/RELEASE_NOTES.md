@@ -9,6 +9,19 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.86.1 (2026-12-01)
+
+### Response tabs, media-type pickers, and server selection stay in sync after description updates
+
+This release focuses on correctness when an API description changes at runtime. Selected response tabs, media-type pickers, schemas, and examples now follow the updated content instead of showing stale data. Server selection with shared URL templates and localized external example messages also received fixes.
+
+- Selecting a named server entry (for example EU) no longer clears the picker when multiple servers share the same URL template — each entry is now independently selectable.
+- Response tabs, examples, schemas, and media-type pickers all stay on the correct content when an API description adds, removes, or replaces responses or media types at runtime.
+- External example loading, error, and retry messages are now translated when a locale is configured instead of always appearing in English.
+- Media-type pickers on collapsed response rows are visible on hover or focus again, and a small spacing gap above the picker in expanded rows has been corrected.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1861)
+
 ## 1.86.0 (2026-11-30)
 
 ### OAuth for local development, server scope fixes, and dynamic schema references
