@@ -62,7 +62,7 @@
     "remark-rehype": "^11.1.2",
     "remark-stringify": "catalog:*",
     "unified": "catalog:*",
-    "unist-util-visit": "^5.1.0"
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "vfile": "^6.0.3",

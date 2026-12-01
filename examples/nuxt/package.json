@@ -21,7 +21,7 @@
   "type": "module",
   "dependencies": {
     "@scalar/nuxt": "workspace:*",
-    "nuxt": "^4.6.4"
+    "nuxt": "^4.7.0"
   },
   "devDependencies": {
     "@scalar/nuxt": "workspace:*"
