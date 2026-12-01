@@ -23,6 +23,7 @@ export const useRegisteredHeaderHeight = (
 
       let headers: HTMLElement[] = []
       let frame: number | undefined
+      let observedNavigation: HTMLElement | undefined
 
       const measure = (): void => {
         if (!headers.length) {
@@ -38,13 +39,26 @@ export const useRegisteredHeaderHeight = (
           height.value = 0
           return
         }
+        if (resizeObserver && navigation !== observedNavigation) {
+          if (observedNavigation) {
+            resizeObserver.unobserve(observedNavigation)
+          }
+          resizeObserver.observe(navigation)
+          observedNavigation = navigation
+        }
 
         const [container] = getScrollContainers(navigation)
-        const top =
+        const scrollportTop =
           container && container !== document.scrollingElement
-            ? Math.max(0, container.getBoundingClientRect().top + container.clientTop)
+            ? container.getBoundingClientRect().top + container.clientTop
             : 0
-        height.value = getStickyHeaderOffset(navigation, top, { headers, minimumOffset: 0 })
+        const visibleTop = Math.max(0, scrollportTop)
+        const manualOffset = Number.parseFloat(window.getComputedStyle(navigation).scrollMarginTop) || 0
+        const minimumOffset = Math.max(0, scrollportTop + manualOffset - visibleTop)
+        const offset = getStickyHeaderOffset(navigation, visibleTop, { headers, minimumOffset, requireCenter: false })
+
+        // A sticky inset is relative to the scrollport, even when the page clips its top.
+        height.value = offset > minimumOffset ? visibleTop + offset - scrollportTop : 0
       }
 
       const scheduleMeasure = (): void => {
@@ -65,6 +79,7 @@ export const useRegisteredHeaderHeight = (
           (header) => !root.contains(header),
         )
         resizeObserver?.disconnect()
+        observedNavigation = undefined
         headerObserver.disconnect()
         for (const header of headers) {
           resizeObserver?.observe(header, { box: 'border-box' })

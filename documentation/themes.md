@@ -326,4 +326,4 @@ If your site has a fixed or sticky header above Scalar, register it with `data-s
 
 Register each bar separately when headers are stacked. Only visible fixed or sticky headers that overlap the target horizontally and form a continuous region at the top of its scroll container contribute to the offset. Unregistered elements, such as decorative backgrounds, are ignored. Existing `scroll-margin-top` values are preserved.
 
-You can still reserve space explicitly with `--scalar-custom-header-height`. The sticky sidebar and mobile menu use the larger of that value and the registered header offset.
+You can reserve space explicitly with `--scalar-custom-header-height`. The sticky sidebar and mobile menu clear that space and any registered bars that extend the covered area below it.

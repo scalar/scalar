@@ -23,7 +23,7 @@ defineSlots<{
 }>()
 
 const variants = cva({
-  base: 'lg:hidden items-center bg-b-1 sticky top-(--refs-host-header-height) z-10 [grid-area:header]',
+  base: 'lg:hidden items-center bg-b-1 sticky top-[var(--refs-host-header-height,var(--scalar-custom-header-height,0px))] scroll-mt-(--scalar-custom-header-height,0px) z-10 [grid-area:header]',
   variants: {
     open: {
       true: 'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
@@ -36,7 +36,7 @@ const variants = cva({
   <slot
     v-bind="{
       sidebarClasses:
-        'hidden lg:flex sticky top-(--refs-sidebar-top) h-(--refs-sidebar-height) w-(--refs-sidebar-width) [grid-area:navigation]',
+        'hidden lg:flex sticky top-[var(--refs-sidebar-top,var(--refs-header-height))] scroll-mt-(--scalar-custom-header-height,0px) h-(--refs-sidebar-height) w-(--refs-sidebar-width) [grid-area:navigation]',
     }"
     name="sidebar" />
   <div

@@ -427,7 +427,7 @@ const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown):
 /**
  * Measures registered headers covering the target at its scrollport's top.
  * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
- * The headers must cover the target's horizontal center, and stacked bars extend the offset.
+ * Content jumps match the target's horizontal center. Sticky navigation can match its full width.
  */
 export const getStickyHeaderOffset = (
   element: HTMLElement,
@@ -435,7 +435,8 @@ export const getStickyHeaderOffset = (
   {
     headers = element.ownerDocument.querySelectorAll<HTMLElement>('[data-scalar-scroll-header]'),
     minimumOffset,
-  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number } = {},
+    requireCenter = true,
+  }: { headers?: Iterable<HTMLElement>; minimumOffset?: number; requireCenter?: boolean } = {},
 ): number => {
   const target = element.getBoundingClientRect()
   const targetX = target.left + target.width / 2
@@ -446,7 +447,10 @@ export const getStickyHeaderOffset = (
       }
       // Ignore registered headers outside this target's horizontal scroll region.
       const rect = candidate.getBoundingClientRect()
-      if (rect.height <= 0 || rect.bottom <= scrollportTop || rect.left > targetX || rect.right <= targetX) {
+      const overlaps = requireCenter
+        ? rect.left <= targetX && rect.right > targetX
+        : rect.left < target.right && rect.right > target.left
+      if (rect.height <= 0 || rect.bottom <= scrollportTop || !overlaps) {
         return []
       }
       const style = window.getComputedStyle(candidate)

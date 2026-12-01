@@ -93,6 +93,60 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
+  test('clears registered bars stacked below a manual reservation', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.getByRole('banner').evaluate((element) => {
+      element.style.top = '48px'
+      element.style.height = '48px'
+      document.documentElement.style.setProperty('--scalar-custom-header-height', '3rem')
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('clears a registered header that covers only part of the sidebar', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.getByRole('banner').evaluate((element) => {
+      element.style.right = 'auto'
+      element.style.width = '126px'
+      element.style.boxSizing = 'border-box'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
+  test('clears the registered header when the scrollport is partly above the viewport', async ({ page }) => {
+    await page.goto(server.url)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    const search = sidebar.getByRole('button', { name: /Search/ })
+    await expect(search).toBeVisible()
+
+    await page.locator('#app').evaluate((mount) => {
+      const scrollport = document.createElement('div')
+      scrollport.style.cssText = 'height: 600px; overflow: auto'
+      mount.before(scrollport)
+      scrollport.append(mount)
+      document.body.style.minHeight = '1800px'
+      window.scrollTo({ top: 176, behavior: 'instant' })
+      scrollport.scrollTop = 650
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await search.click()
+    await expect(page.getByRole('dialog', { name: 'Search', exact: true })).toBeVisible()
+  })
+
   test('stacks the localhost toolbar between the host header and the sidebar', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
