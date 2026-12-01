@@ -135,6 +135,7 @@ export const useRegisteredHeaderOffset = (
       let headers: HTMLElement[] = []
       let frame: number | undefined
       let observedNavigation: HTMLElement | undefined
+      let observedControls: HTMLElement | null = null
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
       const headerRects = new Map<HTMLElement, DOMRectReadOnly>()
@@ -170,10 +171,19 @@ export const useRegisteredHeaderOffset = (
           resizeObserver.observe(navigation)
           observedNavigation = navigation
         }
+        if (resizeObserver && controls !== observedControls) {
+          if (observedControls) {
+            resizeObserver.unobserve(observedControls)
+          }
+          if (controls) {
+            resizeObserver.observe(controls)
+          }
+          observedControls = controls
+        }
 
         const { scrollportTop, visibleTop, manualInset, scale } = measureStickyInset(navigation, navigationProbe)
         const minimumOffset = Math.max(0, scrollportTop + manualInset * scale - visibleTop)
-        const clearanceHeight = controls
+        const clearanceHeight = controls?.getClientRects().length
           ? Math.max(0, controls.getBoundingClientRect().bottom - navigation.getBoundingClientRect().top)
           : 0
         const offset = getStickyHeaderOffset(navigation, visibleTop, {
@@ -212,6 +222,7 @@ export const useRegisteredHeaderOffset = (
         navigationInset.value = (bottom - scrollportTop) / scale
       }
 
+      const movingElements = new Set<Element>()
       const scheduleMeasure = (): void => {
         if (frame !== undefined || !headers.length) {
           return
@@ -226,6 +237,21 @@ export const useRegisteredHeaderOffset = (
             }
           } else {
             measure()
+          }
+          for (const element of movingElements) {
+            const isMoving = element
+              .getAnimations()
+              .some(
+                (animation) =>
+                  (animation.pending || animation.playState === 'running') &&
+                  animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+              )
+            if (!styleTargets.has(element) || !isMoving) {
+              movingElements.delete(element)
+            }
+          }
+          if (movingElements.size) {
+            scheduleMeasure()
           }
         })
       }
@@ -275,9 +301,20 @@ export const useRegisteredHeaderOffset = (
         }
       }
 
-      const motionEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'] as const
-      const scheduleAfterMotion = (event: Event): void => {
-        if (event.target && styleTargets.has(event.target)) {
+      const motionEvents = [
+        'transitionrun',
+        'transitionend',
+        'transitioncancel',
+        'animationstart',
+        'animationend',
+        'animationcancel',
+      ] as const
+      const scheduleForMotion = (event: Event): void => {
+        const { target, type } = event
+        if (target instanceof window.Element && styleTargets.has(target)) {
+          if (typeof target.getAnimations === 'function' && (type === 'transitionrun' || type === 'animationstart')) {
+            movingElements.add(target)
+          }
           scheduleMeasure()
         }
       }
@@ -291,6 +328,7 @@ export const useRegisteredHeaderOffset = (
         intersectionObserver?.disconnect()
         headerRects.clear()
         observedNavigation = undefined
+        observedControls = null
         styleObserver.disconnect()
         styleTargets.clear()
         layoutParents.clear()
@@ -341,7 +379,7 @@ export const useRegisteredHeaderOffset = (
           scope.addEventListener('scroll', scheduleMeasure, scrollOptions)
         }
         for (const event of motionEvents) {
-          scope.addEventListener(event, scheduleAfterMotion, true)
+          scope.addEventListener(event, scheduleForMotion, true)
         }
       }
 
@@ -360,7 +398,7 @@ export const useRegisteredHeaderOffset = (
             scope.removeEventListener('scroll', scheduleMeasure, true)
           }
           for (const event of motionEvents) {
-            scope.removeEventListener(event, scheduleAfterMotion, true)
+            scope.removeEventListener(event, scheduleForMotion, true)
           }
         }
         window.removeEventListener('scroll', scheduleMeasure, true)

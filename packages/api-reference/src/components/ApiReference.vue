@@ -2667,17 +2667,19 @@ const sidebarCta = computed((): SidebarCta => {
 
               <!-- Search -->
               <div
-                v-if="!mergedConfig.hideSearch"
+                v-show="!mergedConfig.hideSearch"
                 class="flex gap-1.5 px-3 pt-3"
                 data-scalar-sidebar-actions>
-                <SearchButton
-                  :document="activeSearchableDocument"
-                  :eventBus="eventBus"
-                  :hideModels="mergedConfig.hideModels"
-                  :modelsSectionLabel="mergedConfig.modelsSectionLabel"
-                  :searchHotKey="mergedConfig.searchHotKey" />
+                <template v-if="!mergedConfig.hideSearch">
+                  <SearchButton
+                    :document="activeSearchableDocument"
+                    :eventBus="eventBus"
+                    :hideModels="mergedConfig.hideModels"
+                    :modelsSectionLabel="mergedConfig.modelsSectionLabel"
+                    :searchHotKey="mergedConfig.searchHotKey" />
 
-                <AgentScalarButton v-if="agent.agentEnabled.value" />
+                  <AgentScalarButton v-if="agent.agentEnabled.value" />
+                </template>
               </div>
 
               <!-- Sidebar Start -->

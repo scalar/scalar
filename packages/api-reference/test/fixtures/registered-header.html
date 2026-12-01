@@ -53,6 +53,7 @@
 
       const configuration = {
         showDeveloperTools: options.has('shell') ? 'always' : 'never',
+        hideSearch: options.has('hide-search'),
         content: {
           openapi: '3.2.1',
           info: { title: 'Projects API', version: '1.0.0' },
@@ -88,7 +89,12 @@
         }, { once: true })
         host.append(frame)
       } else {
-        Scalar.createApiReference(mount, configuration)
+        const reference = Scalar.createApiReference(mount, configuration)
+        if (options.has('hide-search')) {
+          document.addEventListener('show-reference-search', () => {
+            reference.updateConfiguration({ ...configuration, hideSearch: false })
+          })
+        }
       }
     </script>
   </body>

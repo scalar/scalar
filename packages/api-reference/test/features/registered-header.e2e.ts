@@ -156,6 +156,22 @@ test.describe('registered host header', () => {
     await openSearch(search)
   })
 
+  test('remeasures the clearance when Search is enabled after scrolling', async ({ page }) => {
+    await page.goto(`${server.url}/?hide-search`)
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for Projects API' })
+    await expect(sidebar).toBeVisible()
+    await expect(sidebar.getByRole('button', { name: /Search/ })).toHaveCount(0)
+
+    await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+      element.style.top = '12px'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await page.evaluate(() => document.dispatchEvent(new Event('show-reference-search')))
+    await expect.poll(() => topOf(sidebar)).toBe(108)
+    await openSearch(sidebar.getByRole('button', { name: /Search/ }))
+  })
+
   test('reserves only the visible portion of a clipped registered header', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)
@@ -215,6 +231,38 @@ test.describe('registered host header', () => {
 
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await openSearch(search)
+  })
+
+  test('keeps Search reachable while a registered header moves within the viewport', async ({ page }) => {
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await header.evaluate((element) => {
+      element.style.transform = 'translateY(100px)'
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await header.evaluate((element) => {
+      element.style.transition = 'transform 2s linear'
+      element.style.transform = 'none'
+    })
+
+    await expect
+      .poll(
+        () =>
+          search.evaluate((element) => {
+            const headerTop = document.querySelector('.host-header')?.getBoundingClientRect().top ?? 0
+            const { left, top, width, height } = element.getBoundingClientRect()
+            return (
+              headerTop > 0 &&
+              headerTop < 35 &&
+              element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+            )
+          }),
+        { intervals: [50, 100] },
+      )
+      .toBe(true)
+    await expect.poll(() => topOf(sidebar)).toBe(96)
   })
 
   test('clears registered bars stacked below a manual reservation', async ({ page }) => {
