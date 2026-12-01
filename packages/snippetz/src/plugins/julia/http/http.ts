@@ -1,5 +1,6 @@
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { normalizeMethod } from '@/libs/http'
 import { formatCollection, formatDict, formatPairVector, formatValue, indent, wrapInDoubleQuotes } from '@/libs/julia'
 
@@ -207,8 +208,9 @@ export const juliaHttp: Plugin = {
       keywords.push(`cookies = ${formatDict(normalizedRequest.cookies, ARGUMENT_LEVEL)}`)
     }
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      const { username, password } = configuration.auth
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      const { username, password } = auth
 
       keywords.push(`basicauth = (${wrapInDoubleQuotes(username)}, ${wrapInDoubleQuotes(password)})`)
     }

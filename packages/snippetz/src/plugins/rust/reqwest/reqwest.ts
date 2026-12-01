@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { joinUrlAndQuery, normalizeRequest, processHeaders } from '@/libs/http'
 import { createChain, formatJson, indent, wrapInDoubleQuotes } from '@/libs/rust'
 
@@ -10,7 +11,7 @@ export const rustReqwest: Plugin = {
   target: 'rust',
   client: 'reqwest',
   title: 'reqwest',
-  generate(request, options?: { auth?: { username: string; password: string } }) {
+  generate(request, configuration) {
     if (!request) {
       return ''
     }
@@ -28,9 +29,11 @@ export const rustReqwest: Plugin = {
     const chainedCalls: string[] = []
 
     // Auth
-    const authCall = createAuthCall(options?.auth)
-    if (authCall) {
-      chainedCalls.push(authCall)
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      chainedCalls.push(
+        createChain('basic_auth', wrapInDoubleQuotes(auth.username), `Some(${wrapInDoubleQuotes(auth.password)})`),
+      )
     }
 
     // Headers
@@ -84,17 +87,6 @@ const createMultipartPart = (param: {
   }
 
   return indent(2, `form = form.text(${wrapInDoubleQuotes(param.name)}, ${wrapInDoubleQuotes(param.value || '')});`)
-}
-
-/**
- * Creates authentication chained call if credentials are provided
- */
-const createAuthCall = (auth?: { username: string; password: string }): string | null => {
-  if (!auth?.username || !auth?.password) {
-    return null
-  }
-
-  return createChain('basic_auth', wrapInDoubleQuotes(auth.username), wrapInDoubleQuotes(auth.password))
 }
 
 /**

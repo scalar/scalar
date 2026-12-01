@@ -166,6 +166,30 @@ describe('RequestExample', () => {
     eventBus: mockEventBus,
   }
 
+  it('masks escaped Basic credentials in generated code and copies the runnable command', async () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        operation: {},
+        selectedClient: 'shell/curl',
+        securitySchemes: [
+          {
+            type: 'http',
+            scheme: 'basic',
+            'x-scalar-secret-username': 'sample-user',
+            'x-scalar-secret-password': "sample'password",
+            'x-scalar-secret-token': '',
+          },
+        ],
+      },
+    })
+
+    expect(wrapper.text()).toContain("--user '••••••••:••••••••'")
+    expect(wrapper.text()).not.toContain('sample')
+    await wrapper.findComponent({ name: 'ScalarCodeBlockCopy' }).get('button').trigger('click')
+    expect(mockCopy.mock.lastCall?.[0]).toContain("--user 'sample-user:sample'\\''password'")
+  })
+
   it('substitutes custom credentials reactively, masks secrets, and copies real values', async () => {
     const scheme: SecuritySchemeObjectSecret = {
       type: 'http',

@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
@@ -10,7 +11,10 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD']
 const METHODS_WITH_BODY = ['POST', 'PUT', 'DELETE', 'PATCH']
 
 /** Wrap a value in double quotes, escaping anything that would break the Kotlin string. */
-const quote = (value: string): string => JSON.stringify(value).replaceAll('$', '\\$')
+const quote = (value: string): string =>
+  JSON.stringify(value)
+    .replace(/\\./g, (sequence) => (sequence === '\\f' ? '\\u000c' : sequence))
+    .replaceAll('$', '\\$')
 
 /**
  * kotlin/okhttp
@@ -76,9 +80,10 @@ export const kotlinOkhttp: Plugin = {
     }
 
     // Basic auth, expressed through OkHttp's Credentials helper
-    if (configuration?.auth?.username && configuration?.auth?.password) {
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
       lines.push(
-        `  .addHeader("Authorization", Credentials.basic(${quote(configuration.auth.username)}, ${quote(configuration.auth.password)}))`,
+        `  .addHeader("Authorization", Credentials.basic(${quote(auth.username)}, ${quote(auth.password)}, Charsets.UTF_8))`,
       )
     }
     // Headers, including cookies folded into a single Cookie header

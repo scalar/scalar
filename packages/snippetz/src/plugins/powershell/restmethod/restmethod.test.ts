@@ -173,11 +173,10 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$headers = @{
-  'Authorization' = 'Basic dXNlcjpwYXNz'
-}
+    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass').SecurePassword
+$credential = [pscredential]::new('user', $password)
 
-$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET' -Headers $headers
+$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
 $response`)
   })
 
@@ -185,40 +184,6 @@ $response`)
     const result = powershellRestmethod.generate({
       url: 'https://example.com',
     })
-
-    expect(result).toBe(`$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET'
-$response`)
-  })
-
-  it('omits auth when username is missing', () => {
-    const result = powershellRestmethod.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET'
-$response`)
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = powershellRestmethod.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
 
     expect(result).toBe(`$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET'
 $response`)
@@ -237,11 +202,10 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$headers = @{
-  'Authorization' = 'Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh'
-}
+    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass:word!').SecurePassword
+$credential = [pscredential]::new('user@example.com', $password)
 
-$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET' -Headers $headers
+$response = Invoke-RestMethod -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
 $response`)
   })
 

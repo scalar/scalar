@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { objectToString } from '@/libs/php'
@@ -50,10 +51,9 @@ export const phpCurl: Plugin = {
     }
 
     // Basic Auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      parts.push(
-        `curl_setopt($ch, CURLOPT_USERPWD, ${objectToString(`${configuration.auth.username}:${configuration.auth.password}`)});`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      parts.push(`curl_setopt($ch, CURLOPT_USERPWD, ${objectToString(`${auth.username}:${auth.password}`)});`)
     }
 
     // Collect all headers to emit once, avoiding duplicate CURLOPT_HTTPHEADER calls.

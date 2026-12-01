@@ -1,21 +1,10 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { accumulateRepeatedValue, buildQueryString, normalizeRequest } from '@/libs/http'
 import { dispositionValue } from '@/libs/prepare-request'
 import { formatPythonValue } from '@/plugins/python/requestsLike'
-
-const createBasicAuthToken = (value: string): string => {
-  if (typeof globalThis.btoa === 'function') {
-    return globalThis.btoa(value)
-  }
-
-  if (typeof Buffer !== 'undefined') {
-    return Buffer.from(value, 'utf-8').toString('base64')
-  }
-
-  throw new Error('Could not encode basic auth credentials')
-}
 
 const parseRequestUrl = (url: string): URL => {
   if (!url) {
@@ -195,7 +184,9 @@ export const pythonPython3: Plugin = {
     const parsedUrl = parseRequestUrl(requestUrl)
     const queryString = mergeQueryString(parsedUrl, normalizedRequest.queryString)
     const path = `${parsedUrl.pathname || '/'}${queryString}`
-    const headers = mergeCookieHeaders(normalizedRequest).reduce<Record<string, string>>((acc, header) => {
+    const headers = withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration).reduce<
+      Record<string, string>
+    >((acc, header) => {
       if (!(header.name in acc)) {
         acc[header.name] = header.value
       }
@@ -204,11 +195,6 @@ export const pythonPython3: Plugin = {
     }, {})
 
     const preparedHeaders = headers ?? {}
-
-    if (configuration?.auth?.username && configuration.auth.password) {
-      const authValue = createBasicAuthToken(`${configuration.auth.username}:${configuration.auth.password}`)
-      preparedHeaders.Authorization = `Basic ${authValue}`
-    }
 
     const imports = new Set(['import http.client'])
     const setupLines: string[] = []

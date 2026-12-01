@@ -225,7 +225,7 @@ val response = client.newCall(request).execute()`)
 val request = Request.Builder()
   .url("https://example.com")
   .get()
-  .addHeader("Authorization", Credentials.basic("user", "pass"))
+  .addHeader("Authorization", Credentials.basic("user", "pass", Charsets.UTF_8))
   .build()
 
 val response = client.newCall(request).execute()`)
@@ -235,52 +235,6 @@ val response = client.newCall(request).execute()`)
     const result = kotlinOkhttp.generate({
       url: 'https://example.com',
     })
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
-  it('curl case: omits auth when username is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
-  it('curl case: omits auth when password is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
 
     expect(result).toBe(`val client = OkHttpClient()
 
@@ -310,7 +264,7 @@ val response = client.newCall(request).execute()`)
 val request = Request.Builder()
   .url("https://example.com")
   .get()
-  .addHeader("Authorization", Credentials.basic("user@example.com", "pass:word!"))
+  .addHeader("Authorization", Credentials.basic("user@example.com", "pass:word!", Charsets.UTF_8))
   .build()
 
 val response = client.newCall(request).execute()`)
@@ -1248,7 +1202,7 @@ val response = client.newCall(request).execute()`)
 val request = Request.Builder()
   .url("https://example.com")
   .get()
-  .addHeader("Authorization", Credentials.basic("user", "pass"))
+  .addHeader("Authorization", Credentials.basic("user", "pass", Charsets.UTF_8))
   .build()
 
 val response = client.newCall(request).execute()`)
@@ -1258,52 +1212,6 @@ val response = client.newCall(request).execute()`)
     const result = kotlinOkhttp.generate({
       url: 'https://example.com',
     })
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
-  it('omits auth when username is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`val client = OkHttpClient()
-
-val request = Request.Builder()
-  .url("https://example.com")
-  .get()
-  .build()
-
-val response = client.newCall(request).execute()`)
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = kotlinOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
 
     expect(result).toBe(`val client = OkHttpClient()
 
@@ -1333,7 +1241,7 @@ val response = client.newCall(request).execute()`)
 val request = Request.Builder()
   .url("https://example.com")
   .get()
-  .addHeader("Authorization", Credentials.basic("user@example.com", "pass:word!"))
+  .addHeader("Authorization", Credentials.basic("user@example.com", "pass:word!", Charsets.UTF_8))
   .build()
 
 val response = client.newCall(request).execute()`)

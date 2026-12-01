@@ -1,6 +1,7 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { dispositionValue } from '@/libs/prepare-request'
@@ -12,7 +13,7 @@ export const httpHttp11: Plugin = {
   target: 'http',
   client: 'http1.1',
   title: 'HTTP/1.1',
-  generate(request) {
+  generate(request, configuration) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -48,7 +49,7 @@ export const httpHttp11: Plugin = {
     headers.set('Host', host)
 
     // Passed headers
-    mergeCookieHeaders(normalizedRequest).forEach((header) => {
+    withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration).forEach((header) => {
       if (headers.has(header.name)) {
         headers.set(header.name, `${headers.get(header.name)}, ${header.value}`)
       } else {

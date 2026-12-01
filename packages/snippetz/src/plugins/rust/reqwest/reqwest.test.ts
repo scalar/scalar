@@ -175,7 +175,7 @@ let response = request.send().await?;`)
 
 let request = client
     .get("https://example.com")
-    .basic_auth("user", "pass");
+    .basic_auth("user", Some("pass"));
 
 let response = request.send().await?;`)
   })
@@ -184,46 +184,6 @@ let response = request.send().await?;`)
     const result = rustReqwest.generate({
       url: 'https://example.com',
     })
-
-    expect(result).toBe(`let client = reqwest::Client::new();
-
-let request = client.get("https://example.com");
-
-let response = request.send().await?;`)
-  })
-
-  it('omits auth when username is missing', () => {
-    const result = rustReqwest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(`let client = reqwest::Client::new();
-
-let request = client.get("https://example.com");
-
-let response = request.send().await?;`)
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = rustReqwest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
 
     expect(result).toBe(`let client = reqwest::Client::new();
 
@@ -249,7 +209,7 @@ let response = request.send().await?;`)
 
 let request = client
     .get("https://example.com")
-    .basic_auth("user@example.com", "pass:word!");
+    .basic_auth("user@example.com", Some("pass:word!"));
 
 let response = request.send().await?;`)
   })

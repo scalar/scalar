@@ -1,5 +1,6 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/libs/http'
 import { LENGTH_CONSIDERED_AS_SHORT, formatPythonValue } from '@/plugins/python/requestsLike'
 
@@ -67,9 +68,10 @@ export const pythonAiohttp: Plugin = {
       sessionArgs.push(`cookies=${formatPythonValue(cookies)}`)
     }
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      sessionArgs.push(
-        `auth=aiohttp.BasicAuth(${JSON.stringify(configuration.auth.username)}, ${JSON.stringify(configuration.auth.password)})`,
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      requestArgs.push(
+        `auth=aiohttp.BasicAuth(${JSON.stringify(auth.username)}, ${JSON.stringify(auth.password)}, encoding="utf-8")`,
       )
     }
 

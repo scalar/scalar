@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { quoteJava } from '@/libs/java'
 import { prepareRequest } from '@/libs/prepare-request'
 
@@ -9,7 +10,8 @@ export const javaOkhttp: Plugin = {
   client: 'okhttp',
   title: 'OkHttp',
   generate(request, configuration) {
-    const { url, method, headers } = prepareRequest(request, configuration)
+    const auth = getBasicAuth(request, configuration)
+    const { url, method, headers } = prepareRequest(request)
     // OkHttp rejects every non-null body for GET and HEAD, including an empty one.
     const postData = ['GET', 'HEAD'].includes(method) ? undefined : request?.postData
     const multipart = postData?.mimeType === 'multipart/form-data' && postData.params
@@ -59,6 +61,11 @@ export const javaOkhttp: Plugin = {
       if (!multipart || name.toLowerCase() !== 'content-type') {
         lines.push(`  .addHeader(${quoteJava(name)}, ${quoteJava(value)})`)
       }
+    }
+    if (auth) {
+      lines.push(
+        `  .addHeader("Authorization", okhttp3.Credentials.basic(${quoteJava(auth.username)}, ${quoteJava(auth.password)}, java.nio.charset.StandardCharsets.UTF_8))`,
+      )
     }
     lines.push(
       '  .build();',

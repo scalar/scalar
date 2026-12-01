@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareBrowserCookies } from '@/libs/browser-request'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
@@ -12,7 +13,7 @@ export const jsFetch: Plugin = {
   target: 'js',
   client: 'fetch',
   title: 'Fetch',
-  generate(request) {
+  generate(request, configuration) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -38,7 +39,10 @@ export const jsFetch: Plugin = {
     }
 
     // Headers
-    const headers = formDataHeaders({ ...normalizedRequest, headers: cookieHeaders })
+    const headers = formDataHeaders({
+      ...normalizedRequest,
+      headers: withBasicAuthHeader(cookieHeaders, configuration),
+    })
     if (headers?.length) {
       options.headers = {}
       headers.forEach((header) => {

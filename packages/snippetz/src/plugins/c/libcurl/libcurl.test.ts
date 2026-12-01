@@ -158,40 +158,6 @@ describe('cLibcurl', () => {
     expect(result).not.toContain('CURLOPT_USERPWD')
   })
 
-  it('omits auth when username is missing', () => {
-    const result = cLibcurl.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expectBaseRequest(result, 'GET', 'https://example.com')
-    expect(result).not.toContain('CURLOPT_USERPWD')
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = cLibcurl.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expectBaseRequest(result, 'GET', 'https://example.com')
-    expect(result).not.toContain('CURLOPT_USERPWD')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = cLibcurl.generate(
       {

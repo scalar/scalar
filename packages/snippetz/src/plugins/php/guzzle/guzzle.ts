@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { hasRepeatedName, joinUrlAndQuery, normalizeMethod, reduceQueryParams } from '@/libs/http'
 import { Raw, getCookieDomain, objectToString, quotePhpString } from '@/libs/php'
 
@@ -53,8 +54,9 @@ export const phpGuzzle: Plugin = {
     }
 
     // Handle authentication
-    if (configuration?.auth?.username && configuration.auth.password) {
-      options.auth = [configuration.auth.username, configuration.auth.password]
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      options.auth = [auth.username, auth.password]
     }
 
     // Handle request body

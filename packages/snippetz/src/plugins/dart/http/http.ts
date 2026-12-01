@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
@@ -10,7 +11,7 @@ export const dartHttp: Plugin = {
   target: 'dart',
   client: 'http',
   title: 'Http',
-  generate(request, options?: { auth?: { username: string; password: string } }) {
+  generate(request, configuration) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -48,14 +49,10 @@ export const dartHttp: Plugin = {
         return acc
       }, {}) || {}
 
-    // Add Authorization header if credentials are provided
-    if (options?.auth) {
-      const { username, password } = options.auth
-
-      if (username && password) {
-        const credentials = `${username}:${password}`
-        headers['Authorization'] = `'Basic ' + base64Encode(utf8.encode(${dartSingleQuoted(credentials)}))`
-      }
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      const credentials = `${auth.username}:${auth.password}`
+      headers.Authorization = `'Basic ' + base64Encode(utf8.encode(${dartSingleQuoted(credentials)}))`
     }
 
     if (Object.keys(headers).length > 0) {

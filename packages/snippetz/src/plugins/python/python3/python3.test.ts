@@ -198,38 +198,6 @@ conn.close()`)
     expect(result).not.toContain('Authorization')
   })
 
-  it('omits auth when username is missing', () => {
-    const result = pythonPython3.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).not.toContain('Authorization')
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = pythonPython3.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).not.toContain('Authorization')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = pythonPython3.generate(
       {

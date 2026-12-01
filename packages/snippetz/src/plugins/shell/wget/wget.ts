@@ -1,6 +1,7 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
@@ -19,6 +20,9 @@ const prettyPrintJson = (text: string): string => {
   }
 }
 
+/** Replace unpaired surrogates as UTF-8 encoders do before percent-encoding URL credentials. */
+const encodeUserInfo = (value: string): string => encodeURIComponent(value.replace(/[\uD800-\uDFFF]/gu, '\uFFFD'))
+
 /**
  * shell/wget
  */
@@ -35,17 +39,25 @@ export const shellWget: Plugin = {
     }
 
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
+    const auth = getBasicAuth(request, configuration)
+    const [, scheme, authority] = auth ? (/^(https?:\/\/)([^/?#]+)/i.exec(url) ?? []) : []
+    // Wget rejects an empty username in URL credentials. Use the header for those requests.
+    // URL credentials scope preemptive auth to this origin. Insert them without normalizing the
+    // request target, which may contain encoded dot segments or an empty query.
+    const urlWithCredentials =
+      auth?.username && scheme && authority && URL.canParse(url)
+        ? `${scheme}${encodeUserInfo(auth.username)}:${encodeUserInfo(auth.password)}@${authority.slice(authority.lastIndexOf('@') + 1)}${url.slice(scheme.length + authority.length)}`
+        : undefined
+    const requestUrl = urlWithCredentials ?? url
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)
-    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(url)
-    const urlPart = isShellSafe ? url : `'${escapeSingleQuotes(url)}'`
+    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(requestUrl)
+    const urlPart = isShellSafe ? requestUrl : `'${escapeSingleQuotes(requestUrl)}'`
 
     // Wget runs quietly and writes to stdout so the snippet stays focused on the request
     const parts: string[] = ['wget --quiet', `--method ${normalizedRequest.method}`]
 
-    // Basic Auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      parts.push(`--user '${escapeSingleQuotes(configuration.auth.username)}'`)
-      parts.push(`--password '${escapeSingleQuotes(configuration.auth.password)}'`)
+    if (urlWithCredentials) {
+      parts.push('--auth-no-challenge')
     }
 
     const multipart =
@@ -56,7 +68,10 @@ export const shellWget: Plugin = {
     const boundary = multipartFileBoundary(multipart)
 
     // Headers
-    const headers = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
+    const headers = withBasicAuthHeader(
+      multipart?.headers ?? mergeCookieHeaders(normalizedRequest),
+      urlWithCredentials ? undefined : configuration,
+    )
     if (headers?.length) {
       headers.forEach((header) => {
         const headerValue = quoteShellBoundary(

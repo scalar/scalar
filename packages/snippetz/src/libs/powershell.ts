@@ -1,5 +1,6 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from './basic-auth'
 import { multipartFileBoundary, prepareRequest } from './prepare-request'
 
 /** Double every PowerShell single-quote delimiter, including smart apostrophes, to keep values literal. */
@@ -11,12 +12,22 @@ export const generatePowershell = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
 ): string => {
-  const prepared = prepareRequest(request, configuration)
+  const credentials = getBasicAuth(request, configuration)
+  // The cmdlets require HTTPS for native Basic auth, and PSCredential needs a nonempty username.
+  const auth = credentials?.username && /^https:\/\//i.test(request.url ?? '') ? credentials : undefined
+  const prepared = prepareRequest(request, auth ? undefined : configuration)
   const { url, method, headers, body } = prepared
   const boundary = multipartFileBoundary(prepared)
   const literal = (value: string): string =>
     boundary ? `(${quote(value)}).Replace(${quote(boundary)}, $boundary)` : quote(value)
   const lines: string[] = boundary ? ["$boundary = [guid]::NewGuid().ToString('N')"] : []
+  if (auth) {
+    lines.push(
+      `$password = [System.Net.NetworkCredential]::new('', ${quote(auth.password)}).SecurePassword`,
+      `$credential = [pscredential]::new(${quote(auth.username)}, $password)`,
+      '',
+    )
+  }
   const headerNames = [...new Set(headers.map(({ name }) => name.toLowerCase()))]
   if (headers.length) {
     lines.push('$headers = @{')
@@ -44,7 +55,7 @@ export const generatePowershell = (
     ? '-Method'
     : '-CustomMethod'
   lines.push(
-    `$response = ${command} -Uri ${quote(url)} ${methodOption} ${quote(method)}${headers.length ? ' -Headers $headers' : ''}${body ? ' -Body $body.ToArray()' : ''}`,
+    `$response = ${command} -Uri ${quote(url)} ${methodOption} ${quote(method)}${auth ? ' -Authentication Basic -Credential $credential' : ''}${headers.length ? ' -Headers $headers' : ''}${body ? ' -Body $body.ToArray()' : ''}`,
   )
   if (body) {
     lines.push('$body.Dispose()')

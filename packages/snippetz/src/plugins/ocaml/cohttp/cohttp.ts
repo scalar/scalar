@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
 /** OCaml uses three-digit decimal escapes for control bytes. */
@@ -18,7 +19,8 @@ export const ocamlCohttp: Plugin = {
   client: 'cohttp',
   title: 'Cohttp',
   generate(request, configuration) {
-    const prepared = prepareRequest(request, configuration)
+    const auth = getBasicAuth(request, configuration)
+    const prepared = prepareRequest(request)
     const { url, method, headers, body } = prepared
     const boundary = multipartFileBoundary(prepared)
     const literal = (value: string): string =>
@@ -41,6 +43,11 @@ export const ocamlCohttp: Plugin = {
           `      (${quote(name)}, ${name.toLowerCase() === 'content-type' ? literal(value) : quote(value)});`,
       ),
       '    ] in',
+      ...(auth
+        ? [
+            `    let headers = Cohttp.Header.add_authorization headers (\`Basic (${quote(auth.username)}, ${quote(auth.password)})) in`,
+          ]
+        : []),
     ]
     if (body) {
       for (const [index, segment] of body.entries()) {

@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { accumulateRepeatedValue, hasRepeatedName, joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { Raw, getCookieDomain, objectToString, quotePhpString } from '@/libs/php'
 
@@ -22,10 +23,9 @@ export const phpLaravel: Plugin = {
 
     const chain: string[] = []
 
-    if (configuration?.auth?.username && configuration.auth.password) {
-      chain.push(
-        `withBasicAuth(${quotePhpString(configuration.auth.username)}, ${quotePhpString(configuration.auth.password)})`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      chain.push(`withBasicAuth(${quotePhpString(auth.username)}, ${quotePhpString(auth.password)})`)
     }
 
     const postData = normalizedRequest.postData

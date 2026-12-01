@@ -1,5 +1,5 @@
 import type { ErrorResponse } from '@scalar/helpers/errors/normalize-error'
-import { type ClientId, type TargetId, snippetz } from '@scalar/snippetz'
+import { type ClientId, type PluginConfiguration, type TargetId, snippetz } from '@scalar/snippetz'
 import type { Request as HarRequest } from 'har-format'
 
 /** Key used to hack around the invalid urls */
@@ -12,20 +12,17 @@ export const getSnippet = <T extends TargetId>(
   target: T,
   client: ClientId<T>,
   harRequest: HarRequest,
+  configuration?: PluginConfiguration,
 ): ErrorResponse<string> => {
   try {
     if (!harRequest.url) {
       return [new Error('Please enter a URL to see a code snippet'), null]
     }
 
-    const separator = harRequest.url.startsWith('/') ? '' : '/'
-
     // Hack to get around invalid URLS until we update the snippets lib
-    try {
-      new URL(harRequest.url)
-    } catch {
-      harRequest.url = `${INVALID_URLS_PREFIX}${separator}${harRequest.url}`
-    }
+    const separator = harRequest.url.startsWith('/') ? '' : '/'
+    const prefix = URL.canParse(harRequest.url) ? '' : `${INVALID_URLS_PREFIX}${separator}`
+    const url = `${prefix}${harRequest.url}`
 
     // Ensure we have valid JSON
     if (harRequest.postData?.mimeType === 'application/json') {
@@ -37,12 +34,12 @@ export const getSnippet = <T extends TargetId>(
       }
     }
     if (snippetz().hasPlugin(target, client)) {
-      const payload = snippetz().print(target, client, harRequest)
+      const payload = snippetz().print(target, client, { ...harRequest, url }, configuration)
       if (!payload) {
         return [new Error('Error generating snippet'), null]
       }
 
-      return [null, payload.replace(`${INVALID_URLS_PREFIX}${separator}`, '')]
+      return [null, prefix ? payload.replace(prefix, '') : payload]
     }
   } catch (error) {
     console.error('[getSnippet] Error generating snippet', error)

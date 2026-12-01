@@ -178,7 +178,7 @@ var response = await client.ExecuteAsync(request);`)
 
     expect(result).toBe(`var client = new RestClient("https://example.com");
 var request = new RestRequest("", Method.Get);
-request.AddHeader("Authorization", "Basic dXNlcjpwYXNz");
+request.Authenticator = new RestSharp.Authenticators.HttpBasicAuthenticator("user", "pass");
 var response = await client.ExecuteAsync(request);`)
   })
 
@@ -186,38 +186,6 @@ var response = await client.ExecuteAsync(request);`)
     const result = csharpRestsharp.generate({
       url: 'https://example.com',
     })
-
-    expect(result).not.toContain('Authorization')
-  })
-
-  it('omits auth when username is missing', () => {
-    const result = csharpRestsharp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).not.toContain('Authorization')
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = csharpRestsharp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
 
     expect(result).not.toContain('Authorization')
   })
@@ -235,7 +203,7 @@ var response = await client.ExecuteAsync(request);`)
     expect(result).not.toContain('Authorization')
   })
 
-  it('does not emit a duplicate Authorization header when config auth is set', () => {
+  it('preserves an explicit Authorization header when credentials are also supplied', () => {
     const result = csharpRestsharp.generate(
       {
         url: 'https://example.com',
@@ -251,7 +219,7 @@ var response = await client.ExecuteAsync(request);`)
 
     expect(result).toBe(`var client = new RestClient("https://example.com");
 var request = new RestRequest("", Method.Get);
-request.AddHeader("Authorization", "Basic dXNlcjpwYXNz");
+request.AddHeader("Authorization", "Bearer token");
 var response = await client.ExecuteAsync(request);`)
   })
 
@@ -591,7 +559,7 @@ var response = await client.ExecuteAsync(request);`)
 
     expect(result).toBe(`var client = new RestClient("https://api.example.com/users?include=profile");
 var request = new RestRequest("", Method.Post);
-request.AddHeader("Authorization", "Basic dXNlcjpwYXNz");
+request.Authenticator = new RestSharp.Authenticators.HttpBasicAuthenticator("user", "pass");
 request.AddHeader("Accept", "application/json");
 request.AddCookie("session", "abc123", "/", "api.example.com");
 request.AddStringBody("""

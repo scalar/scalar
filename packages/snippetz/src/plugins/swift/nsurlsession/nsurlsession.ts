@@ -1,8 +1,22 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
-const swiftStringLiteral = (value: string): string => JSON.stringify(value)
+/** Convert JSON escapes to Swift escapes while preserving escaped backslashes. */
+const swiftStringLiteral = (value: string): string =>
+  JSON.stringify(value.replace(/[\uD800-\uDFFF]/gu, '\uFFFD')).replace(
+    /\\(?:u([0-9a-f]{4})|.)/g,
+    (sequence, hex: string | undefined) => {
+      if (hex) {
+        return `\\u{${hex}}`
+      }
+      if (sequence === '\\b') {
+        return '\\u{0008}'
+      }
+      return sequence === '\\f' ? '\\u{000c}' : sequence
+    },
+  )
 
 const rawMultilineStringHashes = (value: string): string => {
   let hashCount = 1
@@ -107,10 +121,9 @@ export const swiftNsurlsession: Plugin = {
       )
     })
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      lines.push(
-        `let credentials = ${swiftStringLiteral(`${configuration.auth.username}:${configuration.auth.password}`)}`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      lines.push(`let credentials = ${swiftStringLiteral(`${auth.username}:${auth.password}`)}`)
       lines.push('let encodedCredentials = Data(credentials.utf8).base64EncodedString()')
       lines.push('request.setValue("Basic \\(encodedCredentials)", forHTTPHeaderField: "Authorization")')
     }

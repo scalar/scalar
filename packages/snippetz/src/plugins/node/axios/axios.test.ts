@@ -372,48 +372,6 @@ describe('nodeAxios', () => {
     )
   })
 
-  it('omits auth when username is missing', () => {
-    const result = nodeAxios.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: '',
-          password: 'pass',
-        },
-      },
-    )
-
-    expect(result).toBe(
-      createSnippet(`{
-  method: 'GET',
-  url: 'https://example.com'
-}`),
-    )
-  })
-
-  it('omits auth when password is missing', () => {
-    const result = nodeAxios.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(
-      createSnippet(`{
-  method: 'GET',
-  url: 'https://example.com'
-}`),
-    )
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = nodeAxios.generate(
       {

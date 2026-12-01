@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
@@ -104,9 +105,10 @@ export const rubyNative: Plugin = {
     const methodClass = toRubyMethodClass(normalizedRequest.method)
     lines.push(`request = Net::HTTP::${methodClass}.new(url)`)
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      const username = escapeRubyDoubleQuoted(configuration.auth.username)
-      const password = escapeRubyDoubleQuoted(configuration.auth.password)
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      const username = escapeRubyDoubleQuoted(auth.username)
+      const password = escapeRubyDoubleQuoted(auth.password)
       lines.push(`request.basic_auth("${username}", "${password}")`)
     }
 
