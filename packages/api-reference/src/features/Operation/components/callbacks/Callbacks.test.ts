@@ -33,6 +33,7 @@ describe('Callbacks', () => {
           orderRequiredPropertiesFirst: false,
           orderSchemaPropertiesBy: 'alpha',
           expandAllSchemaProperties: false,
+          maxVisibleRequestBodyProperties: 12,
           schemaKeyboardNav: false,
         },
       },

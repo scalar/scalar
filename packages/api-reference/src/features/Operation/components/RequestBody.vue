@@ -57,7 +57,9 @@ const maxVisibleProperties = computed(
   (): number => options.maxVisibleRequestBodyProperties ?? 12,
 )
 
-const mediaTypeSelection = defineModel<string>('selectedContentType')
+const mediaTypeSelection = defineModel<string>('selectedContentType', {
+  default: '',
+})
 const selectedContentType = computed<string>({
   get: () =>
     resolveMediaType(requestBody?.content, mediaTypeSelection.value) ?? '',
