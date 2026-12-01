@@ -48,6 +48,19 @@ const selectSearchOperation = async (search: Locator, name: string): Promise<voi
   await input.press('Enter')
 }
 
+const expectHeadingVisible = async (page: Page, name: string): Promise<void> => {
+  const heading = page.getByRole('heading', { name, exact: true })
+  await expect(heading).toBeInViewport({ ratio: 1 })
+  await expect
+    .poll(() =>
+      heading.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect()
+        return element.contains(element.ownerDocument.elementFromPoint(left + width / 2, top + height / 2))
+      }),
+    )
+    .toBe(true)
+}
+
 const openClippedSearch = async (search: Locator): Promise<void> => {
   const point = await search.evaluate((element) => {
     const { left, top, width, bottom } = element.getBoundingClientRect()
@@ -951,7 +964,28 @@ test.describe('registered host header', () => {
     await expect.poll(() => topOf(sidebar)).toBe(144)
     await expect(search).toBeInViewport({ ratio: 1 })
     await selectSearchOperation(search, 'Read project 4')
-    await expect(page.getByRole('heading', { name: 'Read project 4', exact: true })).toBeInViewport({ ratio: 1 })
+    await expectHeadingVisible(page, 'Read project 4')
+  })
+
+  test('clears a lower registered bar that covers the selected heading after the toolbar moves', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar } = await getSidebarSearch(page)
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      element.style.width = '220px'
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText = 'position: fixed; inset: 216px 90px auto 300px; height: 72px; z-index: 1000'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+    await sidebar.getByRole('link', { name: /^Read project 4\b/ }).click()
+    await expectHeadingVisible(page, 'Read project 4')
   })
 
   test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {
@@ -1054,16 +1088,21 @@ test.describe('registered host header', () => {
     await openMenu.click()
     const { search } = await getSidebarSearch(page)
     await selectSearchOperation(search, 'Read project 4')
-    const heading = page.getByRole('heading', { name: 'Read project 4', exact: true })
-    await expect(heading).toBeInViewport({ ratio: 1 })
-    await expect
-      .poll(() =>
-        heading.evaluate((element) => {
-          const { left, top, width, height } = element.getBoundingClientRect()
-          return element.contains(element.ownerDocument.elementFromPoint(left + width / 2, top + height / 2))
-        }),
-      )
-      .toBe(true)
+    await expectHeadingVisible(page, 'Read project 4')
+  })
+
+  test('reveals the selected heading in a short mobile viewport beneath the registered menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 220 })
+    await page.goto(server.url)
+    const openMenu = page.getByRole('button', { name: 'Open Menu' })
+    await expect(openMenu).toBeVisible()
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(openMenu)).toBeGreaterThanOrEqual(96)
+    await openMenu.click()
+    const { search } = await getSidebarSearch(page)
+    await selectSearchOperation(search, 'Read project 4')
+    await expectHeadingVisible(page, 'Read project 4')
   })
 
   test('updates the closed mobile menu when an inherited manual reservation changes', async ({ page }) => {

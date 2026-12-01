@@ -456,36 +456,29 @@ const withScrollStyles = <T>(element: HTMLElement, styles: Record<string, string
   }
 }
 
-/**
- * Measures registered headers covering the target at its scrollport's top.
- * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
- * Content jumps match the target's horizontal center. Sticky chrome can also fit its visible box.
- */
-export const getStickyHeaderOffset = (
+type HeaderCoverage = {
+  headers?: Iterable<HTMLElement>
+  requireCenter?: boolean
+  targetRects?: readonly DOMRectReadOnly[]
+  getHeaderRects?: (header: HTMLElement) => readonly DOMRectReadOnly[]
+}
+
+const getCoveringHeaderRects = (
   element: HTMLElement,
-  scrollportTop = 0,
+  scrollportTop: number,
   {
     headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
-    minimumOffset,
     requireCenter = true,
-    clearanceHeight = 0,
     targetRects = [element.getBoundingClientRect()],
     getHeaderRects = (header) => [header.getBoundingClientRect()],
-  }: {
-    headers?: Iterable<HTMLElement>
-    minimumOffset?: number
-    requireCenter?: boolean
-    clearanceHeight?: number
-    targetRects?: readonly DOMRectReadOnly[]
-    getHeaderRects?: (header: HTMLElement) => readonly DOMRectReadOnly[]
-  } = {},
-): number => {
+  }: HeaderCoverage = {},
+): DOMRectReadOnly[] => {
   const view = element.ownerDocument.defaultView
   if (!view) {
-    return 0
+    return []
   }
 
-  const coveringHeaders = Array.from(headers)
+  return Array.from(headers)
     .flatMap((candidate) => {
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
         return []
@@ -511,6 +504,26 @@ export const getStickyHeaderOffset = (
       return (position === 'sticky' || position === 'fixed') && visibility === 'visible' ? rects : []
     })
     .sort((a, b) => a.top - b.top)
+}
+
+/**
+ * Measures registered headers covering the target at its scrollport's top.
+ * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
+ * Content jumps match the target's horizontal center. Sticky chrome can also fit its visible box.
+ */
+export const getStickyHeaderOffset = (
+  element: HTMLElement,
+  scrollportTop = 0,
+  {
+    minimumOffset,
+    clearanceHeight = 0,
+    ...coverage
+  }: HeaderCoverage & {
+    minimumOffset?: number
+    clearanceHeight?: number
+  } = {},
+): number => {
+  const coveringHeaders = getCoveringHeaderRects(element, scrollportTop, coverage)
 
   if (coveringHeaders.length === 0) {
     return 0
@@ -566,6 +579,61 @@ export const getScrollContainers = (
 /** Scrolls nested containers natively before compensating for overlapping headers. */
 export const scrollToElement = (element: HTMLElement): void => scrollInContainers(element, getScrollContainers(element))
 
+const headingSelector = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
+
+/** Keep the destination heading visible if the automatic margin lands under a separate bar or outside a short pane. */
+const getVisibleHeadingMargin = (
+  element: HTMLElement,
+  container: HTMLElement | undefined,
+  appliedMargin: number,
+  minimumOffset: number,
+): number => {
+  const document = element.ownerDocument
+  const view = document.defaultView
+  const heading = element.matches(headingSelector) ? element : element.querySelector<HTMLElement>(headingSelector)
+  if (!view || !heading) {
+    return appliedMargin
+  }
+  const rect = heading.getBoundingClientRect()
+  if (rect.height <= 0) {
+    return appliedMargin
+  }
+
+  const bounds = container?.getBoundingClientRect()
+  const scale = bounds && container?.offsetHeight ? bounds.height / container.offsetHeight || 1 : 1
+  const innerTop = bounds && container ? bounds.top + container.clientTop * scale : 0
+  const visibleTop = Math.max(0, innerTop)
+  const viewportBottom = document.documentElement.clientHeight || view.innerHeight
+  const visibleBottom = Math.min(viewportBottom, container ? innerTop + container.clientHeight * scale : viewportBottom)
+  const x = rect.left + rect.width / 2
+  const y = rect.top + rect.height / 2
+  const hit = document.elementFromPoint?.(x, y)
+  const obstruction = hit?.closest(SCROLL_HEADER_SELECTOR)
+  if (rect.top >= visibleTop && rect.bottom <= visibleBottom && (!obstruction || obstruction.contains(heading))) {
+    return appliedMargin
+  }
+
+  const earliest = rect.top + (minimumOffset - appliedMargin) * scale
+  const coveringHeaders = getCoveringHeaderRects(heading, visibleTop, { targetRects: [rect] })
+  // A pixel of clearance keeps a native scroll rounding at the pane edge from clipping the title.
+  const headingHeight = rect.height + scale
+  let gapTop = Math.max(visibleTop, earliest)
+  let precedingTop: number | undefined
+  for (const header of coveringHeaders) {
+    const gapEnd = Math.min(visibleBottom, header.top) - headingHeight
+    if (gapTop <= gapEnd) {
+      if (rect.top <= gapEnd) {
+        return appliedMargin + (Math.max(gapTop, rect.top) - rect.top) / scale
+      }
+      precedingTop = gapEnd
+    }
+    gapTop = Math.max(gapTop, header.bottom)
+  }
+  const finalGapEnd = visibleBottom - headingHeight
+  const targetTop = gapTop <= finalGapEnd ? Math.min(Math.max(rect.top, gapTop), finalGapEnd) : precedingTop
+  return targetTop === undefined ? appliedMargin : appliedMargin + (targetTop - rect.top) / scale
+}
+
 const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): void => {
   element.scrollIntoView({ block: 'start', behavior: 'instant' })
 
@@ -590,15 +658,22 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
       )
     : margin
   const offset = getStickyHeaderOffset(element, scrollportTop, { minimumOffset })
-  if (offset <= margin) {
-    return
+  const scrollWithMargin = (scrollMargin: number): void => {
+    withScrollStyles(element, { 'scroll-margin-top': `${scrollMargin}px` }, () => {
+      element.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
   }
-
-  // Native scrolling applies the margin to the actual scrolling ancestors and preserves
-  // existing CSS offsets. Restore the inline declaration so host styling stays in control.
-  withScrollStyles(element, { 'scroll-margin-top': `${offset}px` }, () => {
-    element.scrollIntoView({ block: 'start', behavior: 'instant' })
-  })
+  const appliedMargin = Math.max(offset, margin)
+  if (appliedMargin > margin) {
+    // Keep using native scrolling so the active scroll containers receive the margin.
+    scrollWithMargin(appliedMargin)
+  }
+  if (Number.isFinite(automaticInset)) {
+    const headingMargin = getVisibleHeadingMargin(element, container, appliedMargin, Math.max(0, minimumOffset))
+    if (headingMargin !== appliedMargin) {
+      scrollWithMargin(headingMargin)
+    }
+  }
 }
 
 /**
