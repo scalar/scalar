@@ -1300,28 +1300,33 @@ test.describe('registered host header', () => {
     { layout: 'mobile', width: 390, query: '?nested-tags' },
     { layout: 'localhost shell', width: 1280, query: '?nested-tags&shell' },
   ]) {
-    test(`keeps the ${layout} breadcrumb below the existing content reservation`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 })
-      await page.goto(`${server.url}${query}`)
-      const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
-      const projects = breadcrumb.getByRole('button', { name: 'Projects', exact: true })
-      await page.addStyleTag({
-        content: `
-          #app .scalar-api-reference { --refs-header-height: 196px; }
-          .t-doc__sidebar { --refs-header-height: 48px; }
-        `,
-      })
-      await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
-        const tabs = document.createElement('nav')
-        tabs.style.cssText = 'position: fixed; inset: 146px 0 auto; height: 50px; z-index: 1000'
-        tabs.textContent = 'Host tabs'
-        element.after(tabs)
-      })
-      await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    for (const { scope, selector } of [
+      { scope: 'content', selector: '.scalar-api-reference' },
+      { scope: 'breadcrumb', selector: '.context-bar' },
+    ]) {
+      test(`keeps the ${layout} breadcrumb below its ${scope} reservation`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(`${server.url}${query}`)
+        const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+        const projects = breadcrumb.getByRole('button', { name: 'Projects', exact: true })
+        await page.addStyleTag({
+          content: `
+            #app ${selector} { --refs-header-height: 196px; }
+            .t-doc__sidebar { --refs-header-height: 48px; }
+          `,
+        })
+        await page.getByRole('banner', { name: 'Host navigation' }).evaluate((element) => {
+          const tabs = document.createElement('nav')
+          tabs.style.cssText = 'position: fixed; inset: 146px 0 auto; height: 50px; z-index: 1000'
+          tabs.textContent = 'Host tabs'
+          element.after(tabs)
+        })
+        await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
 
-      await expect.poll(() => topOf(breadcrumb)).toBe(196)
-      await projects.click()
-    })
+        await expect.poll(() => topOf(breadcrumb)).toBe(196)
+        await projects.click()
+      })
+    }
   }
 
   test('keeps the mobile menu and its Search button reachable after scrolling', async ({ page }) => {

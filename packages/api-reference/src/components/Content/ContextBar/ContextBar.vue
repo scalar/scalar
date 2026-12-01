@@ -19,6 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const navRef = ref<HTMLElement | null>(null)
+const hasTypedHeaderReservation = ref(false)
 
 /**
  * Whether the full trail is wider than the bar and needs its middle collapsed.
@@ -155,6 +156,25 @@ watch(
 watch(() => chain, scheduleOverflowCheck, { flush: 'post' })
 
 onMounted(() => {
+  const view = navRef.value?.ownerDocument.defaultView
+  if (view?.CSS?.registerProperty) {
+    // Resolve the reservation where the bar is styled, even inside a shadow root.
+    try {
+      view.CSS.registerProperty({
+        name: '--refs-breadcrumb-header-reservation',
+        syntax: '<length-percentage>',
+        inherits: false,
+        initialValue: '0px',
+      })
+      hasTypedHeaderReservation.value = true
+    } catch (error) {
+      // Reference instances in the same document share the property registration.
+      hasTypedHeaderReservation.value =
+        error instanceof view.DOMException &&
+        error.name === 'InvalidModificationError'
+    }
+  }
+
   window.addEventListener('scroll', scheduleStickyCheck, {
     capture: true,
     passive: true,
@@ -181,9 +201,10 @@ onBeforeUnmount(() => {
     ref="navRef"
     :aria-hidden="!hasBreadcrumb"
     :aria-label="hasBreadcrumb ? 'Breadcrumb' : undefined"
-    class="context-bar bg-b-1.5 text-c-2 sticky top-[var(--refs-content-header-height,var(--refs-header-height))] z-10 flex items-center gap-1.5 text-sm"
+    class="context-bar bg-b-1.5 text-c-2 sticky z-10 flex items-center gap-1.5 text-sm"
     data-scalar-scroll-header
-    :data-stuck="isStuck || undefined">
+    :data-stuck="isStuck || undefined"
+    :data-typed-header-reservation="hasTypedHeaderReservation || undefined">
     <template
       v-for="(crumb, index) in displayCrumbs"
       :key="isEllipsis(crumb) ? `ellipsis-${index}` : crumb.id">
@@ -233,6 +254,23 @@ onBeforeUnmount(() => {
   padding-inline: 60px;
   box-shadow: inset 0 var(--scalar-border-width) 0 var(--scalar-border-color);
 }
+@layer scalar-config {
+  .context-bar {
+    top: var(--refs-header-height, var(--refs-content-header-height));
+  }
+
+  .context-bar[data-typed-header-reservation] {
+    --refs-breadcrumb-header-reservation: var(--refs-header-height, 0px);
+    top: max(
+      var(--refs-breadcrumb-header-reservation),
+      var(
+        --refs-content-header-height,
+        var(--refs-breadcrumb-header-reservation)
+      )
+    );
+  }
+}
+
 .context-bar[data-stuck] {
   box-shadow: inset 0 calc(var(--scalar-border-width) * -1) 0
     var(--scalar-border-color);
