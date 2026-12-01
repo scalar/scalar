@@ -15,7 +15,10 @@ import { useLocalization } from '../localization'
 const { anchorId, propertyName } = defineProps<{
   /** The anchor this button copies a link to */
   anchorId: string
-  /** The original property name can contain dots that also separate segments in the anchor. */
+  /**
+   * Full property name used in the accessible label.
+   * Names can contain dots, which also separate segments in the anchor ID.
+   */
   propertyName: string
   eventBus: WorkspaceEventBus | null
 }>()
