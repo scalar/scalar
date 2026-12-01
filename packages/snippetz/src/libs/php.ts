@@ -11,6 +11,10 @@ const escapePhpString = (value: string): string => value.replace(/\\/g, '\\\\').
 /** Wraps a value in a single-quoted PHP string literal. */
 export const quotePhpString = (value: string): string => `'${escapePhpString(value)}'`
 
+/** PHP interprets scheme-prefixed paths as stream wrappers. Uploads read local files. */
+export const quotePhpFilePath = (path: string): string =>
+  quotePhpString(/^[a-z][a-z0-9+.-]*:\/\//i.test(path) ? `./${path}` : path)
+
 /** Returns the host a cookie jar should scope cookies to, falling back to localhost. */
 export const getCookieDomain = (url: string): string => {
   if (!url) {

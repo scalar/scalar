@@ -4,7 +4,7 @@ import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareBrowserCookies } from '@/libs/browser-request'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 /**
  * js/fetch
@@ -59,9 +59,13 @@ export const jsFetch: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text) {
+      if (_fileName !== undefined) {
+        const upload = buildFileBody(_fileName, 'js')
+        prefix = formatSetup(upload.setup)
+        options.body = upload.body
+      } else if (mimeType === 'application/json' && text) {
         try {
           options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(text))})`)
         } catch {

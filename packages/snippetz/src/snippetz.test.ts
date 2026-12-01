@@ -1,3 +1,4 @@
+import type { AvailableClient } from '@scalar/types/snippetz'
 import { describe, expect, it } from 'vitest'
 
 import { snippetz } from './snippetz'
@@ -202,6 +203,90 @@ describe('snippetz', () => {
         queryString: [{ name: 'since', value }],
       })
     expect(snippet).toContain(mapClients.has(`${target}/${client}`) ? value : encodeURIComponent(value))
+  })
+
+  const uploadFile = 'photo file.bin'
+  const uploadExpressions = {
+    'c/libcurl': 'CURLOPT_READDATA, file',
+    'clojure/clj_http': ':body (clojure.java.io/file "photo file.bin")',
+    'csharp/httpclient': 'request.Content = new StreamContent(file)',
+    'csharp/restsharp': 'AddBody(System.IO.File.ReadAllBytes("photo file.bin"), "image/png")',
+    'dart/http': "await File('photo file.bin').readAsBytes()",
+    'fsharp/httpclient': 'let content = new StreamContent(file)',
+    'go/native': 'http.NewRequest("PUT", requestUrl, bytes.NewReader(payload))',
+    'http/http1.1': '< photo file.bin',
+    'java/asynchttp': '.setBody(body.toByteArray())',
+    'java/nethttp': 'BodyPublishers.ofByteArray(body.toByteArray())',
+    'java/okhttp': '.method("PUT", body)',
+    'java/unirest': '.body(body.toByteArray())',
+    'js/axios': 'data: file',
+    'js/fetch': 'body: file',
+    'js/jquery': 'data: file',
+    'js/ofetch': 'body: file',
+    'js/xhr': 'xhr.send(file)',
+    'julia/http': 'read("photo file.bin")',
+    'kotlin/okhttp': '.put(body)',
+    'node/axios': 'data: readFileSync("photo file.bin")',
+    'node/fetch': 'body: readFileSync("photo file.bin")',
+    'node/ofetch': 'body: readFileSync("photo file.bin")',
+    'node/undici': 'body: readFileSync("photo file.bin")',
+    'objc/nsurlsession': 'dataWithContentsOfFile:@"photo file.bin"',
+    'ocaml/cohttp': 'Lwt_io.with_file ~mode:Lwt_io.Input "photo file.bin"',
+    'php/curl': "file_get_contents('photo file.bin')",
+    'php/guzzle': "'body' => fopen('photo file.bin', 'rb')",
+    'php/laravel': "withBody(fopen('photo file.bin', 'rb'), 'image/png')",
+    'powershell/restmethod': "[System.IO.File]::ReadAllBytes('photo file.bin')",
+    'powershell/webrequest': "[System.IO.File]::ReadAllBytes('photo file.bin')",
+    'python/aiohttp': 'data=payload',
+    'python/httpx_async': 'content=payload',
+    'python/httpx_sync': 'content=payload',
+    'python/python3': 'body=payload',
+    'python/requests': 'data=payload',
+    'r/httr2': 'req_body_file("photo file.bin")',
+    'ruby/native': 'request.body = File.binread("photo file.bin")',
+    'rust/reqwest': '.body(std::fs::read("photo file.bin")?)',
+    'shell/curl': "--data-binary '@photo file.bin'",
+    'shell/httpie': "< 'photo file.bin'",
+    'shell/wget': "--body-file='photo file.bin'",
+    'swift/nsurlsession': 'request.httpBody = try Data(contentsOf: URL(fileURLWithPath: "photo file.bin"))',
+  } satisfies Partial<Record<AvailableClient, string>>
+
+  it('covers every registered client in the whole-body upload cases', () => {
+    expect(Object.keys(uploadExpressions).sort()).toStrictEqual(
+      snippetz()
+        .plugins()
+        .map(({ target, client }) => `${target}/${client}`)
+        .sort(),
+    )
+  })
+
+  it.each(Object.entries(uploadExpressions))('uses a whole-body upload in %s', (id, expression) => {
+    const [target = '', client = ''] = id.split('/')
+    const plugin = snippetz().findPlugin(target, client)
+    if (!plugin) {
+      throw new Error(`Missing plugin ${id}`)
+    }
+    const request = { url: 'https://example.com/photo', method: 'PUT' }
+    const placeholder = '@inline-placeholder'
+    const snippet = plugin.generate({
+      ...request,
+      headers: [{ name: 'content-length', value: '861234' }],
+      postData: { mimeType: 'image/png', text: placeholder, _fileName: uploadFile },
+    })
+
+    expect(snippet).toContain(expression)
+    expect(snippet).toContain('image/png')
+    expect(snippet).not.toContain('861234')
+    expect(snippet).not.toContain(placeholder)
+    if (target === 'js') {
+      expect(snippet).toContain(`document.querySelector('input[type="file"]').files[0]`)
+    } else {
+      expect(snippet).toContain(uploadFile)
+    }
+
+    expect(plugin.generate({ ...request, postData: { mimeType: 'text/plain', text: placeholder } })).toContain(
+      placeholder,
+    )
   })
 
   it('returns code for undici', () => {

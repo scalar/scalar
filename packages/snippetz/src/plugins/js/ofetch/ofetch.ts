@@ -4,7 +4,7 @@ import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareBrowserCookies } from '@/libs/browser-request'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { Raw, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 /**
  * js/ofetch
@@ -61,7 +61,11 @@ export const jsOfetch: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
+      if (normalizedRequest.postData._fileName !== undefined) {
+        const upload = buildFileBody(normalizedRequest.postData._fileName, 'js')
+        prefix = formatSetup(upload.setup)
+        options.body = upload.body
+      } else if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
         prefix = `${buildFormData(normalizedRequest.postData.params, 'js').join('\n')}\n\n`
         options.body = new Raw('formData')
       } else if (
@@ -74,7 +78,10 @@ export const jsOfetch: Plugin = {
       }
 
       // JSON
-      if (normalizedRequest.postData.mimeType === 'application/json') {
+      if (
+        normalizedRequest.postData._fileName === undefined &&
+        normalizedRequest.postData.mimeType === 'application/json'
+      ) {
         options.body = JSON.parse(options.body)
       }
     }

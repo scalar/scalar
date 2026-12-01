@@ -94,12 +94,17 @@ export const joinUrlAndQuery = (url: string, queryString?: NameValuePair[]): str
 /**
  * Collects deduplicated headers and optional cookie headers.
  */
-export const collectHeaders = (headers?: NameOptionalValuePair[], cookies?: NameValuePair[]): HeaderPair[] => {
+export const collectHeaders = (
+  headers?: NameOptionalValuePair[],
+  cookies?: NameValuePair[],
+  postData?: HarRequest['postData'],
+): HeaderPair[] => {
   const dedupedHeaders = new Map<string, string>()
 
   mergeCookieHeaders({
     headers: headers?.map(({ name, value }) => ({ name, value: value ?? '' })),
     cookies,
+    postData,
   }).forEach((header) => {
     if (header.name) {
       dedupedHeaders.set(header.name, header.value ?? '')

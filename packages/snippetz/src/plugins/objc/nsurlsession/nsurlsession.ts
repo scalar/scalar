@@ -76,10 +76,12 @@ export const objcNsurlsession: Plugin = {
     const method = normalizeMethod(request.method)
     const url = normalizeUrl(joinUrlAndQuery(request.url ?? '', request.queryString))
     const multipart =
-      request.postData?.mimeType === 'multipart/form-data' && request.postData.params
+      request.postData?._fileName === undefined &&
+      request.postData?.mimeType === 'multipart/form-data' &&
+      request.postData.params
         ? prepareRequest(request)
         : undefined
-    const headers = multipart?.headers ?? collectHeaders(request.headers, request.cookies)
+    const headers = multipart?.headers ?? collectHeaders(request.headers, request.cookies, request.postData)
 
     const boundary = multipartFileBoundary(multipart)
     const literal = (value: string): string =>
@@ -101,9 +103,17 @@ export const objcNsurlsession: Plugin = {
     // Body
     let hasBody = false
     if (request.postData) {
-      const { mimeType, text, params } = request.postData
+      const { mimeType, text, params, _fileName } = request.postData
 
-      if (mimeType === 'application/json' && text !== undefined) {
+      if (_fileName !== undefined) {
+        hasBody = true
+        lines.push('', `NSData *postData = [NSData dataWithContentsOfFile:${objcStringLiteral(_fileName)}];`)
+        lines.push(
+          'if (!postData) {',
+          '  @throw [NSException exceptionWithName:@"FileReadError" reason:@"Could not read the upload file" userInfo:nil];',
+          '}',
+        )
+      } else if (mimeType === 'application/json' && text !== undefined) {
         try {
           const parsed: unknown = JSON.parse(text)
           if (parsed !== null && typeof parsed === 'object') {

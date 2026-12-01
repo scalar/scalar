@@ -154,53 +154,57 @@ export const clojureCljhttp: Plugin = {
     }
 
     const postData = request?.postData
-    switch (postData?.mimeType) {
-      case 'application/json': {
-        params['content-type'] = new Keyword('json')
-        if (postData.text) {
-          try {
-            const parsed: unknown = JSON.parse(postData.text)
-            if (parsed !== null && typeof parsed === 'object') {
-              params['form-params'] = parsed
-            } else {
-              // clj-http skips form-params when the value is false or nil.
+    if (postData?._fileName !== undefined) {
+      params.body = new File(postData._fileName)
+    } else {
+      switch (postData?.mimeType) {
+        case 'application/json': {
+          params['content-type'] = new Keyword('json')
+          if (postData.text) {
+            try {
+              const parsed: unknown = JSON.parse(postData.text)
+              if (parsed !== null && typeof parsed === 'object') {
+                params['form-params'] = parsed
+              } else {
+                // clj-http skips form-params when the value is false or nil.
+                params.body = postData.text
+              }
+            } catch {
+              // Preserve the original payload as a raw body when it is not valid JSON.
               params.body = postData.text
             }
-          } catch {
-            // Preserve the original payload as a raw body when it is not valid JSON.
-            params.body = postData.text
           }
-        }
-        deleteHeader(headers, 'content-type')
-        break
-      }
-      case 'application/x-www-form-urlencoded': {
-        // clj-http accepts pairs, preserving repeated names and their positions relative to other fields.
-        params['form-params'] = (postData.params ?? []).map(({ name, value }) => [name, value ?? ''])
-        deleteHeader(headers, 'content-type')
-        break
-      }
-      case 'multipart/form-data': {
-        if (postData.params) {
-          params.multipart = postData.params.map((param) => ({
-            name: param.name,
-            content:
-              typeof param.fileName === 'string' &&
-              (param.value == null || param.value === '' || param.value === `@${param.fileName}`)
-                ? new File(param.fileName)
-                : param.value,
-            ...(typeof param.fileName === 'string' ? { filename: param.fileName } : {}),
-            ...(param.contentType ? { 'mime-type': param.contentType } : {}),
-          }))
-        }
-        deleteHeader(headers, 'content-type')
-        break
-      }
-      default: {
-        // Everything else (text/plain, octet-stream, …) goes through as a raw body.
-        if (postData?.text) {
-          params.body = postData.text
           deleteHeader(headers, 'content-type')
+          break
+        }
+        case 'application/x-www-form-urlencoded': {
+          // clj-http accepts pairs, preserving repeated names and their positions relative to other fields.
+          params['form-params'] = (postData.params ?? []).map(({ name, value }) => [name, value ?? ''])
+          deleteHeader(headers, 'content-type')
+          break
+        }
+        case 'multipart/form-data': {
+          if (postData.params) {
+            params.multipart = postData.params.map((param) => ({
+              name: param.name,
+              content:
+                typeof param.fileName === 'string' &&
+                (param.value == null || param.value === '' || param.value === `@${param.fileName}`)
+                  ? new File(param.fileName)
+                  : param.value,
+              ...(typeof param.fileName === 'string' ? { filename: param.fileName } : {}),
+              ...(param.contentType ? { 'mime-type': param.contentType } : {}),
+            }))
+          }
+          deleteHeader(headers, 'content-type')
+          break
+        }
+        default: {
+          // Everything else (text/plain, octet-stream, …) goes through as a raw body.
+          if (postData?.text) {
+            params.body = postData.text
+            deleteHeader(headers, 'content-type')
+          }
         }
       }
     }

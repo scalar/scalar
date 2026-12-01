@@ -4,7 +4,7 @@ import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { accumulateRepeatedValue, buildQueryString, normalizeRequest } from '@/libs/http'
 import { dispositionValue } from '@/libs/prepare-request'
-import { formatPythonValue } from '@/plugins/python/requestsLike'
+import { formatPythonValue, pythonFileBody } from '@/plugins/python/requestsLike'
 
 const parseRequestUrl = (url: string): URL => {
   if (!url) {
@@ -55,7 +55,11 @@ const buildRequestBody = (
     }
   }
 
-  const { mimeType, text, params } = postData
+  const { mimeType, text, params, _fileName } = postData
+
+  if (_fileName !== undefined) {
+    return { payloadLines: pythonFileBody(_fileName, 'payload'), payloadVariable: 'payload' }
+  }
 
   if (mimeType === 'application/json' && text) {
     try {
@@ -204,7 +208,11 @@ export const pythonPython3: Plugin = {
 
     if (Object.keys(preparedHeaders).length) {
       setupLines.push(`headers = ${formatPythonValue(preparedHeaders, 0)}`)
-      if (normalizedRequest.postData?.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
+      if (
+        normalizedRequest.postData?._fileName === undefined &&
+        normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
+        normalizedRequest.postData.params
+      ) {
         setupLines.push('headers["Content-Type"] = "multipart/form-data; boundary=" + boundary')
       }
     }

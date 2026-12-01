@@ -45,6 +45,19 @@ describe('operationToHar', () => {
     expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
   })
 
+  it('leaves whole-body upload size unknown until a file is selected', () => {
+    const request = operationToHar({
+      method: 'PUT',
+      path: '/photo',
+      contentType: 'image/png',
+      server: { url: 'https://example.com' },
+      operation: { requestBody: { content: { 'image/png': { schema: coerceValue(SchemaObjectSchema, {}) } } } },
+    })
+
+    expect(request.postData?._fileName).toBe('filename')
+    expect(request.bodySize).toBe(-1)
+  })
+
   it.each(snippetz().plugins())('encodes query examples once in $target/$client', ({ target, client }) => {
     const value = '2026-09-30T02:00:00Z/%2F'
     const request = operationToHar({

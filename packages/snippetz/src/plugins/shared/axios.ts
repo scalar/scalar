@@ -11,7 +11,7 @@ import {
   normalizeMethod,
   reduceQueryParams,
 } from '@/libs/http'
-import { Raw, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 type AxiosHeaders = Record<string, string | string[]>
 
@@ -50,6 +50,11 @@ const buildData = (
 
   if (!postData) {
     return { setup }
+  }
+
+  if (postData._fileName !== undefined) {
+    const upload = buildFileBody(postData._fileName, target)
+    return { setup: upload.setup, data: upload.body }
   }
 
   if (postData.mimeType === 'application/json') {

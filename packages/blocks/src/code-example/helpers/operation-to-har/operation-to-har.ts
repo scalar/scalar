@@ -185,7 +185,9 @@ export const operationToHar = ({
 
     if (postData) {
       harRequest.postData = postData
-      harRequest.bodySize = postData.text?.length ?? -1
+      if (postData._fileName === undefined) {
+        harRequest.bodySize = postData.text?.length ?? -1
+      }
 
       // Add or update Content-Type header
       if (postData.mimeType) {

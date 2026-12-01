@@ -1,7 +1,8 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { fileUploadHeaders } from '@/libs/file-upload'
+import { joinUrlAndQuery } from '@/libs/http'
 
 /**
  * F# HttpClient plugin for generating HTTP request code
@@ -23,9 +24,10 @@ export const fsharpHttpclient: Plugin = {
 
     // Add headers if present. When there is a body, the content object carries the Content-Type,
     // and .NET throws "Misused header name" if it is added to the request headers instead.
+    const allHeaders = fileUploadHeaders(request)
     const headers = request.postData
-      ? (request.headers ?? []).filter(({ name }) => name.toLowerCase() !== 'content-type')
-      : (request.headers ?? [])
+      ? allHeaders.filter(({ name }) => name.toLowerCase() !== 'content-type')
+      : allHeaders
     const requestHeaders = withBasicAuthHeader(headers, configuration)
     if (requestHeaders.length > 0) {
       code += generateHeadersCode(requestHeaders)
@@ -33,7 +35,18 @@ export const fsharpHttpclient: Plugin = {
 
     // Add request body if present
     if (request.postData) {
-      code += generatePostDataCode(request.postData)
+      const file = request.postData._fileName
+      if (file !== undefined) {
+        code += `use file = System.IO.File.OpenRead("${escapeString(file)}")\n`
+        code += 'let content = new StreamContent(file)\n'
+        const contentType = allHeaders.find(({ name }) => name.toLowerCase() === 'content-type')?.value
+        if (contentType) {
+          code += `content.Headers.TryAddWithoutValidation("Content-Type", "${escapeString(contentType)}") |> ignore\n`
+        }
+        code += 'httpRequestMessage.Content <- content\n\n'
+      } else {
+        code += generatePostDataCode(request.postData)
+      }
     }
 
     // Configure client with cookies if present

@@ -3,6 +3,7 @@ import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snip
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
+import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
@@ -127,14 +128,25 @@ function addHeadersAndAuth(lines: string[], request: Partial<HarRequest>, config
 /**
  * Add body content to the request
  */
-function addBodyContent(lines: string[], request: any): void {
+function addBodyContent(lines: string[], request: Partial<HarRequest>): void {
   if (!request.postData) {
     return
   }
 
-  const { mimeType, text, params } = request.postData
+  const { mimeType, text, params, _fileName } = request.postData
 
-  if (mimeType === 'application/json' && text) {
+  if (_fileName !== undefined) {
+    lines.push(
+      `using var file = System.IO.File.OpenRead("${escapeCSharpString(_fileName)}");`,
+      'request.Content = new StreamContent(file);',
+    )
+    const contentType = fileUploadHeaders(request).find(({ name }) => name.toLowerCase() === 'content-type')?.value
+    if (contentType) {
+      lines.push(
+        `request.Content.Headers.TryAddWithoutValidation("Content-Type", "${escapeCSharpString(contentType)}");`,
+      )
+    }
+  } else if (mimeType === 'application/json' && text) {
     try {
       const jsonData = JSON.parse(text)
       const prettyJson = JSON.stringify(jsonData, null, 2)
@@ -150,7 +162,7 @@ function addBodyContent(lines: string[], request: any): void {
     }
   } else if (mimeType === 'application/x-www-form-urlencoded' && params) {
     // Check for duplicate field names
-    const fieldNames = params.map((p: any) => p.name)
+    const fieldNames = params.map((param) => param.name)
     const hasDuplicates = fieldNames.length !== new Set(fieldNames).size
 
     if (hasDuplicates) {

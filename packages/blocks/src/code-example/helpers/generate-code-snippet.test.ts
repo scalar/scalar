@@ -212,6 +212,27 @@ describe('generateCodeSnippet', () => {
   ${flag}`)
   })
 
+  it.each([
+    ['shell/wget', "--body-file='filename'"],
+    ['shell/httpie', "< 'filename'"],
+    ['python/python3', 'with open("filename", "rb") as file:'],
+    ['node/fetch', 'body: readFileSync("filename")'],
+    ['js/fetch', 'body: file'],
+  ] as const)('passes a generated whole-body upload to %s', (clientId, upload) => {
+    const contentType = 'image/png'
+    const snippet = generateCodeSnippet({
+      ...baseParams,
+      clientId,
+      contentType,
+      method: 'post',
+      operation: { requestBody: { content: { [contentType]: { schema: coerceValue(SchemaObjectSchema, {}) } } } },
+    })
+
+    expect(snippet).toContain(upload)
+    expect(snippet).toContain(contentType)
+    expect(snippet).not.toContain('@filename')
+  })
+
   it.each([undefined, 'basic'])('marks unresolved code files unavailable (example: %s)', (example) => {
     expect(
       generateCodeSnippet({

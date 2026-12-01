@@ -39,6 +39,10 @@ export const shellHttpie: Plugin = {
     if (rawBody !== undefined) {
       return `${command} \\\n  --raw=${quote(rawBody)}`
     }
+    const file = request?.postData?._fileName
+    if (file !== undefined) {
+      return `${command} < ${quote(file)}`
+    }
     return `${boundary ? shellBoundarySetup : ''}${buildShellBody(body, boundary)} | ${command}`
   },
 }

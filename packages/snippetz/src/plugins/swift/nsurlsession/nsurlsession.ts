@@ -106,7 +106,7 @@ export const swiftNsurlsession: Plugin = {
 
     const method = normalizeMethod(request.method)
     const url = normalizeUrl(joinUrlAndQuery(request.url ?? '', request.queryString))
-    const headers = collectHeaders(request.headers, request.cookies)
+    const headers = collectHeaders(request.headers, request.cookies, request.postData)
     const lines: string[] = [
       'import Foundation',
       '',
@@ -129,9 +129,11 @@ export const swiftNsurlsession: Plugin = {
     }
 
     if (request.postData) {
-      const { mimeType, text, params } = request.postData
+      const { mimeType, text, params, _fileName } = request.postData
 
-      if (mimeType === 'application/json' && text !== undefined) {
+      if (_fileName !== undefined) {
+        lines.push(`request.httpBody = try Data(contentsOf: URL(fileURLWithPath: ${swiftStringLiteral(_fileName)}))`)
+      } else if (mimeType === 'application/json' && text !== undefined) {
         const prettyJson = toPrettyJson(text)
         const hashes = rawMultilineStringHashes(prettyJson)
         lines.push(`let jsonBody = ${hashes}"""`)

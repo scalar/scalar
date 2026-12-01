@@ -91,7 +91,11 @@ export const rubyNative: Plugin = {
     const encodedUrl = encodeUrlWithPathPreservedBrackets(rawUrl)
 
     const lines: string[] = ["require 'uri'", "require 'net/http'", '']
-    maybeAddCustomMethodClass(lines, normalizedRequest.method, Boolean(normalizedRequest.postData?.text))
+    maybeAddCustomMethodClass(
+      lines,
+      normalizedRequest.method,
+      Boolean(normalizedRequest.postData?.text || normalizedRequest.postData?._fileName !== undefined),
+    )
 
     lines.push(`url = URI("${escapeRubyDoubleQuoted(encodedUrl)}")`, '')
 
@@ -117,9 +121,11 @@ export const rubyNative: Plugin = {
     }
 
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text !== undefined) {
+      if (_fileName !== undefined) {
+        lines.push(`request.body = File.binread(${toRubyStringLiteral(_fileName)})`)
+      } else if (mimeType === 'application/json' && text !== undefined) {
         try {
           const parsed = JSON.parse(text)
           const prettyJson = JSON.stringify(parsed, null, 2)

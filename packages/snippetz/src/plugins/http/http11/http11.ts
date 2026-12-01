@@ -61,7 +61,14 @@ export const httpHttp11: Plugin = {
     let body = ''
     if (normalizedRequest.postData) {
       // Always set the Content-Type header based on postData.mimeType
-      if (isJsonMediaType(normalizedRequest.postData.mimeType) && normalizedRequest.postData.text) {
+      if (normalizedRequest.postData._fileName !== undefined) {
+        // REST Client has no escape syntax for line breaks in a file path.
+        const file = /[\r\n]/.test(normalizedRequest.postData._fileName)
+          ? 'filename'
+          : normalizedRequest.postData._fileName
+        requestString = `// File inclusion uses VS Code REST Client syntax.\r\n${requestString}`
+        body = `< ${file}`
+      } else if (isJsonMediaType(normalizedRequest.postData.mimeType) && normalizedRequest.postData.text) {
         // Keep the media type as written, so `application/vnd.api+json` or a charset stays intact
         headers.set('Content-Type', normalizedRequest.postData.mimeType)
         body = normalizedRequest.postData.text

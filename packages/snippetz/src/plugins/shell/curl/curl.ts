@@ -65,6 +65,7 @@ export const shellCurl: Plugin = {
     // cURL has its own form grammar inside the shell argument. Serialize explicitly
     // when quoted filenames or typed literal values could be interpreted as directives.
     const multipart =
+      normalizedRequest.postData?._fileName === undefined &&
       normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
       normalizedRequest.postData.params?.some(
         (param) =>

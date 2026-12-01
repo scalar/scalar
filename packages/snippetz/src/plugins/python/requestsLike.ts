@@ -2,6 +2,7 @@ import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
+import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 export const LENGTH_CONSIDERED_AS_SHORT = 40
@@ -60,8 +61,9 @@ export function requestsLikeGenerate(
   const options: Record<string, any> = {}
 
   // Add headers if present
-  if (normalizedRequest.headers?.length) {
-    options.headers = normalizedRequest.headers.reduce<Record<string, string>>((acc, header) => {
+  const headers = fileUploadHeaders(normalizedRequest)
+  if (headers.length) {
+    options.headers = headers.reduce<Record<string, string>>((acc, header) => {
       if (!(header.name in acc)) {
         acc[header.name] = header.value
       }
@@ -85,11 +87,17 @@ export function requestsLikeGenerate(
     options.auth = [auth.username, auth.password]
   }
 
+  const fileName = normalizedRequest.postData?._fileName
+  const bodySetup = fileName === undefined ? '' : `${pythonFileBody(fileName, 'payload').join('\n')}\n\n`
+  const fileArgument = library === 'httpx' ? 'content' : 'data'
+
   // Handle request body
   if (normalizedRequest.postData) {
     const { mimeType, text, params } = normalizedRequest.postData
 
-    if (isJsonMediaType(mimeType) && text) {
+    if (fileName !== undefined) {
+      options[fileArgument] = 'payload'
+    } else if (isJsonMediaType(mimeType) && text) {
       try {
         options.json = JSON.parse(text)
       } catch {
@@ -172,7 +180,9 @@ export function requestsLikeGenerate(
 
   // Format options
   for (const [key, value] of Object.entries(options)) {
-    if (key === 'auth') {
+    if (fileName !== undefined && key === fileArgument) {
+      formattedParams.push(`${key}=${value}`)
+    } else if (key === 'auth') {
       // Requests encodes strings as Latin-1. Passing bytes lets it send UTF-8 credentials.
       const encoding = library === 'requests' ? '.encode("utf-8")' : ''
       formattedParams.push(`auth=(${JSON.stringify(value[0])}${encoding}, ${JSON.stringify(value[1])}${encoding})`)
@@ -201,12 +211,12 @@ export function requestsLikeGenerate(
     ['GET', 'DELETE', 'HEAD', 'OPTIONS'].includes(wireMethod) &&
     ['json', 'data', 'content', 'files'].some((key) => key in options)
   if (requiresGenericRequest || !['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(wireMethod)) {
-    return `${clientVar}.request(${[JSON.stringify(wireMethod), urlParam, ...formattedParams.slice(1)].join(', ')})`
+    return `${bodySetup}${clientVar}.request(${[JSON.stringify(wireMethod), urlParam, ...formattedParams.slice(1)].join(', ')})`
   }
 
   // Build the final request string with conditional URL formatting
   if (normalizedRequest.url.length > LENGTH_CONSIDERED_AS_SHORT) {
-    return `${clientVar}.${method}(\n    ${formattedParams.join(',\n    ')}\n)`
+    return `${bodySetup}${clientVar}.${method}(\n    ${formattedParams.join(',\n    ')}\n)`
   }
 
   // For short URLs with no additional parameters, return a single-line format
@@ -215,5 +225,11 @@ export function requestsLikeGenerate(
   }
 
   // For short URLs with parameters, maintain the multi-line format
-  return `${clientVar}.${method}(${urlParam}${formattedParams.length > 1 ? ',' : ''}\n    ${formattedParams.slice(1).join(',\n    ')}\n)`
+  return `${bodySetup}${clientVar}.${method}(${urlParam}${formattedParams.length > 1 ? ',' : ''}\n    ${formattedParams.slice(1).join(',\n    ')}\n)`
 }
+
+/** Read bytes without retaining an open file handle in the generated Python example. */
+export const pythonFileBody = (fileName: string, variable: string): string[] => [
+  `with open(${JSON.stringify(fileName)}, "rb") as file:`,
+  `    ${variable} = file.read()`,
+]

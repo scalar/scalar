@@ -458,6 +458,7 @@ describe('shellCurl', () => {
 
     expect(snippet).toBe(`curl https://example.com \\
   --request POST \\
+  --header 'Content-Type: image/png' \\
   --data-binary ${quotedPath}`)
   })
 

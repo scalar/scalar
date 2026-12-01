@@ -1,4 +1,4 @@
-import type { Plugin } from '@scalar/types/snippetz'
+import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
@@ -44,11 +44,7 @@ const toGoStringLiteral = (value: string, preferRawLiteral = false): string => {
   return goString(value)
 }
 
-const buildBodySection = (postData?: {
-  mimeType?: string
-  text?: string
-  params?: Array<{ name: string; value?: string; fileName?: string }>
-}): BodySection => {
+const buildBodySection = (postData: HarRequest['postData']): BodySection => {
   const imports = new Set<string>()
 
   if (!postData) {
@@ -56,6 +52,21 @@ const buildBodySection = (postData?: {
       imports,
       setupLines: [],
       requestBody: 'nil',
+      needsMultipartContentTypeHeader: false,
+    }
+  }
+
+  if (postData._fileName !== undefined) {
+    imports.add('bytes').add('os')
+    return {
+      imports,
+      setupLines: [
+        `payload, err := os.ReadFile(${goString(postData._fileName)})`,
+        'if err != nil {',
+        '\tpanic(err)',
+        '}',
+      ],
+      requestBody: 'bytes.NewReader(payload)',
       needsMultipartContentTypeHeader: false,
     }
   }
@@ -154,7 +165,7 @@ export const goNative: Plugin = {
 
     const method = normalizeMethod(request.method)
     const fullUrl = normalizeUrl(joinUrlAndQuery(request.url ?? '', request.queryString))
-    const headers = collectHeaders(request.headers, request.cookies)
+    const headers = collectHeaders(request.headers, request.cookies, request.postData)
     const bodySection = buildBodySection(request.postData)
     const imports = buildImports(bodySection.imports)
 

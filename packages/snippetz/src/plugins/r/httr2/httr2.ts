@@ -133,9 +133,11 @@ export const rHttr2: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text) {
+      if (_fileName !== undefined) {
+        steps.push(`  req_body_file(${JSON.stringify(_fileName)})`)
+      } else if (mimeType === 'application/json' && text) {
         const rList = jsonToRList(text, '  ')
         steps.push(`  req_body_json(${rList})`)
       } else if (mimeType === 'multipart/form-data' && params) {

@@ -5,6 +5,6 @@
 "@scalar/workspace-store": patch
 ---
 
-Preserve a leading @ in generated cURL request bodies and send intentional file uploads byte for byte.
+Preserve a leading `@` in generated cURL request bodies. Generate whole-body file uploads across snippet clients, using the file bytes as the request body.
 
-When calling `@scalar/snippetz` directly, set `postData._fileName` to generate a whole-body cURL file upload. For inline bodies, cURL sends a leading `@` in `postData.text` literally.
+When calling `@scalar/snippetz` directly, set `postData._fileName` to generate a whole-body file upload. Browser JavaScript snippets use a file selected through an HTML file input. For inline bodies, cURL sends a leading `@` in `postData.text` literally.

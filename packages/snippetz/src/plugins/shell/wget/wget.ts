@@ -61,7 +61,9 @@ export const shellWget: Plugin = {
     }
 
     const multipart =
-      normalizedRequest.postData?.mimeType === 'multipart/form-data' && normalizedRequest.postData.params
+      normalizedRequest.postData?._fileName === undefined &&
+      normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
+      normalizedRequest.postData.params
         ? prepareRequest(normalizedRequest)
         : undefined
 
@@ -84,9 +86,11 @@ export const shellWget: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (isJsonMediaType(mimeType)) {
+      if (_fileName !== undefined) {
+        parts.push(`--body-file='${escapeSingleQuotes(_fileName === '-' ? './-' : _fileName)}'`)
+      } else if (isJsonMediaType(mimeType)) {
         if (text) {
           parts.push(`--body-data '${escapeSingleQuotes(prettyPrintJson(text))}'`)
         }
