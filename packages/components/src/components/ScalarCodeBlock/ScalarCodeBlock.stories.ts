@@ -191,6 +191,22 @@ export const InCard: Story = {
   }),
 }
 
+export const VirtualizedInCard: Story = {
+  ...InCard,
+  args: {
+    ...InCard.args,
+    content: {
+      data: Array.from({ length: 120 }, (_, index) => ({
+        id: index + 1,
+        name: `Item ${index + 1}`,
+        status: 'ready',
+      })),
+    },
+    copy: 'always',
+    maxHeight: '180px',
+  },
+}
+
 /**
  * Code with character sequences that ligature fonts (like JetBrains Mono) would
  * normally combine into a single glyph. Ligatures are disabled so each character

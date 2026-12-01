@@ -44,6 +44,17 @@ test.describe('ScalarCodeBlock', () => {
     await snapshot('scrolled')
   })
 
+  test('Virtualized In Card', async ({ mountedStory, snapshot }) => {
+    const scroller = mountedStory.getByRole('group', { name: 'Code sample' })
+    await expect(scroller).not.toContainText('Item 120')
+
+    await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight }))
+
+    await expect(scroller.locator('.hljs-string').filter({ hasText: 'Item 120' })).toHaveCount(1)
+    await expect(mountedStory.getByRole('button', { name: 'Copy JSON code' })).toBeInViewport()
+    await snapshot('scrolled')
+  })
+
   test.describe('Log copy', () => {
     const content = 'INFO ready\nWARN Queue busy'
 
