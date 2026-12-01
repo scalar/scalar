@@ -11,7 +11,12 @@ const hostLayoutSelector = `${SCROLL_HEADER_SELECTOR}, ${stylesheetSelector}`
 const getActions = (element: HTMLElement): HTMLElement[] =>
   Array.from(element.querySelectorAll<HTMLElement>('button, a[href]')).filter((action) => !action.closest('dialog'))
 
-type ReservationProbe = { container: HTMLElement; reservation: HTMLElement; sidebarChrome: HTMLElement }
+type ReservationProbe = {
+  container: HTMLElement
+  reservation: HTMLElement
+  configuredReservation: HTMLElement
+  sidebarChrome: HTMLElement
+}
 
 /** Give percentages the same reference height as CSS sticky insets. */
 const createReservationProbe = (document: Document): ReservationProbe => {
@@ -21,10 +26,12 @@ const createReservationProbe = (document: Document): ReservationProbe => {
     'position: absolute; bottom: 100%; left: 0; width: 0; visibility: hidden; overflow: clip; contain: strict;'
   const reservation = document.createElement('span')
   reservation.style.cssText = 'display: block; height: var(--refs-manual-header-offset, 0px);'
+  const configuredReservation = document.createElement('span')
+  configuredReservation.style.cssText = 'display: block; height: var(--refs-configured-header-offset, 0px);'
   const sidebarChrome = document.createElement('span')
   sidebarChrome.style.cssText = 'display: block; height: var(--refs-sidebar-chrome-height, 0px);'
-  container.append(reservation, sidebarChrome)
-  return { container, reservation, sidebarChrome }
+  container.append(reservation, configuredReservation, sidebarChrome)
+  return { container, reservation, configuredReservation, sidebarChrome }
 }
 
 /** Measures the manual inset in local CSS pixels and the scale that maps it to the viewport. */
@@ -259,6 +266,14 @@ export const useRegisteredHeaderOffset = (
           return
         }
 
+        // Apply the configured reservation when a registered header needs automatic clearance.
+        const configuredInset =
+          Number.parseFloat(window.getComputedStyle(navigationProbe.configuredReservation).height) || 0
+        const configuredBottom = scrollportTop + configuredInset * scale
+        if (configuredBottom <= lastUsableInset) {
+          bottom = Math.max(bottom, configuredBottom)
+        }
+
         const pinned = toolbar && measureStickyInset(toolbar, toolbarProbe)
         const toolbarMinimum = pinned
           ? Math.max(pinned.visibleTop, pinned.scrollportTop + pinned.manualInset * pinned.scale)
@@ -462,6 +477,7 @@ export const useRegisteredHeaderOffset = (
         if (headers.length) {
           resizeObserver?.observe(card)
           resizeObserver?.observe(navigationProbe.reservation)
+          resizeObserver?.observe(navigationProbe.configuredReservation)
           resizeObserver?.observe(navigationProbe.sidebarChrome)
           resizeObserver?.observe(toolbarProbe.reservation)
           observeStyles(card)

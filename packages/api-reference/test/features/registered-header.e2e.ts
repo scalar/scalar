@@ -644,6 +644,22 @@ test.describe('registered host header', () => {
     })
   }
 
+  test('honors a card theme reservation in a short desktop embed', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 190 })
+    await page.goto(server.url)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.addStyleTag({
+      content: `
+        .scalar-api-reference { --scalar-custom-header-height: 180px; --refs-header-height: 56px; }
+        .host-header { left: 30%; height: 180px; }
+      `,
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(56)
+    await openSearch(search)
+  })
+
   test('honors a card theme reservation in a short localhost shell', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 195 })
     await page.goto(`${server.url}?shell`)

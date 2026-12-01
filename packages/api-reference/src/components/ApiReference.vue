@@ -2949,14 +2949,10 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-sidebar-top: calc(
       var(--refs-registered-header-offset) + var(--refs-sidebar-chrome-height)
     );
-    --refs-sidebar-fallback-top: max(
-      var(--refs-header-height),
-      var(--refs-manual-header-height)
-    );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
       var(--full-height, 100dvh) -
-        var(--refs-sidebar-top, var(--refs-sidebar-fallback-top))
+        var(--refs-sidebar-top, var(--refs-header-height, 0px))
     );
     /* The maximum width of the content column */
     --refs-content-max-width: var(--scalar-content-max-width, 1540px);
@@ -2964,10 +2960,11 @@ const sidebarCta = computed((): SidebarCta => {
 
   @media (width >= 1000px) {
     .scalar-api-reference > :deep(.t-doc__sidebar) {
-      /* Resolve the card's defaults before the sidebar applies its own theme. */
-      --refs-header-height: var(--refs-sidebar-fallback-top);
       --refs-manual-header-offset: calc(
         var(--refs-header-height) - var(--refs-sidebar-chrome-height)
+      );
+      --refs-configured-header-offset: calc(
+        var(--refs-manual-header-height) - var(--refs-sidebar-chrome-height)
       );
     }
   }
@@ -3292,14 +3289,13 @@ const sidebarCta = computed((): SidebarCta => {
         var(--refs-registered-toolbar-offset) +
           var(--refs-sidebar-chrome-height)
       );
-      --refs-sidebar-fallback-top: var(--refs-header-height);
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
        */
       --refs-sidebar-height: calc(
         var(--full-height, 100dvh) -
-          var(--refs-sidebar-top, var(--refs-sidebar-fallback-top)) -
+          var(--refs-sidebar-top, var(--refs-header-height, 0px)) -
           var(--refs-shell-gutter) - var(--scalar-border-width)
       );
     }
