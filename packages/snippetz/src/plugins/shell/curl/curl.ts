@@ -2,6 +2,7 @@ import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
@@ -51,8 +52,9 @@ export const shellCurl: Plugin = {
     }
 
     // Basic Auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      const authValue = escapeSingleQuotes(`${configuration.auth.username}:${configuration.auth.password}`)
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      const authValue = escapeSingleQuotes(`${auth.username}:${auth.password}`)
       parts.push(`--user '${authValue}'`)
     }
 

@@ -1,5 +1,6 @@
 import type { Plugin, TargetId } from '@scalar/types/snippetz'
 
+import { basicAuthHeader, getBasicAuth } from '@/libs/basic-auth'
 import { prepareBrowserCookies } from '@/libs/browser-request'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders } from '@/libs/form-data'
@@ -140,10 +141,13 @@ export const createAxiosPlugin = <T extends Extract<TargetId, 'js' | 'node'>>(ta
       options.withCredentials = true
     }
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      options.auth = {
-        username: configuration.auth.username,
-        password: configuration.auth.password,
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      if (target === 'js' && /\P{ASCII}/u.test(auth.username)) {
+        // Browser Axios versions may pass the username directly to btoa.
+        options.headers = { ...headers, Authorization: basicAuthHeader(auth).value }
+      } else {
+        options.auth = { username: auth.username, password: auth.password }
       }
     }
 

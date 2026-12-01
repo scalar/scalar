@@ -186,7 +186,7 @@ import {
 import ExternalExampleStatus from '../../shared/ExternalExampleStatus.vue'
 import { filterClientsByQuery } from '../helpers/filter-clients-by-query'
 import { findClient } from '../helpers/find-client'
-import { generateCodeSnippet } from '../helpers/generate-code-snippet'
+import { generateCodeSnippetWithPreview } from '../helpers/generate-code-snippet'
 import { getClients } from '../helpers/get-clients'
 import { getCustomCodeSamples } from '../helpers/get-custom-code-samples'
 import { getSecrets } from '../helpers/get-secrets'
@@ -416,12 +416,12 @@ const webhookHar = computed(() => {
 })
 
 /** Generate the code snippet for the selected example */
-const generatedTemplate = computed<string | null>(() => {
+const generatedSnippet = computed(() => {
   if (isWebhook) {
-    return webhookHar.value?.postData?.text ?? ''
+    return { content: webhookHar.value?.postData?.text ?? '' }
   }
 
-  return generateCodeSnippet({
+  return generateCodeSnippetWithPreview({
     // Only required parameters are shown in code examples; optional parameters
     // are omitted unless explicitly enabled via `x-disabled: false`.
     defaultDisabledParameters: true,
@@ -442,6 +442,7 @@ const generatedTemplate = computed<string | null>(() => {
     requestBodyCompositionSelection,
   })
 })
+const generatedTemplate = computed(() => generatedSnippet.value.content)
 
 /** Resolve custom templates at render time so auth changes never mutate the document. */
 const resolvedCredentials = computed(() =>
@@ -459,7 +460,16 @@ const generatedCode = computed(
 
 /** Mask inserted secrets before escaping or syntax tokenization can split their values. */
 const displayCode = computed(
-  () => resolvedCredentials.value?.displayContent ?? generatedCode.value,
+  () =>
+    resolvedCredentials.value?.displayContent ??
+    generatedSnippet.value.displayContent ??
+    generatedCode.value,
+)
+const copyCode = computed(() =>
+  resolvedCredentials.value ||
+  generatedSnippet.value.displayContent !== undefined
+    ? (generatedCode.value ?? '')
+    : undefined,
 )
 
 /** The language for the code block, used for syntax highlighting */
@@ -601,7 +611,7 @@ const id = useId()
           v-if="!shouldVirtualize"
           class="h-full bg-transparent"
           :content="displayCode ?? ''"
-          :copyContent="resolvedCredentials ? (generatedCode ?? '') : undefined"
+          :copyContent="copyCode"
           :hideCredentials="secretCredentials"
           :label="codeSampleAriaLabel"
           :lang="codeBlockLanguage"

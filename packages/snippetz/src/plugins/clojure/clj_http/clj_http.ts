@@ -1,6 +1,7 @@
 import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
@@ -147,8 +148,9 @@ export const clojureCljhttp: Plugin = {
     }
 
     // Basic authentication maps to clj-http's `:basic-auth ["user" "pass"]`.
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      params['basic-auth'] = [configuration.auth.username, configuration.auth.password]
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      params['basic-auth'] = [auth.username, auth.password]
     }
 
     const postData = request?.postData

@@ -3,6 +3,77 @@ import { describe, expect, it } from 'vitest'
 import { snippetz } from './snippetz'
 
 describe('snippetz', () => {
+  const headerAuthClients = new Set([
+    'csharp/httpclient',
+    'fsharp/httpclient',
+    'http/http1.1',
+    'java/nethttp',
+    'js/fetch',
+    'js/jquery',
+    'js/ofetch',
+    'js/xhr',
+    'node/fetch',
+    'node/ofetch',
+    'node/undici',
+    'python/python3',
+  ])
+
+  it.each(snippetz().plugins())(
+    'generates Basic auth with an empty password in $target/$client',
+    ({ target, client }) => {
+      const username = 'sample-basic-user'
+      const request = { url: 'https://example.com', method: 'GET' }
+      const snippet = snippetz().print(target, client, request, { auth: { username, password: '' } })
+      const expected = headerAuthClients.has(`${target}/${client}`)
+        ? Buffer.from(`${username}:`).toString('base64')
+        : username
+
+      expect(snippet).toContain(expected)
+    },
+  )
+
+  it.each(snippetz().plugins())('keeps an authored Authorization header in $target/$client', ({ target, client }) => {
+    const request = {
+      url: 'https://example.com',
+      method: 'GET',
+      headers: [{ name: 'aUtHoRiZaTiOn', value: 'Bearer supplied-token' }],
+    }
+    const engine = snippetz()
+    const snippet = engine.print(target, client, request, { auth: { username: 'different-user', password: 'pass' } })
+
+    expect(snippet).toContain('supplied-token')
+    expect(snippet).toBe(engine.print(target, client, request))
+    expect(request.headers).toStrictEqual([{ name: 'aUtHoRiZaTiOn', value: 'Bearer supplied-token' }])
+  })
+
+  it('encodes Unicode credentials for a browser Axios username', () => {
+    const result = snippetz().print(
+      'js',
+      'axios',
+      { url: 'https://example.com' },
+      {
+        auth: { username: 'ユーザー', password: 'pass:word' },
+      },
+    )
+
+    expect(result).toContain(`Basic ${Buffer.from('ユーザー:pass:word').toString('base64')}`)
+    expect(result).not.toContain('auth: {')
+  })
+
+  it('keeps the PowerShell header fallback for plaintext HTTP', () => {
+    const result = snippetz().print(
+      'powershell',
+      'webrequest',
+      { url: 'http://example.com' },
+      {
+        auth: { username: 'user', password: 'páss:word' },
+      },
+    )
+
+    expect(result).toContain(`'Authorization' = 'Basic ${Buffer.from('user:páss:word').toString('base64')}'`)
+    expect(result).not.toContain('-Authentication Basic')
+  })
+
   it.each(snippetz().plugins())('uses raw query data in $target/$client', ({ target, client }) => {
     const mapClients = new Set([
       'clojure/clj_http',

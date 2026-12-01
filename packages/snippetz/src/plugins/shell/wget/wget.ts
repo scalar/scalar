@@ -1,6 +1,7 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
@@ -35,17 +36,25 @@ export const shellWget: Plugin = {
     }
 
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
+    const auth = getBasicAuth(request, configuration)
+    const parsedUrl = auth && URL.canParse(url) ? new URL(url) : undefined
+    const credentialUrl = parsedUrl && ['http:', 'https:'].includes(parsedUrl.protocol) ? parsedUrl : undefined
+    // URL credentials keep preemptive authentication scoped to this request. Wget's global
+    // username/password flags would also send credentials to a different redirect origin.
+    // Keep the colon even for an empty password.
+    const requestUrl =
+      auth && credentialUrl
+        ? `${credentialUrl.protocol}//${encodeURIComponent(auth.username)}:${encodeURIComponent(auth.password)}@${credentialUrl.host}${credentialUrl.pathname}${credentialUrl.search}${credentialUrl.hash}`
+        : url
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)
-    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(url)
-    const urlPart = isShellSafe ? url : `'${escapeSingleQuotes(url)}'`
+    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(requestUrl)
+    const urlPart = isShellSafe ? requestUrl : `'${escapeSingleQuotes(requestUrl)}'`
 
     // Wget runs quietly and writes to stdout so the snippet stays focused on the request
     const parts: string[] = ['wget --quiet', `--method ${normalizedRequest.method}`]
 
-    // Basic Auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      parts.push(`--user '${escapeSingleQuotes(configuration.auth.username)}'`)
-      parts.push(`--password '${escapeSingleQuotes(configuration.auth.password)}'`)
+    if (credentialUrl) {
+      parts.push('--auth-no-challenge')
     }
 
     const multipart =
@@ -56,7 +65,10 @@ export const shellWget: Plugin = {
     const boundary = multipartFileBoundary(multipart)
 
     // Headers
-    const headers = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
+    const headers = withBasicAuthHeader(
+      multipart?.headers ?? mergeCookieHeaders(normalizedRequest),
+      credentialUrl ? undefined : configuration,
+    )
     if (headers?.length) {
       headers.forEach((header) => {
         const headerValue = quoteShellBoundary(

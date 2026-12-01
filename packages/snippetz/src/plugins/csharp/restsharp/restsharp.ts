@@ -1,8 +1,8 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import type { Plugin } from '@scalar/types/snippetz'
-import { encode } from 'js-base64'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
@@ -81,19 +81,14 @@ export const csharpRestsharp: Plugin = {
     lines.push(`var client = new RestClient("${escapeCSharpString(url)}");`)
     lines.push(`var request = new RestRequest("", ${getRestSharpMethod(normalizedRequest.method)});`)
 
-    // Basic Auth (added as an Authorization header so the client stays request-scoped)
-    const { username, password } = configuration?.auth ?? {}
-    const hasBasicAuth = Boolean(username && password)
-    if (hasBasicAuth) {
-      const credentials = encode(`${username}:${password}`)
-      lines.push(`request.AddHeader("Authorization", "Basic ${credentials}");`)
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      lines.push(
+        `request.Authenticator = new RestSharp.Authenticators.HttpBasicAuthenticator("${escapeCSharpString(auth.username)}", "${escapeCSharpString(auth.password)}");`,
+      )
     }
 
-    // Headers (skip an existing Authorization header when Basic auth from config takes precedence)
     normalizedRequest.headers?.forEach((header) => {
-      if (hasBasicAuth && header.name.toLowerCase() === 'authorization') {
-        return
-      }
       lines.push(`request.AddHeader("${escapeCSharpString(header.name)}", "${escapeCSharpString(header.value)}");`)
     })
 

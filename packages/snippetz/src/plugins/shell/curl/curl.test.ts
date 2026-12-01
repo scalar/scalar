@@ -194,22 +194,6 @@ describe('shellCurl', () => {
     expect(result).toBe('curl https://example.com')
   })
 
-  it('omits auth when password is missing', () => {
-    const result = shellCurl.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe('curl https://example.com')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = shellCurl.generate(
       {

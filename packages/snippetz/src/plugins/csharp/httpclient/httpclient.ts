@@ -1,6 +1,6 @@
-import type { Plugin, PluginConfiguration } from '@scalar/types/snippetz'
-import { encode } from 'js-base64'
+import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
@@ -76,23 +76,23 @@ function getHttpMethod(method: string): string {
 /**
  * Add headers and authentication to the request
  */
-function addHeadersAndAuth(lines: string[], request: any, configuration?: PluginConfiguration): void {
-  const headers = mergeCookieHeaders(request)
+function addHeadersAndAuth(lines: string[], request: Partial<HarRequest>, configuration?: PluginConfiguration): void {
+  const headers = withBasicAuthHeader(mergeCookieHeaders(request), configuration)
 
   // Check for explicit Authorization header first
-  const authHeader = headers.find((h: any) => h.name.toLowerCase() === 'authorization')
+  const authHeader = headers.find((header) => header.name.toLowerCase() === 'authorization')
 
   if (authHeader) {
-    const [scheme, parameter] = authHeader.value.split(' ', 2)
-    if (scheme && parameter) {
+    const separator = authHeader.value.indexOf(' ')
+    const scheme = separator === -1 ? authHeader.value : authHeader.value.slice(0, separator)
+    if (scheme) {
+      const parameter = separator === -1 ? '' : authHeader.value.slice(separator + 1)
       lines.push(
         `request.Headers.Authorization = new AuthenticationHeaderValue("${escapeCSharpString(scheme)}", "${escapeCSharpString(parameter)}");`,
       )
+    } else {
+      lines.push(`request.Headers.TryAddWithoutValidation("Authorization", "${escapeCSharpString(authHeader.value)}");`)
     }
-  } else if (configuration?.auth?.username && configuration?.auth?.password) {
-    // Use configuration auth if no explicit header
-    const credentials = encode(`${configuration.auth.username}:${configuration.auth.password}`)
-    lines.push(`request.Headers.Authorization = new AuthenticationHeaderValue("Basic", "${credentials}");`)
   }
 
   // Process other headers (keep only the last value for duplicates)

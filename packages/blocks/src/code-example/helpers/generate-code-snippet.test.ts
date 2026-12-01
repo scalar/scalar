@@ -4,7 +4,7 @@ import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/stric
 import { consoleErrorSpy } from '@test/vitest.setup'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { generateCodeSnippet } from './generate-code-snippet'
+import { generateCodeSnippet, generateCodeSnippetWithPreview } from './generate-code-snippet'
 
 describe('generateCodeSnippet', () => {
   const mockOperation: OperationObject = {
@@ -27,6 +27,99 @@ describe('generateCodeSnippet', () => {
     example: undefined,
     securitySchemes: [],
   }
+
+  it('uses native auth placeholders for an unconfigured Basic scheme', () => {
+    expect(
+      generateCodeSnippet({
+        ...baseParams,
+        clientId: 'shell/curl',
+        securitySchemes: [
+          {
+            type: 'http',
+            scheme: 'basic',
+            'x-scalar-secret-username': '',
+            'x-scalar-secret-password': '',
+            'x-scalar-secret-token': '',
+          },
+        ],
+      }),
+    ).toContain("--user 'username:password'")
+  })
+
+  it('masks fallback headers for Unicode credentials', () => {
+    const result = generateCodeSnippetWithPreview({
+      ...baseParams,
+      clientId: 'js/axios',
+      securitySchemes: [
+        {
+          type: 'http',
+          scheme: 'basic',
+          'x-scalar-secret-username': 'ユーザー',
+          'x-scalar-secret-password': 'secret:password',
+          'x-scalar-secret-token': '',
+        },
+      ],
+    })
+    const encoded = Buffer.from('ユーザー:secret:password').toString('base64')
+
+    expect(result.content).toContain(`Authorization: 'Basic ${encoded}'`)
+    expect(result.displayContent).toBe(result.content?.replace(encoded, '••••••••'))
+  })
+
+  it('keeps API keys alongside configured Basic auth', () => {
+    const result = generateCodeSnippet({
+      ...baseParams,
+      clientId: 'shell/curl',
+      securitySchemes: [
+        {
+          type: 'http',
+          scheme: 'basic',
+          'x-scalar-secret-username': 'sample-user',
+          'x-scalar-secret-password': '',
+          'x-scalar-secret-token': '',
+        },
+        { type: 'apiKey', in: 'header', name: 'X-Api-Key', 'x-scalar-secret-token': 'sample-token' },
+      ],
+    })
+
+    expect(result).toContain("--user 'sample-user:'")
+    expect(result).toContain("--header 'X-Api-Key: sample-token'")
+  })
+
+  const passwordOnlyScheme = {
+    type: 'http',
+    scheme: 'basic',
+    'x-scalar-secret-username': '',
+    'x-scalar-secret-password': 'sample-password',
+    'x-scalar-secret-token': '',
+  } as const
+
+  it('masks the Basic header while the username is still empty', () => {
+    const result = generateCodeSnippetWithPreview({
+      ...baseParams,
+      clientId: 'shell/curl',
+      securitySchemes: [passwordOnlyScheme],
+    })
+    const encoded = Buffer.from(':sample-password').toString('base64')
+
+    expect(result.content).toContain(`--header 'Authorization: Basic ${encoded}'`)
+    expect(result.displayContent).toBe(result.content?.replace(encoded, '••••••••'))
+  })
+
+  it('lets an explicit Authorization header override a password-only Basic scheme', () => {
+    const result = generateCodeSnippetWithPreview({
+      ...baseParams,
+      clientId: 'shell/curl',
+      securitySchemes: [
+        passwordOnlyScheme,
+        { type: 'apiKey', in: 'header', name: 'Authorization', 'x-scalar-secret-token': 'sample-token' },
+      ],
+    })
+
+    expect(result.content).toContain("--header 'Authorization: sample-token'")
+    expect(result.content?.match(/Authorization/g)).toStrictEqual(['Authorization'])
+    expect(result.displayContent).toBeUndefined()
+  })
 
   it.each([undefined, 'basic'])('marks unresolved code files unavailable (example: %s)', (example) => {
     expect(

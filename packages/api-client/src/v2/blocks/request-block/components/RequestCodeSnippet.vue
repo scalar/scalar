@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   findClient,
-  generateCodeSnippet,
+  generateCodeSnippetWithPreview,
   getClients,
   getCustomCodeSamples,
   getSecrets,
@@ -89,8 +89,8 @@ const handleClientChange = (option: ClientOption | undefined) => {
 }
 
 /** Generate the code snippet for the selected example */
-const generatedCode = computed<string | null>(() =>
-  generateCodeSnippet({
+const generatedSnippet = computed(() =>
+  generateCodeSnippetWithPreview({
     defaultDisabledParameters: true,
     clientId: localSelectedClient.value?.id,
     customCodeSamples: customCodeSamples.value.samples,
@@ -109,6 +109,7 @@ const generatedCode = computed<string | null>(() =>
     includeDefaultHeaders: integration === 'client',
   }),
 )
+const generatedCode = computed(() => generatedSnippet.value.content)
 
 /** Check if there are any clients available (built-in or custom code samples) */
 const hasClients = computed(() =>
@@ -167,7 +168,12 @@ const hasClients = computed(() =>
             <ScalarCodeBlock
               v-else
               class="text-base"
-              :content="generatedCode"
+              :content="generatedSnippet.displayContent ?? generatedCode"
+              :copyContent="
+                generatedSnippet.displayContent === undefined
+                  ? undefined
+                  : generatedCode
+              "
               :hideCredentials="secretCredentials"
               :label="translate('apiClient.requestCodeSnippet.codeSnippet')"
               :lang="localSelectedClient?.lang ?? 'plaintext'"

@@ -34,6 +34,48 @@ const createProps = (overrides: Partial<Props> = {}): Props => ({
 })
 
 describe('RequestCodeSnippet', () => {
+  it('renders masked Basic credentials and supplies the runnable command to copy', async () => {
+    const wrapper = mount(RequestCodeSnippet, {
+      props: createProps({
+        selectedClient: 'shell/curl',
+        selectedServer: { url: 'https://example.com' },
+        clientOptions: [
+          {
+            label: 'Shell',
+            key: 'shell',
+            options: [
+              {
+                id: 'shell/curl',
+                lang: 'curl',
+                title: 'Shell cURL',
+                label: 'cURL',
+                targetKey: 'shell',
+                targetTitle: 'Shell',
+                clientKey: 'curl',
+              },
+            ],
+          },
+        ],
+        securitySchemes: [
+          {
+            type: 'http',
+            scheme: 'basic',
+            'x-scalar-secret-username': 'sample-user',
+            'x-scalar-secret-password': "sample'password",
+            'x-scalar-secret-token': '',
+          },
+        ],
+      }),
+    })
+
+    await wrapper.get('button[aria-expanded]').trigger('click')
+    const block = wrapper.findComponent({ name: 'ScalarCodeBlock' })
+    expect(block.text()).toContain("--user '••••••••:••••••••'")
+    expect(block.text()).not.toContain('sample')
+    expect(block.props('copyContent')).toContain("--user 'sample-user:sample'\\''password'")
+    wrapper.unmount()
+  })
+
   it('localizes the unavailable status and reacts to locale and translation overrides', async () => {
     const localization = ref<ApiReferenceLocalization>({ locale: 'de' })
     const wrapper = mount(

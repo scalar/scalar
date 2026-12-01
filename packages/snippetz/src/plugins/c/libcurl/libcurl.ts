@@ -1,5 +1,6 @@
 import type { Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
@@ -109,10 +110,9 @@ export const cLibcurl: Plugin = {
       `  curl_easy_setopt(curl, CURLOPT_URL, "${escapeCString(fullUrl)}");`,
     ]
 
-    if (configuration?.auth?.username && configuration.auth.password) {
-      lines.push(
-        `  curl_easy_setopt(curl, CURLOPT_USERPWD, "${escapeCString(`${configuration.auth.username}:${configuration.auth.password}`)}");`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      lines.push(`  curl_easy_setopt(curl, CURLOPT_USERPWD, "${escapeCString(`${auth.username}:${auth.password}`)}");`)
     }
 
     if (hasHeaders) {

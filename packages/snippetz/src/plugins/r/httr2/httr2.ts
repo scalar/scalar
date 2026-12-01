@@ -1,6 +1,7 @@
 import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
@@ -89,10 +90,9 @@ export const rHttr2: Plugin = {
     }
 
     // Auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      steps.push(
-        `  req_auth_basic(${toRString(configuration.auth.username)}, ${toRString(configuration.auth.password)})`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      steps.push(`  req_auth_basic(${toRString(auth.username)}, ${toRString(auth.password)})`)
     }
 
     if (Object.keys(headers).length) {

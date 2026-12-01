@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
@@ -76,9 +77,10 @@ export const kotlinOkhttp: Plugin = {
     }
 
     // Basic auth, expressed through OkHttp's Credentials helper
-    if (configuration?.auth?.username && configuration?.auth?.password) {
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
       lines.push(
-        `  .addHeader("Authorization", Credentials.basic(${quote(configuration.auth.username)}, ${quote(configuration.auth.password)}))`,
+        `  .addHeader("Authorization", Credentials.basic(${quote(auth.username)}, ${quote(auth.password)}, Charsets.UTF_8))`,
       )
     }
     // Headers, including cookies folded into a single Cookie header

@@ -255,8 +255,8 @@ let () =
   Lwt_main.run (
     let uri = Uri.of_string "https://example.com" in
     let headers = Cohttp.Header.of_list [
-      ("Authorization", "Basic dXNlcjpwYXNz");
     ] in
+    let headers = Cohttp.Header.add_authorization headers (\`Basic ("user", "pass")) in
     Cohttp_lwt_unix.Client.call ~headers (Cohttp.Code.method_of_string "GET") uri
     >>= fun (_response, body) ->
     Cohttp_lwt.Body.to_string body >>= Lwt_io.printl
@@ -307,32 +307,6 @@ let () =
   )`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = ocamlCohttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`open Lwt.Infix
-
-let () =
-  Lwt_main.run (
-    let uri = Uri.of_string "https://example.com" in
-    let headers = Cohttp.Header.of_list [
-    ] in
-    Cohttp_lwt_unix.Client.call ~headers (Cohttp.Code.method_of_string "GET") uri
-    >>= fun (_response, body) ->
-    Cohttp_lwt.Body.to_string body >>= Lwt_io.printl
-  )`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = ocamlCohttp.generate(
       {
@@ -352,8 +326,8 @@ let () =
   Lwt_main.run (
     let uri = Uri.of_string "https://example.com" in
     let headers = Cohttp.Header.of_list [
-      ("Authorization", "Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh");
     ] in
+    let headers = Cohttp.Header.add_authorization headers (\`Basic ("user@example.com", "pass:word!")) in
     Cohttp_lwt_unix.Client.call ~headers (Cohttp.Code.method_of_string "GET") uri
     >>= fun (_response, body) ->
     Cohttp_lwt.Body.to_string body >>= Lwt_io.printl

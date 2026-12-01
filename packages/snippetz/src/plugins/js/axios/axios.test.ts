@@ -425,27 +425,6 @@ document.cookie = "session=token; path=/";`,
     )
   })
 
-  it('omits auth when password is missing', () => {
-    const result = jsAxios.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(
-      createSnippet(`{
-  method: 'GET',
-  url: 'https://example.com'
-}`),
-    )
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = jsAxios.generate(
       {

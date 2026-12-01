@@ -177,10 +177,15 @@ describe('shellWget', () => {
 
     expect(result).toBe(`wget --quiet \\
   --method GET \\
-  --user 'user' \\
-  --password 'pass' \\
+  --auth-no-challenge \\
   --output-document \\
-  - https://example.com`)
+  - https://user:pass@example.com/`)
+  })
+
+  it('includes the password delimiter when the password is empty', () => {
+    const result = shellWget.generate({ url: 'https://example.com' }, { auth: { username: 'user', password: '' } })
+
+    expect(result).toContain('- https://user:@example.com/')
   })
 
   it('omits auth when not provided', () => {
@@ -213,25 +218,6 @@ describe('shellWget', () => {
   - https://example.com`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = shellWget.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`wget --quiet \\
-  --method GET \\
-  --output-document \\
-  - https://example.com`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = shellWget.generate(
       {
@@ -247,10 +233,9 @@ describe('shellWget', () => {
 
     expect(result).toBe(`wget --quiet \\
   --method GET \\
-  --user 'user@example.com' \\
-  --password 'pass:word!' \\
+  --auth-no-challenge \\
   --output-document \\
-  - https://example.com`)
+  - 'https://user%40example.com:pass%3Aword!@example.com/'`)
   })
 
   it('handles undefined auth object', () => {

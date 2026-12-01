@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
@@ -179,8 +180,9 @@ export const objcNsurlsession: Plugin = {
     }
 
     // Basic auth
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      const credentials = objcStringLiteral(`${configuration.auth.username}:${configuration.auth.password}`)
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      const credentials = objcStringLiteral(`${auth.username}:${auth.password}`)
       lines.push(
         `NSData *authData = [${credentials} dataUsingEncoding:NSUTF8StringEncoding];`,
         'NSString *authValue = [NSString stringWithFormat:@"Basic %@", [authData base64EncodedStringWithOptions:0]];',

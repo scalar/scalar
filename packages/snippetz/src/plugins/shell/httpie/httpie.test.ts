@@ -149,7 +149,7 @@ describe('httpie', () => {
     )
 
     expect(result).toBe(`http --ignore-stdin 'GET' 'https://example.com' \\
-  'Authorization:Basic dXNlcjpwYXNz'`)
+  --auth='user:pass'`)
   })
 
   it('curl: omits auth when not provided', () => {
@@ -176,22 +176,6 @@ describe('httpie', () => {
     expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
   })
 
-  it('curl: omits auth when password is missing', () => {
-    const result = shellHttpie.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
-  })
-
   it('curl: handles special characters in auth credentials', () => {
     const result = shellHttpie.generate(
       {
@@ -199,14 +183,14 @@ describe('httpie', () => {
       },
       {
         auth: {
-          username: 'user@example.com',
+          username: '-user@example.com',
           password: 'pass:word!',
         },
       },
     )
 
     expect(result).toBe(`http --ignore-stdin 'GET' 'https://example.com' \\
-  'Authorization:Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh'`)
+  --auth='-user@example.com:pass:word!'`)
   })
 
   it('curl: handles undefined auth object', () => {

@@ -98,7 +98,7 @@ describe('pythonAiohttp', () => {
     )`)
   })
 
-  it('adds session auth and cookies', () => {
+  it('adds request auth and session cookies', () => {
     const result = pythonAiohttp.generate(
       {
         url: 'https://example.com',
@@ -120,10 +120,11 @@ describe('pythonAiohttp', () => {
     expect(result).toBe(`async with aiohttp.ClientSession(
     cookies={
       "sessionid": "123"
-    },
-    auth=aiohttp.BasicAuth("user", "pass")
+    }
 ) as session:
-    await session.get("https://example.com")`)
+    await session.get("https://example.com",
+        auth=aiohttp.BasicAuth("user", "pass", encoding="utf-8")
+    )`)
   })
 
   it('has JSON body', () => {

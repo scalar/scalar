@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
@@ -12,7 +13,7 @@ export const nodeOfetch: Plugin = {
   target: 'node',
   client: 'ofetch',
   title: 'ofetch',
-  generate(request) {
+  generate(request, configuration) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -33,7 +34,10 @@ export const nodeOfetch: Plugin = {
     }
 
     // Headers
-    const headers = formDataHeaders({ ...normalizedRequest, headers: mergeCookieHeaders(normalizedRequest) })
+    const headers = formDataHeaders({
+      ...normalizedRequest,
+      headers: withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration),
+    })
     if (headers?.length) {
       options.headers = {}
       headers.forEach((header) => {

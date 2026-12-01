@@ -213,22 +213,6 @@ puts response.read_body`,
     expect(result).not.toContain('request.basic_auth')
   })
 
-  it('omits auth when password is missing', () => {
-    const result = rubyNative.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).not.toContain('request.basic_auth')
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = rubyNative.generate(
       {

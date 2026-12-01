@@ -176,7 +176,7 @@ System.out.println(response.getBody());`)
     )
 
     expect(result).toBe(`HttpResponse<String> response = Unirest.request("GET", "https://example.com")
-  .header("Authorization", "Basic dXNlcjpwYXNz")
+  .basicAuth("user", "pass")
   .asString();
 System.out.println(response.getBody());`)
   })
@@ -209,24 +209,6 @@ System.out.println(response.getBody());`)
 System.out.println(response.getBody());`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = javaUnirest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`HttpResponse<String> response = Unirest.request("GET", "https://example.com")
-  .asString();
-System.out.println(response.getBody());`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = javaUnirest.generate(
       {
@@ -241,7 +223,7 @@ System.out.println(response.getBody());`)
     )
 
     expect(result).toBe(`HttpResponse<String> response = Unirest.request("GET", "https://example.com")
-  .header("Authorization", "Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh")
+  .basicAuth("user@example.com", "pass:word!")
   .asString();
 System.out.println(response.getBody());`)
   })

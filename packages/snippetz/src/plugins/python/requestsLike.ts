@@ -1,6 +1,7 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 export const LENGTH_CONSIDERED_AS_SHORT = 40
@@ -79,8 +80,9 @@ export function requestsLikeGenerate(
   }
 
   // Add auth if present
-  if (configuration?.auth?.username && configuration?.auth?.password) {
-    options.auth = [configuration.auth.username, configuration.auth.password]
+  const auth = getBasicAuth(request, configuration)
+  if (auth) {
+    options.auth = [auth.username, auth.password]
   }
 
   // Handle request body
@@ -171,9 +173,9 @@ export function requestsLikeGenerate(
   // Format options
   for (const [key, value] of Object.entries(options)) {
     if (key === 'auth') {
-      formattedParams.push(
-        `${key}=(${convertToPythonSyntax(JSON.stringify(value[0]))}, ${convertToPythonSyntax(JSON.stringify(value[1]))})`,
-      )
+      // Requests encodes strings as Latin-1. Passing bytes lets it send UTF-8 credentials.
+      const encoding = library === 'requests' ? '.encode("utf-8")' : ''
+      formattedParams.push(`auth=(${JSON.stringify(value[0])}${encoding}, ${JSON.stringify(value[1])}${encoding})`)
     } else if (key === 'files') {
       const filesTuples = value.map((tuple: string) => `      ${tuple}`)
       const filesStr = '[\n' + filesTuples.join(',\n') + '\n    ]'

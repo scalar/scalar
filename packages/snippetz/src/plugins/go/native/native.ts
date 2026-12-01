@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
 type BodySection = {
@@ -181,21 +182,16 @@ export const goNative: Plugin = {
       lines.push('\treq.Header.Set("Content-Type", writer.FormDataContentType())')
     }
 
-    if (configuration?.auth?.username && configuration?.auth?.password) {
-      lines.push(
-        `\treq.SetBasicAuth(${goString(configuration.auth.username)}, ${goString(configuration.auth.password)})`,
-      )
+    const auth = getBasicAuth(request, configuration)
+    if (auth) {
+      lines.push(`\treq.SetBasicAuth(${goString(auth.username)}, ${goString(auth.password)})`)
     }
 
     headers.forEach((header) => {
       lines.push(`\treq.Header.Add(${goString(header.name)}, ${goString(header.value)})`)
     })
 
-    if (
-      bodySection.needsMultipartContentTypeHeader ||
-      headers.length ||
-      (configuration?.auth?.username && configuration.auth.password)
-    ) {
+    if (bodySection.needsMultipartContentTypeHeader || headers.length || auth) {
       lines.push('')
     }
 

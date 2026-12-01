@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
@@ -12,7 +13,7 @@ export const nodeUndici: Plugin = {
   target: 'node',
   client: 'undici',
   title: 'undici',
-  generate(request) {
+  generate(request, configuration) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -31,7 +32,10 @@ export const nodeUndici: Plugin = {
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
 
     // Headers
-    const headers = formDataHeaders({ ...normalizedRequest, headers: mergeCookieHeaders(normalizedRequest) })
+    const headers = formDataHeaders({
+      ...normalizedRequest,
+      headers: withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration),
+    })
     if (headers?.length) {
       options.headers = {}
       headers.forEach((header) => {

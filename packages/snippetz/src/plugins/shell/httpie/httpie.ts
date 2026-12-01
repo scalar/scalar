@@ -1,5 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
+import { getBasicAuth } from '@/libs/basic-auth'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
@@ -12,12 +13,16 @@ export const shellHttpie: Plugin = {
   client: 'httpie',
   title: 'HTTPie',
   generate(request, configuration) {
-    const prepared = prepareRequest(request, configuration)
+    const auth = getBasicAuth(request, configuration)
+    const prepared = prepareRequest(request)
     const { url, method, headers, body } = prepared
     const boundary = multipartFileBoundary(prepared)
     const rawBody =
       body?.length === 1 && body[0] && 'text' in body[0] && !body[0].text.includes('\0') ? body[0].text : undefined
     const parts = [`http${!body || rawBody !== undefined ? ' --ignore-stdin' : ''} ${quote(method)} ${quote(url)}`]
+    if (auth) {
+      parts.push(`--auth=${quote(`${auth.username}:${auth.password}`)}`)
+    }
     for (const { name, value } of headers) {
       // HTTPie uses a semicolon for an explicitly empty header; a colon unsets it.
       const escapedName = name.replaceAll('\\', '\\\\').replaceAll(':', '\\:').replaceAll(';', '\\;')

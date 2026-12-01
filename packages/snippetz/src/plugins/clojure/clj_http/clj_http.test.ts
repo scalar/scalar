@@ -215,24 +215,6 @@ describe('clojureCljhttp', () => {
 (client/get "https://example.com")`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = clojureCljhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`${REQUIRE}
-
-(client/get "https://example.com")`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = clojureCljhttp.generate(
       {

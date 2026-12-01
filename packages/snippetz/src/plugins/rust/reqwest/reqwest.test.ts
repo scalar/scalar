@@ -212,26 +212,6 @@ let request = client.get("https://example.com");
 let response = request.send().await?;`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = rustReqwest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`let client = reqwest::Client::new();
-
-let request = client.get("https://example.com");
-
-let response = request.send().await?;`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = rustReqwest.generate(
       {

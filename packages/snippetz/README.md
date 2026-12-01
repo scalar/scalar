@@ -46,6 +46,24 @@ const snippet = snippetz().print('node', 'undici', {
 
 ## API
 
+### Basic authentication
+
+Pass the username and password as `auth` when generating a snippet.
+
+```ts
+const snippet = snippetz().print('shell', 'curl', { url: 'https://example.com' }, {
+  auth: { username: 'your-username', password: 'your-password' },
+})
+// curl https://example.com \
+//   --user 'your-username:your-password'
+```
+
+Individual plugins accept the same configuration as the second argument to
+`generate(request, configuration)`. Snippets use the client's authentication
+API where available and an `Authorization` header where needed. An explicit
+`Authorization` header takes precedence, regardless of its casing. Pass
+`password: ''` to supply an empty password.
+
 ### Get all plugins
 
 ```ts

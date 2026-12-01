@@ -1,6 +1,6 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
-import { Base64 } from 'js-base64'
 
+import { withBasicAuthHeader } from './basic-auth'
 import { mergeCookieHeaders } from './cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from './http'
 
@@ -51,13 +51,7 @@ export const prepareRequest = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
 ): PreparedRequest => {
-  const headers = mergeCookieHeaders(request)
-  if (configuration?.auth?.username && configuration.auth.password) {
-    headers.push({
-      name: 'Authorization',
-      value: `Basic ${Base64.encode(`${configuration.auth.username}:${configuration.auth.password}`)}`,
-    })
-  }
+  const headers = withBasicAuthHeader(mergeCookieHeaders(request), configuration)
   const postData = request.postData
   const multipart =
     postData?.mimeType === 'multipart/form-data' && postData.params ? multipartBody(postData.params) : undefined

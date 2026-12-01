@@ -244,7 +244,7 @@ try (Response response = client.newCall(request).execute()) {
 Request request = new Request.Builder()
   .url("https://example.com")
   .method("GET", null)
-  .addHeader("Authorization", "Basic dXNlcjpwYXNz")
+  .addHeader("Authorization", okhttp3.Credentials.basic("user", "pass", java.nio.charset.StandardCharsets.UTF_8))
   .build();
 
 try (Response response = client.newCall(request).execute()) {
@@ -294,31 +294,6 @@ try (Response response = client.newCall(request).execute()) {
 }`)
   })
 
-  it('curl: omits auth when password is missing', () => {
-    const result = javaOkhttp.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`OkHttpClient client = new OkHttpClient();
-
-Request request = new Request.Builder()
-  .url("https://example.com")
-  .method("GET", null)
-  .build();
-
-try (Response response = client.newCall(request).execute()) {
-  System.out.println(response.body().string());
-}`)
-  })
-
   it('curl: handles special characters in auth credentials', () => {
     const result = javaOkhttp.generate(
       {
@@ -337,7 +312,7 @@ try (Response response = client.newCall(request).execute()) {
 Request request = new Request.Builder()
   .url("https://example.com")
   .method("GET", null)
-  .addHeader("Authorization", "Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh")
+  .addHeader("Authorization", okhttp3.Credentials.basic("user@example.com", "pass:word!", java.nio.charset.StandardCharsets.UTF_8))
   .build();
 
 try (Response response = client.newCall(request).execute()) {

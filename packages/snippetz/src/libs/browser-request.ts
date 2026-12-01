@@ -1,6 +1,6 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
-import { Base64 } from 'js-base64'
 
+import { withBasicAuthHeader } from './basic-auth'
 import { buildFormData, formDataHeaders } from './form-data'
 import { joinUrlAndQuery, normalizeMethod } from './http'
 import type { Raw } from './javascript'
@@ -49,12 +49,6 @@ export const prepareBrowserRequest = (
   withCredentials: boolean
 } => {
   const { headers, setup, withCredentials } = prepareBrowserCookies(request)
-  if (configuration?.auth?.username && configuration.auth.password) {
-    headers.push({
-      name: 'Authorization',
-      value: `Basic ${Base64.encode(`${configuration.auth.username}:${configuration.auth.password}`)}`,
-    })
-  }
   const postData = request.postData
   const multipart = postData?.mimeType === 'multipart/form-data' && postData.params
   const form = postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
@@ -75,7 +69,7 @@ export const prepareBrowserRequest = (
     url: joinUrlAndQuery(request.url ?? '', request.queryString),
     method: normalizeMethod(request.method),
     // The browser must supply the boundary matching its FormData serialization.
-    headers: formDataHeaders({ ...request, headers }, 'body') ?? [],
+    headers: formDataHeaders({ ...request, headers: withBasicAuthHeader(headers, configuration) }, 'body') ?? [],
     setup,
     // This intentionally includes explicit Cookie headers, even without cookie-style parameters.
     // Cross-origin use additionally requires credentialed CORS and eligible stored cookies.

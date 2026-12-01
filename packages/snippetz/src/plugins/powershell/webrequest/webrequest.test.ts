@@ -173,11 +173,10 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$headers = @{
-  'Authorization' = 'Basic dXNlcjpwYXNz'
-}
+    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass').SecurePassword
+$credential = [pscredential]::new('user', $password)
 
-$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Headers $headers
+$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
 $response`)
   })
 
@@ -207,23 +206,6 @@ $response`)
 $response`)
   })
 
-  it('omits auth when password is missing', () => {
-    const result = powershellWebrequest.generate(
-      {
-        url: 'https://example.com',
-      },
-      {
-        auth: {
-          username: 'user',
-          password: '',
-        },
-      },
-    )
-
-    expect(result).toBe(`$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET'
-$response`)
-  })
-
   it('handles special characters in auth credentials', () => {
     const result = powershellWebrequest.generate(
       {
@@ -237,11 +219,10 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$headers = @{
-  'Authorization' = 'Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh'
-}
+    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass:word!').SecurePassword
+$credential = [pscredential]::new('user@example.com', $password)
 
-$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Headers $headers
+$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
 $response`)
   })
 

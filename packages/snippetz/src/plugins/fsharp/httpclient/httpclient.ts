@@ -1,6 +1,7 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
-import { joinUrlAndQuery } from '@/libs/http'
+import { withBasicAuthHeader } from '@/libs/basic-auth'
+import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
  * F# HttpClient plugin for generating HTTP request code
@@ -9,7 +10,7 @@ export const fsharpHttpclient: Plugin = {
   target: 'fsharp',
   client: 'httpclient',
   title: 'HttpClient',
-  generate: (request, _) => {
+  generate(request, configuration) {
     if (!request) {
       return ''
     }
@@ -18,15 +19,16 @@ export const fsharpHttpclient: Plugin = {
     let code = ''
 
     // Initialize HttpRequestMessage
-    code += generateHttpRequestMessage(request.method, finalUrl)
+    code += generateHttpRequestMessage(normalizeMethod(request.method), finalUrl)
 
     // Add headers if present. When there is a body, the content object carries the Content-Type,
     // and .NET throws "Misused header name" if it is added to the request headers instead.
     const headers = request.postData
       ? (request.headers ?? []).filter(({ name }) => name.toLowerCase() !== 'content-type')
       : (request.headers ?? [])
-    if (headers.length > 0) {
-      code += generateHeadersCode(headers)
+    const requestHeaders = withBasicAuthHeader(headers, configuration)
+    if (requestHeaders.length > 0) {
+      code += generateHeadersCode(requestHeaders)
     }
 
     // Add request body if present
