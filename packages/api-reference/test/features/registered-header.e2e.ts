@@ -644,6 +644,22 @@ test.describe('registered host header', () => {
     })
   }
 
+  test('honors a card theme reservation in a short localhost shell', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 195 })
+    await page.goto(`${server.url}?shell`)
+    const { sidebar, search } = await getSidebarSearch(page)
+    await page.addStyleTag({
+      content: `
+        .scalar-api-reference { --scalar-custom-header-height: 120px; --refs-header-height: 56px; }
+        .host-header { left: 30%; height: 120px; }
+      `,
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+
+    await expect.poll(() => topOf(sidebar)).toBe(56)
+    await openSearch(search)
+  })
+
   test('keeps desktop Search below the themed header height as a registered bar resizes', async ({ page }) => {
     await page.goto(server.url)
     const { sidebar, search } = await getSidebarSearch(page)

@@ -3295,6 +3295,7 @@ const sidebarCta = computed((): SidebarCta => {
         var(--refs-registered-toolbar-offset) +
           var(--refs-sidebar-chrome-height)
       );
+      --refs-sidebar-fallback-top: var(--refs-header-height);
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
