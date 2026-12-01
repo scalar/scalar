@@ -57,15 +57,6 @@ const resolvedResponses = computed(() =>
   ),
 )
 
-const selectContentType = (status: string, type: string | undefined): void => {
-  if (type !== undefined) {
-    selectedContentTypes.value = {
-      ...selectedContentTypes.value,
-      [status]: type,
-    }
-  }
-}
-
 const { level: headingLevel } = useDocumentOutline('operationSection')
 </script>
 <template>
@@ -99,7 +90,8 @@ const { level: headingLevel } = useDocumentOutline('operationSection')
         :selectedContentType="selectedContentTypes[status]"
         :specificationExtension="specificationExtension"
         @update:selectedContentType="
-          (type) => selectContentType(status, type)
+          (type) =>
+            (selectedContentTypes = { ...selectedContentTypes, [status]: type })
         " />
     </ul>
   </div>

@@ -528,8 +528,9 @@ describe('ClassicLayout', () => {
             'text/csv': csvMedia,
           }),
         })
-        expect(picker().text()).toContain('text/csv')
-        expect(exampleText()).toBe(csvMedia.example)
+        expect(picker().text()).toContain('application/json')
+        expect(row().text()).toContain('jsonOnlyField')
+        expect(JSON.parse(exampleText())).toStrictEqual(jsonMedia.example)
       } finally {
         wrapper.unmount()
       }
@@ -602,6 +603,19 @@ describe('ClassicLayout', () => {
       expect(body.text()).not.toContain('xmlOnlyField')
       expect(body.text()).toContain('jsonOnlyField')
       expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('application/json')
+
+      await wrapper.setProps({
+        operation: {
+          responses: {},
+          requestBody: {
+            content: { 'text/csv': csvMedia, 'application/json': jsonMedia, 'application/xml': xmlMedia },
+          },
+        },
+      })
+      expect(picker.text()).toContain('text/csv')
+      expect(body.text()).not.toContain('jsonOnlyField')
+      expect(body.text()).not.toContain('xmlOnlyField')
+      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('text/csv')
 
       await wrapper.setProps({ operation: { responses: {} } })
       expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBeUndefined()

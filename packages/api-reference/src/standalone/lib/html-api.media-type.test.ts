@@ -22,7 +22,7 @@ const description = (content: Record<string, unknown>): Record<string, unknown> 
   },
 })
 
-describe('html-api', () => {
+describe('html-api.media-type', () => {
   it('keeps response media types in sync after updateConfiguration', { timeout: 15_000 }, async () => {
     const element = document.createElement('div')
     document.body.append(element)

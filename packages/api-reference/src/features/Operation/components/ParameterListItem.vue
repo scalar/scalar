@@ -77,7 +77,9 @@ const {
   } & SchemaRenderingProps
 >()
 
-const mediaTypeSelection = defineModel<string>('selectedContentType')
+const mediaTypeSelection = defineModel<string>('selectedContentType', {
+  default: '',
+})
 
 defineSlots<{
   /** Additional metadata displayed alongside the schema details. */

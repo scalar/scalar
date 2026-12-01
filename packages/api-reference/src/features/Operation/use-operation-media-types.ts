@@ -1,39 +1,52 @@
-import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { type Ref, ref, watchEffect } from 'vue'
+import { type Ref, type WritableComputedRef, computed, ref, watch } from 'vue'
 
 import { resolveMediaType } from './helpers/resolve-media-type'
 
-/** Reconcile the shared selections even when the Classic operation panels are closed. */
+/** Share explicit media type choices and clear removed choices while Classic panels are closed. */
 export const useOperationMediaTypes = (
   getOperation: () => OperationObject,
 ): {
-  selectedRequestBodyContentType: Ref<string | undefined>
+  selectedRequestBodyContentType: WritableComputedRef<string | undefined>
   selectedResponseContentTypes: Ref<Record<string, string>>
 } => {
-  const selectedRequestBodyContentType = ref<string>()
+  const requestBodyContent = computed(() => getResolvedRef(getOperation().requestBody)?.content)
+  const requestBodyChoice = ref<string>()
   const selectedResponseContentTypes = ref<Record<string, string>>({})
 
-  watchEffect(() => {
-    const { requestBody, responses } = getOperation()
-    selectedRequestBodyContentType.value = resolveMediaType(
-      getResolvedRef(requestBody)?.content,
-      selectedRequestBodyContentType.value,
-    )
-
-    const current = selectedResponseContentTypes.value
-    const next = Object.fromEntries(
-      Object.entries(responses ?? {}).flatMap(([status, response]): [string, string][] => {
-        const type = resolveMediaType(getResolvedRef(response)?.content, current[status])
-        return type === undefined ? [] : [[status, type]]
-      }),
-    )
-
-    if (!isObjectEqual(current, next)) {
-      selectedResponseContentTypes.value = next
-    }
+  const selectedRequestBodyContentType = computed<string | undefined>({
+    get: () => resolveMediaType(requestBodyContent.value, requestBodyChoice.value),
+    set: (type) => {
+      requestBodyChoice.value = type
+    },
   })
+
+  watch(
+    () => Object.keys(requestBodyContent.value ?? {}),
+    (types) => {
+      if (requestBodyChoice.value !== undefined && !types.includes(requestBodyChoice.value)) {
+        requestBodyChoice.value = undefined
+      }
+    },
+  )
+
+  watch(
+    () =>
+      new Map(
+        Object.entries(getOperation().responses ?? {}).map(([status, response]) => [
+          status,
+          Object.keys(getResolvedRef(response)?.content ?? {}),
+        ]),
+      ),
+    (typesByStatus) => {
+      for (const [status, type] of Object.entries(selectedResponseContentTypes.value)) {
+        if (!typesByStatus.get(status)?.includes(type)) {
+          delete selectedResponseContentTypes.value[status]
+        }
+      }
+    },
+  )
 
   return { selectedRequestBodyContentType, selectedResponseContentTypes }
 }
