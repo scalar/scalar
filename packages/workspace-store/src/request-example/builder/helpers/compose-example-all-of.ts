@@ -4,7 +4,7 @@ import { unpackProxyShallow } from '@/helpers/unpack-proxy'
 import { resolve } from '@/resolve'
 import type { MaybeRefSchemaObject, SchemaObject } from '@/schemas/v3.2/strict/schema'
 
-import { matchesSchemaType } from './schema-value-type'
+import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
 
 const annotations = new Set(['__scalar_', '$comment', 'description', 'title', 'deprecated', 'readOnly', 'writeOnly'])
 const objectKeywords = new Set([...annotations, 'allOf', 'type', 'properties', 'required'])
@@ -41,7 +41,8 @@ export type ExampleIntersection =
   | { kind: 'object'; properties: ReadonlyMap<string, Replacement>; required: ReadonlySet<string> }
   | false
 
-const getType = (schema: SchemaObject) => ('type' in schema ? schema.type : undefined)
+const getType = (schema: SchemaObject): SchemaPrimitiveType | readonly SchemaPrimitiveType[] | undefined =>
+  'type' in schema ? schema.type : undefined
 const equals = (left: unknown, right: unknown): boolean => left === right || isObjectEqual(left, right)
 
 const enumMatchesSchema = (schema: SchemaObject, value: unknown): boolean => {
@@ -104,10 +105,13 @@ const intersectEnum = (schemas: SchemaObject[], root: boolean): Replacement | un
 }
 
 const collect = (input: unknown, schemas: SchemaObject[], state: State, depth: number): boolean => {
+  if (--state.remaining < 0 || depth > MAX_DEPTH) {
+    return false
+  }
   if (input === true) {
     return true
   }
-  if (--state.remaining < 0 || depth > MAX_DEPTH || !input || typeof input !== 'object') {
+  if (!input || typeof input !== 'object') {
     return false
   }
   const identity = unpackProxyShallow(input)
@@ -146,7 +150,9 @@ const collect = (input: unknown, schemas: SchemaObject[], state: State, depth: n
   }
 }
 
-const getObjectProperties = (schemas: SchemaObject[]) => {
+const getObjectProperties = (
+  schemas: SchemaObject[],
+): { properties: Map<string, MaybeRefSchemaObject[]>; required: Set<string> } => {
   const required = new Set<string>()
   const properties = new Map<string, MaybeRefSchemaObject[]>()
   for (const schema of schemas) {
@@ -176,6 +182,20 @@ const projectProperty = (inputs: MaybeRefSchemaObject[], state: State, depth: nu
   const enumSchema = intersectEnum(schemas, false)
   if (enumSchema !== undefined) {
     return enumSchema
+  }
+  // Repeated unconstrained scalar fields already agree, so they cannot block their siblings.
+  const last = schemas.at(-1)!
+  const type = getType(last)
+  if (
+    typeof type === 'string' &&
+    type !== 'object' &&
+    type !== 'array' &&
+    schemas.every(
+      (schema) =>
+        getType(schema) === type && Object.keys(schema).every((key) => key === 'type' || annotations.has(key)),
+    )
+  ) {
+    return last
   }
   if (
     !schemas.every(

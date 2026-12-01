@@ -1922,20 +1922,36 @@ describe('getExampleFromSchema', () => {
           '$ref-value': {
             type: 'object',
             properties: {
-              data: { type: 'object', required: ['name'], properties: { name: { type: 'string', const: 'Ada' } } },
+              data: {
+                type: 'object',
+                required: ['name', 'id', 'color'],
+                properties: {
+                  name: { type: 'string', const: 'Ada' },
+                  id: { type: 'integer' },
+                  color: { type: 'string', enum: ['red', 'blue'] },
+                },
+              },
             },
           },
         },
         {
           type: 'object',
           properties: {
-            data: { type: 'object', required: ['id'], properties: { id: { type: 'integer', const: 1 } } },
+            data: {
+              type: 'object',
+              required: ['active', 'id', 'color'],
+              properties: {
+                active: { type: 'boolean', const: true },
+                id: { type: 'integer' },
+                color: { type: 'string', enum: ['green', 'blue'] },
+              },
+            },
           },
         },
       ],
     })
 
-    expect(getExampleFromSchema(schema)).toStrictEqual({ data: { name: 'Ada', id: 1 } })
+    expect(getExampleFromSchema(schema)).toStrictEqual({ data: { name: 'Ada', id: 1, color: 'blue', active: true } })
   })
 
   it('intersects schema and allOf member enums on scalar array items using JSON value equality', () => {
