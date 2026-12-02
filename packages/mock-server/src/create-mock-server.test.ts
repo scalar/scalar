@@ -66,6 +66,44 @@ const documentWithBrokenResponseHeader: Record<string, unknown> = {
 }
 
 describe('createMockServer', () => {
+  it.each(['3.0.4', '3.1.2', '3.2.1'])('omits forbidden fields from OpenAPI %s mock responses', async (openapi) => {
+    const app = await createMockServer({
+      document: {
+        openapi,
+        info: { title: 'Modes', version: '1' },
+        paths: {
+          '/mode': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    'application/json': {
+                      schema: {
+                        type: 'object',
+                        required: ['mode'],
+                        properties: {
+                          mode: { type: 'string', enum: ['basic'] },
+                          extra: { type: 'string', enum: ['generated'] },
+                        },
+                        not: { required: ['extra'] },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      logger: false,
+    })
+
+    const response = await app.request('/mode')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toStrictEqual({ mode: 'basic' })
+  })
+
   it.each(
     ['3.0.4', '3.1.0'].flatMap((openapi) =>
       [undefined, 'return res[200];', 'return undefined;'].map((handler) => ({ openapi, handler })),

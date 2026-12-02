@@ -24,6 +24,219 @@ const NULLABLE_TAGS = { type: ['array', 'null'], items: { type: 'string', exampl
 const DOG = { type: 'object', properties: { bark: { type: 'boolean' } } }
 
 describe('getExampleFromSchema', () => {
+  describe('negation', () => {
+    const required = ['mode']
+    const properties = {
+      mode: { type: 'string', enum: ['basic'] },
+      extra: { type: 'string', enum: ['generated'] },
+    }
+    const object = { type: 'object', properties, required }
+    const negated = { not: { required: ['extra'] } }
+    const expected = { mode: 'basic' }
+    const withExtra = { ...expected, extra: 'generated' }
+
+    it.each([
+      { schema: { ...object, ...negated }, expected },
+      { schema: { allOf: [object, negated] }, expected },
+      { schema: { ...object, allOf: [negated] }, expected },
+      { schema: { type: 'array', items: { ...object, ...negated } }, expected: [expected] },
+      { schema: { type: 'array', items: { ...negated, allOf: [object] } }, expected: [expected] },
+      { schema: { type: 'array', items: { allOf: [negated, object] } }, expected: [expected] },
+      { schema: { ...object, not: { required: ['mode', 'extra'] } }, expected },
+      { schema: { ...object, not: { required: ['extra', 'absent'] } }, expected: withExtra },
+      { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { const: 'disabled' } }, expected: 'enabled' },
+      { schema: { type: 'string', enum: ['disabled', 'enabled'], not: { enum: ['disabled'] } }, expected: 'enabled' },
+      {
+        schema: { type: 'string', enum: ['disabled', 'enabled'], default: 'disabled', not: { const: 'disabled' } },
+        expected: 'enabled',
+      },
+    ])('generates a valid example for $schema', ({ schema, expected }) => {
+      const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+      expect(result).toStrictEqual(expected)
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+    })
+
+    const combined = {
+      allOf: [
+        object,
+        { type: 'object', properties: { mode: { type: 'string', enum: ['extended', 'basic'] } } },
+        negated,
+      ],
+    }
+
+    it.each([
+      { schema: combined, expected },
+      { schema: { type: 'object', ...combined }, expected },
+      { schema: { type: 'array', items: combined }, expected: [expected] },
+    ])('intersects repeated enum fields and applies object negation for $schema', ({ schema, expected }) => {
+      const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+      expect(result).toStrictEqual(expected)
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+    })
+
+    it.each([
+      { openapiVersion: '3.1.2', value: expected },
+      { openapiVersion: '3.0.4', value: withExtra },
+    ])(
+      'applies assertions beside allOf references according to OpenAPI $openapiVersion',
+      ({ openapiVersion, value }) => {
+        const schema = {
+          allOf: [{ $ref: '#/components/schemas/Mode', '$ref-value': object, ...negated }],
+        } as unknown as SchemaObject
+        expect(getExampleFromSchema(schema, { openapiVersion })).toStrictEqual(value)
+      },
+    )
+
+    it.each([
+      { ...object, ...negated, required: ['mode', 'extra'] },
+      { ...object, ...negated, minProperties: 2, additionalProperties: false },
+      {
+        allOf: [
+          { ...object, ...negated },
+          { type: 'object', required: ['extra'] },
+        ],
+      },
+      { type: 'string', enum: ['disabled'], not: { const: 'disabled' } },
+    ])('omits the generated example when $schema leaves no candidate', (schema) => {
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    })
+
+    it('finds optional fields to omit without going below minProperties', () => {
+      const schema = {
+        ...object,
+        properties: {
+          mode: properties.mode,
+          ...Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((name) => [name, { const: name }])),
+        },
+        minProperties: 4,
+        allOf: [
+          ['d', 'e'],
+          ['c', 'd'],
+          ['b', 'c'],
+          ['a', 'b'],
+        ].map((names) => ({ not: { required: names } })),
+      }
+      const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+      expect(result).toStrictEqual({ mode: 'basic', a: 'a', c: 'c', e: 'e' })
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+    })
+
+    it('keeps the original example when the omission search runs out of attempts', () => {
+      const pairs = Array.from({ length: 10 }, (_, index) => [`a${index}`, `b${index}`])
+      const [first, ...rest] = pairs
+      const example = Object.fromEntries(pairs.flat().map((name) => [name, name]))
+      // Keeping b0 forces the search to drop both a1 and b1, exceeding the omission budget.
+      // The search tries that branch first and exhausts its attempts before it can drop b0.
+      const forbidden = [...rest, ['b0', 'a1'], ['b0', 'b1']].reverse()
+      const schema = {
+        type: 'object',
+        properties: Object.fromEntries(pairs.flat().map((name) => [name, { const: name }])),
+        minProperties: pairs.length,
+        not: { required: first },
+        allOf: forbidden.map((names) => ({ not: { required: names } })),
+      }
+      const validExample = Object.fromEntries(pairs.map(([name]) => [name, name]))
+      const validate = new Ajv2020({ strict: false }).compile(schema)
+      expect(validate(validExample), JSON.stringify(validate.errors)).toBe(true)
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toStrictEqual(example)
+    })
+
+    it.each([
+      { child: { ...object, ...negated, required: ['mode', 'extra'] } },
+      { child: { type: 'string', enum: ['disabled'], not: { const: 'disabled' } } },
+      { child: { allOf: [object, negated, { required: ['extra'] }] } },
+    ])('propagates an impossible required property and omits the same optional property: $child', ({ child }) => {
+      const parent = { type: 'object', properties: { mode: properties.mode, child } }
+      const requiredParent = { ...parent, required: ['child'] }
+      const composedParent = { allOf: [parent, { required: ['child'] }] }
+
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, requiredParent))).toBeUndefined()
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, composedParent))).toBeUndefined()
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, parent))).toStrictEqual(expected)
+    })
+
+    it.each([
+      { items: { ...object, ...negated, required: ['mode', 'extra'] } },
+      { items: { type: 'string', enum: ['disabled'], not: { const: 'disabled' } } },
+      { items: { allOf: [object, negated, { required: ['extra'] }] } },
+    ])('omits a required array example when the impossible items cannot be skipped: $items', ({ items }) => {
+      const parent = {
+        type: 'object',
+        required: ['children'],
+        properties: { children: { type: 'array', items } },
+      }
+      const requiredItems = { ...parent, properties: { children: { type: 'array', items, minItems: 1 } } }
+
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, parent))).toStrictEqual({ children: [] })
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, requiredItems))).toBeUndefined()
+    })
+
+    it.each([
+      { schema: { type: 'string', enum: [0, 'disabled', 'enabled'] }, expected: 'disabled' },
+      { schema: { type: ['string', 'null'], enum: [0, null, 'enabled'] }, expected: null },
+      { schema: { type: 'string', enum: [0, 'disabled', 'enabled'], not: { const: 'disabled' } }, expected: 'enabled' },
+    ])(
+      'selects the first enum member permitted by the type and supported exclusions: $schema',
+      ({ schema, expected }) => {
+        const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+        expect(result).toBe(expected)
+        const validate = new Ajv2020({ strict: false }).compile(schema)
+        expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+      },
+    )
+
+    const numericChoice = {
+      type: 'integer',
+      enum: [2.5, 2, 9, 7, 4],
+      oneOf: [{ maximum: 3 }, { minimum: 2, maximum: 7 }],
+      not: { const: 7 },
+    }
+
+    it.each([
+      { schema: numericChoice, expected: 4 },
+      { schema: { ...numericChoice, not: undefined }, expected: 7 },
+      { schema: { ...numericChoice, default: 2 }, expected: 4 },
+      { schema: { ...numericChoice, default: 7 }, expected: 4 },
+      { schema: { type: 'array', items: numericChoice }, expected: [4] },
+      {
+        schema: {
+          type: 'number',
+          enum: [0.3, 0.1, 0.4],
+          oneOf: [{ multipleOf: 0.1 }, { minimum: 0.3, maximum: 0.3 }],
+          not: { enum: [0.1] },
+        },
+        expected: 0.4,
+      },
+    ])(
+      'selects an enum value that satisfies exactly one numeric branch and the type and negation: $schema',
+      ({ schema, expected }) => {
+        const result = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+        expect(result).toStrictEqual(expected)
+        const validate = new Ajv2020({ strict: false }).compile(schema)
+        expect(validate(result), JSON.stringify(validate.errors)).toBe(true)
+      },
+    )
+
+    it('omits a required enum field when every value overlaps or is excluded', () => {
+      const child = { ...numericChoice, enum: [2, 7] }
+      const schema = { type: 'object', required: ['child'], properties: { child } }
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    })
+
+    it('preserves an authored example for a numeric enum with oneOf', () => {
+      const schema = coerceValue(SchemaObjectSchema, { ...numericChoice, example: 2 })
+      expect(getExampleFromSchema(schema)).toBe(2)
+    })
+
+    it('preserves an authored object example', () => {
+      const schema = coerceValue(SchemaObjectSchema, { ...object, ...negated, examples: [withExtra] })
+      expect(getExampleFromSchema(schema)).toStrictEqual(withExtra)
+    })
+  })
+
   it.each([
     {
       minItems: 2,
