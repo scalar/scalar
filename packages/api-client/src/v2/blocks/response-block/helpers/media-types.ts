@@ -150,6 +150,7 @@ const mediaTypes: { [type: string]: MediaConfig | undefined } = {
     language: 'json',
     preview: 'json',
   },
+  'text/markdown': { extension: '.md', raw: true },
   'text/plain': { extension: '.txt', raw: true },
   'text/xml': { extension: '.xml', raw: true, language: 'xml' },
   'text/yaml': { extension: '.yaml', raw: true, language: 'yaml' },
@@ -165,12 +166,7 @@ const mediaTypes: { [type: string]: MediaConfig | undefined } = {
   'video/x-msvideo': { extension: '.avi' },
 }
 
-/** Media Types (MIME Types) that can be displayed as raw text */
-export const textMediaTypes: string[] = Object.entries(mediaTypes)
-  .filter(([, config]) => config?.raw)
-  .map(([type]) => type)
-
-/** Get the config for a media type */
+/** Get the display and download config for a media type essence. */
 export function getMediaTypeConfig(type: string): MediaConfig | undefined {
   const config = mediaTypes[type]
   if (config) {
@@ -194,6 +190,10 @@ export function getMediaTypeConfig(type: string): MediaConfig | undefined {
       raw: true,
       language: 'xml',
     }
+  }
+
+  if (type.startsWith('text/')) {
+    return { extension: '.txt', raw: true }
   }
 
   return undefined
