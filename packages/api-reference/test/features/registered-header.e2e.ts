@@ -117,7 +117,14 @@ test.describe('registered host header', () => {
   test('refreshes registered headers for page scrolling and skips unrelated panes', async ({ page }) => {
     await page.goto(`${server.url}?adjacent-scrollport`)
     const { sidebar } = await getSidebarSearch(page)
-    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await page.evaluate(async () => {
+      // The sidebar can already be at 96px while the page scroll event is still pending.
+      const scrolled = new Promise<void>((resolve) => {
+        document.addEventListener('scrollend', () => resolve(), { once: true })
+      })
+      window.scrollTo({ top: 650, behavior: 'instant' })
+      await scrolled
+    })
     await expect.poll(() => topOf(sidebar)).toBe(96)
 
     const refreshes = await sidebar.evaluate(async (element) => {
@@ -142,6 +149,16 @@ test.describe('registered host header', () => {
         observe.call(this, target)
       }
 
+      const waitForHeaderRefreshes = async (): Promise<void> => {
+        let previous: number
+        do {
+          previous = observations
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          })
+        } while (observations !== previous)
+      }
+
       // A captured scroll schedules its measurement before this listener's animation frame.
       const countRefreshes = (target: EventTarget, scroll: () => void): Promise<number> =>
         new Promise((resolve) => {
@@ -157,6 +174,8 @@ test.describe('registered host header', () => {
         })
 
       try {
+        // Let observer work from page scrolling and pane setup finish before sampling pane scrolls.
+        await waitForHeaderRefreshes()
         const nested = await countRefreshes(nestedScroller, () => {
           nestedScroller.scrollTop = 50
         })
