@@ -107,6 +107,32 @@ describe('ScalarMarkdown', () => {
     })
   })
 
+  it('resolves links to scoped headings and preserves other destinations', () => {
+    const wrapper = mount(ScalarMarkdown, {
+      props: {
+        value: [
+          '[Jump][setup] [Missing](#missing) [Other page](./other#prêt) [Explicit](#caf%C3%A9)',
+          '## Prêt',
+          '[setup]: #pr%C3%AAt',
+          '<span id="café">Manual target</span>',
+          '## Café',
+        ].join('\n\n'),
+        anchorPrefix: 'tag/widgets/GET/widgets',
+        transformType: 'heading',
+        withAnchors: true,
+      },
+    })
+
+    const id = 'tag/widgets/GET/widgets/description/prêt'
+    expect(wrapper.get('h2').attributes('id')).toBe(id)
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual([
+      `#${encodeURIComponent(id)}`,
+      '#missing',
+      './other#pr%C3%AAt',
+      '#caf%C3%A9',
+    ])
+  })
+
   it('includes images when withImages is true', () => {
     const wrapper = mount(ScalarMarkdown, {
       props: {

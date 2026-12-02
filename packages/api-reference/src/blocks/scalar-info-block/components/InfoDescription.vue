@@ -24,33 +24,35 @@ const { description, headingSlugGenerator } = defineProps<{
  * Descriptions, but split into multiple sections.
  * We need this to wrap the headings in IntersectionObserver components.
  */
-const sections = computed(() => {
-  if (!description) {
-    return []
-  }
-
+const formattedDescription = computed(() => {
+  const headingLinks = new Map<string, string>()
   const { slug } = slugger()
 
-  const items = splitContent(description).map((markdown) => {
-    // Get “first” (and only) heading, if available
-    const headings = getHeadings(markdown)
-    const heading = headings[0]
-
-    // Generate an id for the heading
-    const id = heading
-      ? headingSlugGenerator({
-          ...heading,
-          slug: slug(heading.value),
-        })
-      : undefined
-
-    return {
-      id,
-      content: markdown,
+  const sections = splitContent(description ?? '').map((markdown) => {
+    const [heading, ...nestedHeadings] = getHeadings(markdown)
+    if (!heading) {
+      return { id: undefined, content: markdown }
     }
+
+    const headingSlug = slug(heading.value)
+    const id = headingSlugGenerator({ ...heading, slug: headingSlug })
+    headingLinks.set(headingSlug, id)
+
+    // A section can also contain multiple headings inside a blockquote or list.
+    for (const nestedHeading of nestedHeadings) {
+      const nestedSlug = slugger().slug(nestedHeading.value)
+      if (!headingLinks.has(nestedSlug)) {
+        headingLinks.set(
+          nestedSlug,
+          headingSlugGenerator({ ...nestedHeading, slug: nestedSlug }),
+        )
+      }
+    }
+
+    return { id, content: markdown }
   })
 
-  return items
+  return { sections, headingLinks }
 })
 
 /** Add ids to all headings */
@@ -82,11 +84,12 @@ const transformHeading = (node: Node) => {
     v-if="description"
     class="introduction-description mt-6 flex flex-col">
     <InfoMarkdownSection
-      v-for="section in sections"
+      v-for="section in formattedDescription.sections"
       :id="section.id"
       :key="section.id"
       :content="section.content"
       :eventBus="eventBus"
+      :headingLinks="formattedDescription.headingLinks"
       :transformHeading="transformHeading" />
   </div>
 </template>

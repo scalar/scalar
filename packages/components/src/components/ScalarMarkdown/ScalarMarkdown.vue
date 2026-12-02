@@ -33,6 +33,7 @@ const {
   withImages = false,
   withAnchors = false,
   anchorPrefix,
+  headingLinks,
 } = defineProps<ScalarMarkdownProps>()
 
 const { cx } = useBindCx()
@@ -42,43 +43,43 @@ defineOptions({ inheritAttrs: false })
 const templateRef = useTemplateRef('div')
 defineExpose({ el: templateRef })
 
-const transformHeading = (node: Node) => {
-  if (!withAnchors) {
-    return transform?.(node) || node
-  }
-
-  if (!isHeading(node)) {
-    return node
-  }
-
-  const headingText = textFromNode(node)
-
-  /** Basic slugify for the heading text */
-  const slug = headingText.toLowerCase().replace(/\s+/g, '-')
-
-  /** Return adding anchor prefix if present or just the slug */
-  const id = anchorPrefix ? `${anchorPrefix}/description/${slug}` : slug
-
-  // Add the id to the heading
-  node.data = {
-    hProperties: {
-      id,
-    },
-  }
-
-  if (transform) {
-    return transform(node)
-  }
-
-  return node
-}
-
 const html = computed(() => {
+  const useHeadingAnchors = withAnchors && transformType === 'heading'
+  const localHeadingLinks = useHeadingAnchors
+    ? new Map<string, string>()
+    : undefined
+
+  const transformHeading = (node: Node): Node => {
+    if (!isHeading(node)) {
+      return node
+    }
+
+    const slug = textFromNode(node).toLowerCase().replace(/\s+/g, '-')
+    const id = anchorPrefix ? `${anchorPrefix}/description/${slug}` : slug
+    node.data = { hProperties: { id } }
+
+    const heading = transform?.(node) ?? node
+    // A caller can override the generated ID in its Markdown node transform.
+    const headingId = (node.data as { hProperties?: { id?: unknown } })
+      ?.hProperties?.id
+    if (
+      localHeadingLinks &&
+      typeof headingId === 'string' &&
+      !localHeadingLinks.has(slug)
+    ) {
+      localHeadingLinks.set(slug, headingId)
+    }
+    return heading
+  }
+
   return htmlFromMarkdown(value ?? '', {
     removeTags: withImages ? [] : ['img', 'picture'],
-    transform:
-      withAnchors && transformType === 'heading' ? transformHeading : transform,
+    transform: useHeadingAnchors ? transformHeading : transform,
     transformType,
+    resolveHeadingLink:
+      localHeadingLinks || headingLinks?.size
+        ? (slug) => headingLinks?.get(slug) ?? localHeadingLinks?.get(slug)
+        : undefined,
   })
 })
 useMarkdownRenderHooks(
