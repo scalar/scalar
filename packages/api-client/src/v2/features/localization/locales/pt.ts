@@ -188,6 +188,9 @@ export const pt = {
   },
   'responseBodyStreaming': {
     'body': 'Corpo',
+    'received': 'Recebido: {size}',
+    'copyText': 'Copiar texto',
+    'downloadText': 'Baixar texto',
     'listening': 'Aguardando dados…',
     'cancel': 'Cancelar',
   },

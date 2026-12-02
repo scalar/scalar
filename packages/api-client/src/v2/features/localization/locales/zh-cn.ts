@@ -187,6 +187,9 @@ export const zhCn = {
   },
   'responseBodyStreaming': {
     'body': '正文',
+    'received': '已接收 {size}',
+    'copyText': '复制文本',
+    'downloadText': '下载文本',
     'listening': '正在监听…',
     'cancel': '取消',
   },

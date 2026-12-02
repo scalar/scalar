@@ -187,6 +187,9 @@ export const ar = {
   },
   'responseBodyStreaming': {
     'body': 'الجسم',
+    'received': 'تم استلام {size}',
+    'copyText': 'نسخ النص',
+    'downloadText': 'تنزيل النص',
     'listening': 'جارٍ الاستماع…',
     'cancel': 'إلغاء',
   },

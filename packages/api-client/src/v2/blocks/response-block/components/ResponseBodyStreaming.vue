@@ -131,18 +131,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <CollapsibleSection class="max-h-content overflow-y-hidden">
+  <CollapsibleSection
+    class="max-h-content overflow-y-hidden"
+    wrapActions>
     <template #title>
-      <div class="flex w-full items-center justify-between">
+      <div class="flex w-full flex-wrap items-center justify-between gap-x-2">
         <div>
           {{ translate('apiClient.responseBodyStreaming.body') }}
-          <span class="text-c-2 ml-2 text-xs">
-            {{ formatBytes(receivedBytes) }} received
+          <span class="text-c-2 ms-2 text-xs">
+            {{
+              translate('apiClient.responseBodyStreaming.received', {
+                size: formatBytes(receivedBytes),
+              })
+            }}
           </span>
         </div>
         <div
           v-if="loader.isLoading"
-          class="mr-2 flex items-center gap-2">
+          class="me-2 flex items-center gap-2">
           <ScalarLoading
             :loadingState="loader"
             size="xs" />
@@ -165,14 +171,14 @@ onBeforeUnmount(() => {
         size="sm"
         variant="ghost"
         @click="copyToClipboard(textContent)">
-        Copy text
+        {{ translate('apiClient.responseBodyStreaming.copyText') }}
       </ScalarButton>
       <ScalarButton
         v-if="textContent"
         size="sm"
         variant="ghost"
         @click="downloadText">
-        Download text
+        {{ translate('apiClient.responseBodyStreaming.downloadText') }}
       </ScalarButton>
     </template>
 

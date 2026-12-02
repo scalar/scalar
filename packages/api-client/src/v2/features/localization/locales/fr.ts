@@ -188,6 +188,9 @@ export const fr = {
   },
   'responseBodyStreaming': {
     'body': 'Corps',
+    'received': 'Reçu : {size}',
+    'copyText': 'Copier le texte',
+    'downloadText': 'Télécharger le texte',
     'listening': 'En écoute…',
     'cancel': 'Annuler',
   },
