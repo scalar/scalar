@@ -29,5 +29,8 @@ export default defineConfig({
       external,
     },
   },
-  test: {},
+  test: {
+    // Vitest replaces CSS with an empty string by default, and the presets are CSS
+    css: true,
+  },
 })

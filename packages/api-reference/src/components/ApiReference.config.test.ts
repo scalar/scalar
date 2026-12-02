@@ -1737,7 +1737,7 @@ describe('ApiReference themes registered by plugins', () => {
     await flushPromises()
 
     expect(getStyleContent(wrapper)).not.toContain(ACME_ACCENT)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Skipped the theme "blue-planet"'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"blue-planet" is a built-in theme name'))
     warn.mockRestore()
   })
 
@@ -1757,7 +1757,7 @@ describe('ApiReference themes registered by plugins', () => {
     // The Moon background color
     expect(styleContent).toContain('#fdf6e3')
     expect(styleContent).not.toContain(ACME_ACCENT)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Skipped the theme "moon"'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"moon" is a built-in theme name'))
     warn.mockRestore()
   })
 

@@ -4,12 +4,7 @@ import { ScalarFormInput } from '@scalar/components/form'
 import { ScalarListboxCheckbox } from '@scalar/components/listbox'
 import { ScalarThemeSwatches } from '@scalar/components/theme-swatches'
 import { ScalarIconCaretDown } from '@scalar/icons'
-import {
-  isReservedThemeSlug,
-  presets,
-  themeIds,
-  themeLabels,
-} from '@scalar/themes'
+import { presets, themeIds, themeLabels } from '@scalar/themes'
 import { computed } from 'vue'
 
 import { usePluginManager } from '@/plugins/hooks/usePluginManager'
@@ -34,7 +29,6 @@ const model = defineModel<string>()
 /** Themes from plugins come first: they are the ones this site chose to offer */
 const registeredOptions = usePluginManager()
   .getThemes()
-  .filter(({ slug }) => !isReservedThemeSlug(slug))
   .map(({ slug, name, theme }) => ({
     id: slug,
     label: name || slug,

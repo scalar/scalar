@@ -17,11 +17,7 @@ const pluginManager = createPluginManager({
     () => ({
       name: 'acme-themes',
       extensions: [],
-      themes: [
-        { slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' },
-        // Built-in names are reserved, so the picker must not list this one
-        { slug: 'moon', name: 'Not Moon', theme: '.light-mode {}' },
-      ],
+      themes: [{ slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' }],
     }),
   ],
 })
@@ -41,7 +37,7 @@ describe('ApiReferenceToolbarConfigTheme', () => {
     const { options } = comboboxProps(mountPicker())
 
     expect(options[0]).toMatchObject({ id: 'acme', label: 'Acme' })
-    expect(options.filter(({ id }) => id === 'moon')).toEqual([expect.objectContaining({ label: 'Moon' })])
+    expect(options.map(({ id }) => id)).toContain('moon')
     expect(options.map(({ id }) => id)).not.toContain('none')
   })
 

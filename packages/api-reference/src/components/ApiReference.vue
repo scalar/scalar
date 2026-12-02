@@ -474,66 +474,6 @@ provide(NAVIGATION_HREF, (id: string): string =>
 const getSidebarItemHref = (item: Item): string =>
   makeHrefFromId(item.id, basePath.value, isMultiDocument.value)
 
-/**
- * The theme picked in the localhost developer tools, if it differs from the configured one.
- *
- * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
- * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
- * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
- * We therefore emit the picked theme without a layer, which wins because our style tag comes
- * after the integration styles in the document.
- */
-const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
-  () => {
-    const overrideTheme = configurationOverrides.value.theme
-    if (!overrideTheme) {
-      return undefined
-    }
-
-    const configuredTheme =
-      configList.value[activeSlug.value]?.config?.theme ?? 'default'
-
-    return overrideTheme === configuredTheme ? undefined : overrideTheme
-  },
-)
-
-const themeStyle = computed(() =>
-  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
-    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
-    layer: toolbarTheme.value ? false : undefined,
-    themes: registeredThemes,
-  }),
-)
-
-/**
- * Keep the unlayered toolbar theme in its own style element before custom CSS.
- * This preserves custom CSS priority without invalidating its leading `@import` rules.
- */
-const toolbarStyleContent = computed(() =>
-  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
-)
-
-/**
- * Custom CSS plus the layered theme when there is no toolbar override.
- *
- * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
- * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
- * the server while the client keeps `"`, which both breaks the CSS and causes a
- * hydration mismatch.
- *
- * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
- * but during server rendering the string lands in the HTML stream unescaped, so
- * `customCss` coming from a docs platform where readers can supply their own
- * theme would otherwise be able to close the tag and open a `<script>`.
- */
-const styleContent = computed(() => {
-  const customCss = mergedConfig.value.customCss ?? ''
-
-  return escapeCssForStyleTag(
-    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
-  )
-})
-
 // ---------------------------------------------------------------------------
 /** Navigation State Handling */
 
@@ -632,6 +572,7 @@ function syncSlugAndUrlWithDocument(
  * user entered. Hooks only run from `notifyInit` onwards, once the client store exists.
  */
 const pluginManager = createPluginManager({
+  isReservedThemeSlug,
   plugins: Object.values(configList.value).flatMap(
     (c) => c.config.plugins ?? [],
   ),
@@ -657,18 +598,73 @@ const pluginManager = createPluginManager({
 provide(PLUGIN_MANAGER_SYMBOL, pluginManager)
 provide(MARKDOWN_RENDER_HOOKS, pluginManager.getMarkdownRenderHooks())
 
-/** Themes contributed by plugins. Built-in names are reserved, so a plugin cannot replace Moon or `none`. */
-const registeredThemes = pluginManager.getThemes().filter(({ slug }) => {
-  if (!isReservedThemeSlug(slug)) {
-    return true
-  }
-  // Only in the browser, so a server does not log this for every request
-  if (typeof window !== 'undefined') {
-    console.warn(
-      `[@scalar/api-reference] Skipped the theme "${slug}" from a plugin: that is a built-in theme name.`,
-    )
-  }
-  return false
+/** Document formats contributed by plugins, registered with both stores so they agree on every document. */
+const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())
+
+// ---------------------------------------------------------------------------
+/** Theme Styles */
+
+/** Themes contributed by plugins, next to the built-in ones */
+const registeredThemes = pluginManager.getThemes()
+
+/**
+ * The theme picked in the localhost developer tools, if it differs from the configured one.
+ *
+ * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
+ * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
+ * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
+ * We therefore emit the picked theme without a layer, which wins because our style tag comes
+ * after the integration styles in the document.
+ */
+const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
+  () => {
+    const overrideTheme = configurationOverrides.value.theme
+    if (!overrideTheme) {
+      return undefined
+    }
+
+    const configuredTheme =
+      configList.value[activeSlug.value]?.config?.theme ?? 'default'
+
+    return overrideTheme === configuredTheme ? undefined : overrideTheme
+  },
+)
+
+const themeStyle = computed(() =>
+  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
+    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
+    layer: toolbarTheme.value ? false : undefined,
+    themes: registeredThemes,
+  }),
+)
+
+/**
+ * Keep the unlayered toolbar theme in its own style element before custom CSS.
+ * This preserves custom CSS priority without invalidating its leading `@import` rules.
+ */
+const toolbarStyleContent = computed(() =>
+  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
+)
+
+/**
+ * Custom CSS plus the layered theme when there is no toolbar override.
+ *
+ * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
+ * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
+ * the server while the client keeps `"`, which both breaks the CSS and causes a
+ * hydration mismatch.
+ *
+ * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
+ * but during server rendering the string lands in the HTML stream unescaped, so
+ * `customCss` coming from a docs platform where readers can supply their own
+ * theme would otherwise be able to close the tag and open a `<script>`.
+ */
+const styleContent = computed(() => {
+  const customCss = mergedConfig.value.customCss ?? ''
+
+  return escapeCssForStyleTag(
+    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
+  )
 })
 
 /**
@@ -695,9 +691,6 @@ watch(
   },
   { immediate: true },
 )
-
-/** Document formats contributed by plugins, registered with both stores so they agree on every document. */
-const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())
 
 // ---------------------------------------------------------------------------
 /** Workspace Store Initialization */

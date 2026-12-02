@@ -277,10 +277,12 @@ Scalar.createApiReference('#app', {
 
 The CSS works like the built-in themes: `.light-mode` and `.dark-mode` blocks that set `--scalar-*` variables. It sits on top of the default theme, so anything you leave out comes from there, and `customCss` still overrides it.
 
+Stick to variables in those two blocks. The CSS isn't scoped, so any other selector applies to the whole page, and `@import` doesn't work because the CSS is wrapped in a cascade layer.
+
 A few rules:
 
 - Built-in theme names, like `moon`, `bluePlanet` or `none`, are reserved, and so are the slugs Scalar uses for them elsewhere, like `blue-planet`. A plugin theme with one of those names is skipped.
-- When two plugins register the same slug, the first one wins.
+- When a slug is registered twice, the first one wins.
 - An unknown `theme` renders the default theme and logs a warning in the browser.
 - Plugins loaded through `pluginUrls` can register themes too. As always, `pluginUrls` needs the standalone browser build.
 - The .NET, Java and Django Ninja integrations only accept built-in names for their theme option. They can load a plugin theme through `pluginUrls`, but that option can't select it.

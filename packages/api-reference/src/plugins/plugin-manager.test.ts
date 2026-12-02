@@ -322,7 +322,7 @@ describe('plugin-manager', () => {
       })
 
       expect(manager.getThemes()).toStrictEqual([acme])
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"acme", but another plugin already did'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"acme" is already registered'))
       warn.mockRestore()
     })
 
@@ -341,6 +341,18 @@ describe('plugin-manager', () => {
 
       expect(manager.getThemes()).toStrictEqual([acme])
       expect(warn).toHaveBeenCalledTimes(3)
+      warn.mockRestore()
+    })
+
+    it('skips themes with a reserved slug', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const manager = createPluginManager({
+        plugins: [() => ({ name: 'impostor', extensions: [], themes: [{ ...acme, slug: 'moon' }, acme] })],
+        isReservedThemeSlug: (slug) => slug === 'moon',
+      })
+
+      expect(manager.getThemes()).toStrictEqual([acme])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"moon" is a built-in theme name'))
       warn.mockRestore()
     })
 
