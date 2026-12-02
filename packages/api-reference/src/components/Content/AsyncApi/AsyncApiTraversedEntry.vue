@@ -71,6 +71,11 @@ const isTag = (
 const isChannel = (entry: TraversedEntry): entry is TraversedAsyncApiChannel =>
   entry.type === 'asyncapi-channel'
 
+/** Modern channels use the lazy queue for content, even when their sidebar group is open. */
+const shouldRenderWhenExpanded = (entry: TraversedEntry): boolean =>
+  !!expandedItems[entry.id] &&
+  (!isChannel(entry) || options.layout === 'classic')
+
 /** The top-level "Models" container that wraps individual schema entries. */
 const isModelsTag = (entry: TraversedEntry): entry is TraversedModels =>
   entry.type === 'models'
@@ -107,7 +112,7 @@ const resolvedEntries = computed(() =>
     v-for="{ entry, schema } in resolvedEntries"
     :id="entry.id"
     :key="`${entry.id}-${options.layout}`"
-    :expanded="!!expandedItems[entry.id]">
+    :expanded="shouldRenderWhenExpanded(entry)">
     <Channel
       v-if="isChannel(entry)"
       :channel="entry"
