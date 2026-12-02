@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
-import { formatJsonOrYamlString } from '@scalar/oas-utils/helpers'
 import { computed } from 'vue'
 
 import { getMediaTypeConfig } from '@/v2/blocks/response-block/helpers/media-types'
+import { prettifyJsoncString } from '@/v2/blocks/response-block/helpers/prettify-jsonc-string'
 import { processResponseBody } from '@/v2/blocks/response-block/helpers/process-response-body'
 import { CollapsibleSection } from '@/v2/components/layout'
 import { useLocalization } from '@/v2/features/localization'
@@ -28,9 +28,7 @@ const responseBody = computed(() =>
 const textContent = computed(() => {
   const { essence } = responseBody.value.mimeType
   const preview = getMediaTypeConfig(essence)?.preview
-  return preview === 'json' || preview === 'ndjson'
-    ? formatJsonOrYamlString(content)
-    : content
+  return preview === 'json' ? prettifyJsoncString(content) : content
 })
 </script>
 

@@ -55,6 +55,7 @@ describe('ResponseBlock', () => {
   it.each([
     { contentType: 'text/markdown', layout: 'modal', filename: 'response.md', body: '# café' },
     { contentType: 'TEXT/MARKDOWN; charset=utf-8', layout: 'web', filename: 'response.md', body: '# café' },
+    { contentType: 'text/markdown; charset=unsupported', layout: 'modal', filename: 'response.md', body: '# café' },
     { contentType: 'text/tab-separated-values', layout: 'desktop', filename: 'response.txt', body: 'city\tBerlin' },
     { contentType: 'text/plain; charset=utf-8', layout: 'modal', filename: 'response.txt', body: 'café' },
     {
@@ -117,6 +118,22 @@ describe('ResponseBlock', () => {
     try {
       expect(wrapper.getComponent(ScalarVirtualText).props('text')).toBe(body)
       expect(wrapper.get('a[download]').attributes('download')).toBe(filename)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps large integer values exact in virtualized vendor JSON', async () => {
+    const padding = 'a'.repeat(200_000)
+    const response = await sendResponse(
+      `{"id":9007199254740993,"padding":"${padding}"}`,
+      'application/vnd.example+json',
+    )
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      expect(wrapper.getComponent(ScalarVirtualText).props('text')).toBe(
+        `{\n  "id": 9007199254740993,\n  "padding": "${padding}"\n}`,
+      )
     } finally {
       wrapper.unmount()
     }

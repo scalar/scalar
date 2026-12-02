@@ -80,7 +80,10 @@ const responseHeaders = computed(() => {
 })
 
 const responseContentType = computed(
-  () => response?.headers['content-type'] ?? response?.headers['Content-Type'],
+  () =>
+    responseHeaders.value.find(
+      ({ name }) => name.toLowerCase() === 'content-type',
+    )?.value,
 )
 
 // Cookies
@@ -111,7 +114,6 @@ const shouldVirtualize = computed(() => {
     !response ||
     !('size' in response) ||
     response.bodyState === 'unavailable' ||
-    typeof response.data !== 'string' ||
     response.size <= VIRTUALIZATION_THRESHOLD
   ) {
     return false
