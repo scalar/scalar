@@ -84,6 +84,42 @@ describe('traversePaths', () => {
     'x-scalar-original-document-hash': '',
   })
 
+  it('indexes inherited parameter examples and uses the operation override when present', () => {
+    const document: OpenApiDocument = {
+      ...createDocument(),
+      paths: {
+        '/pets': {
+          parameters: [
+            { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Inherited: { value: 10 } } },
+          ],
+          get: {},
+          post: {
+            parameters: [
+              { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Override: { value: 20 } } },
+            ],
+          },
+        },
+      },
+    }
+
+    const { untaggedOperations } = traversePaths({
+      document,
+      tagsMap: new Map(),
+      documentId: 'pets',
+      generateId: getNavigationOptions('pets').generateId,
+    })
+
+    expect(
+      untaggedOperations.map(({ method, children }) => [
+        method,
+        children?.map((entry) => (entry.type === 'example' ? entry.name : entry.type)),
+      ]),
+    ).toStrictEqual([
+      ['get', ['Inherited']],
+      ['post', ['Override']],
+    ])
+  })
+
   it('should handle empty paths', () => {
     const document = createDocument()
     const tagsMap: TagsMap = new Map()

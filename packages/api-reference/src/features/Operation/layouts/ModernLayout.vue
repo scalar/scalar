@@ -16,15 +16,7 @@ import type {
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { useResizeObserver } from '@vueuse/core'
-import {
-  computed,
-  provide,
-  ref,
-  shallowRef,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue'
+import { computed, provide, ref, useId, useTemplateRef } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -51,6 +43,7 @@ import {
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
+import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -162,12 +155,9 @@ useResizeObserver(
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const responseExampleSelection = shallowRef<{ key: string }>()
-watch(
+const responseExampleSelection = useOperationResponseExample(
+  operation.responses,
   () => selectedExample,
-  () => {
-    responseExampleSelection.value = undefined
-  },
 )
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */

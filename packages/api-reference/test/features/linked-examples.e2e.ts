@@ -34,18 +34,22 @@ const parameters = [
   },
 ]
 
-const openReference = async (page: Page, layout: 'modern' | 'classic', method: 'get' | 'post') => {
+const openReference = async (
+  page: Page,
+  layout: 'modern' | 'classic',
+  method: 'get' | 'post',
+  onlyExpedited = false,
+) => {
   const operation =
     method === 'get'
       ? {
-          parameters,
           responses: {
             200: {
               description: 'OK',
               content: {
                 [json]: {
                   examples: {
-                    Standard: { value: { result: 'Standard response' } },
+                    ...(!onlyExpedited && { Standard: { value: { result: 'Standard response' } } }),
                     Expedited: { value: { result: 'Expedited response' } },
                   },
                 },
@@ -101,7 +105,7 @@ const openReference = async (page: Page, layout: 'modern' | 'classic', method: '
       openapi: '3.0.4',
       info: { title: 'Tenant examples', version: '1' },
       servers: [{ url: server }],
-      paths: { [path]: { [method]: operation } },
+      paths: { [path]: method === 'get' ? { parameters, get: operation } : { post: operation } },
     },
   })
   await page.goto(url)
@@ -132,7 +136,8 @@ for (const layout of ['modern', 'classic'] as const) {
       const { snippet, response } = await openReference(page, layout, 'get')
       await expect(snippet).toContainText('/tenants/standard-tenant?limit=11')
 
-      const requestPicker = page.locator('.request-card').getByTestId('example-picker')
+      const requestPicker = page.getByRole('button', { name: /^Request example: / })
+      await expect(requestPicker).toHaveAccessibleName('Request example: Standard')
       await requestPicker.press('Enter')
       await expect(page.getByRole('option', { name: 'Standard', exact: true })).toHaveAttribute('aria-selected', 'true')
       await page.keyboard.press('Escape')
@@ -144,13 +149,21 @@ for (const layout of ['modern', 'classic'] as const) {
       await expect(snippet).toContainText('/tenants/archived-tenant?limit=33')
       await expect(response).toContainText('Standard response')
 
-      await response.getByTestId('example-picker').click()
+      await response.getByRole('button', { name: 'Example Responses: Standard', exact: true }).click()
       await page.getByRole('option', { name: 'Expedited', exact: true }).click()
       await expect(response).toContainText('Expedited response')
       await expect(requestPicker).toHaveText('Expedited')
       await expect(snippet).toContainText('/tenants/expedited-tenant?limit=22')
       await expect(snippet).toContainText('X-Scenario: expedited-header')
 
+      const request = await sendExample(page, 'get', '/tenants/expedited-tenant?limit=22')
+      expect(request.headers()['x-scenario']).toBe('expedited-header')
+    })
+
+    test('starts with the request matching the only named response example', async ({ page }) => {
+      const { snippet, response } = await openReference(page, layout, 'get', true)
+      await expect(response).toContainText('Expedited response')
+      await expect(snippet).toContainText('/tenants/expedited-tenant?limit=22')
       const request = await sendExample(page, 'get', '/tenants/expedited-tenant?limit=22')
       expect(request.headers()['x-scenario']).toBe('expedited-header')
     })

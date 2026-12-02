@@ -247,12 +247,13 @@ defineSlots<{
 }>()
 
 /** Prefer body labels for keys shared by the body and parameters. */
-const requestExamples = computed(() => {
+const requestExampleOptions = computed(() => {
   const content = getResolvedRef(operation.requestBody)?.content ?? {}
   const contentType = selectedContentType || Object.keys(content)[0]
-  const examples = new Map(
-    Object.entries(content[contentType ?? '']?.examples ?? {}),
+  const bodyExamples = Object.entries(
+    content[contentType ?? '']?.examples ?? {},
   )
+  const examples = new Map(bodyExamples)
   for (const reference of operation.parameters ?? []) {
     const parameter = getResolvedRef(reference)
     if (!parameter) continue
@@ -268,8 +269,12 @@ const requestExamples = computed(() => {
       if (!examples.has(key)) examples.set(key, example)
     }
   }
-  return Object.fromEntries(examples)
+  // An unnamed parameter-only sample uses each parameter's existing default.
+  return { examples, defaultKey: bodyExamples[0]?.[0] ?? '' }
 })
+const requestPickerExamples = computed(() =>
+  Object.fromEntries(requestExampleOptions.value.examples),
+)
 
 /**
  * The example key actually shown for this operation.
@@ -282,15 +287,15 @@ const localExampleKey = ref('')
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
 const resolveExampleKey = (preferred: string | undefined): string => {
-  const keys = Object.keys(requestExamples.value)
-  if (preferred && keys.includes(preferred)) {
+  const { examples, defaultKey } = requestExampleOptions.value
+  if (preferred && examples.has(preferred)) {
     return preferred
   }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
-  if (localExampleKey.value && keys.includes(localExampleKey.value)) {
+  if (localExampleKey.value && examples.has(localExampleKey.value)) {
     return localExampleKey.value
   }
-  return keys[0] ?? ''
+  return defaultKey
 }
 
 // Set the initial example from the document-wide selection, falling back to the first example.
@@ -315,8 +320,8 @@ watch(
   },
 )
 
-watch(requestExamples, (examples) => {
-  if (!Object.hasOwn(examples, localExampleKey.value)) {
+watch(requestExampleOptions, ({ examples }) => {
+  if (!examples.has(localExampleKey.value)) {
     localExampleKey.value = resolveExampleKey(
       responseExampleSelection?.key ?? selectedExample,
     )
@@ -410,7 +415,7 @@ const resolvedOperation = computed(() =>
 
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
-  () => Object.keys(requestExamples.value).length > 1,
+  () => requestExampleOptions.value.examples.size > 1,
 )
 
 /** Generate HAR data for webhook requests */
@@ -669,7 +674,8 @@ const id = useId()
         v-if="showExamplePicker"
         class="request-card-footer-addon">
         <ExamplePicker
-          :examples="requestExamples"
+          :examples="requestPickerExamples"
+          label="Request example"
           :modelValue="localExampleKey"
           @update:modelValue="selectExample" />
       </div>

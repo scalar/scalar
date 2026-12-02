@@ -33,7 +33,7 @@ import ExampleResponseTabList from './ExampleResponseTabList.vue'
 import { getExampleContent } from './helpers/get-example-content'
 import { getExampleLanguage } from './helpers/get-example-language'
 import { getResponseVariants } from './helpers/get-response-variants'
-import { hasResponseContent } from './helpers/has-response-content'
+import { getExampleResponseStatusCodes } from './helpers/has-response-content'
 
 const {
   responses,
@@ -68,16 +68,8 @@ const { translate } = useLocalization()
 
 const id = useId()
 
-// Bring the status codes in the right order.
-const orderedStatusCodes = computed<string[]>(() =>
-  Object.keys(responses ?? {}).sort(),
-)
-
-// Filter to only valid response keys that should render in the example responses panel
-const statusCodesWithContent = computed<string[]>(() =>
-  orderedStatusCodes.value.filter((statusCode) =>
-    hasResponseContent(getResolvedRef(responses?.[statusCode]), statusCode),
-  ),
+const statusCodesWithContent = computed(() =>
+  getExampleResponseStatusCodes(responses),
 )
 
 const selectedResponseCode = ref<string | undefined>(
@@ -361,6 +353,7 @@ const exampleContent = computed(() => exampleResult.value.content)
         v-if="hasMultipleExamples"
         class="response-example-selector px-0"
         :examples="currentResponseContent?.examples"
+        :label="translate('response.exampleResponses')"
         :modelValue="selectedExampleKey"
         @update:modelValue="selectExample" />
       <ExamplePicker

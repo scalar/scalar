@@ -21,7 +21,7 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, provide, ref, shallowRef, watch } from 'vue'
+import { computed, provide, ref } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -47,6 +47,7 @@ import {
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
+import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -117,12 +118,9 @@ const operationExtensions = computed(() => getXKeysFromObject(operation))
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const responseExampleSelection = shallowRef<{ key: string }>()
-watch(
+const responseExampleSelection = useOperationResponseExample(
+  operation.responses,
   () => selectedExample,
-  () => {
-    responseExampleSelection.value = undefined
-  },
 )
 
 /**

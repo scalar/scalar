@@ -808,6 +808,38 @@ describe('RequestExample', () => {
       expect(examplePicker.props('modelValue')).toBe('example1')
     })
 
+    it('defaults to the first body example when a parameter has a numeric example key', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          operation: {
+            ...mockOperation,
+            parameters: [{ in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { '1': { value: 1 } } }],
+          },
+          selectedContentType: 'application/json',
+        },
+      })
+
+      expect(wrapper.emitted('update:exampleKey')).toStrictEqual([['example1']])
+    })
+
+    it('uses each parameter default until a named example is selected', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          selectedClient: 'shell/curl',
+          operation: {
+            parameters: [
+              { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Limited: { value: 11 } } },
+              { in: 'query', name: 'active', schema: { type: 'boolean' }, examples: { Active: { value: true } } },
+            ],
+          },
+        },
+      })
+
+      expect(wrapper.text()).toContain('/api/test?limit=11&active=true')
+    })
+
     it('selects provided example when specified', () => {
       const wrapper = mount(RequestExample, {
         props: {
