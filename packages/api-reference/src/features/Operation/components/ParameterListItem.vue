@@ -19,7 +19,6 @@ import {
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import { plainTextFromMarkdown } from '@scalar/markdown'
 import type {
   ApiReferenceEvents,
   WorkspaceEventBus,
@@ -44,6 +43,7 @@ import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
 import { applySchemaExamples } from './helpers/apply-schema-examples'
 import { getParameterExamples } from './helpers/get-parameter-examples'
+import { getResponseDescriptionPreview } from './helpers/get-response-description-preview'
 
 const {
   name,
@@ -92,33 +92,40 @@ defineSlots<{
 const { translate } = useLocalization()
 const responsePropertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
 
+const isResponse = computed<boolean>(() => !('in' in parameter))
+
 /** Compact parameter rows also hide scalar details, unlike response rows. */
 const isCompactParameter = computed<boolean>(
-  () => Boolean(collapsableItems) && 'in' in parameter,
+  () => Boolean(collapsableItems) && !isResponse.value,
 )
 
-/** Whether the collapsed description needs a disclosure to show the rest. */
+/** Whether a compact parameter's Markdown summary is clipped. */
 const truncated = ref(false)
 
-const responseLabel = computed<string>(() =>
-  collapsableItems && !isCompactParameter.value
-    ? plainTextFromMarkdown(parameter.description ?? '')
-    : '',
+const responsePreview = computed(() =>
+  collapsableItems && isResponse.value && parameter.description
+    ? getResponseDescriptionPreview(parameter.description)
+    : undefined,
 )
-const responseLabelElement = useTemplateRef('response-label')
+const responsePreviewElement =
+  useTemplateRef<HTMLSpanElement>('response-preview')
+const responsePreviewOverflows = ref(false)
 
-const checkResponseLabelTruncation = (): void => {
-  const element = responseLabelElement.value
-  if (element) {
-    truncated.value = element.scrollWidth > element.clientWidth
-  }
+const measureResponsePreview = (): void => {
+  const element = responsePreviewElement.value
+  responsePreviewOverflows.value =
+    !!element && element.scrollWidth > element.clientWidth
 }
 
-useResizeObserver(responseLabelElement, checkResponseLabelTruncation)
-watch(
-  [responseLabelElement, () => parameter.description],
-  checkResponseLabelTruncation,
-  { flush: 'post' },
+useResizeObserver(responsePreviewElement, measureResponsePreview)
+watch([responsePreview, responsePreviewElement], measureResponsePreview, {
+  flush: 'post',
+})
+
+const showFullDescription = computed<boolean>(() =>
+  isResponse.value
+    ? !!responsePreview.value?.hasFormatting || responsePreviewOverflows.value
+    : true,
 )
 
 /** Responses and params may both have a schema */
@@ -141,7 +148,7 @@ const content = computed(() => {
 })
 
 const hasResponseContentPicker = computed<boolean>(
-  () => !('in' in parameter) && Object.keys(content.value ?? {}).length > 1,
+  () => isResponse.value && Object.keys(content.value ?? {}).length > 1,
 )
 
 const selectedContentType = computed<string>({
@@ -269,9 +276,8 @@ const hasChildElements = (input: unknown): boolean => {
  * Response controls only hide child elements: media content, response headers,
  * or a schema with nested rows — never scalar detail, so a scalar-only
  * item renders statically. Compact parameters opt in to hiding scalar details.
- * `truncated` stays as an overflow escape
- * hatch: it only turns true when a summary is cut off, and a summary only
- * renders on a disclosure.
+ * Only compact parameter summaries report truncation here. Response preview
+ * overflow determines whether to show the full description inside the panel.
  */
 const shouldCollapse = computed<boolean>(() =>
   Boolean(
@@ -470,7 +476,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
         :ref="() => trackDisclosureOpen(open)"
         class="parameter-item-trigger group/trigger group/tree-control scroll-mt-24 focus-visible:rounded-(--scalar-radius) focus-visible:outline-(length:--scalar-border-width) focus-visible:outline-offset-2 focus-visible:outline-(--scalar-focus-color)"
         :class="{
-          'parameter-item-trigger-open': open,
+          'parameter-item-trigger-open': open && !isResponse,
           'col-start-1 row-start-1 min-w-0': hasResponseContentPicker,
         }">
         <div class="parameter-item-name min-w-0">
@@ -496,18 +502,18 @@ const triggerAnchorId = computed<string | undefined>(() =>
             {{ translate('schema.required') }}
           </div>
         </template>
+        <span
+          v-if="responsePreview?.text"
+          ref="response-preview"
+          class="parameter-item-description-summary min-w-0 flex-1 truncate">
+          {{ responsePreview.text }}
+        </span>
         <ScalarMarkdownSummary
-          v-if="!open && isCompactParameter && parameter.description"
+          v-else-if="!open && isCompactParameter && parameter.description"
           v-model:truncated="truncated"
           class="parameter-item-description-summary min-w-0 flex-1"
           controlled
           :value="parameter.description" />
-        <span
-          v-else-if="!open && responseLabel"
-          ref="response-label"
-          class="parameter-item-description-summary min-w-0 flex-1 truncate">
-          {{ responseLabel }}
-        </span>
         <div
           v-else
           class="flex-1" />
@@ -572,7 +578,12 @@ const triggerAnchorId = computed<string | undefined>(() =>
         <!-- The railed panel's own top margin already supplies the 6px gap to
              the title, so the description's default margin is zeroed. -->
         <ScalarMarkdown
-          v-if="collapsableItems && !isStaticTreeItem && parameter.description"
+          v-if="
+            collapsableItems &&
+            !isStaticTreeItem &&
+            parameter.description &&
+            showFullDescription
+          "
           class="parameter-item-description"
           :class="{ 'mt-0!': isRailedPanel }"
           :value="parameter.description" />
