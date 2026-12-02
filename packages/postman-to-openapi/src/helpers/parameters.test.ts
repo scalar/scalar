@@ -145,7 +145,7 @@ describe('parameters', () => {
 
       const result = extractParameters(request, 'default')
 
-      expect(result.map((parameter) => [parameter.in, parameter.schema])).toEqual([
+      expect(result.map((parameter) => [parameter.in, parameter.schema])).toStrictEqual([
         ['query', { type: 'string' }],
         ['header', { type: 'string' }],
       ])

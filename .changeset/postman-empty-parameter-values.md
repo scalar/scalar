@@ -2,4 +2,4 @@
 "@scalar/postman-to-openapi": patch
 ---
 
-fix: type empty query and header values as strings instead of integers
+fix: infer string schemas for blank Postman query and header values and for non-finite numbers. When merging requests, use populated examples to infer the shared parameter type and preserve blank examples.
