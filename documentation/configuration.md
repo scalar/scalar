@@ -570,7 +570,7 @@ Whether to open the first tag if the URL doesn't contain a specific target.
 
 **Type:** `boolean`
 
-Whether to always start with all tags open, regardless of the URL.
+Whether to always start with all tags open, regardless of the URL. For AsyncAPI, this also opens channels and the **Messages** section.
 
 **Default:** `false`
 
