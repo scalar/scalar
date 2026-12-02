@@ -41,21 +41,32 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
   if (format === 'multipart') {
     return createMultipartParser(contentType, emit)
   }
-  const decoder = new TextDecoder('utf-8', { fatal: format !== 'text' && format !== undefined })
+  const isJsonStream = format === 'json-lines' || format === 'json-seq'
+  const decoderOptions: TextDecoderOptions = {
+    fatal: isJsonStream,
+    // Resetting the decoder at a separator must not strip a BOM inside a record.
+    ignoreBOM: format === 'json-seq',
+  }
+  let decoder = new TextDecoder('utf-8', decoderOptions)
+  let recordState: 'preamble' | 'collecting' | 'rendered' | 'discard' =
+    format === 'json-seq' ? 'preamble' : 'collecting'
   let buffer = ''
   let recordBytes = 0
-  let started = false
   let depth = 0
   let quoted = false
   let escaped = false
 
-  const flush = (): void => {
-    const record = buffer
+  const resetRecord = (): void => {
     buffer = ''
     recordBytes = 0
     depth = 0
     quoted = false
     escaped = false
+  }
+
+  const flush = (): void => {
+    const record = buffer
+    resetRecord()
     if (!record.trim()) {
       return
     }
@@ -77,17 +88,12 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
   }
 
   const consume = (text: string): void => {
-    if (format !== 'json-lines' && format !== 'json-seq') {
+    if (!isJsonStream) {
       emit(text)
       return
     }
     for (const char of text) {
-      if (format === 'json-seq' && char === '\x1e') {
-        flush()
-        started = true
-        continue
-      }
-      if (format === 'json-seq' && !started) {
+      if (recordState !== 'collecting') {
         if (char.trim()) {
           throw new Error('JSON sequence record is missing its record separator.')
         }
@@ -121,15 +127,66 @@ export const createResponseStreamParser = (contentType: string, emit: (text: str
       }
       if (char === '\n' && !quoted && depth === 0 && buffer.trim()) {
         flush()
-        started = false
+        recordState = 'rendered'
       }
     }
   }
 
+  const decodeRecordChunk = (bytes: Uint8Array | undefined, stream: boolean): void => {
+    if (recordState === 'discard') {
+      return
+    }
+
+    let text: string
+    try {
+      text = decoder.decode(bytes, { stream })
+    } catch (error) {
+      if (recordState === 'preamble') {
+        throw error
+      }
+      recordState = 'discard'
+      // Only a BOM at the start of the stream may be stripped.
+      decoder = new TextDecoder('utf-8', { ...decoderOptions, ignoreBOM: true })
+      resetRecord()
+      emit('[Invalid UTF-8 record]\n')
+      return
+    }
+    consume(text)
+  }
+
+  const pushJsonRecords = (chunk: Uint8Array): void => {
+    let start = 0
+    // RS and LF cannot split a UTF-8 character. Decode through LF so complete
+    // records reach the viewer before any corrupt bytes that follow.
+    for (let index = 0; index < chunk.length; index++) {
+      const byte = chunk[index]
+      if (format === 'json-seq' && byte === 0x1e) {
+        decodeRecordChunk(chunk.subarray(start, index), false)
+        flush()
+        recordState = 'collecting'
+      } else if (byte === 0x0a) {
+        decodeRecordChunk(chunk.subarray(start, index + 1), true)
+        if (format === 'json-lines') {
+          recordState = 'collecting'
+        }
+      } else {
+        continue
+      }
+      start = index + 1
+    }
+    if (start < chunk.length) {
+      decodeRecordChunk(chunk.subarray(start), true)
+    }
+  }
+
   return {
-    push: (chunk) => consume(decoder.decode(chunk, { stream: true })),
+    push: isJsonStream ? pushJsonRecords : (chunk) => consume(decoder.decode(chunk, { stream: true })),
     finish: () => {
-      consume(decoder.decode())
+      if (isJsonStream) {
+        decodeRecordChunk(undefined, false)
+      } else {
+        consume(decoder.decode())
+      }
       flush()
     },
   }

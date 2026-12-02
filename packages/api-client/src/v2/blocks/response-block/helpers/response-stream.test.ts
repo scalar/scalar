@@ -97,6 +97,40 @@ describe('response-stream', () => {
     )
   })
 
+  it.each(['application/json-seq', 'application/geo+json-seq'])(
+    'recovers from invalid UTF-8 in %s at every byte split',
+    (type) => {
+      const bytes = Uint8Array.of(
+        ...encode('\x1e{"id":1}\n\x1e{"name":"'),
+        0xff,
+        ...encode('"}\n\x1e{"name":"�月🌙"}\n'),
+      )
+      for (let split = 0; split <= bytes.length; split++) {
+        expect(parseChunks(type, [bytes.subarray(0, split), bytes.subarray(split)])).toBe(
+          '{\n  "id": 1\n}\n[Invalid UTF-8 record]\n{\n  "name": "�月🌙"\n}\n',
+        )
+      }
+    },
+  )
+
+  it('keeps a completed JSON sequence record when invalid UTF-8 follows before the next separator', () => {
+    const bytes = Uint8Array.of(...encode('\x1e{"id":1}\n'), 0xff, ...encode('\x1e{"id":2}\n'))
+    for (let split = 0; split <= bytes.length; split++) {
+      expect(parseChunks('application/json-seq', [bytes.subarray(0, split), bytes.subarray(split)])).toBe(
+        '{\n  "id": 1\n}\n[Invalid UTF-8 record]\n{\n  "id": 2\n}\n',
+      )
+    }
+  })
+
+  it('flags incomplete UTF-8 at a record separator and at EOF', () => {
+    expect(
+      parseChunks('application/json-seq', [
+        Uint8Array.of(...encode('\x1e{"name":"'), 0xe2),
+        Uint8Array.of(...encode('\x1e{"id":2}\n\x1e{"name":"'), 0xe2),
+      ]),
+    ).toBe('[Invalid UTF-8 record]\n{\n  "id": 2\n}\n[Invalid UTF-8 record]\n')
+  })
+
   it('rejects a JSON sequence without record separators', () => {
     expect(() => parseChunks('application/json-seq', [encode('1\n')])).toThrow('missing its record separator')
   })
@@ -120,7 +154,20 @@ describe('response-stream', () => {
     expect(() => parser.push(encode('b'))).toThrow('8 MiB display limit')
   })
 
-  it('rejects invalid UTF-8 JSON instead of silently changing its data', () => {
-    expect(() => parseChunks('application/jsonl', [Uint8Array.of(0xff)])).toThrow()
+  it('skips corrupt JSON Lines records and resumes after LF or CRLF at every byte split', () => {
+    const bytes = Uint8Array.of(
+      ...encode('\ufeff{"id":1}\n{"name":"'),
+      0xff,
+      0xff,
+      ...encode('"}\n{"name":"'),
+      0xe2,
+      ...encode('\r\n{"name":"�月🌙"}\n'),
+      0xe2,
+    )
+    for (let split = 0; split <= bytes.length; split++) {
+      expect(parseChunks('application/x-ndjson', [bytes.subarray(0, split), bytes.subarray(split)])).toBe(
+        '{\n  "id": 1\n}\n[Invalid UTF-8 record]\n[Invalid UTF-8 record]\n{\n  "name": "�月🌙"\n}\n[Invalid UTF-8 record]\n',
+      )
+    }
   })
 })
