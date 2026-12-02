@@ -8,6 +8,23 @@
 
 Curated release notes for the Scalar SDK Generator. Each entry summarizes what shipped across every target language in that release.
 
+## 0.49.0 (2026-12-02)
+
+### Build metadata, smarter commit messages, and a wave of breaking changes across generated SDKs
+
+This release adds two new generator-level features — build metadata written to `.manifest.json` and a richer `--commit-message` diff powered by `@scalar/sdk-harness` — alongside breaking changes in generated CLIs, Go, PHP, Ruby, and Rust SDKs that improve type safety, credential masking, and naming consistency.
+
+- The new `metadata` option (or `generate --metadata <json>`) writes `{ document: { version, versionHash }, build: { hash } }` to `.manifest.json` at each target's output root; without the option, nothing is written.
+- `generate --commit-message` now compares the full previous build with the new one via `@scalar/sdk-harness` (install version 0.3.7 or later separately); without it the flag prints an install hint on stderr and exits 1.
+- Generated CLIs now reject flag values that do not fit their declared type — a non-number for a number flag, a bare word for an object flag, an unknown `--format` — as a usage error (exit 2) before any request is sent.
+- Generated CLIs expand dotted leaf flags (`--parent.field`) to every object-valued input, not only top-level body properties, covering object query parameters, pagination fields, and arrays of objects.
+- Generated CLIs evaluate `--transform` and `--transform-error` as GJSON paths instead of plain dot paths, adding array projections, queries, wildcards, multipaths, pipes, and built-in modifiers.
+- Generated CLIs now upload a file for raw-bytes request bodies: `--body <path>` names the file, `--body -` reads stdin, and piped stdin is streamed rather than parsed as JSON.
+- Rust SDKs: a binary download's `send()` now returns a `BinaryResponse` with the body unread; call `.bytes().await`, `.bytes_stream()`, or `.write_to(path)` to consume it.
+- Go SDKs: shared, unconfigured inline components are now declared once per usage site and named under that site, so a type shared across two operations gets a name per operation rather than reusing the first one.
+- PHP SDKs: every model gains `unserializeFromApiPayload(array $data)`, service method names now use method casing for initialism-configured words, and `composer.json` now requires PHP `^8.1`.
+- Credential masking improvements land across C#, Dart, Java, Kotlin, PHP, Ruby, and Swift SDKs, keeping base URL user info and query credentials out of logs, dumps, and error messages.
+
 ## 0.48.0 (2026-12-01)
 
 ### Deprecation markers across all languages, multi-file and multipart uploads for more SDKs

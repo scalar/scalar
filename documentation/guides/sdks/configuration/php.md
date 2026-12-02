@@ -6,7 +6,7 @@ pages outside this reference resolve.
 -->
 # PHP
 
-**Minimum version:** PHP 8.1 or newer.
+**Minimum version:** PHP 8.1 or a later 8.x release.
 
 Add `php` under `targets` to generate a PHP SDK package.
 
