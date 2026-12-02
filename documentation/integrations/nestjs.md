@@ -79,7 +79,9 @@ and other values captured from your server module are not carried over.
 
 Use `pluginUrls` to load a browser ESM module instead. This option is available in
 the standalone API Reference build from version 1.64.0. If you pin `cdn` to an older
-version, update that version too.
+version, update that version too. Up to version 1.86.1, a relative URL like the
+`/plugins/custom-extension.js` below only loads when the bundle comes from your own
+site. If you pin `cdn` to one of those versions, use a full plugin URL.
 
 For example, save this as `public/plugins/custom-extension.js`:
 

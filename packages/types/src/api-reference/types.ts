@@ -826,6 +826,9 @@ type ExtendedConfiguration = {
    * Each module is loaded with a dynamic `import()` before the API reference mounts, and its
    * default export is registered as a plugin (the same shape as the `plugins` entries).
    *
+   * Paths starting with `/`, `./`, or `../` and unprefixed `.js` or `.mjs` paths resolve against
+   * the page's base URL. The browser resolves other bare specifiers through the page's import map.
+   *
    * Unlike `plugins`, this option is JSON-serializable, so integrations that pass their
    * configuration as JSON can load plugins without replacing the whole bundle.
    *

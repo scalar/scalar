@@ -37,6 +37,13 @@ const configuration = {
 }
 ```
 
+Paths starting with `/`, `./`, or `../` resolve against the page, including its `<base href>`. Unprefixed paths
+ending in `.js` or `.mjs` also resolve against the page, so `plugins/my-plugin.js` loads from your own site even
+when the API reference comes from a CDN.
+
+The browser resolves other bare specifiers, such as `my-plugin`, through the page’s import map. To redirect a
+file path such as `my-plugin.js` with an import map, use a URL key like `./my-plugin.js` in the map.
+
 Unlike `plugins`, this option is JSON-serializable. That makes it possible to load plugins from integrations
 that pass their configuration as JSON — for example the Docker container (`API_REFERENCE_CONFIG`) or server-side
 integrations that render the configuration into the HTML — without replacing the whole bundle.

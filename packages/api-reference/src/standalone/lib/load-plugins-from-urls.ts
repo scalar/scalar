@@ -1,3 +1,4 @@
+import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import type { AnyApiReferenceConfiguration, ApiReferencePlugin } from '@scalar/types/api-reference'
 
 /**
@@ -10,26 +11,45 @@ const importModule = (url: string): Promise<Record<string, unknown>> =>
   import(/* @vite-ignore */ /* webpackIgnore: true */ url)
 
 /**
+ * Resolve a relative plugin URL against the page, including its `<base href>`.
+ *
+ * A native `import()` resolves a relative URL against the script that calls it, not the page. With the
+ * bundle on a CDN, `/plugins/my-plugin.js` would point at the CDN, or not resolve at all when the bundle
+ * is loaded as a cross-origin classic script. Using `document.baseURI` also respects a `<base href>`.
+ *
+ * Treat unprefixed JavaScript file paths as URLs too. Other bare specifiers go straight to
+ * the browser so an import map can resolve them.
+ */
+const resolvePluginUrl = (url: string): string => {
+  const isPath = /^\.{0,2}\//.test(url) || /^[^?#]*\.m?js(?:[?#]|$)/i.test(url)
+  if (!isPath || typeof document === 'undefined') {
+    return url
+  }
+
+  return makeUrlAbsolute(url, { baseUrl: document.baseURI })
+}
+
+/**
  * Load a single plugin module and return its default export.
  *
  * Failures (network errors, modules without a function default export) are logged and swallowed
  * so a broken plugin URL never prevents the API reference itself from mounting.
  */
-const loadPluginFromUrl = async (url: string): Promise<ApiReferencePlugin | undefined> => {
+const loadPluginFromUrl = async (moduleUrl: string): Promise<ApiReferencePlugin | undefined> => {
   try {
-    const pluginModule = await importModule(url)
+    const pluginModule = await importModule(moduleUrl)
     const plugin = pluginModule?.default
 
     if (typeof plugin !== 'function') {
       console.error(
-        `[@scalar/api-reference] The module at ${url} does not export an API Reference plugin as its default export.`,
+        `[@scalar/api-reference] The module at ${moduleUrl} does not export an API Reference plugin as its default export.`,
       )
       return undefined
     }
 
     return plugin as ApiReferencePlugin
   } catch (error) {
-    console.error(`[@scalar/api-reference] Failed to load the plugin module at ${url}:`, error)
+    console.error(`[@scalar/api-reference] Failed to load the plugin module at ${moduleUrl}:`, error)
     return undefined
   }
 }
@@ -47,15 +67,16 @@ export const hasPluginUrls = (configuration: AnyApiReferenceConfiguration): bool
  * respective configuration's `plugins`.
  *
  * Plugin registration is not reactive — plugins are read once when the API reference renders for
- * the first time — so this must complete before the app is mounted. Each URL is imported only
- * once, even when multiple configurations reference it.
+ * the first time — so this must complete before the app is mounted. URLs are compared after
+ * resolving them, so each module is imported and registered only once, even when configurations
+ * spell it differently or list it more than once.
  */
 export const loadPluginsFromUrls = async (configuration: AnyApiReferenceConfiguration): Promise<void> => {
   const pendingImports = new Map<string, Promise<ApiReferencePlugin | undefined>>()
 
-  const importOnce = (url: string) => {
-    const pending = pendingImports.get(url) ?? loadPluginFromUrl(url)
-    pendingImports.set(url, pending)
+  const importOnce = (moduleUrl: string) => {
+    const pending = pendingImports.get(moduleUrl) ?? loadPluginFromUrl(moduleUrl)
+    pendingImports.set(moduleUrl, pending)
     return pending
   }
 
@@ -65,7 +86,8 @@ export const loadPluginsFromUrls = async (configuration: AnyApiReferenceConfigur
         return
       }
 
-      const loadedPlugins = await Promise.all(config.pluginUrls.map(importOnce))
+      const moduleUrls = new Set(config.pluginUrls.map(resolvePluginUrl))
+      const loadedPlugins = await Promise.all([...moduleUrls].map(importOnce))
       const plugins = loadedPlugins.filter((plugin): plugin is ApiReferencePlugin => plugin !== undefined)
 
       if (plugins.length) {
