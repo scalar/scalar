@@ -116,6 +116,7 @@ describe('galaxy-scalar-com', () => {
           theme: expect.any(String),
           proxyUrl: 'https://proxy.scalar.com',
           persistAuth: true,
+          showDefaultClientsWithSdkInstallation: true,
           // Vitest builds run without the production `--define`, so the branch
           // bundle is served from the local route.
           bundle: '/scalar/standalone.esm.js',
@@ -177,6 +178,7 @@ describe('galaxy-scalar-com', () => {
         const html = await response.text()
 
         expect(response.status).toBe(200)
+        expect(html).toContain('"showDefaultClientsWithSdkInstallation": true')
         expect(html).toContain('<script type="module">')
         expect(html).toContain(
           "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'",
