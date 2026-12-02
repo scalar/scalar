@@ -4,16 +4,31 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hasPluginUrls, loadPluginsFromUrls } from './load-plugins-from-urls'
 
 /** Create a `data:` URL for an ESM module that exports a minimal plugin factory as its default export */
-const pluginModuleUrl = (name: string) =>
+const pluginModuleUrl = (name: string): string =>
   `data:text/javascript,export default () => ({ name: '${name}', extensions: [] })`
 
 const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+/** Use a directory that does not exist so the imports exercise resolution without touching the network. */
+const withPageBase = async (run: () => Promise<void>): Promise<void> => {
+  const base = document.createElement('base')
+  base.href = 'file:///scalar-test/docs/reference/'
+  document.head.append(base)
+
+  try {
+    await run()
+  } finally {
+    base.remove()
+  }
+}
+
+const failedImports = (): string[] => consoleErrorSpy.mock.calls.map(([message]) => String(message)).sort()
 
 afterEach(() => {
   consoleErrorSpy.mockClear()
 })
 
-describe('hasPluginUrls', () => {
+describe('load-plugins-from-urls', () => {
   it('returns false for configurations without plugin URLs', () => {
     expect(hasPluginUrls({})).toBe(false)
     expect(hasPluginUrls({ pluginUrls: [] })).toBe(false)
@@ -24,9 +39,6 @@ describe('hasPluginUrls', () => {
     expect(hasPluginUrls({ pluginUrls: [pluginModuleUrl('example')] })).toBe(true)
     expect(hasPluginUrls([{}, { pluginUrls: [pluginModuleUrl('example')] }])).toBe(true)
   })
-})
-
-describe('loadPluginsFromUrls', () => {
   it('appends the default export of the module to the plugins of the configuration', async () => {
     const configuration = { pluginUrls: [pluginModuleUrl('loaded-plugin')] }
 
@@ -71,58 +83,68 @@ describe('loadPluginsFromUrls', () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('does not export an API Reference plugin'))
   })
 
-  describe('relative plugin URLs', () => {
-    /**
-     * Point a `file:` `<base href>` at a directory that does not exist, so every import fails without
-     * touching the network. The error comes from `import()` itself, so it names the URL it received.
-     */
-    const withPage = async (run: () => Promise<void>) => {
-      const base = document.createElement('base')
-      base.href = 'file:///scalar-test/docs/reference/'
-      document.head.append(base)
+  it('resolves plugin file paths against the page base URL', async () => {
+    await withPageBase(() =>
+      loadPluginsFromUrls({
+        pluginUrls: [
+          './relative.js',
+          '../parent.js',
+          '/plugins/root.js',
+          'probe-plugin.js',
+          'plugins/custom.mjs?v=1#esm',
+        ],
+      }),
+    )
 
-      try {
-        await run()
-      } finally {
-        base.remove()
+    expect(failedImports()).toStrictEqual([
+      '[@scalar/api-reference] Failed to load the plugin module at file:///plugins/root.js:',
+      '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/parent.js:',
+      '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/reference/plugins/custom.mjs?v=1#esm:',
+      '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/reference/probe-plugin.js:',
+      '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/reference/relative.js:',
+    ])
+  })
+
+  it('imports a plugin once when it is listed relative and absolute', async () => {
+    await withPageBase(() =>
+      loadPluginsFromUrls({
+        pluginUrls: ['relative.js', './relative.js', 'file:///scalar-test/docs/reference/relative.js'],
+      }),
+    )
+
+    expect(failedImports()).toStrictEqual([
+      '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/reference/relative.js:',
+    ])
+  })
+
+  it('passes bare aliases to the browser for import-map resolution', async () => {
+    await withPageBase(() => loadPluginsFromUrls({ pluginUrls: ['@example/my-plugin'] }))
+
+    expect(failedImports()).toStrictEqual([
+      '[@scalar/api-reference] Failed to load the plugin module at @example/my-plugin:',
+    ])
+  })
+
+  it('loads the remaining plugins in browsers without URL.canParse', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(URL, 'canParse')
+    Reflect.deleteProperty(URL, 'canParse')
+
+    try {
+      const configuration: { pluginUrls: string[]; plugins?: ApiReferencePlugin[] } = {
+        pluginUrls: ['./missing.js', pluginModuleUrl('working-plugin')],
+      }
+
+      await withPageBase(() => loadPluginsFromUrls(configuration))
+
+      expect(configuration.plugins?.map((plugin) => plugin().name)).toStrictEqual(['working-plugin'])
+      expect(failedImports()).toStrictEqual([
+        '[@scalar/api-reference] Failed to load the plugin module at file:///scalar-test/docs/reference/missing.js:',
+      ])
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(URL, 'canParse', descriptor)
       }
     }
-
-    /** The URLs that `import()` reported it could not load, in any order */
-    const attemptedImports = () => consoleErrorSpy.mock.calls.map(([, error]) => String(error))
-
-    it('passes ./, ../ and / URLs to import() resolved against the page, including a <base href>', async () => {
-      await withPage(() => loadPluginsFromUrls({ pluginUrls: ['./relative.js', '../parent.js', '/plugins/root.js'] }))
-
-      const attempted = attemptedImports()
-      expect(attempted).toHaveLength(3)
-      expect(attempted).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining("'file:///scalar-test/docs/reference/relative.js'"),
-          expect.stringContaining("'file:///scalar-test/docs/parent.js'"),
-          expect.stringContaining("'file:///plugins/root.js'"),
-        ]),
-      )
-    })
-
-    it('imports a plugin once when it is listed relative and absolute', async () => {
-      await withPage(() =>
-        loadPluginsFromUrls({
-          pluginUrls: ['./relative.js', 'file:///scalar-test/docs/reference/relative.js'],
-        }),
-      )
-
-      expect(attemptedImports()).toEqual([expect.stringContaining("'file:///scalar-test/docs/reference/relative.js'")])
-    })
-
-    it('passes bare specifiers to import() untouched, so an import map can still resolve them', async () => {
-      await withPage(() => loadPluginsFromUrls({ pluginUrls: ['my-plugin'] }))
-
-      const attempted = attemptedImports()
-      expect(attempted).toHaveLength(1)
-      expect(attempted[0]).toContain('my-plugin')
-      expect(attempted[0]).not.toContain('file:///scalar-test/')
-    })
   })
 
   it('logs failed imports and still loads the remaining plugins', async () => {

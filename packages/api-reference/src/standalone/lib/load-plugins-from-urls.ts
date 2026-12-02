@@ -1,3 +1,4 @@
+import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import type { AnyApiReferenceConfiguration, ApiReferencePlugin } from '@scalar/types/api-reference'
 
 /**
@@ -10,21 +11,22 @@ const importModule = (url: string): Promise<Record<string, unknown>> =>
   import(/* @vite-ignore */ /* webpackIgnore: true */ url)
 
 /**
- * Resolve a relative plugin URL against the page, like the API document `url`.
+ * Resolve a relative plugin URL against the page, including its `<base href>`.
  *
  * A native `import()` resolves a relative URL against the script that calls it, not the page. With the
  * bundle on a CDN, `/plugins/my-plugin.js` would point at the CDN, or not resolve at all when the bundle
  * is loaded as a cross-origin classic script. Using `document.baseURI` also respects a `<base href>`.
  *
- * Only `/`, `./` and `../` count as relative, the same rule the browser applies to module specifiers.
- * Absolute URLs and bare specifiers (which an import map on the page can resolve) pass through untouched.
+ * Treat unprefixed JavaScript file paths as URLs too. Other bare specifiers go straight to
+ * the browser so an import map can resolve them.
  */
 const resolvePluginUrl = (url: string): string => {
-  if (!/^\.{0,2}\//.test(url) || typeof document === 'undefined' || !URL.canParse(url, document.baseURI)) {
+  const isPath = /^\.{0,2}\//.test(url) || /^[^?#]*\.m?js(?:[?#]|$)/i.test(url)
+  if (!isPath || typeof document === 'undefined') {
     return url
   }
 
-  return new URL(url, document.baseURI).href
+  return makeUrlAbsolute(url, { baseUrl: document.baseURI })
 }
 
 /**
