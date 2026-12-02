@@ -532,6 +532,62 @@ describe('ResponseBlock', () => {
     })
   })
 
+  const largeJsonBody = JSON.stringify(Array.from({ length: 400 }, () => ({ message: 'x'.repeat(500) })))
+
+  const loadJsonResponse = async (contentType: string, body: string): Promise<ResponseInstance> => {
+    const [error, result] = await sendRequest({
+      isUsingProxy: false,
+      requestPayload: ['https://example.test/large-response', {}],
+      customFetch: () => Promise.resolve(new Response(body, { headers: { 'Content-Type': contentType } })),
+    })
+    assert(result, error?.message)
+    return result.response
+  }
+
+  it.each([
+    'application/json',
+    'Application/JSON',
+    'application/vnd.example+json',
+    'Application/Vnd.Example+JSON; charset=UTF-8',
+  ])('uses the large response viewer for %s', async (contentType) => {
+    const response = await loadJsonResponse(contentType, largeJsonBody)
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      expect(wrapper.text()).toContain("This response body is massive! Syntax highlighting won't work here.")
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps the regular JSON preview at the large response threshold', async () => {
+    const body = JSON.stringify('x'.repeat(199_998))
+    const response = await loadJsonResponse('Application/JSON', body)
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      expect(wrapper.text()).toContain('Preview')
+      expect(wrapper.text()).not.toContain('This response body is massive!')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps a custom preview for large vendor JSON responses', async () => {
+    const response = await loadJsonResponse('application/vnd.example+json', largeJsonBody)
+    const previewComponent = markRaw(defineComponent({ template: '<div>Custom JSON preview</div>' }))
+    const wrapper = mount(ResponseBlock, {
+      props: {
+        ...defaultProps,
+        response,
+        plugins: [{ responseBody: [{ mimeTypes: ['application/vnd.*+json'], previewComponent }] }],
+      },
+    })
+    try {
+      expect(wrapper.text()).toContain('Custom JSON preview')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   describe('virtualization threshold', () => {
     it('VIRTUALIZATION_THRESHOLD constant is defined', () => {
       const wrapper = mount(ResponseBlock, {
