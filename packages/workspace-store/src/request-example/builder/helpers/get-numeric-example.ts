@@ -124,12 +124,21 @@ const getSteppedExample = (
   upper: number,
   multipleOf: number,
   integer: boolean,
+  additionalMultipleOf: number | undefined,
 ): number | undefined => {
   const step = toDecimal(multipleOf)
+  const additionalStep = additionalMultipleOf === undefined ? undefined : toDecimal(additionalMultipleOf)
   const min = toDecimal(Math.max(lower, -Number.MAX_VALUE))
   const max = toDecimal(Math.min(upper, Number.MAX_VALUE))
   const preferred = toDecimal(target)
-  const scale = Math.min(step.exponent, min.exponent, max.exponent, preferred.exponent, 0)
+  const scale = Math.min(
+    step.exponent,
+    additionalStep?.exponent ?? 0,
+    min.exponent,
+    max.exponent,
+    preferred.exponent,
+    0,
+  )
   const grid = {
     lower: scaleDecimal(min, scale),
     upper: scaleDecimal(max, scale),
@@ -137,8 +146,11 @@ const getSteppedExample = (
     scale,
   }
   const increment = scaleDecimal(step, scale)
-  // Integer values are multiples of both the declared step and one.
-  const stride = integer ? leastCommonMultiple(increment, 10n ** BigInt(-scale)) : increment
+  const commonIncrement = additionalStep
+    ? leastCommonMultiple(increment, scaleDecimal(additionalStep, scale))
+    : increment
+  // Integer values are multiples of both the declared grid and one.
+  const stride = integer ? leastCommonMultiple(commonIncrement, 10n ** BigInt(-scale)) : commonIncrement
   const nearest = findGridValue(grid, stride)
   if (nearest !== undefined || target === 0) {
     return nearest
@@ -157,7 +169,12 @@ const getSteppedExample = (
       }
     }
   }
-  return findRepresentableMultiple(Number.isFinite(lower) ? lower : target, upper, step, integer)
+  return findRepresentableMultiple(
+    Number.isFinite(lower) ? lower : target,
+    upper,
+    { coefficient: commonIncrement, exponent: scale },
+    integer,
+  )
 }
 
 const readBound = (value: unknown): number | undefined =>
@@ -183,13 +200,25 @@ const getFormatBounds = (format: unknown): FormatBounds | undefined => {
   }
 }
 
+/** Keep generated samples in the representable range of a known numeric format. */
+export const fitsNumericFormat = (value: number, format: string | undefined): boolean => {
+  const limits = getFormatBounds(format)
+  return !limits || (value >= limits.minimum && value <= limits.maximum && (!limits.integer || Number.isInteger(value)))
+}
+
 /** Generate a finite numeric sample from a normalized OpenAPI Schema Object. */
-export const getNumericExample = (schema: object, integerType: boolean): number => {
+export const getNumericExample = (schema: object, integerType: boolean, parentMultipleOf?: number): number => {
   const minimum = readBound('minimum' in schema ? schema.minimum : undefined)
   const maximum = readBound('maximum' in schema ? schema.maximum : undefined)
   const exclusiveMinimum = readBound('exclusiveMinimum' in schema ? schema.exclusiveMinimum : undefined)
   const exclusiveMaximum = readBound('exclusiveMaximum' in schema ? schema.exclusiveMaximum : undefined)
-  const multipleOf = readBound('multipleOf' in schema ? schema.multipleOf : undefined)
+  const declaredMultipleOf = readBound('multipleOf' in schema ? schema.multipleOf : undefined)
+  const inheritedMultipleOf = readBound(parentMultipleOf)
+  const multipleOf = declaredMultipleOf ?? inheritedMultipleOf
+  const additionalMultipleOf =
+    declaredMultipleOf !== undefined && inheritedMultipleOf !== undefined && inheritedMultipleOf > 0
+      ? inheritedMultipleOf
+      : undefined
   const format = getFormatBounds('format' in schema ? schema.format : undefined)
   const integer = integerType || format?.integer === true
 
@@ -232,7 +261,7 @@ export const getNumericExample = (schema: object, integerType: boolean): number 
   }
 
   if (multipleOf !== undefined && multipleOf > 0) {
-    return getSteppedExample(target, lower, upper, multipleOf, integer) ?? fallback
+    return getSteppedExample(target, lower, upper, multipleOf, integer, additionalMultipleOf) ?? fallback
   }
   if (!integer) {
     // A rounded midpoint keeps narrow open intervals readable when it still fits the bounds.
