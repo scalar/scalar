@@ -912,6 +912,7 @@ const setChildrenOpen = (items: TraversedEntry[]): void => {
     if (
       item.type === 'tag' ||
       item.type === 'models' ||
+      item.type === 'asyncapi-channel' ||
       item.type === 'asyncapi-messages'
     ) {
       sidebarState.setExpanded(item.id, true)

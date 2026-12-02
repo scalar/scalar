@@ -32,4 +32,28 @@ test.describe('defaultOpenAllTags', () => {
     await expect(page.getByRole('heading', { name: 'Get all planets' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Get all moons' })).toBeVisible()
   })
+
+  test('opens AsyncAPI channels when set to true', async ({ page }) => {
+    const example = await serveExample({
+      defaultOpenAllTags: true,
+      content: {
+        asyncapi: '3.1.0',
+        info: { title: 'Test Events', version: '1.0.0' },
+        channels: {
+          userEvents: {
+            address: 'user-events',
+            messages: { userDeleted: { payload: { type: 'object' } } },
+          },
+        },
+        operations: {
+          sendUserDeleted: { action: 'send', channel: { $ref: '#/channels/userEvents' } },
+        },
+      },
+    })
+
+    await page.goto(example)
+
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar for' })
+    await expect(sidebar.getByRole('link', { name: 'sendUserDeleted' })).toBeVisible()
+  })
 })
