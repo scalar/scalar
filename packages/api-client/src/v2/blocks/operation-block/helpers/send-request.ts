@@ -43,6 +43,8 @@ export type ResponseInstance = Omit<Response, 'headers'> & {
     | {
         /** The response data */
         data: string | Blob
+        /** Original bytes for downloading decoded text. */
+        rawBody?: ArrayBuffer
         /** The response size in bytes */
         size: number
         /** Whether the body is available, including when its size is zero. */
@@ -327,6 +329,7 @@ const buildStandardResponse = async ({
         headers: responseHeaders,
         cookieHeaderKeys,
         data: responseData,
+        rawBody: typeof responseData === 'string' && !pluginHandler?.decode ? arrayBuffer : undefined,
         size: arrayBuffer.byteLength,
         bodyState: hasBody ? bufferedBodyState : 'unavailable',
         duration,

@@ -1,8 +1,11 @@
+import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import type { CodeMirrorLanguage } from '@scalar/use-codemirror'
 
+/** Built-in response body preview modes. */
 export type MediaPreview = 'object' | 'image' | 'video' | 'audio' | 'json' | 'ndjson'
 
-type MediaConfig = {
+/** Display and download options for a MIME type. */
+export type MediaConfig = {
   preview?: MediaPreview
   alpha?: boolean
   raw?: boolean
@@ -150,7 +153,9 @@ const mediaTypes: { [type: string]: MediaConfig | undefined } = {
     language: 'json',
     preview: 'json',
   },
+  'text/markdown': { extension: '.md', raw: true },
   'text/plain': { extension: '.txt', raw: true },
+  'text/x-markdown': { extension: '.md', raw: true },
   'text/xml': { extension: '.xml', raw: true, language: 'xml' },
   'text/yaml': { extension: '.yaml', raw: true, language: 'yaml' },
   'video/3gpp': { extension: '.3gp' },
@@ -165,12 +170,7 @@ const mediaTypes: { [type: string]: MediaConfig | undefined } = {
   'video/x-msvideo': { extension: '.avi' },
 }
 
-/** Media Types (MIME Types) that can be displayed as raw text */
-export const textMediaTypes: string[] = Object.entries(mediaTypes)
-  .filter(([, config]) => config?.raw)
-  .map(([type]) => type)
-
-/** Get the config for a media type */
+/** Get the display and download config for a media type essence. */
 export function getMediaTypeConfig(type: string): MediaConfig | undefined {
   const config = mediaTypes[type]
   if (config) {
@@ -194,6 +194,11 @@ export function getMediaTypeConfig(type: string): MediaConfig | undefined {
       raw: true,
       language: 'xml',
     }
+  }
+
+  // Stream-only formats have their own viewer when a body is available.
+  if (type.startsWith('text/') && !isStreamingContentType(type)) {
+    return { extension: '.txt', raw: true }
   }
 
   return undefined

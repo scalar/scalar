@@ -18,8 +18,10 @@ import ResponseCookies from '@/v2/blocks/response-block/components/ResponseCooki
 import ResponseEmpty from '@/v2/blocks/response-block/components/ResponseEmpty.vue'
 import ResponseLoadingOverlay from '@/v2/blocks/response-block/components/ResponseLoadingOverlay.vue'
 import ResponseMetaInformation from '@/v2/blocks/response-block/components/ResponseMetaInformation.vue'
-import { textMediaTypes } from '@/v2/blocks/response-block/helpers/media-types'
+import { getMediaTypeConfig } from '@/v2/blocks/response-block/helpers/media-types'
 import { parseSetCookie } from '@/v2/blocks/response-block/helpers/parse-set-cookie'
+import { resolveResponseBodyHandler } from '@/v2/blocks/response-block/helpers/resolve-response-body-handler'
+import { resolveResponseMimeType } from '@/v2/blocks/response-block/helpers/resolve-response-content-type'
 import { useLocalization } from '@/v2/features/localization'
 import type { ClientLayout } from '@/v2/types/layout'
 
@@ -27,6 +29,7 @@ const {
   layout,
   totalPerformedRequests,
   response,
+  plugins,
   requestPayload,
   requestError,
 } = defineProps<{
@@ -77,7 +80,10 @@ const responseHeaders = computed(() => {
 })
 
 const responseContentType = computed(
-  () => response?.headers['content-type'] ?? response?.headers['Content-Type'],
+  () =>
+    responseHeaders.value.find(
+      ({ name }) => name.toLowerCase() === 'content-type',
+    )?.value,
 )
 
 // Cookies
@@ -107,29 +113,22 @@ const shouldVirtualize = computed(() => {
   if (
     !response ||
     !('size' in response) ||
-    response.bodyState === 'unavailable'
+    response.bodyState === 'unavailable' ||
+    response.size <= VIRTUALIZATION_THRESHOLD
   ) {
     return false
   }
 
-  // Get content type from headers
-  const contentType =
-    response.headers?.['content-type'] || response.headers?.['Content-Type']
-
-  // If no content type or response size is small, don't virtualize
-  if (!contentType || (response.size ?? 0) <= VIRTUALIZATION_THRESHOLD) {
+  const { essence } = resolveResponseMimeType(responseContentType.value)
+  const mediaConfig = getMediaTypeConfig(essence)
+  // Keep the embedded HTML preview available for large responses.
+  if (!mediaConfig?.raw || mediaConfig.preview === 'object') {
     return false
   }
 
-  // Do not virtualize html
-  if (contentType.includes('text/html')) {
-    return false
-  }
-
-  // Check if content type matches any text-based type
-  const isTextBased = textMediaTypes.some((type) => contentType.includes(type))
-
-  return isTextBased && (response.size ?? 0) > VIRTUALIZATION_THRESHOLD
+  // Custom renderers take precedence over the built-in virtualized viewer.
+  const handler = resolveResponseBodyHandler(essence, plugins)
+  return !handler?.rawComponent && !handler?.previewComponent
 })
 
 const requestHeaders = computed(() => {
@@ -294,6 +293,7 @@ const filterLabels = computed(() => ({
             :content="response!.data"
             :data="response?.data"
             :headers="responseHeaders"
+            :rawBody="response.rawBody"
             :role="activeFilter === 'All' ? 'none' : 'tabpanel'" />
 
           <!-- Regular response body -->
@@ -307,6 +307,7 @@ const filterLabels = computed(() => ({
             :headers="responseHeaders"
             layout="client"
             :plugins="plugins"
+            :rawBody="response.rawBody"
             :role="activeFilter === 'All' ? 'none' : 'tabpanel'"
             :title="translate('apiClient.responseBlock.body')" />
         </template>
