@@ -133,6 +133,71 @@ describe('ScalarMarkdown', () => {
     ])
   })
 
+  it('resolves punctuation-free links while preserving the original heading ID and fragment', () => {
+    const wrapper = mount(ScalarMarkdown, {
+      props: {
+        value: [
+          '[Install](#step-1-install) [Legacy](#step-1:-install) [Mixed case](#Step-1-Install)',
+          '## Step 1: Install',
+        ].join('\n\n'),
+        anchorPrefix: 'widgets',
+        transformType: 'heading',
+        withAnchors: true,
+      },
+    })
+
+    const id = 'widgets/description/step-1:-install'
+    expect(wrapper.get('h2').attributes('id')).toBe(id)
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual(
+      Array.from({ length: 3 }, () => `#${encodeURIComponent(id)}`),
+    )
+  })
+
+  it('gives repeated headings distinct IDs and leaves an existing suffixed heading at its original URL', () => {
+    const wrapper = mount(ScalarMarkdown, {
+      props: {
+        value: [
+          '[First setup](#setup) [Second setup](#setup-2) [Named setup](#setup-1) [Third setup](#setup-3)',
+          '## Setup',
+          '## Setup',
+          '## Setup-1',
+          '## Setup',
+        ].join('\n\n'),
+        anchorPrefix: 'widgets',
+        transformType: 'heading',
+        withAnchors: true,
+      },
+    })
+
+    const ids = ['setup', 'setup-2', 'setup-1', 'setup-3'].map((slug) => `widgets/description/${slug}`)
+    expect(wrapper.findAll('h2').map((heading) => heading.attributes('id'))).toStrictEqual(ids)
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toStrictEqual(
+      ids.map((id) => `#${encodeURIComponent(id)}`),
+    )
+  })
+
+  it('preserves existing IDs and named anchors before looking for normalized heading links', () => {
+    const wrapper = mount(ScalarMarkdown, {
+      props: {
+        value: [
+          '[Manual ID](#Getting-Ready) [Named anchor](#What-Is-New)',
+          '<span id="Getting-Ready">Manual target</span>',
+          '<a name="What-Is-New">Named target</a>',
+          '## Getting Ready',
+          '## What Is New',
+        ].join('\n\n'),
+        anchorPrefix: 'widgets',
+        transformType: 'heading',
+        withAnchors: true,
+      },
+    })
+
+    expect(wrapper.findAll('a[href]').map((link) => link.attributes('href'))).toStrictEqual([
+      '#Getting-Ready',
+      '#What-Is-New',
+    ])
+  })
+
   it('includes images when withImages is true', () => {
     const wrapper = mount(ScalarMarkdown, {
       props: {

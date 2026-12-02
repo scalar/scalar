@@ -140,13 +140,16 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
     return
   }
 
-  const ids = new Set<string>()
+  const targets = new Set<string>()
   const links: HastElement[] = []
   visit(tree, 'element', (node) => {
     if (typeof node.properties.id === 'string') {
-      ids.add(node.properties.id)
+      targets.add(node.properties.id)
     }
     if (node.tagName === 'a') {
+      if (typeof node.properties.name === 'string') {
+        targets.add(node.properties.name)
+      }
       links.push(node)
     }
   })
@@ -156,11 +159,13 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
     if (typeof href !== 'string' || !href.startsWith('#')) {
       continue
     }
-    const fragment = decodeUriFragment(href.slice(1))
-    if (!fragment || ids.has(fragment)) {
+    const rawFragment = href.slice(1)
+    const fragment = decodeUriFragment(rawFragment)
+    if (!fragment || targets.has(rawFragment) || targets.has(fragment)) {
       continue
     }
-    const id = resolve(fragment)
+    const lowerCaseFragment = fragment.toLowerCase()
+    const id = resolve(fragment) ?? (fragment === lowerCaseFragment ? undefined : resolve(lowerCaseFragment))
     if (id) {
       link.properties.href = `#${encodeURIComponent(id)}`
     }

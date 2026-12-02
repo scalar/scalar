@@ -14,15 +14,11 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import {
-  htmlFromMarkdown,
-  isHeading,
-  textFromNode,
-  type Node,
-} from '@scalar/markdown'
+import { htmlFromMarkdown } from '@scalar/markdown'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { computed, useTemplateRef } from 'vue'
 
+import { createMarkdownHeadingLinks } from './createMarkdownHeadingLinks'
 import type { ScalarMarkdownProps } from './types'
 import { useMarkdownRenderHooks } from './useMarkdownRenderHooks'
 
@@ -44,41 +40,21 @@ const templateRef = useTemplateRef('div')
 defineExpose({ el: templateRef })
 
 const html = computed(() => {
-  const useHeadingAnchors = withAnchors && transformType === 'heading'
-  const localHeadingLinks = useHeadingAnchors
-    ? new Map<string, string>()
-    : undefined
+  const markdown = value ?? ''
+  const localHeadingLinks =
+    withAnchors && transformType === 'heading'
+      ? createMarkdownHeadingLinks(markdown, anchorPrefix, transform)
+      : undefined
 
-  const transformHeading = (node: Node): Node => {
-    if (!isHeading(node)) {
-      return node
-    }
-
-    const slug = textFromNode(node).toLowerCase().replace(/\s+/g, '-')
-    const id = anchorPrefix ? `${anchorPrefix}/description/${slug}` : slug
-    node.data = { hProperties: { id } }
-
-    const heading = transform?.(node) ?? node
-    // A caller can override the generated ID in its Markdown node transform.
-    const headingId = (node.data as { hProperties?: { id?: unknown } })
-      ?.hProperties?.id
-    if (
-      localHeadingLinks &&
-      typeof headingId === 'string' &&
-      !localHeadingLinks.has(slug)
-    ) {
-      localHeadingLinks.set(slug, headingId)
-    }
-    return heading
-  }
-
-  return htmlFromMarkdown(value ?? '', {
+  return htmlFromMarkdown(markdown, {
     removeTags: withImages ? [] : ['img', 'picture'],
-    transform: useHeadingAnchors ? transformHeading : transform,
+    transform: localHeadingLinks?.transformHeading ?? transform,
     transformType,
     resolveHeadingLink:
       localHeadingLinks || headingLinks?.size
-        ? (slug) => headingLinks?.get(slug) ?? localHeadingLinks?.get(slug)
+        ? (slug) =>
+            headingLinks?.get(slug) ??
+            localHeadingLinks?.resolveHeadingLink(slug)
         : undefined,
   })
 })
