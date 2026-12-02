@@ -18,8 +18,13 @@ import ResponseCookies from '@/v2/blocks/response-block/components/ResponseCooki
 import ResponseEmpty from '@/v2/blocks/response-block/components/ResponseEmpty.vue'
 import ResponseLoadingOverlay from '@/v2/blocks/response-block/components/ResponseLoadingOverlay.vue'
 import ResponseMetaInformation from '@/v2/blocks/response-block/components/ResponseMetaInformation.vue'
-import { textMediaTypes } from '@/v2/blocks/response-block/helpers/media-types'
+import {
+  getMediaTypeConfig,
+  textMediaTypes,
+} from '@/v2/blocks/response-block/helpers/media-types'
 import { parseSetCookie } from '@/v2/blocks/response-block/helpers/parse-set-cookie'
+import { resolveResponseBodyHandler } from '@/v2/blocks/response-block/helpers/resolve-response-body-handler'
+import { resolveResponseMimeType } from '@/v2/blocks/response-block/helpers/resolve-response-content-type'
 import { useLocalization } from '@/v2/features/localization'
 import type { ClientLayout } from '@/v2/types/layout'
 
@@ -29,6 +34,7 @@ const {
   response,
   requestPayload,
   requestError,
+  plugins,
 } = defineProps<{
   /** Wait for the selected external request example before sending. */
   executionDisabled?: boolean
@@ -112,24 +118,22 @@ const shouldVirtualize = computed(() => {
     return false
   }
 
-  // Get content type from headers
-  const contentType =
-    response.headers?.['content-type'] || response.headers?.['Content-Type']
-
-  // If no content type or response size is small, don't virtualize
+  const contentType = responseContentType.value
   if (!contentType || (response.size ?? 0) <= VIRTUALIZATION_THRESHOLD) {
     return false
   }
 
-  // Do not virtualize html
-  if (contentType.includes('text/html')) {
-    return false
+  const mimeType = resolveResponseMimeType(contentType).essence
+  if (getMediaTypeConfig(mimeType)?.preview === 'json') {
+    // Custom components take precedence over the built-in JSON viewers.
+    const handler = resolveResponseBodyHandler(mimeType, plugins)
+    return !handler?.previewComponent && !handler?.rawComponent
   }
 
-  // Check if content type matches any text-based type
-  const isTextBased = textMediaTypes.some((type) => contentType.includes(type))
-
-  return isTextBased && (response.size ?? 0) > VIRTUALIZATION_THRESHOLD
+  return (
+    !contentType.includes('text/html') &&
+    textMediaTypes.some((type) => contentType.includes(type))
+  )
 })
 
 const requestHeaders = computed(() => {
