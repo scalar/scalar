@@ -509,7 +509,7 @@ overrides:
   '@docusaurus/core>tinypool': 2.1.2
   serialize-javascript@<7.1.3: 7.1.4
   glob@>=9.0.0 <14.0.2: 14.0.6
-  minimatch@>=7.0.0 <11.0.1: 11.0.1
+  minimatch@>=7.0.0 <11.0.1: 11.0.7
   uuid@<11.1.1: 11.1.1
   zod@>=4.0.0 <4.6.6: ^4.6.7
   fast-uri@3.1.2: 4.2.3
@@ -16078,9 +16078,9 @@ packages:
   minimalistic-assert@1.0.1:
     resolution: {integrity: sha512-UtJcAD4yEaGtjPezWuO9wC4nwUnVH/8/Im3yEHQP4b67cXlD/Qr9hdITCU1xDbSEXg2XKNaP8jsReV7vQd00/A==}
 
-  minimatch@11.0.1:
-    resolution: {integrity: sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==}
-    engines: {node: 18 || 20 || >=22}
+  minimatch@11.0.7:
+    resolution: {integrity: sha512-Tnk+M9mPjqKDZlUd77eMSjPjhnlBIa1mABOwetMryIshUwi1YmOBdGFfQnHgn4Z8A66eLT8ENzJrxwYmKfqrZg==}
+    engines: {node: 20 || >=22}
 
   minimatch@11.0.8:
     resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
@@ -26184,7 +26184,7 @@ snapshots:
       '@rushstack/terminal': 0.24.8(@types/node@24.19.2)
       '@rushstack/ts-command-line': 5.3.18(@types/node@24.19.2)
       diff: 8.0.4
-      minimatch: 11.0.1
+      minimatch: 11.0.7
       resolve: 1.22.8
       semver: 7.7.4
       source-map: 0.6.1
@@ -29199,7 +29199,7 @@ snapshots:
       '@swc/counter': 0.1.3
       '@xhmikosr/bin-wrapper': 14.5.2(supports-color@10.2.2)
       commander: 8.3.0
-      minimatch: 11.0.1
+      minimatch: 11.0.7
       piscina: 4.9.4
       semver: 7.8.5
       slash: 3.0.0
@@ -33295,7 +33295,7 @@ snapshots:
     dependencies:
       '@one-ini/wasm': 0.2.1
       commander: 14.0.3
-      minimatch: 11.0.1
+      minimatch: 11.0.7
       semver: 7.8.6
 
   ee-first@1.1.1: {}
@@ -37085,7 +37085,7 @@ snapshots:
 
   minimalistic-assert@1.0.1: {}
 
-  minimatch@11.0.1:
+  minimatch@11.0.7:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
@@ -40102,7 +40102,7 @@ snapshots:
 
   readdir-glob@3.0.0:
     dependencies:
-      minimatch: 11.0.1
+      minimatch: 11.0.7
 
   readdirp@3.6.0:
     dependencies:
@@ -41675,7 +41675,7 @@ snapshots:
     dependencies:
       '@istanbuljs/schema': 0.1.3
       glob: 14.0.6
-      minimatch: 11.0.1
+      minimatch: 11.0.7
 
   text-decoder@1.1.1:
     dependencies:
