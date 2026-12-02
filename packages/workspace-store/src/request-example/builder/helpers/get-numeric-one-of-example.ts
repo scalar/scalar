@@ -1,123 +1,31 @@
-import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
-import { fitsNumericFormat, getNumericExample, isNumericMultiple } from './get-numeric-example'
+import { fitsNumericFormat, getNumericExample } from './get-numeric-example'
+import { MAX_NUMERIC_ENUM_VALUES, getNumericOneOfConstraints } from './get-numeric-one-of-matcher'
+import { type SchemaPrimitiveType, getSchemaValueMatcher, matchesSchemaType } from './schema-value-type'
 
 const bounds = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'] as const
-const maxBranches = 32
-const maxEnumValues = 64
-const supportedKeywords = new Set([
-  ...bounds,
-  '__scalar_',
-  '$status',
-  '$global',
-  'type',
-  'const',
-  'enum',
-  'multipleOf',
-  'format',
-  '$ref',
-  '$id',
-  '$schema',
-  '$anchor',
-  '$comment',
-  '$defs',
-  'definitions',
-  'title',
-  'description',
-  'deprecated',
-  'readOnly',
-  'writeOnly',
-  'examples',
-  'default',
-  'example',
-  'xml',
-  'externalDocs',
-])
 
-type NumericSchema = Partial<Record<(typeof bounds)[number], number>> & {
-  type?: string | string[]
-  const?: unknown
-  enum?: unknown[]
-  multipleOf?: number
-  format?: string
-}
-
-const isNumericSchema = (schema: SchemaObject | undefined, holder = false): schema is SchemaObject & NumericSchema =>
-  !!schema &&
-  Object.keys(schema).every(
-    (key) => supportedKeywords.has(key) || key.startsWith('x-') || (holder && key === 'oneOf'),
-  ) &&
-  bounds.every((key) => !(key in schema) || typeof (schema as NumericSchema)[key] === 'number') &&
-  (!('multipleOf' in schema) || (typeof schema.multipleOf === 'number' && Number.isFinite(schema.multipleOf))) &&
-  (!schema.enum || schema.enum.length <= maxEnumValues)
-
-const getNumericBranches = (schema: SchemaObject): (SchemaObject & NumericSchema)[] | undefined => {
-  if (!schema.oneOf?.length || schema.oneOf.length > maxBranches) {
-    return undefined
+type NumericSchema = SchemaObject &
+  Partial<Record<(typeof bounds)[number] | 'multipleOf', number>> & {
+    type?: SchemaPrimitiveType | SchemaPrimitiveType[]
+    format?: string
   }
 
-  const branches = schema.oneOf.map((branch) => resolve.schema(branch))
-  return branches.every((branch) => isNumericSchema(branch)) ? branches : undefined
-}
-
-const supportsType = (schema: NumericSchema, type: 'number' | 'integer'): boolean =>
-  schema.type === undefined || (Array.isArray(schema.type) ? schema.type.includes(type) : schema.type === type)
-
-const matches = (schema: NumericSchema, value: number): boolean =>
-  Number.isFinite(value) &&
-  (supportsType(schema, 'number') || (Number.isInteger(value) && supportsType(schema, 'integer'))) &&
-  (schema.const === undefined || schema.const === value) &&
-  (schema.enum === undefined || schema.enum.includes(value)) &&
-  value >= (schema.minimum ?? Number.NEGATIVE_INFINITY) &&
-  value <= (schema.maximum ?? Number.POSITIVE_INFINITY) &&
-  value > (schema.exclusiveMinimum ?? Number.NEGATIVE_INFINITY) &&
-  value < (schema.exclusiveMaximum ?? Number.POSITIVE_INFINITY) &&
-  (schema.multipleOf === undefined || isNumericMultiple(value, schema.multipleOf))
-
-const matchesOneOf = (branches: NumericSchema[], value: number): boolean => {
-  let matchesBranch = false
-  for (const branch of branches) {
-    if (matches(branch, value)) {
-      if (matchesBranch) {
-        return false
-      }
-      matchesBranch = true
-    }
-  }
-  return matchesBranch
-}
-
-/** Check declared numeric values against the supported direct assertions before using them as examples. */
-export const getNumericOneOfMatcher = (schema: SchemaObject): ((value: number) => boolean) | undefined => {
-  const branches = schema.oneOf && isNumericSchema(schema, true) ? getNumericBranches(schema) : undefined
-  return branches ? (value) => matches(schema, value) && matchesOneOf(branches, value) : undefined
-}
-
-/**
- * Repair a numeric sample when its selected branch overlaps another branch. Search around each
- * boundary with the numeric sampler so integer steps, strict bounds, and precision still apply.
- * Working outside this subset would require evaluating other JSON Schema applicators.
- */
-export const getNumericOneOfExample = (
-  schema: SchemaObject,
-  selected: SchemaObject,
-  sample: number,
-): number | undefined => {
-  if (!isNumericSchema(schema, true) || !isNumericSchema(selected)) {
-    return sample
-  }
-  const branches = getNumericBranches(schema)
-  if (!branches) {
+/** Repair overlapping numeric samples while preserving the original example if the search finds no replacement. */
+export const getNumericOneOfExample = (schema: NumericSchema, selected: NumericSchema, sample: number): number => {
+  const constraints = getNumericOneOfConstraints(schema)
+  // The selected schema is a resolved display view. The raw members were checked for reference siblings above.
+  const matchesSelected = getSchemaValueMatcher(selected, ['$ref'])
+  if (!constraints || !matchesSelected) {
     return sample
   }
 
   const isExclusive = (value: number): boolean =>
-    matches(schema, value) &&
-    matches(selected, value) &&
+    matchesSelected(value) &&
     fitsNumericFormat(value, schema.format) &&
     fitsNumericFormat(value, selected.format) &&
-    matchesOneOf(branches, value)
+    constraints.matches(value)
   if (isExclusive(sample)) {
     return sample
   }
@@ -126,11 +34,11 @@ export const getNumericOneOfExample = (
   for (const constraint of [schema, selected]) {
     const values = constraint.const !== undefined ? [constraint.const] : constraint.enum
     if (values) {
-      return values.find((value): value is number => typeof value === 'number' && isExclusive(value))
+      return values.find((value): value is number => typeof value === 'number' && isExclusive(value)) ?? sample
     }
   }
 
-  const integer = !supportsType(schema, 'number') || !supportsType(selected, 'number')
+  const integer = !matchesSchemaType(schema.type, 0.5) || !matchesSchemaType(selected.type, 0.5)
   const candidates = {
     minimum: Math.max(schema.minimum ?? Number.NEGATIVE_INFINITY, selected.minimum ?? Number.NEGATIVE_INFINITY),
     maximum: Math.min(schema.maximum ?? Number.POSITIVE_INFINITY, selected.maximum ?? Number.POSITIVE_INFINITY),
@@ -150,27 +58,30 @@ export const getNumericOneOfExample = (
     return fitted
   }
 
+  const branches = constraints.branches.flatMap(({ schema: member }) => (typeof member === 'boolean' ? [] : [member]))
   const boundaries = new Set([fitted])
   for (const branch of [schema, ...branches]) {
     for (const key of bounds) {
       const bound = branch[key]
-      if (bound !== undefined) {
+      if (typeof bound === 'number') {
         boundaries.add(bound)
       }
     }
   }
 
   const sortedBounds = [...boundaries].sort((first, second) => first - second)
-  for (const [index, boundary] of sortedBounds.entries()) {
-    if (isExclusive(boundary)) {
-      return boundary
+  let closest: number | undefined
+  const consider = (value: number): void => {
+    if ((closest === undefined || Math.abs(value - fitted) < Math.abs(closest - fitted)) && isExclusive(value)) {
+      closest = value
     }
+  }
+  for (const [index, boundary] of sortedBounds.entries()) {
+    consider(boundary)
     const next = sortedBounds[index + 1]
     if (next !== undefined) {
       const middle = Number((boundary / 2 + next / 2).toPrecision(15))
-      if (isExclusive(middle)) {
-        return middle
-      }
+      consider(middle)
     }
     const above = getNumericExample(
       {
@@ -180,9 +91,7 @@ export const getNumericOneOfExample = (
       integer,
       schema.multipleOf,
     )
-    if (isExclusive(above)) {
-      return above
-    }
+    consider(above)
     const below = getNumericExample(
       {
         ...candidates,
@@ -191,14 +100,16 @@ export const getNumericOneOfExample = (
       integer,
       schema.multipleOf,
     )
-    if (isExclusive(below)) {
-      return below
-    }
+    consider(below)
+  }
+
+  if (closest !== undefined) {
+    return closest
   }
 
   if (!integer && candidates.multipleOf === undefined && schema.multipleOf === undefined) {
     for (const branch of branches) {
-      if (branch.multipleOf !== undefined) {
+      if (typeof branch.multipleOf === 'number') {
         const halfStep = branch.multipleOf / 2
         for (const value of [fitted + halfStep, fitted - halfStep]) {
           if (isExclusive(value)) {
@@ -211,7 +122,7 @@ export const getNumericOneOfExample = (
 
   // A sibling can overlap through a type or a finite set with no bounds.
   const step = candidates.multipleOf ?? schema.multipleOf ?? (integer ? 1 : 0.5)
-  for (let offset = 1; offset <= maxEnumValues + 1; offset++) {
+  for (let offset = 1; offset <= MAX_NUMERIC_ENUM_VALUES + 1; offset++) {
     for (const direction of [1, -1]) {
       const value = fitted + direction * offset * step
       if (isExclusive(value)) {
@@ -219,5 +130,5 @@ export const getNumericOneOfExample = (
       }
     }
   }
-  return undefined
+  return sample
 }

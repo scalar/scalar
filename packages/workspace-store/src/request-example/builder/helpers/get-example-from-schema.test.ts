@@ -269,6 +269,25 @@ describe('getExampleFromSchema', () => {
     ).toStrictEqual([-1, -1])
   })
 
+  it('repairs a numeric oneOf referenced from a required property', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      required: ['child'],
+      properties: {
+        child: {
+          $ref: '#/components/schemas/Choice',
+          '$ref-value': {
+            oneOf: [
+              { type: 'integer', minimum: 0 },
+              { type: 'integer', maximum: 0 },
+            ],
+          },
+        },
+      },
+    })
+    expect(getExampleFromSchema(schema)).toStrictEqual({ child: 1 })
+  })
+
   it('rejects a numeric default that matches both branches and keeps an exclusive default', () => {
     const oneOf = [
       { type: 'integer', minimum: 0 },
@@ -278,7 +297,7 @@ describe('getExampleFromSchema', () => {
     expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, default: -2 }))).toBe(-2)
   })
 
-  it('reports an unavailable numeric sample when the parent forbids the exclusive values', () => {
+  it('keeps the original numeric sample when the parent bounds prevent a repair', () => {
     const schema: SchemaObject = {
       type: 'integer',
       minimum: 0,
@@ -288,7 +307,7 @@ describe('getExampleFromSchema', () => {
         { type: 'integer', maximum: 0 },
       ],
     }
-    expect(getExampleFromSchema(schema)).toBeUndefined()
+    expect(getExampleFromSchema(schema)).toBe(0)
   })
 
   it('preserves authored examples and permits the overlapping value with anyOf', () => {
@@ -312,7 +331,7 @@ describe('getExampleFromSchema', () => {
     expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBe(0.2)
   })
 
-  it('keeps exclusive candidates within the selected numeric format', () => {
+  it('keeps the int32 sample when an exclusive value is outside the format', () => {
     const limit = 2 ** 31 - 1
     const schema = {
       oneOf: [
@@ -320,7 +339,7 @@ describe('getExampleFromSchema', () => {
         { type: 'integer', const: limit },
       ],
     }
-    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBeUndefined()
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBe(limit)
   })
 
   it('generates a fractional sample when a number branch overlaps an integer branch', () => {
@@ -328,13 +347,78 @@ describe('getExampleFromSchema', () => {
     expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBe(1.5)
   })
 
-  it('uses the parent numeric enum only where the values satisfy oneOf', () => {
-    const oneOf = [
-      { type: 'integer', minimum: 0 },
-      { type: 'integer', maximum: 0 },
-    ]
-    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, enum: [0, 1, -1] }))).toBe(1)
-    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, const: 0 }))).toBeUndefined()
+  it.each([
+    { oneOf: [{ type: 'integer' }, { type: 'number' }], expected: 1 },
+    { oneOf: [{ const: -1 }, { type: 'integer', minimum: -1 }], expected: -1 },
+  ])('keeps $expected from a numeric branch that cannot match exclusively', ({ oneOf, expected }) => {
+    const child = { oneOf }
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      required: ['child'],
+      properties: { child },
+    })
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, child))).toBe(expected)
+    expect(getExampleFromSchema(schema)).toStrictEqual({ child: expected })
+    expect(getExampleFromSchema(schema, { compositionSelection: { 'child.oneOf': 0 } })).toStrictEqual({
+      child: expected,
+    })
+  })
+
+  it('chooses the exclusive boundary candidate closest to the fitted sample', () => {
+    const schema = {
+      oneOf: [{ type: 'integer' }, { type: 'integer', minimum: -100, maximum: 1 }, { type: 'integer', minimum: 10 }],
+    }
+    const value = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))
+    expect(value).toBe(2)
+    expect(new Ajv2020().compile(schema)(value)).toBe(true)
+  })
+
+  it.each([{ const: 1 }, { enum: [0, 1, -1] }])('uses an exclusive numeric declaration: %o', (declaration) => {
+    const schema = {
+      ...declaration,
+      oneOf: [
+        { type: 'integer', minimum: 0 },
+        { type: 'integer', maximum: 0 },
+      ],
+    }
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toBe(1)
+    expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { type: 'array', items: schema }))).toStrictEqual([1])
+  })
+
+  it('uses the selected array item branch when the caller ignores the const', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      type: 'array',
+      items: {
+        const: 7,
+        oneOf: [
+          { type: 'integer', minimum: 3 },
+          { type: 'integer', maximum: 0 },
+        ],
+      },
+    })
+    expect(getExampleFromSchema(schema, { ignoreSchemaConst: true })).toStrictEqual([3])
+  })
+
+  it.each([{ const: 0 }, { enum: [0] }])('propagates an incompatible numeric declaration: %o', (declaration) => {
+    const child = {
+      ...declaration,
+      oneOf: [
+        { type: 'integer', minimum: 0 },
+        { type: 'integer', maximum: 0 },
+      ],
+    }
+    const root = coerceValue(SchemaObjectSchema, child)
+    const requiredProperty = coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      required: ['child'],
+      properties: { child },
+    })
+    const requiredItem = coerceValue(SchemaObjectSchema, { type: 'array', minItems: 1, items: child })
+    for (const schema of [root, requiredProperty, requiredItem]) {
+      const onUnsatisfiable = vi.fn()
+      expect(getExampleFromSchema(schema, undefined, { onUnsatisfiable })).toBeUndefined()
+      expect(onUnsatisfiable).toHaveBeenCalledOnce()
+    }
   })
 
   it('repairs typeless numeric branches when their enum offers an exclusive value', () => {

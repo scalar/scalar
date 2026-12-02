@@ -28,8 +28,8 @@ import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } 
 import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
 import { getNumericExample } from './get-numeric-example'
-import { getNumericOneOfExample, getNumericOneOfMatcher } from './get-numeric-one-of-example'
-import { getNumericEnumOneOfMatcher } from './get-numeric-one-of-matcher'
+import { getNumericOneOfExample } from './get-numeric-one-of-example'
+import { getNumericEnumOneOfMatcher, getNumericOneOfConstraints } from './get-numeric-one-of-matcher'
 import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
@@ -586,11 +586,28 @@ const pickEnumValue = (schema: SchemaObject, accept: (value: unknown) => boolean
 
 const INVALID_DEFAULT = Symbol('INVALID_DEFAULT')
 
-const normalizeSchemaDefault = (schema: SchemaObject): unknown | typeof INVALID_DEFAULT => {
-  const defaultValue = schema.default
+type EnumExampleConstraints = {
+  matchesNumericEnum?: (value: unknown) => boolean
+  rejectsEnumValue?: (value: unknown) => boolean
+}
 
-  const numericMatch = typeof defaultValue === 'number' ? getNumericOneOfMatcher(schema)?.(defaultValue) : undefined
-  if (numericMatch ?? schemaAllowsValue(schema, defaultValue)) {
+const getEnumExampleConstraints = (schema: SchemaObject): EnumExampleConstraints => {
+  const matchesNumericEnum = getNumericEnumOneOfMatcher(schema)
+  const rejectsEnumValue =
+    schema.not !== undefined && Array.isArray(schema.enum)
+      ? getScalarExampleNegation(schema, matchesNumericEnum !== undefined)
+      : undefined
+  return { matchesNumericEnum, rejectsEnumValue }
+}
+
+const normalizeSchemaDefault = (
+  schema: SchemaObject,
+  { matchesNumericEnum, rejectsEnumValue } = getEnumExampleConstraints(schema),
+): unknown | typeof INVALID_DEFAULT => {
+  const defaultValue = schema.default
+  const matchesOneOf =
+    matchesNumericEnum ?? (typeof defaultValue === 'number' ? getNumericOneOfConstraints(schema)?.matches : undefined)
+  if (!rejectsEnumValue?.(defaultValue) && (matchesOneOf?.(defaultValue) ?? schemaAllowsValue(schema, defaultValue))) {
     return defaultValue
   }
 
@@ -1510,7 +1527,8 @@ const repairNumericComposition = (
     !selected ||
     typeof sample !== 'number' ||
     selected.example !== undefined ||
-    selected.examples?.[0] !== undefined
+    selected.examples?.[0] !== undefined ||
+    (options?.ignoreSchemaConst && (schema.const !== undefined || selected.const !== undefined))
   ) {
     return sample
   }
@@ -1713,7 +1731,10 @@ const handleArraySchema = (
     return cache(schema, values, cacheKey, skipCache)
   }
 
-  const numericEnumOneOf = items && getNumericEnumOneOfMatcher(items)
+  const hasNumericOneOfDeclaration =
+    items &&
+    (getNumericEnumOneOfMatcher(items) ||
+      (!options?.ignoreSchemaConst && typeof items.const === 'number' && getNumericOneOfConstraints(items)))
 
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
@@ -1791,7 +1812,7 @@ const handleArraySchema = (
 
     const compositionKeyword = items.oneOf ? 'oneOf' : anyOfKeyword
     const union = compositionKeyword ? items[compositionKeyword] : undefined
-    if (compositionKeyword && union && union.length > 0 && !numericEnumOneOf) {
+    if (compositionKeyword && union && union.length > 0 && !hasNumericOneOfDeclaration) {
       const selectedIndex =
         getCompositionSelectionIndex(itemsSchemaPath, compositionKeyword, options, union.length) ??
         getDiscriminatorSelectionIndex(items, union, options) ??
@@ -1847,7 +1868,7 @@ const handleArraySchema = (
     (('type' in items && items.type === 'array') || 'items' in items || 'prefixItems' in items)
 
   const hasDeclaredItem =
-    (values.length < minItems || numericEnumOneOf) && items && getDeclaredValue(items, options) !== undefined
+    (values.length < minItems || hasNumericOneOfDeclaration) && items && getDeclaredValue(items, options) !== undefined
   if (items && (('type' in items && items.type) || isObjectItems || isArray || hasDeclaredItem)) {
     const ex = getExampleFromSchema(items, options, {
       level: level + 1,
@@ -2687,15 +2708,10 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
   }
-  const matchesNumericOneOf = getNumericEnumOneOfMatcher(_schema)
-  const rejectsEnumValue =
-    _schema.not !== undefined && Array.isArray(_schema.enum)
-      ? getScalarExampleNegation(_schema, matchesNumericOneOf !== undefined)
-      : undefined
-  const acceptsEnumValue = (value: unknown): boolean =>
-    !rejectsEnumValue?.(value) && (matchesNumericOneOf?.(value) ?? true)
-  if (_schema.default !== undefined && acceptsEnumValue(_schema.default)) {
-    const normalizedDefault = normalizeSchemaDefault(_schema)
+  const enumConstraints = getEnumExampleConstraints(_schema)
+  const { matchesNumericEnum, rejectsEnumValue } = enumConstraints
+  if (_schema.default !== undefined) {
+    const normalizedDefault = normalizeSchemaDefault(_schema, enumConstraints)
 
     if (normalizedDefault !== INVALID_DEFAULT) {
       seen.delete(targetValue)
@@ -2703,16 +2719,16 @@ const generateExampleFromSchema = (
     }
   }
   if (!options?.ignoreSchemaConst && _schema.const !== undefined) {
-    const value =
-      typeof _schema.const === 'number' && getNumericOneOfMatcher(_schema)?.(_schema.const) === false
-        ? undefined
-        : _schema.const
+    const value = _schema.const
     seen.delete(targetValue)
+    if (typeof value === 'number' && getNumericOneOfConstraints(_schema)?.matches(value) === false) {
+      return UNSATISFIABLE_EXAMPLE
+    }
     return cache(_schema, value, cacheKey, skipCache)
   }
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
-    const value = pickEnumValue(_schema, acceptsEnumValue)
+    const value = pickEnumValue(_schema, (value) => !rejectsEnumValue?.(value) && (matchesNumericEnum?.(value) ?? true))
     return value === undefined ? UNSATISFIABLE_EXAMPLE : cache(_schema, value, cacheKey, skipCache)
   }
 
