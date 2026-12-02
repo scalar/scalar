@@ -316,7 +316,7 @@ For frameworks that do not use `@layer`, Scalar's layered styles will naturally 
 
 ## Fixed and sticky headers
 
-If your site has a fixed or sticky header above Scalar, register it with `data-scalar-scroll-header`. Scalar measures registered headers when scrolling to operations and models so the selected content remains visible. Scalar's own mobile header and sticky breadcrumb bar register automatically.
+If your site has a fixed or sticky header above Scalar, register it with `data-scalar-scroll-header`. Scalar positions its sticky sidebar, mobile menu, breadcrumbs, and code example panels below registered host headers. It also keeps operations and models visible when scrolling to them. Scalar's own mobile header and sticky breadcrumb bar register automatically for scroll navigation.
 
 ```html
 <header data-scalar-scroll-header style="position: fixed; top: 0; left: 0; right: 0; height: 60px">
@@ -324,4 +324,6 @@ If your site has a fixed or sticky header above Scalar, register it with `data-s
 </header>
 ```
 
-Register each bar separately when headers are stacked. Only visible fixed or sticky headers that overlap the target horizontally and form a continuous region at the top of its scroll container contribute to the offset. Unregistered elements, such as decorative backgrounds, are ignored. Existing `scroll-margin-top` values are preserved.
+Register each bar separately when headers are stacked. For content jumps, Scalar combines visible fixed or sticky headers that overlap the target horizontally and form a continuous region at the top of its scroll container. Scalar ignores unregistered elements, such as decorative backgrounds, and preserves existing `scroll-margin-top` values.
+
+Use `--scalar-custom-header-height` to reserve space explicitly for sticky breadcrumbs and code example panels in the content area. The sticky sidebar and mobile menu clear that reservation and any registered bars stacked below it.

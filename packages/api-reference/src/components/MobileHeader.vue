@@ -22,21 +22,38 @@ defineSlots<{
   search?(): never
 }>()
 
+const navigationMaxHeight =
+  'max-h-[var(--refs-registered-navigation-max-height,none)]'
+
 const variants = cva({
-  base: 'lg:hidden items-center bg-b-1 sticky top-(--scalar-custom-header-height,0) z-10 [grid-area:header]',
+  base: [
+    'lg:hidden items-center bg-b-1 sticky z-10 [grid-area:header]',
+    '[--refs-manual-header-offset:var(--scalar-custom-header-height,0px)]',
+    '[--refs-sidebar-chrome-height:0px]',
+    'top-[var(--refs-registered-header-offset,var(--refs-manual-header-offset))]',
+  ],
   variants: {
     open: {
-      true: 'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
+      true: [
+        'h-(--refs-sidebar-height) custom-scrollbar flex flex-col z-50',
+        navigationMaxHeight,
+      ],
     },
   },
 })
+
+const desktopSidebarClasses = [
+  'hidden lg:flex sticky [grid-area:navigation]',
+  'top-[var(--refs-sidebar-top,var(--refs-header-height))]',
+  'h-(--refs-sidebar-height) w-(--refs-sidebar-width)',
+  navigationMaxHeight,
+].join(' ')
 </script>
 <template>
   <!-- Always render the desktop sidebar slot and let CSS handle breakpoints -->
   <slot
     v-bind="{
-      sidebarClasses:
-        'hidden lg:flex sticky top-(--refs-header-height) h-(--refs-sidebar-height) w-(--refs-sidebar-width) [grid-area:navigation]',
+      sidebarClasses: desktopSidebarClasses,
     }"
     name="sidebar" />
   <div

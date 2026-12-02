@@ -196,6 +196,7 @@ import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
 import { useIntersection } from '@/hooks/use-intersection'
 import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
+import { useRegisteredHeaderOffset } from '@/hooks/use-registered-header-offset'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
 import { persistencePlugin } from '@/plugins/persistence-plugin'
 
@@ -2294,23 +2295,102 @@ const isShellPanelShown = computed(
     shellPanel.active.value !== undefined,
 )
 
-/**
- * Only the shell adds attributes to the root, so a hosted reference renders the same `<div>` as
- * before. The shell follows the reference's text direction, so the toolbar, the card and the panel
- * mirror together. `data-shell-panel` marks the narrower card, which the agent drawer stays inside.
- */
-const shellAttrs = computed(() =>
-  isShell.value
+/** The reference card, which the reading position and the focus fallback look into */
+const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
+const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
+const referenceContent = useTemplateRef<HTMLElement>('referenceContent')
+const getStickyNavigation = (
+  card: HTMLElement,
+): {
+  element: HTMLElement
+  controls: HTMLElement[]
+  naturalTop: number
+  isDesktop: boolean
+} | null => {
+  const element = Array.from(
+    card.querySelectorAll<HTMLElement>(
+      ':scope > :is(.t-doc__sidebar, .t-doc__header)',
+    ),
+  ).find((element) => element.getClientRects().length > 0)
+  if (!element) {
+    return null
+  }
+  const isDesktop = element.matches('.t-doc__sidebar')
+  // The rendered content shares the desktop sidebar's grid row and stays in flow.
+  const inFlow = isDesktop
+    ? (card.querySelector(':scope > .references-rendered') ?? card)
+    : card
+  return {
+    element,
+    controls: Array.from(
+      element.querySelectorAll<HTMLElement>(
+        isDesktop
+          ? '.document-selector, [data-scalar-sidebar-actions]'
+          : ':scope > header, .document-selector, [data-scalar-sidebar-actions]',
+      ),
+    ),
+    naturalTop: inFlow.getBoundingClientRect().top,
+    isDesktop,
+  }
+}
+const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
+  const toolbar = root.querySelector<HTMLElement>(
+    ':scope > .references-shell-toolbar',
+  )
+  return toolbar?.getClientRects().length ? toolbar : null
+}
+const {
+  navigationInset,
+  navigationMaxHeight,
+  toolbarInset,
+  contentInset,
+  contentReservation,
+} = useRegisteredHeaderOffset(
+  referenceRoot,
+  referenceLayout,
+  referenceContent,
+  getStickyNavigation,
+  getStickyToolbar,
+)
+
+/** The shell mirrors its layout with the document direction. Header measurements are client-only. */
+const referenceRootAttrs = computed(() => {
+  const shellAttrs = isShell.value
     ? {
         'class': 'scalar-app references-shell',
         'dir': apiReferenceLocalization.direction.value,
         'data-shell-panel': isShellPanelShown.value ? '' : undefined,
       }
-    : {},
-)
+    : {}
 
-/** The reference card, which the reading position and the focus fallback look into */
-const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
+  return navigationInset.value ||
+    toolbarInset.value !== undefined ||
+    contentInset.value !== undefined
+    ? {
+        ...shellAttrs,
+        style: {
+          '--refs-registered-header-offset': navigationInset.value
+            ? `${navigationInset.value}px`
+            : undefined,
+          '--refs-registered-navigation-max-height':
+            navigationMaxHeight.value === undefined
+              ? undefined
+              : `${navigationMaxHeight.value}px`,
+          '--refs-registered-toolbar-offset':
+            toolbarInset.value === undefined
+              ? undefined
+              : `${toolbarInset.value}px`,
+          '--refs-registered-content-offset':
+            contentInset.value === undefined
+              ? undefined
+              : `${contentInset.value}px`,
+          '--refs-measured-content-reservation': contentReservation.value
+            ? `${contentReservation.value}px`
+            : undefined,
+        },
+      }
+    : shellAttrs
+})
 
 /**
  * The element the reader is looking at: the first piece of content that starts at or just below the
@@ -2464,7 +2544,9 @@ const sidebarCta = computed((): SidebarCta => {
 </script>
 
 <template>
-  <div v-bind="shellAttrs">
+  <div
+    ref="referenceRoot"
+    v-bind="referenceRootAttrs">
     <!-- Keep a single root with no leading comment: hydration detection reads vnode.el. -->
     <!-- eslint-disable vue/no-v-text-v-html-on-component -->
     <component
@@ -2622,16 +2704,19 @@ const sidebarCta = computed((): SidebarCta => {
 
               <!-- Search -->
               <div
-                v-if="!mergedConfig.hideSearch"
-                class="flex gap-1.5 px-3 pt-3">
-                <SearchButton
-                  :document="activeSearchableDocument"
-                  :eventBus="eventBus"
-                  :hideModels="mergedConfig.hideModels"
-                  :modelsSectionLabel="mergedConfig.modelsSectionLabel"
-                  :searchHotKey="mergedConfig.searchHotKey" />
+                v-show="!mergedConfig.hideSearch"
+                class="flex gap-1.5 px-3 pt-3"
+                data-scalar-sidebar-actions>
+                <template v-if="!mergedConfig.hideSearch">
+                  <SearchButton
+                    :document="activeSearchableDocument"
+                    :eventBus="eventBus"
+                    :hideModels="mergedConfig.hideModels"
+                    :modelsSectionLabel="mergedConfig.modelsSectionLabel"
+                    :searchHotKey="mergedConfig.searchHotKey" />
 
-                <AgentScalarButton v-if="agent.agentEnabled.value" />
+                  <AgentScalarButton v-if="agent.agentEnabled.value" />
+                </template>
               </div>
 
               <!-- Sidebar Start -->
@@ -2715,6 +2800,7 @@ const sidebarCta = computed((): SidebarCta => {
 
       <!-- Primary Content -->
       <main
+        ref="referenceContent"
         :aria-label="
           apiReferenceLocalization.translate('navigation.mainContent', {
             name: workspaceStore.workspace.activeDocument?.info?.title ?? '',
@@ -2853,13 +2939,32 @@ const sidebarCta = computed((): SidebarCta => {
 /* Configurable Layout Variables */
 @layer scalar-config {
   .scalar-api-reference {
+    /* Resolve the desktop reservation on the card, which owns the sidebar inset. */
+    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
+    /* A measured inset already includes any part reserved by the host. */
+    --refs-host-header-offset: var(
+      --refs-registered-header-offset,
+      var(--refs-manual-header-offset)
+    );
     /* The header height */
-    --refs-header-height: calc(
+    --refs-manual-header-height: calc(
       var(--scalar-custom-header-height, 0px) + var(--scalar-header-height, 0px)
     );
+    --refs-header-height: var(--refs-manual-header-height);
+    --refs-content-reservation: var(--refs-header-height, 0px);
+    --refs-manual-viewport-offset: calc(
+      var(--refs-content-reservation) + var(--refs-content-offset, 0px)
+    );
+    /* Keep automatic content clearance separate from the sidebar's authored inset. */
+    --refs-registered-scroll-offset: var(
+      --refs-registered-content-offset,
+      none
+    );
+    --refs-content-header-height: var(--refs-registered-content-offset);
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
-      var(--refs-header-height, 0px) + var(--refs-content-offset, 0px)
+      var(--refs-content-header-height, var(--refs-header-height, 0px)) +
+        var(--refs-content-offset, 0px)
     );
     /* The calculated height of visible references content (minus headers) */
     --refs-viewport-height: calc(
@@ -2867,12 +2972,28 @@ const sidebarCta = computed((): SidebarCta => {
     );
     /* The width of the sidebar */
     --refs-sidebar-width: var(--scalar-sidebar-width, 0px);
+    --refs-sidebar-chrome-height: var(--scalar-header-height, 0px);
+    --refs-sidebar-top: calc(
+      var(--refs-registered-header-offset) + var(--refs-sidebar-chrome-height)
+    );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--refs-header-height, 0px)
+      var(--full-height, 100dvh) -
+        var(--refs-sidebar-top, var(--refs-header-height, 0px))
     );
     /* The maximum width of the content column */
     --refs-content-max-width: var(--scalar-content-max-width, 1540px);
+  }
+
+  @media (width >= 1000px) {
+    .scalar-api-reference > :deep(.t-doc__sidebar) {
+      --refs-manual-header-offset: calc(
+        var(--refs-header-height) - var(--refs-sidebar-chrome-height)
+      );
+      --refs-configured-header-offset: calc(
+        var(--refs-manual-header-height) - var(--refs-sidebar-chrome-height)
+      );
+    }
   }
 
   .scalar-api-reference.references-classic {
@@ -2966,9 +3087,14 @@ const sidebarCta = computed((): SidebarCta => {
 
   /* Stack view on mobile */
   .references-layout {
+    --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
+    --refs-content-header-height: max(
+      var(--refs-measured-content-reservation, 0px),
+      var(--refs-sidebar-top)
+    );
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--scalar-custom-header-height, 0px)
+      var(--full-height, 100dvh) - var(--refs-host-header-offset)
     );
 
     grid-template-columns: 100%;
@@ -3014,7 +3140,11 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-shell-gutter: 8px;
     /* Where the card starts: below an embedding page's own sticky header and the toolbar */
     --refs-shell-top: calc(
-      var(--scalar-custom-header-height, 0px) + var(--refs-shell-toolbar-height)
+      var(
+          --refs-registered-toolbar-offset,
+          var(--scalar-custom-header-height, 0px)
+        ) +
+        var(--refs-shell-toolbar-height)
     );
     /* How tall the frame and the panel are while they stick: the viewport below the toolbar */
     --refs-shell-stuck-height: calc(
@@ -3040,6 +3170,7 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   .references-shell-toolbar {
+    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
     /*
      * A sticky grid item only sticks within its own grid area, so the toolbar spans the whole grid
      * and sits at the top of it, while the first row keeps its height free.
@@ -3048,7 +3179,10 @@ const sidebarCta = computed((): SidebarCta => {
     align-self: start;
     position: sticky;
     /* Below an embedding page's own sticky header, like the sidebar */
-    top: var(--scalar-custom-header-height, 0px);
+    top: var(
+      --refs-registered-toolbar-offset,
+      var(--refs-manual-header-offset)
+    );
     /* Above the frame and the panel, so its buttons sit on top of the backdrop the frame paints */
     z-index: 20;
     background: var(--refs-shell-backdrop);
@@ -3124,7 +3258,9 @@ const sidebarCta = computed((): SidebarCta => {
         [tabindex]:not([tabindex='-1'])
       ):not([id])
     ) {
-    scroll-margin-top: calc(var(--refs-header-height) + 8px);
+    scroll-margin-top: calc(
+      var(--refs-content-header-height, var(--refs-header-height)) + 8px
+    );
   }
 
   /*
@@ -3168,17 +3304,31 @@ const sidebarCta = computed((): SidebarCta => {
 
   @layer scalar-config {
     .scalar-api-reference.references-shell-card {
-      /* The sticky toolbar is one more header that the sidebar and scroll offsets sit below */
-      --refs-header-height: calc(
-        var(--scalar-custom-header-height, 0px) +
-          var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
+      --refs-sidebar-chrome-height: calc(
+        var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
+      );
+      --refs-manual-header-height: calc(
+        var(--refs-manual-header-offset) + var(--refs-sidebar-chrome-height)
+      );
+      --refs-registered-scroll-offset: var(
+        --refs-registered-toolbar-offset,
+        none
+      );
+      /* Content jumps clear the moved toolbar while the sidebar keeps its manual reservation. */
+      --refs-content-header-height: max(
+        var(--refs-measured-content-reservation, 0px),
+        calc(
+          var(--refs-registered-toolbar-offset) +
+            var(--refs-sidebar-chrome-height)
+        )
       );
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
        */
       --refs-sidebar-height: calc(
-        var(--full-height, 100dvh) - var(--refs-header-height) -
+        var(--full-height, 100dvh) -
+          var(--refs-sidebar-top, var(--refs-header-height, 0px)) -
           var(--refs-shell-gutter) - var(--scalar-border-width)
       );
     }
