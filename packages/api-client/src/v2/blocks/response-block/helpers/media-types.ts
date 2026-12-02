@@ -1,3 +1,4 @@
+import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import type { CodeMirrorLanguage } from '@scalar/use-codemirror'
 
 export type MediaPreview = 'object' | 'image' | 'video' | 'audio' | 'json' | 'ndjson'
@@ -192,7 +193,8 @@ export function getMediaTypeConfig(type: string): MediaConfig | undefined {
     }
   }
 
-  if (type.startsWith('text/')) {
+  // Stream-only formats have their own viewer when a body is available.
+  if (type.startsWith('text/') && !isStreamingContentType(type)) {
     return { extension: '.txt', raw: true }
   }
 
