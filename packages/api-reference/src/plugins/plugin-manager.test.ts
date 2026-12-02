@@ -291,6 +291,68 @@ describe('plugin-manager', () => {
     })
   })
 
+  describe('themes', () => {
+    const acme = { slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: red; }' }
+    const contrast = { slug: 'acme-contrast', name: 'Acme (high contrast)', theme: '.light-mode {}' }
+
+    it('returns no themes when no plugin contributes one', () => {
+      const manager = createPluginManager({ plugins: [() => ({ name: 'empty', extensions: [] })] })
+
+      expect(manager.getThemes()).toStrictEqual([])
+    })
+
+    it('collects themes from all plugins in registration order', () => {
+      const manager = createPluginManager({
+        plugins: [
+          () => ({ name: 'acme', extensions: [], themes: [acme] }),
+          () => ({ name: 'contrast', extensions: [], themes: [contrast] }),
+        ],
+      })
+
+      expect(manager.getThemes()).toStrictEqual([acme, contrast])
+    })
+
+    it('keeps the first theme registered with a slug', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const manager = createPluginManager({
+        plugins: [
+          () => ({ name: 'first', extensions: [], themes: [acme] }),
+          () => ({ name: 'second', extensions: [], themes: [{ ...acme, name: 'Acme again' }] }),
+        ],
+      })
+
+      expect(manager.getThemes()).toStrictEqual([acme])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"acme", but another plugin already did'))
+      warn.mockRestore()
+    })
+
+    it('skips themes without a slug or CSS', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const manager = createPluginManager({
+        plugins: [
+          () => ({
+            name: 'broken',
+            extensions: [],
+            // Modules loaded through `pluginUrls` are plain JavaScript, so the types cannot rule this out
+            themes: [null, { slug: '', name: 'Empty', theme: '' }, { slug: 'no-css', name: 'No CSS' }, acme] as never,
+          }),
+        ],
+      })
+
+      expect(manager.getThemes()).toStrictEqual([acme])
+      expect(warn).toHaveBeenCalledTimes(3)
+      warn.mockRestore()
+    })
+
+    it('ignores themes that are not a list', () => {
+      const manager = createPluginManager({
+        plugins: [() => ({ name: 'broken', extensions: [], themes: { acme } as never })],
+      })
+
+      expect(manager.getThemes()).toStrictEqual([])
+    })
+  })
+
   describe('getSidebarEntries', () => {
     it('returns empty array when no plugins have sidebar config', () => {
       const mockPlugin: ApiReferencePlugin = () => ({

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+    <title>Galaxy · Theme plugins</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script
+      src="../../src/standalone.ts"
+      type="module"></script>
+    <script type="module">
+      const params = new URLSearchParams(location.search)
+
+      Scalar.createApiReference('#app', {
+        url: 'https://registry.scalar.com/@scalar/apis/galaxy?format=json',
+        // A plugin module that registers the Acme themes
+        pluginUrls: ['/examples/plugins/acme-themes.js'],
+        theme: params.get('theme') ?? 'acme',
+        // The developer tools theme picker lists the registered themes first
+        showDeveloperTools: 'always',
+        // `?customCss` shows that customCss still overrides a registered theme
+        customCss: params.has('customCss')
+          ? '.light-mode, .dark-mode { --scalar-color-accent: #d6336c; }'
+          : undefined,
+      })
+    </script>
+  </body>
+</html>

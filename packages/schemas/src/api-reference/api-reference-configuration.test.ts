@@ -193,10 +193,11 @@ describe('api-reference-configuration', () => {
       expect(coerce(apiReferenceConfigurationSchema, config)).toMatchObject(config)
     })
 
-    it('validates theme enum values', () => {
-      const config = { theme: 'invalid-theme' }
-
-      expect(coerce(apiReferenceConfigurationSchema, config)).toMatchObject({ theme: 'default' })
+    it('keeps built-in themes and the slugs of registered themes', () => {
+      // Plugins can register themes, so an unknown slug is kept and resolved when the theme renders
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 'acme-brand' })).toMatchObject({ theme: 'acme-brand' })
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 42 })).toMatchObject({ theme: 'default' })
+      expect(coerce(apiReferenceConfigurationSchema, {})).toMatchObject({ theme: 'default' })
 
       const validThemes = [
         'alternate',

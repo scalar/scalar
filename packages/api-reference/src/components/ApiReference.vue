@@ -50,7 +50,12 @@ import {
   scrollSidebarToTop,
   type Item,
 } from '@scalar/sidebar'
-import { getThemeStyles, hasObtrusiveScrollbars } from '@scalar/themes'
+import {
+  getThemeStyles,
+  hasObtrusiveScrollbars,
+  isBuiltInThemeId,
+  isReservedThemeSlug,
+} from '@scalar/themes'
 import {
   DEFAULT_MODELS_SECTION_LABEL,
   type AnyApiReferenceConfiguration,
@@ -496,6 +501,7 @@ const themeStyle = computed(() =>
   getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
     // Only the toolbar theme is unlayered, so hosted pages keep the layered output
     layer: toolbarTheme.value ? false : undefined,
+    themes: registeredThemes,
   }),
 )
 
@@ -650,6 +656,45 @@ const pluginManager = createPluginManager({
 })
 provide(PLUGIN_MANAGER_SYMBOL, pluginManager)
 provide(MARKDOWN_RENDER_HOOKS, pluginManager.getMarkdownRenderHooks())
+
+/** Themes contributed by plugins. Built-in names are reserved, so a plugin cannot replace Moon or `none`. */
+const registeredThemes = pluginManager.getThemes().filter(({ slug }) => {
+  if (!isReservedThemeSlug(slug)) {
+    return true
+  }
+  // Only in the browser, so a server does not log this for every request
+  if (typeof window !== 'undefined') {
+    console.warn(
+      `[@scalar/api-reference] Skipped the theme "${slug}" from a plugin: that is a built-in theme name.`,
+    )
+  }
+  return false
+})
+
+/**
+ * An unknown theme renders the default theme, so warn once per name. A typo, or a plugin URL that failed to
+ * load, would otherwise go unnoticed. Only in the browser: on the server, `pluginUrls` have not loaded yet.
+ */
+const warnedThemes = new Set<string>()
+watch(
+  () => toolbarTheme.value ?? mergedConfig.value.theme,
+  (theme) => {
+    if (
+      typeof window === 'undefined' ||
+      !theme ||
+      isBuiltInThemeId(theme) ||
+      warnedThemes.has(theme) ||
+      registeredThemes.some(({ slug }) => slug === theme)
+    ) {
+      return
+    }
+    warnedThemes.add(theme)
+    console.warn(
+      `[@scalar/api-reference] No theme is registered as "${theme}", so the default theme is used.`,
+    )
+  },
+  { immediate: true },
+)
 
 /** Document formats contributed by plugins, registered with both stores so they agree on every document. */
 const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())

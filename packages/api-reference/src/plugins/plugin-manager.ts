@@ -4,6 +4,7 @@ import type {
   ApiReferencePlugin as OriginalApiReferencePlugin,
   PluginAuthState,
   PluginDocumentType,
+  PluginTheme,
   SpecificationExtension,
   ViewComponent,
 } from '@scalar/types/api-reference'
@@ -79,7 +80,29 @@ export const createPluginManager = ({ plugins = [], auth }: CreatePluginManagerP
     registeredPlugins.set(pluginInstance.name, pluginInstance)
   })
 
+  /**
+   * Every plugin's themes, in registration order. Plugin output is not validated at runtime (and `pluginUrls`
+   * modules are plain JavaScript), so malformed entries are skipped here. The first theme with a slug wins,
+   * as with document types.
+   */
+  const themes: PluginTheme[] = []
+  for (const plugin of registeredPlugins.values()) {
+    for (const theme of Array.isArray(plugin.themes) ? plugin.themes : []) {
+      if (typeof theme?.slug !== 'string' || !theme.slug || typeof theme.theme !== 'string') {
+        console.warn(`[@scalar/api-reference] The plugin "${plugin.name}" registered a theme without a slug or CSS.`)
+      } else if (themes.some(({ slug }) => slug === theme.slug)) {
+        console.warn(
+          `[@scalar/api-reference] The plugin "${plugin.name}" registered the theme "${theme.slug}", but another plugin already did.`,
+        )
+      } else {
+        themes.push(theme)
+      }
+    }
+  }
+
   return {
+    /** Themes from registered plugins, in registration order. Built-in theme names are not filtered out here. */
+    getThemes: (): PluginTheme[] => themes,
     /** Markdown enhancements from explicitly registered plugins. */
     getMarkdownRenderHooks: (): MarkdownRenderHook[] =>
       Array.from(registeredPlugins.values()).flatMap((plugin) => (plugin.markdown ? [plugin.markdown] : [])),

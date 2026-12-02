@@ -4,11 +4,19 @@ import { ScalarFormInput } from '@scalar/components/form'
 import { ScalarListboxCheckbox } from '@scalar/components/listbox'
 import { ScalarThemeSwatches } from '@scalar/components/theme-swatches'
 import { ScalarIconCaretDown } from '@scalar/icons'
-import { presets, themeIds, themeLabels, type ThemeId } from '@scalar/themes'
+import {
+  isReservedThemeSlug,
+  presets,
+  themeIds,
+  themeLabels,
+} from '@scalar/themes'
 import { computed } from 'vue'
 
+import { usePluginManager } from '@/plugins/hooks/usePluginManager'
+
 type ThemeOption = {
-  id: Exclude<ThemeId, 'none'>
+  /** A built-in theme id or the slug of a registered theme */
+  id: string
   label: string
   css: string
 }
@@ -21,25 +29,33 @@ const { flat = false } = defineProps<{
   flat?: boolean
 }>()
 
-const model = defineModel<ThemeId>()
+const model = defineModel<string>()
 
-const options = computed<ThemeOption[]>(() =>
-  themeIds
+/** Themes from plugins come first: they are the ones this site chose to offer */
+const registeredOptions = usePluginManager()
+  .getThemes()
+  .filter(({ slug }) => !isReservedThemeSlug(slug))
+  .map(({ slug, name, theme }) => ({
+    id: slug,
+    label: name || slug,
+    css: theme,
+  }))
+
+const options = computed<ThemeOption[]>(() => [
+  ...registeredOptions,
+  ...themeIds
     .filter((id) => id !== 'none')
     .map((id) => ({
       id,
       label: themeLabels[id],
       css: presets[id].theme,
     })),
-)
+])
 const selected = computed<ThemeOption>({
-  get: () => {
-    const theme = model.value ?? 'default'
-    return (
-      options.value.find((o) => o.id === theme) ??
-      (options.value[0] as ThemeOption)
-    )
-  },
+  // `none` and unknown themes render the default theme, so show that rather than the first option
+  get: () =>
+    options.value.find((o) => o.id === (model.value || 'default')) ??
+    (options.value.find((o) => o.id === 'default') as ThemeOption),
   set: (option) => (model.value = option.id),
 })
 </script>
@@ -57,6 +73,7 @@ const selected = computed<ThemeOption>({
           {{ selected.label }}
         </div>
         <ScalarThemeSwatches
+          :baseCss="presets.default.theme"
           class="mr-2"
           :css="selected.css" />
         <ScalarIconCaretDown
@@ -69,7 +86,9 @@ const selected = computed<ThemeOption>({
       <span class="text-c-1 inline-block min-w-0 flex-1 truncate">
         {{ option.label }}
       </span>
-      <ScalarThemeSwatches :css="option.css" />
+      <ScalarThemeSwatches
+        :baseCss="presets.default.theme"
+        :css="option.css" />
     </template>
   </ScalarCombobox>
 </template>

@@ -1432,7 +1432,7 @@ To hide the toolbar, SDK generation buttons, local sidebar promotion, and the AP
 
 You don't like the color scheme? We've prepared some themes for you:
 
-Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**
+Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**, or the slug of a theme a plugin registered. [Read more about plugin themes here.](plugins.md#themes)
 
 **Default:** `'default'`
 

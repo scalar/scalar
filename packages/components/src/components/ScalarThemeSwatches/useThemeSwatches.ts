@@ -34,13 +34,15 @@ export const THEME_CSS_VARS = [
 
 /**
  * Parses a given css string for a css variable regexp
+ *
+ * Whitespace and the last semicolon are optional, so minified css works too
  */
 function getVars(cssVarPattern: string, css: string): Partial<Record<ThemeCssVar, string>> {
-  const matches = [...css.matchAll(new RegExp(`(${cssVarPattern}): ([^;]+);`, 'gm'))]
+  const matches = [...css.matchAll(new RegExp(`(${cssVarPattern})\\s*:\\s*([^;}]+)`, 'gm'))]
   if (matches.length === 0) {
     return {}
   }
-  return Object.fromEntries(matches.map((match) => [match[1], match[2]]))
+  return Object.fromEntries(matches.map((match) => [match[1], match[2]?.trim()]))
 }
 
 /**
@@ -58,13 +60,29 @@ function parseRules(css?: string): ThemeCssVars {
 }
 
 /**
- * Returns the light and dark colors for a given css string
+ * Parses the light and dark colors from a given css string
  */
-export function useThemeSwatches(css: MaybeRefOrGetter<string>) {
+function parseColors(css: string): ThemeColors {
   return {
-    colors: computed<ThemeColors>(() => ({
-      light: parseRules(toValue(css).match(/\.light-mode[^{]*{[^}]*}/m)?.[0]),
-      dark: parseRules(toValue(css).match(/\.dark-mode[^{]*{[^}]*}/m)?.[0]),
-    })),
+    light: parseRules(css.match(/\.light-mode[^{]*{[^}]*}/m)?.[0]),
+    dark: parseRules(css.match(/\.dark-mode[^{]*{[^}]*}/m)?.[0]),
+  }
+}
+
+/**
+ * Returns the light and dark colors for a given css string
+ *
+ * Colors the css leaves out come from the base css, the way a partial theme renders on top of another one
+ */
+export function useThemeSwatches(css: MaybeRefOrGetter<string>, baseCss: MaybeRefOrGetter<string> = '') {
+  return {
+    colors: computed<ThemeColors>(() => {
+      const base = parseColors(toValue(baseCss))
+      const theme = parseColors(toValue(css))
+      return {
+        light: { ...base.light, ...theme.light },
+        dark: { ...base.dark, ...theme.dark },
+      }
+    }),
   }
 }

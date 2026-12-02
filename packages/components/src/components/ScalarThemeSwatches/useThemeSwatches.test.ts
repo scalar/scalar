@@ -207,4 +207,27 @@ describe('useThemeSwatches', () => {
       expect(Object.keys(updatedColors.value.light).length).toBeGreaterThanOrEqual(initialLightKeys)
     })
   })
+
+  it('fills in colors a partial theme leaves out from the base css', () => {
+    const { colors } = useThemeSwatches(
+      '.light-mode { --scalar-color-accent: #0f766e; }',
+      '.light-mode { --scalar-color-1: #111; --scalar-color-accent: #09f; } .dark-mode { --scalar-color-1: #eee; }',
+    )
+
+    expect(colors.value).toStrictEqual({
+      light: { '--scalar-color-1': '#111', '--scalar-color-accent': '#0f766e' },
+      dark: { '--scalar-color-1': '#eee' },
+    })
+  })
+
+  it('reads minified css', () => {
+    const { colors } = useThemeSwatches(
+      '.light-mode{--scalar-color-1:#111;--scalar-color-accent:#0f766e}.dark-mode{--scalar-color-accent:#5eead4}',
+    )
+
+    expect(colors.value).toStrictEqual({
+      light: { '--scalar-color-1': '#111', '--scalar-color-accent': '#0f766e' },
+      dark: { '--scalar-color-accent': '#5eead4' },
+    })
+  })
 })
