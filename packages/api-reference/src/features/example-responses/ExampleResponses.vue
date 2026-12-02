@@ -61,6 +61,9 @@ const {
    */
   selectedContentTypes?: Record<string, string>
 }>()
+const emit = defineEmits<{
+  selectExample: [selection: { key: string }]
+}>()
 const { translate } = useLocalization()
 
 const id = useId()
@@ -149,10 +152,16 @@ const resolveExampleKey = (preferred: string | undefined): string => {
 // Initialize from the document-wide selection, falling back to the first example
 selectedExampleKey.value = resolveExampleKey(selectedExample)
 
-// A response or content-type change can replace the available example keys.
-watch([selectedResponseCode, currentResponseContent], () => {
-  selectedExampleKey.value = resolveExampleKey(selectedExample)
-})
+// A response or content-type change can select a different example for this operation.
+watch(
+  [selectedResponseCode, currentContentType, currentResponseContent],
+  () => {
+    selectedExampleKey.value = resolveExampleKey(selectedExample)
+    if (selectedExampleKey.value) {
+      emit('selectExample', { key: selectedExampleKey.value })
+    }
+  },
+)
 
 // Follow the document-wide selection when it changes and this response has that example
 watch(
@@ -165,6 +174,7 @@ watch(
 /** Select an example and sync the choice across the document so other operations follow */
 const selectExample = (key: string) => {
   selectedExampleKey.value = key
+  emit('selectExample', { key })
   eventBus?.emit('workspace:update:selected-example', key)
 }
 

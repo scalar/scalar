@@ -79,6 +79,8 @@ export type CodeExampleProps = {
    * ```
    */
   selectedExample?: string
+  /** Named example selected by the response card for this operation. */
+  responseExampleSelection?: { key: string }
   /**
    * Event bus
    */
@@ -154,6 +156,7 @@ import {
 import { ScalarCombobox } from '@scalar/components/combobox'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
 import { freezeElement } from '@scalar/helpers/dom/freeze-element'
+import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -210,6 +213,7 @@ const {
   selectedServer = null,
   selectedContentType,
   selectedExample,
+  responseExampleSelection,
   securitySchemes = [],
   method,
   eventBus,
@@ -242,15 +246,29 @@ defineSlots<{
   'footer': ({ exampleName }: { exampleName: string }) => unknown
 }>()
 
-/** Grab the examples for the given content type */
-const requestBodyExamples = computed(() => {
+/** Prefer body labels for keys shared by the body and parameters. */
+const requestExamples = computed(() => {
   const content = getResolvedRef(operation.requestBody)?.content ?? {}
   const contentType = selectedContentType || Object.keys(content)[0]
-  if (!contentType) return {}
+  const examples = new Map(
+    Object.entries(content[contentType ?? '']?.examples ?? {}),
+  )
+  for (const reference of operation.parameters ?? []) {
+    const parameter = getResolvedRef(reference)
+    if (!parameter) continue
 
-  const examples = content[contentType]?.examples ?? {}
-
-  return examples
+    const media =
+      'content' in parameter
+        ? getFirstMediaType(parameter.content)?.[1]
+        : undefined
+    for (const [key, example] of Object.entries({
+      ...media?.examples,
+      ...parameter.examples,
+    })) {
+      if (!examples.has(key)) examples.set(key, example)
+    }
+  }
+  return Object.fromEntries(examples)
 })
 
 /**
@@ -264,7 +282,7 @@ const localExampleKey = ref('')
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
 const resolveExampleKey = (preferred: string | undefined): string => {
-  const keys = Object.keys(requestBodyExamples.value)
+  const keys = Object.keys(requestExamples.value)
   if (preferred && keys.includes(preferred)) {
     return preferred
   }
@@ -277,7 +295,9 @@ const resolveExampleKey = (preferred: string | undefined): string => {
 
 // Set the initial example from the document-wide selection, falling back to the first example.
 // This runs during setup so the server renders the same example as the browser.
-localExampleKey.value = resolveExampleKey(selectedExample)
+localExampleKey.value = resolveExampleKey(
+  responseExampleSelection?.key ?? selectedExample,
+)
 
 // Follow the document-wide selection when it changes and this operation has that example
 watch(
@@ -287,19 +307,21 @@ watch(
   },
 )
 
-/** Reset the selected example key if the content type changes and the new content type doesn't have the previously selected example */
+// Status and media-type changes select a request example only on this operation.
 watch(
-  () => selectedContentType,
-  () => {
-    if (
-      !Object.keys(requestBodyExamples.value).includes(localExampleKey.value)
-    ) {
-      // Re-resolve so the new content type still follows the document-wide selection when it has
-      // that key, instead of always snapping back to the first example
-      localExampleKey.value = resolveExampleKey(selectedExample)
-    }
+  () => responseExampleSelection,
+  (selection) => {
+    if (selection) localExampleKey.value = resolveExampleKey(selection.key)
   },
 )
+
+watch(requestExamples, (examples) => {
+  if (!Object.hasOwn(examples, localExampleKey.value)) {
+    localExampleKey.value = resolveExampleKey(
+      responseExampleSelection?.key ?? selectedExample,
+    )
+  }
+})
 
 // Keep the parent informed of the resolved key so a test-request button rendered outside this
 // component (e.g. the classic layout header) opens the client with the example the snippet shows
@@ -388,7 +410,7 @@ const resolvedOperation = computed(() =>
 
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
-  () => Object.keys(requestBodyExamples.value).length > 1,
+  () => Object.keys(requestExamples.value).length > 1,
 )
 
 /** Generate HAR data for webhook requests */
@@ -646,12 +668,10 @@ const id = useId()
       <div
         v-if="showExamplePicker"
         class="request-card-footer-addon">
-        <template v-if="Object.keys(requestBodyExamples).length">
-          <ExamplePicker
-            :examples="requestBodyExamples"
-            :modelValue="localExampleKey"
-            @update:modelValue="selectExample" />
-        </template>
+        <ExamplePicker
+          :examples="requestExamples"
+          :modelValue="localExampleKey"
+          @update:modelValue="selectExample" />
       </div>
       <!-- Otherwise the start of the footer is free for the caller -->
       <div

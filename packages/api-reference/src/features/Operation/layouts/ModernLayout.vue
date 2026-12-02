@@ -16,7 +16,15 @@ import type {
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { useResizeObserver } from '@vueuse/core'
-import { computed, provide, ref, useId, useTemplateRef } from 'vue'
+import {
+  computed,
+  provide,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -153,6 +161,14 @@ useResizeObserver(
 
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
+
+const responseExampleSelection = shallowRef<{ key: string }>()
+watch(
+  () => selectedExample,
+  () => {
+    responseExampleSelection.value = undefined
+  },
+)
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -373,6 +389,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :requestBodyCompositionSelection="
                 requestBodyCompositionSelectionForCodeSample
               "
+              :responseExampleSelection
               :securitySchemes="selectedSecuritySchemes"
               :selectedClient
               :selectedContentType="selectedRequestBodyContentType"
@@ -412,7 +429,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :responses="operation.responses"
               :selectedContentTypes="selectedResponseContentTypes"
               :selectedExample
-              style="margin-top: 12px" />
+              style="margin-top: 12px"
+              @selectExample="responseExampleSelection = $event" />
           </ScalarErrorBoundary>
         </div>
       </div>

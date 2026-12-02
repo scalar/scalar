@@ -21,7 +21,7 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, shallowRef, watch } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -116,6 +116,14 @@ const operationExtensions = computed(() => getXKeysFromObject(operation))
 
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
+
+const responseExampleSelection = shallowRef<{ key: string }>()
+watch(
+  () => selectedExample,
+  () => {
+    responseExampleSelection.value = undefined
+  },
+)
 
 /**
  * The example key actually shown in the request snippet for this operation.
@@ -347,7 +355,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
         :openapiVersion
         :responses="operation.responses"
         :selectedContentTypes="selectedResponseContentTypes"
-        :selectedExample />
+        :selectedExample
+        @selectExample="responseExampleSelection = $event" />
 
       <!-- New Example Request -->
       <div>
@@ -379,6 +388,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :requestBodyCompositionSelection="
               requestBodyCompositionSelectionForCodeSample
             "
+            :responseExampleSelection
             :securitySchemes="selectedSecuritySchemes"
             :selectedClient
             :selectedContentType="selectedRequestBodyContentType"
