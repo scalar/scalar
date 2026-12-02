@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { assert, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 
 import ScalarVirtualText from './ScalarVirtualText.vue'
 
@@ -220,5 +221,40 @@ describe('ScalarVirtualText', () => {
     const active = wrapper.findAll('.scalar-virtual-text-highlight-active')
     expect(active.length).toBe(1)
     expect(active[0]?.text()).toBe('aaa')
+  })
+
+  it('reveals the next and previous matches in a horizontally scrolling line', async () => {
+    const wrapper = mount(ScalarVirtualText, {
+      props: { text: `needle ${'x'.repeat(200)} needle`, searchable: true },
+    })
+    try {
+      const scroller = wrapper.get<HTMLElement>('.scalar-virtual-text')
+      await scroller.trigger('keydown', { key: 'f', ctrlKey: true })
+      const input = wrapper.get('input[aria-label="Search in text"]')
+      await input.setValue('needle')
+
+      // jsdom does not calculate the match positions from the rendered text.
+      const [first, second] = wrapper.findAll('mark')
+      assert(first && second)
+      const container = scroller.element
+      Object.defineProperty(container, 'clientWidth', { value: 100 })
+      vi.spyOn(container, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 100, 40))
+      vi.spyOn(first.element, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(40 - container.scrollLeft, 0, 40, 20),
+      )
+      vi.spyOn(second.element, 'getBoundingClientRect').mockImplementation(
+        () => new DOMRect(400 - container.scrollLeft, 0, 40, 20),
+      )
+
+      await input.trigger('keydown', { key: 'Enter' })
+      await nextTick()
+      expect(container.scrollLeft).toBe(360)
+
+      await input.trigger('keydown', { key: 'Enter', shiftKey: true })
+      await nextTick()
+      expect(container.scrollLeft).toBe(0)
+    } finally {
+      wrapper.unmount()
+    }
   })
 })

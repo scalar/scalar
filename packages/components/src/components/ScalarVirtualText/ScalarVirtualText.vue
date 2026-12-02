@@ -44,6 +44,7 @@ const props = withDefaults(
 )
 
 const containerRef = ref<HTMLElement | null>(null)
+const searchBarRef = ref<HTMLElement | null>(null)
 const searchRef = ref<InstanceType<typeof ScalarVirtualTextSearch> | null>(null)
 const scrollPosition = ref(0)
 const containerHeight = ref(0)
@@ -134,17 +135,35 @@ watch(
   },
 )
 
-/** Scroll the container so the active match's line is visible */
-const scrollToMatch = (match: SearchMatch) => {
-  if (!containerRef.value) return
+/** Scroll within the viewer to reveal the active search match. */
+const scrollToMatch = async (match: SearchMatch): Promise<void> => {
+  const container = containerRef.value
+  if (!container) return
 
   const targetScroll = match.line * props.lineHeight
-  const viewTop = containerRef.value.scrollTop
-  const viewBottom = viewTop + containerRef.value.clientHeight
+  const viewTop = container.scrollTop
+  const viewHeight =
+    container.clientHeight - (searchBarRef.value?.offsetHeight ?? 0)
+  const viewBottom = viewTop + viewHeight
 
   if (targetScroll < viewTop || targetScroll + props.lineHeight > viewBottom) {
-    containerRef.value.scrollTop =
-      targetScroll - containerRef.value.clientHeight / 2
+    container.scrollTop = targetScroll - viewHeight / 2
+    scrollPosition.value = container.scrollTop
+  }
+
+  // The target line may only be mounted after moving the virtual window.
+  await nextTick()
+  const highlight = container.querySelector(
+    '.scalar-virtual-text-highlight-active',
+  )
+  if (!highlight) return
+
+  const bounds = highlight.getBoundingClientRect()
+  const viewLeft = container.getBoundingClientRect().left + container.clientLeft
+  const viewRight = viewLeft + container.clientWidth
+  if (bounds.left < viewLeft || bounds.right > viewRight) {
+    const centerOffset = Math.max(0, (container.clientWidth - bounds.width) / 2)
+    container.scrollLeft += bounds.left - viewLeft - centerOffset
   }
 }
 
@@ -152,7 +171,7 @@ const goToMatch = (index: number) => {
   const match = searchMatches.value[index]
   if (!match) return
   activeMatchIndex.value = index
-  scrollToMatch(match)
+  void scrollToMatch(match)
 }
 
 const nextMatch = () => {
@@ -200,7 +219,7 @@ watch(searchQuery, () => {
   activeMatchIndex.value = 0
   const first = searchMatches.value[0]
   if (first) {
-    scrollToMatch(first)
+    void scrollToMatch(first)
   }
 })
 
@@ -286,15 +305,16 @@ const toAbsoluteIndex = (relativeIndex: number): number =>
 <template>
   <div
     ref="containerRef"
-    class="scalar-virtual-text relative overflow-auto"
+    class="scalar-virtual-text relative flex flex-col overflow-auto"
     :class="containerClass"
     tabindex="0"
     @keydown="handleKeydown"
     @scroll="handleScroll">
-    <!-- Zero-height wrapper so the search bar does not contribute to scrollHeight -->
+    <!-- Reserve space so the toolbar cannot cover a match on the first visible line. -->
     <div
       v-if="searchable && searchOpen"
-      class="sticky top-0 z-10 flex h-0 w-full justify-end overflow-visible">
+      ref="searchBarRef"
+      class="bg-b-1 sticky top-0 left-0 z-10 flex w-full shrink-0 justify-end pb-2">
       <ScalarVirtualTextSearch
         ref="searchRef"
         v-model:query="searchQuery"
@@ -305,40 +325,42 @@ const toAbsoluteIndex = (relativeIndex: number): number =>
         @prev="prevMatch" />
     </div>
 
-    <!-- Invisible spacer that defines the full scrollable height -->
-    <div :style="{ height: `${totalHeight}px` }" />
-    <code
-      class="scalar-virtual-text-content absolute top-0 right-0 left-0"
-      :class="contentClass"
-      :style="{ transform: `translateY(${contentOffset}px)` }">
-      <div
-        v-for="(line, index) in visibleLines"
-        :key="renderStartIndex + index"
-        class="scalar-virtual-text-line"
-        :class="lineClass"
-        :style="{
-          height: `${props.lineHeight}px`,
-          lineHeight: `${props.lineHeight}px`,
-        }">
-        <template
-          v-if="searchQuery && matchLineSet.has(toAbsoluteIndex(index))">
+    <div
+      class="relative shrink-0"
+      :style="{ height: `${totalHeight}px` }">
+      <code
+        class="scalar-virtual-text-content absolute top-0 right-0 left-0"
+        :class="contentClass"
+        :style="{ transform: `translateY(${contentOffset}px)` }">
+        <div
+          v-for="(line, index) in visibleLines"
+          :key="renderStartIndex + index"
+          class="scalar-virtual-text-line"
+          :class="lineClass"
+          :style="{
+            height: `${props.lineHeight}px`,
+            lineHeight: `${props.lineHeight}px`,
+          }">
           <template
-            v-for="(segment, sIdx) in getLineSegments(toAbsoluteIndex(index))"
-            :key="sIdx">
-            <mark
-              v-if="segment.highlight"
-              class="scalar-virtual-text-highlight"
-              :class="
-                segment.active ? 'scalar-virtual-text-highlight-active' : ''
-              ">
-              {{ segment.text }}
-            </mark>
-            <template v-else>{{ segment.text }}</template>
+            v-if="searchQuery && matchLineSet.has(toAbsoluteIndex(index))">
+            <template
+              v-for="(segment, sIdx) in getLineSegments(toAbsoluteIndex(index))"
+              :key="sIdx">
+              <mark
+                v-if="segment.highlight"
+                class="scalar-virtual-text-highlight"
+                :class="
+                  segment.active ? 'scalar-virtual-text-highlight-active' : ''
+                ">
+                {{ segment.text }}
+              </mark>
+              <template v-else>{{ segment.text }}</template>
+            </template>
           </template>
-        </template>
-        <template v-else>{{ line }}</template>
-      </div>
-    </code>
+          <template v-else>{{ line }}</template>
+        </div>
+      </code>
+    </div>
   </div>
 </template>
 
