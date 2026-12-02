@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
+// Nuxt 4.7 loads DevTools separately, so import its hook declarations explicitly.
+import type {} from '@nuxt/devtools/types'
 import { addComponent, createResolver, defineNuxtModule, extendPages, extendViteConfig } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
 

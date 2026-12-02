@@ -13,11 +13,11 @@ packages:
 
 catalogs:
   '*':
-    '@ai-sdk/vue': 4.0.179
-    mermaid: 12.3.0
+    '@ai-sdk/vue': 4.0.185
+    mermaid: 12.4.0
     '@astrojs/starlight': 0.43.1
     '@fastify/basic-auth': ^6.3.1
-    '@fastify/http-proxy': ^11.6.10
+    '@fastify/http-proxy': ^11.7.1
     '@fastify/swagger': ^9.9.5
     '@floating-ui/utils': 0.2.12
     '@floating-ui/vue': 2.0.1
@@ -28,37 +28,38 @@ catalogs:
     '@hono/node-server': ^2.1.11
     '@internationalized/date': 3.12.4
     '@nestjs/cli': 12.0.15
-    '@nestjs/common': '^12.6.0'
-    '@nestjs/core': '^12.6.0'
-    '@nestjs/platform-express': '^12.6.0'
-    '@nestjs/platform-fastify': '^12.6.0'
-    '@nestjs/schematics': 12.0.16
-    '@nestjs/swagger': '^12.1.2'
-    '@nestjs/testing': '^12.6.0'
+    '@nestjs/common': '^12.6.3'
+    '@nestjs/core': '^12.6.3'
+    '@nestjs/platform-express': '^12.6.3'
+    '@nestjs/platform-fastify': '^12.6.3'
+    '@nestjs/schematics': 12.0.17
+    '@nestjs/swagger': '^12.1.3'
+    '@nestjs/testing': '^12.6.3'
+    '@nuxt/devtools': 3.4.4
     '@playwright/test': 1.65.1
     '@scalar/typebox': 0.1.4
     '@tailwindcss/cli': ^4.3.5
     '@scalar/sdk': 0.8.0
     '@tailwindcss/vite': ^4.3.5
-    '@tanstack/vue-query': 5.108.2
+    '@tanstack/vue-query': 5.108.4
     '@types/express': 5.0.6
     '@types/jsdom': 30.0.0
     '@types/mdast': ^4.0.4
-    '@types/node': ^24.19.2
+    '@types/node': ^24.19.4
     '@types/picomatch': 4.0.3
     '@types/react-dom': ^19.3.0
-    '@types/react': ^19.3.0
+    '@types/react': ^19.3.3
     '@types/semver': 7.8.0
     '@types/supertest': 7.2.1
     '@types/ws': 8.18.2
-    '@typescript-eslint/parser': 8.73.0
+    '@typescript-eslint/parser': 8.74.0
     '@vitejs/plugin-react': 6.3.0
     '@vitejs/plugin-vue': ^6.0.11
     '@vue/test-utils': 2.6.0
-    '@vueuse/core': 15.0.0
-    '@vueuse/integrations': 15.0.0
+    '@vueuse/core': 15.1.0
+    '@vueuse/integrations': 15.1.0
     'fastify-plugin': ^6.0.1
-    ai: 7.0.179
+    ai: 7.0.185
     ajv: ^8.20.0
     ajv-draft-04: ^1.0.0
     ajv-formats: ^3.0.1
@@ -74,15 +75,15 @@ catalogs:
     fake-indexeddb: 6.2.8
     fast-glob: ^3.3.3
     fastify: ^5.12.8
-    flatted: ^3.4.4
+    flatted: ^3.5.0
     fuse.js: ^7.5.0
-    hono: ^4.13.20
+    hono: ^4.13.23
     get-port-please: 3.2.0
     github-slugger: 2.0.0
     google-auth-library: 11.3.4
     hast-util-to-text: ^4.0.5
     highlight.js: ^11.12.0
-    js-base64: ^3.9.7
+    js-base64: ^3.9.8
     jsdom: 31.0.1
     jsonc-parser: 3.3.1
     jwt-decode: 4.0.0
@@ -94,7 +95,7 @@ catalogs:
     neverpanic: 0.0.8
     pbkit: 0.0.72
     picomatch: ^4.0.7
-    postcss: ^8.5.33
+    postcss: ^8.5.34
     quickjs-emscripten: 0.32.0
     radix-vue: ^1.9.17
     react-dom: ^19.3.1
@@ -104,27 +105,27 @@ catalogs:
     semver: 7.8.6
     shx: ^0.4.0
     supertest: '7.3.2'
-    svelte: ^5.59.1
+    svelte: ^5.59.2
     tailwindcss: ^4.3.5
     type-fest: ^5.10.0
     truncate-json: 3.0.1
     tsx: 4.23.15
-    undici: ^8.13.1
+    undici: ^8.14.0
     vite-ssg: 28.3.0
     vite-svg-loader: 5.1.3
     vite-plugin-css-injected-by-js: ^5.0.3
-    vite: 8.3.8
-    vitest: 5.1.1
-    vue-router: 5.5.1
+    vite: 8.4.0
+    vitest: 5.1.2
+    vue-router: 5.6.0
     vue-tsc: 3.3.11
     vue: ^3.5.46
     yaml: ^2.9.1
     zod: ^4.6.7
-    posthog-js: 1.453.2
+    posthog-js: 1.456.1
     # Cloudflare deploy jobs reuse the lockfile-installed Wrangler.
-    wrangler: ^4.166.0
-    ws: 8.23.0
-    '@microsoft/api-extractor': 7.60.1
+    wrangler: ^4.169.1
+    ws: 8.23.1
+    '@microsoft/api-extractor': 7.60.2
 # pnpm 12 replaces onlyBuiltDependencies/ignoredBuiltDependencies with a single
 # allowBuilds map: true runs the package's build scripts, false skips them.
 allowBuilds:
@@ -155,23 +156,23 @@ overrides:
   'postman-collection>@faker-js/faker': catalog:*
   # Firestore pins gRPC to 1.9, which still has authentication vulnerabilities.
   # TODO: Remove when Firestore includes gRPC 1.13.6 or newer.
-  '@firebase/firestore@4.18.0>@grpc/grpc-js': 1.13.6
+  '@firebase/firestore@4.18.0>@grpc/grpc-js': 1.14.7
   # Monaco 0.57 pins DOMPurify before the fixes in 3.4.17.
-  'monaco-editor@0.57.0>dompurify': 3.4.17
+  'monaco-editor@0.57.0>dompurify': 3.5.0
   '@types/node': catalog:*
   # Docusaurus still requests older worker and serialization packages.
   # TODO: Remove these overrides when its dependencies include the security fixes.
-  '@docusaurus/core>tinypool': 2.1.2
+  '@docusaurus/core>tinypool': 2.2.0
   'serialize-javascript@<7.1.3': 7.1.4
   # Upgrade the matching engine and walker together; old glob uses removed minimatch APIs.
   # Preserve glob 6/7 and minimatch 3/5, which are outside these advisory ranges.
-  'glob@>=9.0.0 <14.0.2': 14.0.6
-  'minimatch@>=7.0.0 <11.0.1': 11.0.8
+  'glob@>=9.0.0 <14.0.2': 14.0.7
+  'minimatch@>=7.0.0 <11.0.1': 11.0.9
   # UUID 11 retains the CommonJS and browser exports used by Postman and SockJS.
   'uuid@<11.1.1': 11.1.1
   # React Hooks lint tooling also accepts the patched Zod 4 catalog version.
   'zod@>=4.0.0 <4.6.6': catalog:*
-  fast-uri@3.1.2: 4.2.3
+  fast-uri@3.1.2: 4.2.4
   lodash: 4.18.1
   # Keep Mermaid's transitive Lodash ES dependency on the patched release.
   lodash-es: 4.18.1
