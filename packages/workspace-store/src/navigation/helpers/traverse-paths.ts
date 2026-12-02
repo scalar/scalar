@@ -54,7 +54,7 @@ const createOperationEntry = ({
   generateId: TraverseSpecOptions['generateId']
   parentId: string
   operationTitleSource?: OperationTitleSource
-  exampleKeys: string[]
+  exampleKeys: ReadonlySet<string>
 }): TraversedOperation => {
   const id = generateId({
     type: 'operation',
@@ -69,7 +69,7 @@ const createOperationEntry = ({
   const isDeprecated = isDeprecatedOperation(operation)
   const badges = getXBadges(operation)
 
-  const examples: TraversedExample[] = exampleKeys.map((example) => ({
+  const examples: TraversedExample[] = [...exampleKeys].map((example) => ({
     type: 'example',
     id: generateId({
       type: 'example',
@@ -133,8 +133,9 @@ export const traversePaths = ({
 
   // Traverse paths
   getPathEntries(document.paths).forEach(([path, pathItemRef]) => {
-    const pathParameters = getResolvedPathItem(pathItemRef)?.parameters
-    forEachPathItemOperation(pathItemRef, (method, operationRef) => {
+    const pathItem = getResolvedPathItem(pathItemRef)
+    const pathParameters = pathItem?.parameters
+    forEachPathItemOperation(pathItem, (method, operationRef) => {
       const operation = getResolvedRef(operationRef, mergeSiblingReferences)
       if (!operation) {
         return
@@ -146,11 +147,14 @@ export const traversePaths = ({
       }
 
       const ref = `#/paths/${escapeJsonPointer(path)}/${getPathItemOperationKey(method)}`
-      const exampleKeys = traverseOperationExamples(
-        pathParameters?.length
-          ? { ...operation, parameters: combineParams(pathParameters, operation.parameters) }
-          : operation,
-      )
+      const exampleKeys = new Set(traverseOperationExamples(operation))
+      if (pathParameters?.length) {
+        const parameters = combineParams(pathParameters, operation.parameters)
+        // Keep the existing default example when inherited examples add new choices.
+        for (const key of traverseOperationExamples({ parameters })) {
+          exampleKeys.add(key)
+        }
+      }
 
       // Traverse tags
       const navigationTags = getNavigationTagNames(document, operation.tags, tagsMap)

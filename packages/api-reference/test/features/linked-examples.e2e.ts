@@ -180,7 +180,15 @@ for (const layout of ['modern', 'classic'] as const) {
       await expect(snippet).toContainText('Schema fallback')
       await expect(snippet).not.toContainText('Standard body')
 
-      await response.getByRole('tab', { name: /200 OK/ }).click()
+      if (layout === 'classic') {
+        const disclosure = page.getByRole('button', { name: /^POST \/tenants\// })
+        await disclosure.click()
+        await expect(response).toHaveCount(0)
+        await disclosure.click()
+        await expect(response).toContainText('Standard response')
+      } else {
+        await response.getByRole('tab', { name: /200 OK/ }).click()
+      }
       await expect(snippet).toContainText('/tenants/standard-tenant?limit=11')
       await expect(snippet).toContainText('Standard body')
 

@@ -155,10 +155,12 @@ useResizeObserver(
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const responseExampleSelection = useOperationResponseExample(
-  operation.responses,
-  () => selectedExample,
-)
+const { defaultResponseExample, responseExampleSelection } =
+  useOperationResponseExample(
+    () => operation.responses,
+    () => selectedExample,
+    () => selectedResponseContentTypes.value,
+  )
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -367,6 +369,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :codeSampleUnavailable="
                 translate('operation.codeSampleUnavailable')
               "
+              :defaultResponseExample
               :eventBus
               fallback
               :isWebhook

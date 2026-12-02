@@ -79,6 +79,8 @@ export type CodeExampleProps = {
    * ```
    */
   selectedExample?: string
+  /** Initial response example to use when the document-wide selection has no matching request. */
+  defaultResponseExample?: string
   /** Named example selected by the response card for this operation. */
   responseExampleSelection?: { key: string }
   /**
@@ -213,6 +215,7 @@ const {
   selectedServer = null,
   selectedContentType,
   selectedExample,
+  defaultResponseExample,
   responseExampleSelection,
   securitySchemes = [],
   method,
@@ -286,10 +289,16 @@ const requestPickerExamples = computed(() =>
 const localExampleKey = ref('')
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
-const resolveExampleKey = (preferred: string | undefined): string => {
+const resolveExampleKey = (
+  preferred: string | undefined,
+  fallback?: string,
+): string => {
   const { examples, defaultKey } = requestExampleOptions.value
   if (preferred && examples.has(preferred)) {
     return preferred
+  }
+  if (fallback && examples.has(fallback)) {
+    return fallback
   }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
   if (localExampleKey.value && examples.has(localExampleKey.value)) {
@@ -302,6 +311,7 @@ const resolveExampleKey = (preferred: string | undefined): string => {
 // This runs during setup so the server renders the same example as the browser.
 localExampleKey.value = resolveExampleKey(
   responseExampleSelection?.key ?? selectedExample,
+  defaultResponseExample,
 )
 
 // Follow the document-wide selection when it changes and this operation has that example
@@ -324,6 +334,7 @@ watch(requestExampleOptions, ({ examples }) => {
   if (!examples.has(localExampleKey.value)) {
     localExampleKey.value = resolveExampleKey(
       responseExampleSelection?.key ?? selectedExample,
+      defaultResponseExample,
     )
   }
 })

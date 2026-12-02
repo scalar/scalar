@@ -21,7 +21,7 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -61,6 +61,7 @@ const {
   clientOptions,
   document,
   eventBus,
+  isCollapsed,
   isWebhook,
   method,
   operation,
@@ -118,9 +119,20 @@ const operationExtensions = computed(() => getXKeysFromObject(operation))
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const responseExampleSelection = useOperationResponseExample(
-  operation.responses,
-  () => selectedExample,
+const { defaultResponseExample, responseExampleSelection } =
+  useOperationResponseExample(
+    () => operation.responses,
+    () => selectedExample,
+    () => selectedResponseContentTypes.value,
+  )
+// The response card starts on its first status when the accordion reopens.
+watch(
+  () => isCollapsed,
+  (collapsed) => {
+    if (collapsed) {
+      responseExampleSelection.value = undefined
+    }
+  },
 )
 
 /**
@@ -374,6 +386,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :codeSampleUnavailable="
               translate('operation.codeSampleUnavailable')
             "
+            :defaultResponseExample
             :eventBus
             fallback
             :isWebhook

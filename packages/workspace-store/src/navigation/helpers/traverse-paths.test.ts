@@ -92,7 +92,11 @@ describe('traversePaths', () => {
           parameters: [
             { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Inherited: { value: 10 } } },
           ],
-          get: {},
+          get: {
+            parameters: [
+              { in: 'query', name: 'page', schema: { type: 'integer' }, examples: { Explicit: { value: 1 } } },
+            ],
+          },
           post: {
             parameters: [
               { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Override: { value: 20 } } },
@@ -115,7 +119,7 @@ describe('traversePaths', () => {
         children?.map((entry) => (entry.type === 'example' ? entry.name : entry.type)),
       ]),
     ).toStrictEqual([
-      ['get', ['Inherited']],
+      ['get', ['Explicit', 'Inherited']],
       ['post', ['Override']],
     ])
   })

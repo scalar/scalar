@@ -840,6 +840,22 @@ describe('RequestExample', () => {
       expect(wrapper.text()).toContain('/api/test?limit=11&active=true')
     })
 
+    it.each([
+      ['unrelated', 'example2'],
+      ['example1', 'example1'],
+    ])('resolves the initial request with workspace selection %s', (selectedExample, expectedKey) => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          selectedContentType: 'application/json',
+          defaultResponseExample: 'example2',
+          selectedExample,
+        },
+      })
+
+      expect(wrapper.emitted('update:exampleKey')).toStrictEqual([[expectedKey]])
+    })
+
     it('selects provided example when specified', () => {
       const wrapper = mount(RequestExample, {
         props: {
