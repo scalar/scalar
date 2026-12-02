@@ -297,11 +297,16 @@ describe('snippetz', () => {
     )
   })
 
-  it('sends the file bytes as the entire request body in a generated Node Fetch snippet', async () => {
+  it('sends a whole-body file upload with Basic auth in a generated Node Fetch snippet', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'scalar-snippet-upload-'))
     const fileName = "photo's data.bin"
     const bytes = Buffer.from([0, 0xff, 0x80, 0x0d, 0x0a])
-    const received: { method: string | undefined; contentType: string | undefined; body: Buffer }[] = []
+    const received: {
+      method: string | undefined
+      contentType: string | undefined
+      authorization: string | undefined
+      body: Buffer
+    }[] = []
     const server = createServer((request, response) => {
       const chunks: Buffer[] = []
       request.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -309,6 +314,7 @@ describe('snippetz', () => {
         received.push({
           method: request.method,
           contentType: request.headers['content-type'],
+          authorization: request.headers.authorization,
           body: Buffer.concat(chunks),
         })
         response.end()
@@ -324,12 +330,17 @@ describe('snippetz', () => {
         throw new Error('Expected a local server address')
       }
 
-      const snippet = snippetz().print('node', 'fetch', {
-        url: `http://127.0.0.1:${address.port}/photo`,
-        method: 'PUT',
-        headers: [{ name: 'Content-Length', value: '861234' }],
-        postData: { mimeType: 'image/png', text: '', _fileName: fileName },
-      })
+      const snippet = snippetz().print(
+        'node',
+        'fetch',
+        {
+          url: `http://127.0.0.1:${address.port}/photo`,
+          method: 'PUT',
+          headers: [{ name: 'Content-Length', value: '861234' }],
+          postData: { mimeType: 'image/png', text: '', _fileName: fileName },
+        },
+        { auth: { username: 'user', password: 'päss' } },
+      )
       if (!snippet) {
         throw new Error('Expected a Node Fetch snippet')
       }
@@ -337,7 +348,14 @@ describe('snippetz', () => {
         cwd: directory,
         timeout: 5000,
       })
-      expect(received).toStrictEqual([{ method: 'PUT', contentType: 'image/png', body: bytes }])
+      expect(received).toStrictEqual([
+        {
+          method: 'PUT',
+          contentType: 'image/png',
+          authorization: `Basic ${Buffer.from('user:päss').toString('base64')}`,
+          body: bytes,
+        },
+      ])
     } finally {
       server.closeAllConnections()
       if (server.listening) {

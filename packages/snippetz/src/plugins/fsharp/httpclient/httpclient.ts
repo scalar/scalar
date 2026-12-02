@@ -2,7 +2,7 @@ import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
-import { joinUrlAndQuery } from '@/libs/http'
+import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
  * F# HttpClient plugin for generating HTTP request code
