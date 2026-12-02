@@ -492,10 +492,12 @@ const triggerAnchorId = computed<string | undefined>(() =>
       </component>
       <!-- Only a collapsed row hides its picker until hover or focus. With
            expandAllResponses the row is not collapsible and its schema is
-           already showing, so the picker stays visible. -->
+           already showing, so the picker stays visible. The
+           `parameter-item-content-type` class is a stable, documented hook so
+           custom CSS can keep the picker visible. -->
       <div
         v-if="shouldCollapse && content"
-        class="flex items-center text-base"
+        class="parameter-item-content-type flex items-center text-base"
         :class="[
           hasResponseContentPicker
             ? 'col-start-2 row-start-1 min-w-0 self-center justify-self-end'
