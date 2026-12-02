@@ -1,8 +1,10 @@
 import type { HarRequest } from '@scalar/types/snippetz'
 
-/** Merge cookie headers case-insensitively, preserving already serialized header values. */
-export const mergeCookieHeaders = (request: Partial<HarRequest>): HarRequest['headers'] => {
-  const headers = request.headers ?? []
+import { fileUploadHeaders } from './file-upload'
+
+/** Normalize file upload headers and merge cookies without re-encoding serialized values. */
+export const prepareRequestHeaders = (request: Partial<HarRequest>): HarRequest['headers'] => {
+  const headers = fileUploadHeaders(request)
   const cookieHeaders = headers.filter(({ name }) => name.toLowerCase() === 'cookie')
   const serializedCookies = (request.cookies ?? []).map(
     ({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`,

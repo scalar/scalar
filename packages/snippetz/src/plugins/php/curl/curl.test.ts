@@ -13,6 +13,24 @@ describe('phpCurl', () => {
 curl_exec($ch);`)
   })
 
+  it('keeps GET explicit when uploading a whole file', () => {
+    expect(
+      phpCurl.generate({
+        url: 'https://example.com',
+        method: 'GET',
+        postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' },
+      }),
+    ).toBe(`$ch = curl_init('https://example.com');
+
+curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
+curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: image/png']);
+$body = file_get_contents('photo.png');
+if ($body === false) { throw new RuntimeException('Could not read the upload file'); }
+curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+
+curl_exec($ch);`)
+  })
+
   it('returns a POST request', () => {
     const result = phpCurl.generate({
       url: 'https://example.com',

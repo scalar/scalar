@@ -1,8 +1,8 @@
 import type { Plugin, TargetId } from '@scalar/types/snippetz'
 
 import { basicAuthHeader, getBasicAuth } from '@/libs/basic-auth'
-import { prepareBrowserCookies } from '@/libs/browser-request'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareBrowserRequestHeaders } from '@/libs/browser-request'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders } from '@/libs/form-data'
 import {
   accumulateRepeatedValue,
@@ -11,7 +11,7 @@ import {
   normalizeMethod,
   reduceQueryParams,
 } from '@/libs/http'
-import { Raw, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 type AxiosHeaders = Record<string, string | string[]>
 
@@ -50,6 +50,11 @@ const buildData = (
 
   if (!postData) {
     return { setup }
+  }
+
+  if (postData._fileName !== undefined) {
+    const upload = buildFileBody(postData._fileName, target)
+    return { setup: upload.setup, data: upload.body }
   }
 
   if (postData.mimeType === 'application/json') {
@@ -128,10 +133,10 @@ export const createAxiosPlugin = <T extends Extract<TargetId, 'js' | 'node'>>(ta
       options.params = params
     }
 
-    const browserCookies = target === 'js' ? prepareBrowserCookies(normalizedRequest) : undefined
+    const browserCookies = target === 'js' ? prepareBrowserRequestHeaders(normalizedRequest) : undefined
     const headers = buildHeaders({
       ...normalizedRequest,
-      headers: browserCookies?.headers ?? mergeCookieHeaders(normalizedRequest),
+      headers: browserCookies?.headers ?? prepareRequestHeaders(normalizedRequest),
     })
     if (headers) {
       options.headers = headers

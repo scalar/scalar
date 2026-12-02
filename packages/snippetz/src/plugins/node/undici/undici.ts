@@ -1,10 +1,10 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, escapeJsString, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 /**
  * node/undici
@@ -34,7 +34,7 @@ export const nodeUndici: Plugin = {
     // Headers
     const headers = formDataHeaders({
       ...normalizedRequest,
-      headers: withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration),
+      headers: withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration),
     })
     if (headers?.length) {
       options.headers = {}
@@ -54,7 +54,11 @@ export const nodeUndici: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
+      if (normalizedRequest.postData._fileName !== undefined) {
+        const upload = buildFileBody(normalizedRequest.postData._fileName, 'node')
+        prefix = formatSetup(upload.setup)
+        options.body = upload.body
+      } else if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
         prefix = `${buildFormData(normalizedRequest.postData.params, 'node').join('\n')}\n\n`
         options.body = new Raw('formData')
       } else if (
@@ -68,7 +72,10 @@ export const nodeUndici: Plugin = {
       }
 
       // JSON
-      if (normalizedRequest.postData.mimeType === 'application/json') {
+      if (
+        normalizedRequest.postData._fileName === undefined &&
+        normalizedRequest.postData.mimeType === 'application/json'
+      ) {
         options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(options.body))})`)
       }
     }
@@ -77,7 +84,7 @@ export const nodeUndici: Plugin = {
     const jsonOptions = Object.keys(options).length ? `, ${objectToString(options)}` : ''
 
     // Undici's encoder requires its own FormData class in a fresh Node process.
-    const imports = prefix ? 'request, FormData' : 'request'
+    const imports = prefix && normalizedRequest.postData?._fileName === undefined ? 'request, FormData' : 'request'
 
     // Code Template
     return `import { ${imports} } from 'undici'

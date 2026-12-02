@@ -1,5 +1,8 @@
 import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
+import type { HarRequest } from '@scalar/types/snippetz'
 import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { isFileSchema } from '@scalar/workspace-store/helpers/is-file-schema'
@@ -26,9 +29,29 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema, isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import type { Param, PostData } from 'har-format'
+import type { Param } from 'har-format'
 
 import type { OperationToHarProps } from './operation-to-har'
+
+// These fields describe or identify a schema without applying assertions to the body.
+const binarySchemaMetadata = new Set([
+  '__scalar_',
+  '$schema',
+  '$id',
+  '$anchor',
+  '$dynamicAnchor',
+  '$comment',
+  '$defs',
+  '$vocabulary',
+  'definitions',
+  'title',
+  'description',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'externalDocs',
+  'xml',
+])
 
 type ProcessBodyProps = Pick<
   OperationToHarProps,
@@ -238,14 +261,16 @@ export const processBody = ({
   jsonSchemaDialect,
   requestBodyCompositionSelection,
   multipartNaming,
-}: ProcessBodyProps): PostData | undefined => {
+}: ProcessBodyProps): HarRequest['postData'] => {
   const _contentType = contentType || Object.keys(requestBody.content)[0] || ''
   /** Empty when "Other" is selected so snippets do not inject `Content-Type: other`. */
   const harMimeType = _contentType === 'other' ? '' : _contentType
-  const formatBinaryFile = (file: File) => {
-    const unwrappedFile = unpackProxyObject(file)
-    return `@${unwrappedFile.name || 'filename'}`
-  }
+  const getFileName = (file: File): string => unpackProxyObject(file).name || 'filename'
+  const filePostData = (fileName: string): HarRequest['postData'] => ({
+    mimeType: harMimeType,
+    text: `@${fileName}`,
+    _fileName: fileName,
+  })
   const encoding = requestBody.content[_contentType]?.encoding
 
   const media = requestBody.content[_contentType]
@@ -285,7 +310,7 @@ export const processBody = ({
         text: encoded.chunks
           .map((chunk) => {
             if (chunk instanceof File) {
-              return formatBinaryFile(chunk)
+              return `@${getFileName(chunk)}`
             }
             return chunk instanceof Blob ? 'BINARY' : String(chunk)
           })
@@ -336,10 +361,7 @@ export const processBody = ({
     }
 
     if (exampleValue instanceof File) {
-      return {
-        mimeType: harMimeType,
-        text: formatBinaryFile(exampleValue),
-      }
+      return filePostData(getFileName(exampleValue))
     }
 
     return {
@@ -351,9 +373,30 @@ export const processBody = ({
     }
   }
 
-  // Try to extract examples from the schema
-  const mediaType = requestBody.content[_contentType]
-  const contentSchema = getResolvedRef(mediaType?.schema ?? mediaType?.itemSchema)
+  // OpenAPI 3.1+ can describe a raw binary body using just its media type.
+  const streamFormat = getStreamFormat(_contentType)
+  const { essence } = parseMimeType(_contentType)
+  const isNonFormWholeBody =
+    !isFormData &&
+    !streamFormat &&
+    !isYamlMediaType(essence) &&
+    !['application/x-www-form-urlencoded', 'application/edn', 'application/graphql', 'application/javascript'].includes(
+      essence,
+    )
+  const supportsRawBinaryMediaType = openapiVersion === undefined || /^3\.[1-9]\d*(?:\.|$)/.test(openapiVersion)
+  if (
+    media &&
+    media.schema === undefined &&
+    media.itemSchema === undefined &&
+    supportsRawBinaryMediaType &&
+    isNonFormWholeBody &&
+    !essence.includes('*') &&
+    isFileSchema({ __scalar_: '' }, false, _contentType)
+  ) {
+    return filePostData('filename')
+  }
+
+  const contentSchema = getResolvedRef(media?.schema ?? media?.itemSchema)
   if (typeof contentSchema !== 'undefined') {
     const exampleSchema = snapshotSchema(contentSchema)
     if (_contentType === 'multipart/form-data' && isObjectSchema(exampleSchema)) {
@@ -378,17 +421,22 @@ export const processBody = ({
         }
       }
     }
-    // A migrated whole-body binary schema is empty. Do not infer files from
-    // declared values, constraints, compositions, or schemas for individual stream items.
-    const isEmptyBinaryBody =
-      !isFormData &&
-      mediaType?.schema !== undefined &&
-      Object.keys(exampleSchema).every((key) => ['__scalar_', 'title', 'description'].includes(key)) &&
-      !getStreamFormat(_contentType) &&
+    // A raw binary schema can omit its type and carry only annotations.
+    // Any constraints or authored examples still go through schema example generation.
+    const isMetadataOnlyBinaryBody =
+      isNonFormWholeBody &&
+      media?.schema !== undefined &&
+      !exampleSchema.readOnly &&
+      Object.keys(exampleSchema).every(
+        (key) => binarySchemaMetadata.has(key) || (supportsRawBinaryMediaType && key === 'contentMediaType'),
+      ) &&
       isFileSchema(exampleSchema, false, _contentType)
-    if (isEmptyBinaryBody) {
-      return { mimeType: harMimeType, text: '@filename' }
+    if (isMetadataOnlyBinaryBody) {
+      return filePostData('filename')
     }
+    const schemaPath = ['requestBody']
+    // A legacy mixed multipart schema can describe a file containing the complete payload.
+    const isWholeBody = !streamFormat || (streamFormat === 'multipart' && media?.schema !== undefined)
     const extractedExample = getExampleFromSchema(
       exampleSchema,
       {
@@ -397,9 +445,10 @@ export const processBody = ({
         openapiVersion,
         jsonSchemaDialect,
         binaryAsFile: _contentType === 'multipart/form-data',
+        generatedBinaryFilePath: !isFormData && isWholeBody ? schemaPath : undefined,
       },
       {
-        schemaPath: ['requestBody'],
+        schemaPath,
       },
     )
 
@@ -417,10 +466,14 @@ export const processBody = ({
         }
       }
 
+      if (extractedExample instanceof File) {
+        return filePostData(getFileName(extractedExample))
+      }
+
       return {
         mimeType: harMimeType,
         text:
-          serializeStreamExample(extractedExample, _contentType, mediaType?.schema === undefined) ??
+          serializeStreamExample(extractedExample, _contentType, media?.schema === undefined) ??
           (typeof extractedExample === 'string' ? extractedExample : JSON.stringify(extractedExample)),
       }
     }

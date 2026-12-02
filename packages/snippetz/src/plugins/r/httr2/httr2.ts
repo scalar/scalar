@@ -2,7 +2,7 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 /** Quotes a value as an R string literal, escaping backslashes and double quotes. */
@@ -77,15 +77,15 @@ export const rHttr2: Plugin = {
     // Collect pipe steps
     const steps: string[] = []
 
-    // Method (GET is default, so only add for non-GET)
-    if (method !== 'GET') {
+    // httr2 defaults to POST when it sends a body, so keep GET explicit for file uploads.
+    if (method !== 'GET' || normalizedRequest.postData?._fileName !== undefined) {
       steps.push(`  req_method(${toRString(method)})`)
     }
 
     // Headers
     const headers: Record<string, string> = {}
 
-    for (const header of mergeCookieHeaders(normalizedRequest)) {
+    for (const header of prepareRequestHeaders(normalizedRequest)) {
       headers[header.name] = header.value
     }
 
@@ -133,9 +133,11 @@ export const rHttr2: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text) {
+      if (_fileName !== undefined) {
+        steps.push(`  req_body_file(${JSON.stringify(_fileName)})`)
+      } else if (mimeType === 'application/json' && text) {
         const rList = jsonToRList(text, '  ')
         steps.push(`  req_body_json(${rList})`)
       } else if (mimeType === 'multipart/form-data' && params) {

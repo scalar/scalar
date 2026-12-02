@@ -3,6 +3,7 @@ import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
+import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
@@ -96,7 +97,13 @@ export const csharpRestsharp: Plugin = {
       )
     }
 
-    normalizedRequest.headers?.forEach((header) => {
+    // The binary body sets its own Content-Type.
+    const file = normalizedRequest.postData?._fileName
+    const headers = fileUploadHeaders(normalizedRequest)
+    headers.forEach((header) => {
+      if (file !== undefined && header.name.toLowerCase() === 'content-type') {
+        return
+      }
       lines.push(`request.AddHeader("${escapeCSharpString(header.name)}", "${escapeCSharpString(header.value)}");`)
     })
 
@@ -115,7 +122,13 @@ export const csharpRestsharp: Plugin = {
       // `charset`) still match the form, multipart, and octet-stream branches.
       const essence = mimeType ? parseMimeType(mimeType).essence : undefined
 
-      if (isJsonMediaType(mimeType)) {
+      if (file !== undefined) {
+        const contentType =
+          headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value || 'application/octet-stream'
+        lines.push(
+          `request.AddBody(System.IO.File.ReadAllBytes("${escapeCSharpString(file)}"), "${escapeCSharpString(contentType)}");`,
+        )
+      } else if (isJsonMediaType(mimeType)) {
         if (text) {
           let body = text
           try {

@@ -1,12 +1,13 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from './basic-auth'
+import { fileUploadHeaders } from './file-upload'
 import { buildFormData, formDataHeaders } from './form-data'
 import { joinUrlAndQuery, normalizeMethod } from './http'
-import type { Raw } from './javascript'
+import { type Raw, buildFileBody } from './javascript'
 
-/** Move cookies into the browser store because browsers forbid setting the Cookie header. */
-export const prepareBrowserCookies = (
+/** Normalize file upload headers and move cookies into the browser store. */
+export const prepareBrowserRequestHeaders = (
   request: Partial<HarRequest>,
 ): {
   headers: HarRequest['headers']
@@ -23,7 +24,8 @@ export const prepareBrowserCookies = (
     ...(request.cookies ?? []).map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`),
     ...headerCookies.filter((cookie) => cookie.includes('=')),
   ]
-  const headers = (request.headers ?? []).filter(({ name }) => name.toLowerCase() !== 'cookie')
+  // Browsers manage the Content-Length for uploaded files and forbid setting Cookie directly.
+  const headers = fileUploadHeaders(request).filter(({ name }) => name.toLowerCase() !== 'cookie')
   const setup = headerCookies
     .filter((cookie) => !cookie.includes('='))
     .map((cookie) => `// Cannot set Cookie entry without "=": ${JSON.stringify(cookie)}`)
@@ -48,11 +50,15 @@ export const prepareBrowserRequest = (
   body: string
   withCredentials: boolean
 } => {
-  const { headers, setup, withCredentials } = prepareBrowserCookies(request)
+  const { headers, setup, withCredentials } = prepareBrowserRequestHeaders(request)
   const postData = request.postData
-  const multipart = postData?.mimeType === 'multipart/form-data' && postData.params
-  const form = postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
-  if (multipart) {
+  const file = postData?._fileName
+  const multipart = file === undefined && postData?.mimeType === 'multipart/form-data' && postData.params
+  const form = file === undefined && postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
+  const upload = file !== undefined ? buildFileBody(file, 'js') : undefined
+  if (upload) {
+    setup.push(...upload.setup)
+  } else if (multipart) {
     setup.push(...buildFormData(multipart, 'js', 'body'))
   } else if (form) {
     setup.push('const body = new URLSearchParams();')
@@ -74,6 +80,6 @@ export const prepareBrowserRequest = (
     // This intentionally includes explicit Cookie headers, even without cookie-style parameters.
     // Cross-origin use additionally requires credentialed CORS and eligible stored cookies.
     withCredentials,
-    body: multipart ? 'body' : formBody,
+    body: upload?.body.value ?? (multipart ? 'body' : formBody),
   }
 }

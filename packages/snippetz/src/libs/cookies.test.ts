@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { clients } from '../clients'
 import { nodeFetch } from '../plugins/node/fetch/fetch'
 import { nodeUndici } from '../plugins/node/undici/undici'
-import { mergeCookieHeaders } from './cookies'
+import { prepareRequestHeaders } from './cookies'
 
 const mixedCookies = {
   name: 'mixed header casing and structured cookies',
@@ -124,7 +124,7 @@ describe('cookies', () => {
 
   it.each(cases)('merges $name without mutating the input', ({ request, expected }) => {
     const original = structuredClone(request)
-    expect(mergeCookieHeaders(request)).toStrictEqual(
+    expect(prepareRequestHeaders(request)).toStrictEqual(
       expected === undefined ? [] : [{ name: 'Cookie', value: expected }],
     )
     expect(request).toStrictEqual(original)
@@ -132,7 +132,7 @@ describe('cookies', () => {
 
   it('preserves unrelated repeated headers and an explicitly empty cookie header', () => {
     expect(
-      mergeCookieHeaders({
+      prepareRequestHeaders({
         headers: [
           { name: 'X-Test', value: 'one' },
           { name: 'cookie', value: '' },

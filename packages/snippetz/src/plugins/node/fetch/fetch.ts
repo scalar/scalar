@@ -1,10 +1,10 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, escapeJsString, objectToString } from '@/libs/javascript'
+import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 /**
  * node/fetch
@@ -36,7 +36,7 @@ export const nodeFetch: Plugin = {
     // Headers
     const headers = formDataHeaders({
       ...normalizedRequest,
-      headers: withBasicAuthHeader(mergeCookieHeaders(normalizedRequest), configuration),
+      headers: withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration),
     })
     if (headers?.length) {
       options.headers = {}
@@ -54,9 +54,13 @@ export const nodeFetch: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text) {
+      if (_fileName !== undefined) {
+        const upload = buildFileBody(_fileName, 'node')
+        prefix = formatSetup(upload.setup)
+        options.body = upload.body
+      } else if (mimeType === 'application/json' && text) {
         try {
           options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(text))})`)
         } catch {

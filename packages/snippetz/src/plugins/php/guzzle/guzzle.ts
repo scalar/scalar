@@ -1,8 +1,9 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
+import { fileUploadHeaders } from '@/libs/file-upload'
 import { hasRepeatedName, joinUrlAndQuery, normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { Raw, getCookieDomain, objectToString, quotePhpString } from '@/libs/php'
+import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, quotePhpString } from '@/libs/php'
 
 /**
  * php/guzzle
@@ -23,9 +24,10 @@ export const phpGuzzle: Plugin = {
     const url = keepsQueryInUrl ? joinUrlAndQuery(request.url || '', request.queryString) : request.url || ''
 
     // Handle headers
-    if (request.headers && Array.isArray(request.headers) && request.headers.length > 0) {
+    const requestHeaders = fileUploadHeaders(request)
+    if (requestHeaders.length > 0) {
       const headers: Record<string, any> = {}
-      request.headers.forEach((header) => {
+      requestHeaders.forEach((header) => {
         if (headers[header.name] === undefined) {
           headers[header.name] = header.value
         } else if (Array.isArray(headers[header.name])) {
@@ -61,7 +63,9 @@ export const phpGuzzle: Plugin = {
 
     // Handle request body
     if (request.postData) {
-      if (request.postData.mimeType === 'application/json') {
+      if (request.postData._fileName !== undefined) {
+        options.body = new Raw(openGuzzleUploadFile(request.postData._fileName))
+      } else if (request.postData.mimeType === 'application/json') {
         try {
           options.json = JSON.parse(request.postData.text || '{}')
         } catch (_e) {

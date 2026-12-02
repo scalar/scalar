@@ -1,4 +1,4 @@
-import type { Plugin } from '@scalar/types/snippetz'
+import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
 import { joinUrlAndQuery, normalizeRequest, processHeaders } from '@/libs/http'
@@ -101,23 +101,26 @@ const createHeaderCalls = (headers: Record<string, string>): string[] => {
 /**
  * Creates body chained call based on content type
  */
-const createBodyCall = (postData: any): string | null => {
+const createBodyCall = (postData: HarRequest['postData']): string | null => {
   if (!postData) {
     return null
   }
 
-  const { mimeType, text, params } = postData
+  const { mimeType, text, params, _fileName } = postData
+  if (_fileName !== undefined) {
+    return indent(1, `.body(std::fs::read(${wrapInDoubleQuotes(_fileName)})?)`)
+  }
 
   switch (mimeType) {
     case 'application/json': {
-      const formattedJson = formatJson(text)
+      const formattedJson = formatJson(text ?? 'null')
       return createChain('json', `&serde_json::json!(${formattedJson})`)
     }
 
     case 'application/x-www-form-urlencoded': {
       const formData =
         params
-          ?.map((param: any) => `(${wrapInDoubleQuotes(param.name)}, ${wrapInDoubleQuotes(param.value || '')})`)
+          ?.map((param) => `(${wrapInDoubleQuotes(param.name)}, ${wrapInDoubleQuotes(param.value || '')})`)
           .join(', ') || ''
       return createChain('form', `&[${formData}]`)
     }

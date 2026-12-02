@@ -14,10 +14,17 @@ export const javaOkhttp: Plugin = {
     const { url, method, headers } = prepareRequest(request)
     // OkHttp rejects every non-null body for GET and HEAD, including an empty one.
     const postData = ['GET', 'HEAD'].includes(method) ? undefined : request?.postData
-    const multipart = postData?.mimeType === 'multipart/form-data' && postData.params
+    const multipart =
+      postData?._fileName === undefined && postData?.mimeType === 'multipart/form-data' && postData.params
     const form = postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
     const lines = ['OkHttpClient client = new OkHttpClient();', '']
-    if (multipart) {
+    if (postData?._fileName !== undefined) {
+      const contentType = headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value
+      const mediaType = contentType ? `MediaType.parse(${quoteJava(contentType)})` : 'null'
+      lines.push(
+        `RequestBody body = RequestBody.create(${mediaType}, new java.io.File(${quoteJava(postData._fileName)}));`,
+      )
+    } else if (multipart) {
       lines.push('RequestBody body = new MultipartBody.Builder()', '  .setType(MultipartBody.FORM)')
       for (const param of multipart) {
         const name = quoteJava(param.name)

@@ -1,6 +1,7 @@
 import type { AvailableClient } from '@scalar/snippetz'
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
-import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
+import { type OperationObject, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { consoleErrorSpy } from '@test/vitest.setup'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -160,6 +161,76 @@ describe('generateCodeSnippet', () => {
     expect(result.content).toContain("--header 'Authorization: sample-token'")
     expect(result.content?.match(/Authorization/g)).toStrictEqual(['Authorization'])
     expect(result.displayContent).toBeUndefined()
+  })
+
+  it.each([
+    {
+      mediaType: 'text/plain',
+      media: { examples: { default: { value: '@literal-note' } } },
+      flag: "--data-raw '@literal-note'",
+    },
+    {
+      mediaType: 'application/octet-stream',
+      media: { examples: { default: { value: '@filename' } } },
+      flag: "--data-raw '@filename'",
+    },
+    {
+      mediaType: 'application/octet-stream',
+      media: { schema: coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary', example: '@filename' }) },
+      flag: "--data-raw '@filename'",
+    },
+    {
+      mediaType: 'image/png',
+      media: { schema: coerceValue(SchemaObjectSchema, {}) },
+      flag: "--data-binary '@filename'",
+    },
+    {
+      mediaType: 'application/octet-stream',
+      media: { schema: coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary' }) },
+      flag: "--data-binary '@filename'",
+    },
+    {
+      mediaType: 'image/png',
+      media: { examples: { default: { value: new File(['image'], 'picture.png') } } },
+      flag: "--data-binary '@picture.png'",
+    },
+  ])('uses $flag for a $mediaType request body', ({ mediaType, media, flag }) => {
+    const snippet = generateCodeSnippet({
+      ...baseParams,
+      clientId: 'shell/curl',
+      method: 'post',
+      operation: {
+        requestBody: { content: { [mediaType]: media } },
+      },
+      contentType: mediaType,
+      example: 'default',
+    })
+
+    expect(snippet).toBe(`curl https://api.example.com/users \\
+  --request POST \\
+  --header 'Content-Type: ${mediaType}' \\
+  ${flag}`)
+  })
+
+  it.each([
+    ['shell/wget', "--body-file='filename'"],
+    ['shell/httpie', "< 'filename'"],
+    ['python/python3', 'with open("filename", "rb") as file:'],
+    ['node/fetch', 'body: readFileSync("filename")'],
+    ['js/fetch', 'body: file'],
+  ] as const)('passes a generated whole-body upload to %s', (clientId, upload) => {
+    const contentType = 'image/png'
+    const snippet = generateCodeSnippet({
+      ...baseParams,
+      clientId,
+      contentType,
+      method: 'post',
+      operation: { requestBody: { content: { [contentType]: { schema: coerceValue(SchemaObjectSchema, {}) } } } },
+    })
+
+    expect(snippet).toContain(upload)
+    expect(snippet).toContain(contentType)
+    expect(snippet).not.toContain('@filename')
   })
 
   it.each([undefined, 'basic'])('marks unresolved code files unavailable (example: %s)', (example) => {

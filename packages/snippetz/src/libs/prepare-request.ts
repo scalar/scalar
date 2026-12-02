@@ -1,7 +1,7 @@
 import type { HarRequest, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { withBasicAuthHeader } from './basic-auth'
-import { mergeCookieHeaders } from './cookies'
+import { prepareRequestHeaders } from './cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from './http'
 
 /** A body segment is either literal UTF-8 text or a file read when the snippet runs. */
@@ -51,22 +51,23 @@ export const prepareRequest = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
 ): PreparedRequest => {
-  const headers = withBasicAuthHeader(mergeCookieHeaders(request), configuration)
+  const headers = withBasicAuthHeader(prepareRequestHeaders(request), configuration)
   const postData = request.postData
   const multipart =
-    postData?.mimeType === 'multipart/form-data' && postData.params ? multipartBody(postData.params) : undefined
-  const body =
-    multipart?.body ??
-    (postData
-      ? [
-          {
-            text:
-              postData.mimeType === 'application/x-www-form-urlencoded' && postData.params
-                ? new URLSearchParams(postData.params.map(({ name, value }) => [name, value ?? ''])).toString()
-                : (postData.text ?? ''),
-          },
-        ]
-      : undefined)
+    postData?._fileName === undefined && postData?.mimeType === 'multipart/form-data' && postData.params
+      ? multipartBody(postData.params)
+      : undefined
+  const file = postData?._fileName
+  let body = multipart?.body
+  if (file !== undefined) {
+    body = [{ file }]
+  } else if (postData && !multipart) {
+    const text =
+      postData.mimeType === 'application/x-www-form-urlencoded' && postData.params
+        ? new URLSearchParams(postData.params.map(({ name, value }) => [name, value ?? ''])).toString()
+        : (postData.text ?? '')
+    body = [{ text }]
+  }
   const contentType = multipart?.contentType ?? postData?.mimeType
   const bodyHeaders = multipart ? headers.filter(({ name }) => name.toLowerCase() !== 'content-type') : headers
   if (contentType && !bodyHeaders.some(({ name }) => name.toLowerCase() === 'content-type')) {
@@ -81,7 +82,10 @@ export const prepareRequest = (
 }
 
 /** Locate the framing marker that file serializers replace with a runtime boundary. */
-export const multipartFileBoundary = (request: ReturnType<typeof prepareRequest> | undefined): string | undefined =>
-  request?.body?.some((segment) => 'file' in segment)
-    ? request.headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value.split('boundary=')[1]
-    : undefined
+export const multipartFileBoundary = (request: PreparedRequest | undefined): string | undefined => {
+  const body = request?.body
+  if (body && body.length > 1 && body.some((segment) => 'file' in segment)) {
+    return request.headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value.split('boundary=')[1]
+  }
+  return undefined
+}

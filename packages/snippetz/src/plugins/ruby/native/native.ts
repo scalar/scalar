@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /** Escapes a double-quoted Ruby string, including a `#` that would otherwise start `#{}`, `#$` or `#@` interpolation. */
@@ -91,7 +91,11 @@ export const rubyNative: Plugin = {
     const encodedUrl = encodeUrlWithPathPreservedBrackets(rawUrl)
 
     const lines: string[] = ["require 'uri'", "require 'net/http'", '']
-    maybeAddCustomMethodClass(lines, normalizedRequest.method, Boolean(normalizedRequest.postData?.text))
+    maybeAddCustomMethodClass(
+      lines,
+      normalizedRequest.method,
+      Boolean(normalizedRequest.postData?.text || normalizedRequest.postData?._fileName !== undefined),
+    )
 
     lines.push(`url = URI("${escapeRubyDoubleQuoted(encodedUrl)}")`, '')
 
@@ -112,14 +116,16 @@ export const rubyNative: Plugin = {
       lines.push(`request.basic_auth("${username}", "${password}")`)
     }
 
-    for (const header of mergeCookieHeaders(normalizedRequest)) {
+    for (const header of prepareRequestHeaders(normalizedRequest)) {
       lines.push(`request["${escapeRubyDoubleQuoted(header.name)}"] = '${escapeRubySingleQuoted(header.value)}'`)
     }
 
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text !== undefined) {
+      if (_fileName !== undefined) {
+        lines.push(`request.body = File.binread(${toRubyStringLiteral(_fileName)})`)
+      } else if (mimeType === 'application/json' && text !== undefined) {
         try {
           const parsed = JSON.parse(text)
           const prettyJson = JSON.stringify(parsed, null, 2)

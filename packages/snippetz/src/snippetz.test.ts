@@ -1,3 +1,12 @@
+import { execFile } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
+import type { AvailableClient } from '@scalar/types/snippetz'
 import { describe, expect, it } from 'vitest'
 
 import { snippetz } from './snippetz'
@@ -203,6 +212,158 @@ describe('snippetz', () => {
       })
     expect(snippet).toContain(mapClients.has(`${target}/${client}`) ? value : encodeURIComponent(value))
   })
+
+  const uploadFile = 'photo file.bin'
+  const uploadExpressions = {
+    'c/libcurl': 'CURLOPT_READDATA, file',
+    'clojure/clj_http': ':body (clojure.java.io/file "photo file.bin")',
+    'csharp/httpclient': 'request.Content = new StreamContent(file)',
+    'csharp/restsharp': 'AddBody(System.IO.File.ReadAllBytes("photo file.bin"), "image/png")',
+    'dart/http': "await File('photo file.bin').readAsBytes()",
+    'fsharp/httpclient': 'let content = new StreamContent(file)',
+    'go/native': 'http.NewRequest("PUT", requestUrl, bytes.NewReader(payload))',
+    'http/http1.1': '< photo file.bin',
+    'java/asynchttp': '.setBody(body.toByteArray())',
+    'java/nethttp': 'BodyPublishers.ofByteArray(body.toByteArray())',
+    'java/okhttp': '.method("PUT", body)',
+    'java/unirest': '.body(body.toByteArray())',
+    'js/axios': 'data: file',
+    'js/fetch': 'body: file',
+    'js/jquery': 'data: file',
+    'js/ofetch': 'body: file',
+    'js/xhr': 'xhr.send(file)',
+    'julia/http': 'read("photo file.bin")',
+    'kotlin/okhttp': '.put(body)',
+    'node/axios': 'data: readFileSync("photo file.bin")',
+    'node/fetch': 'body: readFileSync("photo file.bin")',
+    'node/ofetch': 'body: readFileSync("photo file.bin")',
+    'node/undici': 'body: readFileSync("photo file.bin")',
+    'objc/nsurlsession': 'dataWithContentsOfFile:@"photo file.bin"',
+    'ocaml/cohttp': 'Lwt_io.with_file ~mode:Lwt_io.Input "photo file.bin"',
+    'php/curl': "file_get_contents('photo file.bin')",
+    'php/guzzle': "'body' => \\GuzzleHttp\\Psr7\\Utils::tryFopen('photo file.bin', 'rb')",
+    'php/laravel': "withBody(\\GuzzleHttp\\Psr7\\Utils::tryFopen('photo file.bin', 'rb'), 'image/png')",
+    'powershell/restmethod': "[System.IO.File]::ReadAllBytes('photo file.bin')",
+    'powershell/webrequest': "[System.IO.File]::ReadAllBytes('photo file.bin')",
+    'python/aiohttp': 'data=payload',
+    'python/httpx_async': 'content=payload',
+    'python/httpx_sync': 'content=payload',
+    'python/python3': 'body=payload',
+    'python/requests': 'data=payload',
+    'r/httr2': 'req_body_file("photo file.bin")',
+    'ruby/native': 'request.body = File.binread("photo file.bin")',
+    'rust/reqwest': '.body(std::fs::read("photo file.bin")?)',
+    'shell/curl': "--data-binary '@photo file.bin'",
+    'shell/httpie': "< 'photo file.bin'",
+    'shell/wget': "--body-file='photo file.bin'",
+    'swift/nsurlsession': 'request.httpBody = try Data(contentsOf: URL(fileURLWithPath: "photo file.bin"))',
+  } satisfies Partial<Record<AvailableClient, string>>
+
+  it('covers every registered client in the whole-body upload cases', () => {
+    expect(Object.keys(uploadExpressions).sort()).toStrictEqual(
+      snippetz()
+        .plugins()
+        .map(({ target, client }) => `${target}/${client}`)
+        .sort(),
+    )
+  })
+
+  it.each(Object.entries(uploadExpressions))('uses a whole-body upload in %s', (id, expression) => {
+    const [target = '', client = ''] = id.split('/')
+    const plugin = snippetz().findPlugin(target, client)
+    if (!plugin) {
+      throw new Error(`Missing plugin ${id}`)
+    }
+    const request = { url: 'https://example.com/photo', method: 'PUT' }
+    const placeholder = '@inline-placeholder'
+    const snippet = plugin.generate({
+      ...request,
+      headers: [{ name: 'content-length', value: '861234' }],
+      postData: { mimeType: 'image/png', text: placeholder, _fileName: uploadFile },
+    })
+
+    expect(snippet).toContain(expression)
+    expect(snippet).toContain('image/png')
+    expect(snippet).not.toContain('861234')
+    expect(snippet).not.toContain(placeholder)
+    if (target === 'js') {
+      expect(snippet).toContain(`document.querySelector('input[type="file"]').files[0]`)
+    } else {
+      expect(snippet).toContain(uploadFile)
+    }
+
+    expect(plugin.generate({ ...request, postData: { mimeType: 'text/plain', text: placeholder } })).toContain(
+      placeholder,
+    )
+  })
+
+  it('sends a whole-body file upload with Basic auth in a generated Node Fetch snippet', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'scalar-snippet-upload-'))
+    const fileName = "photo's data.bin"
+    const bytes = Buffer.from([0, 0xff, 0x80, 0x0d, 0x0a])
+    const received: {
+      method: string | undefined
+      contentType: string | undefined
+      authorization: string | undefined
+      body: Buffer
+    }[] = []
+    const server = createServer((request, response) => {
+      const chunks: Buffer[] = []
+      request.on('data', (chunk: Buffer) => chunks.push(chunk))
+      request.on('end', () => {
+        received.push({
+          method: request.method,
+          contentType: request.headers['content-type'],
+          authorization: request.headers.authorization,
+          body: Buffer.concat(chunks),
+        })
+        response.end()
+      })
+    })
+
+    try {
+      await writeFile(join(directory, fileName), bytes)
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a local server address')
+      }
+
+      const snippet = snippetz().print(
+        'node',
+        'fetch',
+        {
+          url: `http://127.0.0.1:${address.port}/photo`,
+          method: 'PUT',
+          headers: [{ name: 'Content-Length', value: '861234' }],
+          postData: { mimeType: 'image/png', text: '', _fileName: fileName },
+        },
+        { auth: { username: 'user', password: 'päss' } },
+      )
+      if (!snippet) {
+        throw new Error('Expected a Node Fetch snippet')
+      }
+      await promisify(execFile)(process.execPath, ['--input-type=module', '-e', snippet], {
+        cwd: directory,
+        timeout: 5000,
+      })
+      expect(received).toStrictEqual([
+        {
+          method: 'PUT',
+          contentType: 'image/png',
+          authorization: `Basic ${Buffer.from('user:päss').toString('base64')}`,
+          body: bytes,
+        },
+      ])
+    } finally {
+      server.closeAllConnections()
+      if (server.listening) {
+        await new Promise<void>((resolve) => server.close(() => resolve()))
+      }
+      await rm(directory, { recursive: true, force: true })
+    }
+  }, 10000)
 
   it('returns code for undici', () => {
     const snippet = snippetz().print('node', 'undici', {

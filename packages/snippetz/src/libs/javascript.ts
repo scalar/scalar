@@ -102,3 +102,15 @@ function indentString(str: string, indent: number) {
 
 /** Format setup statements with a blank line before the request. */
 export const formatSetup = (setup: string[]): string => (setup.length ? `${setup.join('\n')}\n\n` : '')
+
+/** Resolve the bytes at runtime. Browser snippets use a user-selected file. */
+export const buildFileBody = (fileName: string, target: 'js' | 'node'): { setup: string[]; body: Raw } =>
+  target === 'node'
+    ? { setup: ["import { readFileSync } from 'node:fs';"], body: new Raw(`readFileSync(${JSON.stringify(fileName)})`) }
+    : {
+        setup: [
+          '// Select the upload file with an <input type="file"> element first.',
+          `const file = document.querySelector('input[type="file"]').files[0];`,
+        ],
+        body: new Raw('file'),
+      }

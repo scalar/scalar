@@ -72,7 +72,10 @@ export const formDataHeaders = (
   request: Partial<HarRequest>,
   variable = 'formData',
 ): { name: string; value: string | Raw }[] | undefined => {
-  const params = request.postData?.mimeType === 'multipart/form-data' ? request.postData.params : undefined
+  const params =
+    request.postData?._fileName === undefined && request.postData?.mimeType === 'multipart/form-data'
+      ? request.postData.params
+      : undefined
   if (!params) {
     return request.headers
   }

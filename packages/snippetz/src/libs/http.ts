@@ -1,7 +1,7 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import type { HarRequest } from '@scalar/types/snippetz'
 
-import { mergeCookieHeaders } from './cookies'
+import { prepareRequestHeaders } from './cookies'
 
 type HeaderPair = {
   name: string
@@ -94,12 +94,17 @@ export const joinUrlAndQuery = (url: string, queryString?: NameValuePair[]): str
 /**
  * Collects deduplicated headers and optional cookie headers.
  */
-export const collectHeaders = (headers?: NameOptionalValuePair[], cookies?: NameValuePair[]): HeaderPair[] => {
+export const collectHeaders = (
+  headers?: NameOptionalValuePair[],
+  cookies?: NameValuePair[],
+  postData?: HarRequest['postData'],
+): HeaderPair[] => {
   const dedupedHeaders = new Map<string, string>()
 
-  mergeCookieHeaders({
+  prepareRequestHeaders({
     headers: headers?.map(({ name, value }) => ({ name, value: value ?? '' })),
     cookies,
+    postData,
   }).forEach((header) => {
     if (header.name) {
       dedupedHeaders.set(header.name, header.value ?? '')
@@ -144,7 +149,7 @@ export function reduceQueryParams(query: HarRequest['queryString'] = []): Record
 export function processHeaders(request: Partial<HarRequest>): Record<string, string> {
   const headers: Record<string, string> = {}
 
-  for (const header of mergeCookieHeaders(request)) {
+  for (const header of prepareRequestHeaders(request)) {
     if (header.value && !/[; ]/.test(header.name)) {
       headers[header.name] = header.value
     }

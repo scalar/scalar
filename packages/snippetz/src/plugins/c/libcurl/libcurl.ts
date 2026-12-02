@@ -1,7 +1,7 @@
 import type { Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 const escapeCString = (value: string): string =>
@@ -87,8 +87,10 @@ export const cLibcurl: Plugin = {
     const normalizedUrl = normalizeUrl(request.url ?? '')
     const fullUrl = joinUrlAndQuery(normalizedUrl, request.queryString)
     const body = request.postData
-    const isMultipartBody = body?.mimeType === 'multipart/form-data' && Boolean(body.params?.length)
-    const mergedHeaders = mergeCookieHeaders(request)
+    const file = body?._fileName
+    const isMultipartBody =
+      file === undefined && body?.mimeType === 'multipart/form-data' && Boolean(body.params?.length)
+    const mergedHeaders = prepareRequestHeaders(request)
     const headers = mergedHeaders.filter(({ name }) => name.toLowerCase() !== 'cookie')
     const hasHeaders = headers.length > 0
     const shouldEnableCompression = headers.some(
@@ -97,6 +99,17 @@ export const cLibcurl: Plugin = {
 
     const lines: string[] = [
       '#include <curl/curl.h>',
+      ...(file === undefined
+        ? []
+        : [
+            '#include <stdio.h>',
+            '',
+            'static size_t read_file(char *buffer, size_t size, size_t count, void *context) {',
+            '  FILE *file = context;',
+            '  size_t bytes = fread(buffer, 1, size * count, file);',
+            '  return ferror(file) ? CURL_READFUNC_ABORT : bytes;',
+            '}',
+          ]),
       '',
       'int main(void) {',
       '  curl_global_init(CURL_GLOBAL_DEFAULT);',
@@ -109,6 +122,29 @@ export const cLibcurl: Plugin = {
       `  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "${escapeCString(method)}");`,
       `  curl_easy_setopt(curl, CURLOPT_URL, "${escapeCString(fullUrl)}");`,
     ]
+
+    if (file !== undefined) {
+      lines.push(
+        '',
+        `  FILE *file = fopen("${escapeCString(file)}", "rb");`,
+        '  if (!file) {',
+        '    perror("Could not open upload file");',
+        '    curl_easy_cleanup(curl);',
+        '    curl_global_cleanup();',
+        '    return 1;',
+        '  }',
+        '  curl_easy_setopt(curl, CURLOPT_UPLOAD, 1L);',
+        '  curl_easy_setopt(curl, CURLOPT_READFUNCTION, read_file);',
+        '  curl_easy_setopt(curl, CURLOPT_READDATA, file);',
+        '  if (fseek(file, 0, SEEK_END) == 0) {',
+        '    long size = ftell(file);',
+        '    rewind(file);',
+        '    if (size >= 0) {',
+        '      curl_easy_setopt(curl, CURLOPT_INFILESIZE_LARGE, (curl_off_t)size);',
+        '    }',
+        '  }',
+      )
+    }
 
     const auth = getBasicAuth(request, configuration)
     if (auth) {
@@ -134,7 +170,7 @@ export const cLibcurl: Plugin = {
       lines.push('', '  curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");')
     }
 
-    if (body) {
+    if (body && file === undefined) {
       if (isMultipartBody && body.params) {
         lines.push('', '  curl_mime *mime = curl_mime_init(curl);')
 
@@ -175,6 +211,9 @@ export const cLibcurl: Plugin = {
     lines.push('', '  CURLcode res = curl_easy_perform(curl);')
 
     lines.push('  curl_easy_cleanup(curl);')
+    if (file !== undefined) {
+      lines.push('  fclose(file);')
+    }
 
     if (isMultipartBody) {
       lines.push('  curl_mime_free(mime);')

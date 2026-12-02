@@ -1,7 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
-import { mergeCookieHeaders } from '@/libs/cookies'
+import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
 /** Methods OkHttp exposes as dedicated builder calls (anything else uses `.method(...)`). */
@@ -27,13 +27,19 @@ export const kotlinOkhttp: Plugin = {
     const method = normalizeMethod(request?.method)
     const url = normalizeUrl(joinUrlAndQuery(request?.url ?? '', request?.queryString))
     const postData = request?.postData
+    const headers = prepareRequestHeaders(request ?? {})
 
     const lines: string[] = ['val client = OkHttpClient()', '']
 
     // Body. Whenever a `val body` is emitted below, `hasBody` flips so the request
     // builder passes it through for both dedicated and custom method calls.
     let hasBody = false
-    if (postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params) {
+    if (postData?._fileName !== undefined) {
+      const contentType = headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value
+      const mediaType = contentType ? `MediaType.parse(${quote(contentType)})` : 'null'
+      lines.push(`val body = RequestBody.create(${mediaType}, java.io.File(${quote(postData._fileName)}))`)
+      hasBody = true
+    } else if (postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params) {
       lines.push('val body = FormBody.Builder()')
       postData.params.forEach((param) => {
         lines.push(`  .add(${quote(param.name ?? '')}, ${quote(param.value ?? '')})`)
@@ -87,7 +93,7 @@ export const kotlinOkhttp: Plugin = {
       )
     }
     // Headers, including cookies folded into a single Cookie header
-    mergeCookieHeaders(request ?? {}).forEach((header) => {
+    headers.forEach((header) => {
       lines.push(`  .addHeader(${quote(header.name)}, ${quote(header.value)})`)
     })
 

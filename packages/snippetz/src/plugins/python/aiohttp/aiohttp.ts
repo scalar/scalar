@@ -1,8 +1,9 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
+import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { LENGTH_CONSIDERED_AS_SHORT, formatPythonValue } from '@/plugins/python/requestsLike'
+import { LENGTH_CONSIDERED_AS_SHORT, formatPythonValue, pythonFileBody } from '@/plugins/python/requestsLike'
 
 const indent = (value: string, prefix = '    '): string =>
   value
@@ -47,8 +48,9 @@ export const pythonAiohttp: Plugin = {
     const sessionArgs: string[] = []
     const setupLines: string[] = []
 
-    if (normalizedRequest.headers?.length) {
-      const headers = normalizedRequest.headers.reduce<Record<string, string>>((acc, header) => {
+    const uploadHeaders = fileUploadHeaders(normalizedRequest)
+    if (uploadHeaders.length) {
+      const headers = uploadHeaders.reduce<Record<string, string>>((acc, header) => {
         if (!(header.name in acc)) {
           acc[header.name] = header.value
         }
@@ -76,9 +78,12 @@ export const pythonAiohttp: Plugin = {
     }
 
     if (normalizedRequest.postData) {
-      const { mimeType, text, params } = normalizedRequest.postData
+      const { mimeType, text, params, _fileName } = normalizedRequest.postData
 
-      if (mimeType === 'application/json' && text) {
+      if (_fileName !== undefined) {
+        setupLines.push(...pythonFileBody(_fileName, 'payload'))
+        requestArgs.push('data=payload')
+      } else if (mimeType === 'application/json' && text) {
         try {
           requestArgs.push(`json=${formatPythonValue(JSON.parse(text))}`)
         } catch {
