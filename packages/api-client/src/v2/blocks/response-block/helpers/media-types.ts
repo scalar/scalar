@@ -1,9 +1,11 @@
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import type { CodeMirrorLanguage } from '@scalar/use-codemirror'
 
+/** Built-in response body preview modes. */
 export type MediaPreview = 'object' | 'image' | 'video' | 'audio' | 'json' | 'ndjson'
 
-type MediaConfig = {
+/** Display and download options for a MIME type. */
+export type MediaConfig = {
   preview?: MediaPreview
   alpha?: boolean
   raw?: boolean
@@ -153,6 +155,7 @@ const mediaTypes: { [type: string]: MediaConfig | undefined } = {
   },
   'text/markdown': { extension: '.md', raw: true },
   'text/plain': { extension: '.txt', raw: true },
+  'text/x-markdown': { extension: '.md', raw: true },
   'text/xml': { extension: '.xml', raw: true, language: 'xml' },
   'text/yaml': { extension: '.yaml', raw: true, language: 'yaml' },
   'video/3gpp': { extension: '.3gp' },

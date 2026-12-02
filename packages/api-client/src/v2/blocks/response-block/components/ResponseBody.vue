@@ -21,6 +21,7 @@ const {
   data,
   headers,
   plugins = [],
+  rawBody,
 } = defineProps<{
   title: string
   layout: 'client' | 'reference'
@@ -28,6 +29,7 @@ const {
   data: unknown
   headers: { name: string; value: string }[]
   plugins?: ClientPlugin[]
+  rawBody?: ArrayBuffer
 }>()
 
 const { translate } = useLocalization()
@@ -39,6 +41,7 @@ const responseBody = computed(() =>
   processResponseBody({
     data,
     headers,
+    rawBody,
   }),
 )
 
@@ -49,7 +52,10 @@ const showDownload = computed<boolean>(() => {
 
   const isEmptyAttachment =
     bodyState === 'empty' && responseBody.value.isAttachment
-  return Boolean((data || isEmptyAttachment) && responseBody.value.dataUrl)
+  return Boolean(
+    (data || rawBody?.byteLength || isEmptyAttachment) &&
+    responseBody.value.dataUrl,
+  )
 })
 
 const mimeEssence = computed(() => responseBody.value.mimeType.essence)

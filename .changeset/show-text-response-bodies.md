@@ -1,5 +1,6 @@
 ---
 '@scalar/api-client': patch
+'@scalar/agent-chat': patch
 ---
 
-Display `text/*` responses as text, including Markdown and other types without a dedicated preview. Markdown downloads use `.md`, and large text responses use the virtualized viewer.
+Display non-streaming `text/*` responses as text in the API Client and Agent Chat. In the API Client, large text responses use the virtualized viewer, Markdown downloads use `.md`, and downloads preserve the original bytes of live text responses.

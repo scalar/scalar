@@ -10,10 +10,11 @@ import { useLocalization } from '@/v2/features/localization'
 
 import ResponseBodyDownload from './ResponseBodyDownload.vue'
 
-const { content, data, headers } = defineProps<{
+const { content, data, headers, rawBody } = defineProps<{
   content: string
   data: unknown
   headers: { name: string; value: string }[]
+  rawBody?: ArrayBuffer
 }>()
 
 const { translate } = useLocalization()
@@ -22,6 +23,7 @@ const responseBody = computed(() =>
   processResponseBody({
     data,
     headers,
+    rawBody,
   }),
 )
 

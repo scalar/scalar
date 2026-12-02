@@ -293,6 +293,7 @@ const filterLabels = computed(() => ({
             :content="response!.data"
             :data="response?.data"
             :headers="responseHeaders"
+            :rawBody="response.rawBody"
             :role="activeFilter === 'All' ? 'none' : 'tabpanel'" />
 
           <!-- Regular response body -->
@@ -306,6 +307,7 @@ const filterLabels = computed(() => ({
             :headers="responseHeaders"
             layout="client"
             :plugins="plugins"
+            :rawBody="response.rawBody"
             :role="activeFilter === 'All' ? 'none' : 'tabpanel'"
             :title="translate('apiClient.responseBlock.body')" />
         </template>
