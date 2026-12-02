@@ -18,6 +18,21 @@ const SCRIPT_MERGE_CONFIG = [
   },
 ] as const
 
+const hasOnlyUnpopulatedExamples = (parameter: OpenAPIV3_1.ParameterObject): boolean => {
+  const examples = Object.values(parameter.examples ?? {})
+  return (
+    examples.length > 0 &&
+    examples.every((example) => {
+      if ('$ref' in example || example.externalValue !== undefined) {
+        return false
+      }
+
+      const value: unknown = example.value
+      return value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+    })
+  )
+}
+
 /**
  * Merges two OpenAPI OperationObject instances.
  * Assumes that all example names (keys in the 'examples' objects) are unique across both operations.
@@ -96,14 +111,22 @@ export const mergeOperations = (
   if (operation1.parameters) {
     for (const parameter of operation1.parameters) {
       const id = getParameterKey(parameter)
-      if (parameters.has(id)) {
-        const existingParameter = parameters.get(id)
-        if (existingParameter) {
-          // Example keys are expected to be unique, so shallow merge is safe.
-          existingParameter.examples = {
-            ...existingParameter.examples,
-            ...parameter.examples,
-          }
+      const existingParameter = parameters.get(id)
+      if (existingParameter) {
+        // Keep the earlier schema when the incoming examples supply no populated values.
+        if (
+          (existingParameter.in === 'query' || existingParameter.in === 'header') &&
+          parameter.schema &&
+          hasOnlyUnpopulatedExamples(existingParameter) &&
+          !hasOnlyUnpopulatedExamples(parameter)
+        ) {
+          existingParameter.schema = parameter.schema
+        }
+
+        // Example keys are expected to be unique, so shallow merge is safe.
+        existingParameter.examples = {
+          ...existingParameter.examples,
+          ...parameter.examples,
         }
       } else {
         parameters.set(id, parameter)

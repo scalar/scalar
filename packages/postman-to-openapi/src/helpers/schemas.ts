@@ -77,8 +77,8 @@ const getSchemaKey = (value: unknown, keyword?: string): string => {
  * by checking its JavaScript type and attempting to parse it
  * as a number or boolean if it's a string.
  */
-export function inferSchemaType(value: any): OpenAPIV3_1.NonArraySchemaObject {
-  if (typeof value === 'number') {
+export function inferSchemaType(value: unknown): OpenAPIV3_1.NonArraySchemaObject {
+  if (typeof value === 'number' && Number.isFinite(value)) {
     return { type: Number.isInteger(value) ? 'integer' : 'number' }
   }
 
@@ -87,9 +87,10 @@ export function inferSchemaType(value: any): OpenAPIV3_1.NonArraySchemaObject {
   }
 
   if (typeof value === 'string') {
-    const num = Number(value)
+    // `Number('')` is 0, so an empty value would otherwise look like an integer.
+    const num = value.trim() === '' ? Number.NaN : Number(value)
 
-    if (!isNaN(num)) {
+    if (Number.isFinite(num)) {
       return { type: Number.isInteger(num) ? 'integer' : 'number' }
     }
 

@@ -277,13 +277,17 @@ describe('schemas', () => {
       })
     })
 
-    it('infers integer type from empty string (parsed as 0)', () => {
-      const result = inferSchemaType('')
-
-      expect(result).toEqual({
-        type: 'integer',
-      })
+    it('infers string type from an empty or blank string', () => {
+      expect(inferSchemaType('')).toStrictEqual({ type: 'string' })
+      expect(inferSchemaType('  ')).toStrictEqual({ type: 'string' })
     })
+
+    it.each(['Infinity', '-Infinity', '1e400', Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN])(
+      'infers string type from the non-finite value %p',
+      (value) => {
+        expect(inferSchemaType(value)).toStrictEqual({ type: 'string' })
+      },
+    )
 
     it('infers string type when value is undefined', () => {
       const result = inferSchemaType(undefined)
