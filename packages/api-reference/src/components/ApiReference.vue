@@ -2297,6 +2297,7 @@ const isShellPanelShown = computed(
 /** The reference card, which the reading position and the focus fallback look into */
 const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
+const referenceContent = useTemplateRef<HTMLElement>('referenceContent')
 const getStickyNavigation = (
   card: HTMLElement,
 ): {
@@ -2341,10 +2342,12 @@ const {
   navigationInset,
   navigationMaxHeight,
   toolbarInset,
+  contentInset,
   contentReservation,
 } = useRegisteredHeaderOffset(
   referenceRoot,
   referenceLayout,
+  referenceContent,
   getStickyNavigation,
   getStickyToolbar,
 )
@@ -2359,7 +2362,9 @@ const referenceRootAttrs = computed(() => {
       }
     : {}
 
-  return navigationInset.value || toolbarInset.value !== undefined
+  return navigationInset.value ||
+    toolbarInset.value !== undefined ||
+    contentInset.value !== undefined
     ? {
         ...shellAttrs,
         style: {
@@ -2374,6 +2379,10 @@ const referenceRootAttrs = computed(() => {
             toolbarInset.value === undefined
               ? undefined
               : `${toolbarInset.value}px`,
+          '--refs-registered-content-offset':
+            contentInset.value === undefined
+              ? undefined
+              : `${contentInset.value}px`,
           '--refs-measured-content-reservation': contentReservation.value
             ? `${contentReservation.value}px`
             : undefined,
@@ -2790,6 +2799,7 @@ const sidebarCta = computed((): SidebarCta => {
 
       <!-- Primary Content -->
       <main
+        ref="referenceContent"
         :aria-label="
           apiReferenceLocalization.translate('navigation.mainContent', {
             name: workspaceStore.workspace.activeDocument?.info?.title ?? '',
@@ -2944,6 +2954,12 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-manual-viewport-offset: calc(
       var(--refs-content-reservation) + var(--refs-content-offset, 0px)
     );
+    /* Keep automatic content clearance separate from the sidebar's authored inset. */
+    --refs-registered-scroll-offset: var(
+      --refs-registered-content-offset,
+      none
+    );
+    --refs-content-header-height: var(--refs-registered-content-offset);
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
       var(--refs-content-header-height, var(--refs-header-height, 0px)) +

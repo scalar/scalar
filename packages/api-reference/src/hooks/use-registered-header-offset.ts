@@ -71,6 +71,7 @@ const measureStickyInset = (
 export const useRegisteredHeaderOffset = (
   reference: Readonly<Ref<HTMLElement | null>>,
   layout: Readonly<Ref<HTMLElement | null>>,
+  content: Readonly<Ref<HTMLElement | null>>,
   getNavigation: (
     layout: HTMLElement,
   ) => { element: HTMLElement; controls: HTMLElement[]; naturalTop: number; isDesktop: boolean } | null,
@@ -79,19 +80,22 @@ export const useRegisteredHeaderOffset = (
   navigationInset: Ref<number>
   navigationMaxHeight: Ref<number | undefined>
   toolbarInset: Ref<number | undefined>
+  contentInset: Ref<number | undefined>
   contentReservation: Ref<number>
 } => {
   const navigationInset = ref(0)
   const navigationMaxHeight = ref<number>()
   const toolbarInset = ref<number>()
+  const contentInset = ref<number>()
   const contentReservation = ref(0)
 
   watch(
-    [reference, layout],
-    ([root, card], _, onCleanup) => {
+    [reference, layout, content],
+    ([root, card, renderedContent], _, onCleanup) => {
       navigationInset.value = 0
       navigationMaxHeight.value = undefined
       toolbarInset.value = undefined
+      contentInset.value = undefined
       contentReservation.value = 0
       const document = root?.ownerDocument
       const window = document?.defaultView
@@ -106,6 +110,8 @@ export const useRegisteredHeaderOffset = (
       let observedControls: HTMLElement[] = []
       const navigationProbe = createReservationProbe(document)
       const toolbarProbe = createReservationProbe(document)
+      const contentProbe = createReservationProbe(document)
+      const desktop = window.matchMedia?.('(width >= 1000px)')
       const headerRects = new Map<HTMLElement, DOMRectReadOnly>()
 
       const clearOffsets = (): void => {
@@ -155,6 +161,32 @@ export const useRegisteredHeaderOffset = (
 
       const measure = (): void => {
         const target = headers.length ? getNavigation(card) : null
+        const toolbar = headers.length ? getToolbar(root) : null
+        const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
+        if (headers.length && renderedContent && desktop?.matches && !toolbar) {
+          // A header can cover the content and the sidebar independently.
+          const { scrollportTop, visibleTop, visibleBottom, sidebarChromeHeight, scale } = measureStickyInset(
+            renderedContent,
+            contentProbe,
+          )
+          const manualHeight = Number.parseFloat(window.getComputedStyle(contentProbe.contentReservation).height) || 0
+          const manualBottom = scrollportTop + (manualHeight - sidebarChromeHeight) * scale
+          const minimumOffset = Math.max(0, manualBottom - visibleTop)
+          const offset = getStickyHeaderOffset(renderedContent, visibleTop, {
+            headers,
+            requireCenter: false,
+            minimumOffset,
+            getHeaderRects: (header) =>
+              (coverageRects.get(header) ?? []).filter(
+                (rect) => rect.bottom + sidebarChromeHeight * scale < visibleBottom,
+              ),
+          })
+          contentInset.value =
+            offset > minimumOffset ? (visibleTop + offset - scrollportTop) / scale + sidebarChromeHeight : undefined
+        } else {
+          contentProbe.container.remove()
+          contentInset.value = undefined
+        }
         if (!target) {
           navigationProbe.container.remove()
           clearOffsets()
@@ -196,12 +228,10 @@ export const useRegisteredHeaderOffset = (
         const clearanceHeight = chromeHeight + actionHeight
         const firstControlTop = targetRects.reduce((top, rect) => Math.min(top, rect.top), Number.POSITIVE_INFINITY)
         const firstControlOffset = Number.isFinite(firstControlTop) ? firstControlTop - navigationTop + 1 : 0
-        const toolbar = getToolbar(root)
         const toolbarBounds = toolbar?.getBoundingClientRect()
         const toolbarHeight = toolbarBounds?.height ?? 0
         // Keep the first control reachable in short panes, even when later actions need scrolling.
         const lastUsableInset = visibleBottom - Math.max(chromeHeight + firstControlOffset, toolbarHeight / 2, 1)
-        const coverageRects = new Map(headers.map((header) => [header, readHeaderRects(header)]))
         const coveringRects = [...coverageRects]
           .flatMap(([header, rects]) => (header.contains(navigation) ? [] : rects))
           .filter((rect) => rect.right > navigationBounds.left && rect.left < navigationBounds.right)
@@ -496,6 +526,11 @@ export const useRegisteredHeaderOffset = (
           resizeObserver?.observe(navigationProbe.contentReservation)
           resizeObserver?.observe(navigationProbe.sidebarChrome)
           resizeObserver?.observe(toolbarProbe.reservation)
+          if (renderedContent) {
+            resizeObserver?.observe(contentProbe.contentReservation)
+            resizeObserver?.observe(contentProbe.sidebarChrome)
+            observeStyles(renderedContent)
+          }
           observeStyles(card)
           observeHostLayout()
           // Host stylesheet edits can move a header without changing its visible ratio.
@@ -605,6 +640,7 @@ export const useRegisteredHeaderOffset = (
         intersectionObserver?.disconnect()
         navigationProbe.container.remove()
         toolbarProbe.container.remove()
+        contentProbe.container.remove()
         root.removeEventListener('pointerenter', scheduleMeasure)
         root.removeEventListener('pointerleave', scheduleMeasure)
         for (const scope of scopes) {
@@ -632,5 +668,5 @@ export const useRegisteredHeaderOffset = (
     { flush: 'post' },
   )
 
-  return { navigationInset, navigationMaxHeight, toolbarInset, contentReservation }
+  return { navigationInset, navigationMaxHeight, toolbarInset, contentInset, contentReservation }
 }

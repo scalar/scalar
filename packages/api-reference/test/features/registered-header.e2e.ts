@@ -1306,6 +1306,42 @@ test.describe('registered host header', () => {
     await openSearch(sidebar.getByRole('button', { name: /Search/ }))
   })
 
+  test('keeps desktop breadcrumbs and examples below registered headers', async ({ page }) => {
+    await page.setViewportSize({ width: 1480, height: 800 })
+    await page.goto(`${server.url}?nested-tags`)
+    // Leave room for the example to pin while the operation scrolls.
+    await page.addStyleTag({ content: '.operation-description { min-height: 520px; }' })
+    const { sidebar, search } = await getSidebarSearch(page)
+    await selectSearchOperation(search, 'Read project 4')
+
+    const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
+    const example = operation.locator('.examples')
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect(example).toBeVisible()
+    await operation.evaluate((element) => {
+      window.scrollBy({ top: element.getBoundingClientRect().top + 160, behavior: 'instant' })
+    })
+
+    await expect.poll(() => topOf(sidebar)).toBe(96)
+    await expect.poll(() => topOf(breadcrumb)).toBe(96)
+    await expect.poll(() => topOf(example)).toBe(120)
+
+    // A header over the content column can leave the sidebar at its normal inset.
+    const hostHeader = page.getByRole('banner', { name: 'Host navigation' })
+    await hostHeader.evaluate((element) => {
+      element.style.left = '400px'
+      element.style.height = '120px'
+    })
+    await expect.poll(() => topOf(sidebar)).toBe(0)
+    await expect.poll(() => topOf(breadcrumb)).toBe(120)
+    await expect.poll(() => topOf(example)).toBe(144)
+
+    await page.addStyleTag({ content: '.scalar-api-reference { --scalar-custom-header-height: 160px; }' })
+    await expect.poll(() => topOf(breadcrumb)).toBe(160)
+    await expect.poll(() => topOf(example)).toBe(184)
+    await breadcrumb.getByRole('button', { name: 'Projects', exact: true }).click()
+  })
+
   test('keeps mobile breadcrumbs below a themed host header', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 })
     await page.goto(`${server.url}?nested-tags`)
