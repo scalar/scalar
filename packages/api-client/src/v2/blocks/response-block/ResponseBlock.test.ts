@@ -71,7 +71,8 @@ describe('ResponseBlock', () => {
     try {
       await flushPromises()
       if (size > 200_000) {
-        expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body)
+        const viewer = wrapper.get('[role="group"][aria-label="Body"]')
+        expect(viewer.get('.scalar-virtual-text-line').element.textContent).toBe(body)
         const url = wrapper.get(downloadLink).attributes('href')
         assert(url)
         expect(await (await fetch(url)).text()).toBe(body)

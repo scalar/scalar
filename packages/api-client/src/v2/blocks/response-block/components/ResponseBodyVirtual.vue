@@ -62,9 +62,12 @@ const textContent = computed(() =>
         v-model="preview" />
     </div>
     <ScalarVirtualText
+      :aria-label="translate('apiClient.responseBodyVirtual.body')"
+      class="focus-visible:ring-c-2 focus-visible:ring-2 focus-visible:ring-inset"
       containerClass="custom-scroll scalar-code-block border rounded-b flex flex-1 max-h-screen"
       contentClass="language-plaintext whitespace-pre font-code text-base"
       :lineHeight="20"
+      role="group"
       searchable
       :text="textContent" />
   </CollapsibleSection>
