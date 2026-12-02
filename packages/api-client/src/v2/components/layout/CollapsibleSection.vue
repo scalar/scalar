@@ -105,10 +105,10 @@ const titleId = useId()
         }">
         <!-- Main disclosure button that toggles the panel -->
         <DisclosureButton
-          class="hover:text-c-1 group box-content flex items-center gap-2.5 overflow-hidden px-1 py-1.5 text-base font-medium outline-none md:px-1.5 xl:pr-0.5 xl:pl-2"
+          class="hover:text-c-1 group box-content flex items-center gap-2.5 overflow-hidden px-1 py-1.5 text-base font-medium outline-none md:px-1.5 xl:ps-2 xl:pe-0.5"
           :class="[
             wrapActions ? 'min-w-0 flex-auto' : 'max-h-8 flex-1',
-            isStatic && '!pl-3',
+            isStatic && '!ps-3',
           ]"
           :disabled="isStatic">
           <ScalarIcon
@@ -150,7 +150,7 @@ const titleId = useId()
         <!-- Optional actions slot that hides when the panel is closed. -->
         <div
           v-if="$slots.actions"
-          class="ui-not-open:hidden flex items-center gap-2 pr-0.75"
+          class="ui-not-open:hidden flex items-center gap-2 pe-0.75"
           :class="wrapActions && 'ms-auto min-w-0 flex-wrap'">
           <slot
             name="actions"

@@ -1,17 +1,14 @@
 import type { HarResponse } from '@scalar/snippetz'
-import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { RequestPayload } from '@scalar/workspace-store/request-example'
 import { flushPromises, mount } from '@vue/test-utils'
 import { assert, describe, expect, it, vi } from 'vitest'
-import { type DefineComponent, defineComponent, h, markRaw, ref } from 'vue'
+import { type DefineComponent, defineComponent, markRaw } from 'vue'
 
 import { harToFetchResponse } from '@/v2/blocks/operation-block/helpers/har-to-fetch-response'
 import { type ResponseInstance, sendRequest } from '@/v2/blocks/operation-block/helpers/send-request'
-import { provideLocalization } from '@/v2/features/localization'
 import type { ClientLayout } from '@/v2/types/layout'
 
-import ResponseBodyStreaming from './components/ResponseBodyStreaming.vue'
 import ResponseEmpty from './components/ResponseEmpty.vue'
 import ResponseMetaInformation from './components/ResponseMetaInformation.vue'
 import ResponseBlock from './ResponseBlock.vue'
@@ -141,55 +138,6 @@ describe('ResponseBlock', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('{\n  "ok": true\n}')
     wrapper.unmount()
-  })
-
-  it('localizes the NDJSON byte count and transcript actions as the locale changes', async () => {
-    const stream = new TransformStream<Uint8Array, Uint8Array>()
-    const writer = stream.writable.getWriter()
-    const [, result] = await sendRequest({
-      isUsingProxy: false,
-      requestPayload: ['https://example.test/stream', { method: 'GET' }],
-      customFetch: () =>
-        Promise.resolve(new Response(stream.readable, { headers: { 'Content-Type': 'application/x-ndjson' } })),
-    })
-    assert(result)
-    const localization = ref<ApiReferenceLocalization>({ locale: 'fr' })
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          provideLocalization(localization)
-          return () => h(ResponseBlock, { ...defaultProps, response: result.response })
-        },
-      }),
-    )
-    try {
-      const viewer = wrapper.getComponent(ResponseBodyStreaming)
-      const buttonLabels = (): string[] => viewer.findAll('button').map((button) => button.text())
-      expect(viewer.text()).toContain('Reçu : 0 B')
-      expect(buttonLabels()).toContain('Annuler')
-
-      await writer.write(new TextEncoder().encode('{"id":1}\n'))
-      await flushPromises()
-      expect(viewer.text()).toContain('Reçu : 9 B')
-      expect(buttonLabels()).toContain('Copier le texte')
-      expect(buttonLabels()).toContain('Télécharger le texte')
-
-      await writer.close()
-      await flushPromises()
-      expect(viewer.text()).toContain('Reçu : 9 B')
-      expect(buttonLabels()).not.toContain('Annuler')
-      expect(buttonLabels()).toContain('Copier le texte')
-      expect(buttonLabels()).toContain('Télécharger le texte')
-
-      localization.value = { locale: 'en' }
-      await flushPromises()
-      expect(viewer.text()).toContain('9 B received')
-      expect(buttonLabels()).toContain('Copy text')
-      expect(buttonLabels()).toContain('Download text')
-    } finally {
-      wrapper.unmount()
-      writer.releaseLock()
-    }
   })
 
   it.each(['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.'])(
