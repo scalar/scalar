@@ -37,6 +37,9 @@ const configuration = {
 }
 ```
 
+Relative URLs resolve against the page (including a `<base href>`), so `/plugins/my-plugin.js` loads from your own
+site even when the API reference comes from a CDN.
+
 Unlike `plugins`, this option is JSON-serializable. That makes it possible to load plugins from integrations
 that pass their configuration as JSON — for example the Docker container (`API_REFERENCE_CONFIG`) or server-side
 integrations that render the configuration into the HTML — without replacing the whole bundle.

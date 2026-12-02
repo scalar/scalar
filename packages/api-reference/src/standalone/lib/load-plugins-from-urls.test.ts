@@ -71,6 +71,30 @@ describe('loadPluginsFromUrls', () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('does not export an API Reference plugin'))
   })
 
+  it('resolves relative plugin URLs against the page, including a <base href>', async () => {
+    // A `file:` base keeps these imports on the local file system, so the test never touches the network
+    const base = document.createElement('base')
+    base.href = 'file:///scalar-test/docs/reference/'
+    document.head.append(base)
+
+    try {
+      await loadPluginsFromUrls({ pluginUrls: ['/plugins/root.js', './relative.js', '../parent.js'] })
+    } finally {
+      base.remove()
+    }
+
+    // The imports run in parallel, so the failures can be logged in any order
+    const attemptedUrls = consoleErrorSpy.mock.calls.map(([message]) => String(message))
+    expect(attemptedUrls).toHaveLength(3)
+    expect(attemptedUrls).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('at file:///plugins/root.js:'),
+        expect.stringContaining('at file:///scalar-test/docs/reference/relative.js:'),
+        expect.stringContaining('at file:///scalar-test/docs/parent.js:'),
+      ]),
+    )
+  })
+
   it('logs failed imports and still loads the remaining plugins', async () => {
     const configuration = {
       pluginUrls: ['data:text/javascript,this is not valid javascript(', pluginModuleUrl('working-plugin')],

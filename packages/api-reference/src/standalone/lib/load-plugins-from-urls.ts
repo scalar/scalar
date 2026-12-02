@@ -1,3 +1,4 @@
+import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import type { AnyApiReferenceConfiguration, ApiReferencePlugin } from '@scalar/types/api-reference'
 
 /**
@@ -10,26 +11,38 @@ const importModule = (url: string): Promise<Record<string, unknown>> =>
   import(/* @vite-ignore */ /* webpackIgnore: true */ url)
 
 /**
+ * Resolve a plugin URL against the page, the same way the API document `url` is resolved.
+ *
+ * A native `import()` resolves a relative URL against the script that calls it, not the page. With the
+ * bundle on a CDN, `/plugins/my-plugin.js` would point at the CDN, or not resolve at all when the bundle
+ * is loaded as a cross-origin classic script. Using `document.baseURI` also respects a `<base href>`.
+ */
+const resolvePluginUrl = (url: string): string =>
+  makeUrlAbsolute(url, { baseUrl: typeof document === 'undefined' ? undefined : document.baseURI })
+
+/**
  * Load a single plugin module and return its default export.
  *
  * Failures (network errors, modules without a function default export) are logged and swallowed
  * so a broken plugin URL never prevents the API reference itself from mounting.
  */
 const loadPluginFromUrl = async (url: string): Promise<ApiReferencePlugin | undefined> => {
+  const moduleUrl = resolvePluginUrl(url)
+
   try {
-    const pluginModule = await importModule(url)
+    const pluginModule = await importModule(moduleUrl)
     const plugin = pluginModule?.default
 
     if (typeof plugin !== 'function') {
       console.error(
-        `[@scalar/api-reference] The module at ${url} does not export an API Reference plugin as its default export.`,
+        `[@scalar/api-reference] The module at ${moduleUrl} does not export an API Reference plugin as its default export.`,
       )
       return undefined
     }
 
     return plugin as ApiReferencePlugin
   } catch (error) {
-    console.error(`[@scalar/api-reference] Failed to load the plugin module at ${url}:`, error)
+    console.error(`[@scalar/api-reference] Failed to load the plugin module at ${moduleUrl}:`, error)
     return undefined
   }
 }
