@@ -479,7 +479,7 @@ export const checkDocument = (
         return
       }
       ancestors.add(value)
-      // These references are ignored by OpenAPI 3.0. Preserve existing targets for bundle integrity.
+      // Keep existing targets of ignored siblings for bundle integrity.
       if (value !== entry.value && isSchemaContext(context) && isDocument(value) && typeof value.$ref === 'string') {
         const target = graph.resolve(value.$ref, entry.path)
         if (target !== undefined) {
@@ -554,10 +554,11 @@ export const checkDocument = (
     if (isDocument(value) && isReferenceContext(context) && typeof value.$ref === 'string') {
       follow(value.$ref, path, context, position)
       if (isSchemaContext(context)) {
+        const legacyOpenApi = !modernSchemaDocument(owner)
         const ignoresSiblings = position
           ? ignoresReferenceSiblings(value, position)
-          : !modernSchemaDocument(owner) || !getSchemaVocabulary(context)?.referenceSiblings
-        if (prune && ignoresSiblings && String(owner.openapi).startsWith('3.0.') && retainsSchemaSiblings(path)) {
+          : legacyOpenApi || !getSchemaVocabulary(context)?.referenceSiblings
+        if (prune && ignoresSiblings && legacyOpenApi && retainsSchemaSiblings(path)) {
           retainSchemaSiblingTargets(entry, owner)
         }
         if (ignoresSiblings && !position) {

@@ -49,6 +49,42 @@ describe('graph', () => {
     },
   )
 
+  it.each([{}, { includeCustomReferences: true }])(
+    'keeps Metadata when the Swagger 2.0 bundle retains its reference with options %j',
+    async (options) => {
+      const pet = {
+        $ref: '#/definitions/Base',
+        properties: { metadata: { $ref: '#/definitions/Metadata' } },
+        example: { $ref: '#/definitions/Unused' },
+      }
+      const base = { type: 'object' }
+      const metadata = {
+        type: 'object',
+        properties: { title: { $ref: '#/definitions/Title' }, pet: { $ref: '#/definitions/Pet' } },
+      }
+      const title = { type: 'string' }
+      const document = {
+        swagger: '2.0',
+        info: { title: 'API', version: '1' },
+        paths: {
+          '/pets': {
+            get: { responses: { '200': { description: 'OK', schema: { $ref: '#/definitions/Pet' } } } },
+          },
+        },
+        definitions: { Pet: structuredClone(pet), Base: base, Metadata: metadata, Title: title, Unused: {} },
+      }
+
+      await bundle(document, { origin, traversal: 'document', treeShake: false, plugins: [], ...options })
+      expect(document.definitions.Pet).toStrictEqual(pet)
+
+      expect(checkDocument(document, { origin, prune: true, ...options })).toStrictEqual({
+        ok: true,
+        data: { document, warnings: [] },
+      })
+      expect(document.definitions).toStrictEqual({ Pet: pet, Base: base, Metadata: metadata, Title: title })
+    },
+  )
+
   it('keeps targets of schema reference siblings in retained external arrays', () => {
     const pet = {
       $ref: '#/components/schemas/Base',

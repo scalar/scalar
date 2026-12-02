@@ -987,7 +987,7 @@ for (const warning of result.data.warnings) console.warn(warning)
 
 Reachability starts outside reusable storage and follows transitive references, named security schemes, explicit and implicit discriminator mappings, top-level AsyncAPI channels and schema identities/anchors. Reachable cycles remain; disconnected cycles and unused stored external siblings under `x-ext` are removed. Names and pointer layout remain unchanged. Root components are retained whole; references to their descendants retain their other dependencies too.
 
-When a bundled OpenAPI 3.0 reference in a schema position keeps schema-valued siblings, pruning preserves existing targets referenced by those siblings and their dependencies. Literal examples and defaults stay opaque, and unresolved references in ignored siblings do not affect checking.
+When a bundled OpenAPI 3.0 or Swagger 2.0 reference in a schema position keeps schema-valued siblings, pruning preserves existing targets referenced by those siblings and their dependencies. Literal examples and defaults stay opaque, and unresolved references in ignored siblings do not affect checking.
 
 Pruning also removes security schemes that no security requirement references. Integrations that offer every declared scheme as a selectable authentication option must explicitly choose whether to enable pruning, since it can remove those options. Empty reusable maps such as `components.schemas: {}` are preserved.
 
