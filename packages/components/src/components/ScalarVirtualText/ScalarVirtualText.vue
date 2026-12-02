@@ -314,7 +314,7 @@ const toAbsoluteIndex = (relativeIndex: number): number =>
     <div
       v-if="searchable && searchOpen"
       ref="searchBarRef"
-      class="bg-b-1 sticky top-0 left-0 z-10 flex w-full shrink-0 justify-end pb-2">
+      class="bg-b-1 sticky start-0 top-0 z-10 flex w-full shrink-0 justify-end pb-2">
       <ScalarVirtualTextSearch
         ref="searchRef"
         v-model:query="searchQuery"
