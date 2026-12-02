@@ -1,4 +1,3 @@
-import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import type { AnyApiReferenceConfiguration, ApiReferencePlugin } from '@scalar/types/api-reference'
 
 /**
@@ -11,14 +10,22 @@ const importModule = (url: string): Promise<Record<string, unknown>> =>
   import(/* @vite-ignore */ /* webpackIgnore: true */ url)
 
 /**
- * Resolve a plugin URL against the page, the same way the API document `url` is resolved.
+ * Resolve a relative plugin URL against the page, like the API document `url`.
  *
  * A native `import()` resolves a relative URL against the script that calls it, not the page. With the
  * bundle on a CDN, `/plugins/my-plugin.js` would point at the CDN, or not resolve at all when the bundle
  * is loaded as a cross-origin classic script. Using `document.baseURI` also respects a `<base href>`.
+ *
+ * Only `/`, `./` and `../` count as relative, the same rule the browser applies to module specifiers.
+ * Absolute URLs and bare specifiers (which an import map on the page can resolve) pass through untouched.
  */
-const resolvePluginUrl = (url: string): string =>
-  makeUrlAbsolute(url, { baseUrl: typeof document === 'undefined' ? undefined : document.baseURI })
+const resolvePluginUrl = (url: string): string => {
+  if (!/^\.{0,2}\//.test(url) || typeof document === 'undefined' || !URL.canParse(url, document.baseURI)) {
+    return url
+  }
+
+  return new URL(url, document.baseURI).href
+}
 
 /**
  * Load a single plugin module and return its default export.
@@ -26,9 +33,7 @@ const resolvePluginUrl = (url: string): string =>
  * Failures (network errors, modules without a function default export) are logged and swallowed
  * so a broken plugin URL never prevents the API reference itself from mounting.
  */
-const loadPluginFromUrl = async (url: string): Promise<ApiReferencePlugin | undefined> => {
-  const moduleUrl = resolvePluginUrl(url)
-
+const loadPluginFromUrl = async (moduleUrl: string): Promise<ApiReferencePlugin | undefined> => {
   try {
     const pluginModule = await importModule(moduleUrl)
     const plugin = pluginModule?.default
@@ -60,15 +65,16 @@ export const hasPluginUrls = (configuration: AnyApiReferenceConfiguration): bool
  * respective configuration's `plugins`.
  *
  * Plugin registration is not reactive — plugins are read once when the API reference renders for
- * the first time — so this must complete before the app is mounted. Each URL is imported only
- * once, even when multiple configurations reference it.
+ * the first time — so this must complete before the app is mounted. URLs are compared after
+ * resolving them, so each module is imported and registered only once, even when configurations
+ * spell it differently or list it more than once.
  */
 export const loadPluginsFromUrls = async (configuration: AnyApiReferenceConfiguration): Promise<void> => {
   const pendingImports = new Map<string, Promise<ApiReferencePlugin | undefined>>()
 
-  const importOnce = (url: string) => {
-    const pending = pendingImports.get(url) ?? loadPluginFromUrl(url)
-    pendingImports.set(url, pending)
+  const importOnce = (moduleUrl: string) => {
+    const pending = pendingImports.get(moduleUrl) ?? loadPluginFromUrl(moduleUrl)
+    pendingImports.set(moduleUrl, pending)
     return pending
   }
 
@@ -78,7 +84,8 @@ export const loadPluginsFromUrls = async (configuration: AnyApiReferenceConfigur
         return
       }
 
-      const loadedPlugins = await Promise.all(config.pluginUrls.map(importOnce))
+      const moduleUrls = new Set(config.pluginUrls.map(resolvePluginUrl))
+      const loadedPlugins = await Promise.all([...moduleUrls].map(importOnce))
       const plugins = loadedPlugins.filter((plugin): plugin is ApiReferencePlugin => plugin !== undefined)
 
       if (plugins.length) {

@@ -64,7 +64,9 @@ test.describe('plugins', () => {
 
     await expect(page.getByText('Custom extension: Rendered in the browser', { exact: true })).toBeVisible()
     await expect(page.getByText('Powered by Scalar', { exact: true })).toBeVisible()
-    expect(errors.some((error) => error.includes('Failed to load the plugin module at /broken-plugin.js'))).toBe(true)
+    // Relative plugin URLs resolve against the page, so the log names the absolute URL
+    const brokenPluginUrl = new URL('/broken-plugin.js', page.url()).href
+    expect(errors.some((error) => error.includes(`Failed to load the plugin module at ${brokenPluginUrl}`))).toBe(true)
     expect(pageErrors).toStrictEqual([])
   })
 })

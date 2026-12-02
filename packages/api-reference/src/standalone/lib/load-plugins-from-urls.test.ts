@@ -71,28 +71,58 @@ describe('loadPluginsFromUrls', () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('does not export an API Reference plugin'))
   })
 
-  it('resolves relative plugin URLs against the page, including a <base href>', async () => {
-    // A `file:` base keeps these imports on the local file system, so the test never touches the network
-    const base = document.createElement('base')
-    base.href = 'file:///scalar-test/docs/reference/'
-    document.head.append(base)
+  describe('relative plugin URLs', () => {
+    /**
+     * Point a `file:` `<base href>` at a directory that does not exist, so every import fails without
+     * touching the network. The error comes from `import()` itself, so it names the URL it received.
+     */
+    const withPage = async (run: () => Promise<void>) => {
+      const base = document.createElement('base')
+      base.href = 'file:///scalar-test/docs/reference/'
+      document.head.append(base)
 
-    try {
-      await loadPluginsFromUrls({ pluginUrls: ['/plugins/root.js', './relative.js', '../parent.js'] })
-    } finally {
-      base.remove()
+      try {
+        await run()
+      } finally {
+        base.remove()
+      }
     }
 
-    // The imports run in parallel, so the failures can be logged in any order
-    const attemptedUrls = consoleErrorSpy.mock.calls.map(([message]) => String(message))
-    expect(attemptedUrls).toHaveLength(3)
-    expect(attemptedUrls).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('at file:///plugins/root.js:'),
-        expect.stringContaining('at file:///scalar-test/docs/reference/relative.js:'),
-        expect.stringContaining('at file:///scalar-test/docs/parent.js:'),
-      ]),
-    )
+    /** The URLs that `import()` reported it could not load, in any order */
+    const attemptedImports = () => consoleErrorSpy.mock.calls.map(([, error]) => String(error))
+
+    it('passes ./, ../ and / URLs to import() resolved against the page, including a <base href>', async () => {
+      await withPage(() => loadPluginsFromUrls({ pluginUrls: ['./relative.js', '../parent.js', '/plugins/root.js'] }))
+
+      const attempted = attemptedImports()
+      expect(attempted).toHaveLength(3)
+      expect(attempted).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("'file:///scalar-test/docs/reference/relative.js'"),
+          expect.stringContaining("'file:///scalar-test/docs/parent.js'"),
+          expect.stringContaining("'file:///plugins/root.js'"),
+        ]),
+      )
+    })
+
+    it('imports a plugin once when it is listed relative and absolute', async () => {
+      await withPage(() =>
+        loadPluginsFromUrls({
+          pluginUrls: ['./relative.js', 'file:///scalar-test/docs/reference/relative.js'],
+        }),
+      )
+
+      expect(attemptedImports()).toEqual([expect.stringContaining("'file:///scalar-test/docs/reference/relative.js'")])
+    })
+
+    it('passes bare specifiers to import() untouched, so an import map can still resolve them', async () => {
+      await withPage(() => loadPluginsFromUrls({ pluginUrls: ['my-plugin'] }))
+
+      const attempted = attemptedImports()
+      expect(attempted).toHaveLength(1)
+      expect(attempted[0]).toContain('my-plugin')
+      expect(attempted[0]).not.toContain('file:///scalar-test/')
+    })
   })
 
   it('logs failed imports and still loads the remaining plugins', async () => {
