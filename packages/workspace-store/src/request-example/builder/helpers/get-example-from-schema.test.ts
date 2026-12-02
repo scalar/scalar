@@ -297,6 +297,36 @@ describe('getExampleFromSchema', () => {
     expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, { oneOf, default: -2 }))).toBe(-2)
   })
 
+  it('keeps an overlapping numeric default when the selected branch has no exclusive sample', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      default: 0,
+      oneOf: [{ type: 'integer' }, { type: 'number' }],
+    })
+
+    expect(getExampleFromSchema(schema)).toBe(0)
+    expect(getExampleFromSchema(schema, { compositionSelection: { oneOf: 1 } })).toBe(1.5)
+    expect(getExampleFromSchema({ type: 'array', items: schema })).toStrictEqual([0])
+  })
+
+  it('keeps the parent default when a branch default also overlaps', () => {
+    const schema = coerceValue(SchemaObjectSchema, {
+      default: 0,
+      oneOf: [{ type: 'integer', default: 1 }, { type: 'number' }],
+    })
+
+    expect(getExampleFromSchema(schema)).toBe(0)
+  })
+
+  it('does not restore an overlapping default that violates the parent bounds', () => {
+    const items = coerceValue(SchemaObjectSchema, {
+      default: -1,
+      minimum: 0,
+      oneOf: [{ type: 'integer' }, { type: 'number' }],
+    })
+
+    expect(getExampleFromSchema({ type: 'array', items })).toStrictEqual([1])
+  })
+
   it('keeps the original numeric sample when the parent bounds prevent a repair', () => {
     const schema: SchemaObject = {
       type: 'integer',

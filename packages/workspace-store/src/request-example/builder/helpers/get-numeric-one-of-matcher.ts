@@ -21,7 +21,13 @@ const hasBoundedEnum = (values: unknown): boolean => !Array.isArray(values) || v
 export const getNumericOneOfConstraints = (
   schema: SchemaObject,
   handledKeywords: readonly string[] = [],
-): { branches: NumericOneOfBranch[]; matches: (value: unknown) => boolean } | undefined => {
+):
+  | {
+      branches: NumericOneOfBranch[]
+      matches: (value: unknown) => boolean
+      overlaps: (value: number) => boolean
+    }
+  | undefined => {
   const { oneOf } = schema
   if (!oneOf?.length || oneOf.length > MAX_BRANCHES || !hasBoundedEnum(schema.enum)) {
     return undefined
@@ -55,23 +61,26 @@ export const getNumericOneOfConstraints = (
     branches.push({ schema: member, matches })
   }
 
+  const countMatches = (value: unknown): 0 | 1 | 2 => {
+    if (typeof value !== 'number' || !matchesRoot(value)) {
+      return 0
+    }
+    let matches: 0 | 1 = 0
+    for (const branch of branches) {
+      if (branch.matches(value)) {
+        if (matches === 1) {
+          return 2
+        }
+        matches = 1
+      }
+    }
+    return matches
+  }
+
   return {
     branches,
-    matches: (value) => {
-      if (typeof value !== 'number' || !matchesRoot(value)) {
-        return false
-      }
-      let matched = false
-      for (const branch of branches) {
-        if (branch.matches(value)) {
-          if (matched) {
-            return false
-          }
-          matched = true
-        }
-      }
-      return matched
-    },
+    matches: (value) => countMatches(value) === 1,
+    overlaps: (value) => countMatches(value) === 2,
   }
 }
 

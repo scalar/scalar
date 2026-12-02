@@ -12,7 +12,7 @@ type NumericSchema = SchemaObject &
     format?: string
   }
 
-/** Repair overlapping numeric samples while preserving the original example if the search finds no replacement. */
+/** Repair overlapping numeric samples, favoring a usable authored default as the fallback. */
 export const getNumericOneOfExample = (schema: NumericSchema, selected: NumericSchema, sample: number): number => {
   const constraints = getNumericOneOfConstraints(schema)
   // The selected schema is a resolved display view. The raw members were checked for reference siblings above.
@@ -30,11 +30,21 @@ export const getNumericOneOfExample = (schema: NumericSchema, selected: NumericS
     return sample
   }
 
+  const defaultValue = schema.default
+  // Keep the author's value if the generated sample also fails oneOf and overlap is the default's only conflict.
+  const fallback = (): number =>
+    typeof defaultValue === 'number' &&
+    fitsNumericFormat(defaultValue, schema.format) &&
+    constraints.overlaps(defaultValue) &&
+    !constraints.matches(sample)
+      ? defaultValue
+      : sample
+
   // A finite set declared by the parent or selected branch contains every possible sample.
   for (const constraint of [schema, selected]) {
     const values = constraint.const !== undefined ? [constraint.const] : constraint.enum
     if (values) {
-      return values.find((value): value is number => typeof value === 'number' && isExclusive(value)) ?? sample
+      return values.find((value): value is number => typeof value === 'number' && isExclusive(value)) ?? fallback()
     }
   }
 
@@ -130,5 +140,5 @@ export const getNumericOneOfExample = (schema: NumericSchema, selected: NumericS
       }
     }
   }
-  return sample
+  return fallback()
 }
