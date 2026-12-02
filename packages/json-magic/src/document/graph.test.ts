@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { bundle } from '@/bundle/bundle'
+
 import { checkDocument } from './graph'
 
 const origin = '/api.json'
@@ -17,6 +19,69 @@ const prune = (document: Record<string, unknown>): Record<string, unknown> => {
 }
 
 describe('graph', () => {
+  it.each([{}, { includeCustomReferences: true }])(
+    'keeps targets of retained OpenAPI 3.0 schema reference siblings with options %j',
+    async (options) => {
+      const pet = {
+        $ref: '#/components/schemas/Base',
+        properties: { metadata: { $ref: '#/components/schemas/Metadata' } },
+        example: { $ref: '#/components/schemas/Unused' },
+      }
+      const base = { type: 'object' }
+      const metadata = { type: 'object', properties: { title: { $ref: '#/components/schemas/Title' } } }
+      const title = { type: 'string' }
+      const document = {
+        ...api({ $ref: '#/components/schemas/Pet' }),
+        openapi: '3.0.3',
+        components: {
+          schemas: { Pet: structuredClone(pet), Base: base, Metadata: metadata, Title: title, Unused: {} },
+        },
+      }
+
+      await bundle(document, { origin, traversal: 'document', treeShake: false, plugins: [], ...options })
+      expect(document.components.schemas.Pet).toStrictEqual(pet)
+
+      expect(checkDocument(document, { origin, prune: true, ...options })).toStrictEqual({
+        ok: true,
+        data: { document, warnings: [] },
+      })
+      expect(document.components.schemas).toStrictEqual({ Pet: pet, Base: base, Metadata: metadata, Title: title })
+    },
+  )
+
+  it('keeps targets of schema reference siblings in retained external arrays', () => {
+    const pet = {
+      $ref: '#/components/schemas/Base',
+      properties: { metadata: { $ref: '#/components/schemas/Metadata' } },
+    }
+    const document = {
+      ...api({ $ref: '#/x-ext/pets/0' }),
+      openapi: '3.0.3',
+      components: { schemas: { Base: {}, Metadata: {}, Unused: {} } },
+      'x-ext': { pets: [structuredClone(pet)], unused: {} },
+    }
+
+    prune(document)
+
+    expect(document.components.schemas).toStrictEqual({ Base: {}, Metadata: {} })
+    expect(document['x-ext']).toStrictEqual({ pets: [pet] })
+  })
+
+  it('ignores unresolved references in OpenAPI 3.0 schema reference siblings', () => {
+    const document = {
+      ...api({
+        $ref: '#/components/schemas/Base',
+        properties: { missing: { $ref: '#/components/schemas/Missing' } },
+      }),
+      openapi: '3.0.3',
+      components: { schemas: { Base: {}, Unused: {} } },
+    }
+
+    prune(document)
+
+    expect(document.components.schemas).toStrictEqual({ Base: {} })
+  })
+
   it.each([false, true])(
     'returns an error for a relative reference against an opaque schema base (prune: %s)',
     (prune) => {

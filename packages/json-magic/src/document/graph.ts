@@ -422,39 +422,77 @@ export const checkDocument = (
       mark(path.slice(0, path.lastIndexOf('/')))
     }
   }
-  const follow = (reference: string, from: string, context?: ReferenceContext, source?: ReferencePosition): void => {
-    const target = graph.resolve(reference, from)
-    if (target === undefined) {
-      const message = `${from || '/'}: Reference target does not exist: ${reference}`
-      if (unresolvedReferences === 'retain' && !reference.startsWith('#')) {
-        warnings.add(message)
-      } else {
-        errors.add(message)
+  const visitTarget = (target: string, context?: ReferenceContext, source?: ReferencePosition): void => {
+    visit(target, context, source)
+    // Arrays retain their indices, so all retained elements need their dependencies.
+    const segments = pointerSegments(target)
+    for (const index of segments.keys()) {
+      const parentPath = segments.slice(0, index).reduce(childPath, '')
+      if (Array.isArray(pointerValue(document, segments.slice(0, index)))) {
+        visit(parentPath, includeCustomReferences ? undefined : context)
       }
-    } else {
-      visit(target, context, source)
-      // Arrays retain their indices, so all retained elements need their dependencies.
-      const segments = pointerSegments(target)
-      for (const index of segments.keys()) {
-        const parentPath = segments.slice(0, index).reduce(childPath, '')
-        if (Array.isArray(pointerValue(document, segments.slice(0, index)))) {
-          visit(parentPath, includeCustomReferences ? undefined : context)
-        }
-      }
-      // Root components are retained whole, so their other children must remain valid too.
-      if (!target.startsWith('/x-ext/')) {
-        for (
-          let parent = target.slice(0, target.lastIndexOf('/'));
-          parent;
-          parent = parent.slice(0, parent.lastIndexOf('/'))
-        ) {
-          if (candidates.has(parent)) {
-            visit(parent)
-            break
-          }
+    }
+    // Root components are retained whole, so their other children must remain valid too.
+    if (!target.startsWith('/x-ext/')) {
+      for (
+        let parent = target.slice(0, target.lastIndexOf('/'));
+        parent;
+        parent = parent.slice(0, parent.lastIndexOf('/'))
+      ) {
+        if (candidates.has(parent)) {
+          visit(parent)
+          break
         }
       }
     }
+  }
+  const follow = (reference: string, from: string, context?: ReferenceContext, source?: ReferencePosition): void => {
+    const target = graph.resolve(reference, from)
+    if (target !== undefined) {
+      visitTarget(target, context, source)
+      return
+    }
+    const message = `${from || '/'}: Reference target does not exist: ${reference}`
+    if (unresolvedReferences === 'retain' && !reference.startsWith('#')) {
+      warnings.add(message)
+    } else {
+      errors.add(message)
+    }
+  }
+  const retainsSchemaSiblings = (path: string): boolean => {
+    if (includeCustomReferences || !path.startsWith('/x-ext/')) {
+      return true
+    }
+    // The external sweep removes unvisited object fields and preserves arrays whole.
+    for (let parent = path; parent; ) {
+      parent = parent.slice(0, parent.lastIndexOf('/'))
+      if (Array.isArray(graph.entries.get(parent)?.value)) {
+        return true
+      }
+    }
+    return false
+  }
+  const retainSchemaSiblingTargets = (entry: Entry, owner: Record<string, unknown>): void => {
+    const ancestors = new Set<object>()
+    const scan = (value: unknown, context: ReferenceContext): void => {
+      if (context === 'data' || value === null || typeof value !== 'object' || ancestors.has(value)) {
+        return
+      }
+      ancestors.add(value)
+      // These references are ignored by OpenAPI 3.0. Preserve existing targets for bundle integrity.
+      if (value !== entry.value && isSchemaContext(context) && isDocument(value) && typeof value.$ref === 'string') {
+        const target = graph.resolve(value.$ref, entry.path)
+        if (target !== undefined) {
+          const targetEntry = graph.entries.get(target)
+          visitTarget(target, targetEntry && !targetEntry.inferredContext ? undefined : 'schema', entry.position)
+        }
+      }
+      for (const [key, child] of Object.entries(value)) {
+        scan(child, traversalContext(value, context, key, owner))
+      }
+      ancestors.delete(value)
+    }
+    scan(entry.value, 'openapi-3.0-schema')
   }
   const namedReference = (name: string, path: string, container: string): string => {
     const segments = pointerSegments(path)
@@ -515,12 +553,16 @@ export const checkDocument = (
     }
     if (isDocument(value) && isReferenceContext(context) && typeof value.$ref === 'string') {
       follow(value.$ref, path, context, position)
-      if (
-        !position &&
-        isSchemaContext(context) &&
-        (!modernSchemaDocument(owner) || !getSchemaVocabulary(context)?.referenceSiblings)
-      ) {
-        return
+      if (isSchemaContext(context)) {
+        const ignoresSiblings = position
+          ? ignoresReferenceSiblings(value, position)
+          : !modernSchemaDocument(owner) || !getSchemaVocabulary(context)?.referenceSiblings
+        if (prune && ignoresSiblings && String(owner.openapi).startsWith('3.0.') && retainsSchemaSiblings(path)) {
+          retainSchemaSiblingTargets(entry, owner)
+        }
+        if (ignoresSiblings && !position) {
+          return
+        }
       }
     }
     if (isDocument(value) && isReferenceContext(context) && !(position && ignoresReferenceSiblings(value, position))) {
