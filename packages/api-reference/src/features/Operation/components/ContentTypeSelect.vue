@@ -88,6 +88,6 @@ const contentTypeSelect = cva({
     :class="contentTypeSelect({ dropdown: false })"
     role="group"
     v-bind="$attrs">
-    <span>{{ selectedContentType }}</span>
+    <span :class="{ truncate: truncateLabel }">{{ selectedContentType }}</span>
   </div>
 </template>

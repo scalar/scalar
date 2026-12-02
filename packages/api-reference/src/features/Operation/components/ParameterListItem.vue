@@ -110,6 +110,7 @@ const responsePreview = computed(() =>
 const responsePreviewElement =
   useTemplateRef<HTMLSpanElement>('response-preview')
 const responsePreviewOverflows = ref(false)
+const disclosureOpen = ref(false)
 
 const measureResponsePreview = (): void => {
   const element = responsePreviewElement.value
@@ -118,9 +119,14 @@ const measureResponsePreview = (): void => {
 }
 
 useResizeObserver(responsePreviewElement, measureResponsePreview)
-watch([responsePreview, responsePreviewElement], measureResponsePreview, {
-  flush: 'post',
-})
+// Recheck on open in case font metrics changed without resizing the preview.
+watch(
+  [responsePreview, responsePreviewElement, disclosureOpen],
+  measureResponsePreview,
+  {
+    flush: 'post',
+  },
+)
 
 const showFullDescription = computed<boolean>(() =>
   isResponse.value
@@ -149,6 +155,13 @@ const content = computed(() => {
 
 const hasResponseContentPicker = computed<boolean>(
   () => isResponse.value && Object.keys(content.value ?? {}).length > 1,
+)
+
+/** Reserve space for the readout as well as the selector when a preview can be clipped. */
+const hasResponseContentColumn = computed<boolean>(
+  () =>
+    hasResponseContentPicker.value ||
+    Boolean(isResponse.value && collapsableItems && content.value),
 )
 
 const selectedContentType = computed<string>({
@@ -418,7 +431,6 @@ const isOnTargetPath = computed<boolean>(
 
 /** Headless UI reads defaultOpen on mount, so later navigation may have to remount a disclosure. */
 const disclosureNavigationKey = ref<number>(0)
-const disclosureOpen = ref<boolean>(false)
 
 /** Read Headless UI's slot state after rendering, including rail and keyboard closes. */
 const trackDisclosureOpen = (open: boolean): void => {
@@ -455,7 +467,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
     :id="isCompactParameter ? triggerAnchorId : undefined"
     class="parameter-item group/parameter-item parameter-item--tree border-t-0!"
     :class="[
-      hasResponseContentPicker
+      hasResponseContentColumn
         ? 'grid grid-cols-[minmax(0,1fr)_fit-content(50%)] gap-x-1.5'
         : 'flex flex-col',
       { 'scroll-mt-24': isCompactParameter },
@@ -477,7 +489,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
         class="parameter-item-trigger group/trigger group/tree-control scroll-mt-24 focus-visible:rounded-(--scalar-radius) focus-visible:outline-(length:--scalar-border-width) focus-visible:outline-offset-2 focus-visible:outline-(--scalar-focus-color)"
         :class="{
           'parameter-item-trigger-open': open && !isResponse,
-          'col-start-1 row-start-1 min-w-0': hasResponseContentPicker,
+          'col-start-1 row-start-1 min-w-0': hasResponseContentColumn,
         }">
         <div class="parameter-item-name min-w-0">
           <!-- The puck is the depth-0 gutter glyph, so a response row reads as
@@ -527,23 +539,23 @@ const triggerAnchorId = computed<string | undefined>(() =>
         v-if="shouldCollapse && content"
         class="parameter-item-content-type flex items-center text-base"
         :class="[
-          hasResponseContentPicker
+          hasResponseContentColumn
             ? 'col-start-2 row-start-1 min-w-0 self-center justify-self-end'
             : 'absolute top-[calc(10px+0.5lh)] right-0 z-0 -translate-y-1/2',
           {
-            'mt-2.5 mb-1': hasResponseContentPicker && !collapsableItems,
+            'mt-2.5 mb-1': hasResponseContentColumn && !collapsableItems,
             'opacity-0 group-focus-within/parameter-item:opacity-100 group-hover/parameter-item:opacity-100':
               collapsableItems && !open,
           },
         ]">
         <div
-          v-if="!hasResponseContentPicker"
+          v-if="!hasResponseContentColumn"
           class="from-b-1 absolute inset-y-0 -left-6 -z-1 w-8 bg-linear-to-l from-40% to-transparent" />
         <ContentTypeSelect
           v-model="selectedContentType"
-          :class="{ 'max-w-full min-w-0': hasResponseContentPicker }"
+          :class="{ 'max-w-full min-w-0': hasResponseContentColumn }"
           :content="content"
-          :truncateLabel="hasResponseContentPicker" />
+          :truncateLabel="hasResponseContentColumn" />
       </div>
       <!-- Railed when collapsible: clicking the rail closes the row. The rail
            props only exist on SchemaRailPanel, so they bind only when it
@@ -572,7 +584,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           'parameter-item-container--tree mt-1.5 mb-0.5 ps-[var(--schema-gutter,16px)]!':
             isRailedPanel,
           'parameter-item-container--static-tree': isStaticTreeItem,
-          'col-span-full row-start-2 min-w-0': hasResponseContentPicker,
+          'col-span-full row-start-2 min-w-0': hasResponseContentColumn,
         }"
         :static="!collapsableItems || isStaticTreeItem">
         <!-- The railed panel's own top margin already supplies the 6px gap to

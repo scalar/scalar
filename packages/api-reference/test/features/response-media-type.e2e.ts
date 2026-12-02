@@ -3,33 +3,28 @@ import { serveExample } from '@test/utils/serve-example'
 
 const responseDescription = 'Returns the requested items with their current names, categories, and availability.'
 
-const content = {
+const mediaTypes = {
+  'application/json': {
+    schema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Item name' } },
+    },
+  },
+  'text/csv': {
+    schema: { type: 'string', description: 'CSV rows' },
+    example: 'name,category',
+  },
+}
+
+const getContent = (description = responseDescription, responseContent: Partial<typeof mediaTypes> = mediaTypes) => ({
   openapi: '3.1.0',
   info: { title: 'Items API', version: '1.0.0' },
   paths: {
     '/items': {
-      get: {
-        responses: {
-          '200': {
-            description: responseDescription,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: { name: { type: 'string', description: 'Item name' } },
-                },
-              },
-              'text/csv': {
-                schema: { type: 'string', description: 'CSV rows' },
-                example: 'name,category',
-              },
-            },
-          },
-        },
-      },
+      get: { responses: { '200': { description, content: responseContent } } },
     },
   },
-}
+})
 
 /** Effective opacity also accounts for a transparent wrapper around the button. */
 const getOpacity = (picker: Locator): Promise<number> =>
@@ -46,7 +41,7 @@ for (const layout of ['modern', 'classic'] as const) {
     test('reveals the picker on a narrow collapsed response and supports keyboard selection', async ({ page }) => {
       const viewportWidth = 320
       await page.setViewportSize({ width: viewportWidth, height: 844 })
-      const example = await serveExample({ content, layout })
+      const example = await serveExample({ content: getContent(), layout })
       await page.goto(example)
 
       if (layout === 'classic') {
@@ -103,9 +98,7 @@ for (const layout of ['modern', 'classic'] as const) {
 
     test('keeps the description and picker in place when opening and closing a response', async ({ page }) => {
       const shortDescription = 'Items returned'
-      const exampleContent = structuredClone(content)
-      exampleContent.paths['/items'].get.responses[200].description = shortDescription
-      const example = await serveExample({ content: exampleContent, layout })
+      const example = await serveExample({ content: getContent(shortDescription), layout })
       await page.goto(example)
 
       if (layout === 'classic') {
@@ -139,10 +132,8 @@ for (const layout of ['modern', 'classic'] as const) {
     })
 
     test('keeps a text preview and opens the full Markdown with links in the panel', async ({ page }) => {
-      const exampleContent = structuredClone(content)
-      exampleContent.paths['/items'].get.responses[200].description =
-        'Items returned\n\n- [Item guide](https://example.com/items)'
-      const example = await serveExample({ content: exampleContent, layout })
+      const description = 'Items returned\n\n- [Item guide](https://example.com/items)'
+      const example = await serveExample({ content: getContent(description), layout })
       await page.goto(example)
 
       if (layout === 'classic') {
@@ -160,8 +151,35 @@ for (const layout of ['modern', 'classic'] as const) {
       await expect(disclosure.getByRole('link')).toHaveCount(0)
     })
 
+    test('leaves room for the description beside a single media type at a narrow width', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 844 })
+      const description = 'Returns the items for a user'
+      const example = await serveExample({
+        content: getContent(description, { 'application/json': mediaTypes['application/json'] }),
+        layout,
+      })
+      await page.goto(example)
+
+      if (layout === 'classic') {
+        await page.getByRole('button', { name: /^GET \/items/ }).click({ position: { x: 8, y: 8 } })
+      }
+
+      const responses = page.getByRole('list', { name: 'Responses', exact: true })
+      const disclosure = responses.getByRole('button', { name: `200 ${description}`, exact: true })
+      const readout = responses.getByRole('group', { name: 'Selected Content Type' })
+      await disclosure.press('Enter')
+      await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+      await expect(responses.getByText(description, { exact: true })).toHaveCount(2)
+      const disclosureBox = await disclosure.boundingBox()
+      const readoutBox = await readout.boundingBox()
+      if (!disclosureBox || !readoutBox) {
+        throw new Error('The response disclosure and media type label must both be rendered')
+      }
+      expect(disclosureBox.x + disclosureBox.width).toBeLessThanOrEqual(readoutBox.x)
+    })
+
     test('shows the picker at rest with expandAllResponses', async ({ page }) => {
-      const example = await serveExample({ content, expandAllResponses: true, layout })
+      const example = await serveExample({ content: getContent(), expandAllResponses: true, layout })
       await page.goto(example)
 
       if (layout === 'classic') {
