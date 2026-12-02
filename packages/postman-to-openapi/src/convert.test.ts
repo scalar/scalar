@@ -627,6 +627,47 @@ describe('convert', () => {
     ])
   })
 
+  it.each([
+    { label: 'a bare query key last', values: ['42', '', null], schemaType: 'integer' },
+    { label: 'a bare query key first', values: [null, '', '42'], schemaType: 'integer' },
+    { label: 'an omitted query value last', values: ['42', '', undefined], schemaType: 'integer' },
+    { label: 'only blank and valueless examples', values: ['', null], schemaType: 'string' },
+  ])('infers merged query schemas with $label', ({ values, schemaType }) => {
+    const result = convert(
+      JSON.stringify({
+        info: {
+          name: 'Users',
+          schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+        },
+        item: values.map((value, index) => ({
+          name: `Request ${index + 1}`,
+          request: {
+            method: 'GET',
+            url: {
+              raw:
+                typeof value === 'string'
+                  ? `https://example.com/users?limit=${encodeURIComponent(value)}`
+                  : 'https://example.com/users?limit',
+              query: [{ key: 'limit', value }],
+            },
+          },
+        })),
+      }),
+      { mergeOperation: true },
+    )
+
+    const examples = Object.fromEntries(
+      values.map((value, index) => [
+        `Request ${index + 1}`,
+        value === undefined ? { 'x-disabled': false } : { value, 'x-disabled': false },
+      ]),
+    )
+
+    expect(result.paths?.['/users']?.get?.parameters).toStrictEqual([
+      { name: 'limit', in: 'query', schema: { type: schemaType }, examples },
+    ])
+  })
+
   it('preserves collapsed request variants when mergeOperation is enabled', () => {
     const collection: PostmanCollection = {
       info: {

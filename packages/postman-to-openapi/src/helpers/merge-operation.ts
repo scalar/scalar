@@ -18,11 +18,18 @@ const SCRIPT_MERGE_CONFIG = [
   },
 ] as const
 
-const hasOnlyBlankExamples = (parameter: OpenAPIV3_1.ParameterObject): boolean => {
+const hasOnlyUnpopulatedExamples = (parameter: OpenAPIV3_1.ParameterObject): boolean => {
   const examples = Object.values(parameter.examples ?? {})
   return (
     examples.length > 0 &&
-    examples.every((example) => 'value' in example && typeof example.value === 'string' && example.value.trim() === '')
+    examples.every((example) => {
+      if ('$ref' in example || example.externalValue !== undefined) {
+        return false
+      }
+
+      const value: unknown = example.value
+      return value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+    })
   )
 }
 
@@ -106,12 +113,12 @@ export const mergeOperations = (
       const id = getParameterKey(parameter)
       const existingParameter = parameters.get(id)
       if (existingParameter) {
-        // A blank saved value should not override the type from a populated request.
+        // Keep the earlier schema when the incoming examples supply no populated values.
         if (
           (existingParameter.in === 'query' || existingParameter.in === 'header') &&
           parameter.schema &&
-          hasOnlyBlankExamples(existingParameter) &&
-          !hasOnlyBlankExamples(parameter)
+          hasOnlyUnpopulatedExamples(existingParameter) &&
+          !hasOnlyUnpopulatedExamples(parameter)
         ) {
           existingParameter.schema = parameter.schema
         }
