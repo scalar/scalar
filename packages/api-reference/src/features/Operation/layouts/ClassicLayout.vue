@@ -21,7 +21,7 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, provide, ref, watch } from 'vue'
+import { computed, provide, ref } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -119,31 +119,19 @@ const operationExtensions = computed(() => getXKeysFromObject(operation))
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const { defaultResponseExample, responseExampleSelection } =
-  useOperationResponseExample(
-    () => operation.responses,
-    () => selectedExample,
-    () => selectedResponseContentTypes.value,
-  )
-// The response card starts on its first status when the accordion reopens.
-watch(
+const {
+  defaultResponseExample,
+  responseExampleSelection,
+  resolvedExampleKey,
+  hasExplicitRequestExample,
+  selectRequestExample,
+  selectResponseExample,
+} = useOperationResponseExample(
+  () => operation.responses,
+  () => selectedExample,
+  () => selectedResponseContentTypes.value,
   () => isCollapsed,
-  (collapsed) => {
-    if (collapsed) {
-      responseExampleSelection.value = undefined
-    }
-  },
 )
-
-/**
- * The example key actually shown in the request snippet for this operation.
- *
- * The test-request button lives in the accordion header, outside `OperationCodeSample`, so it
- * cannot read the resolved key from the footer slot like the modern layout does. We mirror it here
- * so the button opens the client with the same example the snippet displays, even when this
- * operation does not share the document-wide selection.
- */
-const resolvedExampleKey = ref<string>('')
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -361,12 +349,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
         v-if="operation.responses"
         class="operation-example-card"
         :eventBus
+        :hasExplicitRequestExample
         :jsonSchemaDialect="document?.jsonSchemaDialect"
         :openapiVersion
         :responses="operation.responses"
         :selectedContentTypes="selectedResponseContentTypes"
         :selectedExample
-        @selectExample="responseExampleSelection = $event" />
+        @selectExample="selectResponseExample" />
 
       <!-- New Example Request -->
       <div>
@@ -388,6 +377,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
             "
             :defaultResponseExample
             :eventBus
+            :examplePickerLabel="translate('operation.requestExample')"
             fallback
             :isWebhook
             :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -405,6 +395,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :selectedContentType="selectedRequestBodyContentType"
             :selectedExample
             :selectedServer
+            @selectExample="selectRequestExample"
             @update:exampleKey="resolvedExampleKey = $event">
           </CodeExample>
         </ScalarErrorBoundary>

@@ -823,7 +823,7 @@ describe('RequestExample', () => {
       expect(wrapper.emitted('update:exampleKey')).toStrictEqual([['example1']])
     })
 
-    it('uses each parameter default until a named example is selected', () => {
+    it('uses independent parameter defaults without showing a request example picker', () => {
       const wrapper = mount(RequestExample, {
         props: {
           ...defaultProps,
@@ -838,6 +838,43 @@ describe('RequestExample', () => {
       })
 
       expect(wrapper.text()).toContain('/api/test?limit=11&active=true')
+      expect(wrapper.find('button[aria-label^="Request example:"]').exists()).toBe(false)
+    })
+
+    it('offers parameter examples shared with another parameter, the body, or a response', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          selectedClient: 'shell/curl',
+          operation: {
+            parameters: [
+              {
+                in: 'query',
+                name: 'limit',
+                schema: { type: 'integer' },
+                examples: {
+                  Limited: { value: 11 },
+                  Shared: { value: 22 },
+                  WithBody: { value: 33 },
+                  WithResponse: { value: 44 },
+                },
+              },
+              { in: 'query', name: 'active', schema: { type: 'boolean' }, examples: { Shared: { value: true } } },
+            ],
+            requestBody: {
+              content: { 'application/json': { examples: { WithBody: { value: 'body' } } } },
+            },
+            responses: {
+              '200': {
+                content: { 'text/csv': { examples: { WithResponse: { value: 'response' } } } },
+              },
+            },
+          },
+        },
+      })
+
+      const picker = wrapper.getComponent({ name: 'ExamplePicker' })
+      expect(Object.keys(picker.props('examples'))).toStrictEqual(['WithBody', 'Shared', 'WithResponse'])
     })
 
     it.each([

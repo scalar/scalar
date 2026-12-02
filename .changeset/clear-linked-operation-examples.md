@@ -1,6 +1,7 @@
 ---
 '@scalar/api-reference': patch
 '@scalar/blocks': patch
+'@scalar/types': patch
 '@scalar/workspace-store': patch
 ---
 

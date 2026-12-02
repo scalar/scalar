@@ -162,7 +162,7 @@ paths:
 
 The same fields work with `x-scalar-examples`, `x-code-samples`, and `x-custom-examples`. Omit `contentType` to use a sample for any media type with that example key. The `contentType` must exactly match the request body media type key, including any parameters: `application/json; charset=utf-8` does not match `application/json`. Static samples without `example` keep their own language-menu entries. The request example picker still controls which example opens in Test Request when you use a static sample. If a linked sample is missing for the selected example, Scalar displays an unavailable message.
 
-Use the same example key on a response and its request parameters or body to show how to reproduce that response. Selecting the response example also selects the matching request example for the sample and Test Request. When a request part has no example for that key, Scalar uses its usual schema fallback where available.
+Use the same example key on a response and its request parameters or body to show how to reproduce that response. Selecting the response example also selects the matching request example for the sample and Test Request. When a request part has no example for that key, Scalar uses its usual schema fallback where available. The request example picker offers body example keys and parameter example keys shared with another request part or a response. An example chosen in the request picker stays selected when you switch response status or media type. Choosing an example in the response picker can still update the request.
 
 ### Code samples from other tools
 

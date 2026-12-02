@@ -11,6 +11,8 @@ export type CodeExampleProps = {
   clientPickerLabel?: string
   /** Localized accessible name for the search field inside the client picker. */
   clientSearchLabel?: string
+  /** Localized accessible purpose of the request example picker. */
+  examplePickerLabel?: string
   /**
    * Localized accessible name for the focusable code sample. The selected client's title is
    * appended so the announcement also says which language the sample is in.
@@ -209,6 +211,7 @@ const {
   codeSampleUnavailable = 'No code sample available for this example.',
   clientPickerLabel = 'Change code sample language',
   clientSearchLabel = 'Search clients',
+  examplePickerLabel = 'Request example',
   codeSampleLabel = 'Code sample',
   clientOptions,
   selectedClient,
@@ -240,6 +243,8 @@ const emit = defineEmits<{
    * snippet displays.
    */
   (e: 'update:exampleKey', value: string): void
+  /** Emitted when the user explicitly picks a request example. */
+  (e: 'selectExample', value: string): void
 }>()
 
 defineSlots<{
@@ -257,6 +262,7 @@ const requestExampleOptions = computed(() => {
     content[contentType ?? '']?.examples ?? {},
   )
   const examples = new Map(bodyExamples)
+  const pickerKeys = new Set(examples.keys())
   for (const reference of operation.parameters ?? []) {
     const parameter = getResolvedRef(reference)
     if (!parameter) continue
@@ -269,15 +275,26 @@ const requestExampleOptions = computed(() => {
       ...media?.examples,
       ...parameter.examples,
     })) {
-      if (!examples.has(key)) examples.set(key, example)
+      if (examples.has(key)) {
+        pickerKeys.add(key)
+      } else {
+        examples.set(key, example)
+      }
+    }
+  }
+  // A parameter example represents a request scenario when another request part
+  // or a response shares its key. Independent examples still supply parameter defaults.
+  for (const reference of Object.values(operation.responses ?? {})) {
+    const response = getResolvedRef(reference)
+    for (const media of Object.values(response?.content ?? {})) {
+      for (const key of Object.keys(media.examples ?? {})) {
+        if (examples.has(key)) pickerKeys.add(key)
+      }
     }
   }
   // An unnamed parameter-only sample uses each parameter's existing default.
-  return { examples, defaultKey: bodyExamples[0]?.[0] ?? '' }
+  return { examples, pickerKeys, defaultKey: bodyExamples[0]?.[0] ?? '' }
 })
-const requestPickerExamples = computed(() =>
-  Object.fromEntries(requestExampleOptions.value.examples),
-)
 
 /**
  * The example key actually shown for this operation.
@@ -287,6 +304,14 @@ const requestPickerExamples = computed(() =>
  * on one operation should never blank out an operation that does not share the same example.
  */
 const localExampleKey = ref('')
+const requestPickerExamples = computed(() => {
+  const { examples, pickerKeys } = requestExampleOptions.value
+  return Object.fromEntries(
+    Array.from(examples).filter(
+      ([key]) => pickerKeys.has(key) || key === localExampleKey.value,
+    ),
+  )
+})
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
 const resolveExampleKey = (
@@ -348,6 +373,7 @@ watchEffect(() => {
 /** Select an example locally and sync the choice across the document */
 const selectExample = (key: string) => {
   localExampleKey.value = key
+  emit('selectExample', key)
   eventBus.emit('workspace:update:selected-example', key)
 }
 
@@ -426,7 +452,7 @@ const resolvedOperation = computed(() =>
 
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
-  () => requestExampleOptions.value.examples.size > 1,
+  () => requestExampleOptions.value.pickerKeys.size > 1,
 )
 
 /** Generate HAR data for webhook requests */
@@ -686,7 +712,7 @@ const id = useId()
         class="request-card-footer-addon">
         <ExamplePicker
           :examples="requestPickerExamples"
-          label="Request example"
+          :label="examplePickerLabel"
           :modelValue="localExampleKey"
           @update:modelValue="selectExample" />
       </div>

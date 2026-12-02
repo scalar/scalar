@@ -78,6 +78,7 @@ export const ar = {
     headers: 'الرؤوس',
     pathParameters: 'معاملات المسار',
     queryParameters: 'معاملات الاستعلام',
+    requestExample: 'مثال الطلب',
     requestBody: 'جسم الطلب',
     responses: 'الاستجابات',
     testRequest: 'اختبار الطلب',

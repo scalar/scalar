@@ -34,10 +34,12 @@ import { getExampleContent } from './helpers/get-example-content'
 import { getExampleLanguage } from './helpers/get-example-language'
 import { getResponseVariants } from './helpers/get-response-variants'
 import { getExampleResponseStatusCodes } from './helpers/has-response-content'
+import { resolveResponseExampleKey } from './helpers/resolve-response-example-key'
 
 const {
   responses,
   selectedExample,
+  hasExplicitRequestExample,
   eventBus,
   selectedContentTypes,
   openapiVersion,
@@ -53,6 +55,8 @@ const {
    * blanking out responses that do not share that key.
    */
   selectedExample?: string
+  /** An explicit request picker choice takes precedence over passive response changes. */
+  hasExplicitRequestExample?: boolean
   /** Event bus, used to broadcast the selected example so other operations can follow */
   eventBus?: WorkspaceEventBus
   /**
@@ -120,46 +124,41 @@ const currentResponseContent = computed<MediaTypeObject | undefined>(
   () => currentResponse.value?.content?.[currentContentType.value],
 )
 
-const hasMultipleExamples = computed<boolean>(
-  () =>
-    !!currentResponseContent.value?.examples &&
-    Object.keys(currentResponseContent.value?.examples ?? {}).length > 1,
+const responseExampleKeys = computed(() =>
+  Object.keys(currentResponseContent.value?.examples ?? {}),
+)
+const hasMultipleExamples = computed(() => responseExampleKeys.value.length > 1)
+
+const selectedExampleKey = ref(
+  resolveResponseExampleKey(responseExampleKeys.value, selectedExample),
 )
 
-const selectedExampleKey = ref<string>('')
-
-/** Resolve the example key to show, preferring the document-wide selection when this response has it */
-const resolveExampleKey = (preferred: string | undefined): string => {
-  const keys = Object.keys(currentResponseContent.value?.examples ?? {})
-  if (preferred && keys.includes(preferred)) {
-    return preferred
-  }
-  // Keep the current example when it is still valid, otherwise fall back to the first one
-  if (selectedExampleKey.value && keys.includes(selectedExampleKey.value)) {
-    return selectedExampleKey.value
-  }
-  return keys[0] ?? ''
-}
-
-// Initialize from the document-wide selection, falling back to the first example
-selectedExampleKey.value = resolveExampleKey(selectedExample)
-
-// A response or content-type change can select a different example for this operation.
 watch(
-  [selectedResponseCode, currentContentType, currentResponseContent],
-  () => {
-    selectedExampleKey.value = resolveExampleKey(selectedExample)
-    if (selectedExampleKey.value) {
-      emit('selectExample', { key: selectedExampleKey.value })
+  [
+    selectedResponseCode,
+    currentContentType,
+    responseExampleKeys,
+    () => selectedExample,
+  ],
+  (
+    [code, contentType, keys, preferred],
+    [previousCode, previousContentType],
+  ) => {
+    const key = resolveResponseExampleKey(
+      keys,
+      preferred,
+      selectedExampleKey.value,
+    )
+    selectedExampleKey.value = key
+
+    // Live edits refresh the response card without changing the request.
+    if (
+      key &&
+      !hasExplicitRequestExample &&
+      (code !== previousCode || contentType !== previousContentType)
+    ) {
+      emit('selectExample', { key })
     }
-  },
-)
-
-// Follow the document-wide selection when it changes and this response has that example
-watch(
-  () => selectedExample,
-  (preferred) => {
-    selectedExampleKey.value = resolveExampleKey(preferred)
   },
 )
 

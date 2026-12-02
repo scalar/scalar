@@ -526,6 +526,8 @@ export type ApiReferenceTranslations = {
     headers: string
     pathParameters: string
     queryParameters: string
+    /** Accessible name describing the request example picker. */
+    requestExample?: string
     requestBody: string
     responses: string
     testRequest: string

@@ -78,6 +78,7 @@ export const zhCn = {
     headers: '请求头',
     pathParameters: '路径参数',
     queryParameters: '查询参数',
+    requestExample: '请求示例',
     requestBody: '请求体',
     responses: '响应',
     testRequest: '测试请求',

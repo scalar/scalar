@@ -78,6 +78,7 @@ export const en = {
     headers: 'Headers',
     pathParameters: 'Path Parameters',
     queryParameters: 'Query Parameters',
+    requestExample: 'Request example',
     requestBody: 'Request Body',
     responses: 'Responses',
     testRequest: 'Test Request',

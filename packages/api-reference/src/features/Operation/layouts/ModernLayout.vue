@@ -155,12 +155,18 @@ useResizeObserver(
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
-const { defaultResponseExample, responseExampleSelection } =
-  useOperationResponseExample(
-    () => operation.responses,
-    () => selectedExample,
-    () => selectedResponseContentTypes.value,
-  )
+const {
+  defaultResponseExample,
+  responseExampleSelection,
+  resolvedExampleKey,
+  hasExplicitRequestExample,
+  selectRequestExample,
+  selectResponseExample,
+} = useOperationResponseExample(
+  () => operation.responses,
+  () => selectedExample,
+  () => selectedResponseContentTypes.value,
+)
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -371,6 +377,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               "
               :defaultResponseExample
               :eventBus
+              :examplePickerLabel="translate('operation.requestExample')"
               fallback
               :isWebhook
               :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -387,7 +394,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :selectedClient
               :selectedContentType="selectedRequestBodyContentType"
               :selectedExample
-              :selectedServer>
+              :selectedServer
+              @selectExample="selectRequestExample"
+              @update:exampleKey="resolvedExampleKey = $event">
               <template #header>
                 <OperationPath
                   class="font-code text-c-2 [&_em]:text-c-1 min-w-0 [&_em]:not-italic"
@@ -417,13 +426,14 @@ const { level: headingLevel } = useDocumentOutline('operation')
             <ExampleResponses
               v-if="operation.responses"
               :eventBus
+              :hasExplicitRequestExample
               :jsonSchemaDialect="document?.jsonSchemaDialect"
               :openapiVersion
               :responses="operation.responses"
               :selectedContentTypes="selectedResponseContentTypes"
               :selectedExample
               style="margin-top: 12px"
-              @selectExample="responseExampleSelection = $event" />
+              @selectExample="selectResponseExample" />
           </ScalarErrorBoundary>
         </div>
       </div>

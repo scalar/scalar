@@ -68,7 +68,10 @@ const openReference = async (
                   required: ['message'],
                   properties: { message: { type: 'string', example: 'Schema fallback' } },
                 },
-                examples: { Standard: { value: { message: 'Standard body' } } },
+                examples: {
+                  Standard: { value: { message: 'Standard body' } },
+                  Preview: { value: { message: 'Preview body' } },
+                },
               },
             },
           },
@@ -77,7 +80,10 @@ const openReference = async (
               description: 'OK',
               content: {
                 [json]: {
-                  examples: { Standard: { value: { result: 'Standard response' } } },
+                  examples: {
+                    Standard: { value: { result: 'Standard response' } },
+                    Archived: { value: { result: 'Archived JSON response' } },
+                  },
                 },
                 'text/csv': {
                   schema: { type: 'string' },
@@ -166,6 +172,49 @@ for (const layout of ['modern', 'classic'] as const) {
       await expect(snippet).toContainText('/tenants/expedited-tenant?limit=22')
       const request = await sendExample(page, 'get', '/tenants/expedited-tenant?limit=22')
       expect(request.headers()['x-scenario']).toBe('expedited-header')
+    })
+
+    test('keeps an explicit request example across response changes until another example is picked', async ({
+      page,
+    }) => {
+      const { snippet, response } = await openReference(page, layout, 'post')
+      const requestPicker = page.getByRole('button', { name: /^Request example: / })
+      await requestPicker.press('Enter')
+      await page.getByRole('option', { name: 'Preview', exact: true }).click()
+      await expect(snippet).toContainText('Preview body')
+
+      await response.getByRole('tab', { name: /202 Accepted/ }).click()
+      await expect(response).toContainText('Expedited response')
+      await expect(snippet).toContainText('Preview body')
+
+      await response.getByRole('tab', { name: /200 OK/ }).click()
+      await expect(response).toContainText('Standard response')
+      await expect(snippet).toContainText('Preview body')
+
+      if (layout === 'classic') {
+        const disclosure = page.getByRole('button', { name: /^POST \/tenants\// })
+        await disclosure.click()
+        await expect(response).toHaveCount(0)
+        await disclosure.click()
+        await expect(snippet).toContainText('Preview body')
+      }
+
+      const mediaPicker = page
+        .getByRole('list', { name: 'Responses', exact: true })
+        .getByRole('button', { name: /Selected Content Type/ })
+      await mediaPicker.click()
+      await page.getByRole('option', { name: 'text/csv', exact: true }).click()
+      await expect(response).toContainText('Archived response')
+      await expect(requestPicker).toHaveAccessibleName('Request example: Preview')
+      await expect(snippet).toContainText('Preview body')
+
+      await mediaPicker.click()
+      await page.getByRole('option', { name: json, exact: true }).click()
+      await response.getByRole('button', { name: 'Example Responses: Archived', exact: true }).click()
+      await page.getByRole('option', { name: 'Standard', exact: true }).click()
+      await expect(snippet).toContainText('Standard body')
+      await response.getByRole('tab', { name: /202 Accepted/ }).click()
+      await expect(snippet).toContainText('/tenants/expedited-tenant?limit=22')
     })
 
     test('follows response status and media changes when the request body has only a partial match', async ({
