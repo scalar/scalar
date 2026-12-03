@@ -79,6 +79,10 @@ The header and sidebar share the backdrop, so they mark the current page the sam
 
 Because the panel scrolls rather than the page, the window itself does not scroll on this layout. If a [custom script](site-config.md#scripts) listens for scrolling, have it listen on the page's `<main>` element as well as the window, which still scrolls on [small screens](#small-screens).
 
+## Sticky page header
+
+On the default and contained layouts at widths above 1000px, guide pages with [page actions](site-config.md#page-actions) under their title show a sticky header when you scroll past the actions. The header keeps the page title and available actions in view.
+
 ## Small screens
 
 Layouts apply to screens wider than 1000px. At 1000px and below, the sidebar becomes a menu and every site uses the default layout, whatever its preset. The minimal layout still has no light/dark toggle at those widths.
