@@ -49,10 +49,17 @@ export const getModelNameFromRef = (
 
   // A fragment can resolve inside a schema resource, and an absolute URI can resolve in this document.
   const target = getResolvedRef(reference)
-  const model = getResolvedRef(component)
-  if (isObject(target) && isObject(model)) {
-    const sameModel = unpackProxyShallow(target) === unpackProxyShallow(model)
-    return { label, schemaKey: sameModel ? schemaKey : null }
+  if (isObject(target)) {
+    const identity = unpackProxyShallow(target)
+    // Sibling annotations make the alias itself the response target.
+    if (identity === unpackProxyShallow(component)) {
+      return { label, schemaKey }
+    }
+
+    const model = getResolvedRef(component)
+    if (isObject(model)) {
+      return { label, schemaKey: identity === unpackProxyShallow(model) ? schemaKey : null }
+    }
   }
 
   // A direct fragment keeps its model link while the target is loaded on demand.

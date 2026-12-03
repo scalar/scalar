@@ -5,6 +5,7 @@ import { resolve } from '@scalar/workspace-store/resolve'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
+import { getDiscriminatorMappingRef } from './get-discriminator-values'
 import { type CompositionKeyword, compositions } from './schema-composition'
 import { hasArrayItemComposition, shouldRenderArrayItemComposition } from './should-render-array-item-composition'
 import { unwrapForRead } from './unwrap-for-read'
@@ -54,8 +55,8 @@ export const inferDiscriminatorMappingComposition = (
   const refs = (variantRefs ?? Object.values(mapping))
     .filter((mappingValue): mappingValue is string => typeof mappingValue === 'string')
     .map((mappingValue) => {
-      const isReference = mappingValue.includes('/')
-      const refName = isReference ? mappingValue.match(REGEX.REF_NAME)?.[1] : mappingValue
+      const ref = getDiscriminatorMappingRef(mappingValue)
+      const refName = ref === mappingValue ? ref.match(REGEX.REF_NAME)?.[1] : mappingValue
       const refValue = refName
         ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
         : undefined
@@ -65,8 +66,7 @@ export const inferDiscriminatorMappingComposition = (
       }
 
       return {
-        // Escape percent signs when putting a literal mapping name in a URI fragment.
-        $ref: isReference ? mappingValue : `#/components/schemas/${mappingValue.replaceAll('%', '%25')}`,
+        $ref: ref,
         '$ref-value': refValue,
       }
     })

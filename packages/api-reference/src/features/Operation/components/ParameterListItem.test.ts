@@ -482,8 +482,16 @@ describe('ParameterListItem', () => {
     }
   })
 
-  it('links an absolute response reference to its model in the same document', async () => {
+  it.each([
+    { target: 'an absolute reference in the same document', alias: false },
+    { target: 'an annotated model alias', alias: true },
+  ])('links a response with $target to its model', async ({ alias }) => {
     const documentUrl = 'https://example.test/api.json'
+    const modelRef = '#/components/schemas/Planet'
+    const planet = { type: 'object', properties: { active: { type: 'boolean' } } }
+    const schemas = alias
+      ? { Planet: { $ref: '#/components/schemas/PlanetShape', description: 'Featured planet' }, PlanetShape: planet }
+      : { Planet: planet }
     const store = createWorkspaceStore()
     await store.addDocument({
       name: 'planets',
@@ -499,10 +507,9 @@ describe('ParameterListItem', () => {
                   description: 'Success',
                   content: {
                     'application/json': {
-                      schema: {
-                        $id: 'https://example.test/planet-response.json',
-                        $ref: `${documentUrl}#/components/schemas/Planet`,
-                      },
+                      schema: alias
+                        ? { $ref: modelRef }
+                        : { $id: 'https://example.test/planet-response.json', $ref: `${documentUrl}${modelRef}` },
                     },
                   },
                 },
@@ -510,7 +517,7 @@ describe('ParameterListItem', () => {
             },
           },
         },
-        components: { schemas: { Planet: { type: 'object', properties: { active: { type: 'boolean' } } } } },
+        components: { schemas },
       },
     })
 

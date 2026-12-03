@@ -3,6 +3,7 @@ import { SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { getCompositionsToRender } from './helpers/get-compositions-to-render'
 import SchemaComposition from './SchemaComposition.vue'
 
 describe('SchemaComposition', () => {
@@ -598,6 +599,37 @@ describe('SchemaComposition', () => {
     ])
     expect(wrapper.get('button').text()).toContain('CN, HK · China account')
     wrapper.unmount()
+  })
+
+  it('keeps the discriminator value and literal percent sequence in picker labels', () => {
+    const name = 'Rectangle%20Model'
+    const [option] = getCompositionsToRender(
+      {
+        type: 'object',
+        discriminator: { propertyName: 'shapeType', mapping: { rectangle: name, Circle: 'Circle' } },
+      },
+      {
+        components: {
+          schemas: {
+            [name]: { type: 'object', properties: { width: { type: 'number' } } },
+            Circle: { type: 'object' },
+          },
+        },
+      },
+    )
+    expect.assert(option)
+    const wrapper = mount(SchemaComposition, {
+      props: { schema: option.value, composition: option.composition, level: 0, eventBus: null, options: {} },
+    })
+    try {
+      expect(wrapper.findComponent({ name: 'ScalarListbox' }).props('options')).toStrictEqual([
+        { id: '0', label: `rectangle · ${name}` },
+        { id: '1', label: 'Circle' },
+      ])
+      expect(wrapper.text()).toContain('width')
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('uses a passed discriminator for a selector without its own discriminator', () => {
