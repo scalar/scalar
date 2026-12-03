@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { ScalarCopy } from '@scalar/components/copy'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { getMediaTypeConfig } from '@/v2/blocks/response-block/helpers/media-types'
 import { prettifyJsoncString } from '@/v2/blocks/response-block/helpers/prettify-jsonc-string'
@@ -18,6 +19,9 @@ const { content, data, headers, rawBody } = defineProps<{
   rawBody?: ArrayBuffer
 }>()
 
+/** Formatting can allocate an edit for each token boundary. */
+const MAX_AUTOMATIC_PREVIEW_LENGTH = 5_000_000
+
 const { translate } = useLocalization()
 
 const responseBody = computed(() =>
@@ -28,7 +32,7 @@ const responseBody = computed(() =>
   }),
 )
 
-const preview = ref(true)
+const preview = ref(content.length <= MAX_AUTOMATIC_PREVIEW_LENGTH)
 const hasJsonPreview = computed(
   () =>
     getMediaTypeConfig(responseBody.value.mimeType.essence)?.preview === 'json',
@@ -37,17 +41,39 @@ const previewContent = computed(() => prettifyJsoncString(content))
 const textContent = computed(() =>
   hasJsonPreview.value && preview.value ? previewContent.value : content,
 )
+
+watch(
+  () => content,
+  (body) => {
+    preview.value = body.length <= MAX_AUTOMATIC_PREVIEW_LENGTH
+  },
+)
+
+watch(
+  () => responseBody.value.dataUrl,
+  (url, _, onCleanup) => {
+    if (url.startsWith('blob:')) {
+      onCleanup(() => URL.revokeObjectURL(url))
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <CollapsibleSection class="!max-h-100% response-body-virtual overflow-x-auto">
+  <CollapsibleSection
+    class="!max-h-100% response-body-virtual min-w-0 overflow-x-auto">
     <template #title>
       {{ translate('apiClient.responseBodyVirtual.body') }}
     </template>
-    <template
-      v-if="responseBody.dataUrl"
-      #actions>
+    <template #actions>
+      <ScalarCopy
+        aria-label="Copy response body"
+        class="m-0"
+        :content
+        placement="left" />
       <ResponseBodyDownload
+        v-if="responseBody.dataUrl"
         :filename="responseBody.attachmentFilename"
         :href="responseBody.dataUrl"
         :type="responseBody.mimeType?.essence" />
@@ -63,10 +89,11 @@ const textContent = computed(() =>
     </div>
     <ScalarVirtualText
       :aria-label="translate('apiClient.responseBodyVirtual.body')"
-      class="focus-visible:ring-c-2 focus-visible:ring-2 focus-visible:ring-inset"
+      class="focus-visible:ring-2 focus-visible:ring-(--scalar-focus-color) focus-visible:ring-inset"
       containerClass="custom-scroll scalar-code-block border rounded-b flex flex-1 max-h-screen"
       contentClass="language-plaintext whitespace-pre font-code text-base"
       :lineHeight="20"
+      :maxLineLength="250_000"
       role="group"
       searchable
       :text="textContent" />

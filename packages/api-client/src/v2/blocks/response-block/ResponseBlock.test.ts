@@ -154,6 +154,52 @@ describe('ResponseBlock', () => {
     }
   })
 
+  it('defaults very large JSON to Raw and offers Preview on demand', async () => {
+    const body = `{"message":"${'x'.repeat(5_000_000)}"}`
+    const response = await loadResponse(body, 'application/json')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      const preview = wrapper.get('button[aria-pressed="false"]')
+      const raw = wrapper.get('button[aria-pressed="true"]')
+      expect(raw.text()).toBe('Raw')
+      expect(preview.text()).toBe('Preview')
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body.slice(0, 250_000))
+
+      await preview.trigger('click')
+
+      expect(preview.attributes('aria-pressed')).toBe('true')
+      expect(raw.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe('{')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps the original download bytes and releases obsolete download URLs', async () => {
+    const body = '\uFEFF' + 'x'.repeat(200_001)
+    const response = await loadResponse(body, 'text/plain; charset=utf-8')
+    const replacement = await loadResponse('y'.repeat(200_001), 'text/plain')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    const firstUrl = wrapper.get(downloadLink).attributes('href')
+    assert(firstUrl)
+    let nextUrl: string | undefined
+    try {
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body.slice(1))
+      const download = await fetch(firstUrl)
+      expect(Buffer.from(await download.arrayBuffer()).equals(Buffer.from(body, 'utf8'))).toBe(true)
+
+      await wrapper.setProps({ response: replacement })
+
+      nextUrl = wrapper.get(downloadLink).attributes('href')
+      assert(nextUrl)
+      await expect(fetch(firstUrl)).rejects.toThrow()
+      expect(await (await fetch(nextUrl)).text()).toBe('y'.repeat(200_001))
+    } finally {
+      wrapper.unmount()
+    }
+    await expect(fetch(nextUrl)).rejects.toThrow()
+  })
+
   it.each([
     ['attachment; filename="export.csv"', 'export.csv'],
     ['Attachment', 'response.csv'],

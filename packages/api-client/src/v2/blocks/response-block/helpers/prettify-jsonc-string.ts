@@ -17,8 +17,7 @@ export function prettifyJsoncString(content: string): string {
       return content
     }
 
-    // Applying each edit to the full string can stall the large response viewer.
-    edits.sort((first, second) => first.offset - second.offset || first.length - second.length)
+    // format emits edits in source order. Assemble them without repeatedly copying the body.
     const parts: string[] = []
     let offset = 0
     for (const edit of edits) {

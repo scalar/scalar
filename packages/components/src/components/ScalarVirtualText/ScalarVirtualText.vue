@@ -31,6 +31,8 @@ const props = withDefaults(
     containerClass?: string
     contentClass?: string
     lineClass?: string
+    /** Cap the length of a rendered row while keeping Find on the original text. */
+    maxLineLength?: number
     /** Enable built-in search with Cmd/Ctrl+F */
     searchable?: boolean
   }>(),
@@ -53,8 +55,28 @@ const searchQuery = ref('')
 const searchOpen = ref(false)
 const activeMatchIndex = ref(0)
 
-/** Array of text broken into lines */
-const lines = computed(() => props.text.split('\n'))
+const textLines = computed(() => props.text.split('\n'))
+const display = computed(() => {
+  const maxLength =
+    Math.max(2, Math.floor(props.maxLineLength ?? Infinity)) || Infinity
+  const rows: string[] = []
+  const firstRows: number[] = []
+  for (const line of textLines.value) {
+    firstRows.push(rows.length)
+    let start = 0
+    while (line.length - start > maxLength) {
+      let end = start + maxLength
+      // Keep UTF-16 surrogate pairs together when a display row ends mid-line.
+      const last = line.charCodeAt(end - 1)
+      if (last >= 0xd800 && last <= 0xdbff) end--
+      rows.push(line.slice(start, end))
+      start = end
+    }
+    rows.push(line.slice(start))
+  }
+  return { rows, firstRows }
+})
+const lines = computed(() => display.value.rows)
 /** Total height of all lines combined */
 const totalHeight = computed(() => lines.value.length * props.lineHeight)
 
@@ -91,37 +113,50 @@ const contentOffset = computed(() => renderStartIndex.value * props.lineHeight)
 
 // ── Search ────────────────────────────────────────────────────────────
 
-type SearchMatch = { line: number; start: number; end: number }
+type MatchSegment = { index: number; start: number; end: number }
 
-/** All matches across the full text, computed only when the query changes */
-const searchMatches = computed<SearchMatch[]>(() => {
+/** Find counts a match once even when it spans several rendered rows. */
+const searchResults = computed(() => {
   const query = searchQuery.value
-  if (!query) return []
+  const matches: number[] = []
+  const segments = new Map<number, MatchSegment[]>()
+  if (!query) return { matches, segments }
 
-  const lowerQuery = query.toLowerCase()
-  const matches: SearchMatch[] = []
-
-  for (let i = 0; i < lines.value.length; i++) {
-    const line = lines.value[i]
-    if (!line) continue
-    const lowerLine = line.toLowerCase()
-    let pos = 0
-    while (pos < lowerLine.length) {
-      const idx = lowerLine.indexOf(lowerQuery, pos)
-      if (idx === -1) break
-      matches.push({ line: i, start: idx, end: idx + query.length })
-      pos = idx + lowerQuery.length
+  const pattern = new RegExp(
+    query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    'giu',
+  )
+  const { rows, firstRows } = display.value
+  for (const [lineIndex, text] of textLines.value.entries()) {
+    let row = firstRows[lineIndex]!
+    let rowStart = 0
+    for (const match of text.matchAll(pattern)) {
+      const start = match.index
+      const end = start + match[0].length
+      while (start >= rowStart + rows[row]!.length) {
+        rowStart += rows[row]!.length
+        row++
+      }
+      const index = matches.push(row) - 1
+      while (true) {
+        const rowEnd = rowStart + rows[row]!.length
+        const segment = {
+          index,
+          start: Math.max(0, start - rowStart),
+          end: Math.min(end, rowEnd) - rowStart,
+        }
+        const rowSegments = segments.get(row)
+        if (rowSegments) rowSegments.push(segment)
+        else segments.set(row, [segment])
+        if (end <= rowEnd) break
+        rowStart = rowEnd
+        row++
+      }
     }
   }
-  return matches
+  return { matches, segments }
 })
-
-/** Set of line indices that contain at least one match, for quick lookup */
-const matchLineSet = computed(() => {
-  const set = new Set<number>()
-  for (const m of searchMatches.value) set.add(m.line)
-  return set
-})
+const searchMatches = computed(() => searchResults.value.matches)
 
 /** Clamp active index when match count changes */
 watch(
@@ -136,11 +171,11 @@ watch(
 )
 
 /** Scroll within the viewer to reveal the active search match. */
-const scrollToMatch = async (match: SearchMatch): Promise<void> => {
+const scrollToMatch = async (row: number): Promise<void> => {
   const container = containerRef.value
   if (!container) return
 
-  const targetScroll = match.line * props.lineHeight
+  const targetScroll = row * props.lineHeight
   const viewTop = container.scrollTop
   const viewHeight =
     container.clientHeight - (searchBarRef.value?.offsetHeight ?? 0)
@@ -169,7 +204,7 @@ const scrollToMatch = async (match: SearchMatch): Promise<void> => {
 
 const goToMatch = (index: number) => {
   const match = searchMatches.value[index]
-  if (!match) return
+  if (match === undefined) return
   activeMatchIndex.value = index
   void scrollToMatch(match)
 }
@@ -196,6 +231,7 @@ const closeSearch = () => {
   searchOpen.value = false
   searchQuery.value = ''
   activeMatchIndex.value = 0
+  containerRef.value?.focus({ preventScroll: true })
 }
 
 /** Intercepts Cmd/Ctrl+F when searchable and the container has focus */
@@ -218,7 +254,7 @@ const handleKeydown = (e: KeyboardEvent) => {
 watch(searchQuery, () => {
   activeMatchIndex.value = 0
   const first = searchMatches.value[0]
-  if (first) {
+  if (first !== undefined) {
     void scrollToMatch(first)
   }
 })
@@ -253,13 +289,7 @@ type LineSegment = { text: string; highlight: boolean; active: boolean }
  */
 const getLineSegments = (absoluteIndex: number): LineSegment[] => {
   const lineText = lines.value[absoluteIndex] ?? ''
-  if (!searchQuery.value || !matchLineSet.value.has(absoluteIndex)) {
-    return [{ text: lineText, highlight: false, active: false }]
-  }
-
-  const lineMatches = searchMatches.value.filter(
-    (m) => m.line === absoluteIndex,
-  )
+  const lineMatches = searchResults.value.segments.get(absoluteIndex) ?? []
   const segments: LineSegment[] = []
   let cursor = 0
 
@@ -272,13 +302,10 @@ const getLineSegments = (absoluteIndex: number): LineSegment[] => {
       })
     }
 
-    const isActive =
-      searchMatches.value.indexOf(match) === activeMatchIndex.value
-
     segments.push({
       text: lineText.slice(match.start, match.end),
       highlight: true,
-      active: isActive,
+      active: match.index === activeMatchIndex.value,
     })
     cursor = match.end
   }
@@ -314,7 +341,7 @@ const toAbsoluteIndex = (relativeIndex: number): number =>
     <div
       v-if="searchable && searchOpen"
       ref="searchBarRef"
-      class="bg-b-1 sticky start-0 top-0 z-10 flex w-full shrink-0 justify-end pb-2">
+      class="bg-b-1 sticky start-0 top-0 z-10 flex w-full shrink-0 justify-end px-2 pb-2">
       <ScalarVirtualTextSearch
         ref="searchRef"
         v-model:query="searchQuery"
@@ -341,8 +368,7 @@ const toAbsoluteIndex = (relativeIndex: number): number =>
             height: `${props.lineHeight}px`,
             lineHeight: `${props.lineHeight}px`,
           }">
-          <template
-            v-if="searchQuery && matchLineSet.has(toAbsoluteIndex(index))">
+          <template v-if="searchResults.segments.has(toAbsoluteIndex(index))">
             <template
               v-for="(segment, sIdx) in getLineSegments(toAbsoluteIndex(index))"
               :key="sIdx">

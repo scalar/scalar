@@ -146,20 +146,44 @@ describe('ScalarVirtualText', () => {
     expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(true)
   })
 
-  it('closes search bar on Escape', async () => {
+  it('returns keyboard focus to the viewer when Find closes', async () => {
     const wrapper = mount(ScalarVirtualText, {
-      props: { text: 'Hello world', searchable: true },
+      attachTo: document.body,
+      props: { text: 'Hello world', searchable: true, 'aria-label': 'Body', role: 'group' },
     })
+    try {
+      const viewer = wrapper.get<HTMLElement>('[role="group"][aria-label="Body"]')
+      viewer.element.focus()
+      await viewer.trigger('keydown', { key: 'f', metaKey: true })
+      const search = wrapper.get('input[aria-label="Search in text"]')
+      await nextTick()
+      expect(document.activeElement).toBe(search.element)
 
-    // Open
-    await wrapper.find('.scalar-virtual-text').trigger('keydown', { key: 'f', metaKey: true })
+      await search.trigger('keydown', { key: 'Escape' })
 
-    expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(true)
+      expect(wrapper.find('input[aria-label="Search in text"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(viewer.element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 
-    // Close
-    await wrapper.find('.scalar-virtual-text').trigger('keydown', { key: 'Escape' })
+  it('finds one match across display rows and keeps surrogate pairs intact', async () => {
+    const wrapper = mount(ScalarVirtualText, {
+      props: { text: 'ab😀cd needle', maxLineLength: 3, searchable: true },
+    })
+    try {
+      const viewer = wrapper.get('.scalar-virtual-text')
+      const renderedText = (): string[] => wrapper.findAll('.scalar-virtual-text-line').map((line) => line.text())
+      expect(renderedText()).toStrictEqual(['ab', '😀c', 'd n', 'eed', 'le'])
 
-    expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(false)
+      await viewer.trigger('keydown', { key: 'f', ctrlKey: true })
+      await wrapper.get('input[aria-label="Search in text"]').setValue('CD')
+      expect(wrapper.get('.scalar-virtual-text-search').text()).toBe('1 of 1')
+      expect(wrapper.findAll('mark').map((mark) => mark.text())).toStrictEqual(['c', 'd'])
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('does not open search when searchable is false', async () => {
