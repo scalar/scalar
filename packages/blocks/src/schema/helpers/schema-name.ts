@@ -1,10 +1,18 @@
+import { isObject } from '@scalar/helpers/object/is-object'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { unpackProxyShallow } from '@scalar/workspace-store/helpers/unpack-proxy'
 import { resolve } from '@scalar/workspace-store/resolve'
-import type { SchemaObject, SchemaReferenceType } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  OpenApiDocument,
+  SchemaObject,
+  SchemaReferenceType,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
 import { getRefName, getSchemaRefName } from './get-ref-name'
 
-type SchemaModelName = {
+/** Display label and optional navigation key for a named schema. */
+export type SchemaModelName = {
   /**
    * The key in `components.schemas` (extracted from `$ref`), used for sidebar
    * navigation. Only set when the `$ref` actually targets
@@ -14,6 +22,29 @@ type SchemaModelName = {
   schemaKey: string | null
   /** The human-readable name to display (schema.title, schema.name, or ref key). */
   label: string
+}
+
+/** Display the authored reference name and link it to a model when the target is local. */
+export const getModelNameFromRef = (
+  reference: Extract<SchemaReferenceType<SchemaObject>, { $ref: string }>,
+  document?: Pick<OpenApiDocument, 'components'>,
+): SchemaModelName | null => {
+  const label = getRefName(reference.$ref)
+  if (!label) {
+    return null
+  }
+
+  const fragmentStart = reference.$ref.indexOf('#')
+  const schemaKey = fragmentStart < 0 ? null : getSchemaRefName(reference.$ref.slice(fragmentStart))
+  if (!schemaKey || fragmentStart === 0) {
+    return { label, schemaKey }
+  }
+
+  // A schema with its own $id can refer to a local component by absolute URI.
+  const component = getResolvedRef(document?.components?.schemas?.[schemaKey])
+  const sameModel =
+    isObject(component) && unpackProxyShallow(component) === unpackProxyShallow(getResolvedRef(reference))
+  return { label, schemaKey: sameModel ? schemaKey : null }
 }
 
 /**
@@ -29,28 +60,13 @@ export const getModelNameFromSchema = (
   }
 
   const schema = resolve.schema(schemaOrRef)
-
-  // Only refs into `#/components/schemas/` are navigable in the models section.
-  const schemaKey = '$ref' in schemaOrRef ? getSchemaRefName(schemaOrRef.$ref) : null
-
-  if (schema.title) {
-    return { schemaKey, label: schema.title }
+  const label = schema.title || schema.name
+  if (label) {
+    const schemaKey = '$ref' in schemaOrRef ? getSchemaRefName(schemaOrRef.$ref) : null
+    return { schemaKey, label }
   }
 
-  if (schema.name) {
-    return { schemaKey, label: schema.name }
-  }
-
-  if ('$ref' in schemaOrRef) {
-    // Fall back to the last ref segment as a display label, even for
-    // non-schema refs. The name still shows, it just is not a link.
-    const label = getRefName(schemaOrRef.$ref)
-    if (label) {
-      return { schemaKey, label }
-    }
-  }
-
-  return null
+  return '$ref' in schemaOrRef ? getModelNameFromRef(schemaOrRef) : null
 }
 
 /**

@@ -1,9 +1,20 @@
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
 
-import { getModelNameFromSchema, getModelNameWithArray } from './schema-name'
+import { getModelNameFromRef, getModelNameFromSchema, getModelNameWithArray } from './schema-name'
 
 describe('schema-name', () => {
+  it('keeps an absolute reference to a different schema as a plain label', () => {
+    const model = { type: 'object' } as const
+    const document = { components: { schemas: { Planet: model } } }
+    const reference = {
+      $ref: 'https://example.test/external.json#/components/schemas/Planet',
+      '$ref-value': { ...model },
+    }
+
+    expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: null, label: 'Planet' })
+  })
+
   it.each([true, false])('returns no model name for boolean array items: %s', (items) => {
     expect(getModelNameWithArray({ type: 'array', items })).toBe(null)
   })

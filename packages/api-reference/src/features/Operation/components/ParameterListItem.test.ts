@@ -458,18 +458,82 @@ describe('ParameterListItem', () => {
     expect.assert(parameter)
     expect.assert(response)
 
-    const props = { document, eventBus: createWorkspaceEventBus(), options: baseOptions }
+    const eventBus = createWorkspaceEventBus()
+    const navigateToModel = vi.fn()
+    eventBus.on('scroll-to:model-by-name', navigateToModel)
+    const props = { document, eventBus, options: baseOptions }
     const queryRow = mount(ParameterListItem, { props: { ...props, name: 'query', parameter } })
     const responseRow = mount(ParameterListItem, { props: { ...props, name: '200', parameter: response } })
     try {
       expect(queryRow.text()).toContain(queryFormat)
       expect(responseRow.text()).toContain('contractId')
       expect(responseRow.text()).toContain(model)
-      const modelButton = responseRow.findAll('button').some((button) => button.text() === model)
-      expect(modelButton).toBe(linksToModel)
+      const modelButton = responseRow.findAll('button').find((button) => button.text() === model)
+      if (linksToModel) {
+        expect.assert(modelButton)
+        await modelButton.trigger('click')
+        expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: model })
+      } else {
+        expect(modelButton).toBeUndefined()
+      }
     } finally {
       queryRow.unmount()
       responseRow.unmount()
+    }
+  })
+
+  it('links an absolute response reference to its model in the same document', async () => {
+    const documentUrl = 'https://example.test/api.json'
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'planets',
+      document: {
+        openapi: '3.2.0',
+        $self: documentUrl,
+        info: { title: 'Planets API', version: '1.0.0' },
+        paths: {
+          '/planets': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: {
+                    'application/json': {
+                      schema: {
+                        $id: 'https://example.test/planet-response.json',
+                        $ref: `${documentUrl}#/components/schemas/Planet`,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        components: { schemas: { Planet: { type: 'object', properties: { active: { type: 'boolean' } } } } },
+      },
+    })
+
+    const document = store.workspace.documents.planets
+    expect.assert(isOpenApiDocument(document))
+    const operation = getResolvedRef(document.paths?.['/planets'])?.get
+    const response = getResolvedRef(getResolvedRef(operation)?.responses?.['200'])
+    expect.assert(response)
+
+    const eventBus = createWorkspaceEventBus()
+    const navigateToModel = vi.fn()
+    eventBus.on('scroll-to:model-by-name', navigateToModel)
+    const wrapper = mount(ParameterListItem, {
+      props: { document, eventBus, options: baseOptions, name: '200', parameter: response },
+    })
+    try {
+      expect(wrapper.text()).toContain('active')
+      const modelButton = wrapper.findAll('button').find((button) => button.text() === 'Planet')
+      expect.assert(modelButton)
+      await modelButton.trigger('click')
+      expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: 'Planet' })
+    } finally {
+      wrapper.unmount()
     }
   })
 

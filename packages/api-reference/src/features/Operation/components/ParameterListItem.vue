@@ -7,12 +7,12 @@ import {
   type SchemaRenderingProps,
 } from '@scalar/blocks/schema'
 import {
-  getRefName,
-  getSchemaRefName,
+  getModelNameFromRef,
   getSchemaType,
   hasComplexArrayItems,
   optimizeValueForDisplay,
   resolveDisplaySchema,
+  type SchemaModelName,
 } from '@scalar/blocks/schema/helpers'
 import {
   ScalarMarkdown,
@@ -145,16 +145,9 @@ const baseSchema = computed(() => {
 })
 
 /** Preserve the display label and navigation key before resolving the schema. */
-const schemaModel = computed(() => {
+const schemaModel = computed<SchemaModelName | null>(() => {
   const raw = baseSchema.value
-  if (!raw || !('$ref' in raw)) {
-    return null
-  }
-
-  return {
-    label: getRefName(raw.$ref),
-    schemaKey: getSchemaRefName(raw.$ref),
-  }
+  return raw && '$ref' in raw ? getModelNameFromRef(raw, document) : null
 })
 
 /** Computed value from the combined schema param and content param */
@@ -577,8 +570,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           :expansion="expansion"
           :extensionSource="'in' in parameter ? parameter : undefined"
           :hideWriteOnly="true"
-          :modelKey="schemaModel?.schemaKey"
-          :modelName="schemaModel?.label"
+          :model="schemaModel"
           :name="collapsableItems && !isStaticTreeItem ? '' : name"
           :noncollapsible="true"
           :options="{
