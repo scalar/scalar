@@ -393,8 +393,13 @@ describe('createMarkdownFromOpenApi', () => {
     expect(result).toContain('```xml\n<response>supplied</response>\n```')
   })
 
-  it('renders the declared OpenAPI version, whatever the response media types', async () => {
-    const content = (openapi: string, mediaType: string) => ({
+  it.each([
+    ['3.0.3', 'application/json'],
+    ['3.0.3', 'application/xml'],
+    ['3.1.1', 'application/json'],
+    ['3.1.1', 'application/xml'],
+  ])('renders the declared OpenAPI version %s for %s responses', async (openapi, mediaType): Promise<void> => {
+    const markdown = await createMarkdownFromOpenApi({
       openapi,
       info: { title: 'Test API', version: '1.0.0' },
       paths: {
@@ -406,10 +411,7 @@ describe('createMarkdownFromOpenApi', () => {
       },
     })
 
-    for (const mediaType of ['application/json', 'application/xml']) {
-      expect(await createMarkdownFromOpenApi(content('3.0.3', mediaType))).toMatch(/OpenAPI Version:\*\*\s`3\.0\.3`/)
-      expect(await createMarkdownFromOpenApi(content('3.1.1', mediaType))).toMatch(/OpenAPI Version:\*\*\s`3\.1\.1`/)
-    }
+    expect(markdown).toContain(`- **OpenAPI Version:**\u00a0\`${openapi}\`\n`)
   })
 
   it('renders title, version and OpenAPI version', async () => {
