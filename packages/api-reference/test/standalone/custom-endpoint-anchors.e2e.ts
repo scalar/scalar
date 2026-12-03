@@ -1,69 +1,69 @@
 import { fileURLToPath } from 'node:url'
 
 import { type Page, expect, test } from '@playwright/test'
+import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import packageJson from '../../package.json' with { type: 'json' }
 
 const referenceUrl = 'https://docs.example.test/reference'
 const standalonePath = fileURLToPath(new URL(packageJson.browser, new URL('../../', import.meta.url)))
 
-const mountReference = async (page: Page, url: string, sharedTag: boolean, pathRouting: boolean): Promise<void> => {
+type Scenario = { sharedTag: boolean; pathRouting: boolean }
+
+const mountReference = async (page: Page, url: string, scenario: Scenario): Promise<void> => {
   await page.goto(url)
   await page.addScriptTag({ path: standalonePath })
-  await page.evaluate(
-    ({ sharedTag, pathRouting }) => {
-      const makeOperation = (summary: string, tag: string) => ({
-        summary,
-        tags: [tag],
-        description: Array.from({ length: 20 }, (_, index) => `Details for ${summary}, paragraph ${index + 1}.`).join(
-          '\n\n',
-        ),
-        responses: { 200: { description: 'OK' } },
-      })
+  await page.evaluate(({ sharedTag, pathRouting }) => {
+    const makeOperation = (summary: string, tag: string): OperationObject => ({
+      summary,
+      tags: [tag],
+      description: Array.from({ length: 20 }, (_, index) => `Details for ${summary}, paragraph ${index + 1}.`).join(
+        '\n\n',
+      ),
+      responses: { 200: { description: 'OK' } },
+    })
 
-      window.Scalar.createApiReference('#app', {
-        content: {
-          openapi: '3.2.0',
-          info: { title: 'Lists', version: '1.0.0' },
-          tags: sharedTag ? [{ name: 'Accounts' }] : [{ name: 'Accounts' }, { name: 'Catalog' }],
-          paths: {
-            '/accounts/list': { get: makeOperation('List Accounts', 'Accounts') },
-            '/catalog/list': { get: makeOperation('List Catalog', sharedTag ? 'Accounts' : 'Catalog') },
-          },
+    window.Scalar.createApiReference('#app', {
+      content: {
+        openapi: '3.2.0',
+        info: { title: 'Lists', version: '1.0.0' },
+        tags: sharedTag ? [{ name: 'Accounts' }] : [{ name: 'Accounts' }, { name: 'Catalog' }],
+        paths: {
+          '/accounts/list': { get: makeOperation('List Accounts', 'Accounts') },
+          '/catalog/list': { get: makeOperation('List Catalog', sharedTag ? 'Accounts' : 'Catalog') },
         },
-        defaultOpenAllTags: true,
-        generateTagSlug: () => '',
-        generateOperationSlug: ({ path }) => path.split('/').at(-1) ?? '',
-        generateHeadingSlug: () => '',
-        ...(pathRouting ? { pathRouting: { basePath: '/reference' } } : {}),
-        showDeveloperTools: 'never',
-        withDefaultFonts: false,
-        telemetry: false,
-      })
-    },
-    { sharedTag, pathRouting },
-  )
+      },
+      defaultOpenAllTags: true,
+      generateTagSlug: () => '',
+      generateOperationSlug: ({ path }) => (sharedTag && path === '/accounts/list' ? '/list' : 'list'),
+      generateHeadingSlug: () => '',
+      ...(pathRouting ? { pathRouting: { basePath: '/reference' } } : {}),
+      showDeveloperTools: 'never',
+      withDefaultFonts: false,
+      telemetry: false,
+    })
+  }, scenario)
 }
 
-for (const { name, sharedTag, pathRouting } of [
+for (const { name, ...scenario } of [
   { name: 'empty tag slugs in hash routing', sharedTag: false, pathRouting: false },
   { name: 'empty tag slugs in path routing', sharedTag: false, pathRouting: true },
-  { name: 'two operations requesting the same anchor within one tag', sharedTag: true, pathRouting: false },
+  { name: 'equivalent slash spellings within one tag', sharedTag: true, pathRouting: false },
 ]) {
   test(`targets the selected endpoint with ${name}`, async ({ context, page }) => {
     await context.route('https://docs.example.test/**', (route) =>
       route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><div id="app"></div>' }),
     )
-    await mountReference(page, referenceUrl, sharedTag, pathRouting)
+    await mountReference(page, referenceUrl, scenario)
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar for' })
     const accounts = sidebar.getByRole('link', { name: /^List Accounts/ })
     const catalog = sidebar.getByRole('link', { name: /^List Catalog/ })
-    if (sharedTag) {
+    if (scenario.sharedTag) {
       await expect(accounts).toHaveAttribute('href', /^#tag\/accounts\/list-/)
       await expect(catalog).toHaveAttribute('href', /^#tag\/accounts\/list-/)
     } else {
-      const root = pathRouting ? '/reference/' : '#'
+      const root = scenario.pathRouting ? '/reference/' : '#'
       await expect(accounts).toHaveAttribute('href', `${root}tag/accounts/list`)
       await expect(catalog).toHaveAttribute('href', `${root}tag/catalog/list`)
     }
@@ -89,7 +89,7 @@ for (const { name, sharedTag, pathRouting } of [
     await expect(page).toHaveURL(catalogUrl)
 
     const linkedPage = await context.newPage()
-    await mountReference(linkedPage, catalogUrl, sharedTag, pathRouting)
+    await mountReference(linkedPage, catalogUrl, scenario)
     await expect(linkedPage.getByRole('heading', { name: 'List Catalog', exact: true })).toBeInViewport()
     await linkedPage.close()
   })

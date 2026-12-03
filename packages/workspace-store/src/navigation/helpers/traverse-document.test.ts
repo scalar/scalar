@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NavigationOptions } from '@/navigation/get-navigation-options'
-import type { TraversedEntry, TraversedTag } from '@/schemas/navigation'
+import type { TraversedEntry, TraversedOperation, TraversedTag } from '@/schemas/navigation'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import { OpenAPIDocumentSchema, type OpenApiDocument, SchemaObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
 
@@ -61,7 +61,9 @@ describe('traverseDocument', () => {
     const options: NavigationOptions = {
       generateOperationSlug: ({ path }) => path.split('/').at(-1) ?? '',
     }
-    const build = (paths: OpenApiDocument['paths']) => {
+    const build = (
+      paths: OpenApiDocument['paths'],
+    ): { operations: TraversedOperation[]; order: string[] | undefined } => {
       const document: OpenApiDocument = {
         openapi: '3.1.0',
         info: { title: 'Lists', version: '1.0.0' },
@@ -99,6 +101,48 @@ describe('traverseDocument', () => {
     ])
     expect(order).toStrictEqual([accounts?.id, catalog?.id, health?.id])
     expect(accounts?.children?.map((example) => example.id)).toStrictEqual([`${accounts?.id}/example/short`])
+  })
+
+  it('keeps links when their requested anchors belong to a hidden tag or an empty models section', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Hidden', 'x-internal': true }],
+      paths: { '/tag/hidden': { get: {} }, '/models': { get: {} } },
+      components: { schemas: {} },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, { generateOperationSlug: ({ path }) => path.slice(1) })
+
+    expect(children.map((entry) => entry.id)).toStrictEqual([
+      'doc/description/introduction',
+      'doc/tag/hidden',
+      'doc/models',
+    ])
+  })
+
+  it('keeps the visible endpoint anchor when a legacy tag group omits the other endpoint', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Accounts' }, { name: 'Catalog' }],
+      'x-tagGroups': [{ name: 'Lists', tags: ['Accounts'] }],
+      paths: {
+        '/accounts/list': { get: { tags: ['Accounts'] } },
+        '/catalog/list': { get: { tags: ['Catalog'] } },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, {
+      generateTagSlug: () => 'same',
+      generateOperationSlug: () => 'list',
+    })
+    const group = children.find((entry) => entry.type === 'tag')
+    const tag = group?.children?.find((entry) => entry.type === 'tag')
+
+    expect(tag?.children?.map((entry) => entry.id)).toStrictEqual(['doc/tag/same/list'])
   })
 
   it('gives webhooks with a repeated custom slug distinct anchors', () => {

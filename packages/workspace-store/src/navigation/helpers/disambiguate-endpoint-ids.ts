@@ -1,6 +1,5 @@
 import { generateHash } from '@scalar/helpers/string/generate-hash'
 
-import { isHidden } from '@/helpers/is-hidden'
 import type { TagsMap, TraverseSpecOptions } from '@/navigation/types'
 import type { TraversedEntry, TraversedOperation, TraversedWebhook } from '@/schemas/navigation'
 
@@ -31,13 +30,11 @@ export const disambiguateEndpointIds = (
 
   collect(untagged)
   for (const [name, tag] of tags) {
-    if (!isHidden(tag.tag)) {
-      collect(tag.entries, name)
-    }
+    collect(tag.entries, name)
   }
 
   // Reserve authored links up front so a fallback cannot take another endpoint's requested slug.
-  const reserved = new Set(reservedIds)
+  const reserved = new Set([...reservedIds, ...Array.from(tags.values(), (tag) => tag.id)])
   const used = new Set([...reserved, ...endpointsById.keys()])
   for (const [id, matches] of endpointsById) {
     if (matches.length === 1 && !reserved.has(id)) {

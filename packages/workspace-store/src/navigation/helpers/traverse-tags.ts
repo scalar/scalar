@@ -14,6 +14,9 @@ import { getTag } from './get-tag'
 
 type Options = Pick<TraverseSpecOptions, 'tagsSorter' | 'operationsSorter' | 'generateId'>
 
+const isVisibleTag = (document: OpenApiDocument, tag: TagObject): boolean =>
+  !isHidden(tag) && getTagKind(document, tag) === 'nav'
+
 /** Creates a traversed tag entry from an OpenAPI tag object.
  *
  * @param tag - The OpenAPI tag object
@@ -117,7 +120,7 @@ const getSortedTagEntries = ({
     const { tag, entries } = getTag({ tagsMap, name: key, documentId, generateId })
 
     // Skip if the tag is internal or scalar-ignore
-    if (isHidden(tag) || getTagKind(document, tag) !== 'nav') {
+    if (!isVisibleTag(document, tag)) {
       return []
     }
 
@@ -321,18 +324,41 @@ export const traverseTags = ({
   tagsMap,
   documentId,
   options: { generateId, tagsSorter, operationsSorter },
+  beforeSorting,
 }: {
   document: OpenApiDocument
   /** Map of tags and their entries */
   tagsMap: TagsMap
   documentId: string
   options: Options
+  beforeSorting?: (visibleTags: TagsMap, groupIds: string[]) => void
 }): TraversedEntry[] => {
   // Native OpenAPI 3.2 tag nesting via `parent` takes precedence over x-tagGroups, but only
   // when at least one `parent` resolves to another declared tag outside a circular reference.
   // A stray or misspelled `parent` value must not disable the legacy `x-tagGroups` handling.
   const parentOf = getParentMap((document.tags ?? []).filter((tag) => getTagKind(document, tag) === 'nav'))
   const hasNestedTags = Array.from(parentOf.keys()).some((name) => !isCyclic(parentOf, name))
+  const tagGroups = hasNestedTags ? undefined : document['x-tagGroups']
+
+  if (beforeSorting) {
+    const keys = tagGroups?.flatMap((group) => group.tags) ?? [...tagsMap.keys()]
+    const visibleTags: TagsMap = new Map()
+    for (const name of keys) {
+      const entry = getTag({ tagsMap, name, documentId, generateId })
+      if (isVisibleTag(document, entry.tag)) {
+        visibleTags.set(name, entry)
+      }
+    }
+
+    const groupIds =
+      tagGroups?.flatMap((tag) =>
+        tag.tags.some((name) => visibleTags.has(name))
+          ? [generateId({ type: 'tag', tag, parentId: documentId, isGroup: true, isTagGroup: true })]
+          : [],
+      ) ?? []
+    beforeSorting(visibleTags, groupIds)
+  }
+
   if (hasNestedTags) {
     // The flat traversal rewrites tag-level `x-scalar-order`, so capture the original values
     // first to keep any custom order that already references nested tag ids.
@@ -356,9 +382,7 @@ export const traverseTags = ({
   }
 
   // x-tagGroups (legacy)
-  if (document['x-tagGroups']) {
-    const tagGroups = document['x-tagGroups']
-
+  if (tagGroups) {
     return tagGroups.flatMap((tagGroup) => {
       const entries = getSortedTagEntries({
         document,

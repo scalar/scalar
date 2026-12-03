@@ -68,26 +68,39 @@ export const traverseDocument = (documentName: string, document: OpenApiDocument
     documentId,
   })
 
-  if (options?.generateTagSlug || options?.generateOperationSlug || options?.generateWebhookSlug) {
-    disambiguateEndpointIds(
-      [...untaggedOperations, ...untaggedWebhooks],
-      tagsMap,
-      [
-        documentId,
-        ...entries.map((entry) => entry.id),
-        ...Array.from(tagsMap.values(), (tag) => tag.id),
-        ...(untaggedWebhooks.length ? [untaggedWebhooksParentId] : []),
-        ...(document.components?.schemas && !hideModels ? [generateId({ type: 'model', parentId: documentId })] : []),
-      ],
-      generateId,
-    )
-  }
+  // Collect the standalone models early so their actual IDs are available during allocation.
+  const untaggedModels =
+    !hideModels && document.components?.schemas
+      ? traverseSchemas({
+          documentId,
+          document,
+          generateId,
+          tagsMap: new Map(Array.from(tagsMap, ([name, tag]) => [name, { ...tag, entries: [] }])),
+        })
+      : []
+  const modelsId = untaggedModels.length ? generateId({ type: 'model', parentId: documentId }) : undefined
+  const hasCustomSlugs = options?.generateTagSlug || options?.generateOperationSlug || options?.generateWebhookSlug
 
   const tagsEntries = traverseTags({
     document,
     tagsMap,
     documentId,
     options: { tagsSorter, operationsSorter, generateId },
+    beforeSorting: hasCustomSlugs
+      ? (visibleTags, groupIds): void =>
+          disambiguateEndpointIds(
+            [...untaggedOperations, ...untaggedWebhooks],
+            visibleTags,
+            [
+              documentId,
+              ...entries.map((entry) => entry.id),
+              ...groupIds,
+              ...(untaggedWebhooks.length ? [untaggedWebhooksParentId] : []),
+              ...(modelsId ? [modelsId, ...untaggedModels.map((entry) => entry.id)] : []),
+            ],
+            generateId,
+          )
+      : undefined,
   })
 
   // Add tagged operations, webhooks and tagGroups
@@ -108,27 +121,14 @@ export const traverseDocument = (documentName: string, document: OpenApiDocument
     })
   }
 
-  // Add models if they are not hidden
-  if (!hideModels && document.components?.schemas) {
-    const untaggedModels = traverseSchemas({
-      documentId,
-      document,
-      generateId,
-      tagsMap,
+  if (modelsId) {
+    entries.push({
+      type: 'models',
+      id: modelsId,
+      title: modelsSectionLabel,
+      name: modelsSectionLabel,
+      children: untaggedModels,
     })
-
-    if (untaggedModels.length) {
-      entries.push({
-        type: 'models',
-        id: generateId({
-          type: 'model',
-          parentId: documentId,
-        }),
-        title: modelsSectionLabel,
-        name: modelsSectionLabel,
-        children: untaggedModels,
-      })
-    }
   }
 
   const sortOrder = document['x-scalar-order']

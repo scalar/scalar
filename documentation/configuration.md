@@ -1529,7 +1529,7 @@ Customize how model URLs are generated. This function receives the model object 
 
 Customize how operation URLs are generated. This function receives the operation object containing `path`, `operationId`, `method`, and `summary`. Note that `tag/tag-name/` will automatically be prepended to the result.
 
-When operations would share an anchor, Scalar adds a stable suffix to distinguish them.
+Scalar removes leading slashes and collapses repeated slashes in custom slugs. When operations would share an anchor, Scalar adds a stable suffix to distinguish them.
 
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 
