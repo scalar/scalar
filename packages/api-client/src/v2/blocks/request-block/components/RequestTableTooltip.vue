@@ -17,7 +17,9 @@ const { schema, value, description, isRequired } = defineProps<{
 
 const { translate } = useLocalization()
 
-const invalidParameterMessage = computed(() => validateParameter(schema, value, isRequired))
+const invalidParameterMessage = computed(() =>
+  validateParameter(schema, value, isRequired),
+)
 const isInvalid = computed(() => invalidParameterMessage.value.ok === false)
 const schemaDetails = computed<string[]>(() => {
   if (!schema) {
