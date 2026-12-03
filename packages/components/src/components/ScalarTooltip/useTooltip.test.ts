@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 
 import { ELEMENT_ID } from './constants'
 import { cleanupTooltipElement, useTooltip } from './useTooltip'
@@ -194,6 +194,117 @@ describe('useTooltip', () => {
     targetElement.dispatchEvent(escapeKey)
 
     expect(escapeKey.defaultPrevented).toBe(false)
+  })
+
+  it('hides on Escape after another key was pressed', async () => {
+    useTooltip({
+      content: 'Test tooltip',
+      targetRef: targetElement,
+    })
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+
+    targetElement.dispatchEvent(new FocusEvent('focus'))
+    await nextTick()
+
+    targetElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }))
+    await nextTick()
+    expect(tooltipElement?.style.display).toBe('block')
+
+    const escapeKey = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    targetElement.dispatchEvent(escapeKey)
+    await nextTick()
+
+    expect(tooltipElement?.style.display).toBe('none')
+    expect(escapeKey.defaultPrevented).toBe(true)
+  })
+
+  it('only claims the Escape that hides it', async () => {
+    useTooltip({
+      content: 'Test tooltip',
+      targetRef: targetElement,
+    })
+
+    targetElement.dispatchEvent(new FocusEvent('focus'))
+    await nextTick()
+
+    const firstEscape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    targetElement.dispatchEvent(firstEscape)
+    const secondEscape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    targetElement.dispatchEvent(secondEscape)
+
+    expect(firstEscape.defaultPrevented).toBe(true)
+    expect(secondEscape.defaultPrevented).toBe(false)
+  })
+
+  it('leaves Escape alone after unmounting while showing', async () => {
+    const scope = effectScope()
+    scope.run(() => useTooltip({ content: 'Test tooltip', targetRef: targetElement }))
+
+    targetElement.dispatchEvent(new FocusEvent('focus'))
+    await nextTick()
+    scope.stop()
+
+    const escapeKey = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    targetElement.dispatchEvent(escapeKey)
+
+    expect(escapeKey.defaultPrevented).toBe(false)
+  })
+
+  it('hides on Escape after replacing a tooltip that then unmounts', async () => {
+    const otherTarget = document.createElement('button')
+    document.body.appendChild(otherTarget)
+
+    useTooltip({ content: 'Current tooltip', targetRef: targetElement })
+    const otherScope = effectScope()
+    otherScope.run(() => useTooltip({ content: 'Replaced tooltip', targetRef: otherTarget }))
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+
+    otherTarget.dispatchEvent(new FocusEvent('focus'))
+    targetElement.dispatchEvent(new FocusEvent('focus'))
+    otherScope.stop()
+    await nextTick()
+    expect(tooltipElement?.textContent).toBe('Current tooltip')
+
+    targetElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+
+    expect(tooltipElement?.style.display).toBe('none')
+  })
+
+  it('shows after its delay when another tooltip unmounts', async () => {
+    const otherTarget = document.createElement('button')
+    document.body.appendChild(otherTarget)
+
+    useTooltip({ content: 'Hovered tooltip', targetRef: targetElement, delay: 100 })
+    const otherScope = effectScope()
+    otherScope.run(() => useTooltip({ content: 'Other tooltip', targetRef: otherTarget, delay: 100 }))
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+
+    // The other tooltip has run a delay of its own before, so it has a stale timer to clean up
+    otherTarget.dispatchEvent(new MouseEvent('mouseenter'))
+    otherTarget.dispatchEvent(new MouseEvent('mouseleave'))
+
+    targetElement.dispatchEvent(new MouseEvent('mouseenter'))
+    vi.advanceTimersByTime(50)
+    otherScope.stop()
+    vi.advanceTimersByTime(50)
+    await nextTick()
+
+    expect(tooltipElement?.style.display).toBe('block')
+    expect(tooltipElement?.textContent).toBe('Hovered tooltip')
+  })
+
+  it('does not show when it unmounts during its own delay', async () => {
+    const scope = effectScope()
+    scope.run(() => useTooltip({ content: 'Test tooltip', targetRef: targetElement, delay: 100 }))
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+
+    targetElement.dispatchEvent(new MouseEvent('mouseenter'))
+    scope.stop()
+    vi.advanceTimersByTime(100)
+    await nextTick()
+
+    expect(tooltipElement?.style.display).toBe('none')
   })
 
   it('should show tooltip on focus immediately', async () => {

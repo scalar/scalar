@@ -1,5 +1,5 @@
 import { autoUpdate, flip, shift, useFloating } from '@floating-ui/vue'
-import { computed, onScopeDispose, ref, unref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, unref, watch } from 'vue'
 
 import { DEFAULT_DELAY, DEFAULT_OFFSET, ELEMENT_CLASS, ELEMENT_ID } from './constants'
 import type { Timer, TooltipConfiguration } from './types'
@@ -11,9 +11,10 @@ import type { Timer, TooltipConfiguration } from './types'
 /**
  * The delay timer for the tooltip
  *
- * If there's not a timer running it should be undefined
+ * If there's not a timer running it should be undefined. Every tooltip shares it, so it is
+ * shallow to let a tooltip compare it by identity with the timer it started.
  */
-const timer = ref<Timer>()
+const timer = shallowRef<Timer>()
 
 /**
  * A reference to the tooltip element
@@ -185,6 +186,12 @@ function hideTooltip(_e: Event) {
   clearTimer()
 
   // Hide the tooltip
+  clearTooltip()
+}
+
+/** Clear the active tooltip and stop listening for the escape key */
+function clearTooltip() {
+  document.removeEventListener('keydown', handleEscape, { capture: true })
   config.value = undefined
 }
 
@@ -194,13 +201,13 @@ function hideTooltip(_e: Event) {
  * If the escape key is pressed while the tooltip is showing we need to hide it, and only it.
  * Preventing the default stops the browser from also turning the key into a `cancel` request
  * for a surrounding modal `<dialog>`, which stopping propagation alone does not do. The listener
- * outlives a tooltip hidden by blur or mouseleave, so an Escape with no tooltip showing is left
- * alone for whatever else wants it.
+ * is only attached while a tooltip is showing, so any other Escape is left alone for whatever else
+ * wants it.
  *
  * @see https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tooltip_role#keyboard_interactions
  */
 function handleEscape(e: KeyboardEvent) {
-  if (e.key === 'Escape' && config.value) {
+  if (e.key === 'Escape') {
     e.preventDefault()
     e.stopPropagation()
     hideTooltip(e)
@@ -310,6 +317,9 @@ function isMovingOffElements(e: Event): boolean {
 export function useTooltip(opts: TooltipConfiguration) {
   initializeTooltipElement()
 
+  /** The last delay timer this tooltip started, which may no longer be the running one */
+  let ownTimer: Timer | undefined
+
   /**
    * Show the tooltip after the delay if configured
    */
@@ -319,7 +329,8 @@ export function useTooltip(opts: TooltipConfiguration) {
 
     // Show the tooltip after the delay
     if (delay > 0) {
-      timer.value = setTimeout(() => showTooltip(_e), delay)
+      ownTimer = setTimeout(() => showTooltip(_e), delay)
+      timer.value = ownTimer
     } else {
       showTooltip(_e)
     }
@@ -331,8 +342,8 @@ export function useTooltip(opts: TooltipConfiguration) {
   function showTooltip(_e: Event) {
     clearTimer()
 
-    // Handle the escape key
-    document.addEventListener('keydown', handleEscape, { once: true, capture: true })
+    // Handle the escape key until the tooltip is hidden
+    document.addEventListener('keydown', handleEscape, { capture: true })
 
     // Move the element before the config is assigned, not after. Floating UI watches the
     // target with `flush: 'sync'`, so it measures the position the instant the config
@@ -369,7 +380,10 @@ export function useTooltip(opts: TooltipConfiguration) {
 
   // Cleanup the tooltip when the component is unmounted
   onScopeDispose(() => {
-    clearTimer()
+    // Leave the timer alone if it is another tooltip's delay
+    if (timer.value === ownTimer) {
+      clearTimer()
+    }
 
     const target = unref(opts.targetRef)
     if (target) {
@@ -381,8 +395,8 @@ export function useTooltip(opts: TooltipConfiguration) {
     }
 
     // If the tooltip is showing on this target hide it
-    if (unref(config.value?.targetRef) === unref(opts.targetRef)) {
-      config.value = undefined
+    if (config.value && unref(config.value.targetRef) === unref(opts.targetRef)) {
+      clearTooltip()
     }
   })
 }
