@@ -1,26 +1,8 @@
 import { type DarkLightMode, applyColorMode, getSystemColorMode } from '@scalar/helpers/theme/color-mode'
 import { literal, union, validate } from '@scalar/validation'
-import {
-  type ComputedRef,
-  type MaybeRefOrGetter,
-  computed,
-  getCurrentScope,
-  onMounted,
-  onScopeDispose,
-  onUnmounted,
-  ref,
-  shallowRef,
-  toValue,
-  watch,
-} from 'vue'
+import { type MaybeRefOrGetter, computed, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
 
 const colorMode = ref<ColorMode>('dark')
-
-/** All browser consumers write to the same body, so the latest active host override applies to each of them. */
-const hostOverrides = shallowRef<ComputedRef<ColorMode | undefined>[]>([])
-const sharedOverride = computed(
-  () => [...hostOverrides.value].reverse().find((mode) => mode.value !== undefined)?.value,
-)
 
 /**
  * Reactive snapshot of the system preference, shared across every `useColorMode` instance.
@@ -53,15 +35,7 @@ export function useColorMode(
   } = {},
 ) {
   const { initialColorMode = 'system', overrideColorMode } = opts
-  const instanceOverride = computed(() => toValue(overrideColorMode))
-  const isBrowser = typeof document !== 'undefined' && typeof window !== 'undefined'
-  const sharesOverrides = isBrowser && Boolean(getCurrentScope())
-  const override = computed(() => {
-    if (!isBrowser) {
-      return instanceOverride.value
-    }
-    return sharedOverride.value ?? (sharesOverrides ? undefined : instanceOverride.value)
-  })
+  const override = computed(() => toValue(overrideColorMode))
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
@@ -114,15 +88,6 @@ export function useColorMode(
     }
 
     applyColorMode(darkLightMode.value)
-  }
-
-  // Register only in a client scope so an SSR request or an unscoped call cannot leave a host override behind.
-  if (sharesOverrides && overrideColorMode !== undefined) {
-    hostOverrides.value = [...hostOverrides.value, instanceOverride]
-    onScopeDispose(() => {
-      hostOverrides.value = hostOverrides.value.filter((mode) => mode !== instanceOverride)
-      applyBodyColorMode()
-    })
   }
 
   // Keep the underlying preference for when a host stops providing an override.

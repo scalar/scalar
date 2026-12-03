@@ -248,11 +248,7 @@ export const isReservedThemeSlug = (slug: string): boolean =>
  * Get the CSS for a theme: a built-in preset first, then a registered theme with that slug, then the default.
  * `none` keeps resolving to the default theme, as it always has.
  */
-const resolveThemeCss = (
-  themeId: string,
-  themes: readonly Pick<Theme, 'slug' | 'theme'>[],
-  layer: string | false,
-): string => {
+const resolveThemeCss = (themeId: string, themes: readonly Pick<Theme, 'slug' | 'theme'>[]): string => {
   if (Object.hasOwn(presets, themeId)) {
     return presets[themeId as Exclude<ThemeId, 'none'>].theme
   }
@@ -261,14 +257,7 @@ const resolveThemeCss = (
     return defaultTheme
   }
 
-  const registeredTheme = themes.find((theme) => theme.slug === themeId)
-  if (!registeredTheme) {
-    return defaultTheme
-  }
-
-  // Integrations can supply an unlayered palette. A toolbar pick needs an
-  // unlayered default palette to match its swatches in those integrations.
-  return layer ? registeredTheme.theme : `${defaultTheme}\n${registeredTheme.theme}`
+  return themes.find((theme) => theme.slug === themeId)?.theme ?? defaultTheme
 }
 
 /** Get the theme and base variables for a given theme */
@@ -296,7 +285,7 @@ export const getThemeStyles = (
     layer?: string | false
     /**
      * Themes added at runtime (for example by plugins) that `themeId` can select. Built-in themes always win.
-     * The default theme fills in missing values. When layering is disabled, both themes are emitted unlayered.
+     * The default palette in the `scalar-base` layer fills in missing values.
      *
      * @default []
      */
@@ -305,7 +294,7 @@ export const getThemeStyles = (
 ) => {
   const { layer = 'scalar-theme', themes = [] } = opts ?? {}
 
-  const styles = resolveThemeCss(themeId || 'default', themes, layer)
+  const styles = resolveThemeCss(themeId || 'default', themes)
 
   // Wrap the styles in a layer if configured
   if (layer) {

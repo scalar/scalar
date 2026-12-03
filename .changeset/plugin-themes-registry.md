@@ -19,4 +19,4 @@ Plugins can add named themes to the list of available themes with a new `themes`
 
 Nuxt's bundled palette uses the same theme registry, so a theme selected in `ScalarApiReference` can supply its own colors.
 
-Docusaurus uses its bundled palette by default. A selected plugin theme follows the site's light and dark setting, including when another color mode control opens. In Hono, Next.js, SvelteKit, FastAPI, Django Ninja, and NestJS, plugin themes selected in the developer tools also apply to cards and sidebars.
+Docusaurus uses its bundled palette by default. A selected plugin theme follows the site's light and dark setting. In Hono, Next.js, SvelteKit, FastAPI, Django Ninja, and NestJS, plugin themes selected in the developer tools also apply to cards and sidebars.

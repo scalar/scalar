@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
 import { type ColorMode, useColorMode } from './useColorMode'
 
@@ -216,59 +216,6 @@ describe('useColorMode', () => {
 
     expect(darkLightMode.value).toBe('light')
     expect(document.body.classList.contains('light-mode')).toBe(true)
-  })
-
-  it('keeps the host mode when another color mode consumer mounts', async ({ onTestFinished }) => {
-    localStorage.setItem('colorMode', 'light')
-    const hostScope = effectScope()
-    const toggleScope = effectScope()
-    onTestFinished(() => {
-      hostScope.stop()
-      toggleScope.stop()
-    })
-
-    const hostMode = ref<ColorMode | undefined>('dark')
-    const host = hostScope.run(() => useColorMode({ overrideColorMode: hostMode }))
-    const toggle = toggleScope.run(() => useColorMode())
-    await nextTick()
-
-    expect(host?.darkLightMode.value).toBe('dark')
-    expect(toggle?.darkLightMode.value).toBe('dark')
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
-    expect(localStorage.getItem('colorMode')).toBe('light')
-
-    hostMode.value = 'light'
-    await nextTick()
-    expect(toggle?.darkLightMode.value).toBe('light')
-    expect(document.body.classList.contains('light-mode')).toBe(true)
-
-    hostMode.value = 'dark'
-    await nextTick()
-    hostScope.stop()
-    await nextTick()
-
-    expect(toggle?.darkLightMode.value).toBe('light')
-    expect(document.body.classList.contains('light-mode')).toBe(true)
-  })
-
-  it('restores the previous host mode when the latest override is disposed', async ({ onTestFinished }) => {
-    const firstScope = effectScope()
-    const secondScope = effectScope()
-    onTestFinished(() => {
-      secondScope.stop()
-      firstScope.stop()
-    })
-
-    const first = firstScope.run(() => useColorMode({ overrideColorMode: 'dark' }))
-    secondScope.run(() => useColorMode({ overrideColorMode: 'light' }))
-    await nextTick()
-    expect(first?.darkLightMode.value).toBe('light')
-    expect(document.body.classList.contains('light-mode')).toBe(true)
-
-    secondScope.stop()
-    await nextTick()
-    expect(first?.darkLightMode.value).toBe('dark')
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
   })
 
   it('works in SSG environment without window/document', ({ onTestFinished }) => {
