@@ -233,6 +233,22 @@ The `scripts` array allows you to include custom JavaScript files in your docume
 | `path`        | `string`                              | Yes      | Relative path to the JavaScript file from your configuration root |
 | `tagPosition` | `"head" \| "bodyOpen" \| "bodyClose"` | No       | Where to inject the script tag (defaults to `"head"`)             |
 
+See the [script options](../configuration/site-config.md#scripts) for loading controls, Subresource Integrity, and lowercase `data-*` attributes. Use the same options in a page's `head.scripts` frontmatter.
+
+```markdown
+---
+head:
+  scripts:
+    - url: https://example.com/widget.js
+      defer: true
+      referrerpolicy: no-referrer
+      attributes:
+        data-site: docs
+---
+
+# Widget example
+```
+
 ### Tag Position
 
 - `head`: Scripts are injected into the `<head>` element. Use this for scripts that need to load early, such as analytics initialization or critical functionality.
