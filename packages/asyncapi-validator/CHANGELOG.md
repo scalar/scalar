@@ -1,5 +1,9 @@
 # @scalar/asyncapi-validator
 
+## 0.1.30
+
+No changes in this release.
+
 ## 0.1.29
 
 No changes in this release.

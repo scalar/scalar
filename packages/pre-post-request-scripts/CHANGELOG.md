@@ -1,5 +1,11 @@
 # @scalar/scripts
 
+## 0.4.75
+
+### Patch Changes
+
+- [#11363](https://github.com/scalar/scalar/pull/11363): Fix pre-request and post-response scripts in the hosted API Client by loading the sandbox at its canonical URL. Show sandbox startup failures in script results, including in the Collection Runner.
+
 ## 0.4.74
 
 No changes in this release.

@@ -9,6 +9,17 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.12.63 (2026-12-03)
+
+### Text and Markdown API responses now display correctly
+
+Previously, responses with a text/* content type — including Markdown — were incorrectly shown as binary files. This release fixes that so the content is rendered as readable text in both the API Client and Agent Chat.
+
+- Text responses with content types like text/plain or text/markdown are now displayed as text instead of showing a binary file warning.
+- Markdown responses download with a .md extension, and all live text response downloads preserve the original bytes.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01263)
+
 ## 0.12.62 (2026-12-01)
 
 ### Fix server selection when multiple servers share a URL template

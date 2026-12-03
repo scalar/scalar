@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.86.2 (2026-12-03)
+
+### Smarter example syncing, relative URL fixes, and several search and navigation improvements
+
+This release tightens up how the reference handles relative URLs for documentation links and plugin scripts, fixes several search and keyboard navigation edge cases, and improves consistency between response examples and the request sample and Test Request panels.
+
+- Selecting a named response example now keeps the generated request sample and Test Request in sync, including path parameters, query parameters, and request body.
+- Relative documentation links in your OpenAPI document now resolve against the document or schema that declares them, rather than the page hosting the reference.
+- Relative `pluginUrls` now resolve against the page instead of the API reference bundle, so plugins load correctly when the bundle is served from a CDN.
+- AsyncAPI channels now open in the sidebar when `defaultOpenAllTags` is enabled, and Markdown links to headings within the same operation or introduction now jump correctly.
+- Keyboard navigation in the search dialog is restored after an empty search, the date picker no longer crashes in the standalone bundle, and the sidebar stays below registered host headers.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1862)
+
 ## 1.86.1 (2026-12-01)
 
 ### Response tabs, media-type pickers, and server selection stay in sync after description updates
