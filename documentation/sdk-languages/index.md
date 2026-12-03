@@ -45,7 +45,7 @@ Yes. Add as many targets as you need to one SDK configuration. Each target gets 
 
 <scalar-detail title="What does experimental mean for an SDK target?">
 
-The target generates working code and runs through end-to-end tests, but it has not yet passed the audits of its public API and package layout that the GA targets have. Talk to us before you ship an experimental SDK to customers.
+The target generates working code and runs through end-to-end tests, but it has not yet passed the public-API and package-layout audits a target passes to become generally available. Talk to us before you ship an experimental SDK to customers.
 
 </scalar-detail>
 
