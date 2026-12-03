@@ -142,7 +142,7 @@ describe('sandbox-frame-server', () => {
     )
 
     const done = messages.find((message) => message.kind === 'done')
-    expect(done?.kind === 'done' && done.error).toBe('kaboom')
+    expect(done).toEqual(expect.objectContaining({ error: 'kaboom', errorReported: true }))
   })
 })
 

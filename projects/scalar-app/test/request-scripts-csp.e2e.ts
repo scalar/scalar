@@ -10,10 +10,10 @@ test.describe('request-scripts-csp.e2e', () => {
   })
 
   test('the Collection Runner applies pre-request changes and evaluates post-response assertions', async ({ page }) => {
-    await runRequestScriptsRunnerScenario(page, false)
+    await runRequestScriptsRunnerScenario(page)
   })
 
   test('the Collection Runner reports a sandbox redirect as a failed run', async ({ page }) => {
-    await runRequestScriptsRunnerScenario(page, true)
+    await runRequestScriptsRunnerScenario(page, { redirectSandbox: true })
   })
 })

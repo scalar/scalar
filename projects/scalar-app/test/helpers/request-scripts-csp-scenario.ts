@@ -256,7 +256,10 @@ export const runRequestScriptsCspScenario = async (page: Page): Promise<void> =>
 }
 
 /** Covers the Runner's separate send path and its treatment of sandbox startup failures. */
-export const runRequestScriptsRunnerScenario = async (page: Page, redirectSandbox: boolean): Promise<void> => {
+export const runRequestScriptsRunnerScenario = async (
+  page: Page,
+  { redirectSandbox = false }: { redirectSandbox?: boolean } = {},
+): Promise<void> => {
   const mockServer = await startScriptMockServer()
 
   try {

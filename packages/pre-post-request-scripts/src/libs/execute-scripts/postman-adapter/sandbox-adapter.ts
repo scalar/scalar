@@ -71,17 +71,14 @@ export const sandboxFrameUrl = (): string => {
 
 /**
  * Delivers a single execute request to the sandbox and forwards every message it produces (test
- * results, console output, and the final `done`) to `onMessage`.
+ * results, console output, and the final `done`) to `onMessage`. Startup and delivery failures
+ * also use a terminal `done` message so the host can report them through the script results.
  *
  * The default transport is the iframe (see {@link iframeTransport}). It is injectable so that node
  * unit tests can run the real execution in-process (`runSandboxExecution`) without a DOM, and without
  * the production host bundle ever importing `postman-sandbox`.
  */
-type SandboxTransport = (
-  request: SandboxExecuteRequest,
-  onMessage: (message: SandboxOutboundMessage) => void,
-  onError: (message: string) => void,
-) => void
+type SandboxTransport = (request: SandboxExecuteRequest, onMessage: (message: SandboxOutboundMessage) => void) => void
 
 type SandboxFrame = {
   element: HTMLIFrameElement
@@ -235,7 +232,11 @@ const ensureSandboxFrame = (): Promise<SandboxFrame> => {
  */
 const SANDBOX_EXECUTION_TIMEOUT_MS = 5 * 60 * 1000
 
-const iframeTransport: SandboxTransport = (request, onMessage, onError) => {
+const iframeTransport: SandboxTransport = (request, onMessage) => {
+  const reportFailure = (error: string): void => {
+    onMessage({ channel: SANDBOX_CHANNEL, kind: 'done', id: request.id, error })
+  }
+
   ensureSandboxFrame()
     .then((sandboxFrame) => {
       assertSandboxFrameLocation(sandboxFrame)
@@ -253,7 +254,7 @@ const iframeTransport: SandboxTransport = (request, onMessage, onError) => {
 
       const timeoutId = setTimeout(() => {
         stopWaiting()
-        onError(`Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`)
+        reportFailure(`Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`)
       }, SANDBOX_EXECUTION_TIMEOUT_MS)
 
       const handleMessage = (event: MessageEvent) => {
@@ -285,7 +286,7 @@ const iframeTransport: SandboxTransport = (request, onMessage, onError) => {
       }
     })
     .catch((error: unknown) => {
-      onError(normalizeError(error).message)
+      reportFailure(normalizeError(error).message)
     })
 }
 let transport: SandboxTransport = iframeTransport
@@ -371,6 +372,19 @@ export const executeInPostmanSandbox = async ({
       }
 
       if (data.kind === 'done') {
+        if (data.error !== undefined && !data.errorReported) {
+          onTestResultsUpdate?.([
+            ...testResults,
+            {
+              title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
+              passed: false,
+              duration: Number((performance.now() - startedAt).toFixed(2)),
+              error: data.error,
+              status: 'failed',
+            },
+          ])
+        }
+
         if (variablesStore && data.variables) {
           const { local, collection, globals, environment } = data.variables
           if (local) {
@@ -395,19 +409,7 @@ export const executeInPostmanSandbox = async ({
       }
     }
 
-    transport(request, onMessage, (error) => {
-      onTestResultsUpdate?.([
-        ...testResults,
-        {
-          title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
-          passed: false,
-          duration: Number((performance.now() - startedAt).toFixed(2)),
-          error,
-          status: 'failed',
-        },
-      ])
-      resolve()
-    })
+    transport(request, onMessage)
   })
 
   return variablesStore

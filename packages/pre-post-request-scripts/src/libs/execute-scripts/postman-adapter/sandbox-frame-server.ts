@@ -158,6 +158,7 @@ export const runSandboxExecution = async (
             const duration = Number((performance.now() - scriptExecutionStartedAt).toFixed(2))
             const errorMessage = toErrorMessage(error)
             done.error = errorMessage
+            done.errorReported = true
 
             emit({
               channel: SANDBOX_CHANNEL,
