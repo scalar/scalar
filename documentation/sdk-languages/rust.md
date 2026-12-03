@@ -7,7 +7,7 @@ Scalar can generate a Rust crate from your OpenAPI document, with async paginati
 Rust is experimental, but it already covers two things only some Scalar targets do, and those are worth knowing up front:
 
 - **It follows next-page URLs.** If your API returns a complete URL for the next page (a `cursorUrl` scheme read from a `bodyLink` response field), the Rust target re-issues the request against that URL, as Swift, Ruby, C++, Dart, and PHP do. TypeScript, Python, and Go stop after the first page of such a scheme.
-- **It ships a WebSocket runtime.** When you generate from an [AsyncAPI document](/products/sdk-generator/asyncapi) (AsyncAPI support is itself experimental), WebSocket connect methods are generated only for TypeScript, Python, Rust, PHP, and the CLI. Other targets get the event types but nothing that opens a connection.
+- **It ships a WebSocket runtime.** When you generate from an [AsyncAPI document](/products/sdk-generator/asyncapi) (AsyncAPI support is itself experimental), WebSocket connect methods are generated only for TypeScript, Python, Rust, PHP, and the CLI. Go, Ruby, C#, Kotlin, Java, and Dart get the event types but nothing that opens a connection, and Swift and C++ get neither.
 
 If your API streams over WebSockets or pages by URL, that makes Rust a more complete target for you than its experimental label might suggest.
 
