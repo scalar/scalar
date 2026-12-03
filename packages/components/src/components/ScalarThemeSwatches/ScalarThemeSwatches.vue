@@ -12,7 +12,7 @@ export default {}
 <script setup lang="ts">
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 
-import { THEME_CSS_VARS, useThemeSwatches } from './useThemeSwatches'
+import { THEME_CSS_VARS, useThemePalettes } from './useThemeSwatches'
 
 const { css, baseCss = '' } = defineProps<{
   css: string
@@ -20,7 +20,7 @@ const { css, baseCss = '' } = defineProps<{
   baseCss?: string
 }>()
 
-const { colors } = useThemeSwatches(
+const palettes = useThemePalettes(
   () => css,
   () => baseCss,
 )
@@ -29,21 +29,26 @@ defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 </script>
 <template>
-  <div
-    :style="{
-      '--bg-light': colors.light['--scalar-background-1'],
-      '--bg-dark': colors.dark['--scalar-background-1'],
-    }"
-    v-bind="
-      cx(
-        'flex *:size-3 overflow-hidden rounded',
-        'bg-(--bg-light) dark:bg-(--bg-dark)',
-      )
-    ">
+  <div v-bind="cx('flex overflow-hidden rounded')">
     <div
-      v-for="v in THEME_CSS_VARS"
-      :key="v"
-      class="bg-(--bg-light) dark:bg-(--bg-dark)"
-      :style="{ '--bg-light': colors.light[v], '--bg-dark': colors.dark[v] }" />
+      v-for="(palette, mode) in palettes"
+      :key="mode"
+      class="*:size-3"
+      :class="mode === 'light' ? 'flex dark:hidden' : 'hidden dark:flex'"
+      :style="[
+        palette,
+        {
+          backgroundColor: palette['--scalar-background-1']
+            ? 'var(--scalar-background-1)'
+            : undefined,
+        },
+      ]">
+      <div
+        v-for="variable in THEME_CSS_VARS"
+        :key="variable"
+        :style="{
+          backgroundColor: palette[variable] ? `var(${variable})` : undefined,
+        }" />
+    </div>
   </div>
 </template>

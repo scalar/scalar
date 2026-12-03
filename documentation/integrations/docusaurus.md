@@ -130,8 +130,9 @@ Path at which the API Reference will be shown
 ### configuration: ReferenceProps
 
 You can find the full configuration options under
-[packages/api-reference](https://github.com/scalar/scalar/tree/main/packages/api-reference)
-minus theme.
+[packages/api-reference](https://github.com/scalar/scalar/tree/main/packages/api-reference).
+
+Docusaurus supplies its own palette for the built-in theme options. To replace that palette, load a theme plugin with `pluginUrls` and set `theme` to its registered slug. You can also select the registered theme in the API Reference developer tools.
 
 ## Guide
 

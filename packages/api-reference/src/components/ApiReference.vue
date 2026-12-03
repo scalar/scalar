@@ -563,6 +563,10 @@ function syncSlugAndUrlWithDocument(
 // ---------------------------------------------------------------------------
 /** Plugin Initialization */
 
+const initialConfigurations = Array.isArray(props.configuration)
+  ? props.configuration
+  : [props.configuration]
+
 /**
  * Plugin injection is not reactive. All plugins must be provided at first render.
  *
@@ -573,8 +577,11 @@ function syncSlugAndUrlWithDocument(
  */
 const pluginManager = createPluginManager({
   isReservedThemeSlug,
-  plugins: Object.values(configList.value).flatMap(
-    (c) => c.config.plugins ?? [],
+  // The host can provide its plugins before it knows which document to load.
+  plugins: initialConfigurations.flatMap((configuration) =>
+    Array.isArray(configuration?.plugins)
+      ? configuration.plugins.filter((plugin) => typeof plugin === 'function')
+      : [],
   ),
   /**
    * Read-only view of the global authentication state, so plugins can read stored secrets and
@@ -630,8 +637,15 @@ const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
   },
 )
 
+const activeTheme = computed(
+  () => toolbarTheme.value ?? mergedConfig.value.theme,
+)
+const activeRegisteredTheme = computed(() =>
+  registeredThemes.find(({ slug }) => slug === activeTheme.value),
+)
+
 const themeStyle = computed(() =>
-  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
+  getThemeStyles(activeTheme.value, {
     // Only the toolbar theme is unlayered, so hosted pages keep the layered output
     layer: toolbarTheme.value ? false : undefined,
     themes: registeredThemes,
@@ -673,14 +687,14 @@ const styleContent = computed(() => {
  */
 const warnedThemes = new Set<string>()
 watch(
-  () => toolbarTheme.value ?? mergedConfig.value.theme,
+  activeTheme,
   (theme) => {
     if (
       typeof window === 'undefined' ||
       !theme ||
       isBuiltInThemeId(theme) ||
       warnedThemes.has(theme) ||
-      registeredThemes.some(({ slug }) => slug === theme)
+      activeRegisteredTheme.value
     ) {
       return
     }
@@ -2602,6 +2616,7 @@ const sidebarCta = computed((): SidebarCta => {
       v-html="toolbarStyleContent" />
     <component
       :is="'style'"
+      :data-scalar-registered-theme="activeRegisteredTheme?.slug"
       v-html="styleContent" />
     <!-- eslint-enable vue/no-v-text-v-html-on-component -->
     <!-- Localhost only, in a single conditional so a hosted root gains one placeholder at most -->

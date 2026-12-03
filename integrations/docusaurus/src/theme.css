@@ -20,9 +20,9 @@
 .scalar-api-reference.references-sidebar {
   --refs-sidebar-width: 300px;
 }
-/* basic theme */
-html[data-theme="dark"] body,
-.scalar-card.dark-mode {
+/* Keep the Docusaurus palette as the default until a registered theme is selected. */
+html[data-theme="dark"]:where(:not(:has([data-scalar-registered-theme]))) body,
+:where(:root:not(:has([data-scalar-registered-theme]))) .scalar-card.dark-mode {
   --scalar-color-1: var(--ifm-font-color-base, rgb(227, 227, 227));
   --scalar-color-2: var(--ifm-color-emphasis-700, #dadde1);
   --scalar-color-3: var(--ifm-color-emphasis-400, #8d949e);
@@ -50,8 +50,8 @@ html[data-theme="dark"] body,
   --scalar-button-1-hover: rgba(255, 255, 255, 0.9);
   --scalar-button-1-color: black;
 }
-html[data-theme="light"] body,
-html[data-theme="light"] .scalar-card.dark-mode {
+html[data-theme="light"]:where(:not(:has([data-scalar-registered-theme]))) body,
+html[data-theme="light"]:where(:not(:has([data-scalar-registered-theme]))) .scalar-card.dark-mode {
   --scalar-color-1: var(--ifm-font-color-base, #1c1e21);
   --scalar-color-2: var(--ifm-color-emphasis-700, #606770);
   --scalar-color-3: var(--ifm-color-emphasis-600, #8d949e);
@@ -81,7 +81,7 @@ html[data-theme="light"] .scalar-card.dark-mode {
   color: var(--scalar-color-accent);
 }
 /* Document Sidebar */
-.t-doc__sidebar {
+:where(:root:not(:has([data-scalar-registered-theme]))) .t-doc__sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-item-hover-color: currentColor;
   --scalar-sidebar-item-active-background: var(--scalar-background-accent);
@@ -92,25 +92,27 @@ html[data-theme="light"] .scalar-card.dark-mode {
   --scalar-sidebar-search-background: var(--docsearch-searchbox-background, transparent);
   --scalar-sidebar-search-border-color: var(--scalar-border-color);
   --scalar-sidebar-search--color: var(--scalar-color-3);
+}
+.t-doc__sidebar {
   height: calc(100dvh - var(--ifm-navbar-height));
   max-height: calc(100dvh - var(--ifm-navbar-height));
   position: sticky;
   top: var(--ifm-navbar-height);
 }
-html[data-theme="light"] body .t-doc__sidebar {
+html[data-theme="light"]:where(:not(:has([data-scalar-registered-theme]))) body .t-doc__sidebar {
   --scalar-sidebar-item-hover-background: var(--ifm-menu-color-background-hover, rgba(0, 0, 0, 0.05));
 }
-html[data-theme="dark"] body .t-doc__sidebar {
+html[data-theme="dark"]:where(:not(:has([data-scalar-registered-theme]))) body .t-doc__sidebar {
   --scalar-sidebar-item-hover-background: var(--ifm-menu-color-background-hover, hsla(0, 0%, 100%, 0.05));
 }
-.references-rendered .section-header {
+:where(:root:not(:has([data-scalar-registered-theme]))) .references-rendered .section-header {
   color: var(--ifm-heading-color, var(--scalar-color-1));
 }
 .references-rendered .section-container:nth-of-type(2) {
   border-top: none !important;
 }
-.scalar-card-checkbox .scalar-card-checkbox-checkmark:after,
-html[data-theme="light"] body .api-client-drawer {
+:where(:root:not(:has([data-scalar-registered-theme]))) .scalar-card-checkbox .scalar-card-checkbox-checkmark:after,
+html[data-theme="light"]:where(:not(:has([data-scalar-registered-theme]))) body .api-client-drawer {
   --scalar-background-1: white;
 }
 

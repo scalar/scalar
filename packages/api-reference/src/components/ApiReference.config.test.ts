@@ -1688,6 +1688,11 @@ describe('ApiReference developer tools theme', () => {
     expect(styleContent).toMatch(/--scalar-background-1:\s*#0f0f0f/)
     expect(styleContent).toContain(ACME_ACCENT)
     expect(wrapper.findAll('style')[1]?.text()).toBe(customCss)
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
+
+    await pickToolbarTheme(wrapper, 'default')
+
+    expect(wrapper.find('[data-scalar-registered-theme]').exists()).toBe(false)
   })
 })
 
@@ -1705,6 +1710,21 @@ describe('ApiReference themes registered by plugins', () => {
     const styleContent = getStyleContent(wrapper)
     expect(styleContent.startsWith(customCss)).toBe(true)
     expect(styleContent).toContain(`@layer scalar-theme {\n.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }`)
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
+  })
+
+  it('uses the plugin theme when its source is provided after mounting', async () => {
+    const configuration = { plugins: [acmeThemes], theme: 'acme', sources: [] }
+    const wrapper = mountComponent({ props: { configuration } })
+    await flushPromises()
+
+    await wrapper.setProps({
+      configuration: { ...configuration, sources: [{ content: createBasicDocument() }] },
+    })
+    await flushPromises()
+
+    expect(getStyleContent(wrapper)).toContain(ACME_ACCENT)
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
   })
 
   it.each([
