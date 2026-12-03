@@ -16,6 +16,12 @@ See [Publishing](../configuration/scalar.config.json.md#publishing) for the rela
 
 If your Docs project references an API document from the Registry, updating that Registry document also triggers the Docs project to publish again. Once your document is in the Registry, your documentation stays up to date automatically.
 
+## Hourly publishing limits
+
+Each team can start up to **5 publishes per UTC hour on a trial** or **200 on a paid plan**. The count resets at the start of the next UTC hour. Dashboard and CLI publishes, preview deployments, Git-triggered builds, retries, and automatic rebuilds from Registry changes share the team's limit.
+
+When a Registry update would rebuild several sites, each site uses one publish. Sites skipped because the team reached its limit keep serving their last successful build. Publish the affected site again after the reset to pick up the update.
+
 ## Other Deployment Options
 
 Looking for more control over your deployment process?
