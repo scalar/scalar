@@ -176,7 +176,11 @@ describe('ExampleResponses', () => {
     const wrapper = mount(ExampleResponses, {
       props: {
         responses: {
-          '200': { summary: 'A successful response', content: { 'application/json': {} } },
+          '200': {
+            summary: 'A successful response',
+            description: '**Request succeeded**<br>More details',
+            content: { 'application/json': {} },
+          },
           '400': { description: 'Bad Request', content: { 'application/json': {} } },
         },
       },
@@ -186,12 +190,35 @@ describe('ExampleResponses', () => {
     // some other way. `summary` wins over `description` when both exist.
     const tabs = wrapper.findAllComponents({ name: 'ExampleResponseTab' })
     expect(tabs[0]?.text()).toContain('A successful response')
+    expect(tabs[0]?.text()).not.toContain('Request succeeded')
     expect(tabs[1]?.text()).toContain('Bad Request')
   })
 
   it('renders a response summary without a description or examples', () => {
     const wrapper = mount(ExampleResponses, { props: { responses: { '204': { summary: 'Deletion completed' } } } })
     expect(wrapper.text()).toContain('Deletion completed')
+  })
+
+  it('uses plain text for a status tab and renders Markdown in the full description', () => {
+    const wrapper = mount(ExampleResponses, {
+      props: {
+        responses: {
+          '423': {
+            description: '**Locked**<br>Try again',
+            content: { 'application/json': { example: { error: 'locked' } } },
+          },
+        },
+      },
+    })
+
+    try {
+      const tab = wrapper.get('[role="tab"][aria-selected="true"]')
+      expect(tab.text().replace(/\s+/g, ' ')).toBe('Status: 423 Locked Try again')
+      expect(wrapper.get('strong').text()).toBe('Locked')
+      expect(wrapper.find('br').exists()).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it.each([

@@ -7,6 +7,7 @@ import {
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarMarkdown } from '@scalar/components/markdown'
+import { plainTextFromMarkdown } from '@scalar/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
@@ -106,11 +107,16 @@ const currentResponse = computed(() =>
  * who already knows the code. The 3.2 `summary` is preferred because it is
  * meant to be short; `description` is the fallback older documents carry.
  */
-const getResponseMeaning = (statusCode: string): string | undefined => {
-  const response = getResolvedRef(responses?.[statusCode])
-
-  return response?.summary || response?.description || undefined
-}
+const responseTabs = computed(() =>
+  statusCodesWithContent.value.map((statusCode) => {
+    const response = getResolvedRef(responses?.[statusCode])
+    return {
+      statusCode,
+      meaning:
+        response?.summary || plainTextFromMarkdown(response?.description ?? ''),
+    }
+  }),
+)
 
 const currentContentType = computed<string>(
   () =>
@@ -275,13 +281,13 @@ const exampleContent = computed(() => exampleResult.value.content)
       :selectedIndex="selectedResponseIndex"
       @change="changeTab">
       <ExampleResponseTab
-        v-for="statusCode in statusCodesWithContent"
+        v-for="{ statusCode, meaning } in responseTabs"
         :key="statusCode"
         :aria-controls="id">
         <ScreenReader>{{ translate('response.status') }}:</ScreenReader>
         {{ statusCode }}
-        <ScreenReader v-if="getResponseMeaning(statusCode)">
-          {{ getResponseMeaning(statusCode) }}
+        <ScreenReader v-if="meaning">
+          {{ meaning }}
         </ScreenReader>
       </ExampleResponseTab>
 
