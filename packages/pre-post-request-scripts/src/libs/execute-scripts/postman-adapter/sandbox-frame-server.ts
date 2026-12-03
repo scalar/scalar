@@ -205,7 +205,7 @@ export const startSandboxFrameServer = (): (() => void) => {
   /**
    * Origin we pin `postMessage` exchanges to.
    *
-   * The iframe is loaded same-origin with its host (see `sandbox.html`), so both the parent we
+   * The iframe is loaded same-origin with its host, so both the parent we
    * post to and the parent we accept from are pinned to `window.location.origin`. This prevents
    * a hostile cross-origin opener from feeding fake execute requests into the sandbox, and stops
    * sandbox output (which can include user secrets returned via `pm.environment`) from leaking
