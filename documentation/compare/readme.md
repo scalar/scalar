@@ -44,7 +44,7 @@ Both products render an OpenAPI document into a documentation site with an inter
 
 ## SDKs
 
-Scalar generates SDKs natively from the same OpenAPI document that renders your reference, in the same run, so your docs and your client libraries cannot describe different APIs. TypeScript, Python, Go, Java, Kotlin, Ruby, and a CLI are generally available; C#, PHP, Rust, Swift, Dart, and C++ are experimental. One language target is included with every plan; additional targets start at a published [$150/month each](../guides/pricing.md).
+Scalar generates SDKs natively from the same OpenAPI document that renders your reference, in the same run, so your docs and your client libraries cannot describe different APIs. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and a CLI are generally available; Rust and Swift are experimental. One language target is included with every plan; additional targets start at a published [$150/month each](../guides/pricing.md).
 
 ReadMe's SDK story is narrower. Their open-source [`api` package](https://api.readme.dev/docs/getting-started) generates a TypeScript or JavaScript client from an OpenAPI definition — but it is a CLI your API consumers run themselves, in one language family, not a managed pipeline that generates, versions, and publishes packages to registries on your behalf. Teams on ReadMe who want multi-language SDKs typically add a third-party generator such as [APIMatic](https://www.apimatic.io/integrations/readme), which brings back the separate-vendor problem: your documentation's code samples then depend on a company you did not choose.
 

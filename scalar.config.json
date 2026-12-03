@@ -2672,7 +2672,7 @@
               },
               "../../products/sdk-generator": {
                 "title": "SDK Generator",
-                "description": "Generate idiomatic, type-safe SDKs and CLIs from your OpenAPI document. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI targets are generally available, with C#, PHP, Rust, Swift, Dart, and C++ also supported.",
+                "description": "Generate idiomatic, type-safe SDKs and CLIs from your OpenAPI document. TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI targets are generally available, with Rust and Swift experimental.",
                 "type": "group",
                 "mode": "nested",
                 "icon": "phosphor/regular/package",
@@ -2681,7 +2681,7 @@
                     "type": "page",
                     "title": "SDK Generator",
                     "filepath": "documentation/guides/sdks/index.md",
-                    "description": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are GA, plus experimental C#, PHP, and more. Your custom code survives.",
+                    "description": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI are GA, plus experimental Rust and Swift. Your custom code survives.",
                     "layout": {
                       "toc": false,
                       "pageTitle": false,
@@ -2705,7 +2705,7 @@
                       "meta": [
                         {
                           "name": "description",
-                          "content": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are GA, plus experimental C#, PHP, and more. Your custom code survives."
+                          "content": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI are GA, plus experimental Rust and Swift. Your custom code survives."
                         },
                         {
                           "property": "og:title",
@@ -2713,7 +2713,7 @@
                         },
                         {
                           "property": "og:description",
-                          "content": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are GA, plus experimental C#, PHP, and more. Your custom code survives."
+                          "content": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI are GA, plus experimental Rust and Swift. Your custom code survives."
                         },
                         {
                           "property": "og:image",
@@ -2946,13 +2946,13 @@
                       },
                       "csharp": {
                         "title": "C#",
-                        "description": "Configuration reference for the experimental C# SDK target: package metadata, naming, and generation options.",
+                        "description": "Configuration reference for the C# SDK target: package metadata, naming, and generation options.",
                         "filepath": "documentation/guides/sdks/configuration/csharp.md",
                         "type": "page"
                       },
                       "php": {
                         "title": "PHP",
-                        "description": "Configuration reference for the experimental PHP SDK target: package metadata, naming, and generation options.",
+                        "description": "Configuration reference for the PHP SDK target: package metadata, naming, and generation options.",
                         "filepath": "documentation/guides/sdks/configuration/php.md",
                         "type": "page"
                       },
@@ -2982,13 +2982,13 @@
                       },
                       "dart": {
                         "title": "Dart",
-                        "description": "Configuration reference for the experimental Dart SDK target: package metadata, naming, and generation options.",
+                        "description": "Configuration reference for the Dart SDK target: package metadata, naming, and generation options.",
                         "filepath": "documentation/guides/sdks/configuration/dart.md",
                         "type": "page"
                       },
                       "cpp": {
                         "title": "C++",
-                        "description": "Configuration reference for the experimental C++ SDK target: naming and generation options.",
+                        "description": "Configuration reference for the C++ SDK target: naming and generation options.",
                         "filepath": "documentation/guides/sdks/configuration/cpp.md",
                         "type": "page"
                       }
@@ -6686,11 +6686,11 @@
               },
               "/csharp": {
                 "type": "page",
-                "title": "C# (Experimental)",
+                "title": "C#",
                 "filepath": "documentation/sdk-languages/csharp.md",
-                "description": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is experimental; see what it covers.",
+                "description": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is generally available; see what it covers.",
                 "head": {
-                  "title": "C# SDK Generator from OpenAPI (Experimental) — Scalar",
+                  "title": "C# SDK Generator from OpenAPI — Scalar",
                   "links": [
                     {
                       "rel": "canonical",
@@ -6700,15 +6700,15 @@
                   "meta": [
                     {
                       "name": "description",
-                      "content": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is experimental; see what it covers."
+                      "content": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is generally available; see what it covers."
                     },
                     {
                       "property": "og:title",
-                      "content": "C# SDK Generator from OpenAPI (Experimental) — Scalar"
+                      "content": "C# SDK Generator from OpenAPI — Scalar"
                     },
                     {
                       "property": "og:description",
-                      "content": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is experimental; see what it covers."
+                      "content": "Generate a .NET SDK in C# from your OpenAPI document with async pagination and NuGet trusted publishing. The C# target is generally available; see what it covers."
                     },
                     {
                       "name": "robots",
@@ -6719,11 +6719,11 @@
               },
               "/php": {
                 "type": "page",
-                "title": "PHP (Experimental)",
+                "title": "PHP",
                 "filepath": "documentation/sdk-languages/php.md",
-                "description": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is experimental; see what it covers.",
+                "description": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is generally available; see what it covers.",
                 "head": {
-                  "title": "PHP SDK Generator from OpenAPI (Experimental) — Scalar",
+                  "title": "PHP SDK Generator from OpenAPI — Scalar",
                   "links": [
                     {
                       "rel": "canonical",
@@ -6733,15 +6733,15 @@
                   "meta": [
                     {
                       "name": "description",
-                      "content": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is experimental; see what it covers."
+                      "content": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is generally available; see what it covers."
                     },
                     {
                       "property": "og:title",
-                      "content": "PHP SDK Generator from OpenAPI (Experimental) — Scalar"
+                      "content": "PHP SDK Generator from OpenAPI — Scalar"
                     },
                     {
                       "property": "og:description",
-                      "content": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is experimental; see what it covers."
+                      "content": "Generate a PHP SDK and Composer package from OpenAPI, installable from Packagist with just a Git tag. The PHP target is generally available; see what it covers."
                     },
                     {
                       "name": "robots",

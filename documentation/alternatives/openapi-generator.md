@@ -53,7 +53,7 @@ Licenses from each GitHub repository and vendor page, checked 26 September 2026.
 
 ### 1. Scalar SDK generator
 
-Scalar generates idiomatic SDKs from the OpenAPI document you already maintain, and publishes them from your own GitHub repositories through pull requests. TypeScript, Python, Go, Java, Kotlin, Ruby and a CLI are generally available; C#, PHP, Rust, Swift, Dart and C++ are experimental, and we label them that way everywhere. OpenAPI 3.0 and 3.1 are supported and Swagger 2.0 documents are upgraded on load.
+Scalar generates idiomatic SDKs from the OpenAPI document you already maintain, and publishes them from your own GitHub repositories through pull requests. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++ and a CLI are generally available; Rust and Swift are experimental, and we label them that way everywhere. OpenAPI 3.0 and 3.1 are supported and Swagger 2.0 documents are upgraded on load.
 
 The differences from OpenAPI Generator are in the parts around the code. Composition keywords become real union types with discriminator support. Pagination, retries with `Retry-After`, timeouts, typed errors and webhook signature verification are built in. Custom code you add in the SDK repository is carried forward on every regeneration through a [three-way merge](/products/sdk-generator/custom-code), so you never maintain template forks. Release pull requests, changelogs and registry publishing workflows are generated for you.
 
