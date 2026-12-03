@@ -1,5 +1,11 @@
 # @scalar/agent-chat
 
+## 0.12.63
+
+### Patch Changes
+
+- [#11346](https://github.com/scalar/scalar/pull/11346): Display non-streaming `text/*` responses as text in the API Client and Agent Chat. In the API Client, large text responses use the virtualized viewer, Markdown downloads use `.md`, and downloads preserve the original bytes of live text responses.
+
 ## 0.12.62
 
 ### Patch Changes

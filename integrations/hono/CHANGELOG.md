@@ -1,5 +1,9 @@
 # @scalar/hono-api-reference
 
+## 0.12.29
+
+No changes in this release.
+
 ## 0.12.28
 
 No changes in this release.

@@ -1,5 +1,26 @@
 # @scalar/workspace-store
 
+## 0.79.2
+
+### Patch Changes
+
+- [#11318](https://github.com/scalar/scalar/pull/11318): Generate values that satisfy `allOf` enum and const constraints and preserve required fields contributed to the same nested object. A conflicting `allOf` enum in a required field can suppress the entire generated request, response, or mock example, including when the conflict comes from a shared schema reference.
+- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
+
+  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
+  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
+- [#11350](https://github.com/scalar/scalar/pull/11350): Keep generated request samples and Test Request in sync with matching named response examples, including parameter examples and changes to the response status or media type.
+- [#11297](https://github.com/scalar/scalar/pull/11297): Preserve a leading `@` in generated cURL request bodies and support whole-body file upload snippets.
+
+  When calling `@scalar/snippetz` directly, pass `postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' }` to generate a whole-body file upload. Browser JavaScript snippets use a file selected through an HTML file input. For inline bodies, cURL sends a leading `@` in `postData.text` literally.
+
+  VS Code REST Client appends CRLF when it includes a file as an entire `multipart/form-data` body. Use the cURL snippet when the file bytes must match exactly.
+- [#11315](https://github.com/scalar/scalar/pull/11315): Respect forbidden property combinations and excluded enum values when generating examples from schemas. When a numeric enum uses supported oneOf branches, select a value that satisfies exactly one branch and any supported negation.
+- [#11324](https://github.com/scalar/scalar/pull/11324): Prefill required path parameters from OpenAPI 3.1 and later schema constants in Test Request so the request can be sent without entering the fixed value manually.
+
+  Keep path placeholders in code samples for older API descriptions when a schema constant is the only supplied value. Accept populated OpenAPI 3.2 path examples authored with `dataValue` or `serializedValue` when sending requests.
+- [#11316](https://github.com/scalar/scalar/pull/11316): Generate exclusive numeric examples for overlapping `oneOf` branches when the selected branch offers a suitable value. When the search cannot find an exclusive value, keep the original sample or restore an authored default whose only conflict is matching multiple branches.
+
 ## 0.79.1
 
 ### Patch Changes

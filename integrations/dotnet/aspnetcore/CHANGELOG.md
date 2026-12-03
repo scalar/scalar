@@ -1,5 +1,13 @@
 # @scalar/aspnetcore
 
+## 3.4.2
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.86.2
+
+No changes in this release.
+
 ## 3.4.1
 
 ### Bundled API Reference

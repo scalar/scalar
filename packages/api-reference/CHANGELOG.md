@@ -1,5 +1,26 @@
 # @scalar/api-reference
 
+## 1.86.2
+
+### Patch Changes
+
+- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
+
+  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
+  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
+- [#11350](https://github.com/scalar/scalar/pull/11350): Keep generated request samples and Test Request in sync with matching named response examples, including parameter examples and changes to the response status or media type.
+- [#11325](https://github.com/scalar/scalar/pull/11325): Keep the API Reference sidebar Search button, mobile menu, sticky breadcrumbs, and code examples accessible below registered host headers.
+- [#11347](https://github.com/scalar/scalar/pull/11347): Fix Markdown links to headings in the same operation or introduction description.
+- [#11321](https://github.com/scalar/scalar/pull/11321): Make OpenAPI 3.2 response examples searchable by `dataValue` and `serializedValue`.
+- [#11339](https://github.com/scalar/scalar/pull/11339): Open AsyncAPI channels in the sidebar when `defaultOpenAllTags` is enabled.
+- [#11340](https://github.com/scalar/scalar/pull/11340): Resolve relative `pluginUrls` against the page instead of the API reference bundle. With the bundle on a CDN, a URL like `/plugins/my-plugin.js` used to point at the CDN, or fail to resolve at all, so the plugin never loaded. If you self-host the bundle in a different folder from the page and load a plugin from beside it with a URL like `./my-plugin.js`, use an absolute path or full URL instead.
+
+  Unprefixed `.js` and `.mjs` paths also resolve against the page. If an import map uses a bare key like `my-plugin.js`, update the key to `./my-plugin.js` to redirect that page-relative URL.
+- [#11348](https://github.com/scalar/scalar/pull/11348): Stabilize the registered-header browser test by waiting for setup scroll and observer work to finish.
+- [#11322](https://github.com/scalar/scalar/pull/11322): Restore keyboard navigation after an empty search and clear the active selection when API Reference search results change.
+- [#11334](https://github.com/scalar/scalar/pull/11334): Add a stable `parameter-item-content-type` class to the response media type picker, so custom CSS can keep it visible on collapsed responses.
+- [#11355](https://github.com/scalar/scalar/pull/11355): Fix the date picker crashing in the standalone bundle.
+
 ## 1.86.1
 
 ### Patch Changes
