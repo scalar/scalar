@@ -4,15 +4,24 @@ import { describe, expect, it } from 'vitest'
 import { getModelNameFromRef, getModelNameFromSchema, getModelNameWithArray } from './schema-name'
 
 describe('schema-name', () => {
-  it('keeps an absolute reference to a different schema as a plain label', () => {
-    const model = { type: 'object' } as const
-    const document = { components: { schemas: { Planet: model } } }
-    const reference = {
-      $ref: 'https://example.test/external.json#/components/schemas/Planet',
-      '$ref-value': { ...model },
-    }
+  it.each(['https://example.test/external.json#/components/schemas/Planet', '#/components/schemas/%50lanet'])(
+    'keeps a reference to a different schema at %s as a plain label',
+    ($ref) => {
+      const model = { type: 'object' } as const
+      const document = { components: { schemas: { Planet: model } } }
+      const reference = {
+        $ref,
+        '$ref-value': { ...model },
+      }
 
-    expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: null, label: 'Planet' })
+      expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: null, label: 'Planet' })
+    },
+  )
+
+  it('keeps a local model link while its reference target is unresolved', () => {
+    const document = { components: { schemas: { Planet: { type: 'object' } as const } } }
+    const reference = { $ref: '#/components/schemas/Planet' }
+    expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: 'Planet', label: 'Planet' })
   })
 
   it.each([true, false])('returns no model name for boolean array items: %s', (items) => {

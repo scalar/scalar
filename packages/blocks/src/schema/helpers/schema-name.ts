@@ -9,7 +9,7 @@ import type {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
-import { getRefName, getSchemaRefName } from './get-ref-name'
+import { getRefNameFromPointer, getRefPointer, getSchemaNameFromPointer, getSchemaRefName } from './get-ref-name'
 
 /** Display label and optional navigation key for a named schema. */
 export type SchemaModelName = {
@@ -29,22 +29,34 @@ export const getModelNameFromRef = (
   reference: Extract<SchemaReferenceType<SchemaObject>, { $ref: string }>,
   document?: Pick<OpenApiDocument, 'components'>,
 ): SchemaModelName | null => {
-  const label = getRefName(reference.$ref)
+  const ref = reference.$ref
+  const pointer = getRefPointer(ref)
+  const label = getRefNameFromPointer(ref, pointer)
   if (!label) {
     return null
   }
 
-  const fragmentStart = reference.$ref.indexOf('#')
-  const schemaKey = fragmentStart < 0 ? null : getSchemaRefName(reference.$ref.slice(fragmentStart))
-  if (!schemaKey || fragmentStart === 0) {
-    return { label, schemaKey }
+  const schemaKey = getSchemaNameFromPointer(pointer)
+  const fragmentKey = ref.startsWith('#') ? schemaKey : null
+  if (!schemaKey || !document) {
+    return { label, schemaKey: fragmentKey }
   }
 
-  // A schema with its own $id can refer to a local component by absolute URI.
-  const component = getResolvedRef(document?.components?.schemas?.[schemaKey])
-  const sameModel =
-    isObject(component) && unpackProxyShallow(component) === unpackProxyShallow(getResolvedRef(reference))
-  return { label, schemaKey: sameModel ? schemaKey : null }
+  const component = document.components?.schemas?.[schemaKey]
+  if (component === undefined) {
+    return { label, schemaKey: null }
+  }
+
+  // A fragment can resolve inside a schema resource, and an absolute URI can resolve in this document.
+  const target = getResolvedRef(reference)
+  const model = getResolvedRef(component)
+  if (isObject(target) && isObject(model)) {
+    const sameModel = unpackProxyShallow(target) === unpackProxyShallow(model)
+    return { label, schemaKey: sameModel ? schemaKey : null }
+  }
+
+  // A direct fragment keeps its model link while the target is loaded on demand.
+  return { label, schemaKey: fragmentKey }
 }
 
 /**

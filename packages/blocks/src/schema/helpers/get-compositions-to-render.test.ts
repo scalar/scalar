@@ -3,8 +3,28 @@ import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 import { describe, expect, it } from 'vitest'
 
 import { getCompositionsToRender } from './get-compositions-to-render'
+import { getModelNameFromSchema } from './schema-name'
 
 describe('get-compositions-to-render', () => {
+  it('preserves a literal percent sequence in a discriminator mapping name', () => {
+    const name = 'Rectangle%20Model'
+    const properties = { width: { type: 'number' } } as const
+    const result = getCompositionsToRender(
+      {
+        type: 'object',
+        discriminator: { propertyName: 'shapeType', mapping: { rectangle: name } },
+      },
+      { components: { schemas: { [name]: { type: 'object', properties } } } },
+    )
+
+    const rectangle = result[0]?.value.oneOf?.[0]
+    expect.assert(rectangle && typeof rectangle === 'object')
+    expect(getModelNameFromSchema(rectangle)).toStrictEqual({ label: name, schemaKey: name })
+    const resolved = resolve.schema(rectangle)
+    expect.assert('properties' in resolved)
+    expect(resolved.properties).toStrictEqual(properties)
+  })
+
   describe('getCompositionsToRender', () => {
     it('returns empty array for undefined value', () => {
       expect(getCompositionsToRender(undefined)).toEqual([])

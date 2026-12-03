@@ -16,9 +16,6 @@ type CompositionToRender = {
 
 type DocumentSchemaLookup = Pick<OpenApiDocument, 'components'>
 
-const normalizeDiscriminatorMappingRef = (value: string) =>
-  value.startsWith('#/') || value.includes('/') ? value : `#/components/schemas/${value}`
-
 /**
  * Builds a synthetic `oneOf` composition from a `discriminator.mapping` when the
  * schema declares a mapping but no explicit `oneOf`/`anyOf`. This is the shape
@@ -57,9 +54,8 @@ export const inferDiscriminatorMappingComposition = (
   const refs = (variantRefs ?? Object.values(mapping))
     .filter((mappingValue): mappingValue is string => typeof mappingValue === 'string')
     .map((mappingValue) => {
-      const ref = normalizeDiscriminatorMappingRef(mappingValue)
-      // A mapping can be a literal schema key, including percent sequences.
-      const refName = ref.match(REGEX.REF_NAME)?.[1]
+      const isReference = mappingValue.includes('/')
+      const refName = isReference ? mappingValue.match(REGEX.REF_NAME)?.[1] : mappingValue
       const refValue = refName
         ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
         : undefined
@@ -69,7 +65,8 @@ export const inferDiscriminatorMappingComposition = (
       }
 
       return {
-        $ref: ref,
+        // Escape percent signs when putting a literal mapping name in a URI fragment.
+        $ref: isReference ? mappingValue : `#/components/schemas/${mappingValue.replaceAll('%', '%25')}`,
         '$ref-value': refValue,
       }
     })

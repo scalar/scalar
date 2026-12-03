@@ -592,8 +592,9 @@ const isDiscriminatorProperty = computed(() =>
 
 const { translate } = useLocalization()
 
+const model = toRef(props, 'model')
 const modelLabel = computed<string | null>(
-  () => props.model?.label ?? props.modelName ?? null,
+  () => model.value?.label ?? props.modelName ?? null,
 )
 
 const hideModelNames = computed(

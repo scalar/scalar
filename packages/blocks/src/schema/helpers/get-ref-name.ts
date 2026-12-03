@@ -2,22 +2,29 @@ import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { REGEX } from '@scalar/helpers/regex/regex-helpers'
 
-/**
- * Gets the final reference segment for display, including external references.
- * Use getSchemaRefName when the name must link to a local model.
- *
- * @example SchemaName from #/components/schemas/SchemaName
- */
-export const getRefName = (ref: string): string | null => {
+/** Decode a reference fragment and read its JSON Pointer segments. */
+export const getRefPointer = (ref: string): string[] | undefined => {
   const fragmentStart = ref.indexOf('#')
-  if (fragmentStart !== -1) {
-    const segments = parseDecodedJsonPointer(decodeUriFragment(ref.slice(fragmentStart + 1)))
-    if (segments?.length) {
-      return segments.at(-1) || null
-    }
-  }
+  return fragmentStart === -1 ? undefined : parseDecodedJsonPointer(decodeUriFragment(ref.slice(fragmentStart + 1)))
+}
 
+/** Read the display name from a reference with an already parsed pointer. */
+export const getRefNameFromPointer = (ref: string, pointer: string[] | undefined): string | null => {
+  if (pointer?.length) {
+    return pointer.at(-1) || null
+  }
   return ref.match(REGEX.REF_NAME)?.[1] ?? null
+}
+
+/** Gets the final reference segment for display, including external references. */
+export const getRefName = (ref: string): string | null => getRefNameFromPointer(ref, getRefPointer(ref))
+
+/** Read the model key from a direct components.schemas pointer. */
+export const getSchemaNameFromPointer = (pointer: string[] | undefined): string | null => {
+  if (pointer?.length === 3 && pointer[0] === 'components' && pointer[1] === 'schemas') {
+    return pointer[2] || null
+  }
+  return null
 }
 
 /**
@@ -35,15 +42,5 @@ export const getRefName = (ref: string): string | null => {
  * getSchemaRefName('#/components/parameters/Planet') // null
  * getSchemaRefName('./planets.yaml#/Planet') // null
  */
-export const getSchemaRefName = (ref: string): string | null => {
-  if (!ref.startsWith('#')) {
-    return null
-  }
-
-  const segments = parseDecodedJsonPointer(decodeUriFragment(ref.slice(1)))
-  if (segments?.length === 3 && segments[0] === 'components' && segments[1] === 'schemas') {
-    return segments[2] || null
-  }
-
-  return null
-}
+export const getSchemaRefName = (ref: string): string | null =>
+  ref.startsWith('#') ? getSchemaNameFromPointer(getRefPointer(ref)) : null

@@ -284,8 +284,10 @@ const validationProperties = computed(() => {
   return properties
 })
 
+const model = toRef(props, 'model')
+
 /** Link data for navigating to the referenced model in the sidebar. */
-const modelLink = computed(() => {
+const modelLink = computed<SchemaModelName | null>(() => {
   if (!props.value) {
     return null
   }
@@ -294,8 +296,8 @@ const modelLink = computed(() => {
     return null
   }
 
-  if (props.model) {
-    return props.model
+  if (model.value) {
+    return model.value
   }
 
   if (props.modelName) {
