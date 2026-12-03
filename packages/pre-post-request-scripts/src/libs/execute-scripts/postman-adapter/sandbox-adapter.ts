@@ -2,6 +2,7 @@ import { normalizeError } from '@scalar/helpers/errors/normalize-error'
 import { isElectron } from '@scalar/helpers/general/is-electron'
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import { restoreOriginalHeaders } from '@scalar/helpers/http/restore-original-headers'
+import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { RequestFactory, VariablesStore } from '@scalar/workspace-store/request-example'
 
 import type { ConsoleContext } from '../context/console'
@@ -286,7 +287,8 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       }
     })
     .catch((error: unknown) => {
-      reportFailure(normalizeError(error).message)
+      const message = isObjectLike(error) && typeof error.message === 'string' ? error.message : String(error)
+      reportFailure(message)
     })
 }
 let transport: SandboxTransport = iframeTransport
@@ -395,16 +397,20 @@ export const executeInPostmanSandbox = async ({
         // A failure observer can throw after the transport has stopped listening.
         resolve()
         if (data.error !== undefined && !data.errorReported) {
-          onTestResultsUpdate?.([
-            ...testResults,
-            {
-              title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
-              passed: false,
-              duration: Number((performance.now() - startedAt).toFixed(2)),
-              error: data.error,
-              status: 'failed',
-            },
-          ])
+          try {
+            onTestResultsUpdate?.([
+              ...testResults,
+              {
+                title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
+                passed: false,
+                duration: Number((performance.now() - startedAt).toFixed(2)),
+                error: data.error,
+                status: 'failed',
+              },
+            ])
+          } catch (error) {
+            scriptConsole.error('Failed to report the script sandbox error', error)
+          }
         }
       }
     }

@@ -215,13 +215,14 @@ describe('executeInPostmanSandbox', () => {
   const executeScript = async (
     type: 'pre-request' | 'post-response',
     onTestResultsUpdate: (results: TestResult[]) => void,
+    scriptConsole = createConsoleContext(),
   ): Promise<{ execution: ReturnType<typeof import('./sandbox-adapter').executeInPostmanSandbox> }> => {
     const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     return {
       execution: executeInPostmanSandbox({
         script: 'pm.test("probe", () => {})',
         type,
-        context: { scriptConsole: createConsoleContext() },
+        context: { scriptConsole },
         onTestResultsUpdate,
       }),
     }
@@ -284,26 +285,54 @@ describe('executeInPostmanSandbox', () => {
 
   it('settles execution when the terminal result callback throws', async () => {
     const callbackError = new Error('Result callback failed')
-    const { execution } = await executeScript('post-response', () => {
+    const reportError = vi.fn()
+    const reportResults = (): never => {
       throw callbackError
+    }
+    const { execution } = await executeScript('post-response', reportResults, {
+      ...createConsoleContext(),
+      error: reportError,
     })
     const { frame } = getSandboxFrame()
     const id = await waitForExecutionId(frame)
-    const observeError = vi.fn((event: ErrorEvent): void => event.preventDefault())
 
-    window.addEventListener('error', observeError, { once: true })
-    try {
-      sendFromSandbox(frame, {
-        channel: SANDBOX_CHANNEL,
-        kind: 'done',
-        id,
-        error: 'Could not create the script context',
-      })
-      await expect(execution).resolves.toBeUndefined()
-      expect(observeError.mock.calls.map(([event]) => event.error)).toStrictEqual([callbackError])
-    } finally {
-      window.removeEventListener('error', observeError)
-    }
+    sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'done', id, error: 'Could not create the script context' })
+    await expect(execution).resolves.toBeUndefined()
+
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Failed to report the script sandbox error', callbackError)
+  })
+
+  it('settles a delivery failure once even when the result callback throws', async () => {
+    vi.useFakeTimers()
+    const callbackError = new Error('Result callback failed')
+    const reportError = vi.fn()
+    const reportResults = vi.fn(() => {
+      throw callbackError
+    })
+    const { execution } = await executeScript('pre-request', reportResults, {
+      ...createConsoleContext(),
+      error: reportError,
+    })
+    const { frame } = getSandboxFrame()
+    // jsdom does not clone messages, so simulate the browser's synchronous delivery exception.
+    vi.spyOn(frame, 'postMessage').mockImplementationOnce(() => {
+      throw new DOMException('Could not clone sandbox request', 'DataCloneError')
+    })
+    sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'ready' })
+
+    await expect(execution).resolves.toBeUndefined()
+    await vi.advanceTimersByTimeAsync(300_000)
+
+    expect(reportResults).toHaveBeenCalledExactlyOnceWith([
+      {
+        title: 'Pre-request script sandbox',
+        passed: false,
+        duration: expect.any(Number),
+        error: 'Could not clone sandbox request',
+        status: 'failed',
+      },
+    ])
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Failed to report the script sandbox error', callbackError)
   })
 
   it('keeps assertions that arrived before an execution timeout', async () => {
