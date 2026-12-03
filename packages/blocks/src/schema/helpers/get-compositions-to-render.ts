@@ -6,6 +6,7 @@ import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/sche
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
 import { getDiscriminatorMappingRef } from './get-discriminator-values'
+import { getSchemaRefName } from './get-ref-name'
 import { type CompositionKeyword, compositions } from './schema-composition'
 import { hasArrayItemComposition, shouldRenderArrayItemComposition } from './should-render-array-item-composition'
 import { unwrapForRead } from './unwrap-for-read'
@@ -56,10 +57,11 @@ export const inferDiscriminatorMappingComposition = (
     .filter((mappingValue): mappingValue is string => typeof mappingValue === 'string')
     .map((mappingValue) => {
       const ref = getDiscriminatorMappingRef(mappingValue)
-      const refName = ref === mappingValue ? ref.match(REGEX.REF_NAME)?.[1] : mappingValue
-      const refValue = refName
-        ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
-        : undefined
+      const isReference = ref === mappingValue
+      const rawName = isReference ? ref.match(REGEX.REF_NAME)?.[1] : mappingValue
+      const pointerName = isReference ? getSchemaRefName(ref) : null
+      const schemaName = pointerName ?? unescapeJsonPointerSegment(rawName ?? '')
+      const refValue = schemaName ? resolve.schema(document.components?.schemas?.[schemaName]) : undefined
 
       if (!refValue) {
         return undefined

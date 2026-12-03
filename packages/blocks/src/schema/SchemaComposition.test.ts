@@ -601,13 +601,16 @@ describe('SchemaComposition', () => {
     wrapper.unmount()
   })
 
-  it('selects discriminator variants whose names contain similar percent escapes', async () => {
+  it('selects discriminator variants mapped by URI and bare name with similar percent escapes', async () => {
     const rectangle = 'Rectangle%20Model'
     const card = 'Rectangle%2520Model'
     const [option] = getCompositionsToRender(
       {
         type: 'object',
-        discriminator: { propertyName: 'shapeType', mapping: { rectangle, card } },
+        discriminator: {
+          propertyName: 'shapeType',
+          mapping: { rectangle: '#/components/schemas/Rectangle%2520Model', card },
+        },
       },
       {
         components: {
