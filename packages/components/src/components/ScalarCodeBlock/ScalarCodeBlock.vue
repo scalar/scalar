@@ -24,6 +24,7 @@ registerLanguage(...languages)
  * Renders syntax-highlighted code using @scalar/highlight.
  * Supports line numbers, credential masking, and an optional copy button.
  * Set --scalar-code-line-height on the component or an ancestor to override its 1.4 line height.
+ * Foldable rows use a 24px line height to fit the fold controls.
  *
  * @example
  * <ScalarCodeBlock content="const x = 1" lang="javascript" />
@@ -163,7 +164,7 @@ const foldRanges = computed(() =>
 const folded = ref(new Map<number, number>())
 const activeFold = ref<number>()
 const scroll = ref<HTMLElement | null>(null)
-const characterWidthProbe = ref<HTMLElement | null>(null)
+const rowSizeProbe = ref<HTMLElement | null>(null)
 
 watch([prettyContent, () => lang, () => foldable], () => {
   folded.value.clear()
@@ -200,8 +201,9 @@ const { lineWindow, maxColumns, onScroll, scrollToRow, sourceLine } =
     expandedLines: () => expandedLines.value,
     wrap: () => wrap,
     lineNumbers: () => lineNumbers,
+    foldable: () => foldable,
     scroll,
-    characterWidthProbe,
+    rowSizeProbe,
   })
 
 const visibleLines = computed(() => {
@@ -364,6 +366,8 @@ const { cx } = useBindCx()
           wrap ? 'scalar-code-block-wrap w-full' : 'w-max min-w-full',
           { 'pr-6': reserveCopySpace },
         ]"
+        :data-foldable="foldable || undefined"
+        :data-line-numbers="lineNumbers || undefined"
         :style="{
           '--line-digits': sourceLines.length.toString().length,
           '--code-columns': isVirtual && !wrap ? maxColumns : undefined,
@@ -371,22 +375,24 @@ const { cx } = useBindCx()
           paddingBlockEnd: isVirtual ? `${lineWindow.bottom}px` : undefined,
         }">
         <span
-          v-if="isVirtual && wrap"
-          ref="characterWidthProbe"
+          v-if="isVirtual"
+          ref="rowSizeProbe"
           aria-hidden="true"
-          class="pointer-events-none absolute invisible w-[32ch]" />
+          class="pointer-events-none absolute invisible h-[1lh]"
+          :class="wrap ? 'w-[32ch]' : 'w-0'" />
         <code class="hljs">
           <span
             v-for="line in visibleLines"
             :key="line.index"
-            class="scalar-code-fold-line grid min-h-6 items-start gap-x-1"
-            :class="lineNumbers ? 'grid-cols-[calc(var(--line-digits)*1ch)_24px_minmax(0,1fr)]' : 'grid-cols-[24px_minmax(0,1fr)]'"
+            class="scalar-code-fold-line grid min-h-[1lh] items-start gap-x-1"
             :data-code-line="line.index">
             <span
               v-if="lineNumbers"
               aria-hidden="true"
               class="text-c-2 self-start text-right select-none">{{ line.index + 1 }}</span>
-            <span class="select-none">
+            <span
+              v-if="foldable"
+              class="select-none">
               <button
                 v-if="line.canFold"
                 :aria-expanded="!line.collapsed"
@@ -478,7 +484,10 @@ const { cx } = useBindCx()
 .scalar-code-viewport .scalar-code-block-folded:not(.scalar-code-block-wrap) {
   min-width: max(
     100%,
-    calc((var(--code-columns) + var(--line-digits)) * 1ch + 2.5rem)
+    calc(
+      var(--code-columns) * 1ch + var(--code-number-gutter, 0px) +
+        var(--code-fold-gutter, 0px)
+    )
   );
 }
 
@@ -486,8 +495,25 @@ const { cx } = useBindCx()
   white-space: normal;
 }
 
-.scalar-code-fold-line {
+.scalar-code-block-folded {
+  line-height: var(--scalar-code-line-height, 1.4);
+}
+
+.scalar-code-block-folded[data-foldable] {
+  --code-fold-column: 24px;
+  --code-fold-gutter: calc(var(--code-fold-column) + 4px);
   line-height: 24px;
+}
+
+.scalar-code-block-folded[data-line-numbers] {
+  --code-number-column: calc(var(--line-digits) * 1ch);
+  --code-number-gutter: calc(var(--code-number-column) + 4px);
+}
+
+.scalar-code-fold-line {
+  grid-template-columns:
+    var(--code-number-column,) var(--code-fold-column,)
+    minmax(0, 1fr);
 }
 
 .scalar-code-block-folded .scalar-code-fold-text,

@@ -15,4 +15,6 @@ Use one Tab stop for code folds and move between them with the Up and Down arrow
 
 Use ScalarCodeBlock with `maxHeight` for bounded API Reference examples and API Client Raw and JSON Preview. Replace imports of ScalarVirtualCodeBlock with ScalarCodeBlock and pass a CSS height limit such as `100vh`.
 
+Use the same code inset and themed line spacing for short and virtualized API Reference examples.
+
 Browser Find and native selection are limited to mounted lines in virtualized code blocks. Use Copy for the complete source.

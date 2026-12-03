@@ -1,6 +1,6 @@
 import { type ComputedRef, type Ref, computed, onUpdated, ref, watch } from 'vue'
 
-const LINE_HEIGHT = 24
+const INITIAL_LINE_HEIGHT = 24
 const OVERSCAN = 8
 const INITIAL_VIEWPORT_HEIGHT = 480
 // Match the scroller padding, number spacing and fold button in ScalarCodeBlock.vue.
@@ -37,21 +37,24 @@ export const useCodeViewport = ({
   expandedLines,
   wrap,
   lineNumbers,
+  foldable,
   scroll,
-  characterWidthProbe,
+  rowSizeProbe,
 }: {
   enabled: () => boolean
   lines: () => string[]
   expandedLines: () => number[] | undefined
   wrap: () => boolean
   lineNumbers: () => boolean
+  foldable: () => boolean
   scroll: Ref<HTMLElement | null>
-  characterWidthProbe: Ref<HTMLElement | null>
+  rowSizeProbe: Ref<HTMLElement | null>
 }): CodeViewport => {
   const scrollTop = ref(0)
   const width = ref(0)
   const height = ref(INITIAL_VIEWPORT_HEIGHT)
   const characterWidth = ref(8)
+  const lineHeight = ref(INITIAL_LINE_HEIGHT)
   const measurements = new Map<number, number>()
   const measurementRevision = ref(0)
 
@@ -72,7 +75,8 @@ export const useCodeViewport = ({
   })
 
   const columnsPerRow = computed(() => {
-    const gutterWidth = FOLD_GUTTER_WIDTH + (lineNumbers() ? digits.value * characterWidth.value + 4 : 0)
+    const gutterWidth =
+      (foldable() ? FOLD_GUTTER_WIDTH : 0) + (lineNumbers() ? digits.value * characterWidth.value + 4 : 0)
     return width.value
       ? Math.max(1, Math.floor((width.value - INLINE_PADDING - gutterWidth) / characterWidth.value))
       : Number.POSITIVE_INFINITY
@@ -93,21 +97,21 @@ export const useCodeViewport = ({
     const offsets = new Float64Array(count.value + 1)
     for (let row = 0; row < count.value; row++) {
       const index = expanded?.[row] ?? row
-      const estimate = Math.max(1, Math.ceil(columns[index]! / availableColumns)) * LINE_HEIGHT
+      const estimate = Math.max(1, Math.ceil(columns[index]! / availableColumns)) * lineHeight.value
       offsets[row + 1] = offsets[row]! + (measurements.get(index) ?? estimate)
     }
     return offsets
   })
 
   const rowAt = (offset: number, starts: Float64Array | undefined): number =>
-    starts ? rowAtOffset(offset, starts) : Math.floor(offset / LINE_HEIGHT)
+    starts ? rowAtOffset(offset, starts) : Math.floor(offset / lineHeight.value)
 
   const lineWindow = computed(() => {
     if (!enabled()) {
       return { start: 0, end: count.value, top: 0, bottom: 0 }
     }
     const starts = offsets.value
-    const offsetOf = (row: number): number => starts?.[row] ?? row * LINE_HEIGHT
+    const offsetOf = (row: number): number => starts?.[row] ?? row * lineHeight.value
     const start = Math.max(0, Math.min(rowAt(scrollTop.value, starts), count.value) - OVERSCAN)
     const end = Math.min(rowAt(scrollTop.value + height.value, starts) + OVERSCAN + 1, count.value)
     return { start, end, top: offsetOf(start), bottom: offsetOf(count.value) - offsetOf(end) }
@@ -119,7 +123,7 @@ export const useCodeViewport = ({
 
   const scrollToRow = (row: number): void => {
     if (scroll.value) {
-      scroll.value.scrollTop = offsets.value?.[row] ?? row * LINE_HEIGHT
+      scroll.value.scrollTop = offsets.value?.[row] ?? row * lineHeight.value
       onScroll()
     }
   }
@@ -134,12 +138,14 @@ export const useCodeViewport = ({
       return
     }
     const newWidth = scroll.value.clientWidth
-    const newCharacterWidth = (characterWidthProbe.value?.getBoundingClientRect().width ?? 0) / 32
-    if (width.value !== newWidth || (newCharacterWidth > 0 && newCharacterWidth !== characterWidth.value)) {
+    // Scroll offsets use layout pixels. Bounding rects also include CSS zoom and transforms.
+    const probeStyle = rowSizeProbe.value ? getComputedStyle(rowSizeProbe.value) : undefined
+    const newCharacterWidth = Number.parseFloat(probeStyle?.width ?? '') / 32 || characterWidth.value
+    const newLineHeight = Number.parseFloat(probeStyle?.height ?? '') || lineHeight.value
+    if (width.value !== newWidth || newCharacterWidth !== characterWidth.value || newLineHeight !== lineHeight.value) {
       width.value = newWidth
-      if (newCharacterWidth > 0) {
-        characterWidth.value = newCharacterWidth
-      }
+      characterWidth.value = newCharacterWidth
+      lineHeight.value = newLineHeight
       clearMeasurements()
     }
     height.value = scroll.value.clientHeight
@@ -157,8 +163,8 @@ export const useCodeViewport = ({
     let changed = false
     for (const row of scroll.value.querySelectorAll<HTMLElement>('[data-code-line]')) {
       const index = Number(row.dataset.codeLine)
-      const size = row.getBoundingClientRect().height
-      const estimate = Math.max(1, Math.ceil(columns[index]! / availableColumns)) * LINE_HEIGHT
+      const size = Number.parseFloat(getComputedStyle(row).height)
+      const estimate = Math.max(1, Math.ceil(columns[index]! / availableColumns)) * lineHeight.value
       if (size && size !== (measurements.get(index) ?? estimate)) {
         if (size === estimate) {
           measurements.delete(index)
@@ -170,7 +176,8 @@ export const useCodeViewport = ({
     }
     if (changed) {
       measurementRevision.value++
-      const delta = (offsets.value?.[anchor] ?? anchor * LINE_HEIGHT) - (starts?.[anchor] ?? anchor * LINE_HEIGHT)
+      const delta =
+        (offsets.value?.[anchor] ?? anchor * lineHeight.value) - (starts?.[anchor] ?? anchor * lineHeight.value)
       if (delta) {
         scroll.value.scrollTop += delta
         onScroll()
@@ -178,14 +185,15 @@ export const useCodeViewport = ({
     }
   }
 
-  watch([() => (enabled() ? lines() : undefined), wrap], clearMeasurements, { flush: 'sync' })
-  watch([enabled, scroll, wrap, characterWidthProbe], updateSize, { flush: 'post' })
+  watch([() => (enabled() ? lines() : undefined), wrap, foldable, lineNumbers], clearMeasurements, { flush: 'sync' })
+  watch([enabled, scroll, wrap, rowSizeProbe], updateSize, { flush: 'post' })
   watch(
-    () => (enabled() ? scroll.value : null),
-    (element, _, onCleanup) => {
-      if (element && typeof ResizeObserver !== 'undefined') {
+    [scroll, rowSizeProbe],
+    ([element, probe], _, onCleanup) => {
+      if (element && probe && typeof ResizeObserver !== 'undefined') {
         const observer = new ResizeObserver(updateSize)
         observer.observe(element)
+        observer.observe(probe)
         onCleanup(() => observer.disconnect())
       }
     },

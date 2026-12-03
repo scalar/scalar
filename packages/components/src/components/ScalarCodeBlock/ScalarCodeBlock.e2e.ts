@@ -55,6 +55,47 @@ test.describe('ScalarCodeBlock', () => {
     await snapshot('scrolled')
   })
 
+  test.describe('Virtualized layout', () => {
+    test.use({ component: 'ScalarCodeBlock', story: 'Virtualized In Card' })
+
+    test('aligns the code with the card and respects changes to the line height', async ({ mountedStory, page }) => {
+      const scroller = mountedStory.getByRole('group', { name: 'Code sample' })
+      const measureFirstLine = () =>
+        scroller.evaluate((element) => {
+          const row = element.querySelector<HTMLElement>('[data-code-line="0"]')!
+          const text = row.querySelector('.scalar-code-fold-text')!
+          return {
+            inset: text.getBoundingClientRect().left - element.getBoundingClientRect().left,
+            padding: Number.parseFloat(getComputedStyle(element).paddingLeft),
+            height: row.getBoundingClientRect().height,
+            defaultHeight: Number.parseFloat(getComputedStyle(row).fontSize) * 1.4,
+          }
+        })
+
+      const { inset, padding, height, defaultHeight } = await measureFirstLine()
+      expect(inset).toBe(padding)
+      expect(height).toBeCloseTo(defaultHeight, 1)
+
+      // A theme can change the spacing while the scroller is already mounted.
+      await scroller.evaluate((element) => element.style.setProperty('--scalar-code-line-height', '27.5px'))
+      await expect.poll(async () => (await measureFirstLine()).height).toBe(27.5)
+
+      await scroller.focus()
+      await scroller.press('Control+End')
+      const finalItem = scroller.locator('.hljs-string').filter({ hasText: 'Item 120' })
+      await expect(finalItem).toBeInViewport()
+
+      await page.setViewportSize({ width: 1280, height: 960 })
+      await page.evaluate(() => {
+        document.documentElement.style.zoom = '2'
+      })
+      await scroller.press('Control+Home')
+      await expect(finalItem).not.toBeInViewport()
+      await scroller.press('Control+End')
+      await expect(finalItem).toBeInViewport()
+    })
+  })
+
   test.describe('Log copy', () => {
     const content = 'INFO ready\nWARN Queue busy'
 
