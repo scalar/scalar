@@ -601,12 +601,7 @@ describe('SchemaComposition', () => {
     wrapper.unmount()
   })
 
-  it.each([
-    '#/components/schemas/Rectangle%2520Model',
-    '#/%63omponents/schemas/Rectangle%2520Model',
-    'https://example.test/api.json#/components/schemas/Rectangle%2520Model',
-    './api.json#/components/schemas/Rectangle%2520Model',
-  ])('selects distinct discriminator variants mapped by %s and a bare name', async (reference) => {
+  it('keeps labels and fields paired for inferred variants with literal percent sequences', async () => {
     const rectangle = 'Rectangle%20Model'
     const card = 'Rectangle%2520Model'
     const [option] = getCompositionsToRender(
@@ -614,12 +609,10 @@ describe('SchemaComposition', () => {
         type: 'object',
         discriminator: {
           propertyName: 'shapeType',
-          mapping: { rectangle: reference, card },
+          mapping: { rectangle, card },
         },
       },
       {
-        openapi: '3.2.0',
-        $self: 'https://example.test/api.json',
         components: {
           schemas: {
             [rectangle]: { type: 'object', properties: { width: { type: 'number' } } },

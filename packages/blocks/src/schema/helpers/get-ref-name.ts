@@ -10,12 +10,15 @@ export const getRefPointer = (ref: string): string[] | undefined => {
   return fragmentStart === -1 ? undefined : parseDecodedJsonPointer(decodeUriFragment(ref.slice(fragmentStart + 1)))
 }
 
+/** Read the final reference segment as written in the original reference. */
+export const getRawRefName = (ref: string): string | null => ref.match(REGEX.REF_NAME)?.[1] ?? null
+
 /** Read the display name from a reference with an already parsed pointer. */
 export const getRefNameFromPointer = (ref: string, pointer: string[] | undefined): string | null => {
   if (pointer?.length) {
     return pointer.at(-1) || null
   }
-  return ref.match(REGEX.REF_NAME)?.[1] ?? null
+  return getRawRefName(ref)
 }
 
 /** Gets the final reference segment for display, including external references. */

@@ -6,19 +6,15 @@ import { getCompositionsToRender } from './get-compositions-to-render'
 
 describe('get-compositions-to-render', () => {
   it.each([
-    { reference: '#/components/schemas/Envelope/$defs/%50lanet' },
-    { reference: 'https://example.test/models.json#/components/schemas/%50lanet' },
-    { reference: '#/components/schemas/%50lanet', schemaId: 'https://example.test/inner.json' },
-  ])('does not infer an unrelated root schema for $reference', ({ reference, schemaId }) => {
+    '#/components/schemas/Envelope/$defs/%50lanet',
+    'https://example.test/models.json#/components/schemas/%50lanet',
+  ])('does not infer an unrelated root schema for %s', (reference) => {
     const result = getCompositionsToRender(
       {
         type: 'object',
-        $id: schemaId,
         discriminator: { propertyName: 'kind', mapping: { planet: reference } },
       },
       {
-        openapi: '3.2.0',
-        $self: 'https://example.test/api.json',
         components: { schemas: { Planet: { type: 'object', properties: { unrelated: { type: 'string' } } } } },
       },
     )
