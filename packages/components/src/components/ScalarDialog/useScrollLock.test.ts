@@ -19,6 +19,7 @@ describe('useScrollLock', () => {
 
   afterEach(() => {
     root.removeAttribute('style')
+    Reflect.deleteProperty(root, 'clientWidth')
   })
 
   it('hides overflow on the document element and restores it on unlock', () => {
@@ -80,6 +81,19 @@ describe('useScrollLock', () => {
 
     unlock()
     expect(root.style.paddingRight).toBe('')
-    Reflect.deleteProperty(root, 'clientWidth')
+  })
+
+  it.each(['stable', 'stable both-edges'])('preserves the existing padding with scrollbar-gutter: %s', (gutter) => {
+    root.style.setProperty('scrollbar-gutter', gutter)
+    root.style.setProperty('padding-right', '6px')
+    Object.defineProperty(root, 'clientWidth', { configurable: true, value: window.innerWidth - 15 })
+    const { lock, unlock } = createLock()
+
+    lock(document.body)
+    expect(root.style.overflow).toBe('hidden')
+    expect(root.style.paddingRight).toBe('6px')
+
+    unlock()
+    expect(root.style.paddingRight).toBe('6px')
   })
 })

@@ -24,7 +24,8 @@ const locks = new WeakMap<HTMLElement, SavedStyles>()
  * A native `<dialog>` makes the page inert but does not stop it scrolling, so a wheel or touch
  * gesture over the backdrop would scroll the content underneath. This sets `overflow: hidden` on
  * the document element and pads it by the scrollbar width, so the page does not shift sideways when
- * its scrollbar disappears. The lock is released automatically when the calling scope is disposed.
+ * its scrollbar disappears. A stable scrollbar gutter already reserves that space when overflow
+ * is hidden. The lock is released automatically when the calling scope is disposed.
  *
  * @returns `lock` to take the lock for a given element's document and `unlock` to release it.
  * Both are idempotent, so calling either twice in a row is safe.
@@ -51,9 +52,11 @@ export const useScrollLock = (): {
       return
     }
 
-    // Measure before hiding the overflow, since hiding it is what removes the scrollbar
-    const scrollbarWidth = view ? view.innerWidth - root.clientWidth : 0
-    const paddingRight = view ? Number.parseFloat(view.getComputedStyle(root).paddingRight) || 0 : 0
+    // Measure before hiding overflow so the scrollbar is still present.
+    const rootStyle = view?.getComputedStyle(root)
+    const keepsGutter = rootStyle?.scrollbarGutter?.startsWith('stable') ?? false
+    const scrollbarWidth = view && !keepsGutter ? view.innerWidth - root.clientWidth : 0
+    const paddingRight = Number.parseFloat(rootStyle?.paddingRight ?? '') || 0
 
     locks.set(root, {
       count: 1,

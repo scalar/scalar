@@ -1,69 +1,54 @@
-<script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-
-const containerRef = ref<HTMLDivElement>()
-
-/** Whether the container needs to scroll */
-const needsScroll = ref(false)
-
-/** Check if the container can scroll in either direction */
-const checkScrollability = () => {
-  if (!containerRef.value) {
-    return
-  }
-
-  const { scrollWidth, clientWidth } = containerRef.value
-  needsScroll.value = scrollWidth > clientWidth
-}
-
-/** MutationObserver to watch for changes in child elements */
-let mutationObserver: MutationObserver | null = null
-
-/**
- * We use the mutation observer to watch for changes and check if we need to scroll,
- * if we do need to scroll we apply the icons-only class to the container
- */
-onMounted(() => {
-  checkScrollability()
-
-  // Re-check on window resize
-  window.addEventListener('resize', checkScrollability)
-
-  // Watch for changes in child elements
-  if (containerRef.value) {
-    mutationObserver = new MutationObserver(() => {
-      checkScrollability()
-    })
-
-    mutationObserver.observe(containerRef.value, {
-      childList: true,
-      subtree: true,
-    })
-  }
-})
-
-onUnmounted(() => {
-  // Clean up event listeners and observer
-  window.removeEventListener('resize', checkScrollability)
-
-  if (mutationObserver) {
-    mutationObserver.disconnect()
-    mutationObserver = null
-  }
-})
-</script>
-
 <template>
   <div
-    ref="containerRef"
-    class="custom-scroll narrow:mb-3 mb-1.5 flex h-auto min-h-8 max-w-full items-center gap-2 overflow-x-auto text-base whitespace-nowrap"
-    :class="{ 'icons-only': needsScroll }">
+    class="link-list custom-scroll narrow:mb-3 mb-1.5 flex h-auto min-h-8 max-w-full items-center gap-2 overflow-x-auto text-base whitespace-nowrap">
     <slot />
   </div>
 </template>
 
 <style scoped>
-.icons-only :deep(span) {
-  display: none;
+/* CSS wrapping keeps the server-rendered labels in place during hydration. */
+.link-list {
+  flex-wrap: wrap;
+  justify-content: safe flex-end;
+}
+
+.link-list > :deep(*) {
+  min-width: 0;
+}
+
+.link-list :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-list :deep(svg) {
+  flex-shrink: 0;
+}
+
+/* Place a divider at the end of every item so each right-aligned row ends
+   at the same edge. Extend the row by one divider and clip that divider. */
+.link-list {
+  max-width: none;
+  margin-right: calc(-8px - var(--scalar-border-width));
+  clip-path: inset(0 calc(8px + var(--scalar-border-width)) 0 0);
+}
+
+.link-list > :deep(.group:last-child) {
+  padding-right: 8px;
+  border-right-width: var(--scalar-border-width);
+}
+
+@container references-container (max-width: 900px) {
+  .link-list {
+    justify-content: flex-start;
+    max-width: 100%;
+    margin-right: 0;
+    clip-path: none;
+  }
+
+  .link-list > :deep(.group:last-child) {
+    padding-right: 0;
+    border-right-width: 0;
+  }
 }
 </style>
