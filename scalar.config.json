@@ -1886,6 +1886,12 @@
                       ]
                     }
                   },
+                  "start-with-an-agent": {
+                    "title": "Start with an Agent",
+                    "type": "page",
+                    "description": "Create a Scalar Docs project from your codebase with a coding agent.",
+                    "filepath": "documentation/guides/docs/start-with-an-agent.md"
+                  },
                   "privacy": {
                     "title": "Privacy",
                     "type": "page",

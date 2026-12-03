@@ -50,6 +50,7 @@ npx @scalar/cli project publish --slug your-docs
 
 ## Next steps
 
+- [Start with an agent](start-with-an-agent.md) to create a Docs project from your codebase
 - Scaffold a project with the [Starter Kit](starter-kit.md)
 - Configure your site with [scalar.config.json](configuration/scalar.config.json.md)
 - Structure your sidebar with [Navigation](configuration/navigation.md)
