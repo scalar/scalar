@@ -107,7 +107,7 @@ const currentResponse = computed(() =>
  * who already knows the code. The 3.2 `summary` is preferred because it is
  * meant to be short; `description` is the fallback older documents carry.
  */
-const responseTabs = computed(() =>
+const responseTabs = computed<{ statusCode: string; meaning: string }[]>(() =>
   statusCodesWithContent.value.map((statusCode) => {
     const response = getResolvedRef(responses?.[statusCode])
     return {

@@ -100,7 +100,7 @@ const isCompactParameter = computed<boolean>(
 /** Whether the collapsed description needs a disclosure to show the rest. */
 const truncated = ref(false)
 
-const responseLabel = computed(() =>
+const responseLabel = computed<string>(() =>
   plainTextFromMarkdown(parameter.description ?? ''),
 )
 const responseLabelElement = useTemplateRef('response-label')

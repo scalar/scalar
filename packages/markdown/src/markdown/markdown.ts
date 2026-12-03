@@ -12,7 +12,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import remarkStringify from 'remark-stringify'
-import { type Plugin, unified } from 'unified'
+import { type Plugin, type Processor, unified } from 'unified'
 import { SKIP, visit } from 'unist-util-visit'
 
 import { rehypeAlert } from '../rehype-alert'
@@ -176,7 +176,10 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
 /**
  * Parse Markdown and embedded HTML into a sanitized tree shared by both renderers.
  */
-const createMarkdownProcessor = (tagNames: string[], options?: HtmlFromMarkdownOptions) =>
+const createMarkdownProcessor = (
+  tagNames: string[],
+  options?: HtmlFromMarkdownOptions,
+): Processor<MdastRoot, MdastRoot, HastRoot> =>
   unified()
     // Parses markdown
     .use(remarkParse)
@@ -216,7 +219,7 @@ const createProcessor = (
   tagNames: string[],
   options: HtmlFromMarkdownOptions | undefined,
   highlight: Plugin<[], HastRoot>,
-) =>
+): Processor<MdastRoot, MdastRoot, HastRoot, HastRoot, string> =>
   createMarkdownProcessor(tagNames, options)
     .use(resolveHeadingLinks, options?.resolveHeadingLink)
     // Syntax highlighting
