@@ -4,7 +4,7 @@ import { ScalarLoading, useLoadingState } from '@scalar/components/loading'
 import { formatBytes } from '@scalar/helpers/formatters/format-bytes'
 import { getUtf8ByteLength } from '@scalar/helpers/string/get-utf8-byte-length'
 import { useClipboard } from '@scalar/use-hooks/useClipboard'
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { CollapsibleSection } from '@/v2/components/layout'
 import { useLocalization } from '@/v2/features/localization'
@@ -16,11 +16,14 @@ const { reader, contentType = 'text/event-stream' } = defineProps<{
   contentType?: string
 }>()
 
-const { translate } = useLocalization()
+const { locale, translate } = useLocalization()
 
 const loader = useLoadingState()
 const textContent = ref('')
 const receivedBytes = ref(0)
+const receivedSize = computed(() =>
+  formatBytes(receivedBytes.value, 3, locale.value),
+)
 const { copyToClipboard } = useClipboard()
 let downloadUrl: string | undefined
 
@@ -131,18 +134,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <CollapsibleSection class="max-h-content overflow-y-hidden">
+  <CollapsibleSection
+    class="max-h-content overflow-y-hidden"
+    wrapActions>
     <template #title>
-      <div class="flex w-full items-center justify-between">
+      <div class="flex w-full flex-wrap items-center justify-between gap-x-2">
         <div>
           {{ translate('apiClient.responseBodyStreaming.body') }}
-          <span class="text-c-2 ml-2 text-xs">
-            {{ formatBytes(receivedBytes) }} received
+          <span class="text-c-2 ms-2 text-xs">
+            {{
+              translate('apiClient.responseBodyStreaming.received', {
+                size: receivedSize,
+              })
+            }}
           </span>
         </div>
         <div
           v-if="loader.isLoading"
-          class="mr-2 flex items-center gap-2">
+          class="me-2 flex items-center gap-2">
           <ScalarLoading
             :loadingState="loader"
             size="xs" />
@@ -165,14 +174,14 @@ onBeforeUnmount(() => {
         size="sm"
         variant="ghost"
         @click="copyToClipboard(textContent)">
-        Copy text
+        {{ translate('apiClient.responseBodyStreaming.copyText') }}
       </ScalarButton>
       <ScalarButton
         v-if="textContent"
         size="sm"
         variant="ghost"
         @click="downloadText">
-        Download text
+        {{ translate('apiClient.responseBodyStreaming.downloadText') }}
       </ScalarButton>
     </template>
 

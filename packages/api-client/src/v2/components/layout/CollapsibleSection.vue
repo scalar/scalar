@@ -24,6 +24,7 @@ const {
   heading = true,
   itemCount = 0,
   isStatic,
+  wrapActions,
 } = defineProps<{
   /** Whether the disclosure is open by default. */
   defaultOpen?: boolean
@@ -41,6 +42,8 @@ const {
   itemCount?: number
   /** Whether the disclosure is static and cannot be toggled. */
   isStatic?: boolean
+  /** Allow the header and its actions to wrap when space is limited. */
+  wrapActions?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -96,11 +99,17 @@ const titleId = useId()
       :role="heading ? undefined : 'group'">
       <div
         class="bg-b-2 flex items-center"
-        :class="isStatic && 'rounded-t-xl border-x border-t'">
+        :class="{
+          'rounded-t-xl border-x border-t': isStatic,
+          'flex-wrap': wrapActions,
+        }">
         <!-- Main disclosure button that toggles the panel -->
         <DisclosureButton
-          class="hover:text-c-1 group box-content flex max-h-8 flex-1 items-center gap-2.5 overflow-hidden px-1 py-1.5 text-base font-medium outline-none md:px-1.5 xl:pr-0.5 xl:pl-2"
-          :class="isStatic && '!pl-3'"
+          class="hover:text-c-1 group box-content flex items-center gap-2.5 overflow-hidden py-1.5 pe-1 text-base font-medium outline-none md:pe-1.5 xl:pe-0.5"
+          :class="[
+            wrapActions ? 'min-w-0 flex-auto' : 'max-h-8 flex-1',
+            isStatic ? 'ps-3' : 'ps-1 md:ps-1.5 xl:ps-2',
+          ]"
           :disabled="isStatic">
           <ScalarIcon
             v-if="!isStatic"
@@ -141,7 +150,8 @@ const titleId = useId()
         <!-- Optional actions slot that hides when the panel is closed. -->
         <div
           v-if="$slots.actions"
-          class="ui-not-open:hidden flex items-center gap-2 pr-0.75">
+          class="ui-not-open:hidden flex items-center gap-2 pe-0.75"
+          :class="wrapActions && 'ms-auto min-w-0 flex-wrap'">
           <slot
             name="actions"
             :open="open" />

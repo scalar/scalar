@@ -188,6 +188,9 @@ export const ru = {
   },
   'responseBodyStreaming': {
     'body': 'Тело',
+    'received': 'Получено: {size}',
+    'copyText': 'Копировать текст',
+    'downloadText': 'Скачать текст',
     'listening': 'Ожидание данных…',
     'cancel': 'Отмена',
   },
