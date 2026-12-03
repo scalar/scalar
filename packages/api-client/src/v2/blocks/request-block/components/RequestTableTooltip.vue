@@ -8,15 +8,18 @@ import { computed, toDisplayString } from 'vue'
 import { validateParameter } from '@/v2/blocks/request-block/helpers/validate-parameter'
 import { useLocalization } from '@/v2/features/localization'
 
-const { schema, value, description } = defineProps<{
+const { schema, value, description, isRequired } = defineProps<{
   schema?: SchemaObject
   value: string | File | null
   description?: string
+  isRequired?: boolean
 }>()
 
 const { translate } = useLocalization()
 
-const invalidParameterMessage = computed(() => validateParameter(schema, value))
+const invalidParameterMessage = computed(() =>
+  validateParameter(schema, value, isRequired),
+)
 const isInvalid = computed(() => invalidParameterMessage.value.ok === false)
 const schemaDetails = computed<string[]>(() => {
   if (!schema) {
