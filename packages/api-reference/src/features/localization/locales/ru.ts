@@ -116,6 +116,7 @@ export const ru = {
     copyLinkTo: 'Скопировать ссылку на {name}',
     copyToClipboard: 'Скопировать ссылку в буфер обмена',
     copyEndpointUrl: 'Скопировать URL endpoint-а',
+    showLess: 'Показать меньше',
     showMore: 'Показать ещё',
   },
   agent: {

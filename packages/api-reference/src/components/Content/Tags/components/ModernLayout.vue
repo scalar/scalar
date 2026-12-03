@@ -16,6 +16,7 @@ const {
   isCollapsed,
   nested = false,
   showDefaultTagHeader = false,
+  showSidebar = true,
 } = defineProps<{
   /** AsyncAPI has real tags named default, rather than a synthetic untagged section. */
   showDefaultTagHeader?: boolean
@@ -25,11 +26,12 @@ const {
   eventBus: WorkspaceEventBus | null
   /** Whether this tag sits inside a parent tag's container (drops its own padding). */
   nested?: boolean
+  showSidebar?: boolean
 }>()
 const { translate } = useLocalization()
 
 const headerId = useId()
-const showMoreDescriptionId = useId()
+const toggleDescriptionId = useId()
 
 const moreThanOneDefaultTag = computed(
   () =>
@@ -50,10 +52,18 @@ const respectsCollapse = computed(() => moreThanOneTag || nested)
 
 const sectionCollapsed = computed(() => isCollapsed && respectsCollapse.value)
 
-const showMore = computed(() => sectionCollapsed.value && hasChildren.value)
+// Without a sidebar the same control stays available in both states.
+const showSectionToggle = computed(
+  () =>
+    respectsCollapse.value &&
+    hasChildren.value &&
+    (sectionCollapsed.value || !showSidebar),
+)
 
 /** Nested sections remain transparent so only first-level tags establish a surface. */
-const hasCollapsedSurface = computed(() => showMore.value && !nested)
+const hasCollapsedSurface = computed(
+  () => sectionCollapsed.value && hasChildren.value && !nested,
+)
 
 defineSlots<{
   default?: () => unknown
@@ -85,21 +95,30 @@ const { level: headingLevel } = useDocumentOutline('tag')
         <slot name="actions" />
       </template>
     </TagSection>
-    <template v-if="showMore">
+    <template v-if="showSectionToggle">
       <ShowMoreButton
-        :id="tag.id"
-        :aria-describedby="showMoreDescriptionId"
+        :id="moreThanOneDefaultTag ? undefined : tag.id"
+        :aria-describedby="toggleDescriptionId"
+        :aria-expanded="!sectionCollapsed"
+        :expanded="!sectionCollapsed"
         @click="
-          () => eventBus?.emit('toggle:nav-item', { id: tag.id, open: true })
+          () =>
+            eventBus?.emit('toggle:nav-item', {
+              id: tag.id,
+              open: sectionCollapsed,
+            })
         " />
       <span
-        :id="showMoreDescriptionId"
+        :id="toggleDescriptionId"
         hidden>
-        {{ translate('navigation.showAllEndpoints', { name: tag.title }) }}
+        {{
+          sectionCollapsed
+            ? translate('navigation.showAllEndpoints', { name: tag.title })
+            : tag.title
+        }}
       </span>
     </template>
 
-    <!-- Show slot when the section is expanded or is a lone top-level tag (inverse of ShowMoreButton visibility). -->
     <div
       v-if="!sectionCollapsed"
       class="contents divide-y">

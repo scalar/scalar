@@ -82,6 +82,7 @@ const {
       | 'showExtensions'
       | 'maxVisibleRequestBodyProperties'
       | 'showOperationId'
+      | 'showSidebar'
       | 'multipartNaming'
       | 'hideModels'
       | 'modelsSectionLabel'
@@ -233,6 +234,7 @@ function getPathValue(
       :layout="options.layout"
       :moreThanOneTag="entries.filter(isTag).length > 1"
       :nested="insideTagContainer"
+      :showSidebar="options.showSidebar"
       :tag="entry">
       <template v-if="'children' in entry && entry.children?.length">
         <TraversedEntry

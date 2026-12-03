@@ -643,6 +643,8 @@ export type ApiReferenceTranslations = {
     copyToClipboard: string
     copyEndpointUrl: string
     showMore: string
+    /** Falls back to the built-in label when omitted from a custom dictionary. */
+    showLess?: string
   }
   agent: {
     askAi: string

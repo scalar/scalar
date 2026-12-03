@@ -34,6 +34,7 @@ describe('AsyncApiTraversedEntry', () => {
           expandedItems: { 'model-user': true },
           options: {
             layout,
+            showSidebar: true,
             hideModels: false,
             expandAllSchemaProperties: false,
             schemaKeyboardNav: false,
@@ -126,6 +127,7 @@ describe('AsyncApiTraversedEntry', () => {
           eventBus: createWorkspaceEventBus(),
           options: {
             layout,
+            showSidebar: true,
             hideModels: false,
             expandAllSchemaProperties: true,
             schemaKeyboardNav: false,
@@ -211,6 +213,7 @@ describe('AsyncApiTraversedEntry', () => {
           eventBus: createWorkspaceEventBus(),
           options: {
             layout,
+            showSidebar: true,
             hideModels: false,
             expandAllSchemaProperties: true,
             schemaKeyboardNav: false,
@@ -271,6 +274,7 @@ describe('AsyncApiTraversedEntry', () => {
         expandedItems: { tag: true, group: true },
         options: {
           layout: 'modern',
+          showSidebar: true,
           hideModels: false,
           expandAllSchemaProperties: false,
           schemaKeyboardNav: false,

@@ -6,7 +6,12 @@ import type { TraversedTag } from '@scalar/workspace-store/schemas/navigation'
 import ClassicLayout from './components/ClassicLayout.vue'
 import ModernLayout from './components/ModernLayout.vue'
 
-const { tag, layout, moreThanOneTag } = defineProps<{
+const {
+  tag,
+  layout,
+  moreThanOneTag,
+  showSidebar = true,
+} = defineProps<{
   /** Resolved AsyncAPI document distinguishes real tags from synthetic OpenAPI tags. */
   asyncApiDocument?: AsyncApiDocument
   tag: TraversedTag
@@ -16,6 +21,7 @@ const { tag, layout, moreThanOneTag } = defineProps<{
   eventBus: WorkspaceEventBus | null
   /** Whether this tag sits inside a parent tag's container (drops its own padding). */
   nested?: boolean
+  showSidebar?: boolean
 }>()
 defineSlots<{
   /** Tag operations and nested content. */
@@ -49,6 +55,7 @@ defineSlots<{
       :moreThanOneTag="moreThanOneTag"
       :nested="nested"
       :showDefaultTagHeader="!!asyncApiDocument"
+      :showSidebar="showSidebar"
       :tag="tag">
       <template
         v-if="$slots.actions"

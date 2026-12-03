@@ -115,6 +115,7 @@ export const es = {
     copyLinkTo: 'Copiar enlace a {name}',
     copyToClipboard: 'Copiar enlace al portapapeles',
     copyEndpointUrl: 'Copiar URL del endpoint',
+    showLess: 'Mostrar menos',
     showMore: 'Mostrar más',
   },
   agent: {

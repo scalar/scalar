@@ -3,6 +3,8 @@ import { ScalarIconCaretDown } from '@scalar/icons'
 
 import { useLocalization } from '@/features/localization'
 
+const { expanded = false } = defineProps<{ expanded?: boolean }>()
+
 const { translate } = useLocalization()
 </script>
 
@@ -10,9 +12,10 @@ const { translate } = useLocalization()
   <button
     class="show-more"
     type="button">
-    {{ translate('actions.showMore') }}
+    {{ translate(expanded ? 'actions.showLess' : 'actions.showMore') }}
     <ScalarIconCaretDown
       class="text-c-2 mt-0.25 size-3"
+      :class="{ 'rotate-180': expanded }"
       weight="bold" />
   </button>
 </template>
@@ -48,6 +51,11 @@ const { translate } = useLocalization()
 @container references-container (max-width: 900px) {
   .show-more {
     top: -24px;
+  }
+
+  .show-more[aria-expanded='true'] {
+    /* Keep the button above the divider at the end of the expanded summary. */
+    top: -40px;
   }
 }
 </style>

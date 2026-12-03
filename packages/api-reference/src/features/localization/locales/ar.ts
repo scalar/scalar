@@ -114,6 +114,7 @@ export const ar = {
     copyLinkTo: 'نسخ الرابط إلى {name}',
     copyToClipboard: 'نسخ الرابط إلى الحافظة',
     copyEndpointUrl: 'نسخ رابط endpoint',
+    showLess: 'عرض أقل',
     showMore: 'عرض المزيد',
   },
   agent: {

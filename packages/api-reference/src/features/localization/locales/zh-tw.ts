@@ -115,6 +115,7 @@ export const zhTw = {
     copyLinkTo: '複製指向 {name} 的連結',
     copyToClipboard: '複製連結到剪貼簿',
     copyEndpointUrl: '複製端點 URL',
+    showLess: '顯示較少',
     showMore: '顯示更多',
   },
   agent: {

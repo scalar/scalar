@@ -115,6 +115,7 @@ const {
       | 'proxyUrl'
       | 'servers'
       | 'showOperationId'
+      | 'showSidebar'
       | 'multipartNaming'
       | 'hideModels'
       | 'modelsSectionLabel'

@@ -42,6 +42,7 @@ const {
       ApiReferenceConfigurationRaw,
       | 'layout'
       | 'showExtensions'
+      | 'showSidebar'
       | 'expandAllSchemaProperties'
       | 'schemaKeyboardNav'
       | 'orderRequiredPropertiesFirst'
@@ -137,6 +138,7 @@ const resolvedEntries = computed(() =>
       :layout="options.layout"
       :moreThanOneTag="entries.filter(isTag).length > 1"
       :nested="options.layout === 'classic' && level !== 0"
+      :showSidebar="options.showSidebar"
       :tag="entry">
       <template v-if="entry.children?.length">
         <AsyncApiTraversedEntry
