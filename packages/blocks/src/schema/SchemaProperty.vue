@@ -1200,16 +1200,6 @@ const onBeforeMatch = (): void => {
       </template>
     </SchemaPropertyHeading>
 
-    <ExternalDocs
-      class="narrow:first:ml-0 my-2 first:ml-auto"
-      :class="{ 'border-r-0!': inlineArrayItemDocs?.length }"
-      :value="optimizedValue?.externalDocs" />
-    <ExternalDocs
-      v-for="(docs, index) in inlineArrayItemDocs"
-      :key="index"
-      class="my-2 border-r-0!"
-      :value="docs" />
-
     <!-- Description -->
     <!-- The heading's 20px slot already leaves slack under the name, so 4px is
          enough under it; 6px above a composition keeps the row on the 12px
@@ -1219,6 +1209,19 @@ const onBeforeMatch = (): void => {
       class="property-description mt-1! has-[+.property-rule]:mb-1.5!">
       <ScalarMarkdown
         :value="displayDescription || propertyDescription || ''" />
+    </div>
+
+    <div
+      v-if="optimizedValue?.externalDocs || inlineArrayItemDocs?.length"
+      class="mt-1 flex flex-wrap items-start gap-x-2 empty:hidden">
+      <ExternalDocs
+        class="border-r-0! first:ml-0!"
+        :value="optimizedValue?.externalDocs" />
+      <ExternalDocs
+        v-for="(docs, index) in inlineArrayItemDocs"
+        :key="index"
+        class="border-r-0! first:ml-0!"
+        :value="docs" />
     </div>
 
     <!-- Enum for property names, on any additionalProperties/patternProperties

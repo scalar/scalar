@@ -64,6 +64,35 @@ export const WithRequired: Story = {
   },
 }
 
+/** Exercise description and documentation link spacing for an object and its array items. */
+export const ExternalDocs: Story = {
+  args: {
+    eventBus: null,
+    options: {},
+    schema: coerceValue(SchemaObjectSchema, {
+      type: 'object',
+      description: 'The regions available for this order.',
+      externalDocs: { url: 'https://example.com/orders', description: 'Order guide' },
+      properties: {
+        id: { type: 'string', description: 'The order identifier.' },
+        regions: {
+          type: 'array',
+          description: 'Each list contains the regions served by one fulfillment center.',
+          externalDocs: { url: 'https://example.com/fulfillment', description: 'Fulfillment guide' },
+          items: {
+            type: 'array',
+            externalDocs: { url: 'https://example.com/centers', description: 'Fulfillment centers' },
+            items: {
+              type: 'string',
+              externalDocs: { url: 'https://example.com/regions', description: 'Region code reference' },
+            },
+          },
+        },
+      },
+    }),
+  },
+}
+
 export const Composition: Story = {
   args: {
     name: 'Pet',

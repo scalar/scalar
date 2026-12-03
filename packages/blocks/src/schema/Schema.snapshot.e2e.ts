@@ -13,7 +13,7 @@ test.describe('Schema', () => {
   // background (white in light mode) so the baselines render opaque instead of transparent.
   test.use({ crop: 'component' })
 
-  ;['Base', 'With Required', 'Composition'].forEach((story) => test(story, takeSnapshot))
+  ;['Base', 'With Required', 'Composition', 'External Docs'].forEach((story) => test(story, takeSnapshot))
 
   test('Nested All Of Object', async ({ page, snapshot }) => {
     const toggle = page.getByRole('button', { name: 'data', exact: true })
