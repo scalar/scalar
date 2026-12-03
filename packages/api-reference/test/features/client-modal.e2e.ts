@@ -1,7 +1,8 @@
 import { stat } from 'node:fs/promises'
+import { join } from 'node:path'
 
 import { expect, test } from '@playwright/test'
-import { serveExample } from '@test/utils/serve-example'
+import { serveExample, serveHTMLExample } from '@test/utils/serve-example'
 
 test.describe('client modal', () => {
   /**
@@ -42,6 +43,60 @@ test.describe('client modal', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByRole('button', { name: 'Test Request' }).first()).toBeFocused()
+  })
+
+  test('keeps Test Request modal and the page locked when Search closes in a shadow embed', async ({
+    page,
+  }, testInfo) => {
+    const { url, shutdown } = await serveHTMLExample(join(import.meta.dirname, '../fixtures/registered-header.html'))
+    try {
+      await page.goto(`${url}?shadow`)
+      const html = page.locator('html')
+      await html.evaluate((element) => element.style.setProperty('overflow', 'scroll', 'important'))
+      const host = page.locator('header[aria-label="Host navigation"]')
+      await host.evaluate((element) => element.setAttribute('tabindex', '0'))
+
+      const opener = page.getByRole('button', { name: 'Test Request (get /projects/1)', exact: true })
+      await opener.click()
+      const client = page.getByRole('dialog', { name: 'API Client', exact: true })
+      const closeClient = client.getByRole('button', { name: 'Close Client', exact: true })
+      await expect(closeClient).toBeFocused()
+      await expect(html).toHaveCSS('overflow', 'hidden')
+      expect((await client.boundingBox())?.width).toBeGreaterThan(800)
+      await host.evaluate((element) => element.focus())
+      await expect(host).not.toBeFocused()
+      const screenshot = testInfo.outputPath('embedded-test-request.png')
+      await page.screenshot({ path: screenshot, animations: 'disabled' })
+      await testInfo.attach('Embedded Test Request dialog', { path: screenshot, contentType: 'image/png' })
+
+      await closeClient.press('ControlOrMeta+k')
+      const search = page.getByRole('dialog', { name: 'Search', exact: true })
+      await expect(search.getByRole('combobox')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(search).toBeHidden()
+      await expect(client).toBeVisible()
+      await expect(closeClient).toBeFocused()
+      await expect(html).toHaveCSS('overflow', 'hidden')
+
+      await page.keyboard.press('Escape')
+      await expect(client).toBeHidden()
+      await expect(opener).toBeFocused()
+      await expect(html).toHaveCSS('overflow', 'scroll')
+
+      await page.setViewportSize({ width: 320, height: 360 })
+      await opener.press('Enter')
+      await expect(closeClient).toBeFocused()
+      await expect(closeClient).toBeInViewport()
+      expect((await client.boundingBox())?.width).toBeLessThan(320)
+      await page.evaluate(() => document.dispatchEvent(new Event('destroy-reference')))
+      await expect(client).toHaveCount(0)
+      await expect(html).toHaveCSS('overflow', 'scroll')
+      expect(await html.evaluate((element) => element.style.getPropertyPriority('overflow'))).toBe('important')
+      await host.focus()
+      await expect(host).toBeFocused()
+    } finally {
+      shutdown()
+    }
   })
 
   for (const { source, openapi, parameter, value } of [

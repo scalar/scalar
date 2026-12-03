@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ScreenReader } from '@scalar/blocks/shared'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { ScalarIconPlay } from '@scalar/icons'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 
@@ -23,7 +24,12 @@ const {
 const { translate } = useLocalization()
 
 /** Route via ID and optionally with example name */
-const handleClick = () => {
+const handleClick = (event: MouseEvent): void => {
+  // WebKit does not focus buttons on click. Give the native dialog an opener to restore.
+  const button = event.currentTarget
+  if (button instanceof HTMLElement && isShadowRoot(button.getRootNode())) {
+    button.focus({ preventScroll: true })
+  }
   // Include exampleName in payload if provided
   const payload = {
     id,

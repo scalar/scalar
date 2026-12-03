@@ -38,6 +38,8 @@ export default {}
 import type { ScalarListboxOption } from '@scalar/components/listbox'
 import type { ModalState } from '@scalar/components/modal'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
+import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import { ScalarToasts } from '@scalar/use-toasts'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -108,12 +110,11 @@ const cleanUp = () => {
   eventBus.emit('operation:cancel:request')
 }
 
-const isLocked = useScrollLock(() => {
-  if (typeof window !== 'undefined') {
-    return window.document.body
-  }
-  return null
-})
+// The native dialog shares the page lock with Search and other Scalar dialogs.
+const isEmbedded = isShadowRoot(useDocumentRoot())
+const isLocked = useScrollLock(() =>
+  isEmbedded || typeof document === 'undefined' ? null : window.document.body,
+)
 
 watch(
   () => modalState.open,
@@ -127,7 +128,7 @@ watch(
   },
 )
 
-// Ensure we add our scalar wrapper class to the headless ui root
+// Unmounting the reference also cancels a pending client request.
 onBeforeUnmount(() => cleanUp())
 
 /** Default sidebar width in pixels. */

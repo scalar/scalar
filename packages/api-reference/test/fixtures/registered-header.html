@@ -133,6 +133,7 @@
             }
           : configuration
         const reference = Scalar.createApiReference(mount, referenceConfig)
+        document.addEventListener('destroy-reference', () => reference.destroy(), { once: true })
         if (options.has('hide-search')) {
           document.addEventListener('show-reference-search', () => {
             reference.updateConfiguration({ ...referenceConfig, hideSearch: false })

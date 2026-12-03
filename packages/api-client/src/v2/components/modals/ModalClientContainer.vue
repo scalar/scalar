@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { ScalarDialog } from '@scalar/components/dialog'
 import { addScalarClassesToHeadless } from '@scalar/components/helpers'
 import type { ModalState } from '@scalar/components/modal'
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
+import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import { useFocusTrap } from '@vueuse/integrations/useFocusTrap'
 import { nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -16,7 +19,10 @@ const emit = defineEmits<{
 
 const { translate } = useLocalization()
 
+defineOptions({ inheritAttrs: false })
+
 const client = ref<HTMLElement | null>(null)
+const isEmbedded = isShadowRoot(useDocumentRoot())
 
 const { activate: activateFocusTrap, deactivate: deactivateFocusTrap } =
   useFocusTrap(client, {
@@ -35,8 +41,11 @@ const { activate: activateFocusTrap, deactivate: deactivateFocusTrap } =
       undefined,
   })
 
-// ensure scalar classes exist on headless-ui root
-onBeforeMount(() => addScalarClassesToHeadless())
+onBeforeMount(() => {
+  if (!isEmbedded) {
+    addScalarClassesToHeadless()
+  }
+})
 
 // manage the focus trap and emit lifecycle events
 watch(
@@ -44,7 +53,9 @@ watch(
   async (open) => {
     if (open) {
       await nextTick()
-      activateFocusTrap()
+      if (!isEmbedded) {
+        activateFocusTrap()
+      }
       emit('open')
     } else {
       deactivateFocusTrap()
@@ -61,29 +72,48 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="scalar scalar-app z-overlay relative">
+  <component
+    :is="isEmbedded ? ScalarDialog : 'div'"
+    :aria-label="
+      isEmbedded ? translate('apiClient.modalClientContainer.label') : undefined
+    "
+    class="scalar scalar-app z-overlay"
+    :class="isEmbedded ? 'scalar-client-dialog' : 'relative'"
+    :open="isEmbedded ? modalState.open : undefined"
+    :persist="isEmbedded ? true : undefined"
+    v-bind="$attrs"
+    @update:open="(open: boolean) => !open && modalState.hide()">
     <div
-      class="scalar-container"
-      :class="{ 'scalar-client--open': modalState.open }">
+      :class="
+        isEmbedded
+          ? 'h-full'
+          : ['scalar-container', { 'scalar-client--open': modalState.open }]
+      ">
       <div
         ref="client"
-        :aria-label="translate('apiClient.modalClientContainer.label')"
-        aria-modal="true"
-        v-bind="$attrs"
+        :aria-label="
+          isEmbedded
+            ? undefined
+            : translate('apiClient.modalClientContainer.label')
+        "
+        :aria-modal="isEmbedded ? undefined : true"
+        v-bind="isEmbedded ? {} : $attrs"
         class="scalar-app-layout scalar-client"
-        role="dialog"
-        tabindex="-1">
-        <ScalarTeleportRoot>
+        :role="isEmbedded ? undefined : 'dialog'"
+        :tabindex="isEmbedded ? undefined : -1">
+        <slot v-if="isEmbedded" />
+        <ScalarTeleportRoot v-else>
           <slot />
         </ScalarTeleportRoot>
       </div>
 
-      <!-- overlay / exit area -->
+      <!-- ScalarDialog handles backdrop dismissal for shadow-root mounts. -->
       <div
+        v-if="!isEmbedded"
         class="scalar-app-exit"
         @click="modalState.hide()" />
     </div>
-  </div>
+  </component>
 </template>
 
 <style scoped>
@@ -108,6 +138,30 @@ onBeforeUnmount(() => {
   .scalar .scalar-app-layout {
     height: 100%;
     max-height: 90svh;
+  }
+}
+
+/* ScalarDialog owns the native element, so it does not carry this component's scope attribute. */
+:global(dialog.scalar.scalar-app.scalar-client-dialog) {
+  width: min(calc(100% - 2rem), 1390px);
+  max-width: none;
+  height: calc(100% - 120px);
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  box-shadow: none;
+  line-height: normal;
+}
+
+.scalar-client-dialog .scalar-app-layout {
+  height: 100%;
+}
+
+@variant zoomed {
+  :global(dialog.scalar.scalar-app.scalar-client-dialog) {
+    height: calc(100% - 2rem);
   }
 }
 
