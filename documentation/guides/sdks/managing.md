@@ -22,6 +22,12 @@ Each SDK opens to an overview with:
 
 An SDK is generated from an OpenAPI document in your [registry](../registry/index.md). The SDK stays bound to that document, so regenerating picks up the latest API changes. You can re-link the SDK to a different document, or unlink it (which pauses builds until you link one again) from the SDK settings.
 
+## Convert an existing SDK configuration
+
+Open your SDK in Studio and paste a Stainless, Speakeasy, or Fern configuration into the **Config** editor. Scalar converts it in place using the linked API description. If you type or edit a vendor-format configuration in the editor, select **Convert to a Scalar config** in the diagnostics notice.
+
+Review the resulting Scalar configuration and diagnostics before saving or building. Saving a configuration that is still in a supported vendor format also converts it before it is stored.
+
 ## Building
 
 A build generates every configured target from the current OpenAPI document and configuration.

@@ -45,6 +45,8 @@ It is version-controlled in your repository. Copy it as-is. You do not need to c
 
 Create a new SDK, choose **Import config**, and upload the OpenAPI document and `stainless.yml` together. Scalar reads the config, maps it onto its own generator, and produces SDKs for your configured targets.
 
+If you already have an SDK in Scalar, [paste and convert the config in Studio](../guides/sdks/managing.md#convert-an-existing-sdk-configuration).
+
 Check your targets against Scalar's language status before you plan the cut-over. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are generally available. C#, PHP, Rust, Swift, Dart, and C++ are experimental: they generate working code, but talk to us before you publish one to your users. Terraform and SQL targets are not supported; they are on our roadmap with no date. If you shipped a Stainless Terraform provider, you will need a different plan for it.
 
 ## Step 4: Verify before you publish
