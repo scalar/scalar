@@ -89,7 +89,7 @@ If your API is written in Rust, Scalar's API reference already has integrations 
 
 <scalar-detail title="Is Scalar's Rust SDK generator production ready?">
 
-No. Rust is experimental. It generates working code but is further from GA than C#. Profound ships one in production, and we would still rather talk first. Talk to us before you publish a crate to users.
+No. Rust is experimental. It generates working code but has not reached GA. Profound ships one in production, and we would still rather talk first. Talk to us before you publish a crate to users.
 
 </scalar-detail>
 

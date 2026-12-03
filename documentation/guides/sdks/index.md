@@ -482,7 +482,7 @@
 </div>
 </div>
 
-TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI targets are generally available, and six more languages are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
+TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI targets are generally available, and Rust and Swift are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
 
 <div class="code-switcher">
 
@@ -611,7 +611,7 @@ func main() {
 
 - **SDKs that already ship.** Warp publishes its [TypeScript](https://github.com/TeamWarp/warp-sdk-typescript), [Python](https://github.com/TeamWarp/warp-sdk-python), and [Go](https://github.com/TeamWarp/warp-sdk-go) SDKs and its [CLI](https://github.com/TeamWarp/warp-cli) from Scalar, after moving off a discontinued vendor with no breaking changes for its users. [Read the Warp story](/customers/warp). Profound and Dedalus Labs run Scalar-generated SDKs in production too; see [customers](/customers).
 - **From the team behind a 15.7k-star open-source project.** The same OpenAPI tooling powers the MIT-licensed [Scalar API Reference](/products/api-references), which Microsoft Learn documents for ASP.NET Core and eight frameworks ship as their default documentation UI.
-- **Honest about maturity.** Seven targets are generally available and carry end-to-end tests. Everything else is labeled experimental, in the dashboard and on this page, until it earns the label.
+- **Honest about maturity.** Eleven targets are generally available and carry end-to-end tests. Everything else is labeled experimental, in the dashboard and on this page, until it earns the label.
 
 An SDK generator reads your OpenAPI document and writes the client library your users would otherwise write by hand: typed models, one method per operation, authentication, retries, pagination, and a README. Scalar does that per language rather than from one shared template, so a Python client reads like Python and a Go client reads like Go. The language pages go deeper on [TypeScript](/sdk/typescript), [Python](/sdk/python), and [Go](/sdk/go).
 
@@ -900,7 +900,7 @@ A target becomes billable when you save a version and queue its build. Drafts ar
 
 <scalar-detail title="Which targets are production ready?">
 
-TypeScript, Python, Go, Java, Kotlin, Ruby, and the CLI target are generally available, and they are in production at Warp, Profound, Dedalus Labs and others. The rest are marked experimental in the dashboard. C# sits in the same continuous integration matrix as the generally available targets and is the closest behind them. PHP, Rust, Swift, Dart, and C++ generate working code, and we would rather talk to you first than have you discover a gap in production.
+TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and the CLI target are generally available, and the generator is in production at Warp, Profound, Dedalus Labs and others. Rust and Swift are marked experimental in the dashboard. They generate working code, and we would rather talk to you first than have you discover a gap in production.
 
 </scalar-detail>
 
