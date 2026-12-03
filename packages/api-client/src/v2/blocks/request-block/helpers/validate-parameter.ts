@@ -7,8 +7,14 @@ import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 export const validateParameter = (
   schema?: SchemaObject,
   value?: string | File | null,
+  isRequired: boolean = false,
 ): { ok: true } | { ok: false; message: string } => {
   if (!schema || !('type' in schema) || typeof value !== 'string') {
+    return { ok: true }
+  }
+
+  // An optional parameter left empty is not sent, so there is nothing to validate.
+  if (value === '' && !isRequired) {
     return { ok: true }
   }
 

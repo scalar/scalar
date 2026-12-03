@@ -66,4 +66,22 @@ describe('validateParameter', () => {
   ])('validates different string formats to true', ({ schema, value }) => {
     expect(validateParameter(schema as SchemaObject, value)).toEqual(expect.objectContaining({ ok: true }))
   })
+
+  it.each(['date', 'date-time', 'time', 'email', 'uri'])(
+    'accepts an empty value for an optional %s parameter',
+    (format) => {
+      expect(validateParameter({ type: 'string', format }, '')).toStrictEqual({ ok: true })
+    },
+  )
+
+  it('still rejects an empty value for a required parameter with a format', () => {
+    expect(validateParameter({ type: 'string', format: 'date' }, '', true)).toEqual({
+      ok: false,
+      message: 'Please enter a valid date in YYYY-MM-DD format (e.g., 2024-03-20)',
+    })
+  })
+
+  it('still rejects a wrong value for an optional parameter', () => {
+    expect(validateParameter({ type: 'string', format: 'date' }, 'abc')).toEqual(expect.objectContaining({ ok: false }))
+  })
 })

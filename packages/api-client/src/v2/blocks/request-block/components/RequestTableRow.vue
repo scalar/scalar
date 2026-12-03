@@ -242,7 +242,7 @@ const dateFormat = computed<DatePickerType | undefined>(() => {
 })
 
 const validationResult = computed(() =>
-  validateParameter(data.schema, value.value),
+  validateParameter(data.schema, value.value, data.isRequired),
 )
 
 /** Handle row updates while preserving existing properties */
@@ -379,6 +379,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
         <RequestTableTooltip
           v-if="data.schema"
           :description="data.description"
+          :isRequired="data.isRequired"
           :schema="data.schema"
           :value="value" />
       </RequestTableFileList>
@@ -458,6 +459,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
           <RequestTableTooltip
             v-else-if="data.schema"
             :description="data.description"
+            :isRequired="data.isRequired"
             :schema="data.schema"
             :value />
         </template>
