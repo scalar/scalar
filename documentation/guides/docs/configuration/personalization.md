@@ -248,7 +248,32 @@ Hello, <UserValue name="firstName" fallback="visitor" />.
 
 ## Filter navigation
 
-Add `groups` to a page, link, OpenAPI entry, or nested group inside a route section's `children`, or to a header link. Entries directly under `navigation.routes` are not filtered: route sections (`type: "group"`) do not support `groups`, and a top-level page, link, or OpenAPI entry has no sidebar entry for it to hide. Tabs and sidebar links do not support `groups` either. An entry is visible if the visitor has at least one matching group. Entries without groups (or with an empty list) remain visible to everyone. Group names are case-sensitive: `Enterprise` and `enterprise` differ.
+Add `groups` to a navigation entry or a header link to show it to visitors who belong to any of the listed groups. Entries with no groups or an empty list are visible to everyone. Group names are case-sensitive.
+
+For entries directly under `navigation.routes`, Scalar hides links into the entry from tabs, tab dropdowns, the header, and the global sidebar for visitors outside the group. For a route section (`type: "group"`), Scalar also hides the section's own sidebar. The pages stay reachable by URL and still appear in search. Editor previews show the complete navigation.
+
+This example shows the Partners section and its navigation to visitors in the `partners` group.
+
+```json
+{
+  "scalar": "2.0.0",
+  "navigation": {
+    "tabs": [{ "title": "Partners", "to": "/partners" }],
+    "routes": {
+      "/partners": {
+        "type": "group",
+        "title": "Partners",
+        "groups": ["partners"],
+        "children": {
+          "/": { "type": "page", "filepath": "docs/partners.md" }
+        }
+      }
+    }
+  }
+}
+```
+
+Tabs and global sidebar links inherit the visibility of the top-level route they point to. Within a section, add `groups` to an individual child entry to filter its navigation row.
 
 For example, add this entry under `navigation.routes` to show a nested Customer resources group to enterprise visitors or administrators:
 
