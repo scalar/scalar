@@ -1727,6 +1727,36 @@ describe('ApiReference themes registered by plugins', () => {
     expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
   })
 
+  it('keeps a registered theme in sync with Docusaurus color mode', async ({ onTestFinished }) => {
+    const host = document.documentElement
+    const originalTheme = host.getAttribute('data-theme')
+    onTestFinished(() => {
+      if (originalTheme === null) {
+        host.removeAttribute('data-theme')
+      } else {
+        host.setAttribute('data-theme', originalTheme)
+      }
+    })
+    host.dataset.theme = 'light'
+    const configuration = {
+      _integration: 'docusaurus' as const,
+      content: createBasicDocument(),
+      plugins: [acmeThemes],
+      theme: 'acme',
+    }
+    const wrapper = mountComponent({ props: { configuration } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    host.dataset.theme = 'dark'
+    await flushPromises()
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration: { ...configuration, forceDarkModeState: 'light' } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+  })
+
   it.each([
     { active: 'Branded', usesAcme: true },
     { active: 'Plain', usesAcme: false },

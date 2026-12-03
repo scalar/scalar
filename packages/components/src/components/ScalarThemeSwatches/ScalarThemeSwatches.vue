@@ -11,6 +11,7 @@ export default {}
 </script>
 <script setup lang="ts">
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
+import { computed } from 'vue'
 
 import { THEME_CSS_VARS, useThemePalettes } from './useThemeSwatches'
 
@@ -25,6 +26,26 @@ const palettes = useThemePalettes(
   () => baseCss,
 )
 
+/** An absent reference should use its CSS fallback instead of inheriting from the active page theme. */
+const isolatePalette = (
+  palette: Record<string, string>,
+): Record<string, string> => {
+  const style = { ...palette }
+  for (const value of Object.values(palette)) {
+    for (const [, reference] of value.matchAll(/\bvar\(\s*(--[\w-]+)/gi)) {
+      if (reference && !Object.hasOwn(palette, reference)) {
+        style[reference] = 'initial'
+      }
+    }
+  }
+  return style
+}
+
+const paletteStyles = computed(() => ({
+  light: isolatePalette(palettes.value.light),
+  dark: isolatePalette(palettes.value.dark),
+}))
+
 defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 </script>
@@ -36,7 +57,7 @@ const { cx } = useBindCx()
       class="*:size-3"
       :class="mode === 'light' ? 'flex dark:hidden' : 'hidden dark:flex'"
       :style="[
-        palette,
+        paletteStyles[mode],
         {
           backgroundColor: palette['--scalar-background-1']
             ? 'var(--scalar-background-1)'

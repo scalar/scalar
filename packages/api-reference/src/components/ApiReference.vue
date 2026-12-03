@@ -92,7 +92,7 @@ import {
   isAsyncApiDocument,
   isOpenApiDocument,
 } from '@scalar/workspace-store/schemas/type-guards'
-import { useMediaQuery, useScrollLock } from '@vueuse/core'
+import { useMediaQuery, useMutationObserver, useScrollLock } from '@vueuse/core'
 import {
   computed,
   defineAsyncComponent,
@@ -785,15 +785,34 @@ pluginManager.notifyInit(mergedConfig.value)
 
 watch(mergedConfig, (config) => pluginManager.notifyConfigChange(config))
 
-// TODO: persistence should be hoisted into standalone
-// Client side integrations will want to handle dark mode externally
+/** Docusaurus owns the site's color mode and hides Scalar's toggle. */
+const docusaurusColorMode = ref<'light' | 'dark'>()
+const docusaurusRoot = computed(() =>
+  typeof document !== 'undefined' &&
+  mergedConfig.value._integration === 'docusaurus'
+    ? document.documentElement
+    : undefined,
+)
+const syncDocusaurusColorMode = (): void => {
+  const mode = docusaurusRoot.value?.dataset.theme
+  docusaurusColorMode.value =
+    mode === 'light' || mode === 'dark' ? mode : undefined
+}
+onMounted(syncDocusaurusColorMode)
+watch(docusaurusRoot, syncDocusaurusColorMode)
+useMutationObserver(docusaurusRoot, syncDocusaurusColorMode, {
+  attributes: true,
+  attributeFilter: ['data-theme'],
+})
+
 const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
   initialColorMode: {
     true: 'dark' as const,
     false: 'light' as const,
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
-  overrideColorMode: mergedConfig.value.forceDarkModeState,
+  overrideColorMode: () =>
+    mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value,
 })
 
 /** Browser preferences must not overwrite the server's controls before hydration finishes. */

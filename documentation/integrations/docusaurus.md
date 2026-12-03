@@ -134,6 +134,8 @@ You can find the full configuration options under
 
 Docusaurus supplies its own palette for the built-in theme options. To replace that palette, load a theme plugin with `pluginUrls` and set `theme` to its registered slug. You can also select the registered theme in the API Reference developer tools.
 
+Registered themes follow the site's light and dark setting. Set `forceDarkModeState` to keep the reference in a specific mode.
+
 ## Guide
 
 ### Create a new Docusaurus project (optional)

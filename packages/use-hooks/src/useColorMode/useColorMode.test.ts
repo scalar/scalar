@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, onMounted } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
-import { useColorMode } from './useColorMode'
+import { type ColorMode, useColorMode } from './useColorMode'
 
 // Mock only onMounted, keep real nextTick
 vi.mock(import('vue'), async (importOriginal) => ({
@@ -196,6 +196,26 @@ describe('useColorMode', () => {
     await nextTick()
     expect(document.body.classList.contains('dark-mode')).toBe(true)
     expect(document.body.classList.contains('light-mode')).toBe(false)
+  })
+
+  it('updates the rendered mode when the host changes its override', async () => {
+    localStorage.setItem('colorMode', 'light')
+    const hostMode = ref<ColorMode | undefined>('light')
+    const { darkLightMode } = useColorMode({ overrideColorMode: hostMode })
+    expect(darkLightMode.value).toBe('light')
+
+    hostMode.value = 'dark'
+    await nextTick()
+
+    expect(darkLightMode.value).toBe('dark')
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(localStorage.getItem('colorMode')).toBe('light')
+
+    hostMode.value = undefined
+    await nextTick()
+
+    expect(darkLightMode.value).toBe('light')
+    expect(document.body.classList.contains('light-mode')).toBe(true)
   })
 
   it('works in SSG environment without window/document', ({ onTestFinished }) => {

@@ -40,7 +40,10 @@ export const VariableReferences: Story = {
     baseCss: '.dark-mode { --scalar-brand-accent: #45efbc; }',
     css: `
       .light-mode { --scalar-brand-accent: #cc0000; }
-      .light-mode, .dark-mode { --scalar-color-accent: var(--scalar-brand-accent); }
+      .light-mode, .dark-mode {
+        --scalar-color-accent: var(--scalar-brand-accent);
+        --scalar-color-2: var(--scalar-active-theme-only, #40c);
+      }
     `,
   },
   render: (args) => ({
