@@ -93,6 +93,7 @@ watch(
       containerClass="custom-scroll scalar-code-block border rounded-b flex flex-1 max-h-screen"
       contentClass="language-plaintext whitespace-pre font-code text-base"
       :lineHeight="20"
+      lineClass="w-max min-w-full px-2.5"
       :maxLineLength="250_000"
       role="group"
       searchable
