@@ -33,6 +33,10 @@ APIs linked to Git or a URL, and APIs with a different document type, cannot rec
 
 **Upload version** is hidden for APIs sourced from Git or a URL. Update those sources through their configured sync instead.
 
+## Size limits
+
+Direct uploads accept files up to **30 MB**. The server applies the same limit to the full request body, so a YAML file near the limit can exceed it once encoded in the request. Imports from a URL or GitHub can fetch API descriptions up to **20 MiB**.
+
 ## Update an API Document
 
 1. Open [APIs](https://dashboard.scalar.com/apis) and select your API.
