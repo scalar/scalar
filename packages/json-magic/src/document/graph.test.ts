@@ -575,6 +575,153 @@ describe('graph', () => {
     prune(document)
     expect(Object.keys(document.components.schemas)).toEqual(['Used'])
   })
+  it('keeps dynamic dependencies of a literal value explicitly used as a schema', () => {
+    const schema = { $ref: '#/components/schemas/Carrier/default' }
+    const literal = {
+      type: 'object',
+      properties: { child: { $dynamicRef: '#/components/schemas/Required' } },
+      example: { $ref: '#/components/schemas/Missing' },
+    }
+    const originalLiteral = structuredClone(literal)
+    const document = {
+      ...api(schema),
+      components: {
+        schemas: {
+          Carrier: { type: 'object', default: literal },
+          Required: { type: 'string' },
+          Dead: { type: 'null' },
+        },
+      },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual({
+      Carrier: { type: 'object', default: originalLiteral },
+      Required: { type: 'string' },
+    })
+    expect(schema.$ref).toBe('#/components/schemas/Carrier/default')
+  })
+
+  it('uses the schema context at the referenced descendant of an otherwise opaque literal', () => {
+    const nested = { $ref: '#/components/schemas/Used' }
+    const data = { nested, unreferenced: { $ref: '#/missing' } }
+    const document = {
+      ...api({ $ref: '#/components/schemas/Carrier/default/nested' }),
+      components: {
+        schemas: { Carrier: { default: data }, Used: { type: 'string' }, Unused: { type: 'number' } },
+      },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual({ Carrier: { default: data }, Used: { type: 'string' } })
+  })
+
+  it('does not expose literal schemas through unused references', () => {
+    const document = {
+      ...api({ $ref: '#/components/schemas/Carrier' }),
+      components: {
+        schemas: {
+          Carrier: { default: { $ref: '#/missing' } },
+          Unused: { $ref: '#/components/schemas/Carrier/default' },
+        },
+      },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual({ Carrier: { default: { $ref: '#/missing' } } })
+  })
+
+  it('keeps a referenced literal in an external document intact', () => {
+    const literal = { type: 'object', properties: { child: { $dynamicRef: '#/components/schemas/Used' } } }
+    const before = structuredClone(literal)
+    const document = {
+      ...api({ $ref: '#/x-ext/Carrier/default' }),
+      components: { schemas: { Used: { type: 'string' }, Unused: { type: 'number' } } },
+      'x-ext': { Carrier: { type: 'object', default: literal, unused: {} } },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual({ Used: { type: 'string' } })
+    expect(document['x-ext']).toStrictEqual({ Carrier: { default: before } })
+  })
+
+  it('does not interpret literal targets of ignored OpenAPI 3.0 schema siblings', () => {
+    const schemas = {
+      Pet: {
+        $ref: '#/components/schemas/Base',
+        properties: { child: { $ref: '#/components/schemas/Carrier/default/model' } },
+      },
+      Base: { type: 'object' },
+      Carrier: { default: { model: { $ref: '#/missing' } } },
+    }
+    const document = {
+      ...api({ $ref: '#/components/schemas/Pet' }),
+      openapi: '3.0.3',
+      components: { schemas: { ...schemas, Unused: { type: 'number' } } },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual(schemas)
+  })
+
+  it('leaves literals reached by a custom discriminator mapping opaque', () => {
+    const defaultValue = { type: 'object', properties: { child: { $ref: '#/missing' } } }
+    const document = {
+      ...api({}),
+      'x-model': {
+        type: 'object',
+        discriminator: { propertyName: 'kind', mapping: { model: '#/components/schemas/Carrier/default' } },
+      },
+      components: {
+        schemas: { Carrier: { type: 'object', default: defaultValue }, Unused: { type: 'null' } },
+      },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual({ Carrier: { type: 'object', default: defaultValue } })
+  })
+
+  it('retains discriminator subtypes whose parent anchor becomes reachable through a literal', () => {
+    const base = {
+      $id: 'https://example.com/models',
+      $anchor: 'base',
+      discriminator: { propertyName: 'kind' },
+    }
+    const child = { allOf: [{ $ref: 'https://example.com/models#base' }] }
+    const schemas = {
+      Carrier: { default: base },
+      Child: child,
+    }
+    const document = {
+      ...api({ $ref: '#/components/schemas/Carrier/default' }),
+      components: { schemas: { ...schemas, Unused: { type: 'number' } } },
+    }
+
+    expect(checkDocument(document, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document, warnings: [] },
+    })
+    expect(document.components.schemas).toStrictEqual(schemas)
+  })
+
   it('keeps literal dynamic anchors opaque', () => {
     const literal = { $dynamicAnchor: 'node', $ref: '#/missing' }
     const document = {
