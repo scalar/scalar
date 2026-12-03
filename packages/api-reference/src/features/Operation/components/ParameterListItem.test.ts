@@ -1,5 +1,8 @@
 import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   type ParameterObject,
@@ -407,6 +410,53 @@ describe('ParameterListItem', () => {
       wrapper.unmount()
     } finally {
       scrollTargetId.value = ''
+    }
+  })
+
+  it('displays the original model name in a Swagger 2 response', async () => {
+    // The discussion includes a truncated operation. Add a minimal definition to resolve the response.
+    const model = 'Pp3.Dal.Core.IQueryResultDto`1[Pp3.Integration.Shared.Dto.V1.ContractListDto]'
+    const queryFormat = 'Pp3.Integration.Shared.Queries.V1.Contracts.GetContractsQuery'
+    const path = '/api/v1/queries/GetContracts'
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'contracts',
+      document: {
+        swagger: '2.0',
+        info: { title: 'Contracts API', version: '1.0.0' },
+        paths: {
+          [path]: {
+            get: {
+              operationId: 'queries-GetContracts',
+              produces: ['application/json'],
+              parameters: [{ in: 'query', name: 'query', format: queryFormat }],
+              responses: { '200': { description: 'Success', schema: { $ref: `#/definitions/${model}` } } },
+            },
+          },
+        },
+        definitions: { [model]: { type: 'object', properties: { contractId: { type: 'string' } } } },
+      },
+    })
+
+    const document = store.workspace.documents.contracts
+    expect.assert(isOpenApiDocument(document))
+    const pathItem = getResolvedRef(document.paths?.[path])
+    const operation = getResolvedRef(pathItem?.get)
+    const parameter = getResolvedRef(operation?.parameters?.[0])
+    const response = getResolvedRef(operation?.responses?.['200'])
+    expect.assert(parameter)
+    expect.assert(response)
+
+    const props = { document, eventBus: createWorkspaceEventBus(), options: baseOptions }
+    const queryRow = mount(ParameterListItem, { props: { ...props, name: 'query', parameter } })
+    const responseRow = mount(ParameterListItem, { props: { ...props, name: '200', parameter: response } })
+    try {
+      expect(queryRow.text()).toContain(queryFormat)
+      expect(responseRow.text()).toContain('contractId')
+      expect(responseRow.findAll('button').map((button) => button.text())).toContain(model)
+    } finally {
+      queryRow.unmount()
+      responseRow.unmount()
     }
   })
 

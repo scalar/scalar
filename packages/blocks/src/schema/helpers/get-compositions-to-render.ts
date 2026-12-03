@@ -1,10 +1,10 @@
 import { isDefined } from '@scalar/helpers/array/is-defined'
 import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
+import { REGEX } from '@scalar/helpers/regex/regex-helpers'
 import { resolve } from '@scalar/workspace-store/resolve'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
-import { getRefName } from './get-ref-name'
 import { type CompositionKeyword, compositions } from './schema-composition'
 import { hasArrayItemComposition, shouldRenderArrayItemComposition } from './should-render-array-item-composition'
 import { unwrapForRead } from './unwrap-for-read'
@@ -58,7 +58,8 @@ export const inferDiscriminatorMappingComposition = (
     .filter((mappingValue): mappingValue is string => typeof mappingValue === 'string')
     .map((mappingValue) => {
       const ref = normalizeDiscriminatorMappingRef(mappingValue)
-      const refName = getRefName(ref)
+      // A mapping can be a literal schema key, including percent sequences.
+      const refName = ref.match(REGEX.REF_NAME)?.[1]
       const refValue = refName
         ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
         : undefined

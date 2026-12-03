@@ -1,3 +1,5 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { REGEX } from '@scalar/helpers/regex/regex-helpers'
 
 /**
@@ -6,25 +8,17 @@ import { REGEX } from '@scalar/helpers/regex/regex-helpers'
  *
  * @example SchemaName from #/components/schemas/SchemaName
  */
-export const getRefName = (ref: string) => {
-  if (!ref) {
-    return null
+export const getRefName = (ref: string): string | null => {
+  const fragmentStart = ref.indexOf('#')
+  if (fragmentStart !== -1) {
+    const segments = parseDecodedJsonPointer(decodeUriFragment(ref.slice(fragmentStart + 1)))
+    if (segments?.length) {
+      return segments.at(-1) || null
+    }
   }
 
-  const match = ref.match(REGEX.REF_NAME)
-  if (match) {
-    return match[1]
-  }
-
-  return null
+  return ref.match(REGEX.REF_NAME)?.[1] ?? null
 }
-
-/**
- * Matches a local reference that points at `#/components/schemas/<name>` and
- * captures the schema name. Intentionally strict: only refs that resolve to a
- * navigable model in `components.schemas` should be linkable.
- */
-const COMPONENTS_SCHEMAS_REF = /^#\/components\/schemas\/([^/]+)$/
 
 /**
  * Gets the models-section key for a `$ref`, but only when the ref actually
@@ -42,13 +36,13 @@ const COMPONENTS_SCHEMAS_REF = /^#\/components\/schemas\/([^/]+)$/
  * getSchemaRefName('./planets.yaml#/Planet') // null
  */
 export const getSchemaRefName = (ref: string): string | null => {
-  if (!ref) {
+  if (!ref.startsWith('#')) {
     return null
   }
 
-  const match = ref.match(COMPONENTS_SCHEMAS_REF)
-  if (match?.[1]) {
-    return decodeURIComponent(match[1])
+  const segments = parseDecodedJsonPointer(decodeUriFragment(ref.slice(1)))
+  if (segments?.length === 3 && segments[0] === 'components' && segments[1] === 'schemas') {
+    return segments[2] || null
   }
 
   return null

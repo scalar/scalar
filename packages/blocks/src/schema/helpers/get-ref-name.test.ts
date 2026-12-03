@@ -16,6 +16,14 @@ describe('get-ref-name', () => {
       expect(getRefName('./planets.yaml#/Planet')).toBe('Planet')
     })
 
+    it.each([
+      ['#/components/schemas/Result%601%5BValue%5D', 'Result`1[Value]'],
+      ['./models.yaml#/path~1name~0%2520', 'path/name~%20'],
+      ['#/components/schemas/50%', '50%'],
+    ])('displays the literal model name from %s', (ref, name) => {
+      expect(getRefName(ref)).toBe(name)
+    })
+
     it('returns null for an empty ref', () => {
       expect(getRefName('')).toBe(null)
     })
@@ -28,6 +36,14 @@ describe('get-ref-name', () => {
 
     it('decodes url-encoded schema names', () => {
       expect(getSchemaRefName('#/components/schemas/Planet%20Model')).toBe('Planet Model')
+    })
+
+    it.each([
+      ['#/components/schemas/path~1name~0%2520', 'path/name~%20'],
+      ['#/components/schemas/50%', '50%'],
+      ['#/components/schemas/Planet%2Fproperties%2Fname', null],
+    ])('returns the navigable model key for %s', (ref, name) => {
+      expect(getSchemaRefName(ref)).toBe(name)
     })
 
     it('returns null for a parameters ref', () => {
