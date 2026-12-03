@@ -230,4 +230,20 @@ describe('useThemeSwatches', () => {
       dark: { '--scalar-color-accent': '#5eead4' },
     })
   })
+
+  it('applies each mode rule in source order and includes shared colors', () => {
+    const { colors } = useThemeSwatches(`
+      .light-mode, .dark-mode { --scalar-color-2: #777; }
+      .light-mode { --scalar-color-accent: #09f; }
+      .dark-mode { --scalar-background-1: #111; }
+      .light-mode { --scalar-color-accent: #0f766e; }
+      .light-mode .sidebar { --scalar-color-accent: #222; }
+      @media (max-width: 500px) { .light-mode { --scalar-color-accent: #333; } }
+    `)
+
+    expect(colors.value).toStrictEqual({
+      light: { '--scalar-color-2': '#777', '--scalar-color-accent': '#0f766e' },
+      dark: { '--scalar-color-2': '#777', '--scalar-background-1': '#111' },
+    })
+  })
 })

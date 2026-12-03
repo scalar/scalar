@@ -530,10 +530,8 @@
         "playground/layouts/default.vue",
         "playground/pages/index.vue",
         "playground/pages/docs-keys.vue",
-        "playground/pages/docs-reference.vue"
-      ],
-      "ignoreDependencies": [
-        "@scalar/api-client" // referenced in /src/runtime/components/nuxt-theme.css
+        "playground/pages/docs-reference.vue",
+        "playground/pages/theme-reference.vue"
       ]
     },
     "integrations/sveltekit": {

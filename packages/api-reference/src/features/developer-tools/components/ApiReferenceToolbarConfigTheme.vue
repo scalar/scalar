@@ -31,7 +31,7 @@ const registeredOptions = usePluginManager()
   .getThemes()
   .map(({ slug, name, theme }) => ({
     id: slug,
-    label: name || slug,
+    label: name,
     css: theme,
   }))
 

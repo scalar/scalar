@@ -1674,9 +1674,10 @@ describe('ApiReference developer tools theme', () => {
     expect(getStyleContent(wrapper)).toContain('@layer scalar-theme {')
   })
 
-  it('emits a theme registered by a plugin without a layer when the toolbar picks it', async () => {
+  it('emits the default palette with a registered theme picked in the toolbar', async () => {
+    const customCss = '.light-mode { --scalar-color-accent: #111; }'
     const wrapper = mountComponent({
-      props: { configuration: { content: createBasicDocument(), plugins: [acmeThemes] } },
+      props: { configuration: { content: createBasicDocument(), plugins: [acmeThemes], customCss } },
     })
     await flushPromises()
 
@@ -1684,7 +1685,9 @@ describe('ApiReference developer tools theme', () => {
 
     const styleContent = getStyleContent(wrapper)
     expect(styleContent).not.toContain('@layer')
+    expect(styleContent).toMatch(/--scalar-background-1:\s*#0f0f0f/)
     expect(styleContent).toContain(ACME_ACCENT)
+    expect(wrapper.findAll('style')[1]?.text()).toBe(customCss)
   })
 })
 

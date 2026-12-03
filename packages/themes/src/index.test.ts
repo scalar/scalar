@@ -7,8 +7,11 @@ const acme = { slug: 'acme', theme: '.light-mode { --scalar-color-accent: #0f766
 describe('index', () => {
   describe('getThemeStyles', () => {
     it('returns a registered theme by its slug', () => {
-      expect(getThemeStyles('acme', { layer: false, themes: [acme] })).toBe(acme.theme)
       expect(getThemeStyles('acme', { themes: [acme] })).toBe(`@layer scalar-theme {\n${acme.theme}}`)
+    })
+
+    it('fills out an unlayered registered theme with the default palette', () => {
+      expect(getThemeStyles('acme', { layer: false, themes: [acme] })).toBe(`${presets.default.theme}\n${acme.theme}`)
     })
 
     it('prefers a built-in theme over a registered one with the same name', () => {

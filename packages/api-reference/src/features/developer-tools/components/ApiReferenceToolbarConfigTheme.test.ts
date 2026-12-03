@@ -17,7 +17,10 @@ const pluginManager = createPluginManager({
     () => ({
       name: 'acme-themes',
       extensions: [],
-      themes: [{ slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' }],
+      themes: [
+        { slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' },
+        { slug: 'contrast', name: 123, theme: '.light-mode {}' } as never,
+      ],
     }),
   ],
 })
@@ -43,6 +46,11 @@ describe('ApiReferenceToolbarConfigTheme', () => {
 
   it('shows a registered theme when it is selected', () => {
     expect(comboboxProps(mountPicker('acme')).modelValue).toMatchObject({ id: 'acme' })
+  })
+
+  it('uses the slug as the label when a JavaScript plugin provides a non-string name', () => {
+    const { options } = comboboxProps(mountPicker())
+    expect(options.find(({ id }) => id === 'contrast')?.label).toBe('contrast')
   })
 
   it('shows the default theme for a theme nobody registered', () => {

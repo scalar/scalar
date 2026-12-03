@@ -48,10 +48,7 @@ function getVars(cssVarPattern: string, css: string): Partial<Record<ThemeCssVar
 /**
  * Parses a given css string for the variables we want
  */
-function parseRules(css?: string): ThemeCssVars {
-  if (!css) {
-    return {}
-  }
+function parseRules(css: string): ThemeCssVars {
   return {
     ...getVars('--scalar-color-[1-3]', css),
     ...getVars('--scalar-background-[1-3]', css),
@@ -63,10 +60,34 @@ function parseRules(css?: string): ThemeCssVars {
  * Parses the light and dark colors from a given css string
  */
 function parseColors(css: string): ThemeColors {
-  return {
-    light: parseRules(css.match(/\.light-mode[^{]*{[^}]*}/m)?.[0]),
-    dark: parseRules(css.match(/\.dark-mode[^{]*{[^}]*}/m)?.[0]),
+  const colors: ThemeColors = { light: {}, dark: {} }
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{|([^{}]*)\}/gy)
+  let depth = 0
+  let selectors: string[] = []
+
+  // Swatches represent the top-level palette. Conditional and descendant rules
+  // depend on the page context, which is not available during server rendering.
+  for (const [, selectorList, declarations] of rules) {
+    if (selectorList !== undefined) {
+      if (depth === 0) {
+        selectors = selectorList.split(',').map((selector) => selector.trim())
+      }
+      depth++
+      continue
+    }
+
+    depth--
+    if (depth === 0 && declarations) {
+      const variables = parseRules(declarations)
+      if (selectors.includes('.light-mode')) {
+        Object.assign(colors.light, variables)
+      }
+      if (selectors.includes('.dark-mode')) {
+        Object.assign(colors.dark, variables)
+      }
+    }
   }
+  return colors
 }
 
 /**

@@ -248,7 +248,11 @@ export const isReservedThemeSlug = (slug: string): boolean =>
  * Get the CSS for a theme: a built-in preset first, then a registered theme with that slug, then the default.
  * `none` keeps resolving to the default theme, as it always has.
  */
-const resolveThemeCss = (themeId: string, themes: readonly Pick<Theme, 'slug' | 'theme'>[]): string => {
+const resolveThemeCss = (
+  themeId: string,
+  themes: readonly Pick<Theme, 'slug' | 'theme'>[],
+  layer: string | false,
+): string => {
   if (Object.hasOwn(presets, themeId)) {
     return presets[themeId as Exclude<ThemeId, 'none'>].theme
   }
@@ -257,7 +261,14 @@ const resolveThemeCss = (themeId: string, themes: readonly Pick<Theme, 'slug' | 
     return defaultTheme
   }
 
-  return themes.find((theme) => theme.slug === themeId)?.theme ?? defaultTheme
+  const registeredTheme = themes.find((theme) => theme.slug === themeId)
+  if (!registeredTheme) {
+    return defaultTheme
+  }
+
+  // Integrations can supply an unlayered palette. A toolbar pick needs an
+  // unlayered default palette to match its swatches in those integrations.
+  return layer ? registeredTheme.theme : `${defaultTheme}\n${registeredTheme.theme}`
 }
 
 /** Get the theme and base variables for a given theme */
@@ -285,7 +296,7 @@ export const getThemeStyles = (
     layer?: string | false
     /**
      * Themes added at runtime (for example by plugins) that `themeId` can select. Built-in themes always win.
-     * Their CSS sits on top of the default theme in the `scalar-base` layer, which fills in what they leave out.
+     * The default theme fills in missing values. When layering is disabled, both themes are emitted unlayered.
      *
      * @default []
      */
@@ -294,7 +305,7 @@ export const getThemeStyles = (
 ) => {
   const { layer = 'scalar-theme', themes = [] } = opts ?? {}
 
-  const styles = resolveThemeCss(themeId || 'default', themes)
+  const styles = resolveThemeCss(themeId || 'default', themes, layer)
 
   // Wrap the styles in a layer if configured
   if (layer) {

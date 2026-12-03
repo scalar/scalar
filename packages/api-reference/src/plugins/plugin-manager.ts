@@ -113,7 +113,8 @@ export const createPluginManager = ({
       } else if (themes.some(({ slug }) => slug === theme.slug)) {
         warnSkippedTheme(plugin.name, `"${theme.slug}" is already registered`)
       } else {
-        themes.push(theme)
+        const name = typeof theme.name === 'string' && theme.name.trim() ? theme.name : theme.slug
+        themes.push({ ...theme, name })
       }
     }
   }
