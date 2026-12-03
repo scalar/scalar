@@ -37,6 +37,8 @@ export type ScalarMarkdownProps = {
    * Whether to add anchors to the headings.
    */
   anchorPrefix?: string
+  /** Heading slugs and IDs shared by the sections of a single description. */
+  headingLinks?: ReadonlyMap<string, string>
 }
 
 export type ScalarMarkdownSummaryProps = ScalarMarkdownProps & {

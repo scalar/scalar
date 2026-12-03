@@ -2470,6 +2470,9 @@ importers:
 
   packages/markdown:
     dependencies:
+      '@scalar/helpers':
+        specifier: workspace:*
+        version: link:../helpers
       '@scalar/highlight':
         specifier: workspace:*
         version: link:../highlight
