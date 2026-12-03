@@ -105,10 +105,10 @@ const titleId = useId()
         }">
         <!-- Main disclosure button that toggles the panel -->
         <DisclosureButton
-          class="hover:text-c-1 group box-content flex items-center gap-2.5 overflow-hidden px-1 py-1.5 text-base font-medium outline-none md:px-1.5 xl:ps-2 xl:pe-0.5"
+          class="hover:text-c-1 group box-content flex items-center gap-2.5 overflow-hidden py-1.5 pe-1 text-base font-medium outline-none md:pe-1.5 xl:pe-0.5"
           :class="[
             wrapActions ? 'min-w-0 flex-auto' : 'max-h-8 flex-1',
-            isStatic && '!ps-3',
+            isStatic ? 'ps-3' : 'ps-1 md:ps-1.5 xl:ps-2',
           ]"
           :disabled="isStatic">
           <ScalarIcon
