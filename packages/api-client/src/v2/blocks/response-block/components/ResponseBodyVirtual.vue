@@ -91,13 +91,14 @@ watch(
       :aria-label="translate('apiClient.responseBodyVirtual.body')"
       class="focus-visible:ring-2 focus-visible:ring-(--scalar-focus-color) focus-visible:ring-inset"
       containerClass="custom-scroll scalar-code-block border rounded-b flex flex-1 max-h-screen"
-      contentClass="language-plaintext whitespace-pre font-code text-base"
+      contentClass="language-plaintext whitespace-pre font-code text-(length:--scalar-small)"
       :lineHeight="20"
       lineClass="w-max min-w-full px-2.5"
       :maxLineLength="250_000"
       role="group"
       searchable
-      :text="textContent" />
+      :text="textContent"
+      :verticalPadding="6" />
   </CollapsibleSection>
 </template>
 

@@ -28,6 +28,8 @@ const props = withDefaults(
      * @default 20
      */
     lineHeight?: number
+    /** Space before the first row and after the last row, in pixels. */
+    verticalPadding?: number
     containerClass?: string
     contentClass?: string
     lineClass?: string
@@ -38,6 +40,7 @@ const props = withDefaults(
   }>(),
   {
     lineHeight: 20,
+    verticalPadding: 0,
     containerClass: '',
     contentClass: '',
     lineClass: '',
@@ -77,19 +80,27 @@ const display = computed(() => {
   return { rows, firstRows }
 })
 const lines = computed(() => display.value.rows)
-/** Total height of all lines combined */
-const totalHeight = computed(() => lines.value.length * props.lineHeight)
+/** The scrollable area includes space above and below the rows. */
+const totalHeight = computed(
+  () => lines.value.length * props.lineHeight + 2 * props.verticalPadding,
+)
+const scrollOffset = computed(
+  () => scrollPosition.value - props.verticalPadding,
+)
 
 /** Index of the first visible line */
 const visibleStartIndex = computed(() =>
-  Math.floor(scrollPosition.value / props.lineHeight),
+  Math.max(0, Math.floor(scrollOffset.value / props.lineHeight)),
 )
 
 /** Index of the last visible line */
 const visibleEndIndex = computed(() =>
   Math.min(
-    Math.ceil(
-      (scrollPosition.value + containerHeight.value) / props.lineHeight,
+    Math.max(
+      0,
+      Math.ceil(
+        (scrollOffset.value + containerHeight.value) / props.lineHeight,
+      ),
     ),
     lines.value.length,
   ),
@@ -109,7 +120,9 @@ const visibleLines = computed(() => {
 })
 
 /** Pixel offset for the visible content slice */
-const contentOffset = computed(() => renderStartIndex.value * props.lineHeight)
+const contentOffset = computed(
+  () => props.verticalPadding + renderStartIndex.value * props.lineHeight,
+)
 
 // ── Search ────────────────────────────────────────────────────────────
 
@@ -175,7 +188,7 @@ const scrollToMatch = async (row: number): Promise<void> => {
   const container = containerRef.value
   if (!container) return
 
-  const targetScroll = row * props.lineHeight
+  const targetScroll = props.verticalPadding + row * props.lineHeight
   const viewTop = container.scrollTop
   const viewHeight =
     container.clientHeight - (searchBarRef.value?.offsetHeight ?? 0)

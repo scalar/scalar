@@ -72,6 +72,31 @@ describe('ScalarVirtualText', () => {
     expect(content.attributes('style')).toContain('translateY(0px)')
   })
 
+  it('reserves vertical padding and includes it when scrolling to a search match', async () => {
+    const wrapper = mount(ScalarVirtualText, {
+      props: {
+        text: `${'line\n'.repeat(20)}last match`,
+        searchable: true,
+        verticalPadding: 6,
+      },
+    })
+    try {
+      const container = wrapper.get('.scalar-virtual-text')
+      const content = wrapper.get<HTMLElement>('.scalar-virtual-text-content')
+      expect(content.element.parentElement?.style.height).toBe('432px')
+      expect(content.element.style.transform).toBe('translateY(6px)')
+      Object.defineProperty(container.element, 'clientHeight', { value: 60 })
+
+      await container.trigger('keydown', { key: 'f', ctrlKey: true })
+      await wrapper.get('input[aria-label="Search in text"]').setValue('last match')
+
+      expect(container.element.scrollTop).toBe(376)
+      expect(wrapper.get('mark').text()).toBe('last match')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('updates transform offset after scroll', async () => {
     const text = Array(200).fill('line').join('\n')
     const wrapper = mount(ScalarVirtualText, {
