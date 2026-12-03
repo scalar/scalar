@@ -7,9 +7,21 @@ import { dirname, join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-describe('published-parser', () => {
+const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim()
+
+describe('published-notices', () => {
+  it('ships the repository license with the package and standalone entries', async () => {
+    const license = await readFile(resolve(import.meta.dirname, '../../../LICENSE'), 'utf8')
+    const packageLicense = await readFile(resolve(import.meta.dirname, '../LICENSE'), 'utf8')
+    expect(packageLicense).toBe(license)
+
+    for (const file of ['standalone.js', 'standalone.esm.js']) {
+      const script = await readFile(resolve(import.meta.dirname, '../dist/browser', file), 'utf8')
+      expect(normalize(script), file).toContain(normalize(`/*!\n${license}*/`))
+    }
+  })
+
   it('includes the pbkit license in the browser assets that contain the parser', async () => {
-    const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim()
     const notice = normalize(await readFile(resolve(import.meta.dirname, '../THIRD_PARTY_NOTICES'), 'utf8'))
     const browser = resolve(import.meta.dirname, '../dist/browser')
     const standalone = await readFile(join(browser, 'standalone.js'), 'utf8')
@@ -31,7 +43,7 @@ describe('published-parser', () => {
     }
   })
 
-  it('publishes the pbkit notice and a reader that runs without pbkit installed', { timeout: 150_000 }, async () => {
+  it('publishes both notices and a reader that runs without pbkit installed', { timeout: 150_000 }, async () => {
     const packageRoot = resolve(import.meta.dirname, '..')
     const [pack]: [{ files: { path: string }[] }] = JSON.parse(
       execSync('npm pack --dry-run --ignore-scripts --offline --json', {
@@ -42,6 +54,7 @@ describe('published-parser', () => {
       }),
     )
     const paths = pack.files.map(({ path }) => path)
+    expect(paths).toContain('LICENSE')
     expect(paths).toContain('THIRD_PARTY_NOTICES')
 
     const consumer = await mkdtemp(join(tmpdir(), 'scalar-parser-consumer-'))
