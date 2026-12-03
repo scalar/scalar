@@ -126,6 +126,16 @@ describe('get-navigation-options', () => {
     expect(id).toBe('api/tag/custom-pets')
   })
 
+  it('gives punctuation-only tag names distinct anchors when the custom slug is empty', () => {
+    const { generateId } = getNavigationOptions('API', { generateTagSlug: () => '' })
+    const first = generateId({ type: 'tag', parentId: 'api', tag: { name: '!' } })
+    const second = generateId({ type: 'tag', parentId: 'api', tag: { name: '?' } })
+
+    expect(first).toMatch(/^api\/tag\/~[0-9a-f]+$/)
+    expect(second).toMatch(/^api\/tag\/~[0-9a-f]+$/)
+    expect(first).not.toBe(second)
+  })
+
   it('generates operation ID without parent tag', () => {
     const options = getNavigationOptions('Pet Store')
     const id = options.generateId({

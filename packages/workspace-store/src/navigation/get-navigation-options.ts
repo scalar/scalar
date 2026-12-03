@@ -1,4 +1,5 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
+import { generateHash } from '@scalar/helpers/string/generate-hash'
 import { slugify } from '@scalar/helpers/string/slugify'
 import { type ApiReferenceConfigurationRaw, DEFAULT_MODELS_SECTION_LABEL } from '@scalar/types/api-reference'
 
@@ -68,11 +69,12 @@ export const getNavigationOptions = (documentName: string, options?: NavigationO
       // regardless of whether they act as a section (`isGroup`). This keeps their
       // anchors stable even when a tag gains or loses operations of its own.
       const tagPrefix = props.isTagGroup ? 'tag-group' : 'tag'
-      if (options?.generateTagSlug) {
-        return `${documentId}/${tagPrefix}/${options.generateTagSlug(props.tag)}`
-      }
-
-      return `${documentId}/${tagPrefix}/${slugify(props.tag.name ?? '')}`
+      const name = props.tag.name ?? ''
+      const defaultSlug = slugify(name)
+      const customSlug = options?.generateTagSlug?.(props.tag)
+      // Some tag names contain only punctuation, so even the normal slug can be empty.
+      const slug = customSlug === '' ? defaultSlug || `~${generateHash(name)}` : (customSlug ?? defaultSlug)
+      return `${documentId}/${tagPrefix}/${slug}`
     }
 
     // -------- Default AsyncAPI channel id generation logic --------

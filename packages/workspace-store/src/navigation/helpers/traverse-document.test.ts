@@ -14,6 +14,113 @@ describe('traverseDocument', () => {
     tagsSorter: 'alpha',
   }
 
+  it('uses the tag names when custom tag slugs are empty', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Accounts' }, { name: 'Catalog' }],
+      paths: {
+        '/accounts/list': { get: { tags: ['Accounts'] } },
+        '/catalog/list': { get: { tags: ['Catalog'] } },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, {
+      generateTagSlug: () => '',
+      generateOperationSlug: () => 'list',
+    })
+
+    expect(
+      children
+        .filter((entry) => entry.type === 'tag')
+        .map((tag) => ({ id: tag.id, operations: tag.children?.map((operation) => operation.id) })),
+    ).toStrictEqual([
+      { id: 'doc/tag/accounts', operations: ['doc/tag/accounts/list'] },
+      { id: 'doc/tag/catalog', operations: ['doc/tag/catalog/list'] },
+    ])
+  })
+
+  it('keeps duplicate operation slugs distinct across reordering and updates example links', () => {
+    const paths = {
+      '/accounts/list': {
+        get: {
+          tags: ['Lists'],
+          parameters: [
+            {
+              name: 'limit',
+              in: 'query' as const,
+              examples: { short: { value: 10 } },
+            },
+          ],
+        },
+      },
+      '/catalog/list': { get: { tags: ['Lists'] } },
+      '/health': { get: { tags: ['Lists'] } },
+    }
+    const options: NavigationOptions = {
+      generateOperationSlug: ({ path }) => path.split('/').at(-1) ?? '',
+    }
+    const build = (paths: OpenApiDocument['paths']) => {
+      const document: OpenApiDocument = {
+        openapi: '3.1.0',
+        info: { title: 'Lists', version: '1.0.0' },
+        tags: [{ name: 'Lists' }],
+        paths,
+        'x-scalar-original-document-hash': '',
+      }
+      const tag = traverseDocument('doc', document, options).children.find((entry) => entry.type === 'tag')
+      return {
+        operations: tag?.children?.filter((entry) => entry.type === 'operation') ?? [],
+        order: document.tags?.[0]?.['x-scalar-order'],
+      }
+    }
+
+    const {
+      operations: [accounts, catalog, health],
+      order,
+    } = build(paths)
+    const {
+      operations: [healthAfter, catalogAfter, accountsAfter],
+    } = build({
+      '/health': paths['/health'],
+      '/catalog/list': paths['/catalog/list'],
+      '/accounts/list': paths['/accounts/list'],
+    })
+
+    expect(accounts?.id).toMatch(/^doc\/tag\/lists\/list-/)
+    expect(catalog?.id).toMatch(/^doc\/tag\/lists\/list-/)
+    expect(accounts?.id).not.toBe(catalog?.id)
+    expect(health?.id).toBe('doc/tag/lists/health')
+    expect([accountsAfter?.id, catalogAfter?.id, healthAfter?.id]).toStrictEqual([
+      accounts?.id,
+      catalog?.id,
+      health?.id,
+    ])
+    expect(order).toStrictEqual([accounts?.id, catalog?.id, health?.id])
+    expect(accounts?.children?.map((example) => example.id)).toStrictEqual([`${accounts?.id}/example/short`])
+  })
+
+  it('gives webhooks with a repeated custom slug distinct anchors', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Events', version: '1.0.0' },
+      webhooks: {
+        'accounts.list': { post: {} },
+        'catalog.list': { post: {} },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+    const { children } = traverseDocument('doc', document, { generateWebhookSlug: () => 'list' })
+    const ids = children.find((entry) => entry.type === 'tag')?.children?.map((entry) => entry.id) ?? []
+
+    expect(ids).toStrictEqual([
+      expect.stringMatching(/^doc\/webhook\/list-/),
+      expect.stringMatching(/^doc\/webhook\/list-/),
+    ])
+    expect(new Set(ids).size).toBe(2)
+  })
+
   it('should handle empty document', () => {
     const emptyDoc: OpenApiDocument = {
       openapi: '3.1.0',

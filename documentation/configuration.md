@@ -1529,6 +1529,8 @@ Customize how model URLs are generated. This function receives the model object 
 
 Customize how operation URLs are generated. This function receives the operation object containing `path`, `operationId`, `method`, and `summary`. Note that `tag/tag-name/` will automatically be prepended to the result.
 
+When operations would share an anchor, Scalar adds a stable suffix to distinguish them.
+
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 
 ```javascript
@@ -1550,6 +1552,8 @@ Customize how operation URLs are generated. This function receives the operation
 
 Customize how tag URLs are generated. This function receives the tag object and returns a string ID. Note that `tag/` will automatically be prepended to the result.
 
+Returning an empty string uses the default slug derived from the tag name.
+
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 
 ```javascript
@@ -1569,6 +1573,8 @@ Customize how tag URLs are generated. This function receives the tag object and 
 **Type:** `(webhook: { name: string; method?: string }) => string`
 
 Customize how webhook URLs are generated. This function receives the webhook object containing the name and an optional HTTP method. Note that `webhook/` will automatically be prepended to the result.
+
+When webhooks would share an anchor, Scalar adds a stable suffix to distinguish them.
 
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 

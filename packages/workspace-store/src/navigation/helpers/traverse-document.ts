@@ -4,6 +4,7 @@ import type { TagsMap } from '@/navigation/types'
 import type { TraversedDocument, TraversedEntry } from '@/schemas/navigation'
 import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 
+import { disambiguateEndpointIds } from './disambiguate-endpoint-ids'
 import { traverseDescription } from './traverse-description'
 import { traversePaths } from './traverse-paths'
 import { traverseSchemas } from './traverse-schemas'
@@ -66,6 +67,21 @@ export const traverseDocument = (documentName: string, document: OpenApiDocument
     untaggedWebhooksParentId,
     documentId,
   })
+
+  if (options?.generateTagSlug || options?.generateOperationSlug || options?.generateWebhookSlug) {
+    disambiguateEndpointIds(
+      [...untaggedOperations, ...untaggedWebhooks],
+      tagsMap,
+      [
+        documentId,
+        ...entries.map((entry) => entry.id),
+        ...Array.from(tagsMap.values(), (tag) => tag.id),
+        ...(untaggedWebhooks.length ? [untaggedWebhooksParentId] : []),
+        ...(document.components?.schemas && !hideModels ? [generateId({ type: 'model', parentId: documentId })] : []),
+      ],
+      generateId,
+    )
+  }
 
   const tagsEntries = traverseTags({
     document,
