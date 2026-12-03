@@ -413,11 +413,22 @@ describe('ParameterListItem', () => {
     }
   })
 
-  it('displays the original model name in a Swagger 2 response', async () => {
+  it.each([
+    { target: 'a model', nested: false, linksToModel: true },
+    { target: 'a property with the same name as a model', nested: true, linksToModel: false },
+  ])('displays the original name when a Swagger 2 response references $target', async ({ nested, linksToModel }) => {
     // The discussion includes a truncated operation. Add a minimal definition to resolve the response.
     const model = 'Pp3.Dal.Core.IQueryResultDto`1[Pp3.Integration.Shared.Dto.V1.ContractListDto]'
     const queryFormat = 'Pp3.Integration.Shared.Queries.V1.Contracts.GetContractsQuery'
     const path = '/api/v1/queries/GetContracts'
+    const responseSchema = { type: 'object', properties: { contractId: { type: 'string' } } }
+    const definitions = nested
+      ? {
+          Container: { type: 'object', properties: { [model]: responseSchema } },
+          [model]: { type: 'object', properties: { unrelated: { type: 'number' } } },
+        }
+      : { [model]: responseSchema }
+    const reference = nested ? `#/definitions/Container/properties/${model}` : `#/definitions/${model}`
     const store = createWorkspaceStore()
     await store.addDocument({
       name: 'contracts',
@@ -430,11 +441,11 @@ describe('ParameterListItem', () => {
               operationId: 'queries-GetContracts',
               produces: ['application/json'],
               parameters: [{ in: 'query', name: 'query', format: queryFormat }],
-              responses: { '200': { description: 'Success', schema: { $ref: `#/definitions/${model}` } } },
+              responses: { '200': { description: 'Success', schema: { $ref: reference } } },
             },
           },
         },
-        definitions: { [model]: { type: 'object', properties: { contractId: { type: 'string' } } } },
+        definitions,
       },
     })
 
@@ -453,7 +464,9 @@ describe('ParameterListItem', () => {
     try {
       expect(queryRow.text()).toContain(queryFormat)
       expect(responseRow.text()).toContain('contractId')
-      expect(responseRow.findAll('button').map((button) => button.text())).toContain(model)
+      expect(responseRow.text()).toContain(model)
+      const modelButton = responseRow.findAll('button').some((button) => button.text() === model)
+      expect(modelButton).toBe(linksToModel)
     } finally {
       queryRow.unmount()
       responseRow.unmount()

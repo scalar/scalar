@@ -94,6 +94,8 @@ const props = withDefaults(
       description?: string
       hideModelNames?: boolean
       hideHeading?: boolean
+      /** Navigation key for the displayed model name. Pass null to render plain text. */
+      modelKey?: string | null
       /** When the root schema was resolved from a $ref, pass the ref name for display (e.g. "Data"). */
       modelName?: string | null
       variant?: 'additionalProperties' | 'patternProperties'
@@ -1029,6 +1031,7 @@ const onBeforeMatch = (): void => {
             ? 'pattern'
             : undefined
       "
+      :modelKey="modelKey"
       :modelLinkOptions="{
         hideModels: options.hideModels,
         document: options.document,

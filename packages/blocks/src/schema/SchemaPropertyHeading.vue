@@ -53,6 +53,8 @@ const props = withDefaults(
      * the referenced model is hidden there is nothing to scroll to, so the name renders as plain text.
      */
     modelLinkOptions?: ModelLinkOptions
+    /** Navigation key for the displayed model name. Pass null to render plain text. */
+    modelKey?: string | null
     /** When the schema was resolved from a $ref, pass the ref name so it displays as e.g. "Data" instead of "object". */
     modelName?: string | null
     /** Resolved propertyNames schema, used to surface key constraints like `format` for additional properties. */
@@ -290,7 +292,11 @@ const modelLink = computed(() => {
   }
 
   if (props.modelName) {
-    return { schemaKey: props.modelName, label: props.modelName }
+    return {
+      schemaKey:
+        props.modelKey === undefined ? props.modelName : props.modelKey,
+      label: props.modelName,
+    }
   }
 
   return getModelNameWithArray(props.value)
