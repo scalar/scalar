@@ -22,7 +22,7 @@ It is worth being precise here, because one common reason no longer applies.
 
 | Tool | Replaces | Docs renderer | SDK generation | Self-hosting | Entry paid price |
 | --- | --- | --- | --- | --- | --- |
-| **Scalar** | Docs and SDKs | MIT API reference, hosted docs | Native; TypeScript, Python, Go, Java, Kotlin, Ruby, CLI GA | API reference on any plan | Pro $150/month ([pricing](/pricing)) |
+| **Scalar** | Docs and SDKs | MIT API reference, hosted docs | Native; TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI GA | API reference on any plan | Pro $150/month ([pricing](/pricing)) |
 | **Speakeasy** | SDKs | Uses a docs vendor | Native | Generator self-runnable (AGPL-3.0) | Enterprise, tailored ([pricing](https://www.speakeasy.com/pricing)) |
 | **Mintlify** | Docs | Closed, hosted | None; integrates third parties | Enterprise | Pro $450/month on annual billing ([pricing](https://mintlify.com/pricing)) |
 | **ReadMe** | Docs | Closed, hosted | TypeScript/JavaScript via `api` CLI | No | Pro $250/month billed annually ([pricing](https://readme.com/pricing)) |

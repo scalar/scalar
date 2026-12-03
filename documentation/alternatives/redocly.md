@@ -26,7 +26,7 @@ Redocly has real strengths, which we cover below. The reasons teams start evalua
 
 | Platform | Entry paid price | Pricing model | Interactive reference | SDK generation | Open-source renderer |
 | --- | --- | --- | --- | --- | --- |
-| **Scalar** | [$150/month](/pricing) | Flat, 5 editor seats included | Yes, full API client | Yes, TypeScript, Python, Go, Java, Kotlin, Ruby, CLI GA | Yes, MIT |
+| **Scalar** | [$150/month](/pricing) | Flat, 5 editor seats included | Yes, full API client | Yes, TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI GA | Yes, MIT |
 | [Redocly](https://redocly.com/pricing) | $10/seat/month | Per seat, page limits | Replay on hosted plans | Experimental TypeScript client | Redoc, MIT, no try-it |
 | [Mintlify](https://www.mintlify.com/pricing) | Listed at $450/month | Flat, unlimited seats | API playground | No | No |
 | [ReadMe](https://readme.com/pricing) | $250/month billed annually | Flat | Yes | No | No |

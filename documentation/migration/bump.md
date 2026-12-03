@@ -5,7 +5,7 @@
 Bump.sh is a hosted API documentation platform that publishes both OpenAPI and AsyncAPI documents, with change detection and changelogs built in. Scalar covers most of the same documentation ground, and when you bring your API into Scalar you also get a set of tools that sit around the docs:
 
 - **API Client:** A modern, open-source API testing client for Windows, macOS and Linux
-- **SDKs:** Generate type-safe client libraries. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI targets are generally available, with more languages in experimental status
+- **SDKs:** Generate type-safe client libraries. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI targets are generally available, with Rust and Swift in experimental status
 - **MCP servers:** Hosted MCP servers generated from the same OpenAPI document as your docs
 - **Spectral Linting:** Validate and lint your OpenAPI documents with Spectral rules
 - **Mock Server:** Spin up a fully-functional mock server from your OpenAPI document for frontend development and testing

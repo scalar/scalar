@@ -15,7 +15,7 @@ The short version: ReadMe is a hosted developer hub with the best built-in API a
 | Docs renderer | MIT, self-hostable on any plan | Closed; hosted only |
 | Interactive API reference | Yes | Yes |
 | Standalone API client | Yes, open source | No — in-docs API explorer |
-| SDK generation | Native. Generally available: TypeScript, Python, Go, Java, Kotlin, Ruby, CLI; more targets experimental | TypeScript/JavaScript via the `api` CLI |
+| SDK generation | Native. Generally available: TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI; Rust and Swift experimental | TypeScript/JavaScript via the `api` CLI |
 | API analytics | — | Yes — Developer Dashboard and Metrics |
 | Personalized docs with user API keys | Yes | Yes |
 | Hosted MCP server | Yes | Yes |

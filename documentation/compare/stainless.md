@@ -17,7 +17,7 @@ If you are looking for the practical steps rather than the product comparison, g
 | | Scalar | Stainless |
 | --- | --- | --- |
 | Accepting new customers | Yes | [No, as of May 2026](https://www.stainless.com/blog/stainless-is-joining-anthropic) |
-| Generally available targets | TypeScript, Python, Go, Java, Kotlin, CLI | [TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#](https://www.stainless.com/products/sdks) |
+| Generally available targets | TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI | [TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#](https://www.stainless.com/products/sdks) |
 | Terraform providers | No | [Yes, experimental](https://www.stainless.com/docs/terraform/) |
 | MCP servers | Yes, hosted and configurable | [Yes](https://www.stainless.com/docs/mcp/), generated to deploy yourself |
 | Docs renderer | MIT, self-hostable on any plan | [Hosted docs platform](https://www.stainless.com/products/docs/) |
@@ -83,7 +83,7 @@ Scalar's generally available targets are **TypeScript, Python, Go, Java, Kotlin,
 
 Rust and Swift are experimental. They generate working code, but the label is there for a reason and they carry a talk-to-us-first caveat. The [SDK generator page](../guides/sdks/index.md) says the same thing.
 
-If you are on a Stainless Kotlin or Java SDK today, that is the honest friction point in moving to Scalar, and it is worth raising with us before you plan a migration rather than after.
+If you depend on a Stainless SQL target or Terraform provider today, that is the honest friction point in moving to Scalar, and it is worth raising with us before you plan a migration rather than after.
 
 ## Docs
 
@@ -125,7 +125,7 @@ Checked on 26 September 2026. Stainless's pricing page no longer shows paid plan
 
 If you ship Stainless SDKs today, the practical question is not which product is better but when you move. Nothing breaks on a deadline: the code is yours, and your published packages keep working. What you lose is regeneration, so the clock starts the next time your API changes.
 
-Staying put is reasonable if your API is stable and you expect few changes for a while, or if you depend on the Terraform or Kotlin output where we are not yet a like-for-like replacement.
+Staying put is reasonable if your API is stable and you expect few changes for a while, or if you depend on the Terraform or SQL output, which we do not generate yet.
 
 Scalar is built for the rest. It reads your `stainless.yml`, keeps resource and method names so your users' call sites keep compiling, and produces the same error classes and pagination conventions. The TypeScript, Python, and Go SDKs are the ones where the move is lowest risk today. Migrating before your next breaking API change is easier than migrating during it, and the [migration guide](../migration/stainless.md) shows the steps.
 
@@ -137,7 +137,7 @@ If you are starting fresh, this is not really a choice: Stainless is [not accept
 
 **Look hard at us if** you want the same SDK conventions without re-authoring your configuration, you want your documentation and SDKs produced by the same run, you want a documentation layer you own under MIT rather than an Astro fork you now maintain, or you want a real API client alongside your docs.
 
-**Look elsewhere if** you depend on Terraform providers, on an MCP server running as code inside your own infrastructure rather than hosted, or on a production-supported Kotlin, Java, C#, or PHP SDK. Those are places we would be overselling. Our [wind-down write-up](../resources/stainless-wind-down.md) says where to go instead — it weighs OpenAPI Generator, Speakeasy, Fern, APIMatic, liblab, and the open source options alongside us, and names the ones that beat us at each of those.
+**Look elsewhere if** you depend on Terraform providers, on an MCP server running as code inside your own infrastructure rather than hosted, or on a Stainless SQL target. Those are places we would be overselling. Our [wind-down write-up](../resources/stainless-wind-down.md) says where to go instead — it weighs OpenAPI Generator, Speakeasy, Fern, APIMatic, liblab, and the open source options alongside us, and names the ones that beat us at each of those.
 
 Ready to move? The [Stainless migration guide](../migration/stainless.md) walks through the config import and the API surface diff, and we will do it with you. [Start free](https://dashboard.scalar.com/register) or [talk to us](https://scalar.cal.com/).
 

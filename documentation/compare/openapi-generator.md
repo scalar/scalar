@@ -156,7 +156,7 @@ None of those rows are hard for a strong platform team. They add up, though, and
 
 Scalar's generally available targets are **TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI**. Rust and Swift are **experimental**: they generate working code and run in our CI, but the label is there for a reason and we recommend talking to us before shipping one to customers.
 
-If you need production SDKs in C# or PHP today, OpenAPI Generator has mature, widely used generators for both, and that is a real reason to choose it or to run both. Plenty of teams use Scalar for TypeScript and Python and OpenAPI Generator for a long-tail language nobody on the team wants to hand-write.
+If you need production SDKs in Swift or Rust today, OpenAPI Generator has mature, widely used generators for both, and that is a real reason to choose it or to run both. Plenty of teams use Scalar for TypeScript and Python and OpenAPI Generator for a long-tail language nobody on the team wants to hand-write.
 
 ## Pricing
 

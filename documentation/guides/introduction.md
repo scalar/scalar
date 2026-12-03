@@ -106,7 +106,7 @@ Scalar turns your OpenAPI document into a hosted MCP server, so Claude or ChatGP
 
 ## SDKs to build on
 
-Typed SDKs in TypeScript, Python, Go, Java, Kotlin, and Ruby, plus a CLI, generated from your OpenAPI document. Each release is a pull request you control, published to npm, PyPI, Go modules, Maven Central, and RubyGems with a changelog. Coming from Stainless? Upload your `stainless.yml` as it is and existing call sites keep working.
+Typed SDKs in TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, and C++, plus a CLI, generated from your OpenAPI document. Each release is a pull request you control, published to npm, PyPI, Go modules, Maven Central, RubyGems, NuGet, Packagist, and pub.dev with a changelog. Coming from Stainless? Upload your `stainless.yml` as it is and existing call sites keep working.
 
 <a href="/products/sdk-generator" class="t-editor__anchor" aria-label="Learn more about SDKs">Learn more →</a>
 

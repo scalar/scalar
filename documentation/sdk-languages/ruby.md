@@ -87,7 +87,7 @@ If you already run a Faraday middleware stack and want the generated client to s
 
 <scalar-detail title="Is the Ruby SDK generator stable?">
 
-Yes. Ruby is generally available, alongside TypeScript, Python, Go, Java, Kotlin, and the CLI. It is covered by end-to-end tests that generate, build, and run the gem against a live server on every generator change.
+Yes. Ruby is generally available, alongside TypeScript, Python, Go, Java, Kotlin, C#, PHP, Dart, C++, and the CLI. It is covered by end-to-end tests that generate, build, and run the gem against a live server on every generator change.
 
 </scalar-detail>
 
