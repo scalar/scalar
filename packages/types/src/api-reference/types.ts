@@ -286,6 +286,24 @@ export type LifecycleHooks = {
   onDestroy?: () => void
 }
 
+/**
+ * A named theme a plugin adds to the list of available themes. Select it with `theme: '<slug>'`.
+ *
+ * The fields match `Theme` in `@scalar/themes`.
+ */
+export type PluginTheme = {
+  /** What `theme` uses to select this theme. Built-in theme names (like `moon` or `none`) are reserved. */
+  slug: string
+  /** The label in the theme picker */
+  name: string
+  /**
+   * The CSS: `.light-mode` and `.dark-mode` blocks of `--scalar-*` variables, like the built-in themes. It sits on
+   * top of the default theme, so anything it leaves out comes from there.
+   */
+  theme: string
+  description?: string
+}
+
 export type ApiReferencePlugin = () => {
   name: string
   extensions: SpecificationExtension[]
@@ -299,6 +317,8 @@ export type ApiReferencePlugin = () => {
   apiClientPlugins?: any[]
   /** Enhance sanitized Markdown after it renders in the browser. */
   markdown?: MarkdownRenderHook
+  /** Themes this plugin adds to the list of available themes */
+  themes?: PluginTheme[]
 }
 
 export type ExternalUrls = {
@@ -364,7 +384,7 @@ export type BaseConfiguration = {
   showToolbar: 'localhost' | 'always' | 'never'
   /** Whether to use the operation summary or the operation path for the sidebar and search */
   operationTitleSource: 'summary' | 'path'
-  /** A string to use one of the color presets */
+  /** A built-in color preset, or the slug of a theme a plugin registered */
   theme:
     | 'default'
     | 'alternate'
@@ -381,6 +401,7 @@ export type BaseConfiguration = {
     | 'laserwave'
     | 'halloween'
     | 'none'
+    | (string & {})
   /** Integration type identifier */
   _integration?:
     | 'adonisjs'
@@ -526,6 +547,8 @@ export type ApiReferenceTranslations = {
     headers: string
     pathParameters: string
     queryParameters: string
+    /** Accessible name describing the request example picker. */
+    requestExample?: string
     requestBody: string
     responses: string
     testRequest: string

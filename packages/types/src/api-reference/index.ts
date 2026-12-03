@@ -30,6 +30,7 @@ export type {
   ModelsSectionLabel,
   MultipartNaming,
   PluginDocumentType,
+  PluginTheme,
   SecurityScheme,
   SecuritySchemeApiKey,
   SecuritySchemeHttp,

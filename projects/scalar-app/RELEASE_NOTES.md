@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.60 (2026-12-03)
+
+### Scripts fixed, smarter validation, and better response handling
+
+This release fixes pre-request and post-response scripts in the hosted API Client, restores missing styles in the Scripts editor, and ships a range of improvements to request validation, response viewing, and code snippet generation.
+
+- Pre-request and post-response scripts now run correctly in the hosted API Client, and sandbox startup failures are shown in script results including in the Collection Runner.
+- Empty optional parameters with a format constraint (date, email, uri, etc.) no longer show a false validation error when left blank.
+- Large JSON responses now offer a Raw view alongside Preview, preserve large integers and duplicate keys, and Copy always returns the full original text.
+- Required path parameters defined as schema constants in OpenAPI 3.1+ are prefilled automatically in Test Request so you can send without entering fixed values manually.
+- Generated cURL and other code snippets now use each client's native Basic Auth API where supported, and bodies starting with @ are sent literally instead of being read as a file path.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1160)
+
 ## 1.1.59 (2026-12-01)
 
 ### Server picker and localization fixes

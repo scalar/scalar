@@ -27,6 +27,8 @@ Just pass the theme name to your [API Reference configuration](configuration.md)
 > The `default` theme is … the default theme.
 > If you want to make sure **no** theme is applied, pass `none`.
 
+Plugins can add their own named themes to this list, too. See [plugin themes](plugins.md#themes).
+
 Wow, still nothing that fits your brand? Reach out to <support@scalar.com> and we'll make you a custom theme, just for you.
 
 ## Layouts

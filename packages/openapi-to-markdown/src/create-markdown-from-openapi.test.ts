@@ -393,6 +393,27 @@ describe('createMarkdownFromOpenApi', () => {
     expect(result).toContain('```xml\n<response>supplied</response>\n```')
   })
 
+  it.each([
+    ['3.0.3', 'application/json'],
+    ['3.0.3', 'application/xml'],
+    ['3.1.1', 'application/json'],
+    ['3.1.1', 'application/xml'],
+  ])('renders the declared OpenAPI version %s for %s responses', async (openapi, mediaType): Promise<void> => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi,
+      info: { title: 'Test API', version: '1.0.0' },
+      paths: {
+        '/items': {
+          get: {
+            responses: { '200': { description: 'OK', content: { [mediaType]: { schema: { type: 'object' } } } } },
+          },
+        },
+      },
+    })
+
+    expect(markdown).toContain(`- **OpenAPI Version:**\u00a0\`${openapi}\`\n`)
+  })
+
   it('renders title, version and OpenAPI version', async () => {
     const content = {
       openapi: '3.1.1',
@@ -406,7 +427,7 @@ describe('createMarkdownFromOpenApi', () => {
 
     const markdown = `# Test API
 
-- **OpenAPI Version:** \`3.2.0\`
+- **OpenAPI Version:** \`3.1.1\`
 - **API Version:** \`1.0.0\`
 
 Test description`
@@ -491,7 +512,7 @@ Test description`
 
     const markdown = `# Test API
 
-- **OpenAPI Version:** \`3.2.0\`
+- **OpenAPI Version:** \`3.1.1\`
 - **API Version:** \`1.0.0\`
 
 <a id="scalar-context-global-servers"></a>
@@ -530,7 +551,7 @@ Test description`
 
     const markdown = `# Test API
 
-- **OpenAPI Version:** \`3.2.0\`
+- **OpenAPI Version:** \`3.1.1\`
 - **API Version:** \`1.0.0\`
 
 ## Contents
@@ -1002,7 +1023,7 @@ Test description`
     expect(resultJson).toMatchInlineSnapshot(`
       "# Test API
 
-      - **OpenAPI Version:** \`3.2.0\`
+      - **OpenAPI Version:** \`3.1.1\`
       - **API Version:** \`1.0.0\`
 
       ## Contents
@@ -1452,7 +1473,7 @@ paths:
       components: { schemas: { Value: { oneOf: [{ type: 'string' }, { type: 'number' }] } } },
     })
     expect(output).toBe(
-      '# Composed\n\n- **OpenAPI Version:** `3.2.0`\n- **API Version:** `1`\n\n## Contents\n\n**Schemas**\n\n- [Value](#scalar-schema-value)\n\n## Schemas\n\n<a id="scalar-schema-value"></a>\n\n### Value\n\n**Type:** `string | number`\n',
+      '# Composed\n\n- **OpenAPI Version:** `3.1.1`\n- **API Version:** `1`\n\n## Contents\n\n**Schemas**\n\n- [Value](#scalar-schema-value)\n\n## Schemas\n\n<a id="scalar-schema-value"></a>\n\n### Value\n\n**Type:** `string | number`\n',
     )
   })
   it('preserves an optional request body description without inventing an operation ID', async () => {

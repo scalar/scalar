@@ -1,5 +1,11 @@
 # galaxy-scalar-com
 
+## 0.2.33
+
+### Patch Changes
+
+- [#11336](https://github.com/scalar/scalar/pull/11336): Show the built-in HTTP clients alongside the SDK installation instructions in the Scalar Galaxy introduction.
+
 ## 0.2.32
 
 ### Patch Changes

@@ -1,6 +1,13 @@
 <script lang="ts" setup>
+// Nuxt hoists layer declarations from nested CSS imports, which can put the default palette above selected themes.
+import '@scalar/api-client/style.css'
+import '@scalar/api-reference/style.css'
+
 import { ApiReference } from '@scalar/api-reference'
-import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
+import type {
+  ApiReferenceConfiguration,
+  ApiReferencePlugin,
+} from '@scalar/types/api-reference'
 import { useColorMode } from '@scalar/use-hooks/useColorMode'
 import {
   useAsyncData,
@@ -14,6 +21,8 @@ import {
 import { onMounted, ref, watch } from 'vue'
 
 import type { Configuration } from '../../types'
+
+import nuxtTheme from './nuxt-theme.css?inline'
 
 const props = defineProps<{
   configuration: Configuration
@@ -131,11 +140,19 @@ const { origin } = useRequestURL()
 
 const route = useRoute()
 
+const nuxtThemePlugin: ApiReferencePlugin = () => ({
+  name: '@scalar/nuxt/theme',
+  extensions: [],
+  themes: [{ slug: 'nuxt', name: 'Nuxt', theme: nuxtTheme }],
+})
+
 const config: Partial<ApiReferenceConfiguration> = {
   baseServerURL: origin,
   _integration: 'nuxt',
   layout: 'modern',
   ...props.configuration,
+  theme: props.configuration.theme ?? 'nuxt',
+  plugins: [nuxtThemePlugin, ...(props.configuration.plugins ?? [])],
   // Match the workspace-store name/slug to the route name
   slug: route.name as string,
   // Set the fetched spec to the config content to prevent ApiReferenceLayout from fetching it again on the client side
@@ -148,5 +165,8 @@ const config: Partial<ApiReferenceConfiguration> = {
 </template>
 
 <style>
-@import './nuxt-theme.css';
+/* Keep this integration rule in the same cascade as host custom CSS. */
+.scalar-card .show-api-client-button {
+  border: 1px solid #334155 !important;
+}
 </style>

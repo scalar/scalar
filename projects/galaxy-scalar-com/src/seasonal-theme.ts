@@ -1,11 +1,4 @@
-import type { ApiReferenceConfiguration } from '@scalar/hono-api-reference'
-
-/**
- * A theme id the API reference configuration accepts.
- *
- * Derived from the configuration type so a celebration can only name a theme that exists.
- */
-type ThemeId = NonNullable<ApiReferenceConfiguration['theme']>
+import type { ThemeId } from '@scalar/themes'
 
 /**
  * A calendar day that recurs every year. `month` runs from 1 (January) to 12 (December).

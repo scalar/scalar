@@ -21,6 +21,7 @@
   },
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
+    "test": "vitest --run",
     "types:check": "tsgo --noEmit"
   },
   "type": "module",

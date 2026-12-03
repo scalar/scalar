@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, onMounted } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
 import { useColorMode } from './useColorMode'
 
@@ -181,13 +181,15 @@ describe('useColorMode', () => {
   })
 
   it('respects overrideColorMode option', async () => {
-    const { setColorMode } = useColorMode({ overrideColorMode: 'dark' })
+    const { colorMode, setColorMode } = useColorMode({ overrideColorMode: 'dark' })
+    expect(colorMode.value).toBe('dark')
 
     // Even when setting to light mode, it should stay dark due to override
     setColorMode('light')
     await nextTick()
     expect(document.body.classList.contains('dark-mode')).toBe(true)
     expect(document.body.classList.contains('light-mode')).toBe(false)
+    expect(colorMode.value).toBe('light')
 
     // Should stay dark even when system preference is light
     vi.spyOn(window, 'matchMedia').mockImplementation(createMatchMediaMock('light'))
@@ -196,6 +198,26 @@ describe('useColorMode', () => {
     await nextTick()
     expect(document.body.classList.contains('dark-mode')).toBe(true)
     expect(document.body.classList.contains('light-mode')).toBe(false)
+  })
+
+  it('updates the rendered mode when the host changes its override', async () => {
+    localStorage.setItem('colorMode', 'light')
+    const hostMode = ref<'light' | 'dark' | undefined>('light')
+    const { darkLightMode } = useColorMode({ hostColorMode: hostMode })
+    expect(darkLightMode.value).toBe('light')
+
+    hostMode.value = 'dark'
+    await nextTick()
+
+    expect(darkLightMode.value).toBe('dark')
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(localStorage.getItem('colorMode')).toBe('light')
+
+    hostMode.value = undefined
+    await nextTick()
+
+    expect(darkLightMode.value).toBe('light')
+    expect(document.body.classList.contains('light-mode')).toBe(true)
   })
 
   it('works in SSG environment without window/document', ({ onTestFinished }) => {

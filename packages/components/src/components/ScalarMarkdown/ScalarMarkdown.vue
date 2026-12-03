@@ -14,15 +14,11 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import {
-  htmlFromMarkdown,
-  isHeading,
-  textFromNode,
-  type Node,
-} from '@scalar/markdown'
+import { htmlFromMarkdown } from '@scalar/markdown'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { computed, useTemplateRef } from 'vue'
 
+import { createMarkdownHeadingLinks } from './createMarkdownHeadingLinks'
 import type { ScalarMarkdownProps } from './types'
 import { useMarkdownRenderHooks } from './useMarkdownRenderHooks'
 
@@ -33,6 +29,7 @@ const {
   withImages = false,
   withAnchors = false,
   anchorPrefix,
+  headingLinks,
 } = defineProps<ScalarMarkdownProps>()
 
 const { cx } = useBindCx()
@@ -42,43 +39,23 @@ defineOptions({ inheritAttrs: false })
 const templateRef = useTemplateRef('div')
 defineExpose({ el: templateRef })
 
-const transformHeading = (node: Node) => {
-  if (!withAnchors) {
-    return transform?.(node) || node
-  }
-
-  if (!isHeading(node)) {
-    return node
-  }
-
-  const headingText = textFromNode(node)
-
-  /** Basic slugify for the heading text */
-  const slug = headingText.toLowerCase().replace(/\s+/g, '-')
-
-  /** Return adding anchor prefix if present or just the slug */
-  const id = anchorPrefix ? `${anchorPrefix}/description/${slug}` : slug
-
-  // Add the id to the heading
-  node.data = {
-    hProperties: {
-      id,
-    },
-  }
-
-  if (transform) {
-    return transform(node)
-  }
-
-  return node
-}
-
 const html = computed(() => {
-  return htmlFromMarkdown(value ?? '', {
+  const markdown = value ?? ''
+  const localHeadingLinks =
+    withAnchors && transformType === 'heading'
+      ? createMarkdownHeadingLinks(markdown, anchorPrefix, transform)
+      : undefined
+
+  return htmlFromMarkdown(markdown, {
     removeTags: withImages ? [] : ['img', 'picture'],
-    transform:
-      withAnchors && transformType === 'heading' ? transformHeading : transform,
+    transform: localHeadingLinks?.transformHeading ?? transform,
     transformType,
+    resolveHeadingLink:
+      localHeadingLinks || headingLinks?.size
+        ? (slug) =>
+            headingLinks?.get(slug) ??
+            localHeadingLinks?.resolveHeadingLink(slug)
+        : undefined,
   })
 })
 useMarkdownRenderHooks(

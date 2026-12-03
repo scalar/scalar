@@ -182,6 +182,9 @@ export type ApiClientTranslations = {
   }
   responseBodyStreaming: {
     body: string
+    received: string
+    copyText: string
+    downloadText: string
     listening: string
     cancel: string
   }

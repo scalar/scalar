@@ -58,6 +58,32 @@ describe('InfoDescription', () => {
     expect(section.exists()).toBe(true)
   })
 
+  it('links across sections to a heading with a custom ID', () => {
+    const wrapper = mount(InfoDescription, {
+      props: {
+        eventBus: null,
+        description: '[Jump to setup](#getting-ready-1)\n\n## Getting Ready\n\nFirst\n\n## Getting Ready\n\nSecond',
+        headingSlugGenerator: ({ slug }) => `overview-${slug}`,
+      },
+    })
+
+    expect(wrapper.get('a').attributes('href')).toBe('#overview-getting-ready-1')
+    expect(wrapper.get('[id="overview-getting-ready-1"]').text()).toBe('Getting Ready')
+  })
+
+  it('links to a nested heading in a section with multiple headings', () => {
+    const wrapper = mount(InfoDescription, {
+      props: {
+        eventBus: null,
+        description: '[Jump to setup](#nested-setup)\n\n> ## Quoted introduction\n>\n> ## Nested Setup',
+        headingSlugGenerator: ({ slug }) => `overview-${slug}`,
+      },
+    })
+
+    expect(wrapper.get('a').attributes('href')).toBe('#overview-nested-setup')
+    expect(wrapper.get('[id="overview-nested-setup"]').text()).toBe('Nested Setup')
+  })
+
   it('assigns unique ids when two headings have the same text', () => {
     const wrapper = mount(InfoDescription, {
       props: {

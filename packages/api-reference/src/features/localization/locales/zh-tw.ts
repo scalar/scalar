@@ -79,6 +79,7 @@ export const zhTw = {
     headers: '請求標頭',
     pathParameters: '路徑參數',
     queryParameters: '查詢參數',
+    requestExample: '請求範例',
     requestBody: '請求主體',
     responses: '回應',
     testRequest: '測試請求',

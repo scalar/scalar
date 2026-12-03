@@ -2470,6 +2470,9 @@ importers:
 
   packages/markdown:
     dependencies:
+      '@scalar/helpers':
+        specifier: workspace:*
+        version: link:../helpers
       '@scalar/highlight':
         specifier: workspace:*
         version: link:../highlight
@@ -3444,6 +3447,9 @@ importers:
       '@scalar/mock-server':
         specifier: workspace:*
         version: link:../../packages/mock-server
+      '@scalar/themes':
+        specifier: workspace:*
+        version: link:../../packages/themes
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4

@@ -1,5 +1,11 @@
 # scalar-fastapi
 
+## 1.13.1
+
+### Patch Changes
+
+- [#11330](https://github.com/scalar/scalar/pull/11330): Restore the published dependency ranges for the FastAPI and Rust integrations, including Python 3.9 support for FastAPI.
+
 ## 1.13.0
 
 ### Minor Changes

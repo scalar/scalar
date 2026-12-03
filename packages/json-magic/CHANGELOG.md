@@ -1,5 +1,15 @@
 # @scalar/json-magic
 
+## 0.24.1
+
+### Patch Changes
+
+- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
+
+  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
+  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
+- [#11349](https://github.com/scalar/scalar/pull/11349): Preserve the targets of retained OpenAPI 3.0 and Swagger 2.0 schema reference siblings when pruning bundled API descriptions.
+
 ## 0.24.0
 
 ### Minor Changes

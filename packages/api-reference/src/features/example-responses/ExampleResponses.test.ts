@@ -134,6 +134,30 @@ describe('ExampleResponses', () => {
     }
   })
 
+  it('refreshes a live response example without changing the linked request selection', async () => {
+    const responses = {
+      '200': {
+        content: { 'application/json': { examples: { Standard: { value: { message: 'before' } } } } },
+      },
+    }
+    const wrapper = mount(ExampleResponses, { props: { responses, selectedExample: 'RequestOnly' } })
+
+    try {
+      await wrapper.setProps({
+        responses: {
+          '200': {
+            content: { 'application/json': { examples: { Updated: { value: { message: 'after' } } } } },
+          },
+        },
+      })
+
+      expect(JSON.parse(displayedExample(wrapper))).toStrictEqual({ message: 'after' })
+      expect(wrapper.emitted('selectExample')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not offer union alternatives when an empty enum excludes every value', () => {
     const schema = coerceValue(SchemaObjectSchema, {
       enum: [],

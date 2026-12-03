@@ -79,6 +79,7 @@ export const de = {
     headers: 'Header',
     pathParameters: 'Pfadparameter',
     queryParameters: 'Query-Parameter',
+    requestExample: 'Anfragebeispiel',
     requestBody: 'Request Body',
     responses: 'Antworten',
     testRequest: 'Request testen',

@@ -245,6 +245,48 @@ Scalar cannot infer which sections your component displays. To update the select
 
 Search, the API client, agent chat, and mock server do not support plugin documents yet. Ask AI is hidden for plugin documents, and request/authentication tools and the mock server reject processed plugin documents rather than interpreting their fields as OpenAPI. Registering a type adds document rendering to API Reference; it does not add request execution or format-specific validation to those surfaces.
 
+### Themes
+
+A plugin can add named themes to the list of available themes. Select one with `theme`, and it shows up first in the theme picker of the developer tools.
+
+```typescript
+import type { ApiReferencePlugin } from '@scalar/types/api-reference'
+
+export const AcmeThemes: ApiReferencePlugin = () => ({
+  name: 'acme-themes',
+  extensions: [],
+  themes: [
+    {
+      slug: 'acme',
+      name: 'Acme',
+      theme: `
+.light-mode { --scalar-color-accent: #0f766e; }
+.dark-mode { --scalar-color-accent: #5eead4; }`,
+    },
+  ],
+})
+```
+
+```typescript
+Scalar.createApiReference('#app', {
+  url: '/openapi.json',
+  plugins: [AcmeThemes],
+  theme: 'acme',
+})
+```
+
+The CSS works like the built-in themes: `.light-mode` and `.dark-mode` blocks that set `--scalar-*` variables. It sits on top of the default theme, so anything you leave out comes from there, and `customCss` still overrides it.
+
+Stick to variables in those two blocks. The CSS isn't scoped, so any other selector applies to the whole page, and `@import` doesn't work because the CSS is wrapped in a cascade layer.
+
+A few rules:
+
+- Built-in theme names, like `moon`, `bluePlanet` or `none`, are reserved, and so are the slugs Scalar uses for them elsewhere, like `blue-planet`. A plugin theme with one of those names is skipped.
+- When a slug is registered twice, the first one wins.
+- An unknown `theme` renders the default theme and logs a warning in the browser.
+- Plugins loaded through `pluginUrls` can register themes too. As always, `pluginUrls` needs the standalone browser build.
+- The .NET, Java and Django Ninja integrations only accept built-in names for their theme option. They can load a plugin theme through `pluginUrls`, but that option can't select it.
+
 ### Lifecycle Hooks
 
 Plugins can hook into the API Reference lifecycle to run code at specific points.

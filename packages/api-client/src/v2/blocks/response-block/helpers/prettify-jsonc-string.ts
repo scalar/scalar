@@ -1,4 +1,4 @@
-import { applyEdits, format } from 'jsonc-parser'
+import { format } from 'jsonc-parser'
 
 const jsoncFormatOptions = {
   tabSize: 2,
@@ -13,11 +13,23 @@ const jsoncFormatOptions = {
 export function prettifyJsoncString(content: string): string {
   try {
     const edits = format(content, undefined, jsoncFormatOptions)
-    if (edits.length > 0) {
-      return applyEdits(content, edits)
+    if (edits.length === 0) {
+      return content
     }
+
+    // format emits edits in source order. Assemble them without repeatedly copying the body.
+    const parts: string[] = []
+    let offset = 0
+    for (const edit of edits) {
+      if (edit.offset < offset) {
+        return content
+      }
+      parts.push(content.slice(offset, edit.offset), edit.content)
+      offset = edit.offset + edit.length
+    }
+    parts.push(content.slice(offset))
+    return parts.join('')
   } catch {
-    // applyEdits can throw on malformed edit sequences
+    return content
   }
-  return content
 }

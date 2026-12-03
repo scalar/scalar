@@ -1,4 +1,5 @@
 import type { HarResponse } from '@scalar/snippetz'
+import { EditorView } from '@scalar/use-codemirror'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { RequestPayload } from '@scalar/workspace-store/request-example'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -50,6 +51,154 @@ describe('ResponseBlock', () => {
     const response = await fetch(url)
     expect((await response.arrayBuffer()).byteLength).toBe(0)
   }
+
+  const loadResponse = async (body: string, contentType: string): Promise<ResponseInstance> => {
+    const [error, result] = await sendRequest({
+      isUsingProxy: false,
+      requestPayload: ['https://example.test/response', { method: 'GET' }],
+      customFetch: () => Promise.resolve(new Response(body, { headers: { 'Content-Type': contentType } })),
+    })
+    expect(error).toBeNull()
+    assert(result)
+    return result.response
+  }
+
+  it.each([199_999, 200_000, 200_001])('preserves %i bytes of JSON-shaped plain text verbatim', async (size) => {
+    // The UTF-8 byte count determines the viewer, even though the decoded string is much shorter.
+    const body = JSON.stringify({ x: 'é'.repeat(99_995) + 'x'.repeat(size - 199_998) })
+    const response = await loadResponse(body, 'text/plain; charset=utf-8')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      await flushPromises()
+      if (size > 200_000) {
+        const viewer = wrapper.get('[role="group"][aria-label="Body"]')
+        expect(viewer.get('.scalar-virtual-text-line').element.textContent).toBe(body)
+        const url = wrapper.get(downloadLink).attributes('href')
+        assert(url)
+        expect(await (await fetch(url)).text()).toBe(body)
+      } else {
+        const editor = EditorView.findFromDOM(wrapper.get<HTMLElement>('.cm-editor').element)
+        expect(editor?.state.doc.toString()).toBe(body)
+      }
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['text/yaml', 'application/javascript'])('preserves a large array literal served as %s', async (type) => {
+    const body = `[1,"${'x'.repeat(200_000)}"]`
+    const response = await loadResponse(body, type)
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('preserves a large plain-text body restored from history', () => {
+    const text = JSON.stringify({ x: 'x'.repeat(200_000) })
+    const mimeType = 'text/plain'
+    const harResponse: HarResponse = {
+      status: 200,
+      statusText: 'OK',
+      httpVersion: 'HTTP/1.1',
+      headers: [{ name: 'Content-Type', value: mimeType }],
+      cookies: [],
+      content: { size: text.length, mimeType, text },
+      redirectURL: '',
+      headersSize: -1,
+      bodySize: text.length,
+    }
+    const response = harToFetchResponse({ harResponse, method: 'GET', path: '/response' })
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(text)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('preserves JSON tokens in the large preview and displays the original body in Raw', async () => {
+    const message = 'x'.repeat(200_000)
+    const body = `{"id":9007199254740993,"flag":false,"flag":true,"message":"${message}"}`
+    const response = await loadResponse(body, 'application/problem+json; charset=utf-8')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      const buttons = wrapper.findAll('button')
+      const preview = buttons.find((button) => button.text() === 'Preview')
+      const raw = buttons.find((button) => button.text() === 'Raw')
+      assert(preview)
+      assert(raw)
+      expect(preview.attributes('aria-pressed')).toBe('true')
+      expect(raw.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.findAll('.scalar-virtual-text-line').map(({ element }) => element.textContent)).toStrictEqual([
+        '{',
+        '  "id": 9007199254740993,',
+        '  "flag": false,',
+        '  "flag": true,',
+        `  "message": "${message}"`,
+        '}',
+      ])
+
+      await raw.trigger('click')
+
+      expect(preview.attributes('aria-pressed')).toBe('false')
+      expect(raw.attributes('aria-pressed')).toBe('true')
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body)
+      const url = wrapper.get(downloadLink).attributes('href')
+      assert(url)
+      expect(await (await fetch(url)).text()).toBe(body)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('defaults very large JSON to Raw and offers Preview on demand', async () => {
+    const body = `{"message":"${'x'.repeat(5_000_000)}"}`
+    const response = await loadResponse(body, 'application/json')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    try {
+      const preview = wrapper.get('button[aria-pressed="false"]')
+      const raw = wrapper.get('button[aria-pressed="true"]')
+      expect(raw.text()).toBe('Raw')
+      expect(preview.text()).toBe('Preview')
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body.slice(0, 250_000))
+
+      await preview.trigger('click')
+
+      expect(preview.attributes('aria-pressed')).toBe('true')
+      expect(raw.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe('{')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps the original download bytes and releases obsolete download URLs', async () => {
+    const body = '\uFEFF' + 'x'.repeat(200_001)
+    const response = await loadResponse(body, 'text/plain; charset=utf-8')
+    const replacement = await loadResponse('y'.repeat(200_001), 'text/plain')
+    const wrapper = mount(ResponseBlock, { props: { ...defaultProps, response } })
+    const firstUrl = wrapper.get(downloadLink).attributes('href')
+    assert(firstUrl)
+    let nextUrl: string | undefined
+    try {
+      expect(wrapper.get('.scalar-virtual-text-line').element.textContent).toBe(body.slice(1))
+      const download = await fetch(firstUrl)
+      expect(Buffer.from(await download.arrayBuffer()).equals(Buffer.from(body, 'utf8'))).toBe(true)
+
+      await wrapper.setProps({ response: replacement })
+
+      nextUrl = wrapper.get(downloadLink).attributes('href')
+      assert(nextUrl)
+      await expect(fetch(firstUrl)).rejects.toThrow()
+      expect(await (await fetch(nextUrl)).text()).toBe('y'.repeat(200_001))
+    } finally {
+      wrapper.unmount()
+    }
+    await expect(fetch(nextUrl)).rejects.toThrow()
+  })
 
   it.each([
     ['attachment; filename="export.csv"', 'export.csv'],

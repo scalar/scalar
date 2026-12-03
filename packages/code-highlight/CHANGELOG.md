@@ -1,5 +1,9 @@
 # @scalar/code-highlight
 
+## 0.4.18
+
+No changes in this release.
+
 ## 0.4.17
 
 ### Patch Changes

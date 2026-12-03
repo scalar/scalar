@@ -189,6 +189,9 @@ export const es = {
   },
   'responseBodyStreaming': {
     'body': 'Cuerpo',
+    'received': 'Recibido: {size}',
+    'copyText': 'Copiar texto',
+    'downloadText': 'Descargar texto',
     'listening': 'Escuchando…',
     'cancel': 'Cancelar',
   },

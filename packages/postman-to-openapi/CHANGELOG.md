@@ -1,5 +1,11 @@
 # @scalar/postman-to-openapi
 
+## 0.7.39
+
+### Patch Changes
+
+- [#11341](https://github.com/scalar/scalar/pull/11341): fix: infer string schemas for blank Postman query and header values and for non-finite numbers. When merging requests, use populated examples to infer the shared parameter type and preserve blank and valueless examples.
+
 ## 0.7.38
 
 ### Patch Changes

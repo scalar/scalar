@@ -11,6 +11,8 @@ export type CodeExampleProps = {
   clientPickerLabel?: string
   /** Localized accessible name for the search field inside the client picker. */
   clientSearchLabel?: string
+  /** Localized accessible purpose of the request example picker. */
+  examplePickerLabel?: string
   /**
    * Localized accessible name for the focusable code sample. The selected client's title is
    * appended so the announcement also says which language the sample is in.
@@ -79,6 +81,10 @@ export type CodeExampleProps = {
    * ```
    */
   selectedExample?: string
+  /** Initial response example to use when the document-wide selection has no matching request. */
+  defaultResponseExample?: string
+  /** Named example selected by the response card for this operation. */
+  responseExampleSelection?: { key: string }
   /**
    * Event bus
    */
@@ -154,6 +160,7 @@ import {
 import { ScalarCombobox } from '@scalar/components/combobox'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
 import { freezeElement } from '@scalar/helpers/dom/freeze-element'
+import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -204,12 +211,15 @@ const {
   codeSampleUnavailable = 'No code sample available for this example.',
   clientPickerLabel = 'Change code sample language',
   clientSearchLabel = 'Search clients',
+  examplePickerLabel = 'Request example',
   codeSampleLabel = 'Code sample',
   clientOptions,
   selectedClient,
   selectedServer = null,
   selectedContentType,
   selectedExample,
+  defaultResponseExample,
+  responseExampleSelection,
   securitySchemes = [],
   method,
   eventBus,
@@ -233,6 +243,8 @@ const emit = defineEmits<{
    * snippet displays.
    */
   (e: 'update:exampleKey', value: string): void
+  /** Emitted when the user explicitly picks a request example. */
+  (e: 'selectExample', value: string): void
 }>()
 
 defineSlots<{
@@ -242,15 +254,46 @@ defineSlots<{
   'footer': ({ exampleName }: { exampleName: string }) => unknown
 }>()
 
-/** Grab the examples for the given content type */
-const requestBodyExamples = computed(() => {
+/** Prefer body labels for keys shared by the body and parameters. */
+const requestExampleOptions = computed(() => {
   const content = getResolvedRef(operation.requestBody)?.content ?? {}
   const contentType = selectedContentType || Object.keys(content)[0]
-  if (!contentType) return {}
+  const bodyExamples = Object.entries(
+    content[contentType ?? '']?.examples ?? {},
+  )
+  const examples = new Map(bodyExamples)
+  const pickerKeys = new Set(examples.keys())
+  for (const reference of operation.parameters ?? []) {
+    const parameter = getResolvedRef(reference)
+    if (!parameter) continue
 
-  const examples = content[contentType]?.examples ?? {}
-
-  return examples
+    const media =
+      'content' in parameter
+        ? getFirstMediaType(parameter.content)?.[1]
+        : undefined
+    for (const [key, example] of Object.entries({
+      ...media?.examples,
+      ...parameter.examples,
+    })) {
+      if (examples.has(key)) {
+        pickerKeys.add(key)
+      } else {
+        examples.set(key, example)
+      }
+    }
+  }
+  // A parameter example represents a request scenario when another request part
+  // or a response shares its key. Independent examples still supply parameter defaults.
+  for (const reference of Object.values(operation.responses ?? {})) {
+    const response = getResolvedRef(reference)
+    for (const media of Object.values(response?.content ?? {})) {
+      for (const key of Object.keys(media.examples ?? {})) {
+        if (examples.has(key)) pickerKeys.add(key)
+      }
+    }
+  }
+  // An unnamed parameter-only sample uses each parameter's existing default.
+  return { examples, pickerKeys, defaultKey: bodyExamples[0]?.[0] ?? '' }
 })
 
 /**
@@ -261,23 +304,40 @@ const requestBodyExamples = computed(() => {
  * on one operation should never blank out an operation that does not share the same example.
  */
 const localExampleKey = ref('')
+const requestPickerExamples = computed(() => {
+  const { examples, pickerKeys } = requestExampleOptions.value
+  return Object.fromEntries(
+    Array.from(examples).filter(
+      ([key]) => pickerKeys.has(key) || key === localExampleKey.value,
+    ),
+  )
+})
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
-const resolveExampleKey = (preferred: string | undefined): string => {
-  const keys = Object.keys(requestBodyExamples.value)
-  if (preferred && keys.includes(preferred)) {
+const resolveExampleKey = (
+  preferred: string | undefined,
+  fallback?: string,
+): string => {
+  const { examples, defaultKey } = requestExampleOptions.value
+  if (preferred && examples.has(preferred)) {
     return preferred
   }
+  if (fallback && examples.has(fallback)) {
+    return fallback
+  }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
-  if (localExampleKey.value && keys.includes(localExampleKey.value)) {
+  if (localExampleKey.value && examples.has(localExampleKey.value)) {
     return localExampleKey.value
   }
-  return keys[0] ?? ''
+  return defaultKey
 }
 
 // Set the initial example from the document-wide selection, falling back to the first example.
 // This runs during setup so the server renders the same example as the browser.
-localExampleKey.value = resolveExampleKey(selectedExample)
+localExampleKey.value = resolveExampleKey(
+  responseExampleSelection?.key ?? selectedExample,
+  defaultResponseExample,
+)
 
 // Follow the document-wide selection when it changes and this operation has that example
 watch(
@@ -287,19 +347,22 @@ watch(
   },
 )
 
-/** Reset the selected example key if the content type changes and the new content type doesn't have the previously selected example */
+// Status and media-type changes select a request example only on this operation.
 watch(
-  () => selectedContentType,
-  () => {
-    if (
-      !Object.keys(requestBodyExamples.value).includes(localExampleKey.value)
-    ) {
-      // Re-resolve so the new content type still follows the document-wide selection when it has
-      // that key, instead of always snapping back to the first example
-      localExampleKey.value = resolveExampleKey(selectedExample)
-    }
+  () => responseExampleSelection,
+  (selection) => {
+    if (selection) localExampleKey.value = resolveExampleKey(selection.key)
   },
 )
+
+watch(requestExampleOptions, ({ examples }) => {
+  if (!examples.has(localExampleKey.value)) {
+    localExampleKey.value = resolveExampleKey(
+      responseExampleSelection?.key ?? selectedExample,
+      defaultResponseExample,
+    )
+  }
+})
 
 // Keep the parent informed of the resolved key so a test-request button rendered outside this
 // component (e.g. the classic layout header) opens the client with the example the snippet shows
@@ -310,6 +373,7 @@ watchEffect(() => {
 /** Select an example locally and sync the choice across the document */
 const selectExample = (key: string) => {
   localExampleKey.value = key
+  emit('selectExample', key)
   eventBus.emit('workspace:update:selected-example', key)
 }
 
@@ -388,7 +452,7 @@ const resolvedOperation = computed(() =>
 
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
-  () => Object.keys(requestBodyExamples.value).length > 1,
+  () => requestExampleOptions.value.pickerKeys.size > 1,
 )
 
 /** Generate HAR data for webhook requests */
@@ -646,12 +710,11 @@ const id = useId()
       <div
         v-if="showExamplePicker"
         class="request-card-footer-addon">
-        <template v-if="Object.keys(requestBodyExamples).length">
-          <ExamplePicker
-            :examples="requestBodyExamples"
-            :modelValue="localExampleKey"
-            @update:modelValue="selectExample" />
-        </template>
+        <ExamplePicker
+          :examples="requestPickerExamples"
+          :label="examplePickerLabel"
+          :modelValue="localExampleKey"
+          @update:modelValue="selectExample" />
       </div>
       <!-- Otherwise the start of the footer is free for the caller -->
       <div

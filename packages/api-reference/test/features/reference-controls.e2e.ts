@@ -349,7 +349,7 @@ test.describe('reference controls', () => {
       await page.goto(example)
 
       const card = page.locator('.request-card')
-      const picker = card.getByRole('button', { name: 'Earth', exact: true })
+      const picker = card.getByRole('button', { name: 'Request example: Earth', exact: true })
       await picker.scrollIntoViewIfNeeded()
       await expect(picker).toBeVisible()
 
@@ -386,7 +386,7 @@ test.describe('reference controls', () => {
       await expect(page.getByRole('option', { name: 'Mars', exact: true })).toBeVisible()
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
-      await expect(card.getByRole('button', { name: 'Mars', exact: true })).toBeFocused()
+      await expect(card.getByRole('button', { name: 'Request example: Mars', exact: true })).toBeFocused()
     })
   }
 })

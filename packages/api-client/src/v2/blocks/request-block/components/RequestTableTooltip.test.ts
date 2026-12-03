@@ -111,6 +111,18 @@ describe('RequestTableTooltip', () => {
     expect(await openTooltip(wrapper)).toBe('Value must be a number (e.g., 42.5)')
   })
 
+  it('does not flag an empty optional parameter with a format', () => {
+    const wrapper = mountTooltip({ value: '', schema: { type: 'string', format: 'date' } })
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('More Information')
+  })
+
+  it('flags an empty required parameter with a format', () => {
+    const wrapper = mountTooltip({ value: '', schema: { type: 'string', format: 'date' }, isRequired: true })
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Input is invalid')
+  })
+
   it('updates trigger visibility when the content changes', async () => {
     const wrapper = mountTooltip({ value: '', schema: { __scalar_: '' } })
     expect(wrapper.find('button').exists()).toBe(false)

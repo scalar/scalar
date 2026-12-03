@@ -187,6 +187,9 @@ export const en = {
   },
   responseBodyStreaming: {
     body: 'Body',
+    received: '{size} received',
+    copyText: 'Copy text',
+    downloadText: 'Download text',
     listening: 'Listening\u2026',
     cancel: 'Cancel',
   },

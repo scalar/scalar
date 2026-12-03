@@ -50,7 +50,12 @@ import {
   scrollSidebarToTop,
   type Item,
 } from '@scalar/sidebar'
-import { getThemeStyles, hasObtrusiveScrollbars } from '@scalar/themes'
+import {
+  getThemeStyles,
+  hasObtrusiveScrollbars,
+  isBuiltInThemeId,
+  isReservedThemeSlug,
+} from '@scalar/themes'
 import {
   DEFAULT_MODELS_SECTION_LABEL,
   type AnyApiReferenceConfiguration,
@@ -87,7 +92,7 @@ import {
   isAsyncApiDocument,
   isOpenApiDocument,
 } from '@scalar/workspace-store/schemas/type-guards'
-import { useMediaQuery, useScrollLock } from '@vueuse/core'
+import { useMediaQuery, useMutationObserver, useScrollLock } from '@vueuse/core'
 import {
   computed,
   defineAsyncComponent,
@@ -469,65 +474,6 @@ provide(NAVIGATION_HREF, (id: string): string =>
 const getSidebarItemHref = (item: Item): string =>
   makeHrefFromId(item.id, basePath.value, isMultiDocument.value)
 
-/**
- * The theme picked in the localhost developer tools, if it differs from the configured one.
- *
- * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
- * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
- * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
- * We therefore emit the picked theme without a layer, which wins because our style tag comes
- * after the integration styles in the document.
- */
-const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
-  () => {
-    const overrideTheme = configurationOverrides.value.theme
-    if (!overrideTheme) {
-      return undefined
-    }
-
-    const configuredTheme =
-      configList.value[activeSlug.value]?.config?.theme ?? 'default'
-
-    return overrideTheme === configuredTheme ? undefined : overrideTheme
-  },
-)
-
-const themeStyle = computed(() =>
-  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
-    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
-    layer: toolbarTheme.value ? false : undefined,
-  }),
-)
-
-/**
- * Keep the unlayered toolbar theme in its own style element before custom CSS.
- * This preserves custom CSS priority without invalidating its leading `@import` rules.
- */
-const toolbarStyleContent = computed(() =>
-  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
-)
-
-/**
- * Custom CSS plus the layered theme when there is no toolbar override.
- *
- * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
- * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
- * the server while the client keeps `"`, which both breaks the CSS and causes a
- * hydration mismatch.
- *
- * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
- * but during server rendering the string lands in the HTML stream unescaped, so
- * `customCss` coming from a docs platform where readers can supply their own
- * theme would otherwise be able to close the tag and open a `<script>`.
- */
-const styleContent = computed(() => {
-  const customCss = mergedConfig.value.customCss ?? ''
-
-  return escapeCssForStyleTag(
-    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
-  )
-})
-
 // ---------------------------------------------------------------------------
 /** Navigation State Handling */
 
@@ -626,6 +572,7 @@ function syncSlugAndUrlWithDocument(
  * user entered. Hooks only run from `notifyInit` onwards, once the client store exists.
  */
 const pluginManager = createPluginManager({
+  isReservedThemeSlug,
   plugins: Object.values(configList.value).flatMap(
     (c) => c.config.plugins ?? [],
   ),
@@ -653,6 +600,103 @@ provide(MARKDOWN_RENDER_HOOKS, pluginManager.getMarkdownRenderHooks())
 
 /** Document formats contributed by plugins, registered with both stores so they agree on every document. */
 const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())
+
+// ---------------------------------------------------------------------------
+/** Theme Styles */
+
+/** Themes contributed by plugins, next to the built-in ones */
+const registeredThemes = pluginManager.getThemes()
+
+/** The theme picked in the localhost developer tools, if it differs from the configured one. */
+const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
+  () => {
+    const overrideTheme = configurationOverrides.value.theme
+    if (!overrideTheme) {
+      return undefined
+    }
+
+    const configuredTheme =
+      configList.value[activeSlug.value]?.config?.theme ?? 'default'
+
+    return overrideTheme === configuredTheme ? undefined : overrideTheme
+  },
+)
+
+const activeTheme = computed(
+  () => toolbarTheme.value ?? mergedConfig.value.theme,
+)
+const activeRegisteredTheme = computed(() =>
+  registeredThemes.find(({ slug }) => slug === activeTheme.value),
+)
+
+// Integrations suppress their bundled palette when a registered theme is active.
+// Built-in toolbar picks still need unlayered CSS to override those palettes.
+const hasUnlayeredToolbarTheme = computed(() =>
+  Boolean(toolbarTheme.value && !activeRegisteredTheme.value),
+)
+
+const themeStyle = computed(() =>
+  getThemeStyles(activeTheme.value, {
+    layer: hasUnlayeredToolbarTheme.value ? false : undefined,
+    themes: registeredThemes,
+  }),
+)
+
+/**
+ * Keep the unlayered toolbar theme in its own style element before custom CSS.
+ * This preserves custom CSS priority without invalidating its leading `@import` rules.
+ */
+const toolbarStyleContent = computed(() =>
+  hasUnlayeredToolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
+)
+
+/**
+ * Custom CSS followed by the active theme when it is layered.
+ *
+ * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
+ * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
+ * the server while the client keeps `"`, which both breaks the CSS and causes a
+ * hydration mismatch.
+ *
+ * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
+ * but during server rendering the string lands in the HTML stream unescaped, so
+ * `customCss` coming from a docs platform where readers can supply their own
+ * theme would otherwise be able to close the tag and open a `<script>`.
+ */
+const styleContent = computed(() => {
+  const customCss = mergedConfig.value.customCss ?? ''
+
+  return escapeCssForStyleTag(
+    hasUnlayeredToolbarTheme.value
+      ? customCss
+      : `${customCss}\n${themeStyle.value}`,
+  )
+})
+
+/**
+ * An unknown theme renders the default theme, so warn once per name. A typo, or a plugin URL that failed to
+ * load, would otherwise go unnoticed. Only in the browser: on the server, `pluginUrls` have not loaded yet.
+ */
+const warnedThemes = new Set<string>()
+watch(
+  activeTheme,
+  (theme) => {
+    if (
+      typeof window === 'undefined' ||
+      !theme ||
+      isBuiltInThemeId(theme) ||
+      warnedThemes.has(theme) ||
+      activeRegisteredTheme.value
+    ) {
+      return
+    }
+    warnedThemes.add(theme)
+    console.warn(
+      `[@scalar/api-reference] No theme is registered as "${theme}", so the default theme is used.`,
+    )
+  },
+  { immediate: true },
+)
 
 // ---------------------------------------------------------------------------
 /** Workspace Store Initialization */
@@ -733,8 +777,27 @@ pluginManager.notifyInit(mergedConfig.value)
 
 watch(mergedConfig, (config) => pluginManager.notifyConfigChange(config))
 
-// TODO: persistence should be hoisted into standalone
-// Client side integrations will want to handle dark mode externally
+/** Registered themes follow the Docusaurus site mode when its bundled palette is inactive. */
+const docusaurusColorMode = ref<'light' | 'dark'>()
+const docusaurusRoot = computed(() =>
+  typeof document !== 'undefined' &&
+  mergedConfig.value._integration === 'docusaurus' &&
+  activeRegisteredTheme.value
+    ? document.documentElement
+    : undefined,
+)
+const syncDocusaurusColorMode = (): void => {
+  const mode = docusaurusRoot.value?.dataset.theme
+  docusaurusColorMode.value =
+    mode === 'light' || mode === 'dark' ? mode : undefined
+}
+onMounted(syncDocusaurusColorMode)
+watch(docusaurusRoot, syncDocusaurusColorMode)
+useMutationObserver(docusaurusRoot, syncDocusaurusColorMode, {
+  attributes: true,
+  attributeFilter: ['data-theme'],
+})
+
 const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
   initialColorMode: {
     true: 'dark' as const,
@@ -742,6 +805,10 @@ const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
+  hostColorMode: () =>
+    docusaurusRoot.value
+      ? (mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value)
+      : undefined,
 })
 
 /** Browser preferences must not overwrite the server's controls before hydration finishes. */
@@ -2564,6 +2631,7 @@ const sidebarCta = computed((): SidebarCta => {
       v-html="toolbarStyleContent" />
     <component
       :is="'style'"
+      :data-scalar-registered-theme="activeRegisteredTheme?.slug"
       v-html="styleContent" />
     <!-- eslint-enable vue/no-v-text-v-html-on-component -->
     <!-- Localhost only, in a single conditional so a hosted root gains one placeholder at most -->

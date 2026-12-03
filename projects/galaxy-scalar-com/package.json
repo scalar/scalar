@@ -16,7 +16,7 @@
     "swagger",
     "petstore"
   ],
-  "version": "0.2.32",
+  "version": "0.2.33",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -35,6 +35,7 @@
     "@scalar/helpers": "workspace:*",
     "@scalar/hono-api-reference": "workspace:*",
     "@scalar/mock-server": "workspace:*",
+    "@scalar/themes": "workspace:*",
     "@types/node": "catalog:*",
     "hono": "catalog:*",
     "wrangler": "catalog:*"

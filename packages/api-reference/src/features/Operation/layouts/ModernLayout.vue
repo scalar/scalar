@@ -43,6 +43,7 @@ import {
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
+import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -153,6 +154,19 @@ useResizeObserver(
 
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
+
+const {
+  defaultResponseExample,
+  responseExampleSelection,
+  resolvedExampleKey,
+  hasExplicitRequestExample,
+  selectRequestExample,
+  selectResponseExample,
+} = useOperationResponseExample(
+  () => operation.responses,
+  () => selectedExample,
+  () => selectedResponseContentTypes.value,
+)
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -361,7 +375,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :codeSampleUnavailable="
                 translate('operation.codeSampleUnavailable')
               "
+              :defaultResponseExample
               :eventBus
+              :examplePickerLabel="translate('operation.requestExample')"
               fallback
               :isWebhook
               :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -373,11 +389,14 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :requestBodyCompositionSelection="
                 requestBodyCompositionSelectionForCodeSample
               "
+              :responseExampleSelection
               :securitySchemes="selectedSecuritySchemes"
               :selectedClient
               :selectedContentType="selectedRequestBodyContentType"
               :selectedExample
-              :selectedServer>
+              :selectedServer
+              @selectExample="selectRequestExample"
+              @update:exampleKey="resolvedExampleKey = $event">
               <template #header>
                 <OperationPath
                   class="font-code text-c-2 [&_em]:text-c-1 min-w-0 [&_em]:not-italic"
@@ -407,12 +426,14 @@ const { level: headingLevel } = useDocumentOutline('operation')
             <ExampleResponses
               v-if="operation.responses"
               :eventBus
+              :hasExplicitRequestExample
               :jsonSchemaDialect="document?.jsonSchemaDialect"
               :openapiVersion
               :responses="operation.responses"
               :selectedContentTypes="selectedResponseContentTypes"
               :selectedExample
-              style="margin-top: 12px" />
+              style="margin-top: 12px"
+              @selectExample="selectResponseExample" />
           </ScalarErrorBoundary>
         </div>
       </div>

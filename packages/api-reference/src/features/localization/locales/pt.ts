@@ -79,6 +79,7 @@ export const pt = {
     headers: 'Cabeçalhos',
     pathParameters: 'Parâmetros de Caminho',
     queryParameters: 'Parâmetros de Consulta',
+    requestExample: 'Exemplo de requisição',
     requestBody: 'Corpo da Requisição',
     responses: 'Respostas',
     testRequest: 'Testar Requisição',

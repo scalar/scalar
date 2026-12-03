@@ -78,6 +78,7 @@ export const es = {
     headers: 'Encabezados',
     pathParameters: 'Parámetros de ruta',
     queryParameters: 'Parámetros de consulta',
+    requestExample: 'Ejemplo de solicitud',
     requestBody: 'Cuerpo de la solicitud',
     responses: 'Respuestas',
     testRequest: 'Probar solicitud',
