@@ -1,27 +1,19 @@
 # Start with an agent
 
-Use a coding agent such as Claude or Cursor to create a Scalar Docs project from an existing codebase. Scalar gives you a prompt that carries the site's appearance settings and the steps for creating and publishing the project.
+Open your codebase in a coding agent, then copy and paste this prompt.
 
-## Get the prompt
+<scalar-prompt title="Create docs for this codebase">
 
-1. Open **Docs** in the [Scalar Dashboard](https://dashboard.scalar.com/docs) and start a new project.
-2. Name the project and choose **Start with an agent**.
-3. In **Make it yours**, choose your theme, layout, and navigation, then click **Continue**.
-4. In **Hand it to your agent**, click **Copy prompt**. Open your codebase in your coding agent and paste the prompt there.
+```md
+Create a Scalar Docs site for this codebase.
 
-## Create and publish the project
+1. Read the codebase and write Markdown guides in `scalar-docs/pages/`. Start with a getting-started guide that explains what the project does, how to install it, and how to run a first example. Describe behavior you can verify from the code.
+2. Add `scalar-docs/scalar.config.json` with `"scalar": "2.0.0"`, a site title in `info.title`, and a `navigation.routes` entry for each guide. Use file paths relative to `scalar-docs/`. If the codebase has an OpenAPI document, copy it into that folder and add an `openapi` route for it.
+3. Run `npx -y @scalar/cli project check-config scalar-docs/scalar.config.json` from the repository root and fix any errors. From `scalar-docs/`, run `npx -y @scalar/cli project preview --no-open` and give me the local preview URL.
+4. If I ask you to publish, confirm the project name and Scalar team with me. Use `npx -y @scalar/cli auth whoami` to check sign-in and `npx -y @scalar/cli auth login` if needed. Let me complete sign-in in my browser. Select the team with `npx -y @scalar/cli team set --team <team-id>`.
+5. To publish, create the project with `npx -y @scalar/cli project create --name "<project name>" --json`. Use the returned slug to run `npx -y @scalar/cli project publish --slug <slug>` from `scalar-docs/`, then share the published URL. If my plan does not include publishing, keep the files and share the local preview instead.
 
-The agent uses the Scalar CLI to check your sign-in, select the team shown in the prompt, and create the project. If the CLI asks you to sign in, complete the sign-in in your browser when prompted. The agent can use Scalar's MCP server if you already connected it. The CLI covers the whole workflow on its own.
-
-The agent creates a `scalar-docs/` folder with your `scalar.config.json` and Markdown pages based on the codebase. If the codebase includes an OpenAPI document, the prompt asks the agent to add it as an interactive API reference. The agent validates the configuration and publishes the folder. Open the published URL to review the site, or continue editing the files in the Scalar editor.
-
-## Preview locally
-
-If your plan does not include publishing, keep the generated folder and run the preview command locally from the repository root.
-
-```bash
-cd scalar-docs
-npx @scalar/cli project preview
+Use Scalar's MCP server at `https://mcp.scalar.com/` for reference if it is already connected. The CLI can complete the workflow on its own.
 ```
 
-See [Deploy with the CLI](deployment/cli.md) when you're ready to publish the project.
+</scalar-prompt>
