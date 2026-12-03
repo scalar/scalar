@@ -1,6 +1,9 @@
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type DarkLightMode, applyColorMode, getSystemColorMode } from '@scalar/helpers/theme/color-mode'
 import { literal, union, validate } from '@scalar/validation'
 import { type MaybeRefOrGetter, computed, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
+
+import { useDocumentRoot } from '../useDocumentRoot'
 
 const colorMode = ref<ColorMode>('dark')
 
@@ -25,6 +28,10 @@ export type { DarkLightMode }
 
 /**
  * A composable hook that provides color mode (dark/light) functionality.
+ *
+ * On a normal page it also puts the mode class on the body. Inside a shadow root it leaves the
+ * host page's body alone, and whoever renders into the shadow root puts the class on an element
+ * in there.
  */
 export function useColorMode(
   opts: {
@@ -38,6 +45,7 @@ export function useColorMode(
 ) {
   const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
   const hostMode = computed(() => toValue(hostColorMode))
+  const documentRoot = useDocumentRoot()
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
@@ -79,7 +87,7 @@ export function useColorMode(
 
   /** Applies the appropriate color mode class to the body. */
   function applyBodyColorMode(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined') {
+    if (typeof document === 'undefined' || typeof window === 'undefined' || isShadowRoot(documentRoot)) {
       return
     }
 

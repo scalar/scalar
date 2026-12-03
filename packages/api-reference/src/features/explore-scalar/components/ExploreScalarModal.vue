@@ -9,7 +9,6 @@ import {
   ScalarIconX,
 } from '@scalar/icons'
 import type { ExternalUrls } from '@scalar/types/api-reference'
-import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
@@ -154,11 +153,13 @@ const changeStep = async (next: 'overview' | 'demo'): Promise<void> => {
   await resize.finished.catch(() => undefined)
 }
 
-const documentRoot = useDocumentRoot()
-
-/** The booking calendar follows the color mode of the surrounding reference */
-const isDarkMode = (): boolean =>
-  documentRoot?.querySelector('.dark-mode') != null
+/**
+ * The booking calendar follows the color mode it renders in. We look at its ancestors only,
+ * because code samples elsewhere on the page are always dark.
+ */
+const isInDarkMode = (element: HTMLElement): boolean =>
+  element.closest('.dark-mode, .light-mode')?.classList.contains('dark-mode') ??
+  false
 
 const showDemo = async (): Promise<void> => {
   calFailed.value = false
@@ -173,7 +174,10 @@ const showDemo = async (): Promise<void> => {
   }
 
   try {
-    await mountCalInline(calEl.value, isDarkMode() ? 'dark' : 'light')
+    await mountCalInline(
+      calEl.value,
+      isInDarkMode(calEl.value) ? 'dark' : 'light',
+    )
   } catch {
     // The booking page link under the calendar is the way out when the embed cannot load
     calFailed.value = true

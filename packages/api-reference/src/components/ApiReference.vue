@@ -37,8 +37,10 @@ import {
   ScalarSidebarFooter,
   ScalarSidebarSection,
 } from '@scalar/components/sidebar'
+import { useProvideTeleport } from '@scalar/components/teleport'
 import { escapeCssForStyleTag } from '@scalar/helpers/dom/escape-css-for-style-tag'
 import { getActiveElement } from '@scalar/helpers/dom/get-active-element'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { toJsonCompatible } from '@scalar/helpers/object/to-json-compatible'
 import { slugify } from '@scalar/helpers/string/slugify'
 import { isLocalUrl } from '@scalar/helpers/url/is-local-url'
@@ -225,6 +227,15 @@ const { copyToClipboard } = useClipboard()
 
 /** Where to look things up by id or selector, the shadow root when the reference is embedded in one */
 const documentRoot = useDocumentRoot()
+
+/** Whether the reference is embedded in a shadow root, where the host page's body is out of reach */
+const isEmbedded = isShadowRoot(documentRoot)
+
+/**
+ * Popups in an embed render into a target next to the reference, so they get its theme colors.
+ * On a normal page they keep going to the body.
+ */
+const teleportTargetId = isEmbedded ? useProvideTeleport() : undefined
 
 /**
  * Used to inject the environment into built packages
@@ -818,6 +829,21 @@ const hydratedIsDarkMode = hydrationState.value
 const isDarkMode = computed(() =>
   hydrationState.value ? hydratedIsDarkMode : browserIsDarkMode.value,
 )
+
+/**
+ * The color mode class for an embed, which cannot use the one on the host page's body.
+ *
+ * The forced mode is read from the configuration, because other color mode toggles on the page
+ * share the state behind `isDarkMode` and can change it.
+ */
+const embeddedColorModeClass = computed<string | undefined>(() => {
+  if (!isEmbedded) {
+    return undefined
+  }
+  const forcedMode = mergedConfig.value.forceDarkModeState
+  const isDark = forcedMode ? forcedMode === 'dark' : isDarkMode.value
+  return isDark ? 'dark-mode' : 'light-mode'
+})
 
 /**
  * The active document passed to the search modal. Both OpenAPI and AsyncAPI
@@ -2420,15 +2446,20 @@ const {
   getStickyToolbar,
 )
 
-/** The shell mirrors its layout with the document direction. Header measurements are client-only. */
+/**
+ * The shell mirrors its layout with the document direction. Header measurements are client-only.
+ * An embed carries its color mode here, so everything the reference renders is inside it.
+ */
 const referenceRootAttrs = computed(() => {
   const shellAttrs = isShell.value
     ? {
-        'class': 'scalar-app references-shell',
+        'class': ['scalar-app references-shell', embeddedColorModeClass.value],
         'dir': apiReferenceLocalization.direction.value,
         'data-shell-panel': isShellPanelShown.value ? '' : undefined,
       }
-    : {}
+    : embeddedColorModeClass.value
+      ? { class: embeddedColorModeClass.value }
+      : {}
 
   return navigationInset.value ||
     toolbarInset.value !== undefined ||
@@ -2990,6 +3021,10 @@ const sidebarCta = computed((): SidebarCta => {
       </div>
     </div>
     <ScalarToasts />
+    <div
+      v-if="teleportTargetId"
+      :id="teleportTargetId"
+      class="scalar-teleport-root contents" />
   </div>
 </template>
 
@@ -3229,7 +3264,8 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   /* Darker than the card rather than lighter, so it still reads as a backdrop */
-  .dark-mode .references-shell {
+  .dark-mode .references-shell,
+  .references-shell.dark-mode {
     --refs-shell-backdrop: color-mix(
       in srgb,
       var(--scalar-background-1) 25%,

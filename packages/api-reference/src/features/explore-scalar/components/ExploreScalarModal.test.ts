@@ -1,6 +1,7 @@
 import { type ModalState, useModal } from '@scalar/components/modal'
 import { stubDialogApi } from '@scalar/helpers/testing/stub-dialog'
 import type { ExternalUrls } from '@scalar/types/api-reference'
+import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,36 +48,44 @@ type MountOptions = {
   workspace?: WorkspaceStore
   /** The app mounts the dialog closed and opens it later; most tests start open for brevity */
   startOpen?: boolean
+  /** Renders the dialog into this element instead of <body> */
+  container?: HTMLElement
 }
 
 /**
- * The dialog is mounted into <body>, so everything inside it is queried through the document.
+ * The dialog is mounted into <body> by default, so everything inside it is queried through the document.
  * An explicit `url: undefined` stands for an inline document, so it must not fall back to the default.
  */
 const mountModal = async (options: MountOptions = {}): Promise<ModalState> => {
   const url = 'url' in options ? options.url : 'https://api.acme.io/openapi.json'
-  const { usesViewTransition = false, workspace = createWorkspace(), startOpen = true } = options
+  const {
+    usesViewTransition = false,
+    workspace = createWorkspace(),
+    startOpen = true,
+    container = document.body,
+  } = options
   const state = useModal()
   state.open = startOpen
   mount(ExploreScalarModal, {
-    attachTo: document.body,
+    attachTo: container,
     props: { state, externalUrls, url, workspace, usesViewTransition, morphStickers: false },
+    global: { provide: { [DOCUMENT_ROOT_SYMBOL]: container.getRootNode() } },
   })
   await flushPromises()
   await flushPromises()
   return state
 }
 
-const getDialog = (): HTMLElement => {
-  const dialog = document.querySelector<HTMLElement>('dialog[open]')
+const getDialog = (root: ParentNode = document): HTMLElement => {
+  const dialog = root.querySelector<HTMLElement>('dialog[open]')
   if (!dialog) {
     throw new Error('Expected the dialog to be open')
   }
   return dialog
 }
 
-const findInDialog = (selector: string, text: string) =>
-  Array.from(getDialog().querySelectorAll<HTMLElement>(selector)).find((el) => el.textContent?.includes(text))
+const findInDialog = (selector: string, text: string, root?: ParentNode) =>
+  Array.from(getDialog(root).querySelectorAll<HTMLElement>(selector)).find((el) => el.textContent?.includes(text))
 
 const getSignUp = () => findInDialog('a, button', 'Try it out for free')
 /** The close and back circles are icon-only, so they are found by their accessible names */
@@ -114,6 +123,8 @@ afterEach(() => {
   // jsdom has no Web Animations API; the morph test stubs it on the prototype
   Reflect.deleteProperty(HTMLElement.prototype, 'animate')
   restoreDialogApi()
+  document.body.classList.remove('dark-mode', 'light-mode')
+  document.querySelectorAll('[data-test-fixture]').forEach((element) => element.remove())
 })
 
 describe('ExploreScalarModal', () => {
@@ -177,6 +188,47 @@ describe('ExploreScalarModal', () => {
     expect(getDialog().querySelector('h2')?.textContent).toContain('Book a demo with Marc, our CEO')
     expect(document.activeElement).toBe(getIconButton('Back'))
     expect(getSignUp()).toBeUndefined()
+  })
+
+  it('ignores always-dark code samples when it picks the calendar theme', async () => {
+    mountCalMock.mockResolvedValue(undefined)
+    const codeSample = document.createElement('div')
+    codeSample.className = 'dark-mode'
+    codeSample.dataset.testFixture = ''
+    document.body.append(codeSample)
+    document.body.classList.add('light-mode')
+    await mountModal()
+
+    await click(findInDialog('button', 'or get a demo with Marc'))
+
+    expect(mountCalMock.mock.calls[0]?.[1]).toBe('light')
+  })
+
+  it('uses the dark calendar when the page is dark', async () => {
+    mountCalMock.mockResolvedValue(undefined)
+    document.body.classList.add('dark-mode')
+    await mountModal()
+
+    await click(findInDialog('button', 'or get a demo with Marc'))
+
+    expect(mountCalMock.mock.calls[0]?.[1]).toBe('dark')
+  })
+
+  it('follows the embed instead of the host page inside a shadow root', async () => {
+    mountCalMock.mockResolvedValue(undefined)
+    document.body.classList.add('light-mode')
+    const host = document.createElement('div')
+    host.dataset.testFixture = ''
+    document.body.append(host)
+    const root = host.attachShadow({ mode: 'open' })
+    const container = document.createElement('div')
+    container.className = 'dark-mode'
+    root.append(container)
+    await mountModal({ container })
+
+    await click(findInDialog('button', 'or get a demo with Marc', root))
+
+    expect(mountCalMock.mock.calls[0]?.[1]).toBe('dark')
   })
 
   it('returns to the overview from the booking step', async () => {
