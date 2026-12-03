@@ -335,8 +335,8 @@ class ScalarConfig(BaseModel):
 
 
 scalar_theme = """
-/* basic theme */
-.light-mode {
+/* Use the bundled palette until the developer tools select a registered theme. */
+:where(:root:not(:has([data-scalar-registered-theme]))) .light-mode {
   --scalar-color-1: #1b1b1b;
   --scalar-color-2: #757575;
   --scalar-color-3: #8e8e8e;
@@ -349,7 +349,7 @@ scalar_theme = """
 
   --scalar-border-color: rgba(0, 0, 0, 0.1);
 }
-.dark-mode {
+:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode {
   --scalar-color-1: rgba(255, 255, 255, 0.9);
   --scalar-color-2: rgba(255, 255, 255, 0.62);
   --scalar-color-3: rgba(255, 255, 255, 0.44);
@@ -363,7 +363,7 @@ scalar_theme = """
   --scalar-border-color: rgba(255, 255, 255, 0.1);
 }
 /* Document Sidebar */
-.light-mode .t-doc__sidebar {
+:where(:root:not(:has([data-scalar-registered-theme]))) .light-mode .t-doc__sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-item-hover-color: currentColor;
   --scalar-sidebar-item-hover-background: var(--scalar-background-2);
@@ -377,7 +377,7 @@ scalar_theme = """
   --scalar-sidebar-search--color: var(--scalar-color-3);
 }
 
-.dark-mode .sidebar {
+:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode .sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-item-hover-color: currentColor;
   --scalar-sidebar-item-hover-background: var(--scalar-background-2);
@@ -392,7 +392,7 @@ scalar_theme = """
 }
 
 /* advanced */
-.light-mode {
+:where(:root:not(:has([data-scalar-registered-theme]))) .light-mode {
   --scalar-button-1: rgb(49 53 56);
   --scalar-button-1-color: #fff;
   --scalar-button-1-hover: rgb(28 31 33);
@@ -407,7 +407,7 @@ scalar_theme = """
   --scalar-scrollbar-color: rgba(0, 0, 0, 0.18);
   --scalar-scrollbar-color-active: rgba(0, 0, 0, 0.36);
 }
-.dark-mode {
+:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode {
   --scalar-button-1: #f6f6f6;
   --scalar-button-1-color: #000;
   --scalar-button-1-hover: #e7e7e7;
