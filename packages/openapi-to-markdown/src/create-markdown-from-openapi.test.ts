@@ -576,6 +576,26 @@ Test description`
     expect(result).toContain(markdown)
   })
 
+  it('renders the API summary below the title', async () => {
+    const result = await createMarkdownFromOpenApi({
+      openapi: '3.1.1',
+      info: {
+        title: 'Test API',
+        summary: 'Manage *pets* in one place.',
+        version: '1.0.0',
+        description: 'Long description',
+      },
+      paths: {},
+    })
+
+    expect(result.trimEnd().split('\n\n')).toEqual([
+      '# Test API',
+      'Manage \\*pets\\* in one place.',
+      expect.stringContaining('OpenAPI Version'),
+      'Long description',
+    ])
+  })
+
   it('renders request body and response schemas', async () => {
     const content = {
       openapi: '3.1.1',
