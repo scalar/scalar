@@ -12,6 +12,7 @@ import { SidebarToggle } from '@scalar/api-client/components/sidebar'
 import type { ClientLayout } from '@scalar/api-client/types'
 import { useGlobalHotKeys } from '@scalar/api-client/v2/hooks'
 import { type WorkspaceGroup } from '@scalar/components/menu'
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { ScalarModal, useModal } from '@scalar/components/modal'
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
 import {
@@ -19,6 +20,8 @@ import {
   type ClientPlugin,
 } from '@scalar/oas-utils/helpers'
 import { ScalarToasts } from '@scalar/use-toasts'
+import { getPathItemOperation } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { extensions } from '@scalar/workspace-store/schemas/extensions'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { computed, onBeforeUnmount, watch } from 'vue'
@@ -34,6 +37,7 @@ import PublishDocumentModal from '@/features/app/components/PublishDocumentModal
 import SplashScreen from '@/features/app/components/SplashScreen.vue'
 import SyncConflictResolutionEditor from '@/features/app/components/SyncConflictResolutionEditor.vue'
 import ThemeStyle from '@/features/app/components/ThemeStyle.vue'
+import { getRouteParam } from '@/features/app/helpers/get-route-param'
 import type { RouteProps } from '@/features/app/helpers/routes'
 import { useDocumentSync } from '@/features/app/hooks/use-document-sync'
 import { useDocumentWatcher } from '@/features/app/hooks/use-document-watcher'
@@ -175,6 +179,37 @@ useDocumentWatcher({
     app.store.value?.workspace[extensions.workspace.activeDocument],
   store: app.store,
   initialTimeout: DEFAULT_DOCUMENT_WATCH_TIMEOUT,
+  onRebase: async (documentName, previousDocument): Promise<void> => {
+    // The user may have navigated while the source was loading.
+    const route = app.router.currentRoute.value
+    const path = getRouteParam('pathEncoded', route)
+    const method = getRouteParam('method', route)
+    if (
+      getRouteParam('documentSlug', route) !== documentName ||
+      !path ||
+      !method
+    ) {
+      return
+    }
+
+    const document = app.store.value?.workspace.documents[documentName]
+    if (!isOpenApiDocument(document)) {
+      return
+    }
+
+    const previousOperation = getResolvedRef(
+      getPathItemOperation(getOwnEntry(previousDocument.paths, path), method),
+    )
+    const operation = getResolvedRef(
+      getPathItemOperation(getOwnEntry(document.paths, path), method),
+    )
+    if (previousOperation && !operation) {
+      await app.router.replace({
+        name: 'document.overview',
+        params: { documentSlug: documentName },
+      })
+    }
+  },
 })
 
 /** Color mode */
