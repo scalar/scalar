@@ -159,12 +159,22 @@ describe('sandboxFrameUrl', () => {
     setElectron(false)
     stubLocation('https://client.scalar.com/@team/workspace/get-started')
 
-    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox/')
+    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox.html')
   })
 
   it('keeps the origin-root anchor on the web at the application root', () => {
     setElectron(false)
     stubLocation('https://client.scalar.com/')
+
+    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox.html')
+  })
+
+  it('uses the configured web path on the current origin', async () => {
+    setElectron(false)
+    stubLocation('https://client.scalar.com/@team/workspace/get-started')
+    vi.resetModules()
+    const { sandboxFrameUrl, setWebSandboxPath } = await import('./sandbox-adapter')
+    setWebSandboxPath('/sandbox/')
 
     expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox/')
   })
@@ -361,32 +371,35 @@ describe('executeInPostmanSandbox', () => {
     ])
   })
 
-  it('reports the readiness timeout and retries on the next script', async () => {
-    // jsdom never loads the iframe `src`, so the frame neither posts `ready` nor fires an `error`
-    // event — exactly the silent failure (bundle 404, CSP block, boot crash) the readiness timeout
-    // guards against. Without that timeout these promises would never settle and the test would
-    // time out.
+  it('reports the readiness timeout and executes the next script in a fresh iframe', async () => {
     vi.useFakeTimers()
 
-    const runOnce = async () => {
-      const reportResults = vi.fn()
-      const { execution } = await executeScript('pre-request', reportResults)
-      await vi.runAllTimersAsync()
-      await expect(execution).resolves.toBeUndefined()
-      expect(reportResults).toHaveBeenCalledExactlyOnceWith([
-        {
-          title: 'Pre-request script sandbox',
-          passed: false,
-          duration: expect.any(Number),
-          error: 'Sandbox iframe did not report readiness within 30000ms',
-          status: 'failed',
-        },
-      ])
-    }
+    // With no readiness message, the first execution must time out and discard its frame.
+    const reportResults = vi.fn()
+    const { execution } = await executeScript('pre-request', reportResults)
+    const { iframe: firstIframe } = getSandboxFrame()
 
-    await runOnce()
-    // A second call must retry with a fresh frame: the timeout clears the cached frame promise, so
-    // one broken boot does not freeze script execution for the rest of the session.
-    await runOnce()
+    await vi.advanceTimersByTimeAsync(30_000)
+    await expect(execution).resolves.toBeUndefined()
+    expect(firstIframe.isConnected).toBe(false)
+    expect(reportResults).toHaveBeenCalledExactlyOnceWith([
+      {
+        title: 'Pre-request script sandbox',
+        passed: false,
+        duration: expect.any(Number),
+        error: 'Sandbox iframe did not report readiness within 30000ms',
+        status: 'failed',
+      },
+    ])
+
+    const reportRetryResults = vi.fn()
+    const { execution: retry } = await executeScript('pre-request', reportRetryResults)
+    const { iframe, frame } = getSandboxFrame()
+    expect(iframe).not.toBe(firstIframe)
+
+    const id = await waitForExecutionId(frame)
+    sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'done', id })
+    await expect(retry).resolves.toBeUndefined()
+    expect(reportRetryResults).not.toHaveBeenCalled()
   })
 })

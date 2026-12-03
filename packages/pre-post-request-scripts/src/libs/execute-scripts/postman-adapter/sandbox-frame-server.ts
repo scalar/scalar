@@ -5,6 +5,7 @@ import Sandbox from 'postman-sandbox'
 import { buildSandboxContextFromScopes } from '../build-sandbox-context'
 import type { ConsoleContext } from '../context/console'
 import type { TestResult } from '../execute-post-response-script'
+import { getSandboxErrorMessage } from './sandbox-error-message'
 import { getSandboxOrigins } from './sandbox-origins'
 import { SANDBOX_CHANNEL, type SandboxExecuteRequest, type SandboxOutboundMessage } from './sandbox-protocol'
 
@@ -23,14 +24,6 @@ type AssertionEvent = {
   passed: boolean
   skipped: boolean
   error: { message?: string } | null
-}
-
-const toErrorMessage = (error: unknown): string => {
-  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
-    return error.message
-  }
-
-  return String(error)
 }
 
 const upsertTestResult = (testResults: TestResult[], assertion: AssertionEvent, duration: number): void => {
@@ -156,7 +149,7 @@ export const runSandboxExecution = async (
 
           if (error) {
             const duration = Number((performance.now() - scriptExecutionStartedAt).toFixed(2))
-            const errorMessage = toErrorMessage(error)
+            const errorMessage = getSandboxErrorMessage(error)
             done.error = errorMessage
             done.errorReported = true
 
@@ -239,7 +232,7 @@ export const startSandboxFrameServer = (): (() => void) => {
         channel: SANDBOX_CHANNEL,
         kind: 'done',
         id: (data as SandboxExecuteRequest).id,
-        error: toErrorMessage(error),
+        error: getSandboxErrorMessage(error),
       })
     })
   }

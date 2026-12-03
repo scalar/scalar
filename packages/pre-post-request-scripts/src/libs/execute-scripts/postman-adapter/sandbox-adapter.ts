@@ -2,13 +2,13 @@ import { normalizeError } from '@scalar/helpers/errors/normalize-error'
 import { isElectron } from '@scalar/helpers/general/is-electron'
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import { restoreOriginalHeaders } from '@scalar/helpers/http/restore-original-headers'
-import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { RequestFactory, VariablesStore } from '@scalar/workspace-store/request-example'
 
 import type { ConsoleContext } from '../context/console'
 import type { TestResult } from '../execute-post-response-script'
 import { getVariableScopesFromStore, toVariableEntries } from '../variables-store'
 import { createPostmanRequestFromFactory, syncPlainPostmanRequestToRequestFactory } from './request-factory-adapter'
+import { getSandboxErrorMessage } from './sandbox-error-message'
 import { getSandboxOrigins } from './sandbox-origins'
 import {
   type PostmanResponseDefinition,
@@ -54,20 +54,22 @@ export const toPostmanResponse = async (
   }
 }
 
-/**
- * Resolves the sandbox iframe URL.
- *
- * On the web we use the canonical directory URL so both Cloudflare Pages and Vite serve the
- * sandbox without a redirect. In Electron the sandbox is a sibling of the app entry, including
- * in dev mode where the app is served over HTTP.
- *
- * Exported for tests; production code reaches it through `ensureSandboxFrame`.
- */
+let webSandboxPath: `/${string}` = '/sandbox.html'
+
+/** Set the same-origin sandbox path before mounting the web client. */
+export const setWebSandboxPath = (path: `/${string}`): void => {
+  webSandboxPath = path
+}
+
+/** Resolve from the web origin root or alongside the Electron renderer entry. */
 export const sandboxFrameUrl = (): string => {
   if (isElectron()) {
     return new URL('sandbox.html', document.baseURI).href
   }
-  return new URL('/sandbox/', window.location.origin).href
+
+  const url = new URL(window.location.origin)
+  url.pathname = webSandboxPath
+  return url.href
 }
 
 /**
@@ -287,8 +289,7 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       }
     })
     .catch((error: unknown) => {
-      const message = isObjectLike(error) && typeof error.message === 'string' ? error.message : String(error)
-      reportFailure(message)
+      reportFailure(getSandboxErrorMessage(error))
     })
 }
 let transport: SandboxTransport = iframeTransport
