@@ -1,3 +1,7 @@
+<script setup lang="ts">
+defineOptions({ name: 'LinkList' })
+</script>
+
 <template>
   <div
     class="link-list custom-scroll narrow:mb-3 mb-1.5 flex h-auto min-h-8 max-w-full items-center gap-2 overflow-x-auto text-base whitespace-nowrap">
@@ -36,6 +40,11 @@
 .link-list > :deep(.group:last-child) {
   padding-right: 8px;
   border-right-width: var(--scalar-border-width);
+}
+
+/* Keep the keyboard focus ring inside the links at the clipped edge. */
+.link-list :deep(a:focus-visible) {
+  outline-offset: -1px;
 }
 
 @container references-container (max-width: 900px) {
