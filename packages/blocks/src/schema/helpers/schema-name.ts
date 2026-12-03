@@ -1,5 +1,3 @@
-import { isObject } from '@scalar/helpers/object/is-object'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { unpackProxyShallow } from '@scalar/workspace-store/helpers/unpack-proxy'
 import { resolve } from '@scalar/workspace-store/resolve'
 import type {
@@ -53,19 +51,10 @@ export const getModelNameFromRef = (
     return { label, schemaKey: null }
   }
 
-  // A fragment can resolve inside a schema resource, and an absolute URI can resolve in this document.
-  const target = getResolvedRef(reference)
-  if (isObject(target)) {
-    const identity = unpackProxyShallow(target)
-    // Sibling annotations make the alias itself the response target.
-    if (identity === unpackProxyShallow(component)) {
-      return { label, schemaKey }
-    }
-
-    const model = getResolvedRef(component)
-    if (isObject(model)) {
-      return { label, schemaKey: identity === unpackProxyShallow(model) ? schemaKey : null }
-    }
+  const target = reference['$ref-value']
+  if (target !== undefined) {
+    // Distinct aliases can resolve to the same schema. Link only to the referenced component.
+    return { label, schemaKey: unpackProxyShallow(target) === unpackProxyShallow(component) ? schemaKey : null }
   }
 
   // A direct fragment keeps its model link while the target is loaded on demand.

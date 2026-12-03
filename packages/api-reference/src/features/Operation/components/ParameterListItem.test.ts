@@ -483,14 +483,23 @@ describe('ParameterListItem', () => {
   })
 
   it.each([
-    { target: 'an absolute reference in the same document', alias: false },
-    { target: 'an annotated model alias', alias: true },
-  ])('links a response with $target to its model', async ({ alias }) => {
+    { target: 'an absolute reference in the same document', alias: false, embedded: false },
+    { target: 'an annotated model alias', alias: true, embedded: false },
+    { target: 'a different alias to the same schema inside an embedded resource', alias: true, embedded: true },
+  ])('only links to the referenced model for $target', async ({ alias, embedded }) => {
     const documentUrl = 'https://example.test/api.json'
     const modelRef = '#/components/schemas/Planet'
+    const shapeRef = '#/components/schemas/PlanetShape'
+    const responseSchema = embedded
+      ? {
+          $id: 'https://example.test/planet-response.json',
+          $ref: '#/components/schemas/%50lanet',
+          components: { schemas: { Planet: { $ref: `${documentUrl}${shapeRef}` } } },
+        }
+      : { $id: 'https://example.test/planet-response.json', $ref: `${documentUrl}${modelRef}` }
     const planet = { type: 'object', properties: { active: { type: 'boolean' } } }
     const schemas = alias
-      ? { Planet: { $ref: '#/components/schemas/PlanetShape', description: 'Featured planet' }, PlanetShape: planet }
+      ? { Planet: { $ref: shapeRef, description: 'Featured planet' }, PlanetShape: planet }
       : { Planet: planet }
     const store = createWorkspaceStore()
     await store.addDocument({
@@ -507,9 +516,7 @@ describe('ParameterListItem', () => {
                   description: 'Success',
                   content: {
                     'application/json': {
-                      schema: alias
-                        ? { $ref: modelRef }
-                        : { $id: 'https://example.test/planet-response.json', $ref: `${documentUrl}${modelRef}` },
+                      schema: alias && !embedded ? { $ref: modelRef } : responseSchema,
                     },
                   },
                 },
@@ -535,10 +542,15 @@ describe('ParameterListItem', () => {
     })
     try {
       expect(wrapper.text()).toContain('active')
+      expect(wrapper.text()).toContain('Planet')
       const modelButton = wrapper.findAll('button').find((button) => button.text() === 'Planet')
-      expect.assert(modelButton)
-      await modelButton.trigger('click')
-      expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: 'Planet' })
+      if (embedded) {
+        expect(modelButton).toBeUndefined()
+      } else {
+        expect.assert(modelButton)
+        await modelButton.trigger('click')
+        expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: 'Planet' })
+      }
     } finally {
       wrapper.unmount()
     }
