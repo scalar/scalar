@@ -199,11 +199,17 @@ describe('executeInPostmanSandbox', () => {
     window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, source: frame, data }))
   }
 
-  const waitForExecutionRequest = (frame: Window): Promise<SandboxExecuteRequest> =>
-    new Promise((resolve) => {
-      vi.spyOn(frame, 'postMessage').mockImplementation((request: SandboxExecuteRequest) => resolve(request))
-      sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'ready' })
+  const waitForExecutionRequest = (frame: Window): Promise<SandboxExecuteRequest> => {
+    const postMessage = vi.spyOn(frame, 'postMessage')
+    sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'ready' })
+    return vi.waitFor(() => {
+      const request = postMessage.mock.calls[0]?.[0] as SandboxExecuteRequest | undefined
+      if (!request) {
+        throw new Error('Expected the sandbox execution request')
+      }
+      return request
     })
+  }
 
   beforeEach(() => {
     // Each test owns a fresh iframe cache, just as a new browser session would.
@@ -270,6 +276,36 @@ describe('executeInPostmanSandbox', () => {
         status: 'failed',
       },
     ])
+  })
+
+  it('settles execution when the terminal result callback throws', async () => {
+    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
+    const callbackError = new Error('Result callback failed')
+    const execution = executeInPostmanSandbox({
+      script: 'pm.test("probe", () => {})',
+      type: 'post-response',
+      context: { scriptConsole: createConsoleContext() },
+      onTestResultsUpdate: () => {
+        throw callbackError
+      },
+    })
+    const { frame } = getSandboxFrame()
+    const { id } = await waitForExecutionRequest(frame)
+    const observeError = vi.fn((event: ErrorEvent): void => event.preventDefault())
+
+    window.addEventListener('error', observeError, { once: true })
+    try {
+      sendFromSandbox(frame, {
+        channel: SANDBOX_CHANNEL,
+        kind: 'done',
+        id,
+        error: 'Could not create the script context',
+      })
+      await expect(execution).resolves.toBeUndefined()
+      expect(observeError.mock.calls.map(([event]) => event.error)).toStrictEqual([callbackError])
+    } finally {
+      window.removeEventListener('error', observeError)
+    }
   })
 
   it('keeps assertions that arrived before an execution timeout', async () => {

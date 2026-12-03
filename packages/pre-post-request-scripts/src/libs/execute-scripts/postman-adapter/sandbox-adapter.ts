@@ -372,19 +372,6 @@ export const executeInPostmanSandbox = async ({
       }
 
       if (data.kind === 'done') {
-        if (data.error !== undefined && !data.errorReported) {
-          onTestResultsUpdate?.([
-            ...testResults,
-            {
-              title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
-              passed: false,
-              duration: Number((performance.now() - startedAt).toFixed(2)),
-              error: data.error,
-              status: 'failed',
-            },
-          ])
-        }
-
         if (variablesStore && data.variables) {
           const { local, collection, globals, environment } = data.variables
           if (local) {
@@ -405,7 +392,20 @@ export const executeInPostmanSandbox = async ({
           syncPlainPostmanRequestToRequestFactory(data.request, requestBuilder)
         }
 
+        // A failure observer can throw after the transport has stopped listening.
         resolve()
+        if (data.error !== undefined && !data.errorReported) {
+          onTestResultsUpdate?.([
+            ...testResults,
+            {
+              title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
+              passed: false,
+              duration: Number((performance.now() - startedAt).toFixed(2)),
+              error: data.error,
+              status: 'failed',
+            },
+          ])
+        }
       }
     }
 
