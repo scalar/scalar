@@ -12,6 +12,14 @@ Before you begin, [create a Scalar account](getting-started.md#create-your-scala
 
 Your API is now available in the registry under your team's namespace.
 
+### Sync from GitHub
+
+In **Import API**, choose **Sync from GitHub**. Select the repository, branch, and existing OpenAPI or AsyncAPI file in JSON or YAML. Review the registry settings, then complete the import. The file's `info.version` is used for the published version.
+
+To link an API that is already in the Registry, open it in the dashboard and choose **Connect to Git → Use an existing file**. Select the repository, branch, and file. Scalar publishes the selected file and tracks changes to it on that branch. You can see the linked file in **Version Control**.
+
+Use **Add the file with a pull request** if you want Scalar to add the API description to the repository. Once an API is linked, edits proposed from Scalar go through a GitHub pull request. By default, pushes that change the tracked file publish it to the Registry. You can change the publishing trigger in **Version Control**.
+
 ### Re-upload an existing API
 
 When an upload matches an API in the selected namespace by title or registry path, the import form offers **Add to existing API?**. A registry path match can offer the existing API even when the uploaded title differs. For a path-only match, creating a new API stays selected by default: explicitly choose the existing API to add a version, or choose a different registry path to create a separate API.
