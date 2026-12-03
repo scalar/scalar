@@ -18,6 +18,13 @@ describe('schema-name', () => {
     },
   )
 
+  it('shows the name from an encoded component pointer without inferring a document model link', () => {
+    expect(getModelNameFromSchema({ $ref: '#/%63omponents/schemas/%50lanet' })).toStrictEqual({
+      schemaKey: null,
+      label: 'Planet',
+    })
+  })
+
   it('keeps a local model link while its reference target is unresolved', () => {
     const document = { components: { schemas: { Planet: { type: 'object' } as const } } }
     const reference = { $ref: '#/components/schemas/Planet' }

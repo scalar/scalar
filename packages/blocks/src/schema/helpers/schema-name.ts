@@ -9,7 +9,13 @@ import type {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
-import { getRefNameFromPointer, getRefPointer, getSchemaNameFromPointer, getSchemaRefName } from './get-ref-name'
+import {
+  COMPONENT_SCHEMAS_REF_PREFIX,
+  getRefNameFromPointer,
+  getRefPointer,
+  getSchemaNameFromPointer,
+  getSchemaRefName,
+} from './get-ref-name'
 
 /** Display label and optional navigation key for a named schema. */
 export type SchemaModelName = {
@@ -37,7 +43,7 @@ export const getModelNameFromRef = (
   }
 
   const schemaKey = getSchemaNameFromPointer(pointer)
-  const fragmentKey = ref.startsWith('#') ? schemaKey : null
+  const fragmentKey = ref.startsWith(COMPONENT_SCHEMAS_REF_PREFIX) ? schemaKey : null
   if (!schemaKey || !document) {
     return { label, schemaKey: fragmentKey }
   }

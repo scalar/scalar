@@ -2,6 +2,8 @@ import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { REGEX } from '@scalar/helpers/regex/regex-helpers'
 
+export const COMPONENT_SCHEMAS_REF_PREFIX = '#/components/schemas/'
+
 /** Decode a reference fragment and read its JSON Pointer segments. */
 export const getRefPointer = (ref: string): string[] | undefined => {
   const fragmentStart = ref.indexOf('#')
@@ -43,4 +45,4 @@ export const getSchemaNameFromPointer = (pointer: string[] | undefined): string 
  * getSchemaRefName('./planets.yaml#/Planet') // null
  */
 export const getSchemaRefName = (ref: string): string | null =>
-  ref.startsWith('#') ? getSchemaNameFromPointer(getRefPointer(ref)) : null
+  ref.startsWith(COMPONENT_SCHEMAS_REF_PREFIX) ? getSchemaNameFromPointer(getRefPointer(ref)) : null
