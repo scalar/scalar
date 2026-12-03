@@ -16,7 +16,7 @@ export default defineConfig({
   root: resolve('entrypoints/web'),
   envDir,
   define: {
-    OVERRIDE_PACKAGE_VERSION: JSON.stringify(scalarAppVersion),
+    OVERRIDE_PACKAGE_VERSION: JSON.stringify(process.env.SCALAR_APP_VERSION_OVERRIDE ?? scalarAppVersion),
   },
   resolve: {
     alias: {
