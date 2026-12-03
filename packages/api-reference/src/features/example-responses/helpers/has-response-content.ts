@@ -1,5 +1,10 @@
 import { objectKeys } from '@scalar/helpers/object/object-keys'
-import type { MediaTypeObject, ResponseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import type {
+  MediaTypeObject,
+  ResponseObject,
+  ResponsesObject,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import { isResponseKey } from '@/helpers/is-response-key'
 
@@ -51,3 +56,9 @@ export function hasResponseContent(response: ResponseObject | undefined, respons
 
   return hasMediaTypeContent(mediaType)
 }
+
+/** Returns the status codes available in the example response tabs. */
+export const getExampleResponseStatusCodes = (responses: ResponsesObject | undefined): string[] =>
+  Object.keys(responses ?? {})
+    .sort()
+    .filter((code) => hasResponseContent(getResolvedRef(responses?.[code]), code))

@@ -200,7 +200,7 @@ describe('ClassicLayout', () => {
   it.each([
     { name: 'classic', Layout: ClassicLayout },
     { name: 'modern', Layout: ModernLayout },
-  ])('localizes missing linked samples in the $name layout', async ({ Layout }) => {
+  ])('localizes request examples and missing linked samples in the $name layout', async ({ Layout }) => {
     const localization = ref<ApiReferenceLocalization>({ locale: 'de' })
     const wrapper = mount(
       defineComponent({
@@ -213,7 +213,9 @@ describe('ClassicLayout', () => {
               selectedExample: 'missing',
               operation: {
                 'x-codeSamples': [{ lang: 'python', example: 'first', source: 'create()' }],
-                requestBody: { content: { 'application/json': { examples: { missing: { value: {} } } } } },
+                requestBody: {
+                  content: { 'application/json': { examples: { first: { value: {} }, missing: { value: {} } } } },
+                },
               },
             })
         },
@@ -221,16 +223,25 @@ describe('ClassicLayout', () => {
     )
     expect(wrapper.get('[role="status"]').text()).toBe('Für dieses Beispiel ist kein Codebeispiel verfügbar.')
 
+    expect(wrapper.get('button[aria-label="Anfragebeispiel: missing"]').text()).toBe('missing')
+
     localization.value = { locale: 'fr' }
     await nextTick()
     expect(wrapper.get('[role="status"]').text()).toBe('Aucun extrait de code disponible pour cet exemple.')
 
     localization.value = {
       locale: 'fr',
-      translations: { operation: { codeSampleUnavailable: 'Exemple indisponible.', codeSample: 'Extrait' } },
+      translations: {
+        operation: {
+          codeSampleUnavailable: 'Exemple indisponible.',
+          codeSample: 'Extrait',
+          requestExample: 'Choisir une requête',
+        },
+      },
     }
     await nextTick()
     expect(wrapper.get('[role="status"]').text()).toBe('Exemple indisponible.')
+    expect(wrapper.get('button[aria-label="Choisir une requête: missing"]').text()).toBe('missing')
     // The accessible name of the focusable code sample follows the same dictionary
     expect(wrapper.findComponent({ name: 'CodeExample' }).props('codeSampleLabel')).toBe('Extrait')
     wrapper.unmount()

@@ -79,6 +79,7 @@ export const fr = {
     headers: 'En-têtes',
     pathParameters: 'Paramètres de chemin',
     queryParameters: 'Paramètres de requête',
+    requestExample: 'Exemple de requête',
     requestBody: 'Corps de la requête',
     responses: 'Réponses',
     testRequest: 'Tester la requête',

@@ -79,6 +79,7 @@ export const ru = {
     headers: 'Заголовки',
     pathParameters: 'Параметры пути',
     queryParameters: 'Query-параметры',
+    requestExample: 'Пример запроса',
     requestBody: 'Тело запроса',
     responses: 'Ответы',
     testRequest: 'Проверить запрос',
