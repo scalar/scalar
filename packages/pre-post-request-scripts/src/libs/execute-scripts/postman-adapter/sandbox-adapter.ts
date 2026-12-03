@@ -247,7 +247,7 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       // Defensive circuit-breaker: if the iframe dies mid-execution we would otherwise wait on a
       // `done` message that will never arrive, leaking the listener and leaving the caller's
       // promise unresolved. The timer is cancelled the moment `done` is observed below.
-      const stopWaiting = () => {
+      const stopWaiting = (): void => {
         clearTimeout(timeoutId)
         window.removeEventListener('message', handleMessage)
       }

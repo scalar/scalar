@@ -12,9 +12,11 @@ const MOCK_SERVER_HOST = '127.0.0.1'
 type ScriptMockServer = {
   server: Server
   origin: string
+  receivedProbeHeaders: (string | string[] | undefined)[]
 }
 
 const startScriptMockServer = async (): Promise<ScriptMockServer> => {
+  const receivedProbeHeaders: ScriptMockServer['receivedProbeHeaders'] = []
   const server = createServer((request, response) => {
     response.setHeader('access-control-allow-origin', '*')
 
@@ -30,8 +32,12 @@ const startScriptMockServer = async (): Promise<ScriptMockServer> => {
     const requestPath = request.url?.split('?')[0]
 
     if (request.method === 'GET' && (requestPath === '/' || requestPath === '/scripts')) {
+      const scriptProbe = request.headers['x-scalar-script-probe']
+      if (requestPath === '/scripts') {
+        receivedProbeHeaders.push(scriptProbe)
+      }
       response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(JSON.stringify({ ok: true, scriptProbe: request.headers['x-scalar-script-probe'] }))
+      response.end(JSON.stringify({ ok: true, scriptProbe }))
       return
     }
 
@@ -56,6 +62,7 @@ const startScriptMockServer = async (): Promise<ScriptMockServer> => {
   return {
     server,
     origin: `http://${MOCK_SERVER_HOST}:${address.port}`,
+    receivedProbeHeaders,
   }
 }
 
@@ -289,6 +296,7 @@ export const runRequestScriptsRunnerScenario = async (
 
     const results = page.getByRole('list', { name: 'Run results' })
     await expect(results.getByText('200', { exact: true })).toBeVisible()
+    expect(mockServer.receivedProbeHeaders).toStrictEqual([redirectSandbox ? undefined : 'script ran'])
     if (redirectSandbox) {
       await expect(results.getByText('Pre-request script sandbox', { exact: true })).toBeVisible()
       await expect(results.getByText('Post-response script sandbox', { exact: true })).toBeVisible()
