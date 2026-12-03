@@ -57,7 +57,6 @@ catalogs:
     '@vitejs/plugin-vue': ^6.0.11
     '@vue/test-utils': 2.6.0
     '@vueuse/core': 15.1.0
-    '@vueuse/integrations': 15.1.0
     'fastify-plugin': ^6.0.1
     ai: 7.0.185
     ajv: ^8.20.0

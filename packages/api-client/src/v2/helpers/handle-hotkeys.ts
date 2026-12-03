@@ -25,7 +25,6 @@ const HOTKEYS: Record<ClientLayout, HotKeyConfig> = {
 
   modal: {
     ...DEFAULT_HOTKEYS,
-    Escape: { event: 'ui:close:client-modal', modifiers: [] },
     l: { event: 'ui:focus:send-button', modifiers: ['default'] },
   },
 
@@ -106,12 +105,6 @@ export const handleHotkeys = (event: KeyboardEvent, eventBus: WorkspaceEventBus,
 
   // Default to sending the keyboard event as the payload
   const payload = { event }
-
-  // Escape always fires, regardless of context
-  if (key === 'Escape') {
-    eventBus.emit(hotkeyEvent.event, payload, { skipUnpackProxy: true })
-    return
-  }
 
   // If modifiers are pressed, fire the hotkey (even in input fields)
   if (areModifiersPressed(event, hotkeyEvent.modifiers)) {

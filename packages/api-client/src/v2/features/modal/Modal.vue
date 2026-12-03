@@ -60,7 +60,6 @@ import { type UseModalSidebarReturn } from '@/v2/features/modal/hooks/use-modal-
 import { initializeModalEvents } from '@/v2/features/modal/modal-events'
 import Operation from '@/v2/features/operation/Operation.vue'
 import { useGlobalHotKeys } from '@/v2/hooks/use-global-hot-keys'
-import { useScrollLock } from '@/v2/hooks/use-scroll-lock'
 import type { ApiClientOptions, ApiClientOptionsRef } from '@/v2/types/options'
 
 const {
@@ -108,26 +107,15 @@ const cleanUp = () => {
   eventBus.emit('operation:cancel:request')
 }
 
-const isLocked = useScrollLock(() => {
-  if (typeof window !== 'undefined') {
-    return window.document.body
-  }
-  return null
-})
-
 watch(
   () => modalState.open,
   (open) => {
-    // Make sure scrolling is locked or unlocked when the modal is opened or closed
-    isLocked.value = open
-
     if (!open) {
       cleanUp()
     }
   },
 )
 
-// Ensure we add our scalar wrapper class to the headless ui root
 onBeforeUnmount(() => cleanUp())
 
 /** Default sidebar width in pixels. */
@@ -163,7 +151,8 @@ defineExpose({
   <ModalClientContainer
     :dir="direction"
     :lang="locale"
-    :modalState>
+    :modalState
+    @dismiss="eventBus.emit('ui:close:client-modal')">
     <!-- Toasts -->
     <ScalarToasts />
 

@@ -16,16 +16,6 @@ import Modal from './Modal.vue'
 enableAutoUnmount(afterEach)
 
 /**
- * Mock useFocusTrap - requires a real focusable DOM element which is unavailable in JSDOM tests.
- */
-vi.mock('@vueuse/integrations/useFocusTrap', () => ({
-  useFocusTrap: () => ({
-    activate: vi.fn(),
-    deactivate: vi.fn(),
-  }),
-}))
-
-/**
  * Creates a test document with sensible defaults.
  */
 const getDocument = (overrides: Partial<OpenApiDocument> = {}): OpenApiDocument => ({
@@ -153,10 +143,7 @@ describe('Modal', () => {
      * The modal should be visible when modalState.open is true.
      * This is critical for the modal to function as expected.
      */
-    const modalContainer = wrapper.find('.scalar-app-layout')
-    expect(modalContainer.exists()).toBe(true)
-    expect(modalContainer.attributes('role')).toBe('dialog')
-    expect(modalContainer.attributes('aria-modal')).toBe('true')
+    expect(wrapper.get('dialog').element.open).toBe(true)
   })
 
   it('hides when modal state is closed', async () => {
@@ -168,10 +155,8 @@ describe('Modal', () => {
 
     /**
      * The modal should be hidden when modalState.open is false.
-     * Visibility is controlled via CSS class (not v-show/display:none) to avoid layout reflow on open.
      */
-    const container = wrapper.find('.scalar-container')
-    expect(container.classes()).not.toContain('scalar-client--open')
+    expect(wrapper.get('dialog').element.open).toBe(false)
   })
 
   it('renders Operation component when document, path, and method are provided', async () => {
@@ -260,24 +245,6 @@ describe('Modal', () => {
      */
     const sidebarToggle = wrapper.findComponent({ name: 'SidebarToggle' })
     expect(sidebarToggle.exists()).toBe(true)
-  })
-
-  it('closes modal when clicking exit overlay', async () => {
-    const { props, modalState } = createProps()
-    modalState.open = true
-
-    const wrapper = mount(Modal, { props, attachTo: '#scalar-modal-test' })
-    await waitForUpdates()
-
-    /**
-     * Clicking the exit overlay should close the modal.
-     * This provides an intuitive way to dismiss the modal.
-     */
-    const exitOverlay = wrapper.find('.scalar-app-exit')
-    expect(exitOverlay.exists()).toBe(true)
-
-    await exitOverlay.trigger('click')
-    expect(modalState.open).toBe(false)
   })
 
   it('uses default sidebar width when not configured', async () => {
@@ -444,11 +411,7 @@ describe('Modal', () => {
     /**
      * Modal should have proper accessibility attributes for screen readers.
      */
-    const dialog = wrapper.find('[role="dialog"]')
-    expect(dialog.exists()).toBe(true)
-    expect(dialog.attributes('aria-modal')).toBe('true')
-    expect(dialog.attributes('aria-label')).toBe('API Client')
-    expect(dialog.attributes('tabindex')).toBe('-1')
+    expect(wrapper.get('dialog').attributes('aria-label')).toBe('API Client')
   })
 
   it('disables page scrolling when modal opens', async () => {
@@ -464,7 +427,7 @@ describe('Modal', () => {
     /**
      * Page scrolling should be disabled when modal is open to prevent background scroll.
      */
-    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.documentElement.style.overflow).toBe('hidden')
 
     // Close the modal
     modalState.open = false

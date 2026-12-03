@@ -5,8 +5,8 @@ import ApiReference from '@/components/ApiReference.vue'
 
 enableAutoUnmount(afterEach)
 
-const dialogSelector = '[role="dialog"][aria-label="API Client"]'
-const openDialogSelector = `.scalar-client--open ${dialogSelector}`
+const dialogSelector = 'dialog[aria-label="API Client"]'
+const openDialogSelector = `${dialogSelector}[open]`
 
 describe('ApiReference.modal', () => {
   it('keeps the first operation available after reselecting the active document', async () => {

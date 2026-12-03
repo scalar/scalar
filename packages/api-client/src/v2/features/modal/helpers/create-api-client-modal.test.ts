@@ -1,11 +1,12 @@
 import { EditorView } from '@scalar/use-codemirror'
+import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { App } from 'vue'
-import { nextTick, ref, toValue } from 'vue'
+import { inject, nextTick, ref, toValue } from 'vue'
 
 import 'fake-indexeddb/auto'
 
@@ -17,14 +18,6 @@ import type { ApiClientOptions, ApiClientOptionsRef } from '@/v2/types/options'
 import { createApiClientModal } from './create-api-client-modal'
 
 enableAutoUnmount(afterEach)
-
-// Mock useFocusTrap - requires a real focusable DOM element which is unavailable in JSDOM tests.
-vi.mock('@vueuse/integrations/useFocusTrap', () => ({
-  useFocusTrap: () => ({
-    activate: vi.fn(),
-    deactivate: vi.fn(),
-  }),
-}))
 
 /** Creates a minimal OpenAPI document for testing */
 const createTestDocument = (overrides: Partial<OpenApiDocument> = {}): OpenApiDocument => ({
@@ -104,12 +97,12 @@ describe('createApiClientModal', () => {
     })
     createdApps.push(modal.app)
     expect(mountElement.textContent).toContain('Kein Dokument ausgewählt')
-    expect(mountElement.querySelector('[role="dialog"]')?.getAttribute('lang')).toBe('de')
+    expect(mountElement.querySelector('dialog')?.getAttribute('lang')).toBe('de')
 
     options.value = { localization: { locale: 'ar' } }
     await nextTick()
     expect(mountElement.textContent).toContain('لم يتم تحديد مستند')
-    expect(mountElement.querySelector('[role="dialog"]')?.getAttribute('dir')).toBe('rtl')
+    expect(mountElement.querySelector('dialog')?.getAttribute('dir')).toBe('rtl')
 
     modal.updateOptions({
       localization: {
@@ -119,7 +112,41 @@ describe('createApiClientModal', () => {
     })
     await nextTick()
     expect(mountElement.textContent).toContain('Choose a document')
-    expect(mountElement.querySelector('[role="dialog"]')?.getAttribute('dir')).toBe('ltr')
+    expect(mountElement.querySelector('dialog')?.getAttribute('dir')).toBe('ltr')
+  })
+
+  it('provides the shadow root it is mounted in', () => {
+    const shadowRoot = mountElement.attachShadow({ mode: 'open' })
+    const el = document.createElement('div')
+    shadowRoot.append(el)
+
+    const modal = createApiClientModal({
+      el,
+      workspaceStore: createWorkspaceStore(),
+      eventBus: createTestEventBus(),
+    })
+    createdApps.push(modal.app)
+
+    expect(modal.app.runWithContext(() => inject(DOCUMENT_ROOT_SYMBOL))).toBe(shadowRoot)
+  })
+
+  it('announces closing with Escape on the event bus', async () => {
+    const eventBus = createTestEventBus()
+    const onClose = vi.fn()
+    eventBus.on('ui:close:client-modal', onClose)
+    const modal = createApiClientModal({
+      el: mountElement,
+      workspaceStore: createWorkspaceStore(),
+      eventBus,
+    })
+    createdApps.push(modal.app)
+    modal.open()
+    await nextTick()
+
+    await new DOMWrapper(mountElement).get('dialog').trigger('keydown', { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(modal.modalState.open).toBe(false)
   })
 
   it('creates modal and mounts automatically when mountOnInitialize is true', async () => {
@@ -219,7 +246,7 @@ describe('createApiClientModal', () => {
     const modal = createApiClientModal({ el: mountElement, workspaceStore, eventBus })
     createdApps.push(modal.app)
     const wrapper = new DOMWrapper(mountElement)
-    const dialogSelector = '[role="dialog"][aria-label="API Client"]'
+    const dialogSelector = 'dialog[aria-label="API Client"]'
 
     /** Exclude read-only response and code-sample editors when locating the request body. */
     const getBodyEditor = (): EditorView => {

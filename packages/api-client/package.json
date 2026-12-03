@@ -337,8 +337,6 @@
     "@scalar/validation": "workspace:*",
     "@scalar/workspace-store": "workspace:*",
     "@vueuse/core": "catalog:*",
-    "@vueuse/integrations": "catalog:*",
-    "focus-trap": "^8.2.6",
     "fuse.js": "catalog:*",
     "js-base64": "catalog:*",
     "jsonc-parser": "catalog:*",

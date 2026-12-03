@@ -406,6 +406,8 @@ const handleKeyDown = (key: string, event: KeyboardEvent): void => {
   }
 
   if (key === 'escape' && !disableTabIndent) {
+    // Preventing the default is what keeps the browser from closing a surrounding dialog
+    event.preventDefault()
     event.stopPropagation()
   }
 

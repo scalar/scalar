@@ -1,5 +1,7 @@
 import { type ModalState, useModal } from '@scalar/components/modal'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type ClientPlugin, subscribePluginEvents } from '@scalar/oas-utils/helpers'
+import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { type WorkspaceEventBus, createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
@@ -168,6 +170,11 @@ export const createApiClientModal = ({
         'Read more: https://github.com/scalar/scalar/tree/main/packages/api-client',
       )
       return
+    }
+    // The modal is its own Vue app, so it does not inherit the root from the app that opens it
+    const root = mountingEl.getRootNode()
+    if (isShadowRoot(root)) {
+      app.provide(DOCUMENT_ROOT_SYMBOL, root)
     }
     app.mount(mountingEl)
   }

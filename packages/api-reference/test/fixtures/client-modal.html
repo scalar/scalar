@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+    <title>API client modal</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="/scalar.js"></script>
+    <script>
+      const host = document.getElementById('app')
+      let mount = host
+      if (new URLSearchParams(location.search).has('shadow')) {
+        const shadow = host.attachShadow({ mode: 'open' })
+        mount = document.createElement('div')
+        shadow.append(document.getElementById('scalar-style').cloneNode(true), mount)
+      }
+
+      Scalar.createApiReference(mount, {
+        showDeveloperTools: 'never',
+        content: {
+          openapi: '3.1.1',
+          info: { title: 'Widgets API', version: '1.0.0' },
+          servers: [{ url: '/' }],
+          security: [{ oauth: [] }],
+          components: {
+            securitySchemes: {
+              oauth: {
+                type: 'oauth2',
+                flows: {
+                  clientCredentials: { tokenUrl: '/token', scopes: { 'widgets:write': 'Create widgets' } },
+                },
+              },
+            },
+          },
+          paths: {
+            '/widgets': {
+              post: {
+                summary: 'Create a widget',
+                requestBody: {
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { name: { type: 'string' } } },
+                      example: { name: 'Sprocket' },
+                    },
+                  },
+                },
+                responses: { 201: { description: 'Created' } },
+              },
+            },
+          },
+        },
+      })
+    </script>
+  </body>
+</html>
