@@ -61,6 +61,3 @@
   --scalar-button-1-hover: rgba(30, 41, 59, 0.5);
   --scalar-button-1-color: #fff;
 }
-.scalar-card .show-api-client-button {
-  border: 1px solid #334155 !important;
-}

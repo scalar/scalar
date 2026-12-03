@@ -30,12 +30,14 @@ export function useColorMode(
   opts: {
     /** The initial color mode to use */
     initialColorMode?: ColorMode
-    /** Override the color mode, including when a host provides mode changes at runtime. */
-    overrideColorMode?: MaybeRefOrGetter<ColorMode | undefined>
+    /** Override the color mode */
+    overrideColorMode?: ColorMode
+    /** Follow a host's current color mode while it supplies one. */
+    hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
   } = {},
 ) {
-  const { initialColorMode = 'system', overrideColorMode } = opts
-  const override = computed(() => toValue(overrideColorMode))
+  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
+  const hostMode = computed(() => toValue(hostColorMode))
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
@@ -65,13 +67,7 @@ export function useColorMode(
 
   /** Writable computed ref for dark/light mode with system preference applied */
   const darkLightMode = computed<DarkLightMode>({
-    get: () => {
-      if (override.value !== undefined) {
-        // A forced system mode has historically applied the light body class.
-        return override.value === 'dark' ? 'dark' : 'light'
-      }
-      return colorMode.value === 'system' ? systemPreference.value : colorMode.value
-    },
+    get: () => hostMode.value ?? (colorMode.value === 'system' ? systemPreference.value : colorMode.value),
     set: setColorMode,
   })
 
@@ -87,20 +83,22 @@ export function useColorMode(
       return
     }
 
-    applyColorMode(darkLightMode.value)
+    const classMode = hostMode.value ?? overrideColorMode ?? darkLightMode.value
+    // A static override of `system` has historically applied the light body class.
+    applyColorMode(classMode === 'dark' ? 'dark' : 'light')
   }
 
-  // Keep the underlying preference for when a host stops providing an override.
+  // Preserve the saved preference underneath the reactive host mode.
   // Without `window` (SSR/SSG), there is no storage — treat preference as `system` so we do not
   // fall through to `initialColorMode` and diverge from client hydration (see useColorMode tests).
   const storedValue = typeof window === 'undefined' ? 'system' : window?.localStorage?.getItem('colorMode')
   const savedColorMode = validate(colorModeSchema, storedValue) ? (storedValue as ColorMode) : null
 
-  colorMode.value = savedColorMode ?? initialColorMode
+  colorMode.value = overrideColorMode ?? savedColorMode ?? initialColorMode
 
   // Watch for color mode or system preference changes and update the body class. Watching
   // `systemPreference` means resolving it in `onMounted` (or an OS theme change) re-applies the class.
-  watch([colorMode, systemPreference, override], applyBodyColorMode, { immediate: true })
+  watch([colorMode, systemPreference, hostMode], applyBodyColorMode, { immediate: true })
 
   const handleChange = () => {
     systemPreference.value = getSystemModePreference()
@@ -126,7 +124,7 @@ export function useColorMode(
   return {
     /** The current color mode (writable). */
     colorMode: computed({
-      get: () => override.value ?? colorMode.value,
+      get: () => hostMode.value ?? colorMode.value,
       set: setColorMode,
     }),
     /** The computed dark/light mode (writable). */

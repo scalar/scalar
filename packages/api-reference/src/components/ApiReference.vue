@@ -563,10 +563,6 @@ function syncSlugAndUrlWithDocument(
 // ---------------------------------------------------------------------------
 /** Plugin Initialization */
 
-const initialConfigurations = Array.isArray(props.configuration)
-  ? props.configuration
-  : [props.configuration]
-
 /**
  * Plugin injection is not reactive. All plugins must be provided at first render.
  *
@@ -577,11 +573,8 @@ const initialConfigurations = Array.isArray(props.configuration)
  */
 const pluginManager = createPluginManager({
   isReservedThemeSlug,
-  // The host can provide its plugins before it knows which document to load.
-  plugins: initialConfigurations.flatMap((configuration) =>
-    Array.isArray(configuration?.plugins)
-      ? configuration.plugins.filter((plugin) => typeof plugin === 'function')
-      : [],
+  plugins: Object.values(configList.value).flatMap(
+    (c) => c.config.plugins ?? [],
   ),
   /**
    * Read-only view of the global authentication state, so plugins can read stored secrets and
@@ -784,11 +777,12 @@ pluginManager.notifyInit(mergedConfig.value)
 
 watch(mergedConfig, (config) => pluginManager.notifyConfigChange(config))
 
-/** Docusaurus owns the site's color mode and hides Scalar's toggle. */
+/** Registered themes follow the Docusaurus site mode when its bundled palette is inactive. */
 const docusaurusColorMode = ref<'light' | 'dark'>()
 const docusaurusRoot = computed(() =>
   typeof document !== 'undefined' &&
-  mergedConfig.value._integration === 'docusaurus'
+  mergedConfig.value._integration === 'docusaurus' &&
+  activeRegisteredTheme.value
     ? document.documentElement
     : undefined,
 )
@@ -810,8 +804,11 @@ const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
     false: 'light' as const,
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
-  overrideColorMode: () =>
-    mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value,
+  overrideColorMode: mergedConfig.value.forceDarkModeState,
+  hostColorMode: () =>
+    docusaurusRoot.value
+      ? (mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value)
+      : undefined,
 })
 
 /** Browser preferences must not overwrite the server's controls before hydration finishes. */

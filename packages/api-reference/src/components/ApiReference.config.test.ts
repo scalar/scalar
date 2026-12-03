@@ -1711,17 +1711,19 @@ describe('ApiReference themes registered by plugins', () => {
     expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
   })
 
-  it('uses the plugin theme when its source is provided after mounting', async () => {
-    const configuration = { plugins: [acmeThemes], theme: 'acme', sources: [] }
-    const wrapper = mountComponent({ props: { configuration } })
-    await flushPromises()
-
-    await wrapper.setProps({
-      configuration: { ...configuration, sources: [{ content: createBasicDocument() }] },
+  it('ignores plugins from configuration entries without a source', async () => {
+    const unusedPlugin = vi.fn(acmeThemes)
+    const wrapper = mountComponent({
+      props: {
+        configuration: [
+          { content: createBasicDocument(), theme: 'acme', plugins: [acmeThemes] },
+          { plugins: [unusedPlugin] },
+        ],
+      },
     })
     await flushPromises()
 
-    expect(getStyleContent(wrapper)).toContain(ACME_ACCENT)
+    expect(unusedPlugin).not.toHaveBeenCalled()
     expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
   })
 
@@ -1741,6 +1743,7 @@ describe('ApiReference themes registered by plugins', () => {
       content: createBasicDocument(),
       plugins: [acmeThemes],
       theme: 'acme',
+      darkMode: false,
     }
     const wrapper = mountComponent({ props: { configuration } })
     await flushPromises()
@@ -1753,6 +1756,14 @@ describe('ApiReference themes registered by plugins', () => {
     await wrapper.setProps({ configuration: { ...configuration, forceDarkModeState: 'light' } })
     await flushPromises()
     expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration: { ...configuration, theme: 'default' } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration })
+    await flushPromises()
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
   })
 
   it.each([
