@@ -116,7 +116,7 @@ Worth knowing about even though it is not a product. [`stainlu/stainful`](https:
 
 Our answer, stated plainly so you can discount it appropriately.
 
-Scalar generates TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI targets (generally available), plus C#, PHP, Rust, Swift, Dart, and C++ (experimental). [Every plan](/pricing) includes one SDK (one language target for one API), and additional SDKs are $150 per month each for up to 100 endpoints or $600 per month each for 101–250 endpoints, published. The SDK lives in your repository under your package name — Scalar opens pull requests against it and never cuts tags on your behalf.
+Scalar generates TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI targets (generally available), plus Rust and Swift (experimental). [Every plan](/pricing) includes one SDK (one language target for one API), and additional SDKs are $150 per month each for up to 100 endpoints or $600 per month each for 101–250 endpoints, published. The SDK lives in your repository under your package name — Scalar opens pull requests against it and never cuts tags on your behalf.
 
 Scalar also builds [MCP servers from the same OpenAPI document](../guides/agent/mcp.md), with per-endpoint tool selection, stored authentication, and OAuth for people outside your team. **We host these rather than generating a server you deploy yourself**, which is the opposite trade to Speakeasy's: theirs is code you own and run, ours is an endpoint you configure and we operate. If running it yourself is the requirement, that is a point for them.
 

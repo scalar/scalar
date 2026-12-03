@@ -48,7 +48,7 @@ Prices and language lists were checked on September 26, 2026. Stainless, once th
 
 **Verdict:** the consolidated choice if you want your API reference, SDKs and an API client from one OpenAPI document, with a price you can calculate before you call anyone.
 
-In Scalar's [SDK generator](/products/sdk-generator), `docs` is a build target alongside the language targets. One run produces the SDKs, a static API reference, and the augmented OpenAPI document the SDKs were generated from, so your reference and your libraries cannot describe different APIs. TypeScript, Python, Go, Java, Kotlin, Ruby and CLI are generally available. C#, PHP, Rust, Swift, Dart and C++ are experimental. Custom code survives regeneration through a three-way merge.
+In Scalar's [SDK generator](/products/sdk-generator), `docs` is a build target alongside the language targets. One run produces the SDKs, a static API reference, and the augmented OpenAPI document the SDKs were generated from, so your reference and your libraries cannot describe different APIs. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++ and CLI are generally available. Rust and Swift are experimental. Custom code survives regeneration through a three-way merge.
 
 If you already ship Speakeasy SDKs, the TypeScript target can emit a [compatibility module](/resources/compare/speakeasy) that reproduces Speakeasy's standalone-function surface, marked deprecated and forwarding to the new client, so your users' call sites keep compiling while they migrate. The module is experimental and not yet complete.
 

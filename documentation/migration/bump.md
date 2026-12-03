@@ -92,12 +92,12 @@ Generate type-safe client libraries from your OpenAPI documents. The SDK generat
 | Java       | Generally available     |
 | Kotlin     | Generally available     |
 | Ruby       | Generally available     |
-| C#         | Experimental            |
-| PHP        | Experimental            |
+| C#         | Generally available     |
+| PHP        | Generally available     |
+| Dart       | Generally available     |
+| C++        | Generally available     |
 | Rust       | Experimental            |
 | Swift      | Experimental            |
-| Dart       | Experimental            |
-| C++        | Experimental            |
 
 Experimental targets generate working code, but talk to us before you depend on one in production. SDKs sync with your API documentation, so whenever you update your OpenAPI document, your SDKs stay up to date. Learn more in our [SDK documentation](/products/sdk-generator).
 
@@ -219,7 +219,7 @@ Scalar renders AsyncAPI documents as an API reference, with support still marked
 </scalar-detail>
 
 <scalar-detail title="Which SDK languages are production-ready?">
-TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are generally available. C#, PHP, Rust, Swift, Dart, and C++ are experimental.
+TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI are generally available. Rust and Swift are experimental.
 </scalar-detail>
 
 ## Related
