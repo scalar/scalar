@@ -56,10 +56,10 @@ export default defineConfig({
       formats: ['umd'],
     },
     rolldownOptions: {
-      // Externalize radix-vue — no radix-vue component (ScalarMenu)
-      // is ever rendered in the standalone API reference. They leak in through the
-      // @scalar/components barrel via @scalar/api-client but are never mounted.
-      external: [/^radix-vue/, /^@scalar\/openapi-parser/],
+      // Externalize only `radix-vue/namespaced`. It is used by ScalarMenu, which leaks in
+      // through @scalar/api-client but is never mounted in the standalone API reference.
+      // Keep `radix-vue` itself bundled: the API client date picker renders its components.
+      external: ['radix-vue/namespaced', /^@scalar\/openapi-parser/],
       // Keep Zod configuration before schema construction while dropping
       // unreachable code paths (matches the default library build).
       treeshake: {
@@ -75,7 +75,6 @@ export default defineConfig({
         // `legalComments: 'none'`, which would otherwise strip it.
         comments: { legal: true },
         globals: {
-          'radix-vue': '{}',
           'radix-vue/namespaced': '{}',
         },
       },
