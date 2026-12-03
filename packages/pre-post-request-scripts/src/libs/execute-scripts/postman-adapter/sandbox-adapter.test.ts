@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { isObject } from '@scalar/helpers/object/is-object'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createConsoleContext } from '../context/console'
 import type { TestResult } from '../execute-post-response-script'
 import { sandboxFrameUrl, toPostmanResponse } from './sandbox-adapter'
-import { SANDBOX_CHANNEL, type SandboxExecuteRequest, type SandboxOutboundMessage } from './sandbox-protocol'
+import { SANDBOX_CHANNEL, type SandboxOutboundMessage } from './sandbox-protocol'
 
 describe('sandbox-adapter', () => {
   it('serializes a Response into a Postman response definition with header objects', async () => {
@@ -199,16 +200,31 @@ describe('executeInPostmanSandbox', () => {
     window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, source: frame, data }))
   }
 
-  const waitForExecutionRequest = (frame: Window): Promise<SandboxExecuteRequest> => {
+  const waitForExecutionId = (frame: Window): Promise<string> => {
     const postMessage = vi.spyOn(frame, 'postMessage')
     sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'ready' })
     return vi.waitFor(() => {
-      const request = postMessage.mock.calls[0]?.[0] as SandboxExecuteRequest | undefined
-      if (!request) {
+      const request: unknown = postMessage.mock.calls[0]?.[0]
+      if (!isObject(request) || request.kind !== 'execute' || typeof request.id !== 'string') {
         throw new Error('Expected the sandbox execution request')
       }
-      return request
+      return request.id
     })
+  }
+
+  const executeScript = async (
+    type: 'pre-request' | 'post-response',
+    onTestResultsUpdate: (results: TestResult[]) => void,
+  ): Promise<{ execution: ReturnType<typeof import('./sandbox-adapter').executeInPostmanSandbox> }> => {
+    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
+    return {
+      execution: executeInPostmanSandbox({
+        script: 'pm.test("probe", () => {})',
+        type,
+        context: { scriptConsole: createConsoleContext() },
+        onTestResultsUpdate,
+      }),
+    }
   }
 
   beforeEach(() => {
@@ -222,14 +238,8 @@ describe('executeInPostmanSandbox', () => {
   })
 
   it('rejects a ready sandbox at an unexpected URL and reports the failure', async () => {
-    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     const reportResults = vi.fn()
-    const execution = executeInPostmanSandbox({
-      script: 'pm.test("probe", () => {})',
-      type: 'post-response',
-      context: { scriptConsole: createConsoleContext() },
-      onTestResultsUpdate: reportResults,
-    })
+    const { execution } = await executeScript('post-response', reportResults)
 
     const { iframe, frame } = getSandboxFrame()
     // jsdom does not follow iframe redirects. Set the final URL and let the iframe report ready.
@@ -253,16 +263,10 @@ describe('executeInPostmanSandbox', () => {
   })
 
   it('reports a sandbox initialization error received after readiness', async () => {
-    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     const reportResults = vi.fn()
-    const execution = executeInPostmanSandbox({
-      script: 'pm.test("probe", () => {})',
-      type: 'post-response',
-      context: { scriptConsole: createConsoleContext() },
-      onTestResultsUpdate: reportResults,
-    })
+    const { execution } = await executeScript('post-response', reportResults)
     const { frame } = getSandboxFrame()
-    const { id } = await waitForExecutionRequest(frame)
+    const id = await waitForExecutionId(frame)
 
     sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'done', id, error: 'Could not create the script context' })
     await execution
@@ -279,18 +283,12 @@ describe('executeInPostmanSandbox', () => {
   })
 
   it('settles execution when the terminal result callback throws', async () => {
-    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     const callbackError = new Error('Result callback failed')
-    const execution = executeInPostmanSandbox({
-      script: 'pm.test("probe", () => {})',
-      type: 'post-response',
-      context: { scriptConsole: createConsoleContext() },
-      onTestResultsUpdate: () => {
-        throw callbackError
-      },
+    const { execution } = await executeScript('post-response', () => {
+      throw callbackError
     })
     const { frame } = getSandboxFrame()
-    const { id } = await waitForExecutionRequest(frame)
+    const id = await waitForExecutionId(frame)
     const observeError = vi.fn((event: ErrorEvent): void => event.preventDefault())
 
     window.addEventListener('error', observeError, { once: true })
@@ -309,17 +307,11 @@ describe('executeInPostmanSandbox', () => {
   })
 
   it('keeps assertions that arrived before an execution timeout', async () => {
-    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     vi.useFakeTimers()
     const reportResults = vi.fn()
-    const execution = executeInPostmanSandbox({
-      script: 'pm.test("probe", () => {})',
-      type: 'pre-request',
-      context: { scriptConsole: createConsoleContext() },
-      onTestResultsUpdate: reportResults,
-    })
+    const { execution } = await executeScript('pre-request', reportResults)
     const { frame } = getSandboxFrame()
-    const { id } = await waitForExecutionRequest(frame)
+    const id = await waitForExecutionId(frame)
     const passed = { title: 'probe', passed: true, duration: 0, status: 'passed' } satisfies TestResult
     sendFromSandbox(frame, { channel: SANDBOX_CHANNEL, kind: 'test-results', id, results: [passed] })
 
@@ -341,7 +333,6 @@ describe('executeInPostmanSandbox', () => {
   })
 
   it('reports the readiness timeout and retries on the next script', async () => {
-    const { executeInPostmanSandbox } = await import('./sandbox-adapter')
     // jsdom never loads the iframe `src`, so the frame neither posts `ready` nor fires an `error`
     // event — exactly the silent failure (bundle 404, CSP block, boot crash) the readiness timeout
     // guards against. Without that timeout these promises would never settle and the test would
@@ -350,12 +341,7 @@ describe('executeInPostmanSandbox', () => {
 
     const runOnce = async () => {
       const reportResults = vi.fn()
-      const execution = executeInPostmanSandbox({
-        script: 'pm.test("noop", () => {})',
-        type: 'pre-request',
-        context: { scriptConsole: createConsoleContext() },
-        onTestResultsUpdate: reportResults,
-      })
+      const { execution } = await executeScript('pre-request', reportResults)
       await vi.runAllTimersAsync()
       await expect(execution).resolves.toBeUndefined()
       expect(reportResults).toHaveBeenCalledExactlyOnceWith([
