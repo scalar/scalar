@@ -114,7 +114,7 @@ describe('RequestTableTooltip', () => {
   it('does not flag an empty optional parameter with a format', () => {
     const wrapper = mountTooltip({ value: '', schema: { type: 'string', format: 'date' } })
 
-    expect(wrapper.get('button').attributes('aria-label')).not.toBe('Input is invalid')
+    expect(wrapper.get('button').attributes('aria-label')).toBe('More Information')
   })
 
   it('flags an empty required parameter with a format', () => {

@@ -13,11 +13,6 @@ export const validateParameter = (
     return { ok: true }
   }
 
-  // An optional parameter left empty is not sent, so there is nothing to validate.
-  if (value === '' && !isRequired) {
-    return { ok: true }
-  }
-
   // Numbers and integers validation
   if (schema.type === 'integer' || schema.type === 'number') {
     const numberValue = Number(value)
@@ -40,6 +35,10 @@ export const validateParameter = (
 
   // string validations
   if (schema.type === 'string' && schema.format) {
+    if (value === '' && !isRequired) {
+      return { ok: true }
+    }
+
     // Environment and faker variables are resolved when the request is sent.
     if (
       (schema.format === 'date' || schema.format === 'date-time' || schema.format === 'time') &&

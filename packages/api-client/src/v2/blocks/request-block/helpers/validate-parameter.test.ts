@@ -75,13 +75,23 @@ describe('validateParameter', () => {
   )
 
   it('still rejects an empty value for a required parameter with a format', () => {
-    expect(validateParameter({ type: 'string', format: 'date' }, '', true)).toEqual({
+    expect(validateParameter({ type: 'string', format: 'date' }, '', true)).toStrictEqual({
       ok: false,
       message: 'Please enter a valid date in YYYY-MM-DD format (e.g., 2024-03-20)',
     })
   })
 
-  it('still rejects a wrong value for an optional parameter', () => {
-    expect(validateParameter({ type: 'string', format: 'date' }, 'abc')).toEqual(expect.objectContaining({ ok: false }))
+  it('rejects a malformed value for an optional date parameter', () => {
+    expect(validateParameter({ type: 'string', format: 'date' }, 'abc')).toStrictEqual({
+      ok: false,
+      message: 'Please enter a valid date in YYYY-MM-DD format (e.g., 2024-03-20)',
+    })
+  })
+
+  it('preserves bounds validation for an empty optional integer parameter', () => {
+    expect(validateParameter({ type: 'integer', minimum: 1 }, '')).toStrictEqual({
+      ok: false,
+      message: 'Value must be 1 or greater',
+    })
   })
 })
