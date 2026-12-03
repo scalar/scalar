@@ -56,11 +56,9 @@ export const toPostmanResponse = async (
 /**
  * Resolves the sandbox iframe URL.
  *
- * On the web we anchor to the origin root because the SPA router owns the current path: a
- * relative `sandbox.html` would resolve under the active route and get rewritten to `index.html`
- * by the history fallback. In Electron the document path is literal, so a sibling resolution
- * works — and we use the `isElectron` helper rather than a `file://` check because Electron's
- * dev mode is served over `http://localhost`.
+ * On the web we use the canonical directory URL so both Cloudflare Pages and Vite serve the
+ * sandbox without a redirect. In Electron the sandbox is a sibling of the app entry, including
+ * in dev mode where the app is served over HTTP.
  *
  * Exported for tests; production code reaches it through `ensureSandboxFrame`.
  */
@@ -68,7 +66,7 @@ export const sandboxFrameUrl = (): string => {
   if (isElectron()) {
     return new URL('sandbox.html', document.baseURI).href
   }
-  return new URL('/sandbox.html', window.location.origin).href
+  return new URL('/sandbox/', window.location.origin).href
 }
 
 /**
@@ -79,7 +77,11 @@ export const sandboxFrameUrl = (): string => {
  * unit tests can run the real execution in-process (`runSandboxExecution`) without a DOM, and without
  * the production host bundle ever importing `postman-sandbox`.
  */
-type SandboxTransport = (request: SandboxExecuteRequest, onMessage: (message: SandboxOutboundMessage) => void) => void
+type SandboxTransport = (
+  request: SandboxExecuteRequest,
+  onMessage: (message: SandboxOutboundMessage) => void,
+  onError: (message: string) => void,
+) => void
 
 type SandboxFrame = {
   element: HTMLIFrameElement
@@ -233,7 +235,7 @@ const ensureSandboxFrame = (): Promise<SandboxFrame> => {
  */
 const SANDBOX_EXECUTION_TIMEOUT_MS = 5 * 60 * 1000
 
-const iframeTransport: SandboxTransport = (request, onMessage) => {
+const iframeTransport: SandboxTransport = (request, onMessage, onError) => {
   ensureSandboxFrame()
     .then((sandboxFrame) => {
       assertSandboxFrameLocation(sandboxFrame)
@@ -244,14 +246,14 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       // Defensive circuit-breaker: if the iframe dies mid-execution we would otherwise wait on a
       // `done` message that will never arrive, leaking the listener and leaving the caller's
       // promise unresolved. The timer is cancelled the moment `done` is observed below.
-      const timeoutId = setTimeout(() => {
+      const stopWaiting = () => {
+        clearTimeout(timeoutId)
         window.removeEventListener('message', handleMessage)
-        onMessage({
-          channel: SANDBOX_CHANNEL,
-          kind: 'done',
-          id: request.id,
-          error: `Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`,
-        })
+      }
+
+      const timeoutId = setTimeout(() => {
+        stopWaiting()
+        onError(`Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`)
       }, SANDBOX_EXECUTION_TIMEOUT_MS)
 
       const handleMessage = (event: MessageEvent) => {
@@ -266,8 +268,7 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
           return
         }
         if (data.kind === 'done') {
-          clearTimeout(timeoutId)
-          window.removeEventListener('message', handleMessage)
+          stopWaiting()
         }
         onMessage(data)
       }
@@ -276,15 +277,15 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       // Pin the target origin for web origins. `file://` is the only exception: Chromium does not
       // accept it as a target origin, so Electron file builds use `'*'` and rely on the source-window
       // checks above for receive-side isolation.
-      frame.postMessage(request, targetOrigin)
+      try {
+        frame.postMessage(request, targetOrigin)
+      } catch (error) {
+        stopWaiting()
+        throw error
+      }
     })
     .catch((error: unknown) => {
-      onMessage({
-        channel: SANDBOX_CHANNEL,
-        kind: 'done',
-        id: request.id,
-        error: error instanceof Error ? error.message : String(error),
-      })
+      onError(normalizeError(error).message)
     })
 }
 let transport: SandboxTransport = iframeTransport
@@ -296,7 +297,7 @@ export const setSandboxTransport = (next: SandboxTransport): void => {
 
 /**
  * Eagerly creates the sandbox iframe so the first script execution does not pay the cold-start
- * cost of loading `sandbox.html` and the `postman-sandbox` bundle (noticeably slow on Electron).
+ * cost of loading the sandbox page and the `postman-sandbox` bundle (noticeably slow on Electron).
  *
  * This is a best-effort optimization: it only runs in a DOM context, reuses the same module-cached
  * frame {@link executeInPostmanSandbox} later awaits, and swallows failures so a warm-up problem can
@@ -354,9 +355,12 @@ export const executeInPostmanSandbox = async ({
   }
 
   await new Promise<void>((resolve) => {
+    const startedAt = performance.now()
+    let testResults: TestResult[] = []
     const onMessage = (data: SandboxOutboundMessage) => {
       if (data.kind === 'test-results') {
-        onTestResultsUpdate?.(data.results)
+        testResults = data.results
+        onTestResultsUpdate?.(testResults)
         return
       }
 
@@ -391,7 +395,19 @@ export const executeInPostmanSandbox = async ({
       }
     }
 
-    transport(request, onMessage)
+    transport(request, onMessage, (error) => {
+      onTestResultsUpdate?.([
+        ...testResults,
+        {
+          title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
+          passed: false,
+          duration: Number((performance.now() - startedAt).toFixed(2)),
+          error,
+          status: 'failed',
+        },
+      ])
+      resolve()
+    })
   })
 
   return variablesStore

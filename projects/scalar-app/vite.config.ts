@@ -36,8 +36,8 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: resolve('entrypoints/web/index.html'),
-        // Isolated realm that runs pre/post-request scripts (postman-sandbox) with its own CSP.
-        sandbox: resolve('entrypoints/web/sandbox.html'),
+        // Cloudflare Pages and Vite both serve this entry directly at /sandbox/.
+        sandbox: resolve('entrypoints/web/sandbox/index.html'),
       },
     },
   },

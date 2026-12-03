@@ -9,9 +9,7 @@ import { SANDBOX_CHANNEL } from './sandbox-protocol'
  */
 export const registerInProcessSandbox = (): void => {
   setSandboxTransport((request, onMessage) => {
-    // Mirror the iframe transport: a rejection from `runSandboxExecution` (for example a failed
-    // `createContext`) must surface as a `done` message, otherwise the host's awaiting promise
-    // in `executeInPostmanSandbox` hangs forever.
+    // Mirror the iframe server's terminal message when execution rejects before it can emit one.
     runSandboxExecution(request, onMessage).catch((error: unknown) => {
       onMessage({
         channel: SANDBOX_CHANNEL,

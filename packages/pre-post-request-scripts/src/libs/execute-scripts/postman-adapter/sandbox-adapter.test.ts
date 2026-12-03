@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createConsoleContext } from '../context/console'
 import { executeInPostmanSandbox, sandboxFrameUrl, toPostmanResponse } from './sandbox-adapter'
+import { SANDBOX_CHANNEL } from './sandbox-protocol'
 
 describe('sandbox-adapter', () => {
   it('serializes a Response into a Postman response definition with header objects', async () => {
@@ -156,14 +157,14 @@ describe('sandboxFrameUrl', () => {
     setElectron(false)
     stubLocation('https://client.scalar.com/@team/workspace/get-started')
 
-    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox.html')
+    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox/')
   })
 
   it('keeps the origin-root anchor on the web at the application root', () => {
     setElectron(false)
     stubLocation('https://client.scalar.com/')
 
-    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox.html')
+    expect(sandboxFrameUrl()).toBe('https://client.scalar.com/sandbox/')
   })
 
   it('resolves a sibling in packaged Electron (`file://`)', () => {
@@ -189,7 +190,48 @@ describe('executeInPostmanSandbox', () => {
     document.querySelectorAll('iframe').forEach((frame) => frame.remove())
   })
 
-  it('recovers instead of hanging when the sandbox iframe never reports readiness', async () => {
+  it('rejects a ready sandbox at an unexpected URL and reports the failure', async () => {
+    const reportResults = vi.fn()
+    const execution = executeInPostmanSandbox({
+      script: 'pm.test("probe", () => {})',
+      type: 'post-response',
+      context: { scriptConsole: createConsoleContext() },
+      onTestResultsUpdate: reportResults,
+    })
+
+    const iframe = document.querySelector('iframe')
+    const frame = iframe?.contentWindow
+    if (!frame) {
+      throw new Error('Expected the script sandbox iframe')
+    }
+
+    // jsdom does not follow iframe redirects. Set the final URL and let the iframe report ready.
+    frame.history.replaceState(null, '', '/sandbox/index.html')
+    const postMessage = vi.spyOn(frame, 'postMessage')
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: window.location.origin,
+        source: frame,
+        data: { channel: SANDBOX_CHANNEL, kind: 'ready' },
+      }),
+    )
+
+    await execution
+
+    expect(postMessage).not.toHaveBeenCalled()
+    expect(iframe.isConnected).toBe(false)
+    expect(reportResults).toHaveBeenCalledExactlyOnceWith([
+      {
+        title: 'Post-response script sandbox',
+        passed: false,
+        duration: expect.any(Number),
+        error: 'Sandbox iframe navigated before script execution',
+        status: 'failed',
+      },
+    ])
+  })
+
+  it('reports the readiness timeout and retries on the next script', async () => {
     // jsdom never loads the iframe `src`, so the frame neither posts `ready` nor fires an `error`
     // event — exactly the silent failure (bundle 404, CSP block, boot crash) the readiness timeout
     // guards against. Without that timeout these promises would never settle and the test would
@@ -197,13 +239,24 @@ describe('executeInPostmanSandbox', () => {
     vi.useFakeTimers()
 
     const runOnce = async () => {
+      const reportResults = vi.fn()
       const execution = executeInPostmanSandbox({
         script: 'pm.test("noop", () => {})',
         type: 'pre-request',
         context: { scriptConsole: createConsoleContext() },
+        onTestResultsUpdate: reportResults,
       })
       await vi.runAllTimersAsync()
       await expect(execution).resolves.toBeUndefined()
+      expect(reportResults).toHaveBeenCalledExactlyOnceWith([
+        {
+          title: 'Pre-request script sandbox',
+          passed: false,
+          duration: expect.any(Number),
+          error: 'Sandbox iframe did not report readiness within 30000ms',
+          status: 'failed',
+        },
+      ])
     }
 
     await runOnce()
