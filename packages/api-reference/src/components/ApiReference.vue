@@ -614,15 +614,7 @@ const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())
 /** Themes contributed by plugins, next to the built-in ones */
 const registeredThemes = pluginManager.getThemes()
 
-/**
- * The theme picked in the localhost developer tools, if it differs from the configured one.
- *
- * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
- * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
- * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
- * We therefore emit the picked theme without a layer, which wins because our style tag comes
- * after the integration styles in the document.
- */
+/** The theme picked in the localhost developer tools, if it differs from the configured one. */
 const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
   () => {
     const overrideTheme = configurationOverrides.value.theme
@@ -644,10 +636,15 @@ const activeRegisteredTheme = computed(() =>
   registeredThemes.find(({ slug }) => slug === activeTheme.value),
 )
 
+// Integrations suppress their bundled palette when a registered theme is active.
+// Built-in toolbar picks still need unlayered CSS to override those palettes.
+const hasUnlayeredToolbarTheme = computed(() =>
+  Boolean(toolbarTheme.value && !activeRegisteredTheme.value),
+)
+
 const themeStyle = computed(() =>
   getThemeStyles(activeTheme.value, {
-    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
-    layer: toolbarTheme.value ? false : undefined,
+    layer: hasUnlayeredToolbarTheme.value ? false : undefined,
     themes: registeredThemes,
   }),
 )
@@ -657,11 +654,11 @@ const themeStyle = computed(() =>
  * This preserves custom CSS priority without invalidating its leading `@import` rules.
  */
 const toolbarStyleContent = computed(() =>
-  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
+  hasUnlayeredToolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
 )
 
 /**
- * Custom CSS plus the layered theme when there is no toolbar override.
+ * Custom CSS followed by the active theme when it is layered.
  *
  * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
  * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
@@ -677,7 +674,9 @@ const styleContent = computed(() => {
   const customCss = mergedConfig.value.customCss ?? ''
 
   return escapeCssForStyleTag(
-    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
+    hasUnlayeredToolbarTheme.value
+      ? customCss
+      : `${customCss}\n${themeStyle.value}`,
   )
 })
 

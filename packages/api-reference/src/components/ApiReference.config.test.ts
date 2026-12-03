@@ -1674,8 +1674,8 @@ describe('ApiReference developer tools theme', () => {
     expect(getStyleContent(wrapper)).toContain('@layer scalar-theme {')
   })
 
-  it('emits the default palette with a registered theme picked in the toolbar', async () => {
-    const customCss = '.light-mode { --scalar-color-accent: #111; }'
+  it('keeps a registered toolbar theme layered below customCss', async () => {
+    const customCss = 'body { --scalar-color-accent: #111; }'
     const wrapper = mountComponent({
       props: { configuration: { content: createBasicDocument(), plugins: [acmeThemes], customCss } },
     })
@@ -1684,10 +1684,8 @@ describe('ApiReference developer tools theme', () => {
     await pickToolbarTheme(wrapper, 'acme')
 
     const styleContent = getStyleContent(wrapper)
-    expect(styleContent).not.toContain('@layer')
-    expect(styleContent).toMatch(/--scalar-background-1:\s*#0f0f0f/)
-    expect(styleContent).toContain(ACME_ACCENT)
-    expect(wrapper.findAll('style')[1]?.text()).toBe(customCss)
+    expect(styleContent.startsWith(customCss)).toBe(true)
+    expect(styleContent).toContain(`@layer scalar-theme {\n.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }`)
     expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
 
     await pickToolbarTheme(wrapper, 'default')
