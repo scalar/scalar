@@ -41,7 +41,9 @@ const label = computed(
       <ScalarIconGavel
         class="size-3 text-current"
         weight="bold" />
-      <span class="ml-1 empty:hidden">{{ value?.name }}</span>
+      <span class="mr-2 ml-1 group-last:mr-0 empty:hidden">{{
+        value?.name
+      }}</span>
     </template>
   </div>
 </template>

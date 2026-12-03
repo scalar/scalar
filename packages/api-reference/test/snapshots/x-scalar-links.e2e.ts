@@ -24,7 +24,7 @@ test('x-scalar-links', async ({ page }) => {
   await page.goto(example)
 
   // The link list that wraps the info links (contact, license, terms, x-scalar-links)
-  const links = page.locator('div.custom-scroll', {
+  const links = page.locator('.link-list', {
     has: page.getByRole('link', { name: 'Imprint' }),
   })
 

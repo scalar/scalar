@@ -34,7 +34,7 @@ const safeUrl = computed(() => sanitizeUrl(url))
       <ScalarIconLink
         class="size-3 text-current"
         weight="bold" />
-      <span class="ml-1 empty:hidden">{{ name }}</span>
+      <span class="mr-2 ml-1 group-last:mr-0 empty:hidden">{{ name }}</span>
     </template>
   </div>
 </template>
