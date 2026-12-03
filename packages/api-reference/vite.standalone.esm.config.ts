@@ -76,7 +76,7 @@ export default defineConfig({
         // Prepend the license banner through Rolldown (not vite-plugin-banner) so the
         // source map stays aligned: Rolldown accounts for the banner in the map,
         // whereas vite-plugin-banner rewrites the file after the map is emitted.
-        banner: (chunk) => {
+        banner: (chunk): string => {
           const banner = chunk.isEntry ? licenseBanner : productBanner
           return chunk.moduleIds.some((id) => id.includes('/node_modules/pbkit/')) ? banner + parserNotice : banner
         },

@@ -15,9 +15,20 @@ describe('published-notices', () => {
     const packageLicense = await readFile(resolve(import.meta.dirname, '../LICENSE'), 'utf8')
     expect(packageLicense).toBe(license)
 
+    const browser = resolve(import.meta.dirname, '../dist/browser')
+    const notice = `/*!\n${license}*/`
     for (const file of ['standalone.js', 'standalone.esm.js']) {
-      const script = await readFile(resolve(import.meta.dirname, '../dist/browser', file), 'utf8')
-      expect(normalize(script), file).toContain(normalize(`/*!\n${license}*/`))
+      const script = await readFile(join(browser, file), 'utf8')
+      expect(script, file).toContain(notice)
+    }
+
+    const chunksDirectory = join(browser, 'chunks')
+    const chunks = (await readdir(chunksDirectory)).filter((file) => file.endsWith('.js'))
+    expect(chunks.length).toBeGreaterThan(0)
+    for (const file of chunks) {
+      const script = await readFile(join(chunksDirectory, file), 'utf8')
+      expect(script, file).toContain('License: https://github.com/scalar/scalar/blob/main/LICENSE')
+      expect(script, file).not.toContain(notice)
     }
   })
 
