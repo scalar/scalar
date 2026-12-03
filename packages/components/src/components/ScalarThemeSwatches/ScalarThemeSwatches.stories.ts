@@ -34,21 +34,3 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Base: Story = {}
-
-export const VariableReferences: Story = {
-  args: {
-    baseCss: '.dark-mode { --scalar-brand-accent: #45efbc; }',
-    css: `
-      .light-mode { --scalar-brand-accent: #cc0000; }
-      .light-mode, .dark-mode {
-        --scalar-color-accent: var(--scalar-brand-accent);
-        --scalar-color-2: var(--scalar-active-theme-only, #40c);
-      }
-    `,
-  },
-  render: (args) => ({
-    components: { ScalarThemeSwatches },
-    setup: () => ({ args }),
-    template: '<ScalarThemeSwatches v-bind="args" />',
-  }),
-}
