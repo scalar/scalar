@@ -180,11 +180,15 @@ useDocumentWatcher({
   store: app.store,
   initialTimeout: DEFAULT_DOCUMENT_WATCH_TIMEOUT,
   onRebase: async (documentName, previousDocument): Promise<void> => {
-    // The user may have navigated while the source was loading.
+    // The URL can already point to another workspace while its store is still loading.
     const route = app.router.currentRoute.value
+    const workspace = app.workspace.activeWorkspace.value
     const path = getRouteParam('pathEncoded', route)
     const method = getRouteParam('method', route)
     if (
+      !workspace ||
+      getRouteParam('teamSlug', route) !== workspace.teamSlug ||
+      getRouteParam('workspaceSlug', route) !== workspace.slug ||
       getRouteParam('documentSlug', route) !== documentName ||
       !path ||
       !method
