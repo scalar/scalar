@@ -107,7 +107,7 @@ Paginated methods are documented as async: you advance the pager with `pager.nex
 
 <scalar-detail title="Does the Rust SDK support WebSockets?">
 
-Yes, for AsyncAPI documents. Rust is one of four targets, with TypeScript, Python, and the CLI, that ship a WebSocket runtime.
+Yes, for AsyncAPI documents. Rust is one of five targets, with TypeScript, Python, PHP, and the CLI, that ship a WebSocket runtime.
 
 </scalar-detail>
 
