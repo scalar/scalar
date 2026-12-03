@@ -634,6 +634,10 @@ Every target publishes to the registry its ecosystem expects, using workflows ge
 | Java | Maven Central |
 | Kotlin | Maven Central |
 | Ruby | RubyGems |
+| C# | NuGet |
+| PHP | Packagist |
+| Dart | pub.dev |
+| C++ | No standard registry |
 | CLI | npm and Homebrew |
 
 </div>
@@ -643,18 +647,14 @@ Every target publishes to the registry its ecosystem expects, using workflows ge
 
 | Target | Package registry |
 | ------ | ---------------- |
-| C# | NuGet |
-| PHP | Packagist |
 | Rust | crates.io |
 | Swift | Swift Package Manager |
-| Dart | pub.dev |
-| C++ | No standard registry |
 
 </div>
 </div>
 
 <scalar-callout type="info" icon="phosphor/regular/info">
-  Generally available targets carry end-to-end tests that generate, build, and run against a live server on every change. Experimental targets generate working code, and C# sits in the same test matrix, but the label is there for a reason: talk to us before you depend on one.
+  Generally available targets carry end-to-end tests that generate, build, and run against a live server on every change. Experimental targets generate working code, but the label is there for a reason: talk to us before you depend on one.
 </scalar-callout>
 
 ## Generated, not templated
