@@ -33,6 +33,7 @@ export default defineNuxtConfig({
     '/scalar-a/**': { ssr: false },
     '/scalar-b': { ssr: false },
     '/scalar-b/**': { ssr: false },
+    '/theme-reference': { ssr: false },
   },
 
   nitro: {

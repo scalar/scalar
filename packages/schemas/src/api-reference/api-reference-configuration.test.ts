@@ -1,6 +1,7 @@
 import type { ApiReferenceConfiguration } from '@scalar/types'
+import type { PluginTheme } from '@scalar/types/api-reference'
 import { coerce, validate } from '@scalar/validation'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import {
   apiReferenceConfigurationSchema,
@@ -8,6 +9,17 @@ import {
 } from './api-reference-configuration'
 
 describe('api-reference-configuration', () => {
+  it('preserves plugin themes in the public configuration schema', () => {
+    const theme = { slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' }
+    const config = coerce(apiReferenceConfigurationSchema, {
+      plugins: [() => ({ name: 'acme-themes', extensions: [], themes: [theme] })],
+    })
+
+    const themes = config.plugins?.[0]?.().themes
+    expectTypeOf(themes).toEqualTypeOf<PluginTheme[] | undefined>()
+    expect(themes).toStrictEqual([theme])
+  })
+
   it.each([
     { config: {}, expected: true },
     { config: { persistSelectedClient: true }, expected: true },
@@ -193,10 +205,11 @@ describe('api-reference-configuration', () => {
       expect(coerce(apiReferenceConfigurationSchema, config)).toMatchObject(config)
     })
 
-    it('validates theme enum values', () => {
-      const config = { theme: 'invalid-theme' }
-
-      expect(coerce(apiReferenceConfigurationSchema, config)).toMatchObject({ theme: 'default' })
+    it('keeps built-in themes and the slugs of registered themes', () => {
+      // Plugins can register themes, so an unknown slug is kept and resolved when the theme renders
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 'acme-brand' })).toMatchObject({ theme: 'acme-brand' })
+      expect(coerce(apiReferenceConfigurationSchema, { theme: 42 })).toMatchObject({ theme: 'default' })
+      expect(coerce(apiReferenceConfigurationSchema, {})).toMatchObject({ theme: 'default' })
 
       const validThemes = [
         'alternate',

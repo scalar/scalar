@@ -1,3 +1,4 @@
+import { getColorModesFromSelectors } from '@scalar/helpers/theme/load-css-variables'
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 
 /** Numbers 1 to 3 */
@@ -34,22 +35,21 @@ export const THEME_CSS_VARS = [
 
 /**
  * Parses a given css string for a css variable regexp
+ *
+ * Whitespace and the last semicolon are optional, so minified css works too
  */
 function getVars(cssVarPattern: string, css: string): Partial<Record<ThemeCssVar, string>> {
-  const matches = [...css.matchAll(new RegExp(`(${cssVarPattern}): ([^;]+);`, 'gm'))]
+  const matches = [...css.matchAll(new RegExp(`(${cssVarPattern})\\s*:\\s*([^;}]+)`, 'gm'))]
   if (matches.length === 0) {
     return {}
   }
-  return Object.fromEntries(matches.map((match) => [match[1], match[2]]))
+  return Object.fromEntries(matches.map((match) => [match[1], match[2]?.trim()]))
 }
 
 /**
  * Parses a given css string for the variables we want
  */
-function parseRules(css?: string): ThemeCssVars {
-  if (!css) {
-    return {}
-  }
+function parseRules(css: string): ThemeCssVars {
   return {
     ...getVars('--scalar-color-[1-3]', css),
     ...getVars('--scalar-background-[1-3]', css),
@@ -58,13 +58,50 @@ function parseRules(css?: string): ThemeCssVars {
 }
 
 /**
- * Returns the light and dark colors for a given css string
+ * Parses the light and dark colors from a given css string
  */
-export function useThemeSwatches(css: MaybeRefOrGetter<string>) {
+function parseColors(css: string): ThemeColors {
+  const colors: ThemeColors = { light: {}, dark: {} }
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{|([^{}]*)\}/gy)
+  let depth = 0
+  let modes: (keyof ThemeColors)[] = []
+
+  // Swatches represent the top-level palette. Conditional and descendant rules
+  // depend on the page context, which is not available during server rendering.
+  for (const [, selectorList, declarations] of rules) {
+    if (selectorList !== undefined) {
+      if (depth === 0) {
+        modes = getColorModesFromSelectors(selectorList)
+      }
+      depth++
+      continue
+    }
+
+    depth--
+    if (depth === 0 && declarations && modes.length > 0) {
+      const variables = parseRules(declarations)
+      for (const mode of modes) {
+        Object.assign(colors[mode], variables)
+      }
+    }
+  }
+  return colors
+}
+
+/**
+ * Returns the light and dark colors for a given css string
+ *
+ * Colors the css leaves out come from the base css, the way a partial theme renders on top of another one
+ */
+export function useThemeSwatches(css: MaybeRefOrGetter<string>, baseCss: MaybeRefOrGetter<string> = '') {
   return {
-    colors: computed<ThemeColors>(() => ({
-      light: parseRules(toValue(css).match(/\.light-mode[^{]*{[^}]*}/m)?.[0]),
-      dark: parseRules(toValue(css).match(/\.dark-mode[^{]*{[^}]*}/m)?.[0]),
-    })),
+    colors: computed<ThemeColors>(() => {
+      const base = parseColors(toValue(baseCss))
+      const theme = parseColors(toValue(css))
+      return {
+        light: { ...base.light, ...theme.light },
+        dark: { ...base.dark, ...theme.dark },
+      }
+    }),
   }
 }

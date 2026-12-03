@@ -105,9 +105,11 @@ export const baseConfigurationSchema = object({
       literal('laserwave'),
       literal('halloween'),
       literal('none'),
+      // Keeps the slug of a theme a plugin registered. Listed last so a built-in name still matches its literal.
+      string(),
     ],
     {
-      typeComment: 'A string to use one of the color presets',
+      typeComment: 'A built-in color preset, or the slug of a theme a plugin registered',
     },
   ),
   _integration: optional(

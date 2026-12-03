@@ -1571,6 +1571,16 @@ describe('host-app hash routing', () => {
   )
 })
 
+/** The accent color of the theme the `acmeThemes` plugin registers */
+const ACME_ACCENT = '#0f766e'
+
+/** A plugin that registers one theme, the way a brand or an integration would */
+const acmeThemes = () => ({
+  name: 'acme-themes',
+  extensions: [],
+  themes: [{ slug: 'acme', name: 'Acme', theme: `.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }` }],
+})
+
 describe('ApiReference developer tools theme', () => {
   /** Picks a theme in the localhost developer tools, the way the toolbar does it */
   const pickToolbarTheme = async (wrapper: ReturnType<typeof mountComponent>, theme: string): Promise<void> => {
@@ -1662,5 +1672,176 @@ describe('ApiReference developer tools theme', () => {
     await pickToolbarTheme(wrapper, 'default')
 
     expect(getStyleContent(wrapper)).toContain('@layer scalar-theme {')
+  })
+
+  it('keeps a registered toolbar theme layered below customCss', async () => {
+    const customCss = 'body { --scalar-color-accent: #111; }'
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), plugins: [acmeThemes], customCss } },
+    })
+    await flushPromises()
+
+    await pickToolbarTheme(wrapper, 'acme')
+
+    const styleContent = getStyleContent(wrapper)
+    expect(styleContent.startsWith(customCss)).toBe(true)
+    expect(styleContent).toContain(`@layer scalar-theme {\n.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }`)
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
+
+    await pickToolbarTheme(wrapper, 'default')
+
+    expect(wrapper.find('[data-scalar-registered-theme]').exists()).toBe(false)
+  })
+})
+
+describe('ApiReference themes registered by plugins', () => {
+  const getStyleContent = (wrapper: ReturnType<typeof mountComponent>): string =>
+    wrapper.find('style').element.textContent ?? ''
+
+  it('renders a registered theme in the scalar-theme layer, after customCss', async () => {
+    const customCss = '.light-mode { --scalar-color-accent: red; }'
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), plugins: [acmeThemes], theme: 'acme', customCss } },
+    })
+    await flushPromises()
+
+    const styleContent = getStyleContent(wrapper)
+    expect(styleContent.startsWith(customCss)).toBe(true)
+    expect(styleContent).toContain(`@layer scalar-theme {\n.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }`)
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
+  })
+
+  it('ignores plugins from configuration entries without a source', async () => {
+    const unusedPlugin = vi.fn(acmeThemes)
+    const wrapper = mountComponent({
+      props: {
+        configuration: [
+          { content: createBasicDocument(), theme: 'acme', plugins: [acmeThemes] },
+          { plugins: [unusedPlugin] },
+        ],
+      },
+    })
+    await flushPromises()
+
+    expect(unusedPlugin).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-scalar-registered-theme]').attributes('data-scalar-registered-theme')).toBe('acme')
+  })
+
+  it('keeps a registered theme in sync with Docusaurus color mode', async ({ onTestFinished }) => {
+    const host = document.documentElement
+    const originalTheme = host.getAttribute('data-theme')
+    onTestFinished(() => {
+      if (originalTheme === null) {
+        host.removeAttribute('data-theme')
+      } else {
+        host.setAttribute('data-theme', originalTheme)
+      }
+    })
+    host.dataset.theme = 'light'
+    const configuration = {
+      _integration: 'docusaurus' as const,
+      content: createBasicDocument(),
+      plugins: [acmeThemes],
+      theme: 'acme',
+      darkMode: false,
+    }
+    const wrapper = mountComponent({ props: { configuration } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    host.dataset.theme = 'dark'
+    await flushPromises()
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration: { ...configuration, forceDarkModeState: 'light' } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration: { ...configuration, theme: 'default' } })
+    await flushPromises()
+    expect(document.body.classList.contains('light-mode')).toBe(true)
+
+    await wrapper.setProps({ configuration })
+    await flushPromises()
+    expect(document.body.classList.contains('dark-mode')).toBe(true)
+  })
+
+  it.each([
+    { active: 'Branded', usesAcme: true },
+    { active: 'Plain', usesAcme: false },
+  ])('selects a registered theme per source ($active is active)', async ({ active, usesAcme }) => {
+    const wrapper = mountComponent({
+      props: {
+        configuration: {
+          plugins: [acmeThemes],
+          sources: [
+            { title: 'Plain', content: createBasicDocument('Plain'), default: active === 'Plain' },
+            { title: 'Branded', content: createBasicDocument('Branded'), default: active === 'Branded', theme: 'acme' },
+          ],
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(getStyleContent(wrapper).includes(ACME_ACCENT)).toBe(usesAcme)
+  })
+
+  it('reserves the platform slugs of built-in themes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const impostor = () => ({
+      name: 'impostor',
+      extensions: [],
+      themes: [{ slug: 'blue-planet', name: 'Not Blue Planet', theme: `.light-mode { color: ${ACME_ACCENT}; }` }],
+    })
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), plugins: [impostor], theme: 'blue-planet' } },
+    })
+    await flushPromises()
+
+    expect(getStyleContent(wrapper)).not.toContain(ACME_ACCENT)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"blue-planet" is a built-in theme name'))
+    warn.mockRestore()
+  })
+
+  it('keeps built-in theme names for the built-in themes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const impostor = () => ({
+      name: 'impostor',
+      extensions: [],
+      themes: [{ slug: 'moon', name: 'Not Moon', theme: `.light-mode { --scalar-color-accent: ${ACME_ACCENT}; }` }],
+    })
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), plugins: [impostor], theme: 'moon' } },
+    })
+    await flushPromises()
+
+    const styleContent = getStyleContent(wrapper)
+    // The Moon background color
+    expect(styleContent).toContain('#fdf6e3')
+    expect(styleContent).not.toContain(ACME_ACCENT)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"moon" is a built-in theme name'))
+    warn.mockRestore()
+  })
+
+  it('renders the default theme and warns once for a theme nobody registered', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mountComponent({
+      props: { configuration: { content: createBasicDocument(), theme: 'acme' } },
+    })
+    await flushPromises()
+
+    expect(getStyleContent(wrapper)).toContain('@layer scalar-theme {')
+    expect(getStyleContent(wrapper)).not.toContain(ACME_ACCENT)
+
+    // Leaving the unknown theme and coming back to it does not warn again
+    await wrapper.setProps({ configuration: { content: createBasicDocument(), theme: 'moon' } })
+    await flushPromises()
+    expect(getStyleContent(wrapper)).toContain('#fdf6e3')
+    await wrapper.setProps({ configuration: { content: createBasicDocument(), theme: 'acme' } })
+    await flushPromises()
+
+    expect(getStyleContent(wrapper)).not.toContain('#fdf6e3')
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('"acme"'))).toHaveLength(1)
+    warn.mockRestore()
   })
 })

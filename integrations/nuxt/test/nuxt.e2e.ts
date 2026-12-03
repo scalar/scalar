@@ -39,6 +39,25 @@ test('Content page at /docs-keys is not hijacked by Scalar', async ({ page }) =>
   await expect(page.getByText('This is a content page for managing API keys.')).toBeVisible()
 })
 
+test('Applies a configured plugin theme over the Nuxt palette', async ({ page }) => {
+  // The first Scalar page can trigger a cold build of API Reference in Nuxt.
+  test.setTimeout(120_000)
+
+  const heading = page.getByRole('heading', { name: 'Scalar Config A' })
+  const accent = () =>
+    expect.poll(() =>
+      heading.evaluate((element) => getComputedStyle(element).getPropertyValue('--scalar-color-accent').trim()),
+    )
+
+  await page.goto('/scalar-a')
+  await expect(heading).toBeVisible({ timeout: 60_000 })
+  await accent().toBe('#00dc82')
+
+  await page.goto('/theme-reference')
+  await expect(heading).toBeVisible({ timeout: 30_000 })
+  await accent().toBe('#0f766e')
+})
+
 /**
  * With multiple configurations, client-side navigation between two Scalar routes
  * used to keep showing the first document because the fetched document was

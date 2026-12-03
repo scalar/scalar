@@ -167,6 +167,7 @@
       "entry": [
         // Loaded by the standalone browser through pluginUrls in the plugin example and E2E test
         "public/examples/plugins/custom-extension.js",
+        "public/examples/plugins/acme-themes.js",
         "playground/mermaid/main.ts",
         "playground/mermaid/summary.ts",
         "src/index.ts",
@@ -529,10 +530,8 @@
         "playground/layouts/default.vue",
         "playground/pages/index.vue",
         "playground/pages/docs-keys.vue",
-        "playground/pages/docs-reference.vue"
-      ],
-      "ignoreDependencies": [
-        "@scalar/api-client" // referenced in /src/runtime/components/nuxt-theme.css
+        "playground/pages/docs-reference.vue",
+        "playground/pages/theme-reference.vue"
       ]
     },
     "integrations/sveltekit": {

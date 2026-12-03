@@ -107,24 +107,27 @@ export const baseConfigurationSchema = z.object({
    * @default 'summary'
    */
   operationTitleSource: z.enum(['summary', 'path']).optional().default('summary').catch('summary'),
-  /** A string to use one of the color presets */
+  /** A built-in color preset, or the slug of a theme a plugin registered */
   theme: z
-    .enum([
-      'alternate',
-      'default',
-      'moon',
-      'purple',
-      'solarized',
-      'bluePlanet',
-      'deepSpace',
-      'saturn',
-      'kepler',
-      'elysiajs',
-      'fastify',
-      'mars',
-      'laserwave',
-      'halloween',
-      'none',
+    .union([
+      z.enum([
+        'alternate',
+        'default',
+        'moon',
+        'purple',
+        'solarized',
+        'bluePlanet',
+        'deepSpace',
+        'saturn',
+        'kepler',
+        'elysiajs',
+        'fastify',
+        'mars',
+        'laserwave',
+        'halloween',
+        'none',
+      ]),
+      z.string(),
     ])
     .optional()
     .default('default')

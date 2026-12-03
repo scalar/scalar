@@ -93,7 +93,7 @@ export default defineNuxtConfig({
 })
 ```
 
-For theme configuration, you can pass a `theme` property to the configuration object. The default theme is `nuxt`, but you can also pass `default` to use the default theme.
+Nuxt uses the `nuxt` theme by default. Set `theme` to `default` for Scalar's default theme. When using the `ScalarApiReference` component directly, you can pass plugin functions in `configuration.plugins` and select a registered theme in `configuration.theme`.
 
 ```typescript
 export default defineNuxtConfig({
