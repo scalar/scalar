@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-import standalone from './vite.standalone.config'
+import standalone from './vite.standalone.config.ts'
 
 /** Reuse the standalone bundle settings, keeping all CSS inside the custom element. */
 export default defineConfig({
