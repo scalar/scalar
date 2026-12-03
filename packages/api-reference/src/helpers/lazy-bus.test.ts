@@ -26,7 +26,7 @@ describe('lazy-bus', () => {
     try {
       scrollToLazy(
         target.id,
-        () => {},
+        () => undefined,
         (id) => ({ id }),
         { root },
       )
