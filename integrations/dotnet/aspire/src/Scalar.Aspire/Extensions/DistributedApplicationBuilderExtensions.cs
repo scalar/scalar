@@ -1,4 +1,4 @@
-﻿using Aspire.Hosting;
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -53,8 +53,8 @@ public static class DistributedApplicationBuilderExtensions
 
         // Aspire's universal container tunnel can hang indefinitely when tunnel endpoint
         // allocation is requested for telemetry exporters on container resources.
-        // Scalar does not require OTLP endpoint references to run, so we remove these
-        // annotations during startup to keep tunnel bootstrap non-blocking.
+        // Scalar's opt-in exporter uses a configured URL directly, so we can remove
+        // Aspire's OTLP annotations during startup to keep tunnel bootstrap non-blocking.
         builder.Eventing.Subscribe<BeforeStartEvent>((_, _) =>
         {
             RemoveOtlpExporterAnnotations(resource);

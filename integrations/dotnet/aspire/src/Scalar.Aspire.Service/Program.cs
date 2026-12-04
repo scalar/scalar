@@ -1,3 +1,7 @@
+using OpenTelemetry;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using Scalar.Aspire.Service.Endpoints;
 using Scalar.Aspire.Service.Extensions;
 
@@ -7,6 +11,16 @@ builder.Services.AddHealthChecks();
 builder.Services.AddHttpForwarderWithServiceDiscovery();
 builder.Services.AddServiceDiscovery();
 builder.Services.AddScalarLogger();
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration[OtlpEndpoint]))
+{
+    // The proxy logger can include full request and redirect URLs.
+    builder.Logging.AddFilter<OpenTelemetryLoggerProvider>(ServiceCollectionExtensions.ProxyLoggerCategory, LogLevel.None);
+    builder.Services.AddOpenTelemetry()
+        .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
+        .WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
+        .UseOtlpExporter();
+}
 
 var app = builder.Build();
 
