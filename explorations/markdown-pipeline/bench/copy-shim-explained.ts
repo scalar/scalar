@@ -11,9 +11,9 @@ import { htmlFromMarkdown } from '../../../packages/markdown/src/markdown/index'
 import { mdastFromHtml, parseMarkdown as parseOld } from './copy-baseline'
 // @ts-expect-error: a plain JavaScript module of the harness.
 import { explain, explainSerializer, joinFix } from './copy-explain.mjs'
+import { mdastFromMarkdownWithHtml } from './copy-shim-old'
 
-export { htmlFromMarkdown, mdastFromHtml }
-export { mdastFromMarkdownWithHtml } from './copy-shim-old'
+export { htmlFromMarkdown, mdastFromHtml, mdastFromMarkdownWithHtml }
 export const parseMarkdown = (markdown: string): Root => {
   const tree = parseOld(markdown)
   return { ...tree, children: explain(tree.children) }
