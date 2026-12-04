@@ -33,7 +33,11 @@ export default {}
 </script>
 <script lang="ts" setup>
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
-import { syntaxHighlight, syntaxHighlightLines } from '@scalar/highlight/compat'
+import {
+  canonicalName,
+  syntaxHighlight,
+  syntaxHighlightLines,
+} from '@scalar/highlight/compat'
 import { ScalarIconCaretDown, ScalarIconCaretRight } from '@scalar/icons'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { computed, nextTick, ref, useId, watch } from 'vue'
@@ -126,10 +130,14 @@ const id = useId()
 const prettyContent = computed(
   () => prettyPrintedContent ?? prettyPrintJson(content ?? ''),
 )
+const language = computed(() => lang.trim())
+const languageClass = computed(
+  () => `language-${canonicalName(language.value)}`,
+)
 
 const highlightedCode = computed(() => {
   const html = syntaxHighlight(prettyContent.value, {
-    lang: lang.trim(),
+    lang: language.value,
     lineNumbers: lineNumbers,
     maskCredentials: hideCredentials,
   })
@@ -150,7 +158,7 @@ const isVirtual = computed(
 const { highlightedDocument, revision } = useCodeHighlighting({
   enabled: () => isVirtual.value,
   code: () => prettyContent.value,
-  lang: () => lang,
+  lang: () => language.value,
   foldable: () => foldable,
   sourceLines: () => sourceLines.value,
 })
@@ -158,7 +166,7 @@ const foldRanges = computed(() =>
   isVirtual.value
     ? highlightedDocument.value?.ranges
     : foldable
-      ? getCodeFoldRanges(prettyContent.value, lang)
+      ? getCodeFoldRanges(prettyContent.value, language.value)
       : undefined,
 )
 const folded = ref(new Map<number, number>())
@@ -166,7 +174,7 @@ const activeFold = ref<number>()
 const scroll = ref<HTMLElement | null>(null)
 const rowSizeProbe = ref<HTMLElement | null>(null)
 
-watch([prettyContent, () => lang, () => foldable], () => {
+watch([prettyContent, language, () => foldable], () => {
   folded.value.clear()
   activeFold.value = undefined
 })
@@ -174,7 +182,7 @@ watch([prettyContent, () => lang, () => foldable], () => {
 const highlightedLines = computed(() =>
   !isVirtual.value && foldRanges.value?.size
     ? syntaxHighlightLines(prettyContent.value, {
-        lang,
+        lang: language.value,
         maskCredentials: hideCredentials,
       })
     : [],
@@ -380,7 +388,9 @@ const { cx } = useBindCx()
           aria-hidden="true"
           class="pointer-events-none absolute invisible h-[1lh]"
           :class="wrap ? 'w-[32ch]' : 'w-0'" />
-        <code class="hljs">
+        <code
+          class="hljs"
+          :class="languageClass">
           <span
             v-for="line in visibleLines"
             :key="line.index"

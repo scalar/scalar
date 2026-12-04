@@ -55,6 +55,26 @@ describe('ScalarCodeBlock', () => {
     }
   })
 
+  it('uses the same language highlighting in plain, foldable, and virtualized blocks', async () => {
+    const content = 'const response = {\n  answer: 42,\n}'
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: ' js ', maxHeight: '240px' },
+    })
+    try {
+      const readNumber = (): string => wrapper.get('code.hljs.language-javascript .hljs-number').text()
+      expect(readNumber()).toBe('42')
+
+      await wrapper.setProps({ foldable: true })
+      expect(wrapper.get('button[aria-label="Toggle code fold at line 1"]').attributes('aria-expanded')).toBe('true')
+      expect(readNumber()).toBe('42')
+
+      await wrapper.setProps({ prettyPrintedContent: `${content}${'\n'.repeat(100)}` })
+      expect(readNumber()).toBe('42')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('only windows large content when a height limit is supplied', async () => {
     const content = `first line\n${'example row\n'.repeat(150)}last line`
     const wrapper = mount(ScalarCodeBlock, { props: { prettyPrintedContent: content } })

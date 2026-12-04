@@ -256,29 +256,51 @@ export const createLineHighlighter = (
     findCredentials(code, options.maskCredentials),
     options.maxLineLength,
   )
-  const scan =
-    grammar &&
-    createTokenizer(code, grammar, (scope, start, end) => {
-      onToken?.(scope, start, end)
-      emit(scope, start, end)
-    })
+  let renderedThrough = 0
+  let sliceEnd = 0
+  let pending: { scope: string | null; start: number; end: number }[] = []
 
-  let offset = 0
+  // The grammar can match past a slice boundary to preserve its context.
+  // Defer the extra HTML and keep tokens whole for consumers such as folding.
+  const renderToken: Emit = (scope, start, end) => {
+    if (end > sliceEnd) {
+      pending.push({ scope, start, end })
+    } else {
+      onToken?.(scope, start, end)
+    }
+    const from = Math.max(start, renderedThrough)
+    const to = Math.min(end, sliceEnd)
+    if (from < to) {
+      emit(scope, from, to)
+      renderedThrough = to
+    }
+  }
+  const scan = grammar && createTokenizer(code, grammar, renderToken)
+
   const advance = (through: number): number => {
-    if (offset >= code.length) {
-      return offset
+    sliceEnd = Math.min(through, code.length)
+    if (sliceEnd <= renderedThrough) {
+      return renderedThrough
     }
     if (scan) {
-      offset = scan(through)
+      if (pending.length > 0) {
+        const deferred = pending
+        pending = []
+        for (const { scope, start, end } of deferred) {
+          renderToken(scope, start, end)
+        }
+      }
+      if (renderedThrough < sliceEnd) {
+        scan(sliceEnd)
+      }
     } else {
-      const limit = Math.min(through, code.length)
-      emit(null, offset, limit)
-      offset = limit
+      emit(null, renderedThrough, sliceEnd)
+      renderedThrough = sliceEnd
     }
-    if (offset === code.length) {
+    if (renderedThrough === code.length) {
       endLine()
     }
-    return offset
+    return renderedThrough
   }
 
   if (!code.length) {
