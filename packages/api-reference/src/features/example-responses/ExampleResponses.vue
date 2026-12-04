@@ -436,7 +436,8 @@ const exampleContent = computed(() => exampleResult.value.content)
 <style scoped>
 .response-card {
   display: grid;
-  grid-template-rows: auto minmax(0, auto) minmax(0, auto);
+  /* When the classic layout stretches the card, only the example should grow. */
+  grid-template-rows: max-content minmax(0, auto) minmax(0, max-content);
   font-size: var(--scalar-font-size-3);
 }
 
@@ -450,7 +451,7 @@ const exampleContent = computed(() => exampleResult.value.content)
   column-gap: 8px;
 }
 .response-card-footer:focus-visible {
-  outline-color: var(--scalar-color-1);
+  outline-color: var(--scalar-focus-color);
 }
 .response-example-selector {
   flex-shrink: 0;
