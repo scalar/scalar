@@ -1,5 +1,5 @@
 import { autoUpdate, flip, shift, useFloating } from '@floating-ui/vue'
-import { computed, onScopeDispose, ref, shallowRef, unref, watch } from 'vue'
+import { computed, onScopeDispose, ref, unref, watch } from 'vue'
 
 import { DEFAULT_DELAY, DEFAULT_OFFSET, ELEMENT_CLASS, ELEMENT_ID } from './constants'
 import type { Timer, TooltipConfiguration } from './types'
@@ -11,10 +11,9 @@ import type { Timer, TooltipConfiguration } from './types'
 /**
  * The delay timer for the tooltip
  *
- * If there's not a timer running it should be undefined. Every tooltip shares it, so it is
- * shallow to let a tooltip compare it by identity with the timer it started.
+ * If there's not a timer running it should be undefined
  */
-const timer = shallowRef<Timer>()
+let timer: Timer | undefined
 
 /**
  * A reference to the tooltip element
@@ -163,6 +162,8 @@ function initializeTooltipElement(): void {
  * Cleanup and reset the tooltip element
  */
 export function cleanupTooltipElement() {
+  clearTimer()
+  clearTooltip()
   document.getElementById(ELEMENT_ID)?.remove()
   el.value = undefined
 }
@@ -269,9 +270,9 @@ function moveTooltipToHost(target: Element | undefined | null): boolean {
 
 /** Clears the current timer */
 function clearTimer() {
-  if (timer.value) {
-    clearTimeout(timer.value)
-    timer.value = undefined
+  if (timer) {
+    clearTimeout(timer)
+    timer = undefined
   }
 }
 
@@ -330,7 +331,7 @@ export function useTooltip(opts: TooltipConfiguration) {
     // Show the tooltip after the delay
     if (delay > 0) {
       ownTimer = setTimeout(() => showTooltip(_e), delay)
-      timer.value = ownTimer
+      timer = ownTimer
     } else {
       showTooltip(_e)
     }
@@ -381,7 +382,7 @@ export function useTooltip(opts: TooltipConfiguration) {
   // Cleanup the tooltip when the component is unmounted
   onScopeDispose(() => {
     // Leave the timer alone if it is another tooltip's delay
-    if (timer.value === ownTimer) {
+    if (timer === ownTimer) {
       clearTimer()
     }
 
