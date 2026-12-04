@@ -19,7 +19,6 @@ import {
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import { plainTextFromMarkdown } from '@scalar/markdown'
 import type {
   ApiReferenceEvents,
   WorkspaceEventBus,
@@ -44,6 +43,7 @@ import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
 import { applySchemaExamples } from './helpers/apply-schema-examples'
 import { getParameterExamples } from './helpers/get-parameter-examples'
+import { getResponseDescriptionPreview } from './helpers/get-response-description-preview'
 
 const {
   name,
@@ -92,33 +92,46 @@ defineSlots<{
 const { translate } = useLocalization()
 const responsePropertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
 
+const isResponse = computed<boolean>(() => !('in' in parameter))
+
 /** Compact parameter rows also hide scalar details, unlike response rows. */
 const isCompactParameter = computed<boolean>(
-  () => Boolean(collapsableItems) && 'in' in parameter,
+  () => Boolean(collapsableItems) && !isResponse.value,
 )
 
-/** Whether the collapsed description needs a disclosure to show the rest. */
+/** Whether a compact parameter's Markdown summary is clipped. */
 const truncated = ref(false)
 
-const responseLabel = computed<string>(() =>
-  collapsableItems && !isCompactParameter.value
-    ? plainTextFromMarkdown(parameter.description ?? '')
-    : '',
+const responsePreview = computed(() =>
+  collapsableItems && isResponse.value && parameter.description
+    ? getResponseDescriptionPreview(parameter.description)
+    : undefined,
 )
-const responseLabelElement = useTemplateRef('response-label')
+const responsePreviewElement =
+  useTemplateRef<HTMLSpanElement>('response-preview')
+const responsePreviewOverflows = ref(false)
+const disclosureOpen = ref(false)
 
-const checkResponseLabelTruncation = (): void => {
-  const element = responseLabelElement.value
-  if (element) {
-    truncated.value = element.scrollWidth > element.clientWidth
-  }
+const measureResponsePreview = (): void => {
+  const element = responsePreviewElement.value
+  responsePreviewOverflows.value =
+    !!element && element.scrollWidth > element.clientWidth
 }
 
-useResizeObserver(responseLabelElement, checkResponseLabelTruncation)
+useResizeObserver(responsePreviewElement, measureResponsePreview)
+// Recheck on open in case font metrics changed without resizing the preview.
 watch(
-  [responseLabelElement, () => parameter.description],
-  checkResponseLabelTruncation,
-  { flush: 'post' },
+  [responsePreview, responsePreviewElement, disclosureOpen],
+  measureResponsePreview,
+  {
+    flush: 'post',
+  },
+)
+
+const showFullDescription = computed<boolean>(() =>
+  isResponse.value
+    ? !!responsePreview.value?.hasFormatting || responsePreviewOverflows.value
+    : true,
 )
 
 /** Responses and params may both have a schema */
@@ -141,7 +154,14 @@ const content = computed(() => {
 })
 
 const hasResponseContentPicker = computed<boolean>(
-  () => !('in' in parameter) && Object.keys(content.value ?? {}).length > 1,
+  () => isResponse.value && Object.keys(content.value ?? {}).length > 1,
+)
+
+/** Reserve space for the readout as well as the selector when a preview can be clipped. */
+const hasResponseContentColumn = computed<boolean>(
+  () =>
+    hasResponseContentPicker.value ||
+    Boolean(isResponse.value && collapsableItems && content.value),
 )
 
 const selectedContentType = computed<string>({
@@ -269,9 +289,8 @@ const hasChildElements = (input: unknown): boolean => {
  * Response controls only hide child elements: media content, response headers,
  * or a schema with nested rows — never scalar detail, so a scalar-only
  * item renders statically. Compact parameters opt in to hiding scalar details.
- * `truncated` stays as an overflow escape
- * hatch: it only turns true when a summary is cut off, and a summary only
- * renders on a disclosure.
+ * Only compact parameter summaries report truncation here. Response preview
+ * overflow determines whether to show the full description inside the panel.
  */
 const shouldCollapse = computed<boolean>(() =>
   Boolean(
@@ -412,7 +431,6 @@ const isOnTargetPath = computed<boolean>(
 
 /** Headless UI reads defaultOpen on mount, so later navigation may have to remount a disclosure. */
 const disclosureNavigationKey = ref<number>(0)
-const disclosureOpen = ref<boolean>(false)
 
 /** Read Headless UI's slot state after rendering, including rail and keyboard closes. */
 const trackDisclosureOpen = (open: boolean): void => {
@@ -449,7 +467,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
     :id="isCompactParameter ? triggerAnchorId : undefined"
     class="parameter-item group/parameter-item parameter-item--tree border-t-0!"
     :class="[
-      hasResponseContentPicker
+      hasResponseContentColumn
         ? 'grid grid-cols-[minmax(0,1fr)_fit-content(50%)] gap-x-1.5'
         : 'flex flex-col',
       { 'scroll-mt-24': isCompactParameter },
@@ -470,8 +488,8 @@ const triggerAnchorId = computed<string | undefined>(() =>
         :ref="() => trackDisclosureOpen(open)"
         class="parameter-item-trigger group/trigger group/tree-control scroll-mt-24 focus-visible:rounded-(--scalar-radius) focus-visible:outline-(length:--scalar-border-width) focus-visible:outline-offset-2 focus-visible:outline-(--scalar-focus-color)"
         :class="{
-          'parameter-item-trigger-open': open,
-          'col-start-1 row-start-1 min-w-0': hasResponseContentPicker,
+          'parameter-item-trigger-open': open && !isResponse,
+          'col-start-1 row-start-1 min-w-0': hasResponseContentColumn,
         }">
         <div class="parameter-item-name min-w-0">
           <!-- The puck is the depth-0 gutter glyph, so a response row reads as
@@ -496,18 +514,18 @@ const triggerAnchorId = computed<string | undefined>(() =>
             {{ translate('schema.required') }}
           </div>
         </template>
+        <span
+          v-if="responsePreview?.text"
+          ref="response-preview"
+          class="parameter-item-description-summary min-w-0 flex-1 truncate">
+          {{ responsePreview.text }}
+        </span>
         <ScalarMarkdownSummary
-          v-if="!open && isCompactParameter && parameter.description"
+          v-else-if="!open && isCompactParameter && parameter.description"
           v-model:truncated="truncated"
           class="parameter-item-description-summary min-w-0 flex-1"
           controlled
           :value="parameter.description" />
-        <span
-          v-else-if="!open && responseLabel"
-          ref="response-label"
-          class="parameter-item-description-summary min-w-0 flex-1 truncate">
-          {{ responseLabel }}
-        </span>
         <div
           v-else
           class="flex-1" />
@@ -521,23 +539,23 @@ const triggerAnchorId = computed<string | undefined>(() =>
         v-if="shouldCollapse && content"
         class="parameter-item-content-type flex items-center text-base"
         :class="[
-          hasResponseContentPicker
+          hasResponseContentColumn
             ? 'col-start-2 row-start-1 min-w-0 self-center justify-self-end'
             : 'absolute top-[calc(10px+0.5lh)] right-0 z-0 -translate-y-1/2',
           {
-            'mt-2.5 mb-1': hasResponseContentPicker && !collapsableItems,
+            'mt-2.5 mb-1': hasResponseContentColumn && !collapsableItems,
             'opacity-0 group-focus-within/parameter-item:opacity-100 group-hover/parameter-item:opacity-100':
               collapsableItems && !open,
           },
         ]">
         <div
-          v-if="!hasResponseContentPicker"
+          v-if="!hasResponseContentColumn"
           class="from-b-1 absolute inset-y-0 -left-6 -z-1 w-8 bg-linear-to-l from-40% to-transparent" />
         <ContentTypeSelect
           v-model="selectedContentType"
-          :class="{ 'max-w-full min-w-0': hasResponseContentPicker }"
+          :class="{ 'max-w-full min-w-0': hasResponseContentColumn }"
           :content="content"
-          :truncateLabel="hasResponseContentPicker" />
+          :truncateLabel="hasResponseContentColumn" />
       </div>
       <!-- Railed when collapsible: clicking the rail closes the row. The rail
            props only exist on SchemaRailPanel, so they bind only when it
@@ -566,13 +584,18 @@ const triggerAnchorId = computed<string | undefined>(() =>
           'parameter-item-container--tree mt-1.5 mb-0.5 ps-[var(--schema-gutter,16px)]!':
             isRailedPanel,
           'parameter-item-container--static-tree': isStaticTreeItem,
-          'col-span-full row-start-2 min-w-0': hasResponseContentPicker,
+          'col-span-full row-start-2 min-w-0': hasResponseContentColumn,
         }"
         :static="!collapsableItems || isStaticTreeItem">
         <!-- The railed panel's own top margin already supplies the 6px gap to
              the title, so the description's default margin is zeroed. -->
         <ScalarMarkdown
-          v-if="collapsableItems && !isStaticTreeItem && parameter.description"
+          v-if="
+            collapsableItems &&
+            !isStaticTreeItem &&
+            parameter.description &&
+            showFullDescription
+          "
           class="parameter-item-description"
           :class="{ 'mt-0!': isRailedPanel }"
           :value="parameter.description" />
