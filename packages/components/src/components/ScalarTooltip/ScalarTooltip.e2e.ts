@@ -205,6 +205,20 @@ test.describe('ScalarTooltip in a shadow root', () => {
     await snapshot()
   })
 
+  test('describes the focused trigger and dismisses on Escape', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Hover Me' })
+    const tooltip = page.getByRole('tooltip')
+
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await expect(tooltip).toBeVisible()
+    await expect(trigger).toHaveAccessibleDescription('Tooltip Content')
+
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
   test.describe('inside a modal dialog', () => {
     test.use({ story: 'In Dialog In Shadow Root', viewport: { width: 480, height: 360 } })
 

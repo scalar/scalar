@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, effectScope, h, nextTick, ref } from 'vue'
+import { createApp, effectScope, h, nextTick, reactive, ref } from 'vue'
 
 import { ScalarTeleportRoot } from '../ScalarTeleport'
 import { ELEMENT_ID } from './constants'
@@ -517,8 +517,32 @@ describe('useTooltip', () => {
     expect(tooltipElement?.textContent).toBe('Bold content')
   })
 
+  it('uses the current trigger and content from reactive options', async () => {
+    const options = reactive<{ targetRef: HTMLElement | null; content: string; delay: number }>({
+      targetRef: null,
+      content: 'Initial content',
+      delay: 0,
+    })
+    useTooltip(options)
+
+    options.targetRef = targetElement
+    options.content = 'Content before opening'
+    await nextTick()
+
+    targetElement.dispatchEvent(new FocusEvent('focus'))
+    await nextTick()
+
+    const tooltip = document.getElementById(ELEMENT_ID)
+    expect(tooltip?.textContent).toBe('Content before opening')
+
+    options.content = 'Content while open'
+    await nextTick()
+
+    expect(tooltip?.textContent).toBe('Content while open')
+  })
+
   /** Mounts a button with a tooltip into a shadow root, the way an embed does */
-  const mountInShadowRoot = async ({ teleportRoot = true } = {}) => {
+  const mountInShadowRoot = async ({ teleportRoot = true, teleportRootId = 'overlays' } = {}) => {
     const host = document.createElement('div')
     const root = host.attachShadow({ mode: 'open' })
     const container = document.createElement('div')
@@ -532,7 +556,9 @@ describe('useTooltip', () => {
         return () => h('button', { ref: targetRef })
       },
     }
-    const app = createApp(() => (teleportRoot ? h(ScalarTeleportRoot, { id: 'overlays' }, () => h(Target)) : h(Target)))
+    const app = createApp(() =>
+      teleportRoot ? h(ScalarTeleportRoot, { id: teleportRootId }, () => h(Target)) : h(Target),
+    )
     app.mount(container)
     // The tooltip starts listening to its target once the target ref has settled
     await nextTick()
@@ -540,23 +566,26 @@ describe('useTooltip', () => {
     return { app, root, button: root.querySelector('button')! }
   }
 
-  it('shows in the teleport root of its own shadow root', async () => {
-    // Same ID as the teleport root in the shadow root
-    const outside = document.createElement('div')
-    outside.id = 'overlays'
-    document.body.append(outside)
-    const { app, root, button } = await mountInShadowRoot()
+  it.each(['overlays', 'overlays.embed', 'overlays:embed'])(
+    'shows in its shadow root when the teleport root id is %s',
+    async (id) => {
+      // Same ID as the teleport root in the shadow root
+      const outside = document.createElement('div')
+      outside.id = id
+      document.body.append(outside)
+      const { app, root, button } = await mountInShadowRoot({ teleportRootId: id })
 
-    button.dispatchEvent(new MouseEvent('mouseenter'))
-    await nextTick()
+      button.dispatchEvent(new MouseEvent('mouseenter'))
+      await nextTick()
 
-    const tooltipElement = root.getElementById(ELEMENT_ID)
-    expect(tooltipElement?.parentElement).toBe(root.getElementById('overlays'))
-    expect(tooltipElement?.textContent).toBe('Embedded tooltip')
-    expect(tooltipElement?.style.display).toBe('block')
+      const tooltipElement = root.getElementById(ELEMENT_ID)
+      expect(tooltipElement?.parentElement).toBe(root.getElementById(id))
+      expect(tooltipElement?.textContent).toBe('Embedded tooltip')
+      expect(tooltipElement?.style.display).toBe('block')
 
-    app.unmount()
-  })
+      app.unmount()
+    },
+  )
 
   it('shows in an open modal dialog before the teleport root in a shadow root', async () => {
     const { app, root, button } = await mountInShadowRoot()

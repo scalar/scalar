@@ -7,8 +7,10 @@ import { DEFAULT_DELAY, DEFAULT_OFFSET, ELEMENT_CLASS, ELEMENT_ID } from './cons
 import type { Timer, TooltipConfiguration } from './types'
 
 /** A tooltip's configuration, with the teleport target of the component it belongs to */
-type ActiveTooltip = TooltipConfiguration & {
-  /** Selector for the nearest teleport root, or `body` if there is none */
+type ActiveTooltip = {
+  /** Keep the original options so reactive properties continue to update */
+  options: TooltipConfiguration
+  /** Target for the nearest teleport root, or `body` if there is none */
   teleportTarget: string
 }
 
@@ -43,10 +45,10 @@ const config = ref<ActiveTooltip>()
 
 // Set up floating UI
 const { floatingStyles, placement, update } = useFloating(
-  computed(() => unref(config.value?.targetRef)),
+  computed(() => unref(config.value?.options.targetRef)),
   el,
   {
-    placement: computed(() => unref(config.value?.placement)),
+    placement: computed(() => unref(config.value?.options.placement)),
     whileElementsMounted: autoUpdate,
     middleware: computed(() => [flip(), shift()]),
   },
@@ -80,35 +82,37 @@ watch(floatingStyles, () => {
 // Show or hide the tooltip when the config changes
 watch(
   config,
-  (opts) => {
+  (activeTooltip) => {
     if (!el.value) {
       return
     }
 
-    if (opts) {
+    if (activeTooltip) {
+      const { options, teleportTarget } = activeTooltip
+
       // Keep the element in the right host if the target moved into or out of a modal
       // dialog or shadow root while the tooltip was already showing. Opening a tooltip is handled in
       // `showTooltip` before the config is assigned, so this only fires when `targetRef`
       // changes underneath an open tooltip, and it has to ask Floating UI for a fresh
       // position because a reparent is neither a scroll nor a resize.
-      if (moveTooltipToHost(unref(opts.targetRef), opts.teleportTarget)) {
+      if (moveTooltipToHost(unref(options.targetRef), teleportTarget)) {
         update()
       }
 
-      const contentTarget = unref(opts?.contentTarget) ?? 'textContent'
+      const contentTarget = unref(options.contentTarget) ?? 'textContent'
 
       // Update the tooltip content
-      el.value[contentTarget] = unref(opts?.content) ?? ''
+      el.value[contentTarget] = unref(options.content) ?? ''
 
       // Show the tooltip
-      const offset = unref(opts?.offset) ?? DEFAULT_OFFSET
+      const offset = unref(options.offset) ?? DEFAULT_OFFSET
       el.value.style.setProperty('--scalar-tooltip-offset', `${offset}px`)
 
       // Set the side the tooltip sits on so the offset gap is only applied to
       // the target-facing side. Floating UI defaults to 'bottom' when no
       // placement is provided; the placement watcher above refines this after
       // any flip.
-      el.value.dataset.side = (unref(opts?.placement) ?? 'bottom').split('-')[0]
+      el.value.dataset.side = (unref(options.placement) ?? 'bottom').split('-')[0]
 
       el.value.style.setProperty('display', 'block')
     } else {
@@ -251,13 +255,18 @@ function getModalDialog(target: Element | undefined | null): HTMLDialogElement |
 /**
  * Find the teleport root for an element inside a shadow root, if there is one
  *
- * The selector is looked up in the element's own shadow root, because the host page can have
+ * The target is looked up in the element's own shadow root, because the host page can have
  * an element with the same id. On a normal page the tooltip does not use the teleport root.
  */
-function getShadowTeleportRoot(target: Element | undefined | null, selector: string): Element | undefined {
+function getShadowTeleportRoot(target: Element | undefined | null, selector: string): Element | null {
   const root = target?.getRootNode()
 
-  return (isShadowRoot(root) && root.querySelector(selector)) || undefined
+  if (!isShadowRoot(root) || selector === 'body') {
+    return null
+  }
+
+  // ScalarTeleportRoot provides a literal id prefixed with #. It can contain CSS syntax.
+  return selector.startsWith('#') ? root.getElementById(selector.slice(1)) : root.querySelector(selector)
 }
 
 /**
@@ -315,7 +324,7 @@ function getAllParents(el: Element): Element[] {
  * inside a button, say) counts as landing on the target: the pointer never left it.
  */
 function isMovingOffElements(e: Event): boolean {
-  const target = unref(config.value?.targetRef)
+  const target = unref(config.value?.options.targetRef)
   if (e instanceof MouseEvent && e.relatedTarget instanceof Element && target) {
     const relatedTargetParents = getAllParents(e.relatedTarget)
     return (
@@ -340,7 +349,7 @@ export function useTooltip(opts: TooltipConfiguration) {
   initializeTooltipElement()
 
   const tooltip: ActiveTooltip = {
-    ...opts,
+    options: opts,
     teleportTarget: hasInjectionContext() ? useTeleport() : 'body',
   }
 
@@ -422,7 +431,7 @@ export function useTooltip(opts: TooltipConfiguration) {
     }
 
     // If the tooltip is showing on this target hide it
-    if (config.value && unref(config.value.targetRef) === unref(opts.targetRef)) {
+    if (config.value && unref(config.value.options.targetRef) === unref(opts.targetRef)) {
       clearTooltip()
     }
   })
