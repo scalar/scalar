@@ -1556,71 +1556,74 @@ paths:
     expect(markdown).not.toContain('generated replacement')
   })
 
-  it('preserves referenced response headers, response links, and multipart encoding', async () => {
-    const markdown = await createMarkdownFromOpenApi({
-      openapi: '3.1.1',
-      info: { title: 'Details', version: '1' },
-      components: {
-        headers: { Rate: { description: 'Remaining calls', schema: { type: 'integer' }, example: 0 } },
-        links: {
-          Next: {
-            operationRef: '#/paths/~1next/get',
-            parameters: { cursor: '$response.body#/cursor' },
-            requestBody: false,
+  it.each(['multipart/form-data', 'Multipart/Form-Data; boundary=example'])(
+    'preserves referenced response headers, response links, and %s encoding',
+    async (mediaType) => {
+      const markdown = await createMarkdownFromOpenApi({
+        openapi: '3.1.1',
+        info: { title: 'Details', version: '1' },
+        components: {
+          headers: { Rate: { description: 'Remaining calls', schema: { type: 'integer' }, example: 0 } },
+          links: {
+            Next: {
+              operationRef: '#/paths/~1next/get',
+              parameters: { cursor: '$response.body#/cursor' },
+              requestBody: false,
+            },
           },
         },
-      },
-      paths: {
-        '/upload': {
-          post: {
-            requestBody: {
-              content: {
-                'multipart/form-data': {
-                  schema: { type: 'object', properties: { file: { type: 'string' } } },
-                  encoding: {
-                    file: {
-                      contentType: 'text/plain',
-                      style: 'form',
-                      explode: false,
-                      allowReserved: false,
-                      headers: { 'X-Part': { schema: { type: 'string' }, example: 'part-value' } },
+        paths: {
+          '/upload': {
+            post: {
+              requestBody: {
+                content: {
+                  [mediaType]: {
+                    schema: { type: 'object', properties: { file: { type: 'string' } } },
+                    encoding: {
+                      file: {
+                        contentType: 'text/plain',
+                        style: 'form',
+                        explode: false,
+                        allowReserved: false,
+                        headers: { 'X-Part': { schema: { type: 'string' }, example: 'part-value' } },
+                      },
                     },
                   },
                 },
               },
-            },
-            responses: {
-              '200': {
-                description: 'OK',
-                headers: { 'X-Rate': { $ref: '#/components/headers/Rate' }, 'X-Empty': { example: null } },
-                links: { next: { $ref: '#/components/links/Next' } },
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: { 'X-Rate': { $ref: '#/components/headers/Rate' }, 'X-Empty': { example: null } },
+                  links: { next: { $ref: '#/components/links/Next' } },
+                },
               },
             },
           },
         },
-      },
-    })
-    const request = markdown.split('#### Request body')[1]!.split('#### Responses')[0]!
-    for (const expected of ['text/plain', 'Explode: `false`', 'Allow reserved: `false`', 'X-Part', 'part-value']) {
-      expect(request).toContain(expected)
-    }
-    expect(request).not.toContain('X-Rate')
-    const response = markdown.split('#### Responses')[1]!
-    for (const expected of [
-      'X-Rate',
-      'Remaining calls',
-      '#/paths/~1next/get',
-      '$response.body#/cursor',
-      '**Request body:** `false`',
-    ]) {
-      expect(response).toContain(expected)
-    }
-    expect(response).not.toContain('X-Part')
-    expect(response).toContain('X-Empty')
-    expect(
-      [...response.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)].map((match) => JSON.parse(match[1]!)),
-    ).toStrictEqual([0, null])
-  })
+      })
+      const request = markdown.split('#### Request body')[1]!.split('#### Responses')[0]!
+      for (const expected of ['text/plain', 'Explode: `false`', 'Allow reserved: `false`', 'X-Part', 'part-value']) {
+        expect(request).toContain(expected)
+      }
+      expect(request).not.toContain('X-Rate')
+      const response = markdown.split('#### Responses')[1]!
+      for (const expected of [
+        'X-Rate',
+        'Remaining calls',
+        '#/paths/~1next/get',
+        '$response.body#/cursor',
+        '**Request body:** `false`',
+      ]) {
+        expect(response).toContain(expected)
+      }
+      expect(response).not.toContain('X-Part')
+      expect(response).toContain('X-Empty')
+      expect(
+        [...response.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)].map((match) => JSON.parse(match[1]!)),
+      ).toStrictEqual([0, null])
+    },
+  )
   it('preserves supplied XML through document loading', async () => {
     for (const value of [null, false, 0, '', '<Pet id="42" />']) {
       const markdown = await createMarkdownFromOpenApi({
@@ -1718,52 +1721,55 @@ paths:
     expect(markdown).not.toContain('unused')
   })
 
-  it('renders form encoding only on supported media types and ignores reserved headers', async () => {
-    const markdown = await createMarkdownFromOpenApi({
-      openapi: '3.1.1',
-      info: { title: 'Encoding', version: '1' },
-      paths: {
-        '/form': {
-          post: {
-            requestBody: {
-              content: {
-                'application/x-www-form-urlencoded': {
-                  schema: { type: 'object', properties: { field: { type: 'string' } } },
-                  encoding: {
-                    field: {
-                      style: 'form',
-                      explode: false,
-                      headers: { 'X-Ignored': { description: 'Not multipart' } },
+  it.each(['application/x-www-form-urlencoded', 'Application/X-Www-Form-Urlencoded; charset=UTF-8'])(
+    'renders %s encoding and ignores reserved headers',
+    async (mediaType) => {
+      const markdown = await createMarkdownFromOpenApi({
+        openapi: '3.1.1',
+        info: { title: 'Encoding', version: '1' },
+        paths: {
+          '/form': {
+            post: {
+              requestBody: {
+                content: {
+                  [mediaType]: {
+                    schema: { type: 'object', properties: { field: { type: 'string' } } },
+                    encoding: {
+                      field: {
+                        style: 'form',
+                        explode: false,
+                        headers: { 'X-Ignored': { description: 'Not multipart' } },
+                      },
                     },
                   },
+                  'application/json': { encoding: { ignored: { contentType: 'text/ignored' } } },
                 },
-                'application/json': { encoding: { ignored: { contentType: 'text/ignored' } } },
               },
-            },
-            responses: {
-              '200': {
-                description: 'OK',
-                headers: {
-                  'content-type': { description: 'Reserved header' },
-                  'X-Content': { content: { 'application/json': { example: 0 } } },
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: {
+                    'content-type': { description: 'Reserved header' },
+                    'X-Content': { content: { 'application/json': { example: 0 } } },
+                  },
                 },
               },
             },
           },
         },
-      },
-    })
-    expect(markdown).toContain('**Encoding:**')
-    expect(markdown).toContain('Explode: `false`')
-    expect(markdown).toContain('**`X-Content`**')
-    expect(markdown).not.toContain('Not multipart')
-    expect(markdown).not.toContain('text/ignored')
-    expect(markdown).not.toContain('Reserved header')
-    const response = markdown.split('#### Responses')[1]!
-    expect(
-      [...response.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)].map((match) => JSON.parse(match[1]!)),
-    ).toStrictEqual([0])
-  })
+      })
+      expect(markdown).toContain('**Encoding:**')
+      expect(markdown).toContain('Explode: `false`')
+      expect(markdown).toContain('**`X-Content`**')
+      expect(markdown).not.toContain('Not multipart')
+      expect(markdown).not.toContain('text/ignored')
+      expect(markdown).not.toContain('Reserved header')
+      const response = markdown.split('#### Responses')[1]!
+      expect(
+        [...response.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)].map((match) => JSON.parse(match[1]!)),
+      ).toStrictEqual([0])
+    },
+  )
   it('retains constraints beside boolean schema references through document loading', async () => {
     const markdown = await createMarkdownFromOpenApi(
       {
