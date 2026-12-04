@@ -151,11 +151,12 @@ export const createApiClientModal = ({
   })
 
   // Update the active proxy when the proxyUrl changes
-  watch(
+  const stopProxyWatch = watch(
     () => toValue(optionsRef).proxyUrl,
     (newProxyUrl) => workspaceStore.update('x-scalar-active-proxy', newProxyUrl),
     { immediate: true },
   )
+  app.onUnmount(stopProxyWatch)
 
   // Use a unique id prefix to prevent collisions with other Vue apps on the page.
   // The suffix keeps the prefix unique even when several client apps mount together.
