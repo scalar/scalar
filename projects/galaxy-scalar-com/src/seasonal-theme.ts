@@ -52,18 +52,15 @@ const CELEBRATIONS: readonly Celebration[] = [
     on: { dayOfYear: 256 },
   },
   {
-    name: 'Halloween',
-    theme: 'halloween',
-    start: { month: 10, day: 1 },
-    end: { month: 10, day: 31 },
-  },
-  {
     name: 'Winter Holidays',
     theme: 'winter-holidays',
     start: { month: 12, day: 1 },
     end: { month: 1, day: 6 },
   },
 ]
+
+/** Modules Galaxy serves for its celebrations. */
+export const seasonalThemePluginSlugs: readonly string[] = CELEBRATIONS.map(({ theme }) => theme)
 
 /** The theme used outside every celebration window. */
 const FALLBACK_THEME = 'default' satisfies ThemeId
@@ -150,4 +147,4 @@ export const getSeasonalTheme = (
 
 /** Resolve assets only for the opt-in themes Galaxy actually serves. */
 export const getSeasonalThemePluginUrl = (theme: string): string | undefined =>
-  CELEBRATIONS.some((celebration) => celebration.theme === theme) ? `/scalar/themes/${theme}.js` : undefined
+  seasonalThemePluginSlugs.includes(theme) ? `/scalar/themes/${theme}.js` : undefined
