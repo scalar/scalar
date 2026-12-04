@@ -30,10 +30,13 @@ type Entry = {
   position?: ReferencePosition
   /** Stored fragments have no authored schema vocabulary until a reference supplies it. */
   inferredContext: boolean
+  /** Keep the original value whole even when a native reference supplies schema context. */
+  literalTarget: boolean
 }
 type IndexContext = {
   context: ReferenceContext
   inferredContext?: boolean
+  literalTarget?: boolean
   customReferences?: boolean
   schemaSiblings?: boolean
 }
@@ -42,7 +45,7 @@ type DocumentGraph = {
   entries: Map<string, Entry>
   errors: Map<string, string>
   resolve: (reference: string, from?: string) => string | undefined
-  expose: (path: string, context: ReferenceContext, source?: ReferencePosition) => boolean
+  expose: (path: string, context: ReferenceContext, source?: ReferencePosition, nativeReference?: boolean) => boolean
 }
 /** HTTP operation fields understood by the OpenAPI graph and use-site filters. */
 const operationMethods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query']
@@ -119,12 +122,15 @@ const createGraph = (
     interpretation: IndexContext,
     ancestors: Set<object>,
   ): void => {
+    const nativeContext = nativeContexts.get(path)
+    const useNativeContext = nativeContext && (interpretation.context !== 'data' || nativeContext.literalTarget)
     const {
       context: inherited,
       inferredContext = false,
+      literalTarget = false,
       customReferences = false,
       schemaSiblings,
-    } = (interpretation.context !== 'data' && nativeContexts.get(path)) || interpretation
+    } = useNativeContext ? nativeContext : interpretation
     const owner = documentAt(document, path)
     const modernSchemas = modernSchemaDocument(owner)
     const position = includeCustomReferences
@@ -150,7 +156,7 @@ const createGraph = (
     if (currentOrigin === undefined) {
       return
     }
-    entries.set(path, { value, path, base, origin: currentOrigin, context, position, inferredContext })
+    entries.set(path, { value, path, base, origin: currentOrigin, context, position, inferredContext, literalTarget })
     if (value === null || typeof value !== 'object' || context === 'data' || ancestors.has(value)) {
       return
     }
@@ -204,9 +210,15 @@ const createGraph = (
       index(value, path, origin, { context: api ? 'object' : 'schema', inferredContext: !api }, new Set())
     }
   }
-  const expose = (path: string, context: ReferenceContext, source?: ReferencePosition): boolean => {
+  const expose = (
+    path: string,
+    context: ReferenceContext,
+    source?: ReferencePosition,
+    nativeReference = false,
+  ): boolean => {
     const entry = entries.get(path)
     const custom = source?.customReferences ?? false
+    const canExposeLiteral = nativeReference && isSchemaContext(context)
     if (includeCustomReferences) {
       const targetContext =
         custom && context === 'object' && entry
@@ -216,7 +228,7 @@ const createGraph = (
       if (
         entry &&
         !entry.inferredContext &&
-        (entry.context === 'data' ||
+        ((entry.context === 'data' && !canExposeLiteral) ||
           (custom && !entry.position?.customReferences) ||
           (custom === entry.position?.customReferences &&
             (entry.context === targetContext || (isSchemaContext(entry.context) && isSchemaContext(targetContext)))))
@@ -235,17 +247,18 @@ const createGraph = (
       ancestor = entries.get(parent)
     }
     const value = pointerValue(document, pointerSegments(path))
-    // Bundled references to literal data use an independent copy. Its original stays opaque.
-    if (value === undefined || (includeCustomReferences && ancestor?.context === 'data')) {
+    const literalTarget = includeCustomReferences && ancestor?.context === 'data'
+    // A native schema reference can use a literal as a schema without rewriting the value.
+    if (value === undefined || (literalTarget && !canExposeLiteral)) {
       return false
     }
     const base = entry?.base ?? ancestor?.origin ?? origin
-    const interpretation = { context, customReferences: custom, schemaSiblings: source?.schemaSiblings }
+    const interpretation = { context, customReferences: custom, schemaSiblings: source?.schemaSiblings, literalTarget }
     const nativeExposure =
       includeCustomReferences &&
       !custom &&
       !nativeContexts.has(path) &&
-      Boolean(entry?.position?.customReferences || entry?.inferredContext)
+      Boolean(literalTarget || entry?.position?.customReferences || entry?.inferredContext)
     if (nativeExposure) {
       // Later exposure of an ancestor must preserve an established native context.
       nativeContexts.set(path, interpretation)
@@ -318,8 +331,7 @@ export const checkDocument = (
     prune?: boolean
     /**
      * Follow references in extensions and unknown schema keywords.
-     * A direct native `$ref` into literal data leaves the target opaque, so pruning can remove its dependencies.
-     * Bundle first with `traversal: 'document'` and `includeCustomReferences: true` to follow dependencies in synthetic copies.
+     * A native schema reference can supply schema context to a literal target during checking.
      */
     includeCustomReferences?: boolean
     /** Retain all reusable content when an unresolved external edge makes reachability uncertain. */
@@ -374,7 +386,11 @@ export const checkDocument = (
   }
 
   // Named schemas can inherit the discriminator of a parent reached through allOf.
-  if (prune) {
+  const indexDiscriminatorSubtypes = (): void => {
+    if (!prune) {
+      return
+    }
+    schemaChildren.clear()
     for (const { path, context, value } of graph.entries.values()) {
       const segments = pointerSegments(path)
       const location = segments[0] === 'x-ext' ? segments.slice(2) : segments
@@ -422,8 +438,13 @@ export const checkDocument = (
       mark(path.slice(0, path.lastIndexOf('/')))
     }
   }
-  const visitTarget = (target: string, context?: ReferenceContext, source?: ReferencePosition): void => {
-    visit(target, context, source)
+  const visitTarget = (
+    target: string,
+    context?: ReferenceContext,
+    source?: ReferencePosition,
+    nativeReference = false,
+  ): void => {
+    visit(target, context, source, nativeReference)
     // Arrays retain their indices, so all retained elements need their dependencies.
     const segments = pointerSegments(target)
     for (const index of segments.keys()) {
@@ -449,7 +470,7 @@ export const checkDocument = (
   const follow = (reference: string, from: string, context?: ReferenceContext, source?: ReferencePosition): void => {
     const target = graph.resolve(reference, from)
     if (target !== undefined) {
-      visitTarget(target, context, source)
+      visitTarget(target, context, source, source?.customReferences === false)
       return
     }
     const message = `${from || '/'}: Reference target does not exist: ${reference}`
@@ -524,8 +545,13 @@ export const checkDocument = (
       }
     }
   }
-  const visit = (path: string, override?: ReferenceContext, source?: ReferencePosition): void => {
-    if (override && graph.expose(path, override, source)) {
+  const visit = (
+    path: string,
+    override?: ReferenceContext,
+    source?: ReferencePosition,
+    nativeReference = false,
+  ): void => {
+    if (override && graph.expose(path, override, source, nativeReference)) {
       nativeExposure = true
     }
     const entry = graph.entries.get(path)
@@ -716,8 +742,13 @@ export const checkDocument = (
     }
   }
 
-  visit('')
-  visitOperationLinks()
+  const visitDocument = (): void => {
+    indexDiscriminatorSubtypes()
+    visit('')
+    visitOperationLinks()
+  }
+
+  visitDocument()
   // Most documents need one pass. Repeat only when the previous pass recorded a new native context
   // that may invalidate reachability or diagnostics from a custom interpretation.
   while (nativeExposure) {
@@ -728,8 +759,7 @@ export const checkDocument = (
     warnings.clear()
     expandedDiscriminators.clear()
     operationLinks.length = 0
-    visit('')
-    visitOperationLinks()
+    visitDocument()
   }
   if (graph.errors.size || errors.size) {
     return err([...graph.errors.values(), ...errors].join('\n'))
@@ -746,7 +776,8 @@ export const checkDocument = (
       }
     }
     const sweepExternal = (value: unknown, path: string): void => {
-      if (!isDocument(value) || graph.entries.get(path)?.context === 'data') {
+      const entry = graph.entries.get(path)
+      if (!isDocument(value) || entry?.context === 'data' || entry?.literalTarget) {
         return
       }
       for (const [key, child] of Object.entries(value)) {
