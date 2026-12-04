@@ -1,6 +1,7 @@
 ---
 '@scalar/markdown': minor
 '@scalar/api-reference': patch
+'@scalar/blocks': patch
 '@scalar/code-highlight': patch
 ---
 

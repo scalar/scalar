@@ -24,6 +24,8 @@ defineProps<{
     <span
       v-if="description"
       class="property-enum-row-description text-c-2 text-(length:--scalar-small) [&_.markdown]:-mb-0.5">
+      <!-- Keep the two phrases separate in text when the Markdown emits compact HTML. -->
+      <span>{{ ' ' }}</span>
       <ScalarMarkdown :value="description" />
     </span>
   </li>
