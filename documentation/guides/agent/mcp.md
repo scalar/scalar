@@ -78,7 +78,11 @@ You can also set tool names, descriptions, and annotations with `x-scalar-expose
 
 ## Large responses and files
 
-A tool result has a size limit. When a response is too large to return whole, the MCP server returns the start of it with a note, plus a download link to the whole response. An operation that answers with a file gets a download link instead of its body. A link is valid for 30 minutes and runs the request again each time it is opened. `GET` operations get links by default; mark any other operation that is safe to run again with [`x-scalar-download`](openapi-extensions.md#downloads).
+If your API description declares a file response, the MCP server returns a download link for any HTTP method. The API request first runs when someone opens the link.
+
+For oversized responses and files discovered after the operation runs, `GET` operations get a download link by default. Other methods need [`x-scalar-download: true`](openapi-extensions.md#x-scalar-download). Without the flag, the MCP server truncates oversized responses with a note and omits the link for files discovered after execution.
+
+Each link is valid for 30 minutes. Opening it sends a fresh API request each time.
 
 ## API Authentication
 

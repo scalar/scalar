@@ -26,22 +26,9 @@ Values in the API description are treated as untrusted input. A literal credenti
 
 ### `x-scalar-expose`
 
-Controls whether an operation becomes an MCP tool, and what the tool is called. It is the same extension the [SDK generator](../sdks/openapi-extensions.md) reads, so one value can serve both.
+Use `x-scalar-expose` at the document root, on tags, or on operations to control which operations become MCP tools. Set `enabled` to a boolean or use `{ mcp, sdk }` to control exposure separately for MCP tools and SDKs.
 
-`x-scalar-expose` can sit at the document root, on an entry of `tags`, and on an operation. `true` and `false` are shorthand for `{ enabled: true }` and `{ enabled: false }`.
-
-| Field | Where | Value | Effect |
-| --- | --- | --- | --- |
-| `enabled` | Root, tags, operations | `true`, `false`, or `{ mcp, sdk }` | Whether operations become tools. The object form sets MCP and SDK generation separately. |
-| `name` | Root | Text | Names the API's group of tools. `info.title` is not used for this. |
-| `description` | Root | Text | Describes the API's group of tools. |
-| `toolMode` | Root | `direct` or `generic` | `direct` gives each enabled operation its own tool. `generic` serves operations through the shared search and execute tools instead. The default is `direct`. |
-| `name` | Operations | Text | The tool's name. The default is derived from the operation's summary, or its method and path. |
-| `description` | Operations | Text | The tool's description. The default is derived from the operation's summary. |
-| `deprecated` | Operations | `true` or `false` | Marks the tool deprecated. |
-| `deprecationMessage` | Operations | Text | Tells the model what to use instead. |
-
-`enabled` resolves per operation, and the first value found wins: the operation's own `x-scalar-expose`, then `x-scalar-ignore` or `x-internal` on the operation, then its tags' `x-scalar-expose`, then the document root's, then the server's default. The other fields come from the operation's own `x-scalar-expose` only.
+On the document root or a tag, `name` and `description` describe the tool group. On an operation, they describe the tool itself. Operations can also set `annotations`. See [MCP Tools](tools.md#x-scalar-expose) for the full field list and how settings take precedence.
 
 ```json
 {
@@ -60,8 +47,9 @@ Controls whether an operation becomes an MCP tool, and what the tool is called. 
         "summary": "List payments",
         "x-scalar-expose": {
           "name": "list_payments",
-          "description": "Lists payments, newest first. Filter by status to narrow the result."
-        }
+          "description": "Lists payments, newest first."
+        },
+        "responses": { "200": { "description": "List of payments" } }
       }
     },
     "/payments/{id}/refunds": {
@@ -69,32 +57,28 @@ Controls whether an operation becomes an MCP tool, and what the tool is called. 
         "operationId": "refundPayment",
         "summary": "Refund a payment",
         "tags": ["Internal"],
-        "x-scalar-expose": true
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "x-scalar-expose": true,
+        "responses": { "200": { "description": "Payment refunded" } }
       }
     }
   }
 }
 ```
 
-`refundPayment` is exposed even though its tag is not: the operation's own `x-scalar-expose` wins.
+The operation's own `x-scalar-expose: true` exposes `refundPayment` even though its `Internal` tag is disabled. See [MCP Tools](tools.md#turn-on-many-operations-at-once) for how `x-scalar-ignore`, `x-internal`, and tag settings affect exposure.
 
-In a Config, `x-scalar-expose` is accepted in production's Config only. Tools are selected once per server version, for every environment, and a change takes effect on the next version built. Per-environment tool choices are made under **Configure → MCP Tools**; see [Tools](mcp.md#tools).
-
-### `x-scalar-ignore` and `x-internal`
-
-`x-scalar-ignore: true` or `x-internal: true` on an operation hides it from MCP tools, as it hides the operation from the API reference and SDKs. A tag's or the root's `x-scalar-expose` does not bring a hidden operation back. Set `x-scalar-expose` on the operation itself to serve it anyway.
-
-Deprecation markers carry over too. `deprecated: true` or `x-scalar-stability: deprecated` marks the tool deprecated, and `x-scalar-deprecation-message` becomes its deprecation message, unless the operation's `x-scalar-expose` says otherwise.
+In the dashboard, select the production environment and open **Configure → Tools**. Your choices are saved in production's Config, and every environment uses that tool selection. See [MCP Tools](tools.md#choose-and-edit-tools).
 
 ## Downloads
 
-A tool result has a size limit, so the MCP server offers a download link when a response is too large to return whole, or when an operation answers with a file. The link is valid for 30 minutes and runs the request again each time it is opened. It needs no credentials of its own: anyone holding it can make that call, as its caller, until it expires.
+A tool result has a size limit, so the MCP server offers a download link when a response is too large to return whole, or when an operation answers with a file. The link is valid for 30 minutes. Opening it sends a fresh API request each time. It needs no credentials of its own: anyone holding it can make that call, as its caller, until it expires.
 
 Running a request again is safe for a `GET`, so a `GET` gets a link by default. Any other method can change something, so a link opened later could undo what happened since: a `PUT` would revert a resource, and a `DELETE` would remove one created in the meantime.
 
 ### `x-scalar-download`
 
-Set `x-scalar-download: true` on an operation that is safe to run again from a link, such as a `POST` search or report endpoint. It applies to every method except `GET`, which is linked without it.
+For methods other than `GET`, set `x-scalar-download: true` to enable download links for oversized responses and files discovered after the operation runs. Use it on operations that are safe to run again, such as a `POST` search or report endpoint.
 
 ```json
 {
@@ -110,7 +94,7 @@ Set `x-scalar-download: true` on an operation that is safe to run again from a l
 }
 ```
 
-Without it, a response from such an operation that is too large is returned cut short, with a note saying so, and a file it answers with is not linked. A file the API description declares as the response's media type is linked on any method, since nothing runs until the link is opened.
+For operations that use another method and leave the flag unset, the MCP server truncates oversized responses with a note and omits the download link for files discovered after execution. If the API description declares a file response, the MCP server returns a link for any method and waits until it is opened to send the API request.
 
 The flag can also be set in a Config, for one environment:
 
@@ -167,7 +151,7 @@ A scheme with no reference field forwards the caller's own credential, read from
 
 ### `x-scalar-credentials-location`
 
-In an `oauth2` scheme's `flows.clientCredentials`, says where the client ID and secret are sent to the token endpoint: `header` sends them as HTTP Basic authentication, `body` sends them as form fields.
+In an `oauth2` scheme's `flows.clientCredentials`, `x-scalar-credentials-location` controls how the client ID and secret are sent to the token endpoint. Use `header` to send them as HTTP Basic authentication or `body` to send them as form fields.
 
 ```json
 {
