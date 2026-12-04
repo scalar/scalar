@@ -162,18 +162,16 @@ export const createDocumentRenderer = (): ((
         metadata.push(field('Terms of service', link(info.termsOfService, info.termsOfService)))
       }
       if (info.contact) {
-        const contact = [text(info.contact.name ?? '')]
-        metadata.push(
-          item(
-            paragraph(
-              strong(text('Contact:')),
-              text(' '),
-              ...contact,
-              ...(info.contact.url ? [text(' '), link(info.contact.url, info.contact.url)] : []),
-              ...(info.contact.email ? [text(' '), link(`mailto:${info.contact.email}`, info.contact.email)] : []),
-            ),
-          ),
-        )
+        const { name, url, email } = info.contact
+        // Separate only the parts that exist, so a contact without a name has no doubled space.
+        const contact = [
+          ...(name ? [text(name)] : []),
+          ...(url ? [link(url, url)] : []),
+          ...(email ? [link(`mailto:${email}`, email)] : []),
+        ].flatMap((node, index) => (index ? [text(' '), node] : [node]))
+        if (contact.length) {
+          metadata.push(item(paragraph(strong(text('Contact:')), text(' '), ...contact)))
+        }
       }
       if (info.license) {
         metadata.push(

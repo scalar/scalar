@@ -634,6 +634,25 @@ Test description`
     expect(result).toContain('id')
   })
 
+  it('renders only the contact details that are set', async () => {
+    const render = async (contact: Record<string, string>) =>
+      (
+        await createMarkdownFromOpenApi({
+          openapi: '3.1.1',
+          info: { title: 'Test API', version: '1.0.0', contact },
+          paths: {},
+        })
+      )
+        .split('\n')
+        .find((line) => line.includes('Contact:'))
+
+    expect(await render({ email: 'api@example.com' })).toMatch(/Contact:\*\*\s<api@example\.com>$/)
+    expect(await render({ name: 'API team', url: 'https://example.com' })).toMatch(
+      /Contact:\*\*\sAPI team <https:\/\/example\.com>$/,
+    )
+    expect(await render({})).toBeUndefined()
+  })
+
   it('expands a default response schema like any other status', async () => {
     const content = { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } }
     const markdown = await createMarkdownFromOpenApi(
