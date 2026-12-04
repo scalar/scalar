@@ -58,7 +58,7 @@ const props = withDefaults(
     modelLinkOptions?: ModelLinkOptions
     /** Display and navigation metadata supplied by the containing row. */
     model?: SchemaModelName | null
-    /** When the schema was resolved from a $ref, pass the ref name so it displays as e.g. "Data" instead of "object". */
+    /** @deprecated Use `model` to provide the display label and model key. */
     modelName?: string | null
     /** Resolved propertyNames schema, used to surface key constraints like `format` for additional properties. */
     propertyNames?: SchemaObject

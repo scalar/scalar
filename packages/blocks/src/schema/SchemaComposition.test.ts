@@ -601,15 +601,17 @@ describe('SchemaComposition', () => {
     wrapper.unmount()
   })
 
-  it('keeps labels and fields paired for inferred variants with literal percent sequences', async () => {
+  it.each([
+    { card: 'Rectangle%2520Model', cardMapping: 'Rectangle%2520Model' },
+    { card: 'Card/Model~Draft', cardMapping: '#/components/schemas/Card~1Model~0Draft' },
+  ])('keeps labels and fields paired for inferred variants including $card', async ({ card, cardMapping }) => {
     const rectangle = 'Rectangle%20Model'
-    const card = 'Rectangle%2520Model'
     const [option] = getCompositionsToRender(
       {
         type: 'object',
         discriminator: {
           propertyName: 'shapeType',
-          mapping: { rectangle, card },
+          mapping: { rectangle, card: cardMapping },
         },
       },
       {

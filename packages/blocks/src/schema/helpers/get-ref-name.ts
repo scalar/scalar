@@ -21,7 +21,12 @@ export const getRefNameFromPointer = (ref: string, pointer: string[] | undefined
   return getRawRefName(ref)
 }
 
-/** Gets the final reference segment for display, including external references. */
+/**
+ * Gets the final reference segment for display, including external references.
+ *
+ * @example
+ * getRefName('#/components/schemas/Result%601') // 'Result`1'
+ */
 export const getRefName = (ref: string): string | null => getRefNameFromPointer(ref, getRefPointer(ref))
 
 /** Read the model key from a direct components.schemas pointer. */
@@ -33,8 +38,8 @@ export const getSchemaNameFromPointer = (pointer: string[] | undefined): string 
 }
 
 /**
- * Gets the models-section key for a `$ref`, but only when the ref actually
- * targets `#/components/schemas/`.
+ * Gets the models-section key for a direct `#/components/schemas/` reference.
+ * The key is percent-decoded and JSON Pointer escapes `~0` and `~1` are unescaped.
  *
  * The models index used for navigation is built exclusively from
  * `components.schemas`, so a ref into any other bucket (`parameters`,

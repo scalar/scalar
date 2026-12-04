@@ -59,9 +59,12 @@ export const inferDiscriminatorMappingComposition = (
     .map((mappingValue) => {
       const ref = normalizeDiscriminatorMappingRef(mappingValue)
       const refName = getRawRefName(ref)
-      const refValue = refName
-        ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
-        : undefined
+      if (!refName) {
+        return undefined
+      }
+
+      const schemaKey = unescapeJsonPointerSegment(refName)
+      const refValue = resolve.schema(document.components?.schemas?.[schemaKey])
 
       if (!refValue) {
         return undefined
@@ -70,8 +73,8 @@ export const inferDiscriminatorMappingComposition = (
       return {
         $ref: ref,
         '$ref-value': refValue,
-        // Inferred variants are selected by legacy component lookup. Keep the label for that selection.
-        ...(!refValue.title && !refValue.name && refName !== getRefName(ref) ? { name: refName } : {}),
+        // Keep the selected component's name when decoding a literal percent sequence would change it.
+        ...(!refValue.title && !refValue.name && schemaKey !== getRefName(ref) ? { name: schemaKey } : {}),
       }
     })
     .filter(isDefined)

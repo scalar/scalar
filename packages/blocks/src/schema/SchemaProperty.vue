@@ -97,7 +97,7 @@ const props = withDefaults(
       hideHeading?: boolean
       /** Display and navigation metadata for a resolved reference. */
       model?: SchemaModelName | null
-      /** When the root schema was resolved from a $ref, pass the ref name for display (e.g. "Data"). */
+      /** @deprecated Use `model` to provide the display label and model key. */
       modelName?: string | null
       variant?: 'additionalProperties' | 'patternProperties'
       breadcrumb?: string[]
