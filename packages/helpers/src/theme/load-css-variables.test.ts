@@ -1,4 +1,5 @@
-import { presets } from '@scalar/themes'
+import { getThemeStyles, presets } from '@scalar/themes'
+import halloween from '@scalar/themes/plugins/halloween'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -32,10 +33,14 @@ type CssVariablesByMode = {
   dark: CssVariables
 }
 
-type PresetId = keyof typeof presets
-const presetList = Object.keys(presets) as PresetId[]
+const themes = {
+  ...presets,
+  halloween: { theme: getThemeStyles('halloween', { layer: false, themes: halloween().themes }) },
+}
+type ThemeId = keyof typeof themes
+const themeIds = Object.keys(themes) as ThemeId[]
 
-const expectedPresetVariables = {
+const expectedThemeVariables = {
   default: {
     light: {
       '--scalar-background-1': '#FFFFFF',
@@ -512,7 +517,7 @@ const expectedPresetVariables = {
       '--scalar-color-yellow': '#FFC426',
     },
   },
-} as const satisfies Record<PresetId, CssVariablesByMode>
+} as const satisfies Record<ThemeId, CssVariablesByMode>
 
 describe('getColorModesFromSelectors', () => {
   it('maps exact .light-mode and .dark-mode selectors', () => {
@@ -593,9 +598,9 @@ describe('resolveVariables', () => {
 })
 
 describe('load-css-variables', () => {
-  it.each(presetList)('parses the %s preset correctly', async (id) => {
-    const parsed = await loadCssVariables(presets[id].theme)
-    const expected = expectedPresetVariables[id]
+  it.each(themeIds)('parses the %s theme correctly', async (id) => {
+    const parsed = await loadCssVariables(themes[id].theme)
+    const expected = expectedThemeVariables[id]
 
     expect(parsed).toMatchObject(expected)
   })

@@ -37,6 +37,10 @@
     "./tailwind.css": "./dist/tailwind.css",
     "./style.css": "./dist/style.css",
     "./fonts.css": "./dist/fonts/fonts.css",
+    "./plugins/halloween": {
+      "types": "./dist/plugins/halloween.d.ts",
+      "default": "./dist/plugins/halloween.js"
+    },
     "./plugins/hot-dog-day": {
       "types": "./dist/plugins/hot-dog-day.d.ts",
       "default": "./dist/plugins/hot-dog-day.js"

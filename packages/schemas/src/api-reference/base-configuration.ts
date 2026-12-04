@@ -103,7 +103,6 @@ export const baseConfigurationSchema = object({
       literal('fastify'),
       literal('mars'),
       literal('laserwave'),
-      literal('halloween'),
       literal('none'),
       // Keeps the slug of a theme a plugin registered. Listed last so a built-in name still matches its literal.
       string(),

@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import { expect, test } from '@playwright/test'
 import { themeIds } from '@scalar/themes'
 import { serveExample } from '@test/utils/serve-example'
@@ -18,20 +20,30 @@ const content = (title: string = 'Hello World') => ({
 })
 const layouts = ['classic', 'modern'] as const
 const colorModes = ['light', 'dark'] as const
+const snapshotThemes = [...themeIds, 'halloween'] as const
+const halloweenPluginUrl = '/plugins/halloween.js'
+const halloweenPluginPath = fileURLToPath(import.meta.resolve('@scalar/themes/plugins/halloween'))
 
 /**
  * Takes snapshots of the different themes
  */
 
 layouts.forEach((layout) => {
-  themeIds.forEach((theme) => {
+  snapshotThemes.forEach((theme) => {
     test.describe(caps`${theme}`, () => {
       colorModes.forEach((colorMode) => {
         test(caps`${layout} (${colorMode})`, async ({ page }) => {
+          if (theme === 'halloween') {
+            await page.route(`**${halloweenPluginUrl}`, (route) =>
+              route.fulfill({ contentType: 'text/javascript', path: halloweenPluginPath }),
+            )
+          }
+
           const example = await serveExample({
             content: content(caps`${theme} ${layout} (${colorMode})`),
             layout,
             theme,
+            pluginUrls: theme === 'halloween' ? [halloweenPluginUrl] : undefined,
             forceDarkModeState: colorMode,
           })
           await page.goto(example)

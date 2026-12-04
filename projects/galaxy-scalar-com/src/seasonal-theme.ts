@@ -22,8 +22,8 @@ type NthWeekday = { month: number; weekday: number; nth: number }
  */
 export type Celebration = {
   name: string
-} & ({ theme: ThemeId; plugin?: false } | { theme: `${string}-${string}`; plugin: true }) &
-  ({ start: MonthDay; end: MonthDay } | { on: NthWeekday | { dayOfYear: number } })
+  theme: string
+} & ({ start: MonthDay; end: MonthDay } | { on: NthWeekday | { dayOfYear: number } })
 
 /**
  * The celebrations galaxy.scalar.com dresses up for. Add an entry here to add one.
@@ -32,27 +32,23 @@ const CELEBRATIONS: readonly Celebration[] = [
   {
     name: "Valentine's Day",
     theme: 'valentines-day',
-    plugin: true,
     start: { month: 2, day: 14 },
     end: { month: 2, day: 14 },
   },
   {
     name: 'Pi Day',
     theme: 'pi-day',
-    plugin: true,
     start: { month: 3, day: 14 },
     end: { month: 3, day: 14 },
   },
   {
     name: 'National Hot Dog Day',
     theme: 'hot-dog-day',
-    plugin: true,
     on: { month: 7, weekday: 3, nth: 3 },
   },
   {
     name: "Programmer's Day",
     theme: 'programmers-day',
-    plugin: true,
     on: { dayOfYear: 256 },
   },
   {
@@ -64,14 +60,13 @@ const CELEBRATIONS: readonly Celebration[] = [
   {
     name: 'Winter Holidays',
     theme: 'winter-holidays',
-    plugin: true,
     start: { month: 12, day: 1 },
     end: { month: 1, day: 6 },
   },
 ]
 
 /** The theme used outside every celebration window. */
-const FALLBACK_THEME = 'default'
+const FALLBACK_THEME = 'default' satisfies ThemeId
 
 /**
  * Read the calendar day of `date` in the given IANA time zone.
@@ -147,7 +142,7 @@ const isCelebratedOn = (today: CalendarDate, celebration: Celebration): boolean 
 export const getSeasonalTheme = (
   date: Date,
   { timeZone = 'UTC', celebrations = CELEBRATIONS }: { timeZone?: string; celebrations?: readonly Celebration[] } = {},
-): Celebration['theme'] => {
+): string => {
   const today = getCalendarDate(date, timeZone)
 
   return celebrations.find((celebration) => isCelebratedOn(today, celebration))?.theme ?? FALLBACK_THEME
@@ -155,6 +150,4 @@ export const getSeasonalTheme = (
 
 /** Resolve assets only for the opt-in themes Galaxy actually serves. */
 export const getSeasonalThemePluginUrl = (theme: string): string | undefined =>
-  CELEBRATIONS.some((celebration) => celebration.theme === theme && celebration.plugin)
-    ? `/scalar/themes/${theme}.js`
-    : undefined
+  CELEBRATIONS.some((celebration) => celebration.theme === theme) ? `/scalar/themes/${theme}.js` : undefined

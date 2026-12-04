@@ -13,7 +13,6 @@ You don't like the color scheme? We've prepared some themes for you:
 * `mars`
 * `deepSpace`
 * `laserwave`
-* `halloween`
 
 Just pass the theme name to your [API Reference configuration](configuration.md):
 
@@ -37,31 +36,35 @@ These themes are available as [API Reference plugins](plugins.md#themes). Once y
 
 | Theme | Slug | Package import |
 | --- | --- | --- |
+| Halloween | `halloween` | `@scalar/themes/plugins/halloween` |
 | Hot Dog Day | `hot-dog-day` | `@scalar/themes/plugins/hot-dog-day` |
 | Pi Day | `pi-day` | `@scalar/themes/plugins/pi-day` |
 | Programmer’s Day | `programmers-day` | `@scalar/themes/plugins/programmers-day` |
 | Valentine’s Day | `valentines-day` | `@scalar/themes/plugins/valentines-day` |
 | Winter Holidays | `winter-holidays` | `@scalar/themes/plugins/winter-holidays` |
 
+If your configuration already uses `theme: 'halloween'`, keep that slug and register the Halloween plugin using one of the examples below.
+If you imported the old `halloweenTheme` CSS export, import the plugin and read its CSS from `halloween().themes[0].theme`.
+
 For the standalone browser build, add the module URL and theme slug to your API Reference configuration. Replace `<version>` with a published version of `@scalar/themes` that includes the plugin.
 
 ```json
 {
   "pluginUrls": [
-    "https://cdn.jsdelivr.net/npm/@scalar/themes@<version>/dist/plugins/hot-dog-day.js"
+    "https://cdn.jsdelivr.net/npm/@scalar/themes@<version>/dist/plugins/halloween.js"
   ],
-  "theme": "hot-dog-day"
+  "theme": "halloween"
 }
 ```
 
 If you render the API Reference component directly, install `@scalar/themes`, then import and register the theme plugin.
 
 ```javascript
-import hotDogDay from '@scalar/themes/plugins/hot-dog-day'
+import halloween from '@scalar/themes/plugins/halloween'
 
 const configuration = {
-  plugins: [hotDogDay],
-  theme: 'hot-dog-day',
+  plugins: [halloween],
+  theme: 'halloween',
 }
 ```
 

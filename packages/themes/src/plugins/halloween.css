@@ -29,8 +29,8 @@
 }
 
 /* Sidebar */
-.light-mode .t-doc__sidebar,
-.dark-mode .t-doc__sidebar {
+:where(.light-mode *):where(.scalar-api-reference *).t-doc__sidebar,
+:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-item-hover-color: currentColor;
   --scalar-sidebar-item-hover-background: var(--scalar-background-2);
@@ -43,7 +43,7 @@
   --scalar-sidebar-search-border-color: var(--scalar-border-color);
   --scalar-sidebar-search-color: var(--scalar-color-3);
 }
-.dark-mode .t-doc__sidebar {
+:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
   --scalar-sidebar-background-1: #120e19;
 }
 
@@ -83,20 +83,19 @@
 }
 
 /* Radius: a little rounder, like a pumpkin */
-:root,
-:host {
+.scalar-app {
   --scalar-radius: 4px;
   --scalar-radius-lg: 8px;
   --scalar-radius-xl: 10px;
 }
 
 /* Custom theme */
-*::selection {
+:where(.scalar-api-reference) ::selection {
   background-color: color-mix(in srgb, var(--scalar-color-orange), transparent 70%);
 }
 
 /* Headings glow like a jack-o'-lantern */
-.dark-mode .section-header-label {
+:where(.dark-mode *):where(.scalar-api-reference *).section-header-label {
   text-shadow: 0 0 18px #ff8a3d40;
 }
 
@@ -105,10 +104,10 @@
  * The flare sits behind the content, so its parent needs its own stacking
  * context or the page background would paint over it.
  */
-.references-rendered {
+:where(.scalar-api-reference) .references-rendered {
   isolation: isolate;
 }
-.section-flare {
+:where(.scalar-api-reference) .section-flare {
   position: absolute !important;
   top: 0;
   right: 0;
@@ -117,21 +116,21 @@
   overflow: hidden;
   z-index: -1;
 }
-.dark-mode .section-flare {
+:where(.dark-mode *):where(.scalar-api-reference *).section-flare {
   background:
     radial-gradient(ellipse 70% 60% at 85% 0%, #5b2a7a99, transparent 70%), linear-gradient(#2a1740, transparent);
 }
-.light-mode .section-flare {
+:where(.light-mode *):where(.scalar-api-reference *).section-flare {
   background:
     radial-gradient(ellipse 70% 60% at 85% 0%, #ffb36b55, transparent 70%), linear-gradient(#f6e3ff, transparent);
 }
 
-.section-flare-item {
+:where(.scalar-api-reference) .section-flare-item {
   position: absolute;
 }
 
 /* The moon */
-.section-flare-item:nth-of-type(1) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(1) {
   top: 16px;
   right: 9%;
   width: 72px;
@@ -146,16 +145,16 @@
     0 0 40px 6px #f5d77a55,
     0 0 120px 30px #f5d77a1f;
 }
-.light-mode .section-flare-item:nth-of-type(1) {
+:where(.light-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(1) {
   box-shadow:
     0 0 40px 6px #ffb36b66,
     0 0 120px 30px #ffb36b33;
 }
 
 /* The bats */
-.section-flare-item:nth-of-type(2),
-.section-flare-item:nth-of-type(3),
-.section-flare-item:nth-of-type(4) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(2),
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(3),
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(4) {
   width: 60px;
   height: 28px;
   background-color: var(--scalar-halloween-bat, #0a0710);
@@ -167,12 +166,12 @@
     center / contain no-repeat;
   animation: scalar-halloween-flutter 6s ease-in-out infinite;
 }
-.section-flare-item:nth-of-type(2) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(2) {
   top: 24px;
   right: calc(9% + 100px);
   opacity: 0.9;
 }
-.section-flare-item:nth-of-type(3) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(3) {
   top: 70px;
   right: calc(9% + 190px);
   scale: 0.7;
@@ -180,7 +179,7 @@
   animation-delay: -2s;
   animation-duration: 7s;
 }
-.section-flare-item:nth-of-type(4) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(4) {
   top: 36px;
   right: calc(9% + 250px);
   scale: 0.55;
@@ -189,19 +188,19 @@
   animation-duration: 8s;
 }
 
-.dark-mode .section-flare-item:nth-of-type(2),
-.dark-mode .section-flare-item:nth-of-type(3),
-.dark-mode .section-flare-item:nth-of-type(4) {
+:where(.dark-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(2),
+:where(.dark-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(3),
+:where(.dark-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(4) {
   --scalar-halloween-bat: #b293d4;
 }
-.light-mode .section-flare-item:nth-of-type(2),
-.light-mode .section-flare-item:nth-of-type(3),
-.light-mode .section-flare-item:nth-of-type(4) {
+:where(.light-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(2),
+:where(.light-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(3),
+:where(.light-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(4) {
   --scalar-halloween-bat: #4a3558;
 }
 
 /* The stars (dark mode only, the sun is out in light mode) */
-.section-flare-item:nth-of-type(5) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(5) {
   inset: 0;
   --star: #f6f0ff;
   background-image:
@@ -216,12 +215,12 @@
   mask-image: linear-gradient(#000, transparent 80%);
   animation: scalar-halloween-twinkle 5s ease-in-out infinite alternate;
 }
-.light-mode .section-flare-item:nth-of-type(5) {
+:where(.light-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(5) {
   display: none;
 }
 
 /* The spider, dangling from its thread */
-.section-flare-item:nth-of-type(6) {
+:where(.scalar-api-reference) .section-flare-item:nth-of-type(6) {
   top: 0;
   left: calc(50% - 10px);
   width: 20px;
@@ -233,7 +232,7 @@
     linear-gradient(#4a355888, #4a355888) top center / 1px calc(100% - 14px) no-repeat;
   animation: scalar-halloween-dangle 5s ease-in-out infinite;
 }
-.dark-mode .section-flare-item:nth-of-type(6) {
+:where(.dark-mode *):where(.scalar-api-reference *).section-flare-item:nth-of-type(6) {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b9a3d0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M10 10 3 5M10 10 2 10M10 10 3 15M10 10 5 18M10 10 17 5M10 10 18 10M10 10 17 15M10 10 15 18'/%3E%3Ccircle cx='10' cy='10' r='3.6' fill='%23b9a3d0' stroke='none'/%3E%3Ccircle cx='10' cy='6' r='2.4' fill='%23b9a3d0' stroke='none'/%3E%3C/svg%3E")
     bottom center / 20px 20px no-repeat,
@@ -275,19 +274,19 @@
 
 /* On small screens the sticky header covers the top of the sky, and most critters would crowd the title */
 @media (max-width: 1000px) {
-  .section-flare {
+  :where(.scalar-api-reference) .section-flare {
     top: var(--scalar-header-height, 50px) !important;
   }
-  .section-flare-item:nth-of-type(3),
-  .section-flare-item:nth-of-type(4),
-  .section-flare-item:nth-of-type(6) {
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(3),
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(4),
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(6) {
     display: none;
   }
 }
 
 /* Nobody likes a spider that will not stop moving */
 @media (prefers-reduced-motion: reduce) {
-  .section-flare-item {
+  :where(.scalar-api-reference) .section-flare-item {
     animation: none !important;
   }
 }
