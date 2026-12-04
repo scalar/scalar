@@ -63,7 +63,7 @@ const {
 } = defineProps<{
   /** Current environment configuration */
   environment: XScalarEnvironment
-  /** Controls the display of certain borders which are used when we are non-collapsible */
+  /** Renders the non-collapsible auth form. */
   isStatic: boolean
   /** Proxy URL */
   proxyUrl: string
@@ -212,9 +212,6 @@ const getUnsupportedSchemeType = (
  */
 const isFlowActive = (flowKey: string, index: number): boolean =>
   selectedFlow.value === flowKey || (index === 0 && !selectedFlow.value)
-
-/** Computes the container class for static display mode. */
-const getStaticBorderClass = (): string | false => isStatic && 'border-t'
 
 const handleHttpSecretsUpdate = (
   payload: Omit<Partial<SecretsHttp>, 'type'>,
@@ -443,7 +440,6 @@ const handleConfigAuthorize = (): void => {
               scheme['x-scalar-secret-token'],
             )
           "
-          :containerClass="getStaticBorderClass()"
           :environment
           :modelValue="scheme['x-scalar-secret-token']"
           :placeholder="translate('apiClient.requestAuthTab.token')"
@@ -574,7 +570,6 @@ const handleConfigAuthorize = (): void => {
     <template v-else-if="scheme?.type === 'apiKey'">
       <DataTableRow v-if="apiKeyHasName(scheme)">
         <RequestAuthDataTableInput
-          :containerClass="getStaticBorderClass()"
           :environment
           :modelValue="scheme.name ?? ''"
           placeholder="api-key"
@@ -592,9 +587,6 @@ const handleConfigAuthorize = (): void => {
               'x-scalar-secret-token',
               scheme['x-scalar-secret-token'],
             )
-          "
-          :containerClass="
-            apiKeyHasName(scheme) ? undefined : getStaticBorderClass()
           "
           :environment
           :modelValue="scheme['x-scalar-secret-token']"
@@ -636,7 +628,6 @@ const handleConfigAuthorize = (): void => {
         :customFetch="options?.customFetch"
         :environment
         :eventBus
-        :getStaticBorderClass
         :name
         :proxyUrl
         :scheme
