@@ -195,9 +195,10 @@ acme widgets list --format yaml
 
 ## Error output
 
-`--format-error` accepts the same seven names, independently of `--format`. Errors go to stderr and the command exits with a nonzero status: `2` for a usage error, `10` through `15` for the HTTP and connection classes named by `code`, and `1` otherwise. This controls failures caught while running generated API commands, including an `@file` argument that cannot be read and a refused confirmation. Missing or invalid arguments and a rejected `--environment` are reported by the command parser as plain text. Built-in commands such as `login` and `logout` use their own error presentation. The formatted error body can contain `message`, `code`, `status`, `requestId`, an actionable `hint`, and `body` (the parsed API error payload), depending on the failure.
+`--format-error` accepts the same seven names, independently of `--format`. Errors go to stderr and the command exits with a nonzero status: `2` for a usage error, `10` through `15` for the HTTP and connection classes named by `code`, and `1` otherwise. This controls failures caught while running generated API commands and custom commands, including an `@file` argument that cannot be read, a refused confirmation, and `ctx.fail` or a thrown `CliError`. Missing or invalid arguments and a rejected `--environment` are reported by the command parser as plain text, and `login` and `logout` print their failure as a plain message; under `pretty` both use the `pretty` text below instead. The formatted error body can contain `message`, `code`, `status`, `requestId`, an actionable `hint`, and `body` (the parsed API error payload), depending on the failure.
 
-- `auto` (the default) and `pretty` print indented JSON, colored red when coloring is enabled. Error `pretty` does not draw the success table or card.
+- `auto` (the default) prints indented JSON, colored red when coloring is enabled.
+- `pretty` prints text for a person rather than the error object: `[ERROR]` and the message on the first line, then `Hint:` and the hint when there is one, then the HTTP status and request id on one dim line when the error carries them. The `[ERROR]` prefix is red when coloring is enabled. Control characters in the server's text are escaped and line breaks become spaces, so each line is the CLI's own. It does not draw the success table or card.
 - `json` prints indented JSON without the error coloring.
 - `jsonl` prints the error object as compact JSON on one line.
 - `yaml` and `toon` serialize the error object in those formats.
@@ -226,3 +227,17 @@ acme widgets list --format-error raw
 ```text
 Something went wrong
 ```
+
+A `404` whose message is `404 no such widget` prints this with `--format-error pretty`:
+
+```bash
+acme widgets get 1 --format-error pretty
+```
+
+```text
+[ERROR] 404 no such widget
+Hint: Resource not found. Check the identifier and path arguments.
+Status: 404
+```
+
+Set [`targets.cli.defaultErrorFormat`](configuration/cli.md#defaulterrorformat) to `pretty` to make this the default for a CLI people run by hand. A script reading such a CLI's errors should pass `--format-error json`.

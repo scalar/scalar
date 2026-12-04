@@ -270,21 +270,25 @@ A channel the document declares but no method binds is reported as `AsyncApi/Cha
 
 Every AsyncAPI-specific rule, gradable and suppressible through the [`diagnostics`](configuration.md#diagnostics) config like any other. See [Diagnostics](diagnostics.md) for how findings are graded, located, and suppressed, and for the rules that run on every build:
 
-| Rule | Default | Fires when |
-| ---- | ------- | ---------- |
-| `Unsupported/AsyncApiProtocol` | `warn` | A channel's servers all speak a protocol with no generated transport. |
-| `Unsupported/AsyncApiSchemaFormat` | `warn` | A payload or schema declares a `schemaFormat` that is not JSON Schema. |
-| `Unsupported/AsyncApiSecurityScheme` | `info` | A security scheme family has no HTTP-shaped credential to generate. |
-| `Unsupported/AsyncApiContentType` | `warn` | An HTTP channel's messages state a media type no runtime decodes. |
-| `Unsupported/AsyncApiFeature` | `info` | The channel declares something not modelled yet. The specific gap rides in `data.feature`. |
-| `Unsupported/WebSocketMethod` | `warn` | A WebSocket method is configured for a target with no WebSocket runtime, so that target's SDK carries the method's event types but nothing that opens a connection (Swift and C++ leave the method out entirely). |
-| `AsyncApi/AmbiguousProtocol` | `warn` | A channel's servers disagree on protocol; names which one won. |
-| `AsyncApi/ChannelNotConfigured` | `warn` | The document declares a channel no configured method binds. |
-| `AsyncApi/NoMethodsGenerated` | `warn` | A target ends up with models and a client but no methods. |
-| `AsyncApi/OperationNotFound` | `warn` | `asyncapi.operations` names ids no operation on the channel answers to. |
-| `AsyncApi/UnnamedSecurityScheme` | `warn` | A server states a security scheme inline instead of referencing one. |
-| `AsyncApi/UnsendablePayload` | `warn` | An HTTP channel's outbound payloads sit on a verb that cannot carry a body. |
-| `AsyncApi/TransformationsIgnored` | `info` | `openapi.transformations` is configured for a document that is not OpenAPI. |
+<!-- diagnostics-rules:asyncapi:start -->
+
+| Rule | Default | Summary |
+| ---- | ------- | ------- |
+| [`Unsupported/AsyncApiProtocol`](diagnostics/unsupported.md#unsupportedasyncapiprotocol) | `warn` | A channel is served only over protocols with no generated transport. |
+| [`Unsupported/AsyncApiSchemaFormat`](diagnostics/unsupported.md#unsupportedasyncapischemaformat) | `warn` | A message schema is written in a schema format other than JSON Schema. |
+| [`Unsupported/AsyncApiSecurityScheme`](diagnostics/unsupported.md#unsupportedasyncapisecurityscheme) | `info` | A security scheme family has no credential the generated client could send. |
+| [`Unsupported/AsyncApiContentType`](diagnostics/unsupported.md#unsupportedasyncapicontenttype) | `warn` | A channel states a message media type no generated runtime decodes. |
+| [`Unsupported/AsyncApiFeature`](diagnostics/unsupported.md#unsupportedasyncapifeature) | `info` | A channel declares an AsyncAPI feature the generator does not model yet. |
+| [`Unsupported/WebSocketMethod`](diagnostics/unsupported.md#unsupportedwebsocketmethod) | `warn` | A websocket method is configured for a target without websocket runtime support. |
+| [`AsyncApi/AmbiguousProtocol`](diagnostics/async-api.md#asyncapiambiguousprotocol) | `warn` | A channel's servers disagree about the protocol; document order picked one. |
+| [`AsyncApi/ChannelNotConfigured`](diagnostics/async-api.md#asyncapichannelnotconfigured) | `warn` | A declared channel is bound by no configured method, so it is not in the SDK. |
+| [`AsyncApi/NoMethodsGenerated`](diagnostics/async-api.md#asyncapinomethodsgenerated) | `warn` | A configured target gets no operations at all from the AsyncAPI document. |
+| [`AsyncApi/OperationNotFound`](diagnostics/async-api.md#asyncapioperationnotfound) | `warn` | A configured AsyncAPI operation id does not target the bound channel. |
+| [`AsyncApi/UnnamedSecurityScheme`](diagnostics/async-api.md#asyncapiunnamedsecurityscheme) | `warn` | A server states a security scheme inline, so no credential is generated. |
+| [`AsyncApi/UnsendablePayload`](diagnostics/async-api.md#asyncapiunsendablepayload) | `warn` | A channel is configured at a bodyless verb, so the messages it sends are dropped. |
+| [`AsyncApi/TransformationsIgnored`](diagnostics/async-api.md#asyncapitransformationsignored) | `info` | Configured openapi.transformations are skipped for a non-OpenAPI input. |
+
+<!-- diagnostics-rules:asyncapi:end -->
 
 ## Limitations
 

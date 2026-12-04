@@ -22,13 +22,19 @@ Add `cpp` under `targets` to generate a C++ SDK.
         "production": {
           "repo": "acme/acme-cpp"
         }
+      },
+      "publish": {
+        "vcpkg": true,
+        "conan": true
       }
     }
   }
 }
 ```
 
-C++ has no package registry the generator publishes to, so this target generates the library and its CI workflow but no publishing workflow. Distribute the build artifacts from your GitHub release.
+C++ has no package registry the generator uploads to: `publish.vcpkg` and `publish.conan` ship a vcpkg overlay port and a Conan recipe in the repository, built by its CI workflow, and a release is the `vX.Y.Z` tag. Leave both out and the target generates the library and its CI workflow only.
+
+How releases are cut and published: [Publishing](../publishing/overview.md).
 
 ## packageName
 
@@ -91,11 +97,45 @@ Primary repository this target's generated output is published to. Setting it tu
 | `integrationBranch` | Branch where generated output is combined with your custom code; defaults to `scalar-next`. Commit customizations here: each regeneration is merged into it, release pull requests are opened from it, and each released version is synced back to it. An empty string means the default. The name must be a safe git branch name, and it cannot be the default branch or collide with the branches Scalar and release-please manage, such as `scalar-generated`. |
 | `generatedBranch` | Branch Scalar pushes pristine generator output to before merging it into the integration branch; defaults to `scalar-generated`. Never commit here: every build replaces its contents. An empty string means the default. The name must be a safe git branch name, and it cannot be the default branch or the integration branch, or collide with the other branches Scalar and release-please manage, such as `scalar-next` and `scalar-merge-conflict`. |
 
+## publish
+
+**Type:** `object`
+
+C++ packaging configuration: which package managers the SDK ships packaging for. Nothing is emitted for a package manager that is not listed.
+
+### vcpkg
+
+**Type:** `boolean | object`
+
+Ships vcpkg packaging with the C++ SDK. `true` turns it on; an object is accepted for symmetry with the other registries, and none of its options apply.
+
+The SDK is not submitted to the curated vcpkg registry: this emits a root `vcpkg.json` manifest for building the SDK from a checkout and an overlay port under `packaging/vcpkg/ports`, which consumers point `VCPKG_OVERLAY_PORTS` at, plus a `vcpkg` CI job that builds both. Run on a `v*` tag in a public GitHub repository, that job pins the port to the tag's GitHub archive by SHA-512; otherwise the port builds the checkout. A release is the `vX.Y.Z` tag: there is no upload, no secret, and `authMethod` is unused. Needs a production repository under `destinations.production`; without one nothing is emitted.
+
+#### releaseEnvironment
+
+**Type:** `string`
+
+Release environment name used by generated publishing workflows. It renders as the publish job's `environment:`, so the destination repository's [environment protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) — required reviewers, wait timers, environment secrets — gate the release. Under OIDC trusted publishing the name must also match the environment registered on the trusted publisher, which is how a registry constrains who in a repository may publish; leave the registry's environment field blank when this is unset, since a publisher that names an environment rejects a run without one. When it is set, the publish job can read that environment's secrets as well as the repository's, and an environment secret takes precedence over a repository secret of the same name.
+
+### conan
+
+**Type:** `boolean | object`
+
+Ships a Conan 2 recipe with the C++ SDK. `true` turns it on; an object is accepted for symmetry with the other registries, and none of its options apply.
+
+The SDK is not submitted to ConanCenter: this emits a `conanfile.py` that `conan create` packages from a checkout, plus a `Conan` CI job that creates the package and builds a consumer against it. A release is the `vX.Y.Z` tag: there is no upload, no secret, and `authMethod` is unused. Needs a production repository under `destinations.production`; without one nothing is emitted.
+
+#### releaseEnvironment
+
+**Type:** `string`
+
+Release environment name used by generated publishing workflows. It renders as the publish job's `environment:`, so the destination repository's [environment protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) — required reviewers, wait timers, environment secrets — gate the release. Under OIDC trusted publishing the name must also match the environment registered on the trusted publisher, which is how a registry constrains who in a repository may publish; leave the registry's environment field blank when this is unset, since a publisher that names an environment rejects a run without one. When it is set, the publish job can read that environment's secrets as well as the repository's, and an environment secret takes precedence over a repository secret of the same name.
+
 ## installOrder
 
 **Type:** `("fetchContent" | "findPackage" | "vcpkg" | "conan")[]`
 
-Order of the install methods in the generated README's Installation section and the agent skill's Install section. `fetchContent` adds the SDK to a CMake project with `FetchContent` (or with `add_subdirectory` over a checkout, when the target has no GitHub production repository to fetch from); `findPackage` installs the SDK once and uses it through `find_package`, together with the commands that build and install it; `vcpkg` installs it through the overlay port under `packaging/vcpkg/ports`, and `conan` packages it with the Conan 2 recipe and requires it from a consumer's `conanfile.txt`. `vcpkg` and `conan` are offered only when the target has a production repository (`target.lifecycle`), which is what emits that packaging. Listed methods come first, in the order given; any left out follow in the default order, so a one-item list only moves that method to the top. A method listed twice keeps its first position. A method the config does not publish is skipped wherever it is listed.
+Order of the install methods in the generated README's Installation section and the agent skill's Install section. `fetchContent` adds the SDK to a CMake project with `FetchContent` (or with `add_subdirectory` over a checkout, when the target has no GitHub production repository to fetch from); `findPackage` installs the SDK once and uses it through `find_package`, together with the commands that build and install it; `vcpkg` installs it through the overlay port under `packaging/vcpkg/ports`, and `conan` packages it with the Conan 2 recipe and requires it from a consumer's `conanfile.txt`. `vcpkg` and `conan` are offered only when the target emits that packaging: a production repository under `destinations.production` and the matching `publish.vcpkg` or `publish.conan` entry. Listed methods come first, in the order given; any left out follow in the default order, so a one-item list only moves that method to the top. A method listed twice keeps its first position. A method the config does not publish is skipped wherever it is listed.
 
 **Default:** `["fetchContent", "findPackage", "vcpkg", "conan"]`
 

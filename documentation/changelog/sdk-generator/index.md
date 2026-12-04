@@ -8,6 +8,40 @@
 
 Curated release notes for the Scalar SDK Generator. Each entry summarizes what shipped across every target language in that release.
 
+## 0.50.0 (2026-12-04)
+
+### Binary CLI downloads, union type renames, nishfmt for Kotlin/Java, and more
+
+This release ships improvements across the generated CLI and several SDK targets. There are breaking changes in the CLI's flag grammar, error format, and type naming conventions, as well as the removal of `scalar-sdk.manifest.json` from all generated SDKs. Upgrade notes for each breaking change are included below.
+
+- Generated CLI commands that return a binary response now write the body as bytes and gain an `--output <path>` flag that streams it to a file via a `.part` temporary, so a failed download leaves nothing truncated.
+- Generated CLIs flatten a `oneOf`/`anyOf` union request body into per-property flags (e.g. `--kind square --side 4`) alongside an optional `--body` blob, and now refuse to send when a required discriminator key is missing.
+- Nullable array parameters in generated CLIs now use a repeatable singular flag (`--topic a --topic b`) instead of a bracketed list string; some flag names change as a result.
+- Generated CLIs print human-readable error text under `--format-error pretty` instead of indented JSON; scripts that parsed that output should switch to `--format-error json`.
+- Untitled inline union arms are now named by zero-based position (`UnionMember<n>`) in TypeScript, Python, and Ruby SDKs; code that imports or annotates an arm by its old name must be updated.
+- Generated SDKs no longer contain `scalar-sdk.manifest.json`; regenerating leaves any existing copy in place, so delete it by hand if you want it gone.
+- The CLI `custom/` folder is now treated as generated output when copied from `targets.cli.customCode.dir`; a `custom/.scalar-copy` marker distinguishes generator-owned copies, and repositories upgraded from 0.49.0 must delete `custom/` once before the next run.
+- Kotlin and Java SDKs now format `.kt` and `.kts` files with nishfmt (native ktfmt 0.65) when available via `@amritk/nishfmt` or a `nishfmt` on `PATH`; the WebAssembly formatter remains the fallback and both produce identical bytes.
+- Generated PHP SDKs now require PHP 8.2, and properties typed as only `null` are now properly typed as `null` in PHP and Ruby SDKs rather than as untyped values.
+- C++ vcpkg and Conan packaging is now opt-in via `targets.cpp.publish`; add `"publish": { "vcpkg": true, "conan": true }` to keep both packaging methods in an existing C++ SDK.
+
+## 0.49.0 (2026-12-02)
+
+### Build metadata, smarter commit messages, and a wave of breaking changes across generated SDKs
+
+This release adds two new generator-level features — build metadata written to `.manifest.json` and a richer `--commit-message` diff powered by `@scalar/sdk-harness` — alongside breaking changes in generated CLIs, Go, PHP, Ruby, and Rust SDKs that improve type safety, credential masking, and naming consistency.
+
+- The new `metadata` option (or `generate --metadata <json>`) writes `{ document: { version, versionHash }, build: { hash } }` to `.manifest.json` at each target's output root; without the option, nothing is written.
+- `generate --commit-message` now compares the full previous build with the new one via `@scalar/sdk-harness` (install version 0.3.7 or later separately); without it the flag prints an install hint on stderr and exits 1.
+- Generated CLIs now reject flag values that do not fit their declared type — a non-number for a number flag, a bare word for an object flag, an unknown `--format` — as a usage error (exit 2) before any request is sent.
+- Generated CLIs expand dotted leaf flags (`--parent.field`) to every object-valued input, not only top-level body properties, covering object query parameters, pagination fields, and arrays of objects.
+- Generated CLIs evaluate `--transform` and `--transform-error` as GJSON paths instead of plain dot paths, adding array projections, queries, wildcards, multipaths, pipes, and built-in modifiers.
+- Generated CLIs now upload a file for raw-bytes request bodies: `--body <path>` names the file, `--body -` reads stdin, and piped stdin is streamed rather than parsed as JSON.
+- Rust SDKs: a binary download's `send()` now returns a `BinaryResponse` with the body unread; call `.bytes().await`, `.bytes_stream()`, or `.write_to(path)` to consume it.
+- Go SDKs: shared, unconfigured inline components are now declared once per usage site and named under that site, so a type shared across two operations gets a name per operation rather than reusing the first one.
+- PHP SDKs: every model gains `unserializeFromApiPayload(array $data)`, service method names now use method casing for initialism-configured words, and `composer.json` now requires PHP `^8.1`.
+- Credential masking improvements land across C#, Dart, Java, Kotlin, PHP, Ruby, and Swift SDKs, keeping base URL user info and query credentials out of logs, dumps, and error messages.
+
 ## 0.48.0 (2026-12-01)
 
 ### Deprecation markers across all languages, multi-file and multipart uploads for more SDKs

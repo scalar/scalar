@@ -6,7 +6,7 @@ pages outside this reference resolve.
 -->
 # PHP
 
-**Minimum version:** PHP 8.1 or newer.
+**Minimum version:** PHP 8.2 or a later 8.x release.
 
 Add `php` under `targets` to generate a PHP SDK package.
 
@@ -80,6 +80,8 @@ Packagist reads versions from the repository's git tags, so a release is the `vX
 
 After each release the generated `publish` job runs `composer validate --strict` and then calls Packagist's update-package API for the package, so a release fails when Packagist cannot find the package or the account cannot maintain it. That call reads your Packagist username from a `PACKAGIST_USERNAME` secret and an API token from your [Packagist profile](https://packagist.org/profile/) (the safe token is enough) from a `PACKAGIST_API_TOKEN` secret, falling back to an existing `PACKAGIST_SAFE_KEY` secret. Both are optional: without them the call is skipped with a notice, and Packagist's GitHub hook picks up the tag on its own.
 
+With `false`, which the starter config writes until you opt in, the package is treated as not on Packagist: when `composerRepositoryUrl` or a GitHub production repository is configured, the generated README installs the SDK from it (`composerRepositoryUrl` wins), with a `composer.json` that adds the repository as a `vcs` source and requires the default branch's development version (such as `dev-main`), rather than with `composer require`, which would find nothing to resolve. The branch is `destinations.production.branch`, else the `#branch` suffix of the repo, else `main`; one that is not a safe git ref name is ignored and `main` is used. Set `true` once the package is on Packagist. Left unset, the README keeps `composer require`.
+
 #### releaseEnvironment
 
 **Type:** `string`
@@ -90,7 +92,7 @@ Release environment name used by generated publishing workflows. It renders as t
 
 **Type:** `string`
 
-Composer repository URL for PHP package publishing.
+URL of the VCS (git) repository the PHP package is served from, written into the generated `composer.json` as a `type: vcs` repository. Under `publish.packagist: false` the README's install snippet adds it as a `vcs` source too, in place of the GitHub production repository, requiring the production destination's default branch. Not a Composer-type repository (Satis, private Packagist): a URL of that kind will not resolve as a `vcs` source.
 
 ## prereleaseType
 
@@ -115,6 +117,24 @@ PHP generation options.
 How a service method declares an optional parameter or body field that has a schema `default`. `signature` (the default) uses the default as the PHP argument default, as in `int $limit = 20`, and always sends that value. `server` declares the argument nullable, as in `?int $limit = null`, and sends it only when the caller sets it, so the server applies its own default. The method's docblock notes the default value unless the parameter's description already states it. Required arguments are unaffected. Switching a published SDK between the two changes method signatures, so treat it as a breaking change.
 
 **Default:** `"signature"`
+
+### querySettings
+
+**Type:** `object`
+
+Query string serialization for the PHP SDK only, overriding the SDK-wide `querySettings` key by key: a key set here wins, and a key left out falls back to the top-level value, then to the PHP default (`comma` lists, `brackets` object keys). Use it when the PHP SDK must encode lists differently from the other targets, for example `arrayFormat: indices` (`ids[0]=1&ids[1]=2`) while the other SDKs comma-join. An `application/x-www-form-urlencoded` body follows the formats resolved here too, as it follows the top-level ones, and a multipart array field with no `multipartSettings.arrayFormat` falls back to the `arrayFormat` resolved here. Changing it on a published SDK changes the query strings and form bodies it sends.
+
+#### nestedFormat
+
+**Type:** `"brackets" | "dots"`
+
+Object/nested query serialization strategy.
+
+#### arrayFormat
+
+**Type:** `"comma" | "repeat" | "indices" | "brackets"`
+
+Array query serialization strategy: `comma` (`ids=1,2`), `repeat` (`ids=1&ids=2`), `indices` (`ids[0]=1&ids[1]=2`) or `brackets` (`ids[]=1&ids[]=2`). When unset, the default depends on the target: TypeScript, Python, Ruby, PHP, C# and Go comma-join every list, Dart comma-joins every list except `pipeDelimited`/`spaceDelimited` ones, Java, Kotlin, C++ and Swift follow each parameter's OpenAPI `style`/`explode`, and Rust repeats every `form` list. On C++, Rust and Swift a configured format applies to `form` lists only. Go applies one format to every list of a request, so a parameter's `explode` does not change it there.
 
 ## skip
 
