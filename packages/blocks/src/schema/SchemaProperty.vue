@@ -11,6 +11,7 @@ const NO_LISTENERS = Object.freeze({})
 <script lang="ts" setup>
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { isDynamicRef } from '@scalar/workspace-store/helpers/dynamic-ref'
 import { resolve } from '@scalar/workspace-store/resolve'
@@ -462,6 +463,64 @@ const resolvedArrayItems = computed(() => {
 
   return hasSingleItemComposition ? optimizeValueForDisplay(items) : items
 })
+
+type ItemDocumentation = NonNullable<SchemaObject['externalDocs']>
+
+/** Keep undocumented item positions so an inherited link can be matched at the same depth. */
+const collectInlineItemDocs = (
+  schema: SchemaObject | undefined,
+  firstItem?: SchemaObject,
+): (ItemDocumentation | undefined)[] => {
+  if (!schema || !isArraySchema(schema) || hasComplexArrayItems(schema)) {
+    return []
+  }
+
+  const docs: (ItemDocumentation | undefined)[] = []
+  let item = firstItem ?? resolve.schema(schema.items)
+  while (item) {
+    docs.push(item.externalDocs)
+    if (!isArraySchema(item) || hasComplexArrayItems(item)) {
+      break
+    }
+    item = resolve.schema(item.items)
+  }
+  return docs
+}
+
+/** Simple items share the parent row, while complex items show their docs in a child schema. */
+const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
+  () => {
+    if (hasObjectComposition.value) {
+      return
+    }
+
+    const docs = collectInlineItemDocs(
+      arrayValueWithBoundItems.value,
+      resolvedArrayItems.value,
+    )
+    if (!docs.some(Boolean)) {
+      return
+    }
+
+    // The first allOf segment inherits the parent's items. Keep the parent
+    // link only if the segment has a different link at that depth.
+    const allOf = compositionsToRender.value.find(
+      ({ composition }) => composition === 'allOf',
+    )?.value
+    const [segment] = partitionAllOfCompositions(allOf).segments
+    const segmentSchema =
+      segment?.kind === 'object' ? segment.schema : undefined
+    const segmentDocs =
+      segmentSchema && !isTypeObject(segmentSchema)
+        ? collectInlineItemDocs(segmentSchema)
+        : []
+
+    return docs.filter(
+      (doc, index): doc is ItemDocumentation =>
+        doc !== undefined && !isObjectEqual(doc, segmentDocs[index]),
+    )
+  },
+)
 
 /**
  * Cycle key for the array items schema, derived from the raw (unresolved) items
@@ -1145,10 +1204,6 @@ const onBeforeMatch = (): void => {
       </template>
     </SchemaPropertyHeading>
 
-    <ExternalDocs
-      class="narrow:first:ml-0 my-2 first:ml-auto"
-      :value="optimizedValue?.externalDocs" />
-
     <!-- Description -->
     <!-- The heading's 20px slot already leaves slack under the name, so 4px is
          enough under it; 6px above a composition keeps the row on the 12px
@@ -1158,6 +1213,19 @@ const onBeforeMatch = (): void => {
       class="property-description mt-1! has-[+.property-rule]:mb-1.5!">
       <ScalarMarkdown
         :value="displayDescription || propertyDescription || ''" />
+    </div>
+
+    <div
+      v-if="optimizedValue?.externalDocs || inlineArrayItemDocs?.length"
+      class="mt-1 flex flex-wrap items-start gap-x-2 empty:hidden">
+      <ExternalDocs
+        inline
+        :value="optimizedValue?.externalDocs" />
+      <ExternalDocs
+        v-for="(docs, index) in inlineArrayItemDocs"
+        :key="index"
+        inline
+        :value="docs" />
     </div>
 
     <!-- Enum for property names, on any additionalProperties/patternProperties

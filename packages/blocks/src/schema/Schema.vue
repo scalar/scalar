@@ -400,10 +400,6 @@ const toggle = (): void => {
       },
     ]"
     @keydown="onTreeKeydown">
-    <ExternalDocs
-      v-if="isTypeObject(resolvedSchema)"
-      class="narrow:first:ml-0 my-2 first:ml-auto"
-      :value="resolvedSchema.externalDocs" />
     <!-- Schema description -->
     <!-- Without a card box the level-0 divider (and its negative-margin tuck)
          would be a stray line, so the whole treatment is switched off -->
@@ -412,6 +408,10 @@ const toggle = (): void => {
       class="schema-card-description [.schema-card--level-0:nth-of-type(1)>&]:has-[+.schema-properties]:mb-0! [.schema-card--level-0:nth-of-type(1)>&]:has-[+.schema-properties]:border-b-0! [.schema-card--level-0:nth-of-type(1)>&]:has-[+.schema-properties]:pb-0!">
       <ScalarMarkdown :value="schemaDescription" />
     </div>
+    <ExternalDocs
+      v-if="isTypeObject(resolvedSchema)"
+      class="narrow:first:ml-0 my-2 first:ml-auto"
+      :value="resolvedSchema.externalDocs" />
     <div
       v-if="isEmptySchemaObject(resolvedSchema)"
       class="text-c-2 py-1.5">
