@@ -1,9 +1,36 @@
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
 
-import { getModelNameFromSchema, getModelNameWithArray } from './schema-name'
+import { getModelNameFromRef, getModelNameFromSchema, getModelNameWithArray } from './schema-name'
 
 describe('schema-name', () => {
+  it.each(['https://example.test/external.json#/components/schemas/Planet', '#/components/schemas/%50lanet'])(
+    'keeps a reference to a different schema at %s as a plain label',
+    ($ref) => {
+      const model = { type: 'object' } as const
+      const document = { components: { schemas: { Planet: model } } }
+      const reference = {
+        $ref,
+        '$ref-value': { ...model },
+      }
+
+      expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: null, label: 'Planet' })
+    },
+  )
+
+  it('shows the name from an encoded component pointer without inferring a document model link', () => {
+    expect(getModelNameFromSchema({ $ref: '#/%63omponents/schemas/%50lanet' })).toStrictEqual({
+      schemaKey: null,
+      label: 'Planet',
+    })
+  })
+
+  it('keeps a local model link while its reference target is unresolved', () => {
+    const document = { components: { schemas: { Planet: { type: 'object' } as const } } }
+    const reference = { $ref: '#/components/schemas/Planet' }
+    expect(getModelNameFromRef(reference, document)).toStrictEqual({ schemaKey: 'Planet', label: 'Planet' })
+  })
+
   it.each([true, false])('returns no model name for boolean array items: %s', (items) => {
     expect(getModelNameWithArray({ type: 'array', items })).toBe(null)
   })

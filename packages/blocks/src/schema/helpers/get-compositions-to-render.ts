@@ -4,7 +4,7 @@ import { resolve } from '@scalar/workspace-store/resolve'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
-import { getRefName } from './get-ref-name'
+import { getRawRefName, getRefName } from './get-ref-name'
 import { type CompositionKeyword, compositions } from './schema-composition'
 import { hasArrayItemComposition, shouldRenderArrayItemComposition } from './should-render-array-item-composition'
 import { unwrapForRead } from './unwrap-for-read'
@@ -58,10 +58,13 @@ export const inferDiscriminatorMappingComposition = (
     .filter((mappingValue): mappingValue is string => typeof mappingValue === 'string')
     .map((mappingValue) => {
       const ref = normalizeDiscriminatorMappingRef(mappingValue)
-      const refName = getRefName(ref)
-      const refValue = refName
-        ? resolve.schema(document.components?.schemas?.[unescapeJsonPointerSegment(refName)])
-        : undefined
+      const refName = getRawRefName(ref)
+      if (!refName) {
+        return undefined
+      }
+
+      const schemaKey = unescapeJsonPointerSegment(refName)
+      const refValue = resolve.schema(document.components?.schemas?.[schemaKey])
 
       if (!refValue) {
         return undefined
@@ -70,6 +73,8 @@ export const inferDiscriminatorMappingComposition = (
       return {
         $ref: ref,
         '$ref-value': refValue,
+        // Keep the selected component's name when decoding a literal percent sequence would change it.
+        ...(!refValue.title && !refValue.name && schemaKey !== getRefName(ref) ? { name: schemaKey } : {}),
       }
     })
     .filter(isDefined)

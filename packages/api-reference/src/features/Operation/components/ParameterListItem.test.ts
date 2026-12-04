@@ -1,5 +1,8 @@
 import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   type ParameterObject,
@@ -407,6 +410,149 @@ describe('ParameterListItem', () => {
       wrapper.unmount()
     } finally {
       scrollTargetId.value = ''
+    }
+  })
+
+  it.each([
+    { target: 'a model', nested: false, linksToModel: true },
+    { target: 'a property with the same name as a model', nested: true, linksToModel: false },
+  ])('displays the original name when a Swagger 2 response references $target', async ({ nested, linksToModel }) => {
+    // The discussion includes a truncated operation. Add a minimal definition to resolve the response.
+    const model = 'Pp3.Dal.Core.IQueryResultDto`1[Pp3.Integration.Shared.Dto.V1.ContractListDto]'
+    const queryFormat = 'Pp3.Integration.Shared.Queries.V1.Contracts.GetContractsQuery'
+    const path = '/api/v1/queries/GetContracts'
+    const responseSchema = { type: 'object', properties: { contractId: { type: 'string' } } }
+    const definitions = nested
+      ? {
+          Container: { type: 'object', properties: { [model]: responseSchema } },
+          [model]: { type: 'object', properties: { unrelated: { type: 'number' } } },
+        }
+      : { [model]: responseSchema }
+    const reference = nested ? `#/definitions/Container/properties/${model}` : `#/definitions/${model}`
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'contracts',
+      document: {
+        swagger: '2.0',
+        info: { title: 'Contracts API', version: '1.0.0' },
+        paths: {
+          [path]: {
+            get: {
+              operationId: 'queries-GetContracts',
+              produces: ['application/json'],
+              parameters: [{ in: 'query', name: 'query', format: queryFormat }],
+              responses: { '200': { description: 'Success', schema: { $ref: reference } } },
+            },
+          },
+        },
+        definitions,
+      },
+    })
+
+    const document = store.workspace.documents.contracts
+    expect.assert(isOpenApiDocument(document))
+    const pathItem = getResolvedRef(document.paths?.[path])
+    const operation = getResolvedRef(pathItem?.get)
+    const parameter = getResolvedRef(operation?.parameters?.[0])
+    const response = getResolvedRef(operation?.responses?.['200'])
+    expect.assert(parameter)
+    expect.assert(response)
+
+    const eventBus = createWorkspaceEventBus()
+    const navigateToModel = vi.fn()
+    eventBus.on('scroll-to:model-by-name', navigateToModel)
+    const props = { document, eventBus, options: baseOptions }
+    const queryRow = mount(ParameterListItem, { props: { ...props, name: 'query', parameter } })
+    const responseRow = mount(ParameterListItem, { props: { ...props, name: '200', parameter: response } })
+    try {
+      expect(queryRow.text()).toContain(queryFormat)
+      expect(responseRow.text()).toContain('contractId')
+      expect(responseRow.text()).toContain(model)
+      const modelButton = responseRow.findAll('button').find((button) => button.text() === model)
+      if (linksToModel) {
+        expect.assert(modelButton)
+        await modelButton.trigger('click')
+        expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: model })
+      } else {
+        expect(modelButton).toBeUndefined()
+      }
+    } finally {
+      queryRow.unmount()
+      responseRow.unmount()
+    }
+  })
+
+  it.each([
+    { target: 'an absolute reference in the same document', alias: false, embedded: false },
+    { target: 'an annotated model alias', alias: true, embedded: false },
+    { target: 'a different alias to the same schema inside an embedded resource', alias: true, embedded: true },
+  ])('only links to the referenced model for $target', async ({ alias, embedded }) => {
+    const documentUrl = 'https://example.test/api.json'
+    const modelRef = '#/components/schemas/Planet'
+    const shapeRef = '#/components/schemas/PlanetShape'
+    const responseSchema = embedded
+      ? {
+          $id: 'https://example.test/planet-response.json',
+          $ref: '#/components/schemas/%50lanet',
+          components: { schemas: { Planet: { $ref: `${documentUrl}${shapeRef}` } } },
+        }
+      : { $id: 'https://example.test/planet-response.json', $ref: `${documentUrl}${modelRef}` }
+    const planet = { type: 'object', properties: { active: { type: 'boolean' } } }
+    const schemas = alias
+      ? { Planet: { $ref: shapeRef, description: 'Featured planet' }, PlanetShape: planet }
+      : { Planet: planet }
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'planets',
+      document: {
+        openapi: '3.2.0',
+        $self: documentUrl,
+        info: { title: 'Planets API', version: '1.0.0' },
+        paths: {
+          '/planets': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: {
+                    'application/json': {
+                      schema: alias && !embedded ? { $ref: modelRef } : responseSchema,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        components: { schemas },
+      },
+    })
+
+    const document = store.workspace.documents.planets
+    expect.assert(isOpenApiDocument(document))
+    const operation = getResolvedRef(document.paths?.['/planets'])?.get
+    const response = getResolvedRef(getResolvedRef(operation)?.responses?.['200'])
+    expect.assert(response)
+
+    const eventBus = createWorkspaceEventBus()
+    const navigateToModel = vi.fn()
+    eventBus.on('scroll-to:model-by-name', navigateToModel)
+    const wrapper = mount(ParameterListItem, {
+      props: { document, eventBus, options: baseOptions, name: '200', parameter: response },
+    })
+    try {
+      expect(wrapper.text()).toContain('active')
+      expect(wrapper.text()).toContain('Planet')
+      const modelButton = wrapper.findAll('button').find((button) => button.text() === 'Planet')
+      if (embedded) {
+        expect(modelButton).toBeUndefined()
+      } else {
+        expect.assert(modelButton)
+        await modelButton.trigger('click')
+        expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: 'Planet' })
+      }
+    } finally {
+      wrapper.unmount()
     }
   })
 

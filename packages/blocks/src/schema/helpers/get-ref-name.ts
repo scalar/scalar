@@ -1,34 +1,45 @@
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { REGEX } from '@scalar/helpers/regex/regex-helpers'
+
+export const COMPONENT_SCHEMAS_REF_PREFIX = '#/components/schemas/'
+
+/** Decode a reference fragment and read its JSON Pointer segments. */
+export const getRefPointer = (ref: string): string[] | undefined => {
+  const fragmentStart = ref.indexOf('#')
+  return fragmentStart === -1 ? undefined : parseDecodedJsonPointer(decodeUriFragment(ref.slice(fragmentStart + 1)))
+}
+
+/** Read the final reference segment as written in the original reference. */
+export const getRawRefName = (ref: string): string | null => ref.match(REGEX.REF_NAME)?.[1] ?? null
+
+/** Read the display name from a reference with an already parsed pointer. */
+export const getRefNameFromPointer = (ref: string, pointer: string[] | undefined): string | null => {
+  if (pointer?.length) {
+    return pointer.at(-1) || null
+  }
+  return getRawRefName(ref)
+}
 
 /**
  * Gets the final reference segment for display, including external references.
- * Use getSchemaRefName when the name must link to a local model.
  *
- * @example SchemaName from #/components/schemas/SchemaName
+ * @example
+ * getRefName('#/components/schemas/Result%601') // 'Result`1'
  */
-export const getRefName = (ref: string) => {
-  if (!ref) {
-    return null
-  }
+export const getRefName = (ref: string): string | null => getRefNameFromPointer(ref, getRefPointer(ref))
 
-  const match = ref.match(REGEX.REF_NAME)
-  if (match) {
-    return match[1]
+/** Read the model key from a direct components.schemas pointer. */
+export const getSchemaNameFromPointer = (pointer: string[] | undefined): string | null => {
+  if (pointer?.length === 3 && pointer[0] === 'components' && pointer[1] === 'schemas') {
+    return pointer[2] || null
   }
-
   return null
 }
 
 /**
- * Matches a local reference that points at `#/components/schemas/<name>` and
- * captures the schema name. Intentionally strict: only refs that resolve to a
- * navigable model in `components.schemas` should be linkable.
- */
-const COMPONENTS_SCHEMAS_REF = /^#\/components\/schemas\/([^/]+)$/
-
-/**
- * Gets the models-section key for a `$ref`, but only when the ref actually
- * targets `#/components/schemas/`.
+ * Gets the models-section key for a direct `#/components/schemas/` reference.
+ * The key is percent-decoded and JSON Pointer escapes `~0` and `~1` are unescaped.
  *
  * The models index used for navigation is built exclusively from
  * `components.schemas`, so a ref into any other bucket (`parameters`,
@@ -41,15 +52,5 @@ const COMPONENTS_SCHEMAS_REF = /^#\/components\/schemas\/([^/]+)$/
  * getSchemaRefName('#/components/parameters/Planet') // null
  * getSchemaRefName('./planets.yaml#/Planet') // null
  */
-export const getSchemaRefName = (ref: string): string | null => {
-  if (!ref) {
-    return null
-  }
-
-  const match = ref.match(COMPONENTS_SCHEMAS_REF)
-  if (match?.[1]) {
-    return decodeURIComponent(match[1])
-  }
-
-  return null
-}
+export const getSchemaRefName = (ref: string): string | null =>
+  ref.startsWith(COMPONENT_SCHEMAS_REF_PREFIX) ? getSchemaNameFromPointer(getRefPointer(ref)) : null

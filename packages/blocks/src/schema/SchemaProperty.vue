@@ -57,6 +57,7 @@ import { partitionAllOfCompositions } from './helpers/partition-all-of-compositi
 import type { CompositionKeyword } from './helpers/schema-composition'
 import { getCycleKey, SCHEMA_ANCESTORS_SYMBOL } from './helpers/schema-cycle'
 import { toNodeKey, useSchemaExpansion } from './helpers/schema-expansion'
+import type { SchemaModelName } from './helpers/schema-name'
 import { shouldDisplayDescription } from './helpers/should-display-description'
 import { shouldDisplayHeading } from './helpers/should-display-heading'
 import { sortPropertyNames } from './helpers/sort-property-names'
@@ -94,7 +95,9 @@ const props = withDefaults(
       description?: string
       hideModelNames?: boolean
       hideHeading?: boolean
-      /** When the root schema was resolved from a $ref, pass the ref name for display (e.g. "Data"). */
+      /** Display and navigation metadata for a resolved reference. */
+      model?: SchemaModelName | null
+      /** @deprecated Use `model` to provide the display label and model key. */
       modelName?: string | null
       variant?: 'additionalProperties' | 'patternProperties'
       breadcrumb?: string[]
@@ -589,6 +592,11 @@ const isDiscriminatorProperty = computed(() =>
 
 const { translate } = useLocalization()
 
+const model = toRef(props, 'model')
+const modelLabel = computed<string | null>(
+  () => model.value?.label ?? props.modelName ?? null,
+)
+
 const hideModelNames = computed(
   (): boolean => props.hideModelNames || !!props.options.hideModelNames,
 )
@@ -632,7 +640,7 @@ const cycleTargetName = computed((): string => {
     }
   }
 
-  return props.modelName || props.name || translate('schema.schema')
+  return modelLabel.value || props.name || translate('schema.schema')
 })
 
 const expansion =
@@ -904,7 +912,7 @@ const signatureInlinesEnum = computed((): boolean =>
  * array-of-objects root, say), so it is never announced as an unnamed button.
  */
 const treeFallbackLabel = computed(
-  (): string => props.modelName || translate('schema.schema'),
+  (): string => modelLabel.value || translate('schema.schema'),
 )
 
 const toggleTree = (): void => {
@@ -1029,6 +1037,7 @@ const onBeforeMatch = (): void => {
             ? 'pattern'
             : undefined
       "
+      :model
       :modelLinkOptions="{
         hideModels: options.hideModels,
         document: options.document,

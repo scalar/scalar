@@ -5,6 +5,23 @@ import { describe, expect, it } from 'vitest'
 import { getCompositionsToRender } from './get-compositions-to-render'
 
 describe('get-compositions-to-render', () => {
+  it.each([
+    '#/components/schemas/Envelope/$defs/%50lanet',
+    'https://example.test/models.json#/components/schemas/%50lanet',
+  ])('does not infer an unrelated root schema for %s', (reference) => {
+    const result = getCompositionsToRender(
+      {
+        type: 'object',
+        discriminator: { propertyName: 'kind', mapping: { planet: reference } },
+      },
+      {
+        components: { schemas: { Planet: { type: 'object', properties: { unrelated: { type: 'string' } } } } },
+      },
+    )
+
+    expect(result).toStrictEqual([])
+  })
+
   describe('getCompositionsToRender', () => {
     it('returns empty array for undefined value', () => {
       expect(getCompositionsToRender(undefined)).toEqual([])

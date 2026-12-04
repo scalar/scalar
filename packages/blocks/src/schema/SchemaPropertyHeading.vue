@@ -19,7 +19,10 @@ import {
   isModelLinkable,
   type ModelLinkOptions,
 } from './helpers/is-model-linkable'
-import { getModelNameWithArray } from './helpers/schema-name'
+import {
+  getModelNameWithArray,
+  type SchemaModelName,
+} from './helpers/schema-name'
 import { useLocalization } from './localization'
 import {
   protobufFieldNumber,
@@ -53,7 +56,9 @@ const props = withDefaults(
      * the referenced model is hidden there is nothing to scroll to, so the name renders as plain text.
      */
     modelLinkOptions?: ModelLinkOptions
-    /** When the schema was resolved from a $ref, pass the ref name so it displays as e.g. "Data" instead of "object". */
+    /** Display and navigation metadata supplied by the containing row. */
+    model?: SchemaModelName | null
+    /** @deprecated Use `model` to provide the display label and model key. */
     modelName?: string | null
     /** Resolved propertyNames schema, used to surface key constraints like `format` for additional properties. */
     propertyNames?: SchemaObject
@@ -279,14 +284,20 @@ const validationProperties = computed(() => {
   return properties
 })
 
+const model = toRef(props, 'model')
+
 /** Link data for navigating to the referenced model in the sidebar. */
-const modelLink = computed(() => {
+const modelLink = computed<SchemaModelName | null>(() => {
   if (!props.value) {
     return null
   }
 
   if (props.hideModelNames) {
     return null
+  }
+
+  if (model.value) {
+    return model.value
   }
 
   if (props.modelName) {

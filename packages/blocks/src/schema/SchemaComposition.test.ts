@@ -3,6 +3,7 @@ import { SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { getCompositionsToRender } from './helpers/get-compositions-to-render'
 import SchemaComposition from './SchemaComposition.vue'
 
 describe('SchemaComposition', () => {
@@ -598,6 +599,52 @@ describe('SchemaComposition', () => {
     ])
     expect(wrapper.get('button').text()).toContain('CN, HK · China account')
     wrapper.unmount()
+  })
+
+  it.each([
+    { card: 'Rectangle%2520Model', cardMapping: 'Rectangle%2520Model' },
+    { card: 'Card/Model~Draft', cardMapping: '#/components/schemas/Card~1Model~0Draft' },
+  ])('keeps labels and fields paired for inferred variants including $card', async ({ card, cardMapping }) => {
+    const rectangle = 'Rectangle%20Model'
+    const [option] = getCompositionsToRender(
+      {
+        type: 'object',
+        discriminator: {
+          propertyName: 'shapeType',
+          mapping: { rectangle, card: cardMapping },
+        },
+      },
+      {
+        components: {
+          schemas: {
+            [rectangle]: { type: 'object', properties: { width: { type: 'number' } } },
+            [card]: { type: 'object', properties: { height: { type: 'number' } } },
+          },
+        },
+      },
+    )
+    expect.assert(option)
+    const wrapper = mount(SchemaComposition, {
+      attachTo: document.body,
+      props: { schema: option.value, composition: option.composition, level: 0, eventBus: null, options: {} },
+    })
+    try {
+      const trigger = wrapper.get('button[aria-haspopup="listbox"]')
+      expect(trigger.text()).toContain(`rectangle · ${rectangle}`)
+      expect(wrapper.text()).toContain('width')
+
+      await trigger.trigger('click')
+      const options = wrapper.get('[role="listbox"]').findAll('[role="option"]')
+      expect(options.map((choice) => choice.text())).toStrictEqual([`rectangle · ${rectangle}`, `card · ${card}`])
+      const secondOption = options.find((choice) => choice.text() === `card · ${card}`)
+      expect.assert(secondOption)
+      await secondOption.trigger('click')
+
+      expect(trigger.text()).toContain(`card · ${card}`)
+      expect(wrapper.text()).toContain('height')
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('uses a passed discriminator for a selector without its own discriminator', () => {
