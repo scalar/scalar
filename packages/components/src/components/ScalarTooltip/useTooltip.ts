@@ -191,7 +191,7 @@ function hideTooltip(_e: Event) {
 }
 
 /** Clear the active tooltip and stop listening for the escape key */
-function clearTooltip() {
+function clearTooltip(): void {
   document.removeEventListener('keydown', handleEscape, { capture: true })
   config.value = undefined
 }
