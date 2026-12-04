@@ -241,6 +241,10 @@ const cutAnyway = (text: string, maxLength: number): string => {
     if (cut <= openCode.open + openCode.length) {
       cut = budget - openCode.length
     }
+    // Snap to a whole character first, so the trim below sees what will actually be kept.
+    while (cut > 0 && !boundaries.has(cut)) {
+      cut--
+    }
     // A backtick or space right before the added fence would merge with it or pad the code.
     while (cut > openCode.open + openCode.length && /[\s`]/.test(text[cut - 1] ?? '')) {
       cut--
