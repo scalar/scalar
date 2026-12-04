@@ -7,7 +7,7 @@ import { createMockServer } from '@scalar/mock-server'
 import { Hono } from 'hono'
 
 import { asyncApiDocument } from './asyncapi-document'
-import { getSeasonalTheme, getSeasonalThemePluginUrl } from './seasonal-theme'
+import { HALLOWEEN_PLUGIN_URL, isHalloweenSeason } from './halloween-theme'
 import { upgradeWebSocket } from './upgrade-websocket'
 
 /**
@@ -92,8 +92,7 @@ export const configureApiReference = (app: Hono): void => {
     // here also keeps the page a plain serialized configuration, with no extra script that would
     // have to pick the theme in the browser.
     Scalar((c) => {
-      const theme = getSeasonalTheme(new Date(), { timeZone: getVisitorTimeZone(c.req.raw) })
-      const pluginUrl = getSeasonalThemePluginUrl(theme)
+      const showHalloween = isHalloweenSeason(new Date(), getVisitorTimeZone(c.req.raw))
 
       return {
         pageTitle: 'Scalar Galaxy',
@@ -129,8 +128,8 @@ export const configureApiReference = (app: Hono): void => {
             },
           },
         ],
-        theme,
-        ...(pluginUrl ? { pluginUrls: [pluginUrl] } : {}),
+        theme: showHalloween ? 'halloween' : 'default',
+        ...(showHalloween ? { pluginUrls: [HALLOWEEN_PLUGIN_URL] } : {}),
         proxyUrl: 'https://proxy.scalar.com',
         persistAuth: true,
         // The processed Galaxy document ships SDK installation instructions, which otherwise
@@ -138,7 +137,7 @@ export const configureApiReference = (app: Hono): void => {
         // both, so list the built-in clients after the SDKs.
         showDefaultClientsWithSdkInstallation: true,
         // Pair the opt-in theme with the reference shipped in the same deployment.
-        bundle: isProductionBuild && !pluginUrl ? true : LOCAL_BUNDLE_PATH,
+        bundle: isProductionBuild && !showHalloween ? true : LOCAL_BUNDLE_PATH,
       }
     }),
   )
