@@ -1,6 +1,10 @@
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import type { EncodingObject, ResponseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  EncodingObject,
+  MediaTypeObject,
+  ResponseObject,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { ListItem, RootContent } from 'mdast'
 
 import type { DocumentExamples } from './document-examples'
@@ -8,6 +12,14 @@ import { inlineCode, item, list, paragraph, strong, text } from './markdown-node
 import type { DescriptionParser } from './parse-description'
 import { renderExamples } from './render-examples'
 import type { SchemaRenderer } from './render-schema'
+
+export const renderMediaSchemas = (media: MediaTypeObject, schemas: SchemaRenderer): RootContent[] => {
+  const blocks = media.schema === undefined ? [] : schemas.render(media.schema)
+  if (media.itemSchema !== undefined) {
+    blocks.push(paragraph(strong(text('Item schema:'))), ...schemas.render(media.itemSchema))
+  }
+  return blocks
+}
 
 /** Render response or multipart headers, whose names come from their containing map. */
 export const renderHeaders = async (
@@ -50,9 +62,7 @@ export const renderHeaders = async (
     }
     for (const [mediaType, content] of Object.entries('content' in header ? (header.content ?? {}) : {})) {
       blocks.push(paragraph(strong(text('Content-Type:')), text(` ${mediaType}`)))
-      if (content.schema !== undefined) {
-        blocks.push(...(schemas.render(content.schema) as ListItem['children']))
-      }
+      blocks.push(...(renderMediaSchemas(content, schemas) as ListItem['children']))
       blocks.push(
         ...((await renderExamples(content, description, mediaType, undefined, openapiVersion, schemaOpenapiVersion, {
           linked: schemas.linked,

@@ -49,6 +49,62 @@ const page = async (options: OpenApiRenderOptions = { operation: { path: '/tunne
   await createMarkdownFromOpenApi(document, options)
 
 describe('render-operation', () => {
+  it('renders the schema for each item in a streaming request', async () => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.2.0',
+      info: { title: 'Events', version: '1' },
+      paths: {
+        '/events': {
+          post: {
+            requestBody: {
+              content: {
+                'application/x-ndjson': {
+                  itemSchema: { type: 'object', properties: { eventId: { type: 'string' } } },
+                },
+              },
+            },
+            responses: { 204: { description: 'Accepted' } },
+          },
+        },
+      },
+    })
+
+    expect(markdown).toContain('**Item schema:**')
+    expect(markdown).toContain('`eventId`')
+  })
+
+  it('keeps streaming responses with different item schemas separate', async () => {
+    const stream = (property: string) => ({
+      content: {
+        'text/event-stream': {
+          schema: { $ref: '#/components/schemas/EventStream' },
+          itemSchema: { type: 'object', properties: { [property]: { type: 'string' } } },
+        },
+      },
+    })
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.2.0',
+        info: { title: 'Events', version: '1' },
+        paths: {
+          '/events': {
+            get: {
+              responses: {
+                200: { description: 'Updates', ...stream('message') },
+                503: { description: 'Service unavailable', ...stream('errorCode') },
+              },
+            },
+          },
+        },
+        components: { schemas: { EventStream: { type: 'array', items: { type: 'object' } } } },
+      },
+      { operation: { path: '/events', method: 'get' } },
+    )
+
+    expect(markdown).toMatch(/### 200 Updates[\s\S]*`array of object`[\s\S]*\*\*Item schema:\*\*[\s\S]*`message`/)
+    expect(markdown).toMatch(/### 503 Service unavailable[\s\S]*\*\*Item schema:\*\*[\s\S]*`errorCode`/)
+  })
+
   it.each(['3.0.4', '3.1.2', '3.2.1'])('retains empty server overrides on selected pages in %s', async (openapi) => {
     const input = {
       openapi,

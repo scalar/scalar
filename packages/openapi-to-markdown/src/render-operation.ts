@@ -16,7 +16,7 @@ import type { DocumentExamples } from './document-examples'
 import { describe, field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
 import { renderExamples } from './render-examples'
-import { renderEncoding, renderHeaders, renderResponseLinks } from './render-operation-details'
+import { renderEncoding, renderHeaders, renderMediaSchemas, renderResponseLinks } from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
 
@@ -66,7 +66,13 @@ const getResponseKey = (response: ResponseObject, ids: Map<object, number>): str
   const parts: unknown[] = []
   for (const [mediaType, media] of content) {
     const schema = getResolvedRef(media.schema)
-    if (!isObject(schema) || media.example !== undefined || media.examples || media.encoding) {
+    if (
+      !isObject(schema) ||
+      media.itemSchema !== undefined ||
+      media.example !== undefined ||
+      media.examples ||
+      media.encoding
+    ) {
       return undefined
     }
     if (!ids.has(schema)) {
@@ -226,10 +232,7 @@ export const renderOperation = async (
       nodes.push(paragraph(strong(text('Required:')), text(' '), inlineCode(body.required)))
     }
     for (const [mediaType, content] of Object.entries(body.content ?? {})) {
-      nodes.push(contentType(mediaType))
-      if (content.schema !== undefined) {
-        nodes.push(...schemas.render(content.schema))
-      }
+      nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
           linked: schemas.linked,
@@ -283,10 +286,7 @@ export const renderOperation = async (
       ...(await renderResponseLinks(response.links, description)),
     )
     for (const [mediaType, content] of Object.entries(response.content ?? {})) {
-      nodes.push(contentType(mediaType))
-      if (content.schema !== undefined) {
-        nodes.push(...schemas.render(content.schema))
-      }
+      nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'read', openapiVersion, document.openapi, {
           linked: schemas.linked,
@@ -368,9 +368,7 @@ const renderParameter = async (
   }
   for (const [mediaType, content] of Object.entries('content' in parameter ? (parameter.content ?? {}) : {})) {
     blocks.push(contentType(mediaType) as ListItem['children'][number])
-    if (content.schema !== undefined) {
-      blocks.push(...(schemas.render(content.schema) as ListItem['children']))
-    }
+    blocks.push(...(renderMediaSchemas(content, schemas) as ListItem['children']))
     blocks.push(
       ...((await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
         linked: schemas.linked,
