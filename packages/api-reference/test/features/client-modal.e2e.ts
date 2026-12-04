@@ -310,6 +310,8 @@ test.describe('client modal', () => {
         await page.clock.pauseAt(clockStart + 60_000)
         await picker.click()
         await expect(option).toBeVisible()
+        // The list takes focus two frames after a click opens it, and until then Escape goes to the client
+        await expect(page.getByRole('listbox')).toBeFocused()
         await page.keyboard.press('Escape')
         await expect(option).toBeHidden()
         await expect(dialog).toBeVisible()
