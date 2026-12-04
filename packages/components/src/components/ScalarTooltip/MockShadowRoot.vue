@@ -15,7 +15,7 @@ export default {}
 </script>
 <script setup lang="ts">
 import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
-import { onMounted, provide, useTemplateRef } from 'vue'
+import { onMounted, provide, ref, useTemplateRef } from 'vue'
 
 import { ScalarTeleportRoot } from '../ScalarTeleport'
 
@@ -26,7 +26,7 @@ defineSlots<{
 
 const wrapper = useTemplateRef<HTMLElement>('wrapper')
 
-// Created during setup so the contents can mount straight into the shadow root
+// Created during setup so it can be provided to the contents
 const host = document.createElement('div')
 const root = host.attachShadow({ mode: 'open' })
 const container = document.createElement('div')
@@ -35,15 +35,21 @@ root.append(container)
 
 provide(DOCUMENT_ROOT_SYMBOL, root)
 
+/** The contents wait for the host to be on the page, because `showModal()` throws before that */
+const isAttached = ref(false)
+
 onMounted(() => {
   const styles = document.querySelectorAll('style, link[rel="stylesheet"]')
   root.prepend(...[...styles].map((style) => style.cloneNode(true)))
   wrapper.value?.append(host)
+  isAttached.value = true
 })
 </script>
 <template>
   <div ref="wrapper" />
-  <Teleport :to="container">
+  <Teleport
+    v-if="isAttached"
+    :to="container">
     <ScalarTeleportRoot>
       <slot />
     </ScalarTeleportRoot>

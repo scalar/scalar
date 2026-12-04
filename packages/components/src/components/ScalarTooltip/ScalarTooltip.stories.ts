@@ -184,6 +184,37 @@ export const InShadowRoot: Story = {
   }),
 }
 
+/**
+ * A modal dialog inside a shadow root, like the API client modal in an embedded API reference.
+ *
+ * The dialog is in the top layer, so the tooltip has to go into the dialog and not into the
+ * teleport root.
+ */
+export const InDialogInShadowRoot: Story = {
+  args: {
+    delay: 0,
+    placement: 'top',
+  },
+  render: (args) => ({
+    components: { ScalarTooltip, ScalarButton, MockDialog, MockShadowRoot },
+    setup() {
+      return { args }
+    },
+    template: `
+<MockShadowRoot>
+  <div class="flex items-center justify-center w-full h-screen">
+    <MockDialog modal>
+      <span>Dialog content</span>
+      <ScalarTooltip v-bind="args">
+        <ScalarButton>Hover Me</ScalarButton>
+      </ScalarTooltip>
+    </MockDialog>
+  </div>
+</MockShadowRoot>
+`,
+  }),
+}
+
 export const Hotkey: Story = {
   args: {
     content: undefined,

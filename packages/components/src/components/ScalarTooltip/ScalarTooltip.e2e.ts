@@ -204,6 +204,18 @@ test.describe('ScalarTooltip in a shadow root', () => {
     await expect(page.locator(`.scalar-teleport-root > #${ELEMENT_ID}`)).toBeVisible()
     await snapshot()
   })
+
+  test.describe('inside a modal dialog', () => {
+    test.use({ story: 'In Dialog In Shadow Root', viewport: { width: 480, height: 360 } })
+
+    test('shows styled in the dialog', async ({ page, snapshot }) => {
+      await page.getByRole('button', { name: 'Hover Me' }).hover()
+
+      await expect(page.locator(`dialog > #${ELEMENT_ID}`)).toBeVisible()
+      // Being visible does not mean it paints above the dialog, so the snapshot covers that
+      await snapshot()
+    })
+  })
 })
 
 test.describe('ScalarHotkeyTooltip', () => {
