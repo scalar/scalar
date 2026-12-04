@@ -20,8 +20,24 @@ test.use({
 })
 
 test.describe('ScalarTooltip', () => {
-  test.use({ colorModes: ['light', 'dark'] })
+  test.use({ story: 'Base', colorModes: ['light', 'dark'] })
   test('Base', takeTooltipSnapshot())
+
+  test('dismisses the tooltip on Escape after another key', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Hover Me' })
+    const tooltip = page.getByRole('tooltip')
+
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await expect(tooltip).toBeVisible()
+    await expect(trigger).toHaveAccessibleDescription('Tooltip Content')
+
+    await page.keyboard.press('Shift')
+    await expect(tooltip).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
 })
 
 test.describe('ScalarTooltip alignment', () => {
@@ -124,6 +140,25 @@ test.describe('ScalarTooltip top layer', () => {
 
   test.describe('inside a modal dialog', () => {
     test.use({ story: 'In Dialog' })
+
+    test('dismisses the tooltip before closing the dialog on Escape', async ({ page }) => {
+      const dialog = page.getByRole('dialog')
+      const trigger = dialog.getByRole('button', { name: 'Hover Me' })
+      const tooltip = page.getByRole('tooltip')
+
+      await expect(trigger).toBeFocused()
+      await trigger.hover()
+      await expect(tooltip).toBeVisible()
+
+      await page.keyboard.press('Shift')
+      await page.keyboard.press('Escape')
+      await expect(tooltip).toBeHidden()
+      await expect(dialog).toBeVisible()
+      await expect(trigger).toBeFocused()
+
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+    })
 
     test('paints above a dialog opened with showModal()', async ({ page, snapshot }) => {
       await openTooltip(page)
