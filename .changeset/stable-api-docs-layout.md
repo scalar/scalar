@@ -1,5 +1,6 @@
 ---
 '@scalar/api-reference': patch
+'@scalar/blocks': patch
 '@scalar/components': patch
 ---
 

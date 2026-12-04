@@ -402,7 +402,7 @@ const toggle = (): void => {
     @keydown="onTreeKeydown">
     <ExternalDocs
       v-if="isTypeObject(resolvedSchema)"
-      class="my-2"
+      class="narrow:first:ml-0 my-2 first:ml-auto"
       :value="resolvedSchema.externalDocs" />
     <!-- Schema description -->
     <!-- Without a card box the level-0 divider (and its negative-margin tuck)

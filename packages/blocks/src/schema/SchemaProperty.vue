@@ -1146,7 +1146,7 @@ const onBeforeMatch = (): void => {
     </SchemaPropertyHeading>
 
     <ExternalDocs
-      class="my-2"
+      class="narrow:first:ml-0 my-2 first:ml-auto"
       :value="optimizedValue?.externalDocs" />
 
     <!-- Description -->

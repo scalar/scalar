@@ -23,8 +23,7 @@ test('Arabic locale', async ({ page }) => {
   // Wait for web fonts so glyph rendering is stable across runs.
   await page.evaluate(() => document.fonts.ready)
 
-  // Collect every screenshot even when an earlier state differs.
-  await expect.soft(page).toHaveScreenshot('arabic-reference.png')
+  await expect(page).toHaveScreenshot('arabic-reference.png')
 
   await page
     .getByRole('button', { name: /فتح البحث/i })
@@ -32,7 +31,7 @@ test('Arabic locale', async ({ page }) => {
     .click()
   const searchInput = page.getByRole('combobox', { name: 'بحث' })
   await expect(searchInput).toBeVisible()
-  await expect.soft(page).toHaveScreenshot('arabic-search.png')
+  await expect(page).toHaveScreenshot('arabic-search.png')
 
   await searchInput.fill('Get a token')
   // The result list is debounced, so wait for it to render before capturing.

@@ -30,7 +30,7 @@ const variants = cva({
     <!-- Each link gets its own wrapper so the dividers render between them -->
     <div
       v-if="value.email"
-      class="group narrow:border-r-0 narrow:first:ml-0 flex items-center border-r first:ml-auto last:border-r-0">
+      class="group narrow:border-r-0 flex items-center border-r last:border-r-0">
       <a
         :class="variants({ link: true })"
         :href="`mailto:${value.email}`">
@@ -42,7 +42,7 @@ const variants = cva({
     </div>
     <div
       v-if="url"
-      class="group narrow:border-r-0 narrow:first:ml-0 flex items-center border-r first:ml-auto last:border-r-0">
+      class="group narrow:border-r-0 flex items-center border-r last:border-r-0">
       <a
         :class="variants({ link: true })"
         :href="url"
@@ -59,7 +59,7 @@ const variants = cva({
     </div>
     <div
       v-else-if="!value.email && value.name"
-      class="group narrow:border-r-0 narrow:first:ml-0 flex items-center border-r first:ml-auto last:border-r-0">
+      class="group narrow:border-r-0 flex items-center border-r last:border-r-0">
       <span :class="variants({ link: false })">
         {{ value.name }}
       </span>

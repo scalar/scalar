@@ -27,7 +27,7 @@ const url = computed<string | undefined>(() =>
 <template>
   <template v-if="documentation">
     <div
-      class="group narrow:border-r-0 narrow:first:ml-0 flex items-center border-r first:ml-auto last:border-r-0">
+      class="group narrow:border-r-0 flex items-center border-r last:border-r-0">
       <component
         :is="url ? 'a' : 'span'"
         :aria-label="documentation.description || documentation.url"

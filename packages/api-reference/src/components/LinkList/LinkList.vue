@@ -4,7 +4,7 @@ defineOptions({ name: 'LinkList' })
 
 <template>
   <div
-    class="link-list narrow:mb-3 mb-1.5 flex h-auto min-h-8 max-w-full items-center gap-2 overflow-x-auto text-base whitespace-nowrap">
+    class="link-list narrow:mb-3 mb-1.5 flex h-auto min-h-8 items-center gap-2 overflow-x-auto text-base whitespace-nowrap">
     <slot />
   </div>
 </template>
@@ -13,7 +13,11 @@ defineOptions({ name: 'LinkList' })
 /* CSS wrapping keeps the server-rendered labels in place during hydration. */
 .link-list {
   flex-wrap: wrap;
-  justify-content: safe flex-end;
+  /* The divider clip is on the physical right, including in RTL layouts. */
+  justify-content: safe right;
+  /* Extend each row by a divider so the clip removes only its trailing divider. */
+  margin-right: calc(-8px - var(--scalar-border-width));
+  clip-path: inset(0 calc(8px + var(--scalar-border-width)) 0 0);
 }
 
 .link-list > :deep(*) {
@@ -27,14 +31,6 @@ defineOptions({ name: 'LinkList' })
 
 .link-list :deep(svg) {
   flex-shrink: 0;
-}
-
-/* Place a divider at the end of every item so each right-aligned row ends
-   at the same edge. Extend the row by one divider and clip that divider. */
-.link-list {
-  max-width: none;
-  margin-right: calc(-8px - var(--scalar-border-width));
-  clip-path: inset(0 calc(8px + var(--scalar-border-width)) 0 0);
 }
 
 .link-list > :deep(.group:last-child) {
