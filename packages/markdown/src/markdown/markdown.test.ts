@@ -10,6 +10,7 @@ describe('markdown', () => {
     ['First<BR />Second  \nThird\n\nFourth', 'First Second Third Fourth'],
     ['re**try** with [help](/help) &amp; `<br>`', 'retry with help & <br>'],
     ['<p>First</p><p>Second</p><script>hidden</script>', 'First Second'],
+    ['Created\n\n```json\n{"id": 1}\n```\n\n<pre>hidden</pre>\n\nKeep `id`', 'Created Keep id'],
   ])('converts %j to plain text', (markdown, expected) => {
     expect(plainTextFromMarkdown(markdown)).toBe(expected)
   })

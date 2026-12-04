@@ -101,7 +101,9 @@ const isCompactParameter = computed<boolean>(
 const truncated = ref(false)
 
 const responseLabel = computed<string>(() =>
-  plainTextFromMarkdown(parameter.description ?? ''),
+  collapsableItems && !isCompactParameter.value
+    ? plainTextFromMarkdown(parameter.description ?? '')
+    : '',
 )
 const responseLabelElement = useTemplateRef('response-label')
 
@@ -501,7 +503,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           controlled
           :value="parameter.description" />
         <span
-          v-else-if="!open && !isCompactParameter && responseLabel"
+          v-else-if="!open && responseLabel"
           ref="response-label"
           class="parameter-item-description-summary min-w-0 flex-1 truncate">
           {{ responseLabel }}

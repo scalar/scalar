@@ -101,7 +101,7 @@ const currentResponse = computed(() =>
 )
 
 /**
- * What a status code means, for screen reader users.
+ * Response tabs with plain-text status meanings for screen readers.
  *
  * The tabs show bare numbers, so their meaning is only available to someone
  * who already knows the code. The 3.2 `summary` is preferred because it is

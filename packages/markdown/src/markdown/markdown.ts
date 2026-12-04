@@ -261,13 +261,21 @@ const PLAIN_PARAGRAPH =
 
 const plainTextProcessor = createMarkdownProcessor(defaultSchema.tagNames ?? []).freeze()
 
-/** Convert Markdown to a single line of text for labels, preserving spaces at line and block breaks. */
+/** Convert Markdown to a single-line label, omitting code blocks and preserving spaces at breaks. */
 export const plainTextFromMarkdown = (markdown: string): string => {
   if (!markdown || PLAIN_PARAGRAPH.test(markdown)) {
     return markdown
   }
 
   const tree = plainTextProcessor.runSync(plainTextProcessor.parse(markdown))
+  visit(tree, 'element', (node, index, parent) => {
+    if (node.tagName === 'pre' && index !== undefined && parent) {
+      parent.children.splice(index, 1)
+      return [SKIP, index]
+    }
+    return
+  })
+
   return toText(tree).replace(/\s+/g, ' ').trim()
 }
 
