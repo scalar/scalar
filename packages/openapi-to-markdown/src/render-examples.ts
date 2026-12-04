@@ -1,4 +1,8 @@
+import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
+import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { getXmlBodyExample } from '@scalar/workspace-store/request-example'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { Code, RootContent } from 'mdast'
@@ -89,6 +93,19 @@ export const renderExamples = async (
     }
     const xml = isXmlMediaType(mediaType)
     const value = 'dataValue' in example ? example.dataValue : example.value
+    if (typeof value === 'string' && !xml && !isJsonMediaType(mediaType)) {
+      const { essence, type } = parseMimeType(mediaType)
+      const stream = getStreamFormat(mediaType)
+      const jsonStream = stream === 'json-lines' || stream === 'json-seq'
+      // YAML can interpret bare strings such as "false" as another type.
+      const literalText = isYamlMediaType(mediaType)
+        ? 'value' in example && !example.schemaExample && !example.generated
+        : type === 'text'
+      if (jsonStream || literalText || essence === 'application/x-www-form-urlencoded') {
+        addCode({ type: 'code', lang: jsonStream ? 'json' : 'text', value })
+        continue
+      }
+    }
     if (xml && !source.schema && 'value' in example && (value === null || typeof value !== 'object')) {
       addCode({ type: 'code', lang: 'xml', value: String(value) })
       continue

@@ -3,12 +3,98 @@ import { type IncomingMessage, type ServerResponse, createServer } from 'node:ht
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { parseYaml } from '@scalar/json-magic/bundle/plugins/node'
+import { parseMarkdown } from '@scalar/markdown'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
 import { loadDocument } from './load-document'
 
 describe('createMarkdownFromOpenApi', () => {
+  it('preserves literal request and response examples in exported code fences', async () => {
+    const result = await createMarkdownFromOpenApi({
+      openapi: '3.1.1',
+      info: { title: 'Status API', version: '1' },
+      paths: {
+        '/status': {
+          post: {
+            requestBody: {
+              content: {
+                'application/x-www-form-urlencoded': { example: 'name=A%20B&count=12' },
+              },
+            },
+            responses: {
+              '200': {
+                description: 'OK',
+                content: {
+                  'text/markdown': { schema: { type: 'string' }, example: '# Status\n\n```\nready\n```' },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result).toContain('```text\nname=A%20B&count=12\n```')
+    expect(result).toContain('````text\n# Status\n\n```\nready\n```\n````')
+  })
+
+  it.each([
+    {
+      name: 'dataValue',
+      mediaType: 'application/yaml',
+      content: { schema: { type: 'string' }, examples: { flag: { dataValue: 'false' } } },
+      expected: 'false',
+    },
+    {
+      name: 'schema examples',
+      mediaType: 'text/yaml',
+      content: { schema: { type: 'string', examples: ['null'] } },
+      expected: 'null',
+    },
+    {
+      name: 'legacy schema example',
+      mediaType: 'application/yaml',
+      content: { schema: { type: 'string', example: '' } },
+      expected: '',
+    },
+    {
+      name: 'generated example',
+      mediaType: 'application/openapi+yaml',
+      content: { schema: { type: 'string', const: '123' } },
+      expected: '123',
+    },
+    {
+      name: 'serializedValue',
+      mediaType: 'application/yaml',
+      content: { schema: { type: 'string' }, examples: { flag: { serializedValue: "'false'" } } },
+      expected: 'false',
+    },
+    {
+      name: 'authored YAML mapping',
+      mediaType: 'application/yaml',
+      content: { schema: { type: 'object' }, example: 'status: ready\nrecords: 12' },
+      expected: { status: 'ready', records: 12 },
+    },
+  ])('preserves YAML values and types for $name', async ({ mediaType, content, expected }) => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.2.1',
+        info: { title: 'Status API', version: '1' },
+        paths: {
+          '/status': { get: { responses: { '200': { description: 'OK', content: { [mediaType]: content } } } } },
+        },
+      },
+      { operation: { path: '/status', method: 'get' } },
+    )
+
+    const examples = parseMarkdown(markdown).children.filter((node) => node.type === 'code')
+    const parser = parseYaml()
+    const parsed = await Promise.all(examples.map((example) => parser.exec(example.value)))
+    expect(parsed.map((example) => (example.ok ? example.data : undefined))).toStrictEqual([expected])
+  })
+
   it('resolves local URI security requirements in Node exports', async () => {
     const result = await createMarkdownFromOpenApi({
       openapi: '3.2.1',
