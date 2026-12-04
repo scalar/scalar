@@ -8,6 +8,23 @@
 
 Curated release notes for the Scalar SDK Generator. Each entry summarizes what shipped across every target language in that release.
 
+## 0.51.0 (2026-12-04)
+
+### Generated CLIs gain standalone binaries, and SDKs across all languages compile cleanly with reserved names
+
+This release overhauls how generated CLIs are installed and distributed, fixes a wide range of name-collision compilation failures across Go, Rust, TypeScript, Kotlin, Java, Ruby, C#, Python, PHP, and Swift, and tightens several CLI output behaviors that scripts relied on.
+
+- Generated CLIs now default to `publish.binaries: true`, so the release workflow compiles standalone binaries and attaches them to each GitHub Release alongside `install.sh` and `checksums.txt`.
+- Generated CLIs gain `upgrade` and `uninstall` commands, and check GitHub Releases for a newer version at most once a day.
+- The `npm install -g` install line is no longer shown in the README, `SKILL.md`, or `x-scalar-sdk-installation` unless `targets.cli.publish.npm` is explicitly enabled; set it to keep the line.
+- `--format raw` now prints the response body exactly as the server sent it, byte for byte, so integers past 2^53 keep their precision and `1.0` stays `1.0`; it no longer reflects `unwrapResponseFields` or key casing.
+- Running a CLI binary or command group with no subcommand now prints help on stdout and exits 0 instead of writing to stderr and exiting 2.
+- `--debug` output now goes to stderr instead of appearing on stdout ahead of the result.
+- Global flags such as `--format` and `--base-url` typed after a command group but before a subcommand (for example `<binary> widgets --format json list`) are now accepted instead of failing with exit 2.
+- Models named after language built-ins or runtime helpers are now automatically renamed in every target language so the generated SDK compiles without manual intervention; the `Model/TargetReservedName` diagnostic reports these.
+- Kotlin and Java SDKs no longer declare a class named `Companion`, and no longer declare a class with the same name as a type its own body declares (`Known`, `Value`, `Builder`, etc.), both of which previously failed to compile.
+- Generated Rust models now expose `set_<field>` mutating setters alongside the existing `with_<field>` methods, preventing stack overflows when building wide models in debug builds.
+
 ## 0.50.0 (2026-12-04)
 
 ### Binary CLI downloads, union type renames, nishfmt for Kotlin/Java, and more
