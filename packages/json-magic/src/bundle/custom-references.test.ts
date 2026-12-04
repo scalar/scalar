@@ -82,6 +82,44 @@ const local = (resource: object, reference: string): unknown =>
   ).value
 
 describe('custom-references', () => {
+  it.each(['map', 'array'])('bundles and retains references in a custom examples %s', async (placement) => {
+    const origin = 'https://source.test/root.json'
+    const reference = { $ref: '#/components/schemas/Used' }
+    const external = { $ref: './custom.json', summary: 'External example' }
+    const example = { value: { $ref: './literal.json' } }
+    const schemaExample = { $ref: '#/components/schemas/Unused' }
+    const schemas = {
+      Used: { properties: { child: { $ref: '#/components/schemas/Child' } }, examples: [schemaExample] },
+      Child: { type: 'string' },
+      Unused: { type: 'null' },
+    }
+    const examples = placement === 'map' ? { reference, external, example } : [reference, external, example]
+    const document = { ...api, 'x-preview': { examples }, components: { schemas } }
+    const reads: string[] = []
+
+    const bundled = await bundleWithDiagnostics(document, {
+      origin,
+      traversal: 'document',
+      includeCustomReferences: true,
+      treeShake: false,
+      plugins: [loader(reads)],
+    })
+
+    expect(bundled.diagnostics).toStrictEqual([])
+    expect(reads).toStrictEqual(['https://source.test/custom.json'])
+    const output = JSON.parse(JSON.stringify(bundled.document))
+    expect(checkDocument(output, { origin, prune: true, includeCustomReferences: true })).toStrictEqual({
+      ok: true,
+      data: { document: output, warnings: [] },
+    })
+    expect(output.components.schemas).toStrictEqual({ Used: schemas.Used, Child: schemas.Child })
+    const outputExamples = output['x-preview'].examples
+    expect(placement === 'map' ? outputExamples.example : outputExamples[2]).toStrictEqual(example)
+    expect(local(output, (placement === 'map' ? outputExamples.external : outputExamples[1]).$ref)).toStrictEqual({
+      type: 'string',
+    })
+  })
+
   it.each(['callbacks', 'pathItems', 'webhooks'])(
     'visits Path Item reference siblings under x-prefixed names in %s',
     async (placement) => {
