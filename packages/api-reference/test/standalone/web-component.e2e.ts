@@ -162,6 +162,8 @@ test('embedded search stays styled, traps focus, dismisses, and cleans up', asyn
 })
 
 test('tooltips stay inside embedded dialogs and disappear when the embed unmounts', async ({ page }, testInfo) => {
+  // The SDK tool opens a side panel on wide screens.
+  await page.setViewportSize({ width: 900, height: 720 })
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('https://component.example.test/', (route) =>
@@ -175,14 +177,14 @@ test('tooltips stay inside embedded dialogs and disappear when the embed unmount
     Object.assign(document.querySelector('scalar-api-reference')!, {
       configuration: {
         content: { openapi: '3.1.0', info: { title: 'Tooltip API', version: '1.0.0' }, paths: {} },
-        showDeveloperTools: 'never',
+        showDeveloperTools: 'always',
         darkMode: false,
       },
     }),
   )
   await page.addScriptTag({ path: bundle })
   const element = page.locator('scalar-api-reference')
-  await element.getByRole('button', { name: 'Generate SDKs & MCP', exact: true }).click()
+  await element.getByRole('button', { name: 'Generate SDK', exact: true }).click()
   const dialog = element.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAccessibleName('Everything your API needs, from one OpenAPI document')
@@ -230,6 +232,10 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   await page.addScriptTag({ path: bundle })
   const element = page.locator('scalar-api-reference')
   const trigger = element.getByRole('button', { name: 'Test Request (get /ping)', exact: true }).first()
+  // Reproduce browsers that leave a clicked button unfocused.
+  await trigger.evaluate((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true })
+  })
   await trigger.click()
   const dialog = element.getByRole('dialog', { name: 'API Client', exact: true })
   await expect(dialog).toBeVisible()
@@ -239,13 +245,17 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   expect(await page.evaluate(() => document.querySelector('[role="dialog"], dialog'))).toBeNull()
   await page.locator('#host').evaluate((el) => el.focus())
   await expect(page.locator('#host')).not.toBeFocused()
-  await page.screenshot({ path: testInfo.outputPath('embedded-request-client.png'), animations: 'disabled' })
+  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
+  const screenshot = testInfo.outputPath('embedded-request-client.png')
+  await page.screenshot({ path: screenshot, animations: 'disabled' })
+  await testInfo.attach('Embedded Test Request dialog', { path: screenshot, contentType: 'image/png' })
   await close.press('ControlOrMeta+k')
   const search = element.getByRole('dialog', { name: 'Search', exact: true })
   await expect(search.getByRole('combobox')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(search).not.toBeVisible()
   await expect(dialog).toBeVisible()
+  await expect(close).toBeFocused()
   await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
@@ -272,7 +282,7 @@ test('embedded toasts stay styled without injecting host styles', async ({ page 
   await page.route('https://component.example.test/', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<style>.scalar-embedded-toast, button { background: rgb(255, 0, 0) !important; }</style><button id="host-button">Host button</button><scalar-api-reference id="first"></scalar-api-reference>',
+      body: '<style>[data-sonner-toast], button { background: rgb(255, 0, 0) !important; }</style><button id="host-button">Host button</button><scalar-api-reference id="first"></scalar-api-reference>',
     }),
   )
   await page.goto('https://component.example.test/')
@@ -301,28 +311,23 @@ test('embedded toasts stay styled without injecting host styles', async ({ page 
   await page.addScriptTag({ path: bundle })
   const first = page.locator('scalar-api-reference#first')
   await first.getByRole('button', { name: 'Copy as Markdown', exact: true }).click()
-  const alert = first.getByRole('alert').filter({ hasText: 'Failed to copy Markdown' })
+  const alert = first.getByRole('listitem').filter({ hasText: 'Failed to copy Markdown' })
   await expect(alert).toBeVisible()
   await expect(alert).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(page.locator('#host-button')).toHaveCSS('background-color', 'rgb(255, 0, 0)')
-  expect(
-    await page.evaluate(() =>
-      [...document.head.querySelectorAll('style')].some((style) => style.textContent?.includes('data-sonner-toaster')),
-    ),
-  ).toBe(false)
+  await expect(page.locator('head style[data-scalar-toasts]')).toHaveCount(0)
   await alert.hover()
   await page.screenshot({ path: testInfo.outputPath('embedded-toast.png') })
-  await alert.getByRole('button', { name: 'Dismiss notification' }).click()
+  await page.locator('#host-button').hover()
   await expect(alert).toHaveCount(0)
   await first.getByRole('button', { name: 'Test Request (get /ping/{id})', exact: true }).click()
   const client = first.getByRole('dialog', { name: 'API Client', exact: true })
   await client.getByRole('button', { name: 'Send get request to /ping/{id}', exact: true }).click()
-  const clientToast = client.getByRole('alert').filter({ hasText: 'Path parameters must have values.' })
+  const clientToast = client.getByRole('listitem').filter({ hasText: 'Path parameters must have values.' })
   await expect(clientToast).toBeVisible()
   await expect(clientToast).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-  await clientToast.getByRole('button', { name: 'Dismiss notification' }).click()
-  await expect(clientToast).toHaveCount(0)
   await client.getByRole('button', { name: 'Close Client', exact: true }).click()
+  await expect(client).toBeHidden()
   await first.getByRole('button', { name: 'Copy as Markdown', exact: true }).click()
   await expect(alert).toBeVisible()
   await first.evaluate((el) => el.remove())

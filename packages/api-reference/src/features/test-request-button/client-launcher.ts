@@ -1,5 +1,6 @@
 import type { ModalDismissHook, ModalRequest } from '@scalar/api-client/modal'
 import type { ClientLauncher, ClientLoadingStatus, ClientOpenPayload } from '@scalar/blocks/operation/reference'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { startViewTransition, supportsViewTransitions } from '@scalar/helpers/dom/start-view-transition'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { type Ref, nextTick, shallowRef, watch } from 'vue'
@@ -381,6 +382,11 @@ export const createClientLauncher = ({
       origin,
       originId,
       open: (payload, element = null): void => {
+        // Give the native dialog an opener in browsers that do not focus buttons on click.
+        if (element && isShadowRoot(element.getRootNode())) {
+          element.focus({ preventScroll: true })
+        }
+
         const emit = (): void => eventBus.emit('ui:open:client-modal', payload)
 
         if (isReady()) {

@@ -832,6 +832,7 @@ const {
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
+  isolated: isEmbedded,
   // `overrideColorMode` is only read once, so an embed also passes the forced mode here to follow
   // a configuration that changes later
   hostColorMode: () =>
