@@ -272,6 +272,22 @@ var scalar = builder.AddScalarApiReference(options =>
 
 Use `ForwardOriginalHostHeader()` only when the upstream explicitly requires the original host.
 
+## OpenTelemetry
+
+The Scalar API Reference container can export traces, metrics, and logs over OTLP. Export is off by default. To enable it, pass an OTLP receiver URL to `WithScalarOtlpExporter` in your AppHost.
+
+```csharp
+var scalar = builder.AddScalarApiReference()
+    .WithScalarOtlpExporter(new Uri("http://otel-collector:4318"))
+    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+```
+
+Use the base URL of a receiver reachable from inside the Scalar container, such as an OpenTelemetry Collector or an Aspire dashboard with a reachable OTLP endpoint. For OTLP over gRPC, use the gRPC receiver URL and set `OTEL_EXPORTER_OTLP_PROTOCOL` to `grpc`. You can supply authentication through `OTEL_EXPORTER_OTLP_HEADERS` when required.
+
+Telemetry uses the Scalar resource name as its service name. Scalar sends it directly to the configured endpoint and bypasses Aspire's automatic OTLP tunnel setup.
+
+Proxy diagnostic messages stay in the container logs because they can include full request and redirect URLs.
+
 ## Authentication
 
 Configure authentication globally or per service to secure your API documentation.

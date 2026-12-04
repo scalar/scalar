@@ -494,12 +494,13 @@ public class ScalarResourceConfiguratorTests
     // Invokes all EnvironmentCallbackAnnotation instances on the resource and resolves IValueProvider
     // values (such as EndpointReference) to strings. Replicates what Aspire's internal
     // EnvironmentVariableEvaluator does, without the dependency on Aspire's test infrastructure.
-    private static async Task<Dictionary<string, string>> GetServiceDiscoveryEnvVarsAsync(ScalarResource resource)
+    private static async Task<Dictionary<string, string>> GetEnvironmentVariablesAsync(ScalarResource resource)
     {
+        using var services = new ServiceCollection().AddOptions().BuildServiceProvider();
         var executionContext = new DistributedApplicationExecutionContext(
             new DistributedApplicationExecutionContextOptions(DistributedApplicationOperation.Run)
             {
-                Services = new ServiceCollection().BuildServiceProvider()
+                Services = services
             });
 
         var envVars = new Dictionary<string, object>();
@@ -547,7 +548,7 @@ public class ScalarResourceConfiguratorTests
 
         scalarBuilder.WithApiReference(apiBuilder);
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         // Both endpoints are injected when no endpointName is specified.
         envVars.Should().ContainKey("services__my-api__https__0")
@@ -566,7 +567,7 @@ public class ScalarResourceConfiguratorTests
         // endpointName: "https" filters service-discovery to only the https endpoint.
         scalarBuilder.WithApiReference(apiBuilder, endpointName: "https");
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         envVars.Should().ContainKey("services__my-api__https__0")
             .WhoseValue.Should().Be("https://localhost:5001");
@@ -584,7 +585,7 @@ public class ScalarResourceConfiguratorTests
         // FileInfo path does not need to exist — no disk I/O occurs during env var resolution.
         scalarBuilder.WithApiReference(apiBuilder, new FileInfo("openapi.json"), endpointName: "https");
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         envVars.Should().ContainKey("services__my-api__https__0")
             .WhoseValue.Should().Be("https://localhost:5001");
@@ -592,17 +593,34 @@ public class ScalarResourceConfiguratorTests
     }
 
     [Fact]
-    public void RemoveOtlpExporterAnnotations_RemovesOnlyOtlpAnnotations()
+    public async Task AddScalarApiReference_DoesNotSetOtlpEndpointByDefault()
     {
-        var scalarResource = new ScalarResource(ScalarResourceName);
-        var callbackAnnotation = new EnvironmentCallbackAnnotation(_ => Task.CompletedTask);
+        var builder = DistributedApplication.CreateBuilder([]);
+        var scalarResource = builder.AddScalarApiReference().Resource;
+
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
+
+        envVars.Should().NotContainKey("OTEL_EXPORTER_OTLP_ENDPOINT");
+    }
+
+    [Fact]
+    public async Task WithScalarOtlpExporter_ConfiguresDirectExportAfterAspireExporterAnnotationsAreRemoved()
+    {
+        var builder = DistributedApplication.CreateBuilder([]);
+        const string endpoint = "http://otel-collector:4318";
+        const string resourceName = "api-docs";
+        var scalarResource = builder.AddScalarApiReference(resourceName)
+            .WithScalarOtlpExporter(new Uri(endpoint))
+            .Resource;
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
+
         scalarResource.Annotations.Add(new OtlpExporterAnnotation());
         scalarResource.Annotations.Add(new OtlpExporterAnnotation { RequiredProtocol = OtlpProtocol.Grpc });
-        scalarResource.Annotations.Add(callbackAnnotation);
-
         DistributedApplicationBuilderExtensions.RemoveOtlpExporterAnnotations(scalarResource);
 
         scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
-        scalarResource.Annotations.Should().Contain(callbackAnnotation);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_ENDPOINT").WhoseValue.Should().Be(endpoint + "/");
+        envVars.Should().ContainKey("OTEL_SERVICE_NAME").WhoseValue.Should().Be(resourceName);
     }
 }
