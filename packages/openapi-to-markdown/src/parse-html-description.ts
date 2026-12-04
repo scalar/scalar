@@ -1,4 +1,5 @@
-import { htmlFromMarkdown, mdastFromHtml } from '@scalar/markdown'
+import { htmlFromMarkdown } from '@scalar/markdown'
+import { mdastFromHtml } from '@scalar/markdown/convert'
 import type { Root } from 'mdast'
 
 /** Compatibility path loaded only for descriptions containing HTML or Scalar alerts. */

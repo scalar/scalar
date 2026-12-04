@@ -76,7 +76,7 @@ The entity table (24.8 KB minified) could go too. `decode-named-character-refere
 
 #### Copy as Markdown without unified
 
-The Copy as Markdown packages now convert with the pipeline too: `parseMarkdown` is the pipeline's parser, `mdastFromHtml` converts the pipeline's own HTML with its tokenizer, and `createMarkdownSerializer` is a port of `mdast-util-to-markdown` and the GFM extensions (`packages/markdown/src/convert`). Neither standalone build contains a unified, remark, rehype, micromark, `mdast-util-*`, `hast-util-*`, `unist-util-*`, vfile or parse5 module any more, checked by listing the modules of each output chunk. Before and after, on #11256's head, with gzip level 9:
+The Copy as Markdown packages use `@scalar/markdown/convert`. Its `parseMarkdown` is the pipeline's parser, `mdastFromHtml` converts the pipeline's own HTML with its tokenizer, and `createMarkdownSerializer` ports `mdast-util-to-markdown` and the GFM extensions. The package root keeps the unified-based converters for existing callers. The benchmark checked the module list for every standalone chunk. Before and after, on the original #11256 head, with gzip level 9:
 
 | `@scalar/api-reference` | before | after | change |
 | --- | ---: | ---: | ---: |

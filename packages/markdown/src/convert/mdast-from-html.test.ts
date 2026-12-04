@@ -113,6 +113,20 @@ describe('mdast-from-html', () => {
     })
   })
 
+  it('keeps misplaced text and formatting in order before a table', () => {
+    const [paragraph, table] = mdastFromHtml('<table>Before <em>note</em> after<tr><td>cell</td></tr></table>').children
+
+    expect(paragraph).toStrictEqual({
+      type: 'paragraph',
+      children: [
+        { type: 'text', value: 'Before ' },
+        { type: 'emphasis', children: [{ type: 'text', value: 'note' }] },
+        { type: 'text', value: ' after' },
+      ],
+    })
+    expect(table?.type).toBe('table')
+  })
+
   it('collapses whitespace as a browser renders it', () => {
     expect(mdastFromHtml('<p>\n  a\n  <em> b </em>  c\n</p>').children).toStrictEqual([
       {

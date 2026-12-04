@@ -1,5 +1,5 @@
 import { isObject } from '@scalar/helpers/object/is-object'
-import { createMarkdownSerializer } from '@scalar/markdown'
+import { createMarkdownSerializer } from '@scalar/markdown/convert'
 import {
   forEachPathItemOperation,
   getResolvedPathItem,

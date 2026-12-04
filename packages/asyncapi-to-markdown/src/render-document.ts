@@ -1,5 +1,5 @@
 import { getRaw } from '@scalar/json-magic/magic-proxy'
-import { createMarkdownSerializer } from '@scalar/markdown'
+import { createMarkdownSerializer } from '@scalar/markdown/convert'
 import {
   anchor,
   createDescriptionParser,

@@ -175,7 +175,7 @@ const encodeInfo = (outside: number, inside: number, marker: string): { inside: 
 }
 
 const handle = (node: Nodes, parent: Parents | undefined, state: State, info: Info): string => {
-  const handler = HANDLERS[node.type] as Handler | undefined
+  const handler = getHandler(node.type)
   if (!handler) throw new Error(`Cannot handle unknown node \`${node.type}\``)
   return handler(node, parent, state, info)
 }
@@ -253,7 +253,7 @@ const containerPhrasing = (parent: Parents, state: State, info: Info): string =>
     let after: string
     const next = children[index + 1]
     if (next) {
-      const handler = HANDLERS[next.type] as Handler | undefined
+      const handler = getHandler(next.type)
       const peek = handler?.peek ?? handler
       after = peek ? peek(next, parent, state, { before: '', after: '' }).charAt(0) : ''
     } else {
@@ -778,6 +778,9 @@ const HANDLERS: { [K in Nodes['type']]?: Handler<Extract<Nodes, { type: K }>> } 
   text,
   thematicBreak,
 }
+
+const getHandler = (type: Nodes['type']): Handler | undefined =>
+  Object.hasOwn(HANDLERS, type) ? (HANDLERS[type] as Handler | undefined) : undefined
 
 /**
  * Creates a function that serializes an mdast tree to GitHub Flavored Markdown.

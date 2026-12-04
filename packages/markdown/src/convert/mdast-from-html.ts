@@ -155,7 +155,7 @@ const toSpecificContent = <T extends ListItem | TableRow | TableCell>(nodes: Nod
     if (node.type === type) {
       const expected = node as T
       if (queue.length > 0) {
-        ;(expected.children as Nodes[]).unshift(...queue)
+        expected.children = [...queue, ...expected.children] as T['children']
         queue = []
       }
       results.push(expected)
@@ -297,8 +297,9 @@ const list: Handler = (state, node): List => {
 const dl: Handler = (state, node): List | undefined => {
   const clean: HastNode[] = []
   for (const child of node.children) {
-    if (child.type === 'element' && child.tagName === 'div') clean.push(...child.children)
-    else clean.push(child)
+    if (child.type === 'element' && child.tagName === 'div') {
+      for (const content of child.children) clean.push(content)
+    } else clean.push(child)
   }
   const groups: { titles: HastNode[]; definitions: HastNode[] }[] = []
   let group: { titles: HastNode[]; definitions: HastNode[] } = { titles: [], definitions: [] }

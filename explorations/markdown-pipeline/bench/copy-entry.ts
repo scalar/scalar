@@ -1,5 +1,6 @@
 /** What the Copy as Markdown harness compares, built once per side with `@scalar/markdown` aliased. */
-import { createMarkdownSerializer, htmlFromMarkdown, mdastFromHtml, parseMarkdown } from '@scalar/markdown'
+import { htmlFromMarkdown } from '@scalar/markdown'
+import { createMarkdownSerializer, mdastFromHtml, parseMarkdown } from '@scalar/markdown/convert'
 
 import { createMarkdownFromAsyncApi } from '../../../packages/asyncapi-to-markdown/src/index'
 import { createMarkdownFromOpenApi } from '../../../packages/openapi-to-markdown/src/create-markdown-from-openapi'

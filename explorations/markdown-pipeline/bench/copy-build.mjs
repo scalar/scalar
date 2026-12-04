@@ -16,6 +16,7 @@ const build = async (side) => {
     logLevel: 'silent',
     resolve: {
       alias: {
+        '@scalar/markdown/convert': shim,
         '@scalar/markdown': shim,
         // So the AsyncAPI package's descriptions go through the same shim.
         '@scalar/openapi-to-markdown/markdown': `${ROOT}packages/openapi-to-markdown/src/markdown/index.ts`,

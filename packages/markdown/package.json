@@ -34,6 +34,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./convert": {
+      "types": "./dist/convert/index.d.ts",
+      "import": "./dist/convert/index.js",
+      "default": "./dist/convert/index.js"
+    },
     "./renderer": {
       "types": "./dist/markdown/markdown.d.ts",
       "import": "./dist/markdown/markdown.js",
@@ -56,6 +61,7 @@
     "rehype-format": "^5.0.1",
     "rehype-parse": "^9.0.1",
     "rehype-raw": "^7.0.0",
+    "rehype-remark": "^10.0.1",
     "rehype-sanitize": "^6.0.0",
     "rehype-stringify": "^10.0.1",
     "remark-gfm": "catalog:*",

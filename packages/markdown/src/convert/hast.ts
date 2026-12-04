@@ -52,6 +52,7 @@ export const parseHtml = (html: string): HastRoot => {
 
   const root: HastRoot = { type: 'root', children: [] }
   const stack: HastParent[] = [root]
+  const fostered = new Map<HastElement, HastNode[]>()
   const top = (): HastParent => stack.at(-1)!
   const tableIndex = (): number => {
     for (let index = stack.length - 1; index > 0; index--) {
@@ -60,15 +61,12 @@ export const parseHtml = (html: string): HastRoot => {
     }
     return -1
   }
-  /** Where the parser puts what a table cannot hold: right before the table, in its parent. */
+  /** Queue content before its table so consecutive nodes do not repeatedly shift the siblings. */
   const fosterParent = (node: HastNode): void => {
-    const index = tableIndex()
-    const table = stack[index] as HastElement
-    const siblings = stack[index - 1]!.children
-    const at = siblings.indexOf(table)
-    const previous = siblings[at - 1]
-    if (node.type === 'text' && previous?.type === 'text') previous.value += node.value
-    else siblings.splice(at, 0, node)
+    const table = stack[tableIndex()] as HastElement
+    const before = fostered.get(table)
+    if (before) before.push(node)
+    else fostered.set(table, [node])
   }
   const inTableContext = (): boolean => {
     const node = top()
@@ -98,9 +96,9 @@ export const parseHtml = (html: string): HastRoot => {
     onStart: (tagName, attrs) => {
       const properties: Record<string, string> = {}
       for (const [name, value] of attrs) {
-        if (!(name in properties)) properties[name] = value === null ? '' : decodeHtml(value, true)
+        if (!Object.hasOwn(properties, name)) properties[name] = value === null ? '' : decodeHtml(value, true)
       }
-      const closesTo = TABLE_PART_PARENTS[tagName]
+      const closesTo = Object.hasOwn(TABLE_PART_PARENTS, tagName) ? TABLE_PART_PARENTS[tagName] : undefined
       if (closesTo && tableIndex() !== -1) {
         // A table part closes the parts it cannot be inside (a row closes the open row), and
         // implies the ones it needs: `<td>` in a table body is in a row, and a row is in a body.
@@ -131,7 +129,24 @@ export const parseHtml = (html: string): HastRoot => {
     },
   }
   tokenize(clean, sink)
+  if (fostered.size > 0) insertFosteredNodes(root, fostered)
   return root
+}
+
+/** Restore source order around each table, including text that joins a preceding text node. */
+const insertFosteredNodes = (parent: HastParent, fostered: ReadonlyMap<HastElement, HastNode[]>): void => {
+  const children: HastNode[] = []
+  const append = (node: HastNode): void => {
+    if (node.type === 'element') {
+      for (const child of fostered.get(node) ?? []) append(child)
+      insertFosteredNodes(node, fostered)
+    }
+    const last = children.at(-1)
+    if (node.type === 'text' && last?.type === 'text') last.value += node.value
+    else children.push(node)
+  }
+  for (const node of parent.children) append(node)
+  parent.children = children
 }
 
 const isElement = (node: HastNode | HastRoot, names: Set<string>): boolean =>

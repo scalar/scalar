@@ -858,12 +858,7 @@ const WS = /[\t\n\f\r ]*/y
 /** What the tokenizer reports to: the `Writer`, or a tree builder. */
 export type TokenSink = Partial<Pick<Writer, 'onText' | 'onComment' | 'onEnd' | 'onRawText'>> & {
   trackHref?: boolean
-  onStart: (
-    tag: string,
-    attrs: [string, string | null][],
-    isVoid: boolean,
-    href?: [start: number, end: number],
-  ) => void
+  onStart: (tag: string, attrs: [string, string | null][], isVoid: boolean, href?: [start: number, end: number]) => void
 }
 
 /**

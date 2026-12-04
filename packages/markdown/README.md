@@ -55,7 +55,7 @@ The unified renderer is still available as `createHtmlFromMarkdown` from `@scala
 
 ### Converting Markdown
 
-`parseMarkdown`, `mdastFromHtml` and `createMarkdownSerializer` are what `@scalar/openapi-to-markdown` and `@scalar/asyncapi-to-markdown` build "Copy as Markdown" with. They use no unified, remark, rehype or parse5 either:
+The package root keeps the unified-based `parseMarkdown`, `mdastFromHtml` and `createMarkdownSerializer` exports, including source positions and the full `remark-stringify` options. `@scalar/markdown/convert` provides the smaller converters used by OpenAPI and AsyncAPI Copy as Markdown:
 
 - `parseMarkdown` is the renderer's own parser, returning standard mdast without `position`. It resolves reference-style links while it parses, so the tree has `link` nodes where remark would have `linkReference` and `definition` nodes. Footnotes keep their `footnoteReference` and `footnoteDefinition` nodes.
 - `mdastFromHtml` sanitizes its input with the renderer's allowlist, builds a tree with the renderer's HTML tokenizer, and converts it as `rehype-remark` does. It is meant for HTML that `htmlFromMarkdown` wrote: other HTML is made safe, but only parsed as well as a stack of open elements can.
