@@ -2,20 +2,20 @@
   {
     "version": "1.87.0",
     "date": "2026-12-04",
-    "title": "Plugin themes, anchor collision fixes, and a round of rendering improvements",
+    "title": "Plugin themes, duplicate anchor fixes, and response display improvements",
     "content": [
       {
         "type": "paragraph",
-        "text": "This release lets plugins register named themes that appear in the developer tools theme picker and can be selected with the existing `theme` option. It also resolves several long-standing rendering issues: duplicate endpoint anchors, URL-escaped model names, broken color mode in shadow roots, and layout shifts in the API introduction area."
+        "text": "This release lets plugins register named themes that appear in the developer tools theme picker and can be selected with the existing `theme` option. It also ships a round of fixes for duplicate endpoint anchors, URL-escaped model names, color mode scoping inside shadow roots, and several response description display issues."
       },
       {
         "type": "list",
         "items": [
           "Plugins can now register named themes via a `themes` slot; select one with `theme: '<slug>'` and it appears first in the developer tools theme picker.",
-          "Colliding operation and webhook anchors now get stable unique suffixes, so sidebar links, search results, and bookmarks all reach the correct endpoint.",
-          "Model names containing URL-escaped characters (such as `Result%601%5BValue%5D`) now display their original decoded form.",
-          "Color mode is now applied inside shadow roots instead of on the host page body, fixing theming and popups when the reference is embedded.",
-          "Response labels and collapsed rows now show readable plain text, and the response description and media type selector stay in place when an accordion opens."
+          "Endpoint anchors no longer collide when slugs overlap — every conflicting operation or webhook gets a stable suffix, so bookmarks and sidebar links reach the correct endpoint.",
+          "Color mode is now applied inside the shadow root when the API reference is embedded in one, so dark and light themes render correctly and popups inherit the right colors.",
+          "Response description labels now show readable plain text in collapsed rows and status labels, with full Markdown preserved inside the expanded panel.",
+          "Referenced model names containing URL-escaped characters now display their original decoded name instead of the escaped form."
         ],
         "ordered": false
       },
