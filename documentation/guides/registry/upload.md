@@ -18,9 +18,9 @@ Your API is now available in the registry under your team's namespace.
 
 In **Import API**, choose **Sync from GitHub**. Select the repository, branch, and existing OpenAPI or AsyncAPI file in JSON or YAML. Review the registry settings, then complete the import. The file's `info.version` is used for the published version.
 
-To link an API that is already in the Registry, open it in the dashboard and choose **Connect to Git → Use an existing file**. Select the repository, branch, and file. Scalar publishes the selected file and tracks changes to it on that branch. To see the linked file, go to **Settings → Versions** and open **Git settings** (the gear icon).
+To link an API that is already in the registry, open it in the dashboard and choose **Connect to Git → Use an existing file**. Select the repository, branch, and file. Scalar publishes the selected file and tracks changes to it on that branch. To see the linked file, go to **Settings → Versions** and open **Git settings** (the gear icon).
 
-Use **Add the file with a pull request** if you want Scalar to add the API description to the repository. Once an API is linked, edits proposed from Scalar go through a GitHub pull request. By default, pushes that change the tracked file publish it to the Registry. You can change the publishing trigger in the same **Git settings**.
+Use **Add the file with a pull request** if you want Scalar to add the API description to the repository. Once an API is linked, edits proposed from Scalar go through a GitHub pull request. By default, pushes that change the tracked file publish it to the registry. You can change the publishing trigger in the same **Git settings**.
 
 ### Re-upload an existing API
 
