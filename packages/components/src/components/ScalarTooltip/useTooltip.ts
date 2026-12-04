@@ -1,8 +1,16 @@
 import { autoUpdate, flip, shift, useFloating } from '@floating-ui/vue'
-import { computed, onScopeDispose, ref, unref, watch } from 'vue'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
+import { computed, hasInjectionContext, onScopeDispose, ref, unref, watch } from 'vue'
 
+import { useTeleport } from '../ScalarTeleport'
 import { DEFAULT_DELAY, DEFAULT_OFFSET, ELEMENT_CLASS, ELEMENT_ID } from './constants'
 import type { Timer, TooltipConfiguration } from './types'
+
+/** A tooltip's configuration, with the teleport target of the component it belongs to */
+type ActiveTooltip = TooltipConfiguration & {
+  /** Selector for the nearest teleport root, or `body` if there is none */
+  teleportTarget: string
+}
 
 // ---------------------------------------------------------------------------
 // State
@@ -27,7 +35,7 @@ const el = ref<HTMLElement>()
  *
  * If no tooltip is active it should be undefined
  */
-const config = ref<TooltipConfiguration>()
+const config = ref<ActiveTooltip>()
 
 // ---------------------------------------------------------------------------
 // Core watcher and floating UI setup
@@ -79,11 +87,11 @@ watch(
 
     if (opts) {
       // Keep the element in the right host if the target moved into or out of a modal
-      // dialog while the tooltip was already showing. Opening a tooltip is handled in
+      // dialog or shadow root while the tooltip was already showing. Opening a tooltip is handled in
       // `showTooltip` before the config is assigned, so this only fires when `targetRef`
       // changes underneath an open tooltip, and it has to ask Floating UI for a fresh
       // position because a reparent is neither a scroll nor a resize.
-      if (moveTooltipToHost(unref(opts.targetRef))) {
+      if (moveTooltipToHost(unref(opts.targetRef), opts.teleportTarget)) {
         update()
       }
 
@@ -111,9 +119,9 @@ watch(
       el.value.style.removeProperty('--scalar-tooltip-offset')
       el.value.style.setProperty('display', 'none')
 
-      // Park the element back on the body. Left inside a dialog it would be removed from
-      // the document when that dialog unmounts, taking the shared tooltip with it.
-      moveTooltipToHost(undefined)
+      // Park the element back on the body. Left inside a dialog or a shadow root it would be
+      // removed from the document when that unmounts, taking the shared tooltip with it.
+      moveTooltipToHost()
     }
   },
   { deep: true },
@@ -164,7 +172,7 @@ function initializeTooltipElement(): void {
 export function cleanupTooltipElement() {
   clearTimer()
   clearTooltip()
-  document.getElementById(ELEMENT_ID)?.remove()
+  el.value?.remove()
   el.value = undefined
 }
 
@@ -241,23 +249,36 @@ function getModalDialog(target: Element | undefined | null): HTMLDialogElement |
 }
 
 /**
- * Move the tooltip element into the host it needs to paint above
+ * Find the teleport root for an element inside a shadow root, if there is one
+ *
+ * The selector is looked up in the element's own shadow root, because the host page can have
+ * an element with the same id. On a normal page the tooltip does not use the teleport root.
+ */
+function getShadowTeleportRoot(target: Element | undefined | null, selector: string): Element | undefined {
+  const root = target?.getRootNode()
+
+  return (isShadowRoot(root) && root.querySelector(selector)) || undefined
+}
+
+/**
+ * Move the tooltip element into the host it needs to be in for its target
  *
  * Top layer content paints above the rest of the document whatever `z-index` anything
  * else carries, so the only way to sit above a modal dialog is to live inside it.
- * Everywhere else the tooltip belongs on the body.
+ * The styles of a shadow root only reach what is inside it, so there the tooltip goes into
+ * the teleport root. Everywhere else the tooltip belongs on the body.
  *
  * This doubles as a repair step: appending an element that is no longer in the document
  * puts it back, which covers a dialog being unmounted while the tooltip sat inside it.
  *
  * Returns whether the element actually moved.
  */
-function moveTooltipToHost(target: Element | undefined | null): boolean {
+function moveTooltipToHost(target?: Element | null, teleportTarget = 'body'): boolean {
   if (!el.value) {
     return false
   }
 
-  const host = getModalDialog(target) ?? document.body
+  const host = getModalDialog(target) ?? getShadowTeleportRoot(target, teleportTarget) ?? document.body
 
   if (el.value.parentElement === host) {
     return false
@@ -318,6 +339,11 @@ function isMovingOffElements(e: Event): boolean {
 export function useTooltip(opts: TooltipConfiguration) {
   initializeTooltipElement()
 
+  const tooltip: ActiveTooltip = {
+    ...opts,
+    teleportTarget: hasInjectionContext() ? useTeleport() : 'body',
+  }
+
   /** The last delay timer this tooltip started, which may no longer be the running one */
   let ownTimer: Timer | undefined
 
@@ -350,10 +376,10 @@ export function useTooltip(opts: TooltipConfiguration) {
     // target with `flush: 'sync'`, so it measures the position the instant the config
     // lands, and that measurement has to happen with the tooltip already in its final
     // parent or the first frame is positioned against the wrong offset parent.
-    moveTooltipToHost(unref(opts.targetRef))
+    moveTooltipToHost(unref(opts.targetRef), tooltip.teleportTarget)
 
     // Show the tooltip
-    config.value = opts
+    config.value = tooltip
   }
 
   watch(

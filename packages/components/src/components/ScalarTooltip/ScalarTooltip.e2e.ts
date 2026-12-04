@@ -189,6 +189,23 @@ test.describe('ScalarTooltip top layer', () => {
   })
 })
 
+test.describe('ScalarTooltip in a shadow root', () => {
+  test.use({
+    component: 'ScalarTooltip',
+    story: 'In Shadow Root',
+    viewport: { width: 240, height: 160 },
+    background: true,
+  })
+
+  test('shows styled in the teleport root', async ({ page, snapshot }) => {
+    await page.getByRole('button', { name: 'Hover Me' }).hover()
+
+    // The page has the same styles, so the snapshot alone would also pass with the tooltip on the body
+    await expect(page.locator(`.scalar-teleport-root > #${ELEMENT_ID}`)).toBeVisible()
+    await snapshot()
+  })
+})
+
 test.describe('ScalarHotkeyTooltip', () => {
   const stories = ['Hotkey', 'Label and Hotkey']
 

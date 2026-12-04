@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, ref } from 'vue'
+import { createApp, effectScope, h, nextTick, ref } from 'vue'
 
+import { ScalarTeleportRoot } from '../ScalarTeleport'
 import { ELEMENT_ID } from './constants'
 import { cleanupTooltipElement, useTooltip } from './useTooltip'
 
@@ -514,5 +515,139 @@ describe('useTooltip', () => {
     // Should now render as HTML
     expect(tooltipElement?.innerHTML).toBe('<strong>Bold</strong> content')
     expect(tooltipElement?.textContent).toBe('Bold content')
+  })
+
+  /** Mounts a button with a tooltip into a shadow root, the way an embed does */
+  const mountInShadowRoot = async ({ teleportRoot = true } = {}) => {
+    const host = document.createElement('div')
+    const root = host.attachShadow({ mode: 'open' })
+    const container = document.createElement('div')
+    root.append(container)
+    document.body.append(host)
+
+    const Target = {
+      setup() {
+        const targetRef = ref<HTMLElement>()
+        useTooltip({ content: 'Embedded tooltip', targetRef, delay: 0 })
+        return () => h('button', { ref: targetRef })
+      },
+    }
+    const app = createApp(() => (teleportRoot ? h(ScalarTeleportRoot, { id: 'overlays' }, () => h(Target)) : h(Target)))
+    app.mount(container)
+    // The tooltip starts listening to its target once the target ref has settled
+    await nextTick()
+
+    return { app, root, button: root.querySelector('button')! }
+  }
+
+  it('shows in the teleport root of its own shadow root', async () => {
+    // Same ID as the teleport root in the shadow root
+    const outside = document.createElement('div')
+    outside.id = 'overlays'
+    document.body.append(outside)
+    const { app, root, button } = await mountInShadowRoot()
+
+    button.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const tooltipElement = root.getElementById(ELEMENT_ID)
+    expect(tooltipElement?.parentElement).toBe(root.getElementById('overlays'))
+    expect(tooltipElement?.textContent).toBe('Embedded tooltip')
+    expect(tooltipElement?.style.display).toBe('block')
+
+    app.unmount()
+  })
+
+  it('shows in an open modal dialog before the teleport root in a shadow root', async () => {
+    const { app, root, button } = await mountInShadowRoot()
+    const dialog = document.createElement('dialog')
+    // jsdom does not implement showModal or the :modal pseudo-class
+    vi.spyOn(dialog, 'matches').mockImplementation((selector) => selector === ':modal')
+    button.replaceWith(dialog)
+    dialog.append(button)
+
+    button.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const tooltipElement = root.getElementById(ELEMENT_ID)
+    expect(tooltipElement?.parentElement).toBe(dialog)
+    expect(tooltipElement?.textContent).toBe('Embedded tooltip')
+
+    // Put the button back where Vue expects it
+    dialog.replaceWith(button)
+    app.unmount()
+  })
+
+  it('goes back to the body once it hides in a shadow root', async () => {
+    const { app, root, button } = await mountInShadowRoot()
+
+    button.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    expect(root.getElementById(ELEMENT_ID)?.textContent).toBe('Embedded tooltip')
+
+    button.dispatchEvent(new MouseEvent('mouseleave'))
+    await nextTick()
+
+    expect(root.getElementById(ELEMENT_ID)).toBeNull()
+    expect(document.getElementById(ELEMENT_ID)?.parentElement).toBe(document.body)
+
+    app.unmount()
+  })
+
+  it('keeps working on the page after a shadow root unmounts with its tooltip showing', async () => {
+    useTooltip({ content: 'Page tooltip', targetRef: targetElement, delay: 0 })
+    const { app, root, button } = await mountInShadowRoot()
+
+    button.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    expect(root.getElementById(ELEMENT_ID)?.textContent).toBe('Embedded tooltip')
+
+    app.unmount()
+    await nextTick()
+
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+    expect(tooltipElement?.parentElement).toBe(document.body)
+    expect(tooltipElement?.style.display).toBe('none')
+
+    targetElement.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    expect(tooltipElement?.textContent).toBe('Page tooltip')
+    expect(tooltipElement?.style.display).toBe('block')
+  })
+
+  it('shows on the body when its shadow root has no teleport root', async () => {
+    const { app, button } = await mountInShadowRoot({ teleportRoot: false })
+
+    button.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+    expect(tooltipElement?.parentElement).toBe(document.body)
+    expect(tooltipElement?.textContent).toBe('Embedded tooltip')
+
+    app.unmount()
+  })
+
+  it('stays on the body on a normal page with a teleport root', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const Target = {
+      setup() {
+        useTooltip({ content: 'Page tooltip', targetRef: targetElement, delay: 0 })
+        return () => null
+      },
+    }
+    const app = createApp(() => h(ScalarTeleportRoot, null, () => h(Target)))
+    app.mount(container)
+
+    targetElement.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const tooltipElement = document.getElementById(ELEMENT_ID)
+    expect(tooltipElement?.parentElement).toBe(document.body)
+    expect(tooltipElement?.textContent).toBe('Page tooltip')
+
+    app.unmount()
   })
 })

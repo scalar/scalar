@@ -36,6 +36,25 @@ describe('ScalarFloating', () => {
       expect(wrapper.vm.targetRef).toBe(targetDiv)
     })
 
+    it('finds the target by ID in its own shadow root', async () => {
+      const host = document.createElement('div')
+      const root = host.attachShadow({ mode: 'open' })
+      const container = document.createElement('div')
+      // Same ID as the target on the host page
+      const shadowTarget = document.createElement('div')
+      shadowTarget.id = 'test-target'
+      root.append(shadowTarget, container)
+      document.body.append(host)
+
+      wrapper = mount(ScalarFloating, { props: { target: 'test-target' }, attachTo: container })
+
+      await nextTick()
+
+      expect(wrapper.vm.targetRef).toBe(shadowTarget)
+
+      host.remove()
+    })
+
     it('should fallback to the wrapper if target ID is not found', async () => {
       const consoleSpy = vi.spyOn(console, 'warn')
 

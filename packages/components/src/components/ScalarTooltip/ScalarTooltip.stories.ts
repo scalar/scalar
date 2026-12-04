@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 
 import { ScalarButton, ScalarIconButton } from '../../'
 import MockDialog from './MockDialog.vue'
+import MockShadowRoot from './MockShadowRoot.vue'
 import ScalarHotkeyTooltip from './ScalarHotkeyTooltip.vue'
 import ScalarTooltip from './ScalarTooltip.vue'
 
@@ -151,6 +152,34 @@ export const InNonModalDialog: Story = {
     </ScalarTooltip>
   </MockDialog>
 </div>
+`,
+  }),
+}
+
+/**
+ * A tooltip whose trigger lives inside a shadow root, like an API reference embedded as a
+ * web component.
+ *
+ * The tooltip has to move into the teleport root inside the shadow root, because the styles
+ * in there do not reach the host page.
+ */
+export const InShadowRoot: Story = {
+  args: {
+    delay: 0,
+  },
+  render: (args) => ({
+    components: { ScalarTooltip, ScalarButton, MockShadowRoot },
+    setup() {
+      return { args }
+    },
+    template: `
+<MockShadowRoot>
+  <div class="flex items-center justify-center w-full h-screen">
+    <ScalarTooltip v-bind="args">
+      <ScalarButton>Hover Me</ScalarButton>
+    </ScalarTooltip>
+  </div>
+</MockShadowRoot>
 `,
   }),
 }
