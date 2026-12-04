@@ -14,9 +14,10 @@ const stylesheets = new WeakMap<Document | ShadowRoot, HTMLStyleElement>()
  */
 export const addToastStyles = (element: Element): void => {
   const root = getRenderRoot(element)
+  const target = isShadowRoot(root) ? root : root.head
 
-  // The host page can drop the element, for example when it swaps the head on navigation
-  if (stylesheets.get(root)?.isConnected) {
+  // A shadow host can be detached while its root still contains the stylesheet
+  if (stylesheets.get(root)?.parentNode === target) {
     return
   }
 
@@ -24,14 +25,14 @@ export const addToastStyles = (element: Element): void => {
   stylesheet.dataset.scalarToasts = ''
   stylesheet.textContent = styles
 
-  // Same tag the standalone build reads, so the styles also apply under a strict CSP
-  const nonce = element.ownerDocument.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.content
+  // Vite puts the nonce on the meta element itself. The standalone build uses its content.
+  const nonceMeta = element.ownerDocument.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')
+  const nonce = nonceMeta?.nonce || nonceMeta?.content
   if (nonce) {
     stylesheet.nonce = nonce
   }
 
   // First in the root, so custom styles with the same specificity win
-  const target = isShadowRoot(root) ? root : root.head
   target.prepend(stylesheet)
   stylesheets.set(root, stylesheet)
 }

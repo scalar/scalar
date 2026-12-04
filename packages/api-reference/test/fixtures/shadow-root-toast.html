@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="style-src 'nonce-toast-test'" />
+    <meta
+      property="csp-nonce"
+      nonce="toast-test" />
+    <title>Shadow root toast</title>
+  </head>
+  <body>
+    <div id="toast-host"></div>
+    <script type="module">
+      import { ScalarToasts, useToasts } from '@scalar/use-toasts'
+      import { createApp, h } from 'vue'
+
+      const root = document
+        .getElementById('toast-host')
+        .attachShadow({ mode: 'open' })
+      const { toast } = useToasts()
+
+      createApp({
+        render: () => [
+          h(
+            'button',
+            { type: 'button', onClick: () => toast('Changes saved') },
+            'Show toast',
+          ),
+          h(ScalarToasts),
+        ],
+      }).mount(root)
+    </script>
+  </body>
+</html>
