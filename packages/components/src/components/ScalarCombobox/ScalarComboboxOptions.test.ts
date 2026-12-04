@@ -1,4 +1,3 @@
-import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -71,7 +70,7 @@ describe('ScalarComboboxOptions', () => {
     })
     wrapper.unmount()
 
-    const lookup = vi.spyOn(document, 'getElementById')
+    const lookup = vi.spyOn(Element.prototype, 'querySelectorAll')
     onTestFinished(() => lookup.mockRestore())
     await nextTick()
     expect(lookup).not.toHaveBeenCalled()
@@ -88,7 +87,6 @@ describe('ScalarComboboxOptions', () => {
     const wrapper = mount(ScalarComboboxOptions, {
       attachTo: container,
       props: { options: singleOptions, modelValue: [singleOptions[1]] },
-      global: { provide: { [DOCUMENT_ROOT_SYMBOL as symbol]: shadowRoot } },
     })
 
     // jsdom has no layout, so place each option 100px below the previous one

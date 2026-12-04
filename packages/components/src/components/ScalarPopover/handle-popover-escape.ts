@@ -18,7 +18,7 @@ export const handlePopoverEscape = (event: KeyboardEvent, open: boolean, close: 
 }
 
 /**
- * Calls the `keydown` listener a consumer passed to the popover, then closes it on Escape
+ * Calls any `keydown` listeners a consumer passed to the popover, then closes it on Escape
  *
  * Bind this as the only `onKeydown` on the `PopoverPanel`. Vue merges two listeners into an array, and
  * Headless UI silently drops arrays, so adding ours next to the one in `$attrs` would lose both.
@@ -29,8 +29,11 @@ export const handlePopoverPanelKeydown = (
   close: () => void,
   listener: unknown,
 ): void => {
-  if (typeof listener === 'function') {
-    listener(event)
+  // Vue passes an array when the consumer adds more than one listener
+  for (const callback of [listener].flat()) {
+    if (typeof callback === 'function') {
+      callback(event)
+    }
   }
   handlePopoverEscape(event, open, close)
 }

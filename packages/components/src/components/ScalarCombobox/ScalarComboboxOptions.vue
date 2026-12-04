@@ -17,7 +17,6 @@ export default {}
   lang="ts"
   generic="O extends Option = Option, G extends OptionGroup<O> = OptionGroup<O>">
 import { ScalarIconMagnifyingGlass, ScalarIconPlus } from '@scalar/icons'
-import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import { usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 
@@ -144,7 +143,6 @@ const getInitialActive = (): Option | undefined => {
 
 const activeRef = ref<Option | undefined>(getInitialActive())
 const reducedMotion = usePreferredReducedMotion()
-const documentRoot = useDocumentRoot()
 
 const input = ref<HTMLInputElement | null>(null)
 const listbox = ref<HTMLUListElement | null>(null)
@@ -153,9 +151,16 @@ const listbox = ref<HTMLUListElement | null>(null)
 const scrollToActiveOption = (behavior: ScrollBehavior = 'auto'): void => {
   const list = listbox.value
   const active = activeRef.value
-  const option =
-    list && active && documentRoot?.getElementById(getOptionId(active))
-  if (!list || !option) {
+  if (!list || !active) {
+    return
+  }
+
+  // Search the list rather than the document, which cannot see into a shadow root
+  const optionId = getOptionId(active)
+  const option = Array.from(list.querySelectorAll('[role="option"]')).find(
+    ({ id }) => id === optionId,
+  )
+  if (!option) {
     return
   }
 
