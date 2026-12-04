@@ -24,7 +24,7 @@ const label = computed(
 
 <template>
   <div
-    class="group narrow:border-r-0 narrow:first:ml-0 flex h-fit items-center border-r first:ml-auto last:border-r-0">
+    class="group narrow:border-r-0 flex h-fit items-center border-r last:border-r-0">
     <a
       v-if="url"
       :aria-label="label"
@@ -41,7 +41,9 @@ const label = computed(
       <ScalarIconGavel
         class="size-3 text-current"
         weight="bold" />
-      <span class="ml-1 empty:hidden">{{ value?.name }}</span>
+      <span class="mr-2 ml-1 group-last:mr-0 empty:hidden">{{
+        value?.name
+      }}</span>
     </template>
   </div>
 </template>
