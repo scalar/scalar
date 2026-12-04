@@ -22,11 +22,11 @@ A configured environment value is not an absolute URL.
 
 | [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
 | --- | --- |
-| `warn` | Your API description (`document`) |
+| `warn` | Your SDK configuration or API description |
 
 **When it fires**
 
-An `environments` value is not an absolute URL. Generated clients use environments as base URLs, so a relative value produces an SDK that cannot send a request without a manual override.
+An `environments` value is not an absolute URL. Generated clients use environments as base URLs, so a relative value produces an SDK that cannot send a request without a manual override. Set an absolute URL in [`environments`](../configuration.md#environments). If the environment was generated from a server in your API description, you can also fix the server URL there and regenerate the SDK configuration.
 
 **Changing or silencing it**
 
