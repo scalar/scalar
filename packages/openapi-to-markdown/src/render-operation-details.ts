@@ -6,7 +6,6 @@ import {
   mergeSiblingReferences,
 } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
-  EncodingObject,
   MediaTypeObject,
   ReferenceType,
   ResponseObject,
@@ -94,7 +93,7 @@ export const renderHeaders = async (
 
 /** Preserve explicit encoding settings, including false flags and part headers. */
 export const renderEncoding = async (
-  encoding: Record<string, EncodingObject> | undefined,
+  { encoding, prefixEncoding, itemEncoding }: MediaTypeObject,
   mediaType: string,
   description: DescriptionParser,
   schemas: SchemaRenderer,
@@ -107,8 +106,15 @@ export const renderEncoding = async (
   if (!multipart && essence !== 'application/x-www-form-urlencoded') {
     return []
   }
+  const encodings = Object.entries(encoding ?? {})
+  if (multipart && !encoding && /^3\.2\./.test(openapiVersion)) {
+    prefixEncoding?.forEach((entry, index) => encodings.push([`Part ${index + 1}`, entry]))
+    if (itemEncoding) {
+      encodings.push([encodings.length ? 'Remaining parts' : 'Each part', itemEncoding])
+    }
+  }
   const entries: ListItem[] = []
-  for (const [name, entry] of Object.entries(encoding ?? {})) {
+  for (const [name, entry] of encodings) {
     const fields: ListItem[] = []
     for (const [key, label] of [
       ['contentType', 'Content-Type'],
