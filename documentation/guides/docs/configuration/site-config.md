@@ -296,6 +296,14 @@ The `layout` property controls global layout options that apply to all pages unl
 | `search`      | `object`  | —        | Search bar configuration                       |
 | `colorSchemeToggle` | `"sidebar" \| "header" \| "tabs" \| false` | `"sidebar"` | Where to show the light/dark toggle. See [Where the Toggle Appears](#where-the-toggle-appears) |
 
+### Page actions
+
+When `layout.pageActions` is on (the default), guide pages that open with a visible title show **Copy as Markdown** and **Open in** below it. The actions appear above the content on narrow or full-width pages, on guides without a title near the start, and in browsers without CSS anchor positioning. Guide pages that open with a custom HTML layout or hide their title with CSS omit the actions. To change the setting for a single page, set `layout.pageActions` in its [navigation entry](navigation.md#layout-options).
+
+**Open in** offers ChatGPT, Claude, Perplexity, Grok, and Cursor for pages with a Markdown export. Sites with MCP also offer **Copy MCP URL** and can show MCP install options for Cursor and VS Code.
+
+On supported desktop layouts, the actions stay available in a [sticky page header](layouts.md#sticky-page-header) after you scroll past them. API reference pages expose the **Open in** options from the **Copy Page** menu.
+
 ### Table of contents layout
 
 By default the table of contents is a column of headings beside the page. Set `tocLayout` to `"condensed"` to swap the column for a small stack of lines at the right edge of the page, one line per heading. The reading column keeps the full width of the page.
@@ -780,7 +788,7 @@ Every page on your site advertises the feed in its `<head>`, so feed readers and
 <link rel="alternate" type="application/rss+xml" href="https://example.com/changelog/rss.xml">
 ```
 
-Pages at `path` and beneath it also show a subscribe button in the page header, next to Copy Page — one per feed the page belongs to.
+Pages at `path` and beneath it also show a subscribe button in the page header — one per feed the page belongs to.
 
 ## Access Control
 
