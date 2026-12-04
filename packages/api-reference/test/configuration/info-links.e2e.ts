@@ -3,14 +3,16 @@ import { serveExample } from '@test/utils/serve-example'
 
 const linkNames = ['Documentation and examples', 'Support and contact details', 'Terms of service and privacy policy']
 
-test('wraps API information links with their labels on a narrow viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
+test('wraps API information links and truncates long contact names on a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 })
+  const contactName = 'Documentation and Developer Support for Integrations, Billing, and Account Management'
   const example = await serveExample({
     content: {
       openapi: '3.2.0',
       info: {
         title: 'Test API',
         version: '1.0.0',
+        contact: { name: contactName },
         'x-scalar-links': linkNames.map((name, index) => ({ name, url: `https://example.com/${index}` })),
       },
       paths: {},
@@ -19,6 +21,13 @@ test('wraps API information links with their labels on a narrow viewport', async
 
   await page.goto(example)
   await expect(page.getByRole('heading', { name: 'Test API', level: 1 })).toBeVisible()
+
+  const contact = page.getByText(contactName, { exact: true })
+  await expect(contact).toBeVisible()
+  // The text needs its own block for the browser to paint an ellipsis.
+  await expect(contact).toHaveCSS('display', 'block')
+  await expect(contact).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await contact.evaluate((label) => label.scrollWidth > label.clientWidth)).toBe(true)
 
   for (const name of linkNames) {
     await expect(page.getByRole('link', { name })).toBeVisible()
@@ -82,7 +91,7 @@ for (const { label, info } of [
 test.describe('wide touch layout', () => {
   test.use({ hasTouch: true, viewport: { width: 1200, height: 800 } })
 
-  test('hides the divider at the end of a wrapped row', async ({ page }) => {
+  test('hides trailing dividers and preserves keyboard focus rings on wrapped rows', async ({ page }) => {
     await page.goto(
       await serveExample({
         showSidebar: false,
@@ -117,5 +126,27 @@ test.describe('wide touch layout', () => {
         }),
       )
       .toBe(false)
+
+    await next.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(first).toBeFocused()
+    const ring = await first.evaluate((link) => {
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(link)
+      const { right, top, height } = link.getBoundingClientRect()
+      return {
+        visible: link.matches(':focus-visible') && outlineStyle !== 'none',
+        width: Number.parseFloat(outlineWidth),
+        offset: Number.parseFloat(outlineOffset),
+        rightEdgeVisible: link.contains(document.elementFromPoint(right - 1, top + height / 2)),
+      }
+    })
+    expect(ring.visible).toBe(true)
+    expect(ring.width).toBeGreaterThan(0)
+    expect(ring.rightEdgeVisible).toBe(true)
+    // Keep the entire stroke inside the link where the row clips its divider.
+    expect(ring.offset + ring.width).toBeLessThanOrEqual(0)
+
+    await page.keyboard.press('Tab')
+    await expect(next).toBeFocused()
   })
 })

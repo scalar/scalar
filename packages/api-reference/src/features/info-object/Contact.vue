@@ -61,7 +61,7 @@ const variants = cva({
       v-else-if="!value.email && value.name"
       class="group narrow:border-r-0 flex items-center border-r last:border-r-0">
       <span :class="variants({ link: false })">
-        {{ value.name }}
+        <span>{{ value.name }}</span>
       </span>
     </div>
   </template>
