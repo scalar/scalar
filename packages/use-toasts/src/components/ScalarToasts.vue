@@ -2,6 +2,8 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { toast, Toaster } from 'vue-sonner'
 
+import { addToastStyles } from '../helpers/add-toast-styles'
+import { getRenderRoot } from '../helpers/get-render-root'
 import { useToasts, type ToastOptions } from '../hooks/useToasts'
 
 // The toaster is only required on the client
@@ -35,9 +37,7 @@ const isModal = (dialog: HTMLDialogElement): boolean => {
  * the topmost.
  */
 const findModalHost = (): HTMLDialogElement | null => {
-  const root = anchor.value?.getRootNode()
-  const scope =
-    root instanceof Document || root instanceof ShadowRoot ? root : document
+  const scope = anchor.value ? getRenderRoot(anchor.value) : document
   const dialogs = Array.from(scope.querySelectorAll('dialog')).filter(isModal)
   return dialogs[dialogs.length - 1] ?? null
 }
@@ -123,6 +123,11 @@ const { initializeToasts } = useToasts()
 let unregister: (() => void) | undefined
 
 onMounted(async () => {
+  // Before the toaster shows, or its popover flashes with the browser's default box
+  if (anchor.value) {
+    addToastStyles(anchor.value)
+  }
+
   // Registering on the client only keeps server renders from piling up toasters that never unmount
   unregister = initializeToasts(
     (message, level = 'info', options: ToastOptions = {}) => {
@@ -169,63 +174,3 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
-
-<style>
-@import 'vue-sonner/style.css';
-
-/*
- * Strip the popover's default box, so only the toaster (which positions itself against the
- * viewport) shows. The layer is empty space, so it takes no room and no clicks of its own.
- */
-.scalar-toaster-layer {
-  inset: 0 auto auto 0;
-  width: 0;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: visible;
-  background: transparent;
-  color: inherit;
-}
-
-/**
-* We need to be explicit to avoid !important. :)
-*
-* Original: https://github.com/xiaoluoboding/vue-sonner/blob/311ecc8d9a51b619f968e20f4b44992ad8412850/packages/styles.css#L91-L103
-*/
-.scalar-toaster [data-sonner-toast][data-styled='true'] {
-  background: var(--scalar-background-1);
-  color: var(--scalar-color-1);
-  padding: 18px;
-  border: none;
-  border-radius: var(--scalar-radius-lg);
-  font-size: var(--scalar-font-size-3);
-  font-weight: var(--scalar-font-medium);
-  box-shadow: var(--scalar-shadow-2);
-}
-.scalar-toaster [data-sonner-toast] [data-icon] {
-  align-self: flex-start;
-  position: relative;
-  top: 2px;
-}
-.scalar-toaster [data-sonner-toast][data-styled='true'][data-expanded='true'] {
-  height: auto;
-}
-.scalar-toaster [data-sonner-toast][data-type='error'] {
-  background: var(--scalar-background-1);
-}
-.scalar-toaster [data-sonner-toast][data-type='error'] [data-icon] {
-  color: color-mix(in srgb, var(--scalar-color-red) 75%, var(--scalar-color-1));
-}
-.scalar-toaster [data-sonner-toast][data-type='warning'] {
-  background: var(--scalar-background-1);
-}
-.scalar-toaster [data-sonner-toast][data-type='warning'] [data-icon] {
-  color: color-mix(
-    in srgb,
-    var(--scalar-color-orange) 90%,
-    var(--scalar-color-1)
-  );
-}
-</style>

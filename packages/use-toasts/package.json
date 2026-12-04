@@ -42,6 +42,7 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
+    "@scalar/helpers": "workspace:*",
     "vue": "catalog:*",
     "vue-sonner": "^2.0.9"
   },
@@ -50,7 +51,6 @@
     "@vitejs/plugin-vue": "catalog:*",
     "@vue/test-utils": "catalog:*",
     "vite": "catalog:*",
-    "vite-plugin-css-injected-by-js": "catalog:*",
     "vitest": "catalog:*"
   }
 }
