@@ -183,7 +183,13 @@ export const createDocumentRenderer = (): ((
           ),
         )
       }
-      nodes.push(heading(1, text(info.title)), list(metadata), ...(await description(info.description)))
+      nodes.push(
+        heading(1, text(info.title)),
+        // OpenAPI 3.1 added a one-line summary of the API, shown before the metadata.
+        ...(info.summary ? [paragraph(text(info.summary))] : []),
+        list(metadata),
+        ...(await description(info.description)),
+      )
       if (whole) {
         const contents: RootContent[] = []
         for (const group of groups) {
