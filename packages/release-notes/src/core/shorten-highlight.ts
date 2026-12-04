@@ -4,11 +4,17 @@
  */
 const CLAUSE_BREAKS = ['; ', ' — ', ': ', ', '] as const
 
-/** Trailing characters that would look odd right before the period we add. */
-const TRAILING_PUNCTUATION = /[\s.,;:!?…—–-]+$/u
+/**
+ * Trailing characters that would look odd right before the period we add. An opening bracket here
+ * can only be a literal one with no partner, and it would dangle.
+ */
+const TRAILING_PUNCTUATION = /[\s.,;:!?…—–([-]+$/u
 
-/** A matched pair of Markdown delimiters: the opener starts at `open`, the closer starts at `close`. */
-type Span = { open: number; openLength: number; close: number }
+/**
+ * A matched pair of Markdown delimiters. The opener starts at `open` and the closer at `close`. Both
+ * are `length` characters long: one for a bracket, the run length for a code span.
+ */
+type Span = { open: number; close: number; length: number }
 
 const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff
 
@@ -32,7 +38,7 @@ const findSpans = (text: string): Span[] => {
     const closerIndex = runs.findIndex((run, j) => j > i && run.length === opener.length)
     const closer = runs[closerIndex]
     if (closer) {
-      spans.push({ open: opener.index, openLength: opener.length, close: closer.index })
+      spans.push({ open: opener.index, close: closer.index, length: opener.length })
       codeRanges.push([opener.index, closer.index + closer.length])
       // Runs inside the span are literal text, so carry on after the closer.
       i = closerIndex
@@ -53,16 +59,26 @@ const findSpans = (text: string): Span[] => {
     }
     const open = stacks[char === ']' ? '[' : '('].pop()
     if (open !== undefined) {
-      spans.push({ open, openLength: 1, close: index })
+      spans.push({ open, close: index, length: 1 })
     }
   }
 
   return spans
 }
 
-/** Whether cutting at `index` (keeping `text.slice(0, index)`) would split a matched span. */
+/**
+ * Whether cutting at `index` (keeping `text.slice(0, index)`) would split a matched span, including
+ * a cut that lands inside a multi-backtick closing run.
+ */
 const splitsSpan = (spans: readonly Span[], index: number): boolean =>
-  spans.some((span) => span.open < index && index <= span.close)
+  spans.some((span) => span.open < index && index < span.close + span.length)
+
+/** Drop the characters at the given UTF-16 indexes. Only ASCII delimiters are dropped, so pairs survive. */
+const dropIndexes = (text: string, dropped: ReadonlySet<number>): string =>
+  text
+    .split('')
+    .filter((_, index) => !dropped.has(index))
+    .join('')
 
 /**
  * Shorten a highlight so it fits in `maxLength` characters, for the rare case where a model keeps
@@ -152,16 +168,23 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
   const dropped = new Set<number>()
   for (const span of spans) {
     if (splitsSpan([span], budget)) {
-      for (let offset = 0; offset < span.openLength; offset++) {
+      for (let offset = 0; offset < span.length; offset++) {
         dropped.add(span.open + offset)
       }
     }
   }
-  // Only ASCII delimiters are dropped, so working in code units keeps surrogate pairs intact.
-  const kept = text
-    .slice(0, budget)
-    .split('')
-    .filter((_, index) => !dropped.has(index))
-    .join('')
-  return finish(kept)
+  const kept = dropIndexes(text.slice(0, budget), dropped)
+
+  // Text that sat inside a code span the cut opened up is plain text now, so any bracket in it
+  // that lost its partner would render as stray Markdown. Drop those too.
+  const keptSpans = findSpans(kept)
+  const strayBrackets = new Set<number>()
+  for (let index = 0; index < kept.length; index++) {
+    const char = kept[index]
+    const isBracket = char === '[' || char === ']' || char === '(' || char === ')'
+    if (isBracket && !keptSpans.some((span) => span.open === index || span.close === index)) {
+      strayBrackets.add(index)
+    }
+  }
+  return finish(dropIndexes(kept, strayBrackets))
 }

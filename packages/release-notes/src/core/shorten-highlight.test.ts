@@ -112,6 +112,22 @@ describe('shorten-highlight', () => {
     expect(hasLoneSurrogate(result)).toBe(false)
   })
 
+  it('never cuts inside the closing run of a double-backtick code span', () => {
+    const result = shortenHighlight(`Use\`\`a\`bcdef\`\`${'x'.repeat(38)}`, 14)
+
+    expect(result).toBe('Use.')
+  })
+
+  it('drops brackets left stray when a code span is cut open', () => {
+    const result = shortenHighlight(`\`${'a'.repeat(10)} [b ${'c'.repeat(60)}\``, 30)
+
+    expect(result).toBe(`${'a'.repeat(10)} b ${'c'.repeat(14)}.`)
+  })
+
+  it('does not leave a literal opening bracket right before the period', () => {
+    expect(shortenHighlight('Adds a new ( option and continues on for a while', 15)).toBe('Adds a new.')
+  })
+
   it('trims trailing punctuation and ends with a single period', () => {
     expect(shortenHighlight('Faster imports... and a whole lot of other improvements to the CLI', 20)).toBe(
       'Faster imports.',
