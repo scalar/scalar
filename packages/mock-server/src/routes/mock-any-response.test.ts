@@ -21,24 +21,6 @@ const person = {
 }
 
 describe('mock-any-response', () => {
-  it('sends a generated JSON value that matches exactly one numeric branch', async () => {
-    const schema = {
-      oneOf: [
-        { type: 'integer', minimum: 0 },
-        { type: 'integer', maximum: 0 },
-      ],
-    }
-    const app = new Hono().get('/', (c) =>
-      mockAnyResponse(c, operation('application/json', { schema }), { openapiVersion: '3.1.2' }),
-    )
-
-    const response = await app.request('/')
-    const value = await response.json()
-    expect(response.status).toBe(200)
-    expect(value).toBe(1)
-    expect(new Ajv2020().compile(schema)(value)).toBe(true)
-  })
-
   it.each([
     { dialect: undefined, expected: '2\n1\n1\n' },
     { dialect: 'https://example.com/unsupported', expected: '1\n1\n1\n' },

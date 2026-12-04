@@ -146,15 +146,13 @@ export function createParameterObject(
   exampleName: string,
 ): OpenAPIV3_1.ParameterObject {
   const description = normalizeDescription(param.description)
-  const value: unknown = param.value
   const parameter: OpenAPIV3_1.ParameterObject = {
     name: param.key || '',
     in: paramIn,
     description,
     examples: {
       [exampleName]: {
-        // JSON serialization would otherwise replace non-finite numbers with null.
-        value: typeof value === 'number' && !Number.isFinite(value) ? String(value) : value,
+        value: param.value,
         'x-disabled': !!param.disabled,
       },
     },
@@ -177,8 +175,24 @@ export function createParameterObject(
     }
   }
 
-  // Keep string IDs like "001" as strings in path parameters.
-  parameter.schema = paramIn === 'path' && typeof value !== 'number' ? { type: 'string' } : inferSchemaType(value)
+  if (param.value !== undefined) {
+    // For path parameters, prefer string type unless value is explicitly a number type
+    // This prevents converting string IDs like "testId" to integers
+    if (paramIn === 'path') {
+      // Path parameters are typically strings (IDs, slugs, etc.)
+      // Only use number/integer if the value is actually a number type, not a string
+      if (typeof param.value === 'number') {
+        parameter.schema = inferSchemaType(param.value)
+      } else {
+        // For strings (including empty strings), default to string type
+        parameter.schema = { type: 'string' }
+      }
+    } else {
+      parameter.schema = inferSchemaType(param.value)
+    }
+  } else {
+    parameter.schema = { type: 'string' } // Default to string if no value is provided
+  }
 
   // Add x-scalar-disabled extension if parameter is disabled
   if (param.disabled === true) {

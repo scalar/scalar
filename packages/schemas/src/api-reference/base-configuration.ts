@@ -33,9 +33,6 @@ export const baseConfigurationSchema = object({
   proxyUrl: optional(string(), {
     typeComment: 'URL to a request proxy for the API client',
   }),
-  trustedLocalOrigins: optional(array(string()), {
-    typeComment: 'HTTP(S) origins treated as local for API proxy routing and OAuth authorization.',
-  }),
   oauth2RedirectUri: optional(string(), {
     typeComment: 'Default OAuth 2.0 redirect URI used to prefill auth flows in the API client.',
   }),
@@ -105,11 +102,9 @@ export const baseConfigurationSchema = object({
       literal('laserwave'),
       literal('halloween'),
       literal('none'),
-      // Keeps the slug of a theme a plugin registered. Listed last so a built-in name still matches its literal.
-      string(),
     ],
     {
-      typeComment: 'A built-in color preset, or the slug of a theme a plugin registered',
+      typeComment: 'A string to use one of the color presets',
     },
   ),
   _integration: optional(

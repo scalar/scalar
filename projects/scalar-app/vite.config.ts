@@ -16,7 +16,7 @@ export default defineConfig({
   root: resolve('entrypoints/web'),
   envDir,
   define: {
-    OVERRIDE_PACKAGE_VERSION: JSON.stringify(process.env.SCALAR_APP_VERSION_OVERRIDE ?? scalarAppVersion),
+    OVERRIDE_PACKAGE_VERSION: JSON.stringify(scalarAppVersion),
   },
   resolve: {
     alias: {
@@ -36,8 +36,8 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: resolve('entrypoints/web/index.html'),
-        // Cloudflare Pages and Vite both serve this entry directly at /sandbox/.
-        sandbox: resolve('entrypoints/web/sandbox/index.html'),
+        // Isolated realm that runs pre/post-request scripts (postman-sandbox) with its own CSP.
+        sandbox: resolve('entrypoints/web/sandbox.html'),
       },
     },
   },

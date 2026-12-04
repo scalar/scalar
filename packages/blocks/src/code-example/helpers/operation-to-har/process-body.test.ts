@@ -2472,76 +2472,8 @@ describe('processBody', () => {
       expect(result).toEqual({
         mimeType: 'application/octet-stream',
         text: '@payload.bin',
-        _fileName: 'payload.bin',
       })
     })
-
-    it.each(['oneOf', 'anyOf'])('preserves whole-body file intent inside an allOf %s choice', (keyword) => {
-      const contentType = 'application/octet-stream'
-      const schema = coerceValue(SchemaObjectSchema, {
-        allOf: [{ [keyword]: [{ type: 'string', format: 'binary' }, { type: 'integer' }] }],
-      })
-
-      expect(
-        processBody({
-          requestBody: { content: { [contentType]: { schema } } },
-          contentType,
-          requestBodyCompositionSelection: { [`requestBody.0.${keyword}`]: 0 },
-        }),
-      ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
-    })
-
-    it('keeps a nested binary property as data even when its name is a numeric choice key', () => {
-      const contentType = 'application/octet-stream'
-      const schema = coerceValue(SchemaObjectSchema, {
-        type: 'object',
-        properties: { '0': { type: 'string', format: 'binary' } },
-      })
-
-      expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
-        mimeType: contentType,
-        text: '{"0":"@filename"}',
-      })
-    })
-
-    it.each([undefined, '@literal-note'])('keeps scalar multipart fallback in form mode (%s)', (example) => {
-      const contentType = 'multipart/form-data'
-      const schema = coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary', example })
-
-      expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
-        mimeType: contentType,
-        params: [],
-      })
-    })
-
-    it.each(['multipart/mixed', 'multipart/x-mixed-replace'])(
-      'distinguishes whole-body %s file placeholders from item schemas and inline examples',
-      (mediaType) => {
-        const contentType = `${mediaType}; boundary=batch`
-        const schema = coerceValue(SchemaObjectSchema, { type: 'string', format: 'binary' })
-
-        expect(processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType })).toStrictEqual({
-          mimeType: contentType,
-          text: '@filename',
-          _fileName: 'filename',
-        })
-        const itemBody = processBody({
-          requestBody: { content: { [contentType]: { itemSchema: schema } } },
-          contentType,
-        })
-        const boundary = itemBody?.mimeType.split('boundary=')[1]
-        expect(itemBody).toStrictEqual({
-          mimeType: `${mediaType}; boundary=${boundary}`,
-          text: `--${boundary}\r\nContent-Type: text/plain\r\n\r\n@filename\r\n--${boundary}--\r\n`,
-        })
-        expect(
-          processBody({
-            requestBody: { content: { [contentType]: { schema: { ...schema, example: '@filename' } } } },
-            contentType,
-          }),
-        ).toStrictEqual({ mimeType: contentType, text: '@filename' })
-      },
-    )
 
     it('extracts binary file examples', () => {
       const content = {
@@ -2893,73 +2825,16 @@ describe('processBody', () => {
         requestBody: { content: { [contentType]: { schema: coerceValue(SchemaObjectSchema, {}) } } },
         contentType,
       })
-      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
+      expect(result).toStrictEqual({ mimeType: contentType, text: '@filename' })
       expect(
         snippetz().print('shell', 'curl', {
           url: 'https://example.com/blob',
           method: 'PUT',
           postData: result,
         }),
-      ).toContain("--data-binary '@filename'")
+      ).toContain(contentType === 'application/octet-stream' ? "--data-binary '@filename'" : "--data '@filename'")
     },
   )
-
-  it.each(['3.1.2', '3.2.1'])(
-    'recognizes raw binary bodies with and without a schema in OpenAPI %s',
-    (openapiVersion) => {
-      const contentType = 'image/png'
-      const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType })
-
-      for (const media of [{}, { schema }]) {
-        expect(
-          processBody({ requestBody: { content: { [contentType]: media } }, contentType, openapiVersion }),
-        ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
-      }
-    },
-  )
-
-  it.each([
-    { $id: 'https://example.com/image' },
-    { deprecated: true, writeOnly: true },
-    { $defs: { title: { type: 'string' } } },
-  ])('infers a binary upload from a PNG schema with metadata %j', (metadata) => {
-    const contentType = 'image/png'
-    const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType, ...metadata })
-
-    expect(
-      processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType, openapiVersion: '3.2.1' }),
-    ).toStrictEqual({ mimeType: contentType, text: '@filename', _fileName: 'filename' })
-  })
-
-  it('omits a read-only binary schema from a request body', () => {
-    const contentType = 'image/png'
-    const schema = coerceValue(SchemaObjectSchema, { contentMediaType: contentType, readOnly: true })
-
-    expect(
-      processBody({ requestBody: { content: { [contentType]: { schema } } }, contentType, openapiVersion: '3.2.1' }),
-    ).toBeUndefined()
-  })
-
-  it('only infers an upload for a schema-less binary media type in OpenAPI 3.1 or later', () => {
-    for (const [contentType, openapiVersion] of [
-      ['application/json', '3.2.1'],
-      ['text/plain', '3.2.1'],
-      ['application/jsonl', '3.2.1'],
-      ['application/yaml', '3.2.1'],
-      ['application/x-yaml', '3.2.1'],
-      ['Application/Vnd.Example+YAML; charset=utf-8', '3.2.1'],
-      ['application/edn', '3.2.1'],
-      ['application/graphql', '3.2.1'],
-      ['application/javascript', '3.2.1'],
-      ['application/x-www-form-urlencoded; charset=utf-8', '3.2.1'],
-      ['application/*', '3.2.1'],
-      ['image/png', '3.0.4'],
-    ] as const) {
-      expect(
-        processBody({ requestBody: { content: { [contentType]: {} } }, contentType, openapiVersion }),
-      ).toBeUndefined()
-    }
-  })
 
   it.each([
     ['application/json', {}, 'null'],
@@ -2968,9 +2843,6 @@ describe('processBody', () => {
     ['application/octet-stream', { const: null }, 'null'],
     ['application/octet-stream', { allOf: [{ const: null }, { contentMediaType: 'image/png' }] }, 'null'],
     ['application/octet-stream', { type: 'string', contentEncoding: 'base64' }, 'c2NhbGFy'],
-    ['image/png', { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }, 'c2NhbGFy'],
-    ['image/png', { contentMediaType: 'image/png', deprecated: true, example: '@sample' }, '@sample'],
-    ['application/yaml', { contentMediaType: 'application/yaml' }, 'null'],
     ['application/jsonl', {}, 'null\n'],
   ])('preserves existing body generation for %s and %j', (contentType, definition, text) => {
     expect(

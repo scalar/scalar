@@ -142,13 +142,7 @@ describe('sandbox-frame-server', () => {
     )
 
     const done = messages.find((message) => message.kind === 'done')
-    expect(done).toStrictEqual({
-      channel: SANDBOX_CHANNEL,
-      kind: 'done',
-      id: '1',
-      error: 'kaboom',
-      errorReported: true,
-    })
+    expect(done?.kind === 'done' && done.error).toBe('kaboom')
   })
 })
 

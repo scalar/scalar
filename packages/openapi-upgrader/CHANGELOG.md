@@ -1,16 +1,5 @@
 # @scalar/openapi-upgrader
 
-## 0.5.5
-
-No changes in this release.
-
-## 0.5.4
-
-### Patch Changes
-
-- [#11269](https://github.com/scalar/scalar/pull/11269): Use the retrieval scheme when an OpenAPI 2.0 description sets `host` and omits `schemes`.
-- [#11273](https://github.com/scalar/scalar/pull/11273): Honor operation-level `produces` for shared Swagger 2.0 responses, including direct references and aliases across documents. Operations that use the same media types reuse the same converted response. Upgrading also preserves literal `$ref` values that point to shared responses in examples and vendor extensions.
-
 ## 0.5.3
 
 No changes in this release.

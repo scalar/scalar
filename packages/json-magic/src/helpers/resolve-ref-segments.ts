@@ -1,5 +1,6 @@
-import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
-import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
+import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
+
+import { decodeUriFragment } from './decode-uri-fragment'
 
 /**
  * Resolves a reference into literal property names for object traversal.
@@ -21,11 +22,10 @@ export const resolveRefSegments = (
     return baseUrl ? root : undefined
   }
 
-  const decoded = decodeUriFragment(fragment)
-  const pointer = parseDecodedJsonPointer(decoded)
-  if (pointer) {
-    return [...root, ...pointer]
+  const pointer = decodeUriFragment(fragment)
+  if (pointer.startsWith('/')) {
+    return [...root, ...pointer.slice(1).split('/').map(unescapeJsonPointerSegment)]
   }
 
-  return schemas.get(`${baseUrl || currentContext}#${decoded}`)
+  return schemas.get(`${baseUrl || currentContext}#${pointer}`)
 }

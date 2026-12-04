@@ -26,7 +26,6 @@ body {
 /* Search for Tailwind classes in the source files */
 @source "./";
 @source "../entrypoints/";
-@source "../node_modules/@scalar/pre-post-request-scripts/dist/";
 
 body > img[src*="fathom"] {
   display: none;

@@ -24,7 +24,7 @@ runs:
     # Bump the `v1` suffix in the cache keys below to invalidate every cache.
     - if: startsWith(runner.name, 'blacksmith')
       name: Setup persistent turbo cache
-      uses: useblacksmith/stickydisk@v1.8.0
+      uses: useblacksmith/stickydisk@v1.7.2
       with:
         key: ${{ github.repository }}-${{ github.ref_name }}-turbo-cache-${{ steps.node-version.outputs.version }}-v1
         path: ./.turbo
@@ -33,7 +33,7 @@ runs:
     # install time, so a poisoned tarball with a mismatched hash is rejected.
     - if: startsWith(runner.name, 'blacksmith')
       name: Setup persistent pnpm store cache
-      uses: useblacksmith/stickydisk@v1.8.0
+      uses: useblacksmith/stickydisk@v1.7.2
       with:
         key: ${{ github.repository }}-${{ github.ref_name }}-pnpm-store-${{ steps.node-version.outputs.version }}-${{ hashFiles('pnpm-lock.yaml') }}-v1
         path: ~/.local/share/pnpm/store

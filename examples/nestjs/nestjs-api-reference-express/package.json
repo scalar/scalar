@@ -66,7 +66,7 @@
     "@types/node": "catalog:*",
     "@types/supertest": "catalog:*",
     "@typescript-eslint/parser": "catalog:*",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
     "jest": "^30.5.2",
     "supertest": "catalog:*",

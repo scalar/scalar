@@ -178,6 +178,38 @@ describe('shellCurl', () => {
     expect(result).toBe('curl https://example.com')
   })
 
+  it('omits auth when username is missing', () => {
+    const result = shellCurl.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe('curl https://example.com')
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = shellCurl.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
+
+    expect(result).toBe('curl https://example.com')
+  })
+
   it('handles special characters in auth credentials', () => {
     const result = shellCurl.generate(
       {
@@ -424,59 +456,6 @@ describe('shellCurl', () => {
     expect(result).toBe(`curl https://example.com \\
   --request POST \\
   --data-urlencode 'field'\\''name=value'`)
-  })
-
-  it.each([
-    ['text/plain', '@literal-note', "'@literal-note'"],
-    ['text/plain', '@-', "'@-'"],
-    ['text/plain', "@note's first line\r\nsecond line\n", "'@note'\\''s first line\r\nsecond line\n'"],
-    ['application/x-www-form-urlencoded', '@note=value', "'@note=value'"],
-    ['application/octet-stream', '@filename', "'@filename'"],
-    ['text/event-stream', '@note\n\ndata: text\n\n', "'@note\n\ndata: text\n\n'"],
-    ['application/json', '@note', "'@note'"],
-  ])('passes a leading @ literally in %s bodies (%j)', (mimeType, text, quotedText) => {
-    const snippet = shellCurl.generate({
-      url: 'https://example.com',
-      method: 'POST',
-      postData: { mimeType, text },
-    })
-
-    expect(snippet).toBe(`curl https://example.com \\
-  --request POST \\
-  --data-raw ${quotedText}`)
-  })
-
-  it.each([
-    ["note's data.bin", "'@note'\\''s data.bin'"],
-    ['-', "'@./-'"],
-  ])('reads an explicitly named whole-body file (%s)', (fileName, quotedPath) => {
-    const snippet = shellCurl.generate({
-      url: 'https://example.com',
-      method: 'POST',
-      postData: { mimeType: 'image/png', text: `@${fileName}`, _fileName: fileName },
-    })
-
-    expect(snippet).toBe(`curl https://example.com \\
-  --request POST \\
-  --header 'Content-Type: image/png' \\
-  --data-binary ${quotedPath}`)
-  })
-
-  it.each([
-    {
-      label: 'a whole-body file',
-      postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' },
-      parts: ["--header 'Content-Type: image/png'", "--data-binary '@photo.png'"],
-    },
-    {
-      label: 'a literal leading @',
-      postData: { mimeType: 'text/plain', text: '@literal' },
-      parts: ["--data-raw '@literal'"],
-    },
-  ])('keeps GET explicit when sending $label', ({ postData, parts }) => {
-    expect(shellCurl.generate({ url: 'https://example.com', method: 'GET', postData })).toBe(
-      ['curl https://example.com', '--request GET', ...parts].join(' \\\n  '),
-    )
   })
 
   it('handles binary data flag', () => {

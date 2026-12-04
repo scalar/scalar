@@ -122,7 +122,7 @@ export const setPathItemOperation = (
  * the `$ref`, at any depth, and `getResolvedPathItem` merges all of them. Anything that writes to a
  * path item therefore has to see the same set of nodes that reading it does.
  */
-const pathItemRefChain = (pathItem: NodeInput<PathItemObject> | undefined): Record<string, unknown>[] => {
+const pathItemRefChain = (pathItem: NodeInput<PathItemObject>): Record<string, unknown>[] => {
   const chain: Record<string, unknown>[] = []
   let node: unknown = pathItem
 
@@ -137,23 +137,6 @@ const pathItemRefChain = (pathItem: NodeInput<PathItemObject> | undefined): Reco
   }
 
   return chain
-}
-
-/**
- * Finds the writable node that owns the effective server list. Paths that
- * inherit the same referenced list also share the selection stored on its owner.
- */
-export const getPathItemServerTarget = (
-  pathItem: NodeInput<PathItemObject> | undefined,
-): PathItemObject | undefined => {
-  if (!pathItem || typeof pathItem !== 'object') {
-    return undefined
-  }
-
-  // Match the sibling precedence used by getResolvedPathItem and write back to the original node.
-  return pathItemRefChain(pathItem).find((node) => Object.hasOwn(node, 'servers') && Array.isArray(node.servers)) as
-    | PathItemObject
-    | undefined
 }
 
 /**

@@ -1,29 +1,5 @@
 # @scalar/types
 
-## 0.34.2
-
-### Patch Changes
-
-- [#11350](https://github.com/scalar/scalar/pull/11350): Keep generated request samples and Test Request in sync with matching named response examples, including parameter examples and changes to the response status or media type.
-- [#11297](https://github.com/scalar/scalar/pull/11297): Preserve a leading `@` in generated cURL request bodies and support whole-body file upload snippets.
-
-  When calling `@scalar/snippetz` directly, pass `postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' }` to generate a whole-body file upload. Browser JavaScript snippets use a file selected through an HTML file input. For inline bodies, cURL sends a leading `@` in `postData.text` literally.
-
-  VS Code REST Client appends CRLF when it includes a file as an entire `multipart/form-data` body. Use the cURL snippet when the file bytes must match exactly.
-- [#11345](https://github.com/scalar/scalar/pull/11345): Localize the byte count, units, and copy and download buttons for streaming responses.
-
-## 0.34.1
-
-### Patch Changes
-
-- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
-
-## 0.34.0
-
-### Minor Changes
-
-- [#11272](https://github.com/scalar/scalar/pull/11272): Add `trustedLocalOrigins` so explicitly configured development origins can use HTTP for OAuth authorization and bypass remote proxies for API and OAuth requests.
-
 ## 0.33.0
 
 ### Minor Changes

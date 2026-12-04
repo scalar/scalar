@@ -1,19 +1,5 @@
 # @scalar/nuxt
 
-## 0.6.101
-
-### Patch Changes
-
-- [#11326](https://github.com/scalar/scalar/pull/11326): Preserve Scalar’s DevTools tab integration with Nuxt 4.7, which installs DevTools separately.
-
-## 0.6.100
-
-No changes in this release.
-
-## 0.6.99
-
-No changes in this release.
-
 ## 0.6.98
 
 No changes in this release.

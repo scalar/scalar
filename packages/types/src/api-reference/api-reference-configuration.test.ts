@@ -111,7 +111,6 @@ describe('api-reference-configuration', () => {
         content: '{"openapi": "3.1.0"}',
         proxyUrl: 'https://proxy.example.com',
         oauth2RedirectUri: 'myapp://oauth/callback',
-        trustedLocalOrigins: ['http://auth.dev.internal:8080'],
         isEditable: true,
         showSidebar: true,
         hideModels: false,
@@ -153,10 +152,9 @@ describe('api-reference-configuration', () => {
       expect(() => apiReferenceConfigurationSchema.parse(completeConfig)).not.toThrow()
     })
 
-    it('preserves the OAuth redirect URI and trusted local origins', () => {
+    it('validates oauth2RedirectUri configuration', () => {
       const config = {
         oauth2RedirectUri: 'myapp://oauth/callback',
-        trustedLocalOrigins: ['http://auth.dev.internal:8080'],
       }
 
       expect(apiReferenceConfigurationSchema.parse(config)).toMatchObject(config)
@@ -190,11 +188,10 @@ describe('api-reference-configuration', () => {
       expect(apiReferenceConfigurationSchema.parse(config)).toMatchObject(config)
     })
 
-    it('keeps built-in themes and the slugs of registered themes', () => {
-      // Plugins can register themes, so an unknown slug is kept and resolved when the theme renders
-      expect(apiReferenceConfigurationSchema.parse({ theme: 'acme-brand' })).toMatchObject({ theme: 'acme-brand' })
-      expect(apiReferenceConfigurationSchema.parse({ theme: 42 })).toMatchObject({ theme: 'default' })
-      expect(apiReferenceConfigurationSchema.parse({})).toMatchObject({ theme: 'default' })
+    it('validates theme enum values', () => {
+      const config = { theme: 'invalid-theme' }
+
+      expect(apiReferenceConfigurationSchema.parse(config)).toMatchObject({ theme: 'default' })
 
       const validThemes = [
         'alternate',

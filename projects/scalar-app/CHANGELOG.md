@@ -1,22 +1,5 @@
 # scalar-app
 
-## 1.1.60
-
-### Patch Changes
-
-- [#11363](https://github.com/scalar/scalar/pull/11363): Fix pre-request and post-response scripts in the hosted API Client by loading the sandbox at its canonical URL. Show sandbox startup failures in script results, including in the Collection Runner.
-- [#11345](https://github.com/scalar/scalar/pull/11345): Restore missing styles in the request editor's Scripts section.
-
-## 1.1.59
-
-No changes in this release.
-
-## 1.1.58
-
-### Patch Changes
-
-- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
-
 ## 1.1.57
 
 ### Patch Changes

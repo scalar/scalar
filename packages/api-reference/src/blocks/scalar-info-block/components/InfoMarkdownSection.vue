@@ -9,7 +9,6 @@ import { useIntersection } from '@/hooks/use-intersection'
 const { eventBus, id } = defineProps<{
   id?: string
   content: string
-  headingLinks?: ReadonlyMap<string, string>
   transformHeading: (node: Node) => Node
   eventBus: WorkspaceEventBus | null
 }>()
@@ -27,7 +26,6 @@ useIntersection(element, () =>
     ref="element"
     class="introduction-description-heading scroll-mt-16">
     <ScalarMarkdown
-      :headingLinks
       :transform="transformHeading"
       transformType="heading"
       :value="content"

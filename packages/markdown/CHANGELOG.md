@@ -1,11 +1,5 @@
 # @scalar/markdown
 
-## 0.1.4
-
-### Patch Changes
-
-- [#11347](https://github.com/scalar/scalar/pull/11347): Fix Markdown links to headings in the same operation or introduction description.
-
 ## 0.1.3
 
 ### Patch Changes

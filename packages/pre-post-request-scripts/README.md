@@ -32,19 +32,18 @@ npm install @scalar/pre-post-request-scripts
 
 ## Usage
 
-Include the script plugin in the `plugins` option when you create the API Client modal.
-
 ```ts
-import { requestScriptsPlugin } from '@scalar/pre-post-request-scripts/plugins'
+import { createApiClientWeb } from '@scalar/api-client/layouts/Web'
+import { postResponseScriptsPlugin } from '@scalar/pre-post-request-scripts'
 
-const plugins = [requestScriptsPlugin()]
+import '@scalar/api-client/style.css'
+
+createApiClientWeb(document.getElementById('app'), {
+  proxyUrl: 'https://proxy.scalar.com',
+  // Load the plugin
+  plugins: [postResponseScriptsPlugin()],
+})
 ```
-
-Serve the web sandbox on the same origin at `/sandbox.html`. The sandbox page loads
-`@scalar/pre-post-request-scripts/sandbox` as a separate module entry and supplies the Content Security Policy for script execution.
-
-If your host serves the sandbox at another path, import `setWebSandboxPath` from
-`@scalar/pre-post-request-scripts` and call it with the canonical path before mounting the client.
 
 ## Script Runtime
 

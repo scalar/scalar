@@ -27,8 +27,6 @@ Just pass the theme name to your [API Reference configuration](configuration.md)
 > The `default` theme is … the default theme.
 > If you want to make sure **no** theme is applied, pass `none`.
 
-Plugins can add their own named themes to this list, too. See [plugin themes](plugins.md#themes).
-
 Wow, still nothing that fits your brand? Reach out to <support@scalar.com> and we'll make you a custom theme, just for you.
 
 ## Layouts
@@ -167,31 +165,6 @@ Or get more advanced by styling our sidebar!
 </style>
 ```
 
-### Targeting sidebar parts
-
-When variables aren't enough, the sidebar has stable class names and data attributes you can select on. Use these rather than the utility classes you'll see in the markup, since those can change in any release.
-
-| Selector                             | Targets                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| `.scalar-sidebar-items`              | A list of sidebar entries                                                     |
-| `.scalar-sidebar-button`             | A sidebar entry's link or button                                              |
-| `.scalar-sidebar-search-shortcut`    | The keyboard shortcut hint in the search button                               |
-| `.scalar-sidebar-nested-items`       | An entry that opens a nested list in place of the current one                 |
-| `.scalar-sidebar-nested-items-panel` | The layer the nested list is drawn in, on top of the list it opened from      |
-| `[data-open]`                        | Set on `.scalar-sidebar-nested-items` while its nested list is open           |
-| `[data-nested-open]`                 | Set on `.scalar-sidebar-items` while a nested list inside it is open          |
-
-The `group/nested-items-open` class is deprecated. Use `.scalar-sidebar-nested-items[data-open]` instead.
-
-```html
-<style>
-  /* Hide the search shortcut hint */
-  .scalar-sidebar-search-shortcut {
-    display: none;
-  }
-</style>
-```
-
 ### Syntax highlighting
 
 Code blocks take their colors from a set of `--scalar-code-*` variables, one for each kind of token. By default they're derived from the theme's hues (`--scalar-color-purple`, `--scalar-color-blue` and so on), darkened on light backgrounds and lightened on dark ones so small code stays readable. Change a hue and the code colors built on it follow.
@@ -318,7 +291,7 @@ For frameworks that do not use `@layer`, Scalar's layered styles will naturally 
 
 ## Fixed and sticky headers
 
-If your site has a fixed or sticky header above Scalar, register it with `data-scalar-scroll-header`. Scalar positions its sticky sidebar, mobile menu, breadcrumbs, and code example panels below registered host headers. It also keeps operations and models visible when scrolling to them. Scalar's own mobile header and sticky breadcrumb bar register automatically for scroll navigation.
+If your site has a fixed or sticky header above Scalar, register it with `data-scalar-scroll-header`. Scalar measures registered headers when scrolling to operations and models so the selected content remains visible. Scalar's own mobile header and sticky breadcrumb bar register automatically.
 
 ```html
 <header data-scalar-scroll-header style="position: fixed; top: 0; left: 0; right: 0; height: 60px">
@@ -326,6 +299,4 @@ If your site has a fixed or sticky header above Scalar, register it with `data-s
 </header>
 ```
 
-Register each bar separately when headers are stacked. For content jumps, Scalar combines visible fixed or sticky headers that overlap the target horizontally and form a continuous region at the top of its scroll container. Scalar ignores unregistered elements, such as decorative backgrounds, and preserves existing `scroll-margin-top` values.
-
-Use `--scalar-custom-header-height` to reserve space explicitly for sticky breadcrumbs and code example panels in the content area. The sticky sidebar and mobile menu clear that reservation and any registered bars stacked below it.
+Register each bar separately when headers are stacked. Only visible fixed or sticky headers that overlap the target horizontally and form a continuous region at the top of its scroll container contribute to the offset. Unregistered elements, such as decorative backgrounds, are ignored. Existing `scroll-margin-top` values are preserved.

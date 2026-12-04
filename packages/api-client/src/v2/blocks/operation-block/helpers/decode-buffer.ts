@@ -23,15 +23,8 @@ export const decodeBuffer = async (
 
   // Text
   if (isTextMediaType(mimeType.essence)) {
-    try {
-      return new TextDecoder(mimeType.parameters.get('charset')).decode(buffer)
-    } catch (error) {
-      if (!(error instanceof RangeError)) {
-        throw error
-      }
-      // An unsupported charset label should not hide a successful response.
-      return new TextDecoder().decode(buffer)
-    }
+    const decoder = new TextDecoder(mimeType.parameters.get('charset'))
+    return decoder.decode(buffer)
   }
 
   // Binary

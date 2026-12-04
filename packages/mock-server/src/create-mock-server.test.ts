@@ -3,7 +3,6 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { validate } from '@scalar/json-schema-validator'
 import { HTTPException } from 'hono/http-exception'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
@@ -66,44 +65,6 @@ const documentWithBrokenResponseHeader: Record<string, unknown> = {
 }
 
 describe('createMockServer', () => {
-  it.each(['3.0.4', '3.1.2', '3.2.1'])('omits forbidden fields from OpenAPI %s mock responses', async (openapi) => {
-    const app = await createMockServer({
-      document: {
-        openapi,
-        info: { title: 'Modes', version: '1' },
-        paths: {
-          '/mode': {
-            get: {
-              responses: {
-                '200': {
-                  description: 'OK',
-                  content: {
-                    'application/json': {
-                      schema: {
-                        type: 'object',
-                        required: ['mode'],
-                        properties: {
-                          mode: { type: 'string', enum: ['basic'] },
-                          extra: { type: 'string', enum: ['generated'] },
-                        },
-                        not: { required: ['extra'] },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      logger: false,
-    })
-
-    const response = await app.request('/mode')
-    expect(response.status).toBe(200)
-    expect(await response.json()).toStrictEqual({ mode: 'basic' })
-  })
-
   it.each(
     ['3.0.4', '3.1.0'].flatMap((openapi) =>
       [undefined, 'return res[200];', 'return undefined;'].map((handler) => ({ openapi, handler })),
@@ -142,46 +103,6 @@ describe('createMockServer', () => {
       logger: false,
     })
     expect(await (await app.request('/numbers')).json()).toStrictEqual(openapi === '3.0.4' ? [1, 1, 1] : [2, 1, 1])
-  })
-
-  it('mocks a response with the value shared by allOf enum branches', async () => {
-    const schema = {
-      allOf: [
-        ['red', 'blue'],
-        ['green', 'blue'],
-      ].map((values) => ({
-        type: 'object',
-        required: ['color'],
-        properties: { color: { type: 'string', enum: values } },
-      })),
-    }
-    const app = await createMockServer({
-      document: {
-        openapi: '3.1.0',
-        info: { title: 'Colors', version: '1' },
-        paths: {
-          '/color': {
-            get: {
-              responses: {
-                '200': {
-                  description: 'OK',
-                  content: {
-                    'application/json': { schema },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      logger: false,
-    })
-
-    const response = await app.request('/color')
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body).toStrictEqual({ color: 'blue' })
-    expect(validate(body, schema)).toStrictEqual({ valid: true, errors: [] })
   })
 
   it('keeps upgraded XML metadata while ignoring newer assertions from OpenAPI 3.0', async () => {

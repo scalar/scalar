@@ -132,18 +132,6 @@ Preserve placeholders such as `{method}`, `{url}`, and `{name}` in translated me
 values render as text. Request URLs, HTTP methods, MIME types, credentials, and content from your API
 description remain unchanged.
 
-### External examples
-
-When an example uses `externalValue`, the response panel, request code sample, and **Test Request**
-dialog use the selected locale for download status. Customize the following labels in
-`localization.translations`.
-
-- `externalExample.loading` sets the message shown during the download.
-- `externalExample.loadFailed` sets the message shown when the download fails.
-- `externalExample.retry` sets the retry button label.
-- `apiClient.requestBlock.requestLabel` sets the request section heading and accessible name in the
-  dialog while the example is loading or has failed to load.
-
 ### Unavailable code samples
 
 The status shown when a linked SDK sample is missing follows the selected locale in both API Reference layouts and the API Client. Override `operation.codeSampleUnavailable` for the API Reference or `apiClient.requestCodeSnippet.unavailable` for the API Client in `localization.translations`.

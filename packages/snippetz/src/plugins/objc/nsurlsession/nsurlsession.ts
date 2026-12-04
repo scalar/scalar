@@ -1,6 +1,5 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
@@ -76,12 +75,10 @@ export const objcNsurlsession: Plugin = {
     const method = normalizeMethod(request.method)
     const url = normalizeUrl(joinUrlAndQuery(request.url ?? '', request.queryString))
     const multipart =
-      request.postData?._fileName === undefined &&
-      request.postData?.mimeType === 'multipart/form-data' &&
-      request.postData.params
+      request.postData?.mimeType === 'multipart/form-data' && request.postData.params
         ? prepareRequest(request)
         : undefined
-    const headers = multipart?.headers ?? collectHeaders(request.headers, request.cookies, request.postData)
+    const headers = multipart?.headers ?? collectHeaders(request.headers, request.cookies)
 
     const boundary = multipartFileBoundary(multipart)
     const literal = (value: string): string =>
@@ -103,17 +100,9 @@ export const objcNsurlsession: Plugin = {
     // Body
     let hasBody = false
     if (request.postData) {
-      const { mimeType, text, params, _fileName } = request.postData
+      const { mimeType, text, params } = request.postData
 
-      if (_fileName !== undefined) {
-        hasBody = true
-        lines.push('', `NSData *postData = [NSData dataWithContentsOfFile:${objcStringLiteral(_fileName)}];`)
-        lines.push(
-          'if (!postData) {',
-          '  @throw [NSException exceptionWithName:@"FileReadError" reason:@"Could not read the upload file" userInfo:nil];',
-          '}',
-        )
-      } else if (mimeType === 'application/json' && text !== undefined) {
+      if (mimeType === 'application/json' && text !== undefined) {
         try {
           const parsed: unknown = JSON.parse(text)
           if (parsed !== null && typeof parsed === 'object') {
@@ -190,9 +179,8 @@ export const objcNsurlsession: Plugin = {
     }
 
     // Basic auth
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      const credentials = objcStringLiteral(`${auth.username}:${auth.password}`)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      const credentials = objcStringLiteral(`${configuration.auth.username}:${configuration.auth.password}`)
       lines.push(
         `NSData *authData = [${credentials} dataUsingEncoding:NSUTF8StringEncoding];`,
         'NSString *authValue = [NSString stringWithFormat:@"Basic %@", [authData base64EncodedStringWithOptions:0]];',

@@ -1,6 +1,5 @@
 import { type WorkspaceStore, createWorkspaceStore } from '@scalar/workspace-store/client'
 import { generateClientMutators } from '@scalar/workspace-store/mutators'
-import { getSelectedServer } from '@scalar/workspace-store/request-example'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { OpenApiDocument, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -79,25 +78,6 @@ describe('use-configured-servers', () => {
     edit()
     configurations.value.test!.config.servers![0]!.variables!.env!.default = 'dev'
     expect(document.servers).toStrictEqual([server('dev')])
-  })
-
-  it('keeps the selected server when a configuration update adds a server with the same template', async () => {
-    const { configurations, clientStore, document } = await setup()
-    const config = configurations.value.test!.config
-    const us = server('us', 'https://us.example.com')
-    const eu = { ...server('eu'), name: 'EU' }
-    const apac = { ...server('apac'), name: 'APAC' }
-    config.servers = [us, eu]
-    generateClientMutators(clientStore)
-      .doc('test')
-      .server.updateSelectedServer({
-        url: eu.url,
-        meta: { type: 'document' },
-      })
-
-    config.servers = [us, apac, eu]
-
-    expect(getSelectedServer(document, null, null, document.servers ?? [])).toStrictEqual(eu)
   })
 
   it('restores document servers when the configuration override is removed', async () => {

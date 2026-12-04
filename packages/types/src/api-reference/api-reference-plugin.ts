@@ -221,17 +221,6 @@ export const apiReferencePluginSchema = z.function({
      * Use this to extend the API client from an API reference plugin.
      */
     apiClientPlugins: z.array(z.any()).optional(),
-    /** Themes this plugin adds to the list of available themes */
-    themes: z
-      .array(
-        z.object({
-          slug: z.string(),
-          name: z.string(),
-          theme: z.string(),
-          description: z.string().optional(),
-        }),
-      )
-      .optional(),
   }),
 })
 

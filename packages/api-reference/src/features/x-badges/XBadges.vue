@@ -3,14 +3,23 @@ import type { XBadge } from '@scalar/workspace-store/schemas/extensions/operatio
 import { computed } from 'vue'
 
 import { Badge } from '@/components/Badge'
-import { filterXBadges } from '@/features/x-badges/filter-x-badges'
 
 const { position, badges } = defineProps<{
   position: 'before' | 'after'
   badges: XBadge[] | unknown
 }>()
 
-const filteredBadges = computed<XBadge[]>(() => filterXBadges(badges, position))
+const filteredBadges = computed<XBadge[]>(() => {
+  if (Array.isArray(badges)) {
+    return badges.filter(
+      (badge) =>
+        badge.position === position ||
+        (position === 'after' && !badge.position),
+    )
+  }
+
+  return []
+})
 </script>
 
 <template>

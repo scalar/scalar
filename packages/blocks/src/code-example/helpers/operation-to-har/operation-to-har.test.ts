@@ -9,55 +9,6 @@ import { describe, expect, it } from 'vitest'
 import { operationToHar } from './operation-to-har'
 
 describe('operationToHar', () => {
-  it('uses the same JSON query default in cURL and Test Request', () => {
-    const operation: OperationObject = {
-      parameters: [
-        {
-          name: 'filter',
-          in: 'query',
-          required: true,
-          content: { 'application/json': { schema: { type: 'object', default: { status: 'a&b/%2F' } } } },
-        },
-      ],
-    }
-    const server = { url: 'https://example.com' }
-    const path = '/filters'
-    const openapiVersion = '3.1.2'
-    const { request } = requestFactory({
-      operation,
-      method: 'get',
-      path,
-      server,
-      openapiVersion,
-      exampleName: 'default',
-      environment: { color: '#FFFFFF', variables: [] },
-      globalCookies: [],
-      proxyUrl: '',
-      defaultHeaders: {},
-      isElectron: false,
-      selectedSecuritySchemes: [],
-    })
-    const sample = operationToHar({ operation, method: 'get', path, server, openapiVersion, example: 'default' })
-    const built = buildRequest(request, { envVariables: {} })
-    const expectedUrl = 'https://example.com/filters?filter=%7B%22status%22%3A%22a%26b%2F%252F%22%7D'
-
-    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
-    expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
-  })
-
-  it('leaves whole-body upload size unknown until a file is selected', () => {
-    const request = operationToHar({
-      method: 'PUT',
-      path: '/photo',
-      contentType: 'image/png',
-      server: { url: 'https://example.com' },
-      operation: { requestBody: { content: { 'image/png': { schema: coerceValue(SchemaObjectSchema, {}) } } } },
-    })
-
-    expect(request.postData?._fileName).toBe('filename')
-    expect(request.bodySize).toBe(-1)
-  })
-
   it.each(snippetz().plugins())('encodes query examples once in $target/$client', ({ target, client }) => {
     const value = '2026-09-30T02:00:00Z/%2F'
     const request = operationToHar({
@@ -85,7 +36,7 @@ describe('operationToHar', () => {
     expect(snippet).toContain(mapClients.has(`${target}/${client}`) ? value : encodeURIComponent(value))
   })
 
-  it.each(snippetz().plugins())('preserves reserved query values in $target/$client', ({ target, client }) => {
+  it.each(snippetz().plugins())('preserves reserved expansion in $target/$client', ({ target, client }) => {
     const request = operationToHar({
       method: 'GET',
       path: '/events',
@@ -99,68 +50,15 @@ describe('operationToHar', () => {
             example: '2026-09-30T02:00:00Z',
             allowReserved: true,
           },
-          {
-            name: 'q',
-            in: 'query',
-            required: true,
-            schema: { type: 'string' },
-            example: 'a&b#c%2F',
-            allowReserved: true,
-          },
-          { name: 'literal', in: 'query', schema: { type: 'string' }, example: 'a&b/%2F' },
+          { name: 'q', in: 'query', schema: { type: 'string' }, example: 'a&b/%2F' },
         ],
       },
     })
     expect(request.queryString).toStrictEqual([])
-    expect(request.url).toBe(
-      'https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%23c%2F&literal=a%26b%2F%252F',
-    )
+    expect(request.url).toBe('https://example.com/events?since=2026-09-30T02:00:00Z&q=a%26b%2F%252F')
     expect(snippetz().findPlugin(target, client)?.generate(request)).toContain(
-      'since=2026-09-30T02:00:00Z&q=a%26b%23c%2F&literal=a%26b%2F%252F',
+      'since=2026-09-30T02:00:00Z&q=a%26b%2F%252F',
     )
-  })
-
-  it.each([
-    { style: 'deepObject', query: 'filter%5Bname%5D=a:b%2f%26%2B%25zz' },
-    { style: 'form', query: 'name=a:b%2f%26%2B%25zz' },
-  ] as const)('uses the same reserved query expansion in samples and Test Request for $style', ({ style, query }) => {
-    const operation: OperationObject = {
-      parameters: [
-        {
-          name: 'filter',
-          in: 'query',
-          required: true,
-          style,
-          explode: true,
-          allowReserved: true,
-          schema: { type: 'object', properties: { name: { type: 'string' } } },
-          examples: { default: { dataValue: { name: 'a:b%2f&+%zz' } } },
-        },
-      ],
-    }
-    const server = { url: 'https://example.com' }
-    const path = '/events'
-    const openapiVersion = '3.2.1'
-    const { request } = requestFactory({
-      exampleName: 'default',
-      method: 'get',
-      path,
-      environment: { color: '#FFFFFF', variables: [] },
-      globalCookies: [],
-      proxyUrl: '',
-      server,
-      defaultHeaders: {},
-      isElectron: false,
-      selectedSecuritySchemes: [],
-      operation,
-      openapiVersion,
-    })
-    const expectedUrl = `${server.url}${path}?${query}`
-    const built = buildRequest(request, { envVariables: {} })
-    const sample = operationToHar({ operation, method: 'get', path, server, example: 'default', openapiVersion })
-
-    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
-    expect(sample.url).toBe(expectedUrl)
   })
 
   it.each(['%2e', '%2e%2E', '.%2e', '%2e.'])('rejects reserved dot segment %s in requests and examples', (value) => {
@@ -269,81 +167,6 @@ describe('operationToHar', () => {
   )
 
   it.each([
-    { openapiVersion: '3.0.4', style: 'matrix', explode: false, value: 'a:b/c', expected: ';id=a%3Ab%2Fc' },
-    { openapiVersion: '3.1.2', style: 'matrix', explode: true, value: ['a;b', 'c,d'], expected: ';id=a%3Bb;id=c%2Cd' },
-    {
-      openapiVersion: '3.2.1',
-      style: 'label',
-      explode: true,
-      value: { 'a/b': '%2F', empty: '' },
-      expected: '.a%2Fb=%252F.empty=',
-    },
-    { openapiVersion: '3.1.2', style: 'matrix', explode: false, value: null, expected: ';id' },
-    { openapiVersion: '3.1.2', style: 'label', explode: false, value: null, expected: '.' },
-    { openapiVersion: '3.2.1', style: 'label', explode: false, value: null, expected: '' },
-  ])(
-    'uses the request URL in samples for OpenAPI $openapiVersion $style ($expected)',
-    ({ openapiVersion, style, explode, value, expected }) => {
-      const operation: OperationObject = {
-        parameters: [
-          {
-            name: 'id',
-            in: 'path',
-            required: true,
-            style,
-            explode,
-            // Older versions ignore allowReserved for path parameters.
-            allowReserved: openapiVersion !== '3.2.1',
-            schema: coerceValue(SchemaObjectSchema, {}),
-            examples: { default: { dataValue: value } },
-          },
-        ],
-      }
-      const server = { url: 'https://example.com' }
-      const path = '/items/prefix{id}'
-      const { request } = requestFactory({
-        exampleName: 'default',
-        method: 'get',
-        path,
-        environment: { color: '#FFFFFF', variables: [] },
-        globalCookies: [],
-        proxyUrl: '',
-        server,
-        defaultHeaders: {},
-        isElectron: false,
-        selectedSecuritySchemes: [],
-        operation,
-        openapiVersion,
-      })
-      const built = buildRequest(request, { envVariables: {} })
-      if (!built.ok) {
-        throw new Error(built.message)
-      }
-      const har = operationToHar({ operation, method: 'get', path, server, example: 'default', openapiVersion })
-      const url = `https://example.com/items/prefix${expected}`
-      expect(built.data.requestPayload[0]).toBe(url)
-      expect(har.url).toBe(url)
-      expect(snippetz().print('shell', 'curl', har)).toContain(url)
-    },
-  )
-
-  it('rejects label sample URLs whose empty path segment would be removed by the browser', () => {
-    expect(() =>
-      operationToHar({
-        method: 'get',
-        path: '/items/{id}/detail',
-        server: { url: 'https://example.com' },
-        openapiVersion: '3.1.2',
-        operation: {
-          parameters: [
-            { name: 'id', in: 'path', required: true, style: 'label', schema: { type: 'string' }, example: '' },
-          ],
-        },
-      }),
-    ).toThrow('A label-style path parameter produces a dot segment that browsers remove.')
-  })
-
-  it.each([
     { name: 'a single file', schema: { type: 'object', properties: { upload: { type: 'string', format: 'binary' } } } },
     {
       name: 'an array of files',
@@ -433,7 +256,6 @@ describe('operationToHar', () => {
               name: 'term',
               in: 'query',
               required: true,
-              allowReserved: true,
               examples: { default: { serializedValue: 'term=a%20b&term=c%2Fd' } },
             },
             { name: 'flag', in: 'query', required: true, examples: { default: { dataValue: false } } },

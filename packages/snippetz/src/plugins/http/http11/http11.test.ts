@@ -33,41 +33,6 @@ describe('httpHttp11', () => {
     expect(result).toBe('GET / HTTP/1.1\r\n' + 'Host: example.com\r\n' + 'Content-Type: application/json\r\n' + '\r\n')
   })
 
-  it('keeps the absolute HTTPS URL in a REST Client upload', () => {
-    expect(
-      httpHttp11.generate({
-        url: 'https://example.com/photo?size=full',
-        method: 'PUT',
-        queryString: [{ name: 'file', value: 'new photo' }],
-        postData: { mimeType: 'image/png', text: '', _fileName: 'photo file.png' },
-      }),
-    ).toBe(
-      '// File inclusion uses VS Code REST Client syntax.\r\n' +
-        'PUT https://example.com/photo?size=full&file=new%20photo HTTP/1.1\r\n' +
-        'Host: example.com\r\n' +
-        'Content-Type: image/png\r\n\r\n' +
-        '< photo file.png',
-    )
-  })
-
-  it('explains the REST Client limitation when a preframed file is the whole multipart body', () => {
-    expect(
-      httpHttp11.generate({
-        url: 'https://example.com/upload',
-        method: 'POST',
-        headers: [{ name: 'content-type', value: 'multipart/form-data; boundary=example' }],
-        postData: { mimeType: 'application/octet-stream', text: '', _fileName: 'parts.bin' },
-      }),
-    ).toBe(
-      '// File inclusion uses VS Code REST Client syntax.\r\n' +
-        '// REST Client appends CRLF to this multipart body. Use the cURL snippet when the file bytes must match exactly.\r\n' +
-        'POST https://example.com/upload HTTP/1.1\r\n' +
-        'Host: example.com\r\n' +
-        'content-type: multipart/form-data; boundary=example\r\n\r\n' +
-        '< parts.bin',
-    )
-  })
-
   it("doesn't add the JSON header twice", () => {
     const result = httpHttp11.generate({
       url: 'https://example.com',

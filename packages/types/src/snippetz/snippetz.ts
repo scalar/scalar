@@ -1,17 +1,12 @@
 import { objectEntries } from '@scalar/helpers/object/object-entries'
-import type { PostData, Request } from 'har-format'
+import type { Request as HarRequest } from 'har-format'
 
-export type { Param as FormDataParam, PostDataCommon, Response as HarResponse } from 'har-format'
-
-/** HAR request with optional filename metadata for a whole-body upload. */
-export type HarRequest = Omit<Request, 'postData'> & {
-  postData?:
-    | (PostData & {
-        /** HAR extension for the file to read when generating a whole-body upload command. */
-        _fileName?: string
-      })
-    | undefined
-}
+export type {
+  Param as FormDataParam,
+  PostDataCommon,
+  Request as HarRequest,
+  Response as HarResponse,
+} from 'har-format'
 
 /**
  * Maps programming languages and environments to their available HTTP clients.

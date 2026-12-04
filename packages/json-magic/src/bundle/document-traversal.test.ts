@@ -26,27 +26,9 @@ describe('document-traversal', () => {
         throw new Error('unnecessary traversal')
       },
     }
-    const traversal = documentTraversal(input, { aware: false, enabled: false })
+    const traversal = documentTraversal(false, false, true, false)
     traversal.register(input, '/')
     expect(traversal.location(input)).toBeUndefined()
-  })
-
-  it('skips inherited properties when exposing a fragment', () => {
-    let reads = 0
-    const input = {
-      container: Object.create({
-        get child(): undefined {
-          reads++
-          return undefined
-        },
-      }),
-    }
-    const traversal = documentTraversal(input)
-    traversal.register(input, '/root.json')
-
-    traversal.register(input, '/root.json', 'schema', ['container', 'child'])
-
-    expect(reads).toBe(0)
   })
 
   it('exposes and indexes only the selected subtree after initial registration', () => {
@@ -60,7 +42,7 @@ describe('document-traversal', () => {
     const selected = { $id: './selected', $anchor: 'selected', properties: { nested: { $ref: '#selected' } } }
     const other = { $anchor: 'other' }
     const input = { openapi: '3.1.0', 'x-data': { selected, other }, untouched }
-    const traversal = documentTraversal(input)
+    const traversal = documentTraversal(true, false, true)
     const references = documentReferences(
       'x-ext',
       undefined,
@@ -96,36 +78,10 @@ describe('document-traversal', () => {
     expect(references.origin(selected.properties.nested)).toBe('https://example.com/selected')
   })
 
-  it('reuses the custom traversal when refreshing a registered subtree', () => {
-    let reads = 0
-    const selected = { $id: 'https://example.com/selected', $dynamicAnchor: 'selected' }
-    const input = {
-      openapi: '3.1.0',
-      'x-schemas': { selected },
-      get untouched(): object {
-        reads++
-        return {}
-      },
-    }
-    const origin = 'https://example.com/root'
-    const references = documentReferences('x-ext', undefined, false, undefined, undefined, undefined, {
-      includeCustomReferences: true,
-    })
-    references.register(input, origin)
-    const initialReads = reads
-
-    selected.$dynamicAnchor = 'updated'
-    references.refresh(input, ['x-schemas', 'selected'])
-
-    expect(reads).toBe(initialReads)
-    expect(references.resolve('https://example.com/selected#selected', origin)).toBeUndefined()
-    expect(references.resolve('https://example.com/selected#updated', origin)?.value).toBe(selected)
-  })
-
   it('assigns authored source locations to previously embedded documents', () => {
     const external = { properties: { missing: { $ref: '#/absent' } } }
     const input = { 'x-ext': { external } }
-    const traversal = documentTraversal(input)
+    const traversal = documentTraversal(true, false, true)
     traversal.register(input, '/root.json')
     traversal.register(external, '/external.json')
     expect(traversal.location(external.properties.missing)).toStrictEqual({
@@ -138,7 +94,7 @@ describe('document-traversal', () => {
   it.each([false, true])('indexes message data at its authored location (proxied: %s)', (proxied) => {
     const source = structuredClone(document)
     const root = proxied ? createMagicProxy(source) : source
-    const traversal = documentTraversal(root)
+    const traversal = documentTraversal(true, false, true)
     traversal.register(root, '/')
     expect(traversal.location(root.components.messages.Event)).toStrictEqual({
       source: '/',
@@ -156,7 +112,7 @@ describe('document-traversal', () => {
       asyncapi: '3.1.0',
       components: { messages: { '$ref-value': { examples: [{ payload: { $ref: './literal.json' } }] } } },
     })
-    const traversal = documentTraversal(root)
+    const traversal = documentTraversal(true, false, true)
     traversal.register(root, '/')
     expect(traversal.location(root.components.messages['$ref-value'])?.context).toBe('message')
     expect(traversal.location(root.components.messages['$ref-value'].examples[0]!.payload)?.context).toBe('data')
@@ -182,7 +138,7 @@ describe('document-traversal', () => {
         },
       }
       const root = proxied ? createMagicProxy(input) : input
-      const traversal = documentTraversal(root)
+      const traversal = documentTraversal(true, false, true)
       traversal.register(root, '/')
       expect(traversal.location(root.components.schemas.Event.schema)?.context).toBe('draft-07-schema')
       expect(traversal.location(root.components.schemas.Event.schema.default.schema)?.context).toBe('data')

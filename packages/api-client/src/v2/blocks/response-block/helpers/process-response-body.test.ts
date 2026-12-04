@@ -1,4 +1,4 @@
-import { assert, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { processResponseBody } from './process-response-body'
 
@@ -66,18 +66,6 @@ describe('processResponseBody', () => {
     })
     expect(dataUrl).toBe('')
     expect(URL.createObjectURL).not.toHaveBeenCalled()
-  })
-
-  it('labels text from saved history with the encoding used for the download', () => {
-    const { mimeType } = processResponseBody({
-      data: 'café',
-      headers: [{ name: 'Content-Type', value: 'text/plain; charset=windows-1252' }],
-    })
-
-    expect(mimeType.parameters.get('charset')).toBe('windows-1252')
-    const [download] = vi.mocked(URL.createObjectURL).mock.lastCall ?? []
-    assert(download instanceof Blob)
-    expect(download.type).toBe('text/plain; charset=utf-8')
   })
 
   it('generates a data URL for an object', () => {

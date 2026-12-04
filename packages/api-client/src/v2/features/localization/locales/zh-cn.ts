@@ -23,7 +23,6 @@ export const zhCn = {
     'requestBody': '请求体',
     'requestName': '请求名称',
     'label': '请求：{name}',
-    'requestLabel': '请求',
   },
   'responseBlock': {
     'requestFailed': '请求失败',
@@ -187,9 +186,6 @@ export const zhCn = {
   },
   'responseBodyStreaming': {
     'body': '正文',
-    'received': '已接收 {size}',
-    'copyText': '复制文本',
-    'downloadText': '下载文本',
     'listening': '正在监听…',
     'cancel': '取消',
   },

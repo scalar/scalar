@@ -28,7 +28,6 @@ describe('ServerDropdownItem', () => {
   it('renders the server option label correctly', () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server: defaultServer,
         serverOption: defaultServerOption,
       },
@@ -37,12 +36,11 @@ describe('ServerDropdownItem', () => {
     expect(wrapper.text()).toContain('https://api.example.com')
   })
 
-  it('renders checkbox component for a selected server', () => {
+  it('renders checkbox component when server matches serverOption id', () => {
     const server = { ...defaultServer, url: 'server-1' }
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -54,12 +52,11 @@ describe('ServerDropdownItem', () => {
     expect(checkbox.props('selected')).toBe(true)
   })
 
-  it('renders checkbox component for an unselected server', () => {
+  it('renders checkbox component when server does not match serverOption id', () => {
     const server = { ...defaultServer, url: 'different-server' }
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -71,24 +68,40 @@ describe('ServerDropdownItem', () => {
     expect(checkbox.props('selected')).toBe(false)
   })
 
-  it.each([true, false])('exposes the selected state as pressed=%s even without variables', (selected) => {
+  it('applies selected styling when server is selected', () => {
+    const server = { ...defaultServer, url: 'server-1' }
+
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected,
-        server: { url: defaultServer.url },
+        server,
         serverOption: defaultServerOption,
       },
     })
 
-    const button = wrapper.get('button')
-    expect(button.attributes('aria-pressed')).toBe(String(selected))
-    expect(button.attributes('aria-expanded')).toBe('false')
+    const button = wrapper.find('button')
+    expect(button.classes()).toContain('text-c-1')
+    expect(button.classes()).toContain('bg-b-2')
+  })
+
+  it('applies hover styling when server is not selected', () => {
+    const server = { ...defaultServer, url: 'different-server' }
+
+    const wrapper = mount(ServerDropdownItem, {
+      props: {
+        server,
+        serverOption: defaultServerOption,
+      },
+    })
+
+    const button = wrapper.find('button')
+    expect(button.classes()).toContain('hover:bg-b-2')
+    expect(button.classes()).not.toContain('text-c-1')
+    expect(button.classes()).not.toContain('bg-b-2')
   })
 
   it('emits update:selectedServer when button is clicked', async () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server: defaultServer,
         serverOption: defaultServerOption,
       },
@@ -106,7 +119,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -121,7 +133,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -136,7 +147,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -151,7 +161,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -167,7 +176,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -182,7 +190,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -200,7 +207,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -216,7 +222,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server,
         serverOption: defaultServerOption,
       },
@@ -230,7 +235,6 @@ describe('ServerDropdownItem', () => {
   it('handles undefined server gracefully', () => {
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: false,
         server: null,
         serverOption: defaultServerOption,
       },
@@ -248,7 +252,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -266,7 +269,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -284,7 +286,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },
@@ -299,7 +300,6 @@ describe('ServerDropdownItem', () => {
 
     const wrapper = mount(ServerDropdownItem, {
       props: {
-        selected: true,
         server,
         serverOption: defaultServerOption,
       },

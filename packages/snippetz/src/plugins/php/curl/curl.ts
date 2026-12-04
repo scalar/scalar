@@ -1,9 +1,8 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { objectToString, quotePhpFilePath } from '@/libs/php'
+import { objectToString } from '@/libs/php'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
 /**
@@ -26,9 +25,7 @@ export const phpCurl: Plugin = {
     // Build PHP cURL code parts
     const parts: string[] = []
     const multipart =
-      normalizedRequest.postData?._fileName === undefined &&
-      normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
-      normalizedRequest.postData.params
+      normalizedRequest.postData?.mimeType === 'multipart/form-data' && normalizedRequest.postData.params
         ? prepareRequest(normalizedRequest)
         : undefined
 
@@ -48,19 +45,20 @@ export const phpCurl: Plugin = {
     // Method
     if (normalizedRequest.method === 'POST') {
       parts.push('curl_setopt($ch, CURLOPT_POST, true);')
-    } else if (normalizedRequest.method !== 'GET' || normalizedRequest.postData?._fileName !== undefined) {
+    } else if (normalizedRequest.method !== 'GET') {
       parts.push(`curl_setopt($ch, CURLOPT_CUSTOMREQUEST, ${objectToString(normalizedRequest.method)});`)
     }
 
     // Basic Auth
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      parts.push(`curl_setopt($ch, CURLOPT_USERPWD, ${objectToString(`${auth.username}:${auth.password}`)});`)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      parts.push(
+        `curl_setopt($ch, CURLOPT_USERPWD, ${objectToString(`${configuration.auth.username}:${configuration.auth.password}`)});`,
+      )
     }
 
     // Collect all headers to emit once, avoiding duplicate CURLOPT_HTTPHEADER calls.
     // Body processing may add a Content-Type header, so we determine it first.
-    const mergedHeaders = multipart?.headers ?? prepareRequestHeaders(normalizedRequest)
+    const mergedHeaders = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
     const allHeaders = mergedHeaders.filter(({ name }) => name.toLowerCase() !== 'cookie')
 
     // Helper to add Content-Type header if not already present
@@ -102,14 +100,7 @@ export const phpCurl: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData._fileName !== undefined) {
-        const file = quotePhpFilePath(normalizedRequest.postData._fileName)
-        parts.push(
-          `$body = file_get_contents(${file});`,
-          "if ($body === false) { throw new RuntimeException('Could not read the upload file'); }",
-          'curl_setopt($ch, CURLOPT_POSTFIELDS, $body);',
-        )
-      } else if (normalizedRequest.postData.mimeType === 'application/json') {
+      if (normalizedRequest.postData.mimeType === 'application/json') {
         // Convert JSON to PHP array syntax
         if (normalizedRequest.postData.text) {
           try {

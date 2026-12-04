@@ -57,9 +57,8 @@
     min-height: calc(var(--sh-docs) + var(--sh-under) - 76px);
     /* the line is inside the hero, where the home page has its logos, and
        the copy centres in what is left, which puts this heading on the line
-       the home, customers and company pages use (measured at 1512 by 820
-       with its three lines of lede) */
-    padding: 57px 0 24px;
+       the home, customers and company pages use */
+    padding: 48px 0 24px;
     /* the paragraph's own 12px margin gives way to this one, for 60px more than it had */
     margin-bottom: 72px;
   }
@@ -114,11 +113,11 @@
     justify-content: center;
   }
   .dh-lede {
-    /* a narrow measure under the heading */
-    max-width: 540px;
+    /* a narrow measure: three lines under the heading */
+    max-width: 460px;
     margin: 0 auto;
-    /* 16px, as on the home page */
-    font-size: 16px;
+    /* 14px, a step under the body size */
+    font-size: 14px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;
@@ -482,7 +481,7 @@
 </div>
 </div>
 
-TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI targets are generally available, and Rust and Swift are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
+TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI targets are generally available, and six more languages are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
 
 <div class="code-switcher">
 
@@ -611,7 +610,7 @@ func main() {
 
 - **SDKs that already ship.** Warp publishes its [TypeScript](https://github.com/TeamWarp/warp-sdk-typescript), [Python](https://github.com/TeamWarp/warp-sdk-python), and [Go](https://github.com/TeamWarp/warp-sdk-go) SDKs and its [CLI](https://github.com/TeamWarp/warp-cli) from Scalar, after moving off a discontinued vendor with no breaking changes for its users. [Read the Warp story](/customers/warp). Profound and Dedalus Labs run Scalar-generated SDKs in production too; see [customers](/customers).
 - **From the team behind a 15.7k-star open-source project.** The same OpenAPI tooling powers the MIT-licensed [Scalar API Reference](/products/api-references), which Microsoft Learn documents for ASP.NET Core and eight frameworks ship as their default documentation UI.
-- **Honest about maturity.** Eleven targets are generally available and carry end-to-end tests. Everything else is labeled experimental, in the dashboard and on this page, until it earns the label.
+- **Honest about maturity.** Seven targets are generally available and carry end-to-end tests. Everything else is labeled experimental, in the dashboard and on this page, until it earns the label.
 
 An SDK generator reads your OpenAPI document and writes the client library your users would otherwise write by hand: typed models, one method per operation, authentication, retries, pagination, and a README. Scalar does that per language rather than from one shared template, so a Python client reads like Python and a Go client reads like Go. The language pages go deeper on [TypeScript](/sdk/typescript), [Python](/sdk/python), and [Go](/sdk/go).
 
@@ -634,10 +633,6 @@ Every target publishes to the registry its ecosystem expects, using workflows ge
 | Java | Maven Central |
 | Kotlin | Maven Central |
 | Ruby | RubyGems |
-| C# | NuGet |
-| PHP | Packagist |
-| Dart | pub.dev |
-| C++ | No standard registry |
 | CLI | npm and Homebrew |
 
 </div>
@@ -647,14 +642,18 @@ Every target publishes to the registry its ecosystem expects, using workflows ge
 
 | Target | Package registry |
 | ------ | ---------------- |
+| C# | NuGet |
+| PHP | Packagist |
 | Rust | crates.io |
 | Swift | Swift Package Manager |
+| Dart | pub.dev |
+| C++ | No standard registry |
 
 </div>
 </div>
 
 <scalar-callout type="info" icon="phosphor/regular/info">
-  Generally available targets carry end-to-end tests that generate, build, and run against a live server on every change. Experimental targets generate working code, but the label is there for a reason: talk to us before you depend on one.
+  Generally available targets carry end-to-end tests that generate, build, and run against a live server on every change. Experimental targets generate working code, and C# sits in the same test matrix, but the label is there for a reason: talk to us before you depend on one.
 </scalar-callout>
 
 ## Generated, not templated
@@ -900,7 +899,7 @@ A target becomes billable when you save a version and queue its build. Drafts ar
 
 <scalar-detail title="Which targets are production ready?">
 
-TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and the CLI target are generally available, and the generator is in production at Warp, Profound, Dedalus Labs and others. Rust and Swift are marked experimental in the dashboard. They generate working code, and we would rather talk to you first than have you discover a gap in production.
+TypeScript, Python, Go, Java, Kotlin, Ruby, and the CLI target are generally available, and they are in production at Warp, Profound, Dedalus Labs and others. The rest are marked experimental in the dashboard. C# sits in the same continuous integration matrix as the generally available targets and is the closest behind them. PHP, Rust, Swift, Dart, and C++ generate working code, and we would rather talk to you first than have you discover a gap in production.
 
 </scalar-detail>
 

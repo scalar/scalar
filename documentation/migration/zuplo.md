@@ -55,7 +55,7 @@ The Zuplo column reflects Zuplo's public pricing and docs as of September 2026. 
 | Built-in Themes              | 11 themes                 | —                      |
 | **Developer Tools**          |                           |                        |
 | Desktop API Client           | ✓                         | —                      |
-| SDK Generation               | ✓ (11 GA, 2 experimental) | —                      |
+| SDK Generation               | ✓ (7 GA, 6 experimental)  | —                      |
 | Hosted MCP servers           | ✓                         | —                      |
 | Mock Server                  | ✓                         | ✓ ([mock policy](https://zuplo.com/docs/policies/mock-api-inbound)) |
 | Spectral Linting             | ✓                         | —                      |
@@ -85,12 +85,12 @@ Generate type-safe client libraries from your OpenAPI documents. The SDK generat
 | Java       | Generally available |
 | Kotlin     | Generally available |
 | Ruby       | Generally available |
-| C#         | Generally available |
-| PHP        | Generally available |
-| Dart       | Generally available |
-| C++        | Generally available |
+| C#         | Experimental        |
+| PHP        | Experimental        |
 | Rust       | Experimental        |
 | Swift      | Experimental        |
+| Dart       | Experimental        |
+| C++        | Experimental        |
 
 Experimental targets generate working code, but talk to us before you depend on one in production. SDKs sync with your API documentation, so whenever you update your OpenAPI document, your SDKs stay up to date. Learn more in our [SDK documentation](/products/sdk-generator).
 
@@ -346,7 +346,7 @@ Mostly. Scalar Docs supports Markdown and MDX. Components that come from Zudoku,
 </scalar-detail>
 
 <scalar-detail title="Which SDK languages does Scalar support?">
-TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI are generally available. Rust and Swift are experimental.
+TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are generally available. C#, PHP, Rust, Swift, Dart, and C++ are experimental.
 </scalar-detail>
 
 ## Related

@@ -1,7 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /**
@@ -11,7 +10,7 @@ export const dartHttp: Plugin = {
   target: 'dart',
   client: 'http',
   title: 'Http',
-  generate(request, configuration) {
+  generate(request, options?: { auth?: { username: string; password: string } }) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -21,11 +20,8 @@ export const dartHttp: Plugin = {
     // Normalize method to uppercase
     normalizedRequest.method = normalizeMethod(normalizedRequest.method)
 
-    const file = normalizedRequest.postData?._fileName
     const multipart =
-      file === undefined &&
-      normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
-      normalizedRequest.postData.params
+      normalizedRequest.postData?.mimeType === 'multipart/form-data' && normalizedRequest.postData.params
     const dartString = (value: string): string => JSON.stringify(value).replaceAll('$', '\\$')
     // Single quoted Dart string that is safe for quotes, backslashes, dollar signs and line breaks
     const dartSingleQuoted = (value: string): string =>
@@ -39,27 +35,27 @@ export const dartHttp: Plugin = {
     // Start building the Dart code
     let code = `import 'package:http/http.dart' as http;\n\nvoid main() async {\n`
 
-    if (file !== undefined) {
-      code = `import 'dart:io';\n${code}`
-    }
-
     if (Array.isArray(multipart) && multipart.some((param) => param.contentType)) {
       code = `import 'package:http_parser/http_parser.dart';\n${code}`
     }
 
     // Handle headers
     const headers =
-      prepareRequestHeaders(normalizedRequest).reduce<Record<string, string>>((acc, header) => {
+      mergeCookieHeaders(normalizedRequest).reduce<Record<string, string>>((acc, header) => {
         if (header.value && !/[; ]/.test(header.name) && !(multipart && header.name.toLowerCase() === 'content-type')) {
           acc[header.name] = header.value
         }
         return acc
       }, {}) || {}
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      const credentials = `${auth.username}:${auth.password}`
-      headers.Authorization = `'Basic ' + base64Encode(utf8.encode(${dartSingleQuoted(credentials)}))`
+    // Add Authorization header if credentials are provided
+    if (options?.auth) {
+      const { username, password } = options.auth
+
+      if (username && password) {
+        const credentials = `${username}:${password}`
+        headers['Authorization'] = `'Basic ' + base64Encode(utf8.encode(${dartSingleQuoted(credentials)}))`
+      }
     }
 
     if (Object.keys(headers).length > 0) {
@@ -80,9 +76,7 @@ export const dartHttp: Plugin = {
     // Handle body
     let body = ''
     if (normalizedRequest.postData) {
-      if (file !== undefined) {
-        body = `  final body = await File(${dartSingleQuoted(file)}).readAsBytes();\n\n`
-      } else if (normalizedRequest.postData.mimeType === 'application/json') {
+      if (normalizedRequest.postData.mimeType === 'application/json') {
         const jsonText = normalizedRequest.postData.text ?? ''
         // A raw string keeps the JSON readable, but it cannot hold a single quote or a line break
         body = /['\r\n]/.test(jsonText)
@@ -137,13 +131,10 @@ export const dartHttp: Plugin = {
         code += '  request.headers.addAll(headers);\n'
       }
       if (body) {
-        if (file !== undefined) {
-          code += '  request.bodyBytes = body;\n'
-        } else if (normalizedRequest.postData?.mimeType === 'multipart/form-data') {
-          code += '  request.bodyFields = body;\n'
-        } else {
-          code += '  request.body = body;\n'
-        }
+        code +=
+          normalizedRequest.postData?.mimeType === 'multipart/form-data'
+            ? '  request.bodyFields = body;\n'
+            : '  request.body = body;\n'
       }
       code += '  final response = await http.Response.fromStream(await request.send());\n'
     }

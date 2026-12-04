@@ -1,59 +1,5 @@
 # @scalar/workspace-store
 
-## 0.79.2
-
-### Patch Changes
-
-- [#11318](https://github.com/scalar/scalar/pull/11318): Generate values that satisfy `allOf` enum and const constraints and preserve required fields contributed to the same nested object. A conflicting `allOf` enum in a required field can suppress the entire generated request, response, or mock example, including when the conflict comes from a shared schema reference.
-- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
-
-  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
-  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
-- [#11350](https://github.com/scalar/scalar/pull/11350): Keep generated request samples and Test Request in sync with matching named response examples, including parameter examples and changes to the response status or media type.
-- [#11297](https://github.com/scalar/scalar/pull/11297): Preserve a leading `@` in generated cURL request bodies and support whole-body file upload snippets.
-
-  When calling `@scalar/snippetz` directly, pass `postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' }` to generate a whole-body file upload. Browser JavaScript snippets use a file selected through an HTML file input. For inline bodies, cURL sends a leading `@` in `postData.text` literally.
-
-  VS Code REST Client appends CRLF when it includes a file as an entire `multipart/form-data` body. Use the cURL snippet when the file bytes must match exactly.
-- [#11315](https://github.com/scalar/scalar/pull/11315): Respect forbidden property combinations and excluded enum values when generating examples from schemas. When a numeric enum uses supported oneOf branches, select a value that satisfies exactly one branch and any supported negation.
-- [#11324](https://github.com/scalar/scalar/pull/11324): Prefill required path parameters from OpenAPI 3.1 and later schema constants in Test Request so the request can be sent without entering the fixed value manually.
-
-  Keep path placeholders in code samples for older API descriptions when a schema constant is the only supplied value. Accept populated OpenAPI 3.2 path examples authored with `dataValue` or `serializedValue` when sending requests.
-- [#11316](https://github.com/scalar/scalar/pull/11316): Generate exclusive numeric examples for overlapping `oneOf` branches when the selected branch offers a suitable value. When the search cannot find an exclusive value, keep the original sample or restore an authored default whose only conflict is matching multiple branches.
-
-## 0.79.1
-
-### Patch Changes
-
-- [#11298](https://github.com/scalar/scalar/pull/11298): Preserve query values containing characters like `&`, `#`, and `+` in generated code samples when `allowReserved` is enabled. Keep existing percent-encoded sequences in code samples and Test Request, and apply reserved expansion to the emitted keys of exploded query objects.
-- [#11312](https://github.com/scalar/scalar/pull/11312): Fill generated unique arrays with distinct values that satisfy simple item schemas. For example, an array with `minItems: 2` and an item enum of `red` and `blue` now generates both colors.
-- [#11309](https://github.com/scalar/scalar/pull/11309): Use JSON parameter schema values, including defaults, examples, and enum suggestions, to prefill the request editor and supply enabled values to Test Request and generated code samples.
-- [#11307](https://github.com/scalar/scalar/pull/11307): Preserve JSON Schema `$defs` during server coercion so dynamic references keep their item bindings in generated examples and rendered schema properties.
-- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
-
-## 0.79.0
-
-### Minor Changes
-
-- [#11272](https://github.com/scalar/scalar/pull/11272): Add `trustedLocalOrigins` so explicitly configured development origins can use HTTP for OAuth authorization and bypass remote proxies for API and OAuth requests.
-
-### Patch Changes
-
-- [#11253](https://github.com/scalar/scalar/pull/11253): Preserve the selected media type when copying a link to a response schema property.
-- [#11277](https://github.com/scalar/scalar/pull/11277): Respect `minProperties` and `maxProperties` when generating dictionary examples. Generate keys that fit supported property name constraints and apply the selected schema variant across the dictionary.
-- [#11235](https://github.com/scalar/scalar/pull/11235): Resolve JSON Schema dynamic references using their lexical resource, and use the same dynamic bindings and static targets for schema rendering and JSON and XML examples.
-
-  - Bundling loads URI-qualified `$dynamicRef` targets through configured loader plugins, including externally referenced meta-schemas. Relative references under an opaque schema identifier stay unresolved. Full bundles retain `x-ext-urls` entries for loaded targets when no URL map is supplied.
-  - Media type `schema` and `itemSchema` use the shared schema validator. They preserve chained `$ref-value` links during coercion and retain their existing public TypeScript types.
-- [#11236](https://github.com/scalar/scalar/pull/11236): Resolve literal and templated relative OpenAPI server URLs against the configured base server URL or the API description's HTTP(S) location. With either base, `api.example.com/v1`, `api.example.com:8080/v1`, and `myhost:8080/v1` resolve as paths, including when produced by server variables. Use an explicit URL such as `https://api.example.com:8080/v1` or `//api.example.com:8080/v1` to target that host.
-
-  Use path-item servers in Try It and code samples, including selections and server variable edits made in Try It.
-- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
-- [#11269](https://github.com/scalar/scalar/pull/11269): Use the retrieval scheme when an OpenAPI 2.0 description sets `host` and omits `schemes`.
-- [#11270](https://github.com/scalar/scalar/pull/11270): Honor OpenAPI matrix and label path parameter styles in requests, copied URLs, and generated code samples.
-- [#11273](https://github.com/scalar/scalar/pull/11273): Honor operation-level `produces` for shared Swagger 2.0 responses, including direct references and aliases across documents. Operations that use the same media types reuse the same converted response. Upgrading also preserves literal `$ref` values that point to shared responses in examples and vendor extensions.
-- [#11276](https://github.com/scalar/scalar/pull/11276): Generate numeric examples that respect inclusive and exclusive bounds, `multipleOf`, and the ranges of standard numeric formats.
-
 ## 0.78.0
 
 ### Minor Changes

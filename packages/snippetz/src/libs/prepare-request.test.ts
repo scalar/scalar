@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { multipartFileBoundary, prepareRequest } from './prepare-request'
+import { prepareRequest } from './prepare-request'
 
 describe('prepare-request', () => {
   it('accepts an omitted request', () => {
@@ -59,22 +59,6 @@ describe('prepare-request', () => {
       headers: [{ name: 'content-type', value: 'application/custom' }],
       body: [{ text: '' }],
     })
-  })
-
-  it('keeps a complete upload file as its only body segment and preserves its declared boundary', () => {
-    const request = {
-      headers: [
-        { name: 'content-type', value: 'multipart/mixed; boundary=stored' },
-        { name: 'CONTENT-LENGTH', value: '10' },
-      ],
-      postData: { mimeType: 'multipart/mixed', text: '@batch.bin', _fileName: 'batch.bin' },
-    }
-    const prepared = prepareRequest(request)
-
-    expect(prepared.body).toStrictEqual([{ file: 'batch.bin' }])
-    expect(prepared.headers).toStrictEqual([{ name: 'content-type', value: 'multipart/mixed; boundary=stored' }])
-    expect(multipartFileBoundary(prepared)).toBeUndefined()
-    expect(request.headers).toHaveLength(2)
   })
 
   it('serializes multipart fields with matching boundaries, content types, and file reads', () => {

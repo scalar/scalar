@@ -1,6 +1,6 @@
 # PHP SDK generator from OpenAPI
 
-Scalar can generate a Composer package in PHP from your OpenAPI document and make it installable from Packagist with nothing more than a Git tag. **The PHP target is generally available.** There is no public PHP sample yet, so this page sticks to what is documented: configuration, publishing, and the pagination surface, with a clear note wherever it describes what the generator targets rather than output you can inspect.
+Scalar can generate a Composer package in PHP from your OpenAPI document and make it installable from Packagist with nothing more than a Git tag. **The PHP target is experimental.** It generates working code, but it is further from GA than C#, and there is no public PHP sample yet. This page sticks to what is documented: configuration, publishing, and the pagination surface, with a clear note wherever it describes what the generator targets rather than output you can inspect.
 
 ## Two names that matter in PHP
 
@@ -44,7 +44,7 @@ The page also exposes `$page->pagingEachItem()` for walking items explicitly, an
 
 **A resource tree, not one class per tag.** Resources and methods come from the same configuration as the TypeScript, Python, and Go SDKs, with the same normalised verbs (`list`, `retrieve`, `create`), so documentation and support answers translate across languages.
 
-**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default: network errors, 408, 409, 429, 5xx) with `Retry-After` support, a 60-second default timeout, typed errors carrying status, headers, and body, and credentials from your security schemes with environment variable defaults. Confirm how each surfaces in PHP in your preview.
+**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default: network errors, 408, 409, 429, 5xx) with `Retry-After` support, a 60-second default timeout, typed errors carrying status, headers, and body, and credentials from your security schemes with environment variable defaults. On an experimental target, confirm how each surfaces in PHP.
 
 **Cursor URLs are a gap.** If your API returns a complete next-page URL rather than a cursor token, the PHP target stops after the first page for that scheme today. Use a `cursor` scheme where your API supports one.
 
@@ -76,11 +76,11 @@ OpenAPI Generator's [`php` generator](https://openapi-generator.tech/docs/genera
 $apiInstance = new OpenAPI\Client\Api\PetApi(new GuzzleHttp\Client());
 ```
 
-If you want the SDK to sit on Guzzle specifically, OpenAPI Generator is the practical choice.
+If you want the SDK to sit on Guzzle specifically, or need a stable generator today, OpenAPI Generator is the practical choice.
 
-| | Scalar PHP target | OpenAPI Generator `php` |
+| | Scalar PHP target (experimental) | OpenAPI Generator `php` |
 | --- | --- | --- |
-| Status | Generally available | Stable (with `php-nextgen` in beta) |
+| Status | Experimental | Stable (with `php-nextgen` in beta) |
 | HTTP client | Generated client | Guzzle, or PSR-18 (beta) |
 | Client shape | Resource tree from one client | One `*Api` class per tag |
 | `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
@@ -94,7 +94,7 @@ For more on that decision, see [OpenAPI Generator alternatives](/alternatives/op
 
 <scalar-detail title="Is the PHP SDK generator production ready?">
 
-Yes. PHP is generally available and runs through the same end-to-end tests as the other GA targets. There is no public PHP sample yet, so generate a preview from your own document before you publish it.
+No. PHP is experimental and generates working code, but it is further from GA than C#. We would rather talk with you first than have you find a gap after your users do.
 
 </scalar-detail>
 

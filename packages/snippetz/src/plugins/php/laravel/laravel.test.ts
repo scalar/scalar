@@ -166,6 +166,42 @@ $response = Http::withBasicAuth('user', 'pass')
 $response = Http::get('https://example.com');`)
   })
 
+  it('omits auth when username is missing', () => {
+    const result = phpLaravel.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe(`use Illuminate\\Support\\Facades\\Http;
+
+$response = Http::get('https://example.com');`)
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = phpLaravel.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
+
+    expect(result).toBe(`use Illuminate\\Support\\Facades\\Http;
+
+$response = Http::get('https://example.com');`)
+  })
+
   it('handles special characters in auth credentials', () => {
     const result = phpLaravel.generate(
       {

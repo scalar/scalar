@@ -5,19 +5,13 @@ import { ScalarWrappingText } from '@scalar/components/wrapping-text'
 defineProps<{
   label: string
   description?: string
-  structured?: boolean
 }>()
 </script>
 
 <template>
   <li class="property-enum-row flex flex-col gap-0.5 border-t px-3 py-2">
-    <span
-      class="property-enum-row-label font-code text-c-1 text-sm"
-      :class="{ 'wrap-anywhere whitespace-pre-wrap': structured }">
-      <!-- Render JSON directly to preserve whitespace and every character in string values. -->
-      <template v-if="structured">{{ label }}</template>
+    <span class="property-enum-row-label font-code text-c-1 text-sm">
       <ScalarWrappingText
-        v-else
         preset="property"
         :text="label" />
     </span>

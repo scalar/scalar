@@ -1,19 +1,5 @@
 # @scalar/openapi-to-markdown
 
-## 1.7.17
-
-### Patch Changes
-
-- [#11356](https://github.com/scalar/scalar/pull/11356): fix: show the declared OpenAPI version instead of the internal upgrade target
-
-## 1.7.16
-
-No changes in this release.
-
-## 1.7.15
-
-No changes in this release.
-
 ## 1.7.14
 
 No changes in this release.

@@ -23,7 +23,6 @@ export const ar = {
     'requestBody': 'جسم الطلب',
     'requestName': 'اسم الطلب',
     'label': 'الطلب: {name}',
-    'requestLabel': 'الطلب',
   },
   'responseBlock': {
     'requestFailed': 'فشل الطلب',
@@ -187,9 +186,6 @@ export const ar = {
   },
   'responseBodyStreaming': {
     'body': 'الجسم',
-    'received': 'تم استلام {size}',
-    'copyText': 'نسخ النص',
-    'downloadText': 'تنزيل النص',
     'listening': 'جارٍ الاستماع…',
     'cancel': 'إلغاء',
   },

@@ -79,7 +79,7 @@ defineExpose({ focus })
 
 <template>
   <div
-    class="scalar-virtual-text-search bg-b-2 mt-2 flex h-fit w-fit max-w-full min-w-0 items-center gap-1 overflow-visible rounded-lg px-2 py-1 shadow-md"
+    class="scalar-virtual-text-search bg-b-2 mt-2 mr-2 ml-auto flex h-fit w-fit items-center gap-1 overflow-visible rounded-lg px-2 py-1 shadow-md"
     @click.stop>
     <ScalarIconMagnifyingGlass
       class="text-c-3 pointer-events-none size-3.5 shrink-0" />
@@ -88,7 +88,7 @@ defineExpose({ focus })
       v-model="localQuery"
       aria-label="Search in text"
       autocomplete="off"
-      class="scalar-virtual-text-search-input text-c-1 w-36 min-w-0 appearance-none rounded border-none bg-transparent px-1 py-0.5 text-xs outline-none focus-visible:outline"
+      class="scalar-virtual-text-search-input text-c-1 w-36 min-w-0 appearance-none border-none bg-transparent px-1 py-0.5 text-xs outline-none"
       placeholder="Find..."
       spellcheck="false"
       type="search"

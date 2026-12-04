@@ -1,10 +1,8 @@
-import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { watchDebounced } from '@vueuse/core'
 import { nanoid } from 'nanoid'
-import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 
-import { type ResponsePropertyLink, getSchemaParamsFromId } from './id-routing'
-import { getScrollContainers, getVisibleScrollport } from './scroll-containers'
+import { getSchemaParamsFromId } from './id-routing'
 
 /**
  * List of items that are in the priority queue and will be rendered first (e.g. scroll target).
@@ -268,83 +266,36 @@ export function useLazyBus(id: string) {
   }
 }
 
-/** Options for navigating to an element and restoring its view state. */
-type ScrollToLazyOptions = {
-  focusTarget?: boolean
-  response?: {
-    link: ResponsePropertyLink
-    target: ShallowRef<ResponsePropertyLink | undefined>
-    root: HTMLElement | null
-  }
-}
-
-/** Find an anchor inside its owner when another mounted section has the same ID. */
-const findScopedElement = (id: string, root: HTMLElement | null, selector = '[id]'): HTMLElement | null => {
-  const tree = root?.getRootNode()
-  const documentRoot = tree instanceof ShadowRoot ? tree : document
-  const element = documentRoot.getElementById(id)
-  if (!element || ((!root || root.contains(element)) && element.matches(selector))) {
-    return element
-  }
-
-  return (
-    Array.from((root ?? documentRoot).querySelectorAll<HTMLElement>(selector)).find(
-      (candidate) => candidate.id === id,
-    ) ?? null
-  )
-}
-
 /**
  * Scroll to a possibly lazy-loaded element. Expands parents and adds target (and
  * parents) to the priority queue, then scrolls after Vue has flushed.
  *
- * Keep the anchor as supplied so existing property IDs resolve exactly.
+ * The id is used exactly as given: legacy anchors (`…responses.headers.headers.X`)
+ * are deliberately never rewritten, because a rewrite can corrupt a valid anchor,
+ * and an unresolvable id already falls back to scrolling its operation instead
+ * (see tryScroll's fallbackId).
  */
 export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
   getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, response }: ScrollToLazyOptions = {},
+  { focusTarget = true }: { focusTarget?: boolean } = {},
 ): void => {
+  const item = getEntryById(id)
+
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
-  const owningOperation = response?.link.operationId
-  const responseTarget =
-    owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation) ? response.link : undefined
-  const rawId = responseTarget?.operationId ?? resolveNavigationId(id, getEntryById).rawId
-  const item = getEntryById(responseTarget?.operationId ?? id)
-
-  const getOperation = (): HTMLElement | null =>
-    findScopedElement(rawId, response?.root ?? null, '[data-scalar-operation]')
-  const getTarget = (): HTMLElement | null => {
-    if (!responseTarget) {
-      return document.getElementById(id)
-    }
-
-    const operation = getOperation()
-    return operation && findScopedElement(id, operation)
-  }
-  const clearTarget = (): void => {
-    clearScrollTarget(id)
-    if (response && response.target.value === responseTarget) {
-      response.target.value = undefined
-    }
-  }
   const stopTime = Date.now() + SCROLL_RETRY_MS
-  const hold = freeze(getTarget, clearTarget, blockIntersection())
+  const hold = freeze(id, blockIntersection())
   addLazyCompleteCallback(hold.renderComplete)
+  const { rawId } = resolveNavigationId(id, getEntryById)
 
   // Publish the target so collapsible schema disclosures on the path can open
   // themselves. Schema properties are not in the navigation tree, so this is the
   // only way the scroll target inside a collapsed schema becomes reachable.
-  if (response) {
-    response.target.value = responseTarget
-  }
   scrollTargetId.value = id
 
-  if (!responseTarget) {
-    addToPriorityQueue(id)
-  }
+  addToPriorityQueue(id)
   addToPriorityQueue(rawId)
 
   // When there are children we ensure the first 2 are loaded
@@ -355,7 +306,7 @@ export const scrollToLazy = (
   // When there are sibling items we attempt to load the next 2 to better fill the viewport
   if (item?.parent) {
     const parent = getEntryById(item.parent.id)
-    const elementIdx = parent?.children?.findIndex((child) => child.id === item.id)
+    const elementIdx = parent?.children?.findIndex((child) => child.id === id)
     if (elementIdx !== undefined && elementIdx >= 0) {
       parent?.children?.slice(elementIdx, elementIdx + 2).forEach((child) => addToPriorityQueue(child.id))
     }
@@ -378,8 +329,7 @@ export const scrollToLazy = (
   addParents(rawId)
 
   void nextTick(() => {
-    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
-    tryScroll(id, stopTime, hold, getFallback, focusTarget)
+    tryScroll(id, stopTime, hold, rawId, focusTarget)
   })
 }
 
@@ -426,120 +376,39 @@ const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown):
   }
 }
 
-/** Fixed and sticky headers register for offset calculations with this attribute. */
-export const SCROLL_HEADER_ATTRIBUTE = 'data-scalar-scroll-header'
-export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
-
-/** Reads the scroll margin resolved by the browser. */
-const getScrollMarginTop = (element: HTMLElement): number =>
-  Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).scrollMarginTop ?? '') || 0
-
-const withScrollStyles = <T>(element: HTMLElement, styles: Record<string, string>, run: () => T): T => {
-  const { style } = element
-  const hadStyle = element.hasAttribute('style')
-  const previous = Object.entries(styles).map(([name, value]) => {
-    const saved = { name, value: style.getPropertyValue(name), priority: style.getPropertyPriority(name) }
-    style.setProperty(name, value, 'important')
-    return saved
-  })
-  try {
-    return run()
-  } finally {
-    for (const { name, value, priority } of previous) {
-      if (value) {
-        style.setProperty(name, value, priority)
-      } else {
-        style.removeProperty(name)
-      }
-    }
-    if (!hadStyle && !style.length) {
-      element.removeAttribute('style')
-    }
-  }
-}
-
-type HeaderCoverage = {
-  headers?: Iterable<HTMLElement>
-  requireCenter?: boolean
-  targetRects?: readonly DOMRectReadOnly[]
-  getHeaderRects?: (header: HTMLElement) => readonly DOMRectReadOnly[]
-}
-
-type CoveringHeader = { element: HTMLElement; rect: DOMRectReadOnly }
-
-const getCoveringHeaders = (
-  element: HTMLElement,
-  scrollportTop: number,
-  {
-    headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
-    requireCenter = true,
-    targetRects = [element.getBoundingClientRect()],
-    getHeaderRects = (header) => [header.getBoundingClientRect()],
-  }: HeaderCoverage = {},
-): CoveringHeader[] => {
-  const view = element.ownerDocument.defaultView
-  if (!view) {
-    return []
-  }
-
-  return Array.from(headers)
+/**
+ * Measures registered headers covering the target at its scrollport's top.
+ * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
+ * Horizontal overlap excludes sidebars; sorting also handles stacked navigation bars.
+ */
+export const getStickyHeaderOffset = (element: HTMLElement, scrollportTop = 0): number => {
+  const target = element.getBoundingClientRect()
+  const targetX = target.left + target.width / 2
+  const headers = Array.from(element.ownerDocument.querySelectorAll<HTMLElement>('[data-scalar-scroll-header]'))
     .flatMap((candidate) => {
       if (candidate === element || candidate.contains(element) || element.contains(candidate)) {
         return []
       }
       // Ignore registered headers outside this target's horizontal scroll region.
-      const rects = getHeaderRects(candidate).filter((rect) => {
-        return (
-          rect.height > 0 &&
-          rect.bottom > scrollportTop &&
-          targetRects.some((target) => {
-            if (requireCenter) {
-              const center = target.left + target.width / 2
-              return rect.left <= center && rect.right > center
-            }
-            return Math.max(rect.left, target.left) < Math.min(rect.right, target.right)
-          })
-        )
-      })
-      if (!rects.length) {
+      const rect = candidate.getBoundingClientRect()
+      if (rect.height <= 0 || rect.bottom <= scrollportTop || rect.left > targetX || rect.right <= targetX) {
         return []
       }
-      const { position, visibility } = view.getComputedStyle(candidate)
-      return (position === 'sticky' || position === 'fixed') && visibility === 'visible'
-        ? rects.map((rect) => ({ element: candidate, rect }))
-        : []
+      const style = window.getComputedStyle(candidate)
+      return (style.position === 'sticky' || style.position === 'fixed') && style.visibility !== 'hidden' ? [rect] : []
     })
-    .sort((a, b) => a.rect.top - b.rect.top)
-}
+    .sort((a, b) => a.top - b.top)
 
-/**
- * Measures registered headers covering the target at its scrollport's top.
- * Headers opt in with `data-scalar-scroll-header`; unrelated fixed elements are never measured.
- * Content jumps match the target's horizontal center. Sticky chrome can also fit its visible box.
- */
-export const getStickyHeaderOffset = (
-  element: HTMLElement,
-  scrollportTop = 0,
-  {
-    minimumOffset,
-    clearanceHeight = 0,
-    ...coverage
-  }: HeaderCoverage & {
-    minimumOffset?: number
-    clearanceHeight?: number
-  } = {},
-): number => {
-  const coveringHeaders = getCoveringHeaders(element, scrollportTop, coverage)
-
-  if (coveringHeaders.length === 0) {
+  if (headers.length === 0) {
     return 0
   }
 
-  // An existing CSS offset can reserve space for a header below the scrollport's top.
-  const reservedOffset = minimumOffset ?? getScrollMarginTop(element)
-  let bottom = scrollportTop + Math.max(0, reservedOffset)
-  for (const { rect: header } of coveringHeaders) {
-    if (header.top > bottom + 1 && header.top >= bottom + clearanceHeight) {
+  // The resolved margin already reserves space for an embedding site's custom
+  // header, even when that header is not registered with Scalar.
+  const margin = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
+  let bottom = scrollportTop + Math.max(0, margin)
+  for (const header of headers) {
+    if (header.top > bottom + 1) {
       break
     }
     bottom = Math.max(bottom, header.bottom)
@@ -547,94 +416,23 @@ export const getStickyHeaderOffset = (
   return bottom - scrollportTop
 }
 
+/** Finds potential scrollports before lazy content makes them overflow. */
+const getScrollContainers = (element: HTMLElement): HTMLElement[] => {
+  const containers: HTMLElement[] = []
+  const root = element.ownerDocument.scrollingElement ?? element.ownerDocument.documentElement
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent !== root && /(auto|scroll|hidden)/.test(window.getComputedStyle(parent).overflowY)) {
+      containers.push(parent)
+    }
+  }
+  if (root instanceof HTMLElement) {
+    containers.push(root)
+  }
+  return containers
+}
+
 /** Scrolls nested containers natively before compensating for overlapping headers. */
 export const scrollToElement = (element: HTMLElement): void => scrollInContainers(element, getScrollContainers(element))
-
-const headingSelector = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
-
-const hitsHeader = (header: HTMLElement, x: number, y: number): boolean => {
-  const root = header.getRootNode()
-  const hit = header.ownerDocument.elementFromPoint?.(x, y)
-  if (isShadowRoot(root) && hit === root.host) {
-    return header.contains(root.elementFromPoint?.(x, y) ?? null)
-  }
-  return header.contains(hit ?? null)
-}
-
-/** Keep the destination heading visible if the automatic margin lands under a separate bar or outside a short pane. */
-const getVisibleHeadingMargin = (
-  element: HTMLElement,
-  container: HTMLElement | undefined,
-  appliedMargin: number,
-  minimumOffset: number,
-): number => {
-  const document = element.ownerDocument
-  const view = document.defaultView
-  const heading = element.matches(headingSelector) ? element : element.querySelector<HTMLElement>(headingSelector)
-  if (!view || !heading) {
-    return appliedMargin
-  }
-  const rect = heading.getBoundingClientRect()
-  if (rect.height <= 0) {
-    return appliedMargin
-  }
-
-  const bounds = container?.getBoundingClientRect()
-  const scale = bounds && container?.offsetHeight ? bounds.height / container.offsetHeight || 1 : 1
-  const { visibleTop, visibleBottom } = getVisibleScrollport(heading)
-  const root = heading.getRootNode()
-  const headers = [document, ...(isShadowRoot(root) ? [root] : [])].flatMap((scope) =>
-    Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)),
-  )
-  const coveringHeaders = getCoveringHeaders(heading, visibleTop, { headers, targetRects: [rect] }).flatMap(
-    (header) => {
-      const { pointerEvents, opacity } = view.getComputedStyle(header.element)
-      const pointerTransparent = pointerEvents === 'none'
-      if (
-        pointerTransparent &&
-        (opacity === '0' || header.element.checkVisibility?.({ opacityProperty: true }) === false)
-      ) {
-        return []
-      }
-      return [{ ...header, pointerTransparent }]
-    },
-  )
-  const x = rect.left + rect.width / 2
-  const isCovered = coveringHeaders.some(({ element: header, rect: bounds, pointerTransparent }) => {
-    // Sample the overlap, so a thin bar over the top of a title cannot pass a center-only check.
-    const top = Math.max(rect.top, bounds.top)
-    const bottom = Math.min(rect.bottom, bounds.bottom)
-    if (top >= bottom) {
-      return false
-    }
-    const y = (top + bottom) / 2
-    return pointerTransparent
-      ? withScrollStyles(header, { 'pointer-events': 'auto' }, () => hitsHeader(header, x, y))
-      : hitsHeader(header, x, y)
-  })
-  if (rect.top >= visibleTop && rect.bottom <= visibleBottom && !isCovered) {
-    return appliedMargin
-  }
-
-  const earliest = rect.top + (minimumOffset - appliedMargin) * scale
-  // A pixel of clearance keeps a native scroll rounding at the pane edge from clipping the title.
-  const headingHeight = rect.height + scale
-  let gapTop = Math.max(visibleTop, earliest)
-  let precedingTop: number | undefined
-  for (const { rect: header } of coveringHeaders) {
-    const gapEnd = Math.min(visibleBottom, header.top) - headingHeight
-    if (gapTop <= gapEnd) {
-      if (rect.top <= gapEnd) {
-        return appliedMargin + (Math.max(gapTop, rect.top) - rect.top) / scale
-      }
-      precedingTop = gapEnd
-    }
-    gapTop = Math.max(gapTop, header.bottom)
-  }
-  const finalGapEnd = visibleBottom - headingHeight
-  const targetTop = gapTop <= finalGapEnd ? Math.min(Math.max(rect.top, gapTop), finalGapEnd) : precedingTop
-  return targetTop === undefined ? appliedMargin : appliedMargin + (targetTop - rect.top) / scale
-}
 
 const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): void => {
   element.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -644,37 +442,22 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
     (parent) => parent !== element.ownerDocument.scrollingElement && parent.scrollHeight > parent.clientHeight,
   )
   const scrollportTop = container ? Math.max(0, container.getBoundingClientRect().top + container.clientTop) : 0
-  const computed = element.ownerDocument.defaultView?.getComputedStyle(element)
-  const margin = Number.parseFloat(computed?.scrollMarginTop ?? '') || 0
-  const automaticInset = Number.parseFloat(computed?.getPropertyValue('--refs-registered-scroll-offset') ?? '')
-  // The actual margin lands below Scalar's moved chrome. Use the manual margin to find
-  // contiguous host bars, so an automatically created gap cannot connect unrelated bars.
-  const minimumOffset = Number.isFinite(automaticInset)
-    ? withScrollStyles(
-        element,
-        {
-          '--refs-content-header-height': 'initial',
-          '--refs-viewport-offset': 'var(--refs-manual-viewport-offset)',
-        },
-        () => getScrollMarginTop(element),
-      )
-    : margin
-  const offset = getStickyHeaderOffset(element, scrollportTop, { minimumOffset })
-  const scrollWithMargin = (scrollMargin: number): void => {
-    withScrollStyles(element, { 'scroll-margin-top': `${scrollMargin}px` }, () => {
-      element.scrollIntoView({ block: 'start', behavior: 'instant' })
-    })
+  const offset = getStickyHeaderOffset(element, scrollportTop)
+  const margin = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0
+  if (offset <= margin) {
+    return
   }
-  const appliedMargin = Math.max(offset, margin)
-  if (appliedMargin > margin) {
-    // Keep using native scrolling so the active scroll containers receive the margin.
-    scrollWithMargin(appliedMargin)
-  }
-  if (Number.isFinite(automaticInset)) {
-    const headingMargin = getVisibleHeadingMargin(element, container, appliedMargin, Math.max(0, minimumOffset))
-    if (headingMargin !== appliedMargin) {
-      scrollWithMargin(headingMargin)
-    }
+
+  // Native scrolling applies the margin to the actual scrolling ancestors and preserves
+  // existing CSS offsets. Restore the inline declaration so host styling stays in control.
+  const previous = element.style.getPropertyValue('scroll-margin-top')
+  const priority = element.style.getPropertyPriority('scroll-margin-top')
+  element.style.setProperty('scroll-margin-top', `${offset}px`, 'important')
+  element.scrollIntoView({ block: 'start', behavior: 'instant' })
+  if (previous) {
+    element.style.setProperty('scroll-margin-top', previous, priority)
+  } else {
+    element.style.removeProperty('scroll-margin-top')
   }
 }
 
@@ -690,39 +473,37 @@ const tryScroll = (
   id: string,
   stopTime: number,
   hold: ReturnType<typeof freeze>,
-  getFallback: () => HTMLElement | null,
+  fallbackId: string,
   focusTarget: boolean,
 ): void => {
   if (!hold.isActive()) {
     return
   }
-  const element = hold.getTarget()
+  const element = document.getElementById(id)
   if (element) {
     hold.scroll(element)
     if (focusTarget && element instanceof HTMLElement && scrollTargetId.value === id) {
       element.focus({ preventScroll: true })
     }
-    hold.clearTarget()
+    clearScrollTarget(id)
   } else if (Date.now() < stopTime) {
-    requestAnimationFrame(() => tryScroll(id, stopTime, hold, getFallback, focusTarget))
+    requestAnimationFrame(() => tryScroll(id, stopTime, hold, fallbackId, focusTarget))
   } else {
-    if (scrollTargetId.value === id) {
-      const fallback = getFallback()
+    if (fallbackId && fallbackId !== id && scrollTargetId.value === id) {
+      const fallback = document.getElementById(fallbackId)
       if (fallback) {
         scrollToElement(fallback)
       }
     }
+    clearScrollTarget(id)
     hold.cancel()
   }
 }
 
 const freeze = (
-  getTarget: () => HTMLElement | null,
-  clearTarget: () => void,
+  id: string,
   unblock: UnblockFn,
 ): {
-  getTarget: () => HTMLElement | null
-  clearTarget: () => void
   renderComplete: () => void
   cancel: () => void
   isActive: () => boolean
@@ -779,7 +560,7 @@ const freeze = (
     if (cancelActiveScroll === cancel) {
       cancelActiveScroll = undefined
     }
-    clearTarget()
+    clearScrollTarget(id)
     unblock()
   }
 
@@ -802,7 +583,7 @@ const freeze = (
     if (containers.every((container, index) => container.scrollTop === expectedScrollTops[index])) {
       return
     }
-    const element = getTarget()
+    const element = document.getElementById(id)
     if (element) {
       // Replacing a lazy placeholder or native anchoring during a layout change
       // must not be mistaken for a scrollbar drag, which has no pointer event.
@@ -826,7 +607,7 @@ const freeze = (
     if (stopped) {
       return
     }
-    const element = getTarget()
+    const element = document.getElementById(id)
     if (element) {
       updateContainers(element)
       // Include every scrollport so browser anchoring does not hide layout changes,
@@ -854,5 +635,5 @@ const freeze = (
 
   runFrame()
 
-  return { getTarget, clearTarget, renderComplete, cancel, isActive: () => !stopped, scroll }
+  return { renderComplete, cancel, isActive: () => !stopped, scroll }
 }

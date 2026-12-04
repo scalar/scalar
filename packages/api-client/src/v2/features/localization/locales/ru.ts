@@ -23,7 +23,6 @@ export const ru = {
     'requestBody': 'Тело запроса',
     'requestName': 'Название запроса',
     'label': 'Запрос: {name}',
-    'requestLabel': 'Запрос',
   },
   'responseBlock': {
     'requestFailed': 'Ошибка запроса',
@@ -188,9 +187,6 @@ export const ru = {
   },
   'responseBodyStreaming': {
     'body': 'Тело',
-    'received': 'Получено: {size}',
-    'copyText': 'Копировать текст',
-    'downloadText': 'Скачать текст',
     'listening': 'Ожидание данных…',
     'cancel': 'Отмена',
   },

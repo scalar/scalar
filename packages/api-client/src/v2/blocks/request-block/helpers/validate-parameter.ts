@@ -7,7 +7,6 @@ import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 export const validateParameter = (
   schema?: SchemaObject,
   value?: string | File | null,
-  isRequired: boolean = false,
 ): { ok: true } | { ok: false; message: string } => {
   if (!schema || !('type' in schema) || typeof value !== 'string') {
     return { ok: true }
@@ -35,10 +34,6 @@ export const validateParameter = (
 
   // string validations
   if (schema.type === 'string' && schema.format) {
-    if (value === '' && !isRequired) {
-      return { ok: true }
-    }
-
     // Environment and faker variables are resolved when the request is sent.
     if (
       (schema.format === 'date' || schema.format === 'date-time' || schema.format === 'time') &&

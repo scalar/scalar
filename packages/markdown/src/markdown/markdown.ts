@@ -1,4 +1,3 @@
-import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import type { Element as HastElement, ElementContent as HastElementContent, Root as HastRoot } from 'hast'
 import type { Heading, Root as MdastRoot, RootContent as MdastRootContent, Node, PhrasingContent } from 'mdast'
 import rehypeExternalLinks from 'rehype-external-links'
@@ -130,46 +129,6 @@ type HtmlFromMarkdownOptions = {
   allowTags?: string[]
   transform?: (node: Node) => Node
   transformType?: string
-  /** Resolve a decoded fragment without its leading hash to a heading ID in the description. */
-  resolveHeadingLink?: (fragment: string) => string | undefined
-}
-
-/** Resolve rendered links, including Markdown reference links, once all heading IDs are known. */
-const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLink']) => (tree: HastRoot) => {
-  if (!resolve) {
-    return
-  }
-
-  const targets = new Set<string>()
-  const links: HastElement[] = []
-  visit(tree, 'element', (node) => {
-    if (typeof node.properties.id === 'string') {
-      targets.add(node.properties.id)
-    }
-    if (node.tagName === 'a') {
-      if (typeof node.properties.name === 'string') {
-        targets.add(node.properties.name)
-      }
-      links.push(node)
-    }
-  })
-
-  for (const link of links) {
-    const { href } = link.properties
-    if (typeof href !== 'string' || !href.startsWith('#')) {
-      continue
-    }
-    const rawFragment = href.slice(1)
-    const fragment = decodeUriFragment(rawFragment)
-    if (!fragment || targets.has(rawFragment) || targets.has(fragment)) {
-      continue
-    }
-    const lowerCaseFragment = fragment.toLowerCase()
-    const id = resolve(fragment) ?? (fragment === lowerCaseFragment ? undefined : resolve(lowerCaseFragment))
-    if (id) {
-      link.properties.href = `#${encodeURIComponent(id)}`
-    }
-  }
 }
 
 /**
@@ -177,7 +136,8 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
  */
 const createProcessor = (
   tagNames: string[],
-  options: HtmlFromMarkdownOptions | undefined,
+  transform: Options['transform'],
+  transformType: string | undefined,
   highlight: Plugin<[], HastRoot>,
 ) =>
   unified()
@@ -186,8 +146,8 @@ const createProcessor = (
     // Support autolink literals, footnotes, strikethrough, tables and tasklists
     .use(remarkGfm)
     .use(transformNodes, {
-      transform: options?.transform,
-      type: options?.transformType,
+      transform,
+      type: transformType,
     })
     // Allows any HTML tags
     .use(remarkRehype, { allowDangerousHtml: true })
@@ -213,7 +173,6 @@ const createProcessor = (
       // Strip content of dangerous elements, not just the tags
       strip: ['script', 'style', 'object', 'embed', 'form'],
     })
-    .use(resolveHeadingLinks, options?.resolveHeadingLink)
     // Syntax highlighting
     .use(highlight)
     // Adds target="_blank" to external links
@@ -279,16 +238,20 @@ export const createHtmlFromMarkdown = (
     const allowTags = options?.allowTags ?? []
     const tagNames = [...(defaultSchema.tagNames ?? []), ...allowTags].filter((t) => !removeTags.includes(t))
 
-    if (options?.transform || options?.resolveHeadingLink) {
-      return createProcessor(tagNames, options, highlight).processSync(markdown).toString()
+    if (options?.transform) {
+      return createProcessor(tagNames, options.transform, options.transformType, highlight)
+        .processSync(markdown)
+        .toString()
     }
 
-    const key = [[...removeTags].sort().join(','), [...allowTags].sort().join(',')].join('|')
+    const key = [[...removeTags].sort().join(','), [...allowTags].sort().join(','), options?.transformType ?? ''].join(
+      '|',
+    )
 
     let processor = processorCache.get(key)
 
     if (!processor) {
-      processor = createProcessor(tagNames, undefined, highlight).freeze()
+      processor = createProcessor(tagNames, undefined, options?.transformType, highlight).freeze()
       processorCache.set(key, processor)
     }
 

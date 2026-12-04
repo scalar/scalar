@@ -6,7 +6,6 @@ import type { TraversedEntry } from '@scalar/workspace-store/schemas/navigation'
 import { isAsyncApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 
 import AsyncApiTraversedEntry from './AsyncApiTraversedEntry.vue'
 import Message from './Message.vue'
@@ -134,9 +133,6 @@ describe('AsyncApiTraversedEntry', () => {
           },
         },
       })
-      // In jsdom, the lazy loader requests channel content on mount without a viewport observer.
-      await nextTick()
-
       const urls = wrapper
         .findAll('a')
         .map((link) => link.attributes('href'))

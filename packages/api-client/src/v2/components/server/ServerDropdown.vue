@@ -28,13 +28,6 @@ import type {
   ApiReferenceEvents,
   ServerMeta,
 } from '@scalar/workspace-store/events'
-import {
-  getServerSelectionIndex,
-  getServerSelectionKeys,
-  getServerSelectionUpdate,
-  resolveServerUrl,
-  resolveServerUrlTemplate,
-} from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed } from 'vue'
 
@@ -64,40 +57,19 @@ const emit = defineEmits<{
 const { translate } = useLocalization()
 
 const requestServerOptions = computed(() =>
-  getServerSelectionKeys(servers).map((id, index) => {
-    const server = servers[index]!
-    return {
-      id,
-      // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL.
-      label:
-        server.name ||
-        (id === server.url ? server.url : resolveServerUrl(server)) ||
-        translate('apiClient.serverDropdown.unknownServer'),
-    }
-  }),
+  servers.map((s) => ({
+    id: s.url,
+    // Prefer the server name (OpenAPI 3.2) as a friendly label, falling back to the URL
+    label:
+      s.name || s.url || translate('apiClient.serverDropdown.unknownServer'),
+  })),
 )
-const selectedIndex = computed(() => getServerSelectionIndex(servers, server))
 
-const selectServer = (key: string): void => {
-  const selection = getServerSelectionUpdate(servers, key)
-  if (selection) {
-    emit('update:selectedServer', { ...selection, meta })
+const serverUrlWithoutTrailingSlash = computed(() => {
+  if (server?.url?.endsWith('/')) {
+    return server.url.slice(0, -1)
   }
-}
-
-const serverTriggerLabel = computed(() => {
-  if (!server) {
-    return ''
-  }
-
-  const url = resolveServerUrlTemplate(server).replace(/\/$/, '')
-  const selected = requestServerOptions.value[selectedIndex.value]
-  if (!selected || selected.id === server.url) {
-    return url
-  }
-  return server.name
-    ? `${server.name} — ${url}`
-    : resolveServerUrl(server).replace(/\/$/, '')
+  return server?.url || ''
 })
 </script>
 <template>
@@ -116,7 +88,7 @@ const serverTriggerLabel = computed(() => {
         <span class="sr-only">{{
           translate('apiClient.serverDropdown.server')
         }}</span>
-        {{ serverTriggerLabel }}
+        {{ serverUrlWithoutTrailingSlash }}
       </template>
       <template v-else>
         <span class="sr-only">{{
@@ -139,11 +111,12 @@ const serverTriggerLabel = computed(() => {
         <ServerDropdownItem
           v-for="(serverOption, index) in requestServerOptions"
           :key="serverOption.id"
-          :selected="index === selectedIndex"
           :server="server"
           :serverOption="serverOption"
           type="request"
-          @update:selectedServer="selectServer(serverOption.id)"
+          @update:selectedServer="
+            emit('update:selectedServer', { url: serverOption.id, meta })
+          "
           @update:variable="
             (key, value) => emit('update:variable', { index, key, value, meta })
           " />

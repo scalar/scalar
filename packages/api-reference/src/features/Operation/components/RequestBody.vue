@@ -26,7 +26,6 @@ import { SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
 import { useLocalization } from '@/features/localization'
 
-import { resolveMediaType } from '../helpers/resolve-media-type'
 import ContentTypeSelect from './ContentTypeSelect.vue'
 
 const { requestBody, options, document } = defineProps<
@@ -57,16 +56,19 @@ const maxVisibleProperties = computed(
   (): number => options.maxVisibleRequestBodyProperties ?? 12,
 )
 
-const mediaTypeSelection = defineModel<string>('selectedContentType', {
-  default: '',
+const availableContentTypes = computed(() =>
+  Object.keys(requestBody?.content ?? {}),
+)
+
+const selectedContentType = defineModel<string>('selectedContentType', {
+  default: 'application/json',
 })
-const selectedContentType = computed<string>({
-  get: () =>
-    resolveMediaType(requestBody?.content, mediaTypeSelection.value) ?? '',
-  set: (type) => {
-    mediaTypeSelection.value = type
-  },
-})
+
+if (requestBody?.content) {
+  if (availableContentTypes.value[0]) {
+    selectedContentType.value = availableContentTypes.value[0]
+  }
+}
 
 /** Raw schema (possibly with $ref) for the selected content type */
 const rawSchema = computed(
@@ -220,7 +222,6 @@ const shouldRenderRequestBody = computed(
           {{ translate('schema.required') }}
         </div>
         <ContentTypeSelect
-          v-if="selectedContentType"
           v-model="selectedContentType"
           :content="requestBody.content" />
       </div>

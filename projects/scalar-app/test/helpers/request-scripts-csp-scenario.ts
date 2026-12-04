@@ -12,11 +12,9 @@ const MOCK_SERVER_HOST = '127.0.0.1'
 type ScriptMockServer = {
   server: Server
   origin: string
-  receivedProbeHeaders: (string | string[] | undefined)[]
 }
 
 const startScriptMockServer = async (): Promise<ScriptMockServer> => {
-  const receivedProbeHeaders: ScriptMockServer['receivedProbeHeaders'] = []
   const server = createServer((request, response) => {
     response.setHeader('access-control-allow-origin', '*')
 
@@ -32,12 +30,8 @@ const startScriptMockServer = async (): Promise<ScriptMockServer> => {
     const requestPath = request.url?.split('?')[0]
 
     if (request.method === 'GET' && (requestPath === '/' || requestPath === '/scripts')) {
-      const scriptProbe = request.headers['x-scalar-script-probe']
-      if (requestPath === '/scripts') {
-        receivedProbeHeaders.push(scriptProbe)
-      }
       response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(JSON.stringify({ ok: true, scriptProbe }))
+      response.end(JSON.stringify({ ok: true }))
       return
     }
 
@@ -62,7 +56,6 @@ const startScriptMockServer = async (): Promise<ScriptMockServer> => {
   return {
     server,
     origin: `http://${MOCK_SERVER_HOST}:${address.port}`,
-    receivedProbeHeaders,
   }
 }
 
@@ -79,9 +72,9 @@ const stopScriptMockServer = async (server: Server): Promise<void> => {
   })
 }
 
-const seedScriptDocument = async (page: Page, serverUrl: string, failAssertion = false): Promise<void> => {
+const seedScriptDocument = async (page: Page, serverUrl: string): Promise<void> => {
   await page.evaluate(
-    async ({ documentName, serverUrl, failAssertion }) => {
+    async ({ documentName, serverUrl }: { documentName: string; serverUrl: string }) => {
       const store = window.dumpAppState().store.value
 
       if (!store) {
@@ -101,19 +94,15 @@ const seedScriptDocument = async (page: Page, serverUrl: string, failAssertion =
             '/scripts': {
               get: {
                 summary: 'Run scripts under CSP',
-                'x-pre-request': `
-                  pm.environment.set("preRequestRan", "yes")
-                  pm.request.headers.add({ key: "X-Scalar-Script-Probe", value: "script ran" })
-                `,
+                'x-pre-request': 'pm.environment.set("preRequestRan", "yes")',
                 'x-post-response': `
                   pm.test("pre-request script ran", () => {
                     pm.expect(pm.environment.get("preRequestRan")).to.eq("yes")
                   })
                   pm.test("post-response script ran", () => {
                     pm.response.to.have.status(200)
-                    pm.expect(pm.response.json()).to.deep.equal({ ok: true, scriptProbe: "script ran" })
+                    pm.expect(pm.response.json()).to.deep.equal({ ok: true })
                   })
-                  ${failAssertion ? 'pm.test("intentional Runner failure", () => pm.expect(false).to.eq(true))' : ''}
                 `,
                 responses: {
                   '200': {
@@ -130,7 +119,7 @@ const seedScriptDocument = async (page: Page, serverUrl: string, failAssertion =
         throw new Error('store.addDocument returned false')
       }
     },
-    { documentName: SCRIPT_TEST_DOCUMENT, serverUrl, failAssertion },
+    { documentName: SCRIPT_TEST_DOCUMENT, serverUrl },
   )
 }
 
@@ -233,10 +222,6 @@ export const runRequestScriptsCspScenario = async (page: Page): Promise<void> =>
     await navigateToDraftsOverview(page)
     await waitForScalarAppShellReady(page)
 
-    const sandbox = await page.request.get('/sandbox/', { maxRedirects: 0 })
-    expect(sandbox.status()).toBe(200)
-    expect(await sandbox.text()).toContain('<title>Scalar Script Sandbox</title>')
-
     await seedScriptDocument(page, mockServer.origin)
 
     // Navigate within the SPA via the router so the in-memory document seeded above survives.
@@ -257,53 +242,6 @@ export const runRequestScriptsCspScenario = async (page: Page): Promise<void> =>
     await expect(main.getByText('post-response script ran', { exact: true })).toBeVisible()
     await expect(main.getByText('2/2', { exact: true })).toBeVisible()
     expect(cspErrors, cspErrors.join('\n')).toEqual([])
-  } finally {
-    await stopScriptMockServer(mockServer.server)
-  }
-}
-
-/** Covers the Runner's separate send path and its treatment of sandbox startup failures. */
-export const runRequestScriptsRunnerScenario = async (
-  page: Page,
-  { redirectSandbox = false }: { redirectSandbox?: boolean } = {},
-): Promise<void> => {
-  const mockServer = await startScriptMockServer()
-
-  try {
-    if (redirectSandbox) {
-      // Reproduce the URL mismatch while Vite serves the real sandbox at the redirected URL.
-      await page.route('**/sandbox/', (route) =>
-        route.fulfill({ status: 308, headers: { location: '/sandbox/?redirected=1' } }),
-      )
-    }
-
-    await navigateToDraftsOverview(page)
-    await waitForScalarAppShellReady(page)
-    await seedScriptDocument(page, mockServer.origin, true)
-    await page.evaluate(async (documentName) => {
-      const router = window.dumpAppState().router
-      const collection = `/@local/default/document/${documentName}`
-      await router.push(`${collection}/overview`)
-    }, SCRIPT_TEST_DOCUMENT)
-    await expect(page).toHaveURL(new RegExp(`/document/${SCRIPT_TEST_DOCUMENT}/overview`))
-    await page.evaluate(async (documentName) => {
-      await window.dumpAppState().router.push(`/@local/default/document/${documentName}/runner`)
-    }, SCRIPT_TEST_DOCUMENT)
-
-    await page.getByRole('button', { name: /default/i, pressed: false }).click()
-    await page.getByRole('button', { name: 'Run sequence' }).click()
-    await expect(page.getByText('Run failed', { exact: true })).toBeVisible()
-
-    const results = page.getByRole('list', { name: 'Run results' })
-    await expect(results.getByText('200', { exact: true })).toBeVisible()
-    expect(mockServer.receivedProbeHeaders).toStrictEqual([redirectSandbox ? undefined : 'script ran'])
-    if (redirectSandbox) {
-      await expect(results.getByText('Pre-request script sandbox', { exact: true })).toBeVisible()
-      await expect(results.getByText('Post-response script sandbox', { exact: true })).toBeVisible()
-    } else {
-      await expect(results.getByText('intentional Runner failure', { exact: true })).toBeVisible()
-      await expect(results.getByText('post-response script ran', { exact: true })).toHaveCount(0)
-    }
   } finally {
     await stopScriptMockServer(mockServer.server)
   }

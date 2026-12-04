@@ -38,12 +38,7 @@ const fetchUrl = async (
 
     if (result.ok) {
       const body = await result.text()
-      return {
-        ok: true,
-        data: options?.parseAs === 'text' ? body : normalize(body),
-        raw: body,
-        ...(result.redirected && result.url ? { retrievalUrl: result.url } : {}),
-      }
+      return { ok: true, data: options?.parseAs === 'text' ? body : normalize(body), raw: body }
     }
 
     const contentType = result.headers.get('Content-Type') ?? ''

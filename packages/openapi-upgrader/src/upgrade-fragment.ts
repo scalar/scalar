@@ -5,13 +5,10 @@ import type { UnknownObject } from '@scalar/types/utils'
 
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
 import {
-  type ResolveReferencePath,
-  createSharedResponseResolver,
   migrateBodyParameter,
   migrateFormDataParameter,
   migrateSchema,
   parameterSchemaFields,
-  sharedResponseReference,
   transformParameterObject,
   transformResponseHeader,
   transformResponseObject,
@@ -42,8 +39,6 @@ export type FragmentUpgradeOptions = {
   from: '2.0' | '3.0'
   to: '3.1'
   kind: FragmentKind
-  /** Retrieval URL or file path for resolving references and inferring the OpenAPI 2.0 retrieval scheme. */
-  sourceUrl?: string
   consumes?: readonly string[]
   produces?: readonly string[]
   /**
@@ -52,8 +47,6 @@ export type FragmentUpgradeOptions = {
    * retain the authored reference. Without this callback, referenced body/form parameters stay in parameters.
    */
   resolveSource?: (ref: string) => Promise<unknown>
-  /** Resolve relative resource paths against the source URL or file path. */
-  resolveReferencePath?: ResolveReferencePath
 }
 
 /** Converted content and the locations of original reference targets. */
@@ -63,10 +56,6 @@ export type FragmentUpgradeResult = {
   locations: FragmentLocation[]
   /** Effective operation media types, needed when later loading bare external fragments. */
   contexts: { path: readonly string[]; consumes: readonly string[]; produces: readonly string[] }[]
-  /** Find the shared response converter for a component or operation response path. */
-  resolveSharedResponse?: (
-    path: readonly string[],
-  ) => ((produces?: readonly string[]) => Promise<{ value: unknown; path: string[] } | undefined>) | undefined
 }
 
 const schemaMaps = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'])
@@ -105,15 +94,6 @@ const setOwn = (target: UnknownObject, key: string, value: unknown): void => {
   Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: true })
 }
 
-/** Local paths and malformed source URLs use the converter's HTTP fallback. */
-const isHttpsRetrievalUrl = (sourceUrl?: string): boolean => {
-  try {
-    return sourceUrl !== undefined && new URL(sourceUrl).protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
 /**
  * Upgrade a complete document or a typed fragment without inventing a wrapper document.
  * Returns a copy; literal examples and extension payloads remain data.
@@ -127,44 +107,6 @@ export const upgradeFragment = async (
   const locations: FragmentLocation[] = []
   const contexts: FragmentUpgradeResult['contexts'] = []
   const v2 = options.from === '2.0'
-  const source = structuredClone(input)
-  const sourceDocument = v2 && options.kind === 'document' && isObject(source) ? source : undefined
-  const defaultProduces = options.produces ?? ['application/json']
-  const declaredProduces = sourceDocument?.produces
-  const globalProduces = Array.isArray(declaredProduces) ? declaredProduces : defaultProduces
-  const { sourceUrl, resolveReferencePath } = options
-  const sharedResponseResolver = createSharedResponseResolver({
-    // Keep source response schemas and examples available after the component traversal.
-    responses: sourceDocument ? structuredClone(sourceDocument.responses) : undefined,
-    paths: sourceDocument?.paths,
-    globalProduces,
-    section: 'responses',
-    referenceOrigin:
-      sourceUrl !== undefined && resolveReferencePath
-        ? { uri: sourceUrl, resolvePath: resolveReferencePath }
-        : undefined,
-  })
-  const sharedResponseAliases = new Map<string, unknown>()
-  const convertedVariants = new Map<string, Promise<unknown>>()
-  const convertResponseVariant = (name: string): Promise<unknown> | undefined => {
-    const cached = convertedVariants.get(name)
-    const variant = sharedResponseResolver?.variants.get(name)
-    if (cached || !variant) {
-      return cached
-    }
-    const path = ['components', 'responses', name]
-    const converted = visit(structuredClone(variant.response), {
-      kind: 'response',
-      source: path,
-      output: path,
-      consumes: [],
-      produces: variant.produces,
-      semanticPath: path,
-      generated: true,
-    })
-    convertedVariants.set(name, converted)
-    return converted
-  }
   const resolvedParameters = new Map<string, Promise<unknown>>()
   const resolveParameter = (parameter: unknown): Promise<unknown> => {
     if (!v2 || !isObject(parameter) || typeof parameter.$ref !== 'string' || !options.resolveSource) {
@@ -256,16 +198,6 @@ export const upgradeFragment = async (
       }
       // The existing document converter owns root-only metadata such as servers and security schemes.
       const { paths, definitions, parameters, responses, components, ...metadata } = result
-      // OpenAPI 2.0 inherits the retrieval scheme when schemes is absent. The converter already defaults to HTTP.
-      if (
-        v2 &&
-        metadata.swagger === '2.0' &&
-        metadata.host &&
-        metadata.schemes === undefined &&
-        isHttpsRetrievalUrl(options.sourceUrl)
-      ) {
-        metadata.schemes = ['https']
-      }
       result = v2 ? upgradeFromTwoToThree(metadata) : result
       result.openapi = '3.1.1'
       if (v2 && isObject(definitions)) {
@@ -334,6 +266,9 @@ export const upgradeFragment = async (
           )
         }
       }
+      if (Object.keys(convertedComponents).length) {
+        result.components = { ...(isObject(result.components) ? result.components : {}), ...convertedComponents }
+      }
       if (isObject(paths)) {
         const convertedPaths: UnknownObject = {}
         result.paths = convertedPaths
@@ -353,14 +288,6 @@ export const upgradeFragment = async (
       }
       if (isObject(value['x-webhooks'])) {
         result.webhooks = await map(value['x-webhooks'], 'path-item', ['x-webhooks'], ['webhooks'])
-      }
-      if (isObject(convertedComponents.responses)) {
-        for (const name of sharedResponseResolver?.variants.keys() ?? []) {
-          setOwn(convertedComponents.responses, name, await convertResponseVariant(name))
-        }
-      }
-      if (Object.keys(convertedComponents).length) {
-        result.components = { ...(isObject(result.components) ? result.components : {}), ...convertedComponents }
       }
       delete result['x-webhooks']
       return result
@@ -491,18 +418,9 @@ export const upgradeFragment = async (
         const convertedResponses: UnknownObject = {}
         result.responses = convertedResponses
         for (const [status, response] of Object.entries(value.responses)) {
-          if (v2 && status.startsWith('x-')) {
-            setOwn(convertedResponses, status, response)
-            continue
-          }
-          const responsePath = [...source, 'responses', status]
-          const shared = sharedResponseResolver?.resolve(response, effectiveProduces)
-          if (shared) {
-            sharedResponseAliases.set(JSON.stringify(responsePath), response)
-          }
-          const converted = await visit(shared?.reference ?? response, {
+          const converted = await visit(response, {
             kind: 'response',
-            source: responsePath,
+            source: [...source, 'responses', status],
             output: [...output, 'responses', status],
             consumes: effectiveConsumes,
             produces: effectiveProduces,
@@ -598,10 +516,8 @@ export const upgradeFragment = async (
       if (headers !== undefined) {
         result.headers = headers
       }
-      if (!generated) {
-        for (const media of produces) {
-          remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-        }
+      for (const media of produces) {
+        remember([...source, 'schema'], [...output, 'content', media, 'schema'])
       }
     }
     if (isObject(result.schema)) {
@@ -645,38 +561,13 @@ export const upgradeFragment = async (
     return result
   }
   const semanticPath = options.kind === 'schema' ? ['components', 'schemas', 'fragment'] : []
-  const value = await visit(source, {
+  const value = await visit(structuredClone(input), {
     kind: options.kind,
     source: [],
     output: [],
     consumes: options.consumes ?? ['application/json'],
-    produces: defaultProduces,
+    produces: options.produces ?? ['application/json'],
     semanticPath,
   })
-  const components = isObject(value) && isObject(value.components) ? value.components : undefined
-  const responses = isObject(components?.responses) ? components.responses : undefined
-  const resolveSharedResponse: FragmentUpgradeResult['resolveSharedResponse'] = (path) => {
-    if (!responses || !sharedResponseResolver) {
-      return undefined
-    }
-    // The bundler has already mapped an authored shared response pointer to its component.
-    const [section, category, name] = path
-    const response =
-      section === 'components' && category === 'responses' && name !== undefined && path.length === 3
-        ? { $ref: sharedResponseReference('responses', [name]) }
-        : sharedResponseAliases.get(JSON.stringify(path))
-    if (!sharedResponseResolver.resolve(response, globalProduces)) {
-      return undefined
-    }
-    return async (produces = ['application/json']) => {
-      const shared = sharedResponseResolver.resolve(response, produces)
-      if (!shared) {
-        return undefined
-      }
-      const name = shared.variantName ?? shared.name
-      const value = shared.variantName === undefined ? responses[name] : await convertResponseVariant(name)
-      return { value, path: ['components', 'responses', name] }
-    }
-  }
-  return { value, locations, contexts, ...(sharedResponseResolver ? { resolveSharedResponse } : {}) }
+  return { value, locations, contexts }
 }

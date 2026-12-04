@@ -1,8 +1,7 @@
 import { isObjectLike } from '@scalar/helpers/object/is-object'
 import type { HarRequest, Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 
 /** Quotes a value as an R string literal, escaping backslashes and double quotes. */
@@ -77,22 +76,23 @@ export const rHttr2: Plugin = {
     // Collect pipe steps
     const steps: string[] = []
 
-    // httr2 defaults to POST when it sends a body, so keep GET explicit for file uploads.
-    if (method !== 'GET' || normalizedRequest.postData?._fileName !== undefined) {
+    // Method (GET is default, so only add for non-GET)
+    if (method !== 'GET') {
       steps.push(`  req_method(${toRString(method)})`)
     }
 
     // Headers
     const headers: Record<string, string> = {}
 
-    for (const header of prepareRequestHeaders(normalizedRequest)) {
+    for (const header of mergeCookieHeaders(normalizedRequest)) {
       headers[header.name] = header.value
     }
 
     // Auth
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      steps.push(`  req_auth_basic(${toRString(auth.username)}, ${toRString(auth.password)})`)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      steps.push(
+        `  req_auth_basic(${toRString(configuration.auth.username)}, ${toRString(configuration.auth.password)})`,
+      )
     }
 
     if (Object.keys(headers).length) {
@@ -133,11 +133,9 @@ export const rHttr2: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params, _fileName } = normalizedRequest.postData
+      const { mimeType, text, params } = normalizedRequest.postData
 
-      if (_fileName !== undefined) {
-        steps.push(`  req_body_file(${JSON.stringify(_fileName)})`)
-      } else if (mimeType === 'application/json' && text) {
+      if (mimeType === 'application/json' && text) {
         const rList = jsonToRList(text, '  ')
         steps.push(`  req_body_json(${rList})`)
       } else if (mimeType === 'multipart/form-data' && params) {

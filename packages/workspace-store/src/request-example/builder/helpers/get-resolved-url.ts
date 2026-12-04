@@ -25,4 +25,6 @@ export const getResolvedUrl = ({
   path: string
   urlParams?: URLSearchParams
   allowReservedQueryParameters?: Set<string>
-}): string => mergeUrls(resolveServerUrl(server), path, urlParams, { appendPath: true })
+}): string => {
+  return mergeUrls(resolveServerUrl(server), path, urlParams)
+}

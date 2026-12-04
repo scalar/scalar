@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ClientOptionGroup } from '@scalar/blocks/code-example'
 import type { SchemaRenderingProps } from '@scalar/blocks/schema'
-import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObject } from '@scalar/helpers/object/is-object'
 import type { ApiReferenceConfigurationRaw } from '@scalar/types/api-reference'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
@@ -19,7 +18,6 @@ import type {
 } from '@scalar/workspace-store/schemas/navigation'
 import type {
   OpenApiDocument,
-  PathItemObject,
   SchemaObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -36,7 +34,6 @@ import { SpecificationExtension } from '@/features/specification-extension'
 const {
   specificationExtension = SpecificationExtension,
   level = 0,
-  clientDocument,
   clientOptions,
   document,
   authStore,
@@ -57,8 +54,6 @@ const {
      * child tag drops its own padding to keep every section flush left.
      */
     insideTagContainer?: boolean
-    /** Client state holds server selections and edits made in Try It. */
-    clientDocument?: OpenApiDocument
     /** Traversed entries to render */
     entries: TraversedEntry[]
     /** The document object */
@@ -68,8 +63,6 @@ const {
     /** The subset of the configuration object required for the operation component */
     options: Pick<
       ApiReferenceConfigurationRaw,
-      | 'baseServerURL'
-      | 'servers'
       | 'expandAllParameters'
       | 'expandAllResponses'
       | 'hideTestRequestButton'
@@ -172,14 +165,10 @@ const modelSchemas = computed<Record<string, SchemaObject | undefined>>(() =>
   ),
 )
 
-function getPathValue(
-  entry: TraversedOperation | TraversedWebhook,
-): PathItemObject | undefined {
-  return getResolvedPathItem(
-    isWebhook(entry)
-      ? getOwnEntry(document.webhooks, entry.name)
-      : getOwnEntry(document.paths, entry.path),
-  )
+function getPathValue(entry: TraversedOperation | TraversedWebhook) {
+  return isWebhook(entry)
+    ? getResolvedPathItem(document.webhooks?.[entry.name])
+    : getResolvedPathItem(document.paths?.[entry.path])
 }
 </script>
 
@@ -215,11 +204,6 @@ function getPathValue(
         :selectedClient="selectedClient"
         :selectedExample="selectedExample"
         :server="selectedServer"
-        :serverPathValue="
-          isOperation(entry)
-            ? getOwnEntry(clientDocument?.paths, entry.path)
-            : undefined
-        "
         :specificationExtension="specificationExtension" />
     </SectionContainer>
 
@@ -237,7 +221,6 @@ function getPathValue(
       <template v-if="'children' in entry && entry.children?.length">
         <TraversedEntry
           :authStore
-          :clientDocument
           :clientOptions
           :document
           :entries="entry.children"
@@ -269,7 +252,6 @@ function getPathValue(
       :id="entry.id">
       <TraversedEntry
         :authStore
-        :clientDocument
         :clientOptions
         :document
         :entries="entry.children || []"
@@ -298,7 +280,6 @@ function getPathValue(
       :modelsSectionLabel="options.modelsSectionLabel">
       <TraversedEntry
         :authStore
-        :clientDocument
         :clientOptions
         :document
         :entries="entry.children || []"

@@ -4,10 +4,7 @@ import type { ReleaseNotesProvider } from '../config/types'
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages'
 const ANTHROPIC_API_VERSION = '2023-06-01'
-// Sonnet 4.6 does not think unless the request asks it to, so the whole `max_tokens` budget the
-// generator passes goes to the note. Models that think by default spend part of it first, and this
-// provider sends no thinking or effort settings to turn that off.
-const DEFAULT_MODEL = 'claude-sonnet-4-6'
+const DEFAULT_MODEL = 'claude-sonnet-4-5'
 
 type AnthropicProviderOptions = {
   apiKey?: string

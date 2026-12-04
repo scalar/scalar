@@ -17,10 +17,9 @@ const APP_PORT = 5077
  * `VITE_SCALAR_HOTKEY_SYMBOL_SET=non-mac` forces non-Mac hotkey glyphs so {@link ScalarHotkey}
  * matches Linux CI when developers run E2E on macOS. It is baked in at build time, so it must be set
  * on `vite build` (not `vite preview`).
- * `SCALAR_APP_VERSION_OVERRIDE` keeps the response placeholder consistent across releases.
  */
 const viteWebPlayground = {
-  command: `SCALAR_APP_VERSION_OVERRIDE=1.1.54 VITE_SCALAR_HOTKEY_SYMBOL_SET=non-mac pnpm exec vite build --config vite.config.ts && pnpm exec vite preview --config vite.config.ts --host 0.0.0.0 --port ${APP_PORT} --strictPort`,
+  command: `VITE_SCALAR_HOTKEY_SYMBOL_SET=non-mac pnpm exec vite build --config vite.config.ts && pnpm exec vite preview --config vite.config.ts --host 0.0.0.0 --port ${APP_PORT} --strictPort`,
   url: `http://127.0.0.1:${APP_PORT}`,
   reuseExistingServer: !CI,
   // Generous timeout: the command builds the app before the preview server comes up.

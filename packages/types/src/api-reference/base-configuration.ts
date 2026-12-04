@@ -43,8 +43,6 @@ export const baseConfigurationSchema = z.object({
   hideClientButton: z.boolean().optional().default(false).catch(false),
   /** URL to a request proxy for the API client */
   proxyUrl: z.string().optional(),
-  /** HTTP(S) origins treated as local for API proxy routing and OAuth authorization. */
-  trustedLocalOrigins: z.array(z.string()).optional().catch(undefined),
   /**
    * Default OAuth 2.0 redirect URI used to prefill auth flows in the API client.
    *
@@ -107,27 +105,24 @@ export const baseConfigurationSchema = z.object({
    * @default 'summary'
    */
   operationTitleSource: z.enum(['summary', 'path']).optional().default('summary').catch('summary'),
-  /** A built-in color preset, or the slug of a theme a plugin registered */
+  /** A string to use one of the color presets */
   theme: z
-    .union([
-      z.enum([
-        'alternate',
-        'default',
-        'moon',
-        'purple',
-        'solarized',
-        'bluePlanet',
-        'deepSpace',
-        'saturn',
-        'kepler',
-        'elysiajs',
-        'fastify',
-        'mars',
-        'laserwave',
-        'halloween',
-        'none',
-      ]),
-      z.string(),
+    .enum([
+      'alternate',
+      'default',
+      'moon',
+      'purple',
+      'solarized',
+      'bluePlanet',
+      'deepSpace',
+      'saturn',
+      'kepler',
+      'elysiajs',
+      'fastify',
+      'mars',
+      'laserwave',
+      'halloween',
+      'none',
     ])
     .optional()
     .default('default')

@@ -1,4 +1,3 @@
-import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { OpenAPIV3_1 } from '@scalar/openapi-types'
 
 import type { HeaderList, Item, Response } from '@/types'
@@ -54,21 +53,18 @@ export function extractResponses(
       )
     }
 
-    const savedContentType = parseMediaType(readHeader(parseResponseHeaders(response.header), 'Content-Type'))
+    const savedContentType = parseMediaType(readHeader(response.header, 'Content-Type'))
     const mediaType = savedContentType ?? acceptMediaType ?? 'application/json'
-
-    const body = response.body ?? ''
-    const example = isJsonMediaType(mediaType) ? tryParseJson(body) : body
 
     const content =
       hasNoContentStatusCode && !hasExplicitBodyExample
         ? undefined
         : {
             [mediaType]: {
-              schema: inferSchemaFromExample(example),
+              schema: inferSchemaFromExample(response.body || ''),
               examples: {
                 default: {
-                  value: example,
+                  value: tryParseJson(response.body || ''),
                 },
               },
             },
@@ -173,43 +169,22 @@ const hasNoResponseBodyStatusCode = (statusCode: string): boolean => {
   return (numericCode >= 100 && numericCode <= 199) || numericCode === 204 || numericCode === 205 || numericCode === 304
 }
 
-/** Normalizes Postman's serialized headers for media-type lookup. */
-const parseResponseHeaders = (headers: Response['header']): HeaderList => {
-  if (typeof headers !== 'string' && !Array.isArray(headers)) {
-    return []
-  }
-
-  const entries = typeof headers === 'string' ? headers.split(/\r?\n/) : headers
-  return entries.flatMap((header) => {
-    if (typeof header !== 'string') {
-      return [header]
-    }
-
-    const separator = header.indexOf(':')
-    if (separator < 1) {
-      return []
-    }
-
-    return [{ key: header.slice(0, separator).trim(), value: header.slice(separator + 1).trim() }]
-  })
-}
-
-function extractHeaders(headers: Response['header']): { [key: string]: OpenAPIV3_1.HeaderObject } | undefined {
-  if (!Array.isArray(headers)) {
+function extractHeaders(
+  headers: HeaderList | string | null | undefined,
+): { [key: string]: OpenAPIV3_1.HeaderObject } | undefined {
+  if (!headers || typeof headers === 'string') {
     return undefined
   }
   const openapiHeaders: { [key: string]: OpenAPIV3_1.HeaderObject } = {}
-  for (const header of headers) {
-    if (typeof header === 'string') {
-      continue
-    }
-
-    openapiHeaders[header.key] = {
-      schema: {
-        type: 'string',
-        examples: [header.value],
-      },
-    }
+  if (Array.isArray(headers)) {
+    headers.forEach((header) => {
+      openapiHeaders[header.key] = {
+        schema: {
+          type: 'string',
+          examples: [header.value],
+        },
+      }
+    })
   }
   return openapiHeaders
 }

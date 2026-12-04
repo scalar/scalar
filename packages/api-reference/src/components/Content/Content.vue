@@ -103,7 +103,6 @@ const {
       | 'hideTestRequestButton'
       | 'layout'
       | 'oauth2RedirectUri'
-      | 'trustedLocalOrigins'
       | 'orderRequiredPropertiesFirst'
       | 'orderSchemaPropertiesBy'
       | 'expandAllSchemaProperties'
@@ -226,7 +225,6 @@ const infoExtensions = computed(() => getXKeysFromObject(document?.info))
 /** Compute the servers for the document */
 const servers = computed(() =>
   getServers(options?.servers ?? openApiClientDocument.value?.servers, {
-    allowSchemelessHost: options?.servers !== undefined,
     baseServerUrl: options?.baseServerURL,
     documentUrl: clientDocument?.['x-scalar-original-source-url'],
   }),
@@ -462,7 +460,6 @@ provideDocumentOutline('document')
       <TraversedEntry
         v-if="items.length && openApiDocument"
         :authStore
-        :clientDocument="openApiClientDocument"
         :clientOptions
         :document="openApiDocument"
         :entries="items"

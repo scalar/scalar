@@ -16,24 +16,6 @@ response <- request("https://example.com") |>
 resp_body_string(response)`)
   })
 
-  it('keeps GET explicit when uploading a whole file', () => {
-    expect(
-      rHttr2.generate({
-        url: 'https://example.com',
-        method: 'GET',
-        postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' },
-      }),
-    ).toBe(`library(httr2)
-
-response <- request("https://example.com") |>
-  req_method("GET") |>
-  req_headers("Content-Type" = "image/png") |>
-  req_body_file("photo.png") |>
-  req_perform()
-
-resp_body_string(response)`)
-  })
-
   it('returns a POST request', () => {
     const result = rHttr2.generate({
       url: 'https://example.com',

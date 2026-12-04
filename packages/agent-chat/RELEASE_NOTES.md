@@ -9,42 +9,6 @@
   on every release - edits made directly here will be overwritten.
 -->
 
-## 0.12.63 (2026-12-03)
-
-### Text and Markdown API responses now display correctly
-
-Previously, responses with a text/* content type — including Markdown — were incorrectly shown as binary files. This release fixes that so the content is rendered as readable text in both the API Client and Agent Chat.
-
-- Text responses with content types like text/plain or text/markdown are now displayed as text instead of showing a binary file warning.
-- Markdown responses download with a .md extension, and all live text response downloads preserve the original bytes.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01263)
-
-## 0.12.62 (2026-12-01)
-
-### Fix server selection when multiple servers share a URL template
-
-When two servers (for example US and EU) used the same URL template, selecting one could clear the picker or silently keep the wrong server active. Each entry is now independently selectable, the picker tells them apart by name or expanded URL, and request examples and the API client always use the correct host.
-
-- Selecting a server with a shared URL template no longer clears the picker or falls back to a different entry.
-- Request examples and Test Request generate curl commands against the host that matches the selected server's variables.
-- Unnamed servers in the picker now show their expanded URLs so each option is visually distinct.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01262)
-
-## 0.12.61 (2026-11-30)
-
-### Server selection now respects OpenAPI scope inheritance
-
-Operations can now properly inherit server URLs from their path item or document, with selections saved at the correct scope. When you change a server for a path, all operations under that path see the update unless they have their own override.
-
-- Operations without their own server list now share the selection from their path item or document.
-- Server changes made at the path level apply to all operations under that path automatically.
-- Individual operations can override inherited servers and maintain their own selection.
-- Server selections now survive reloads when the same template is still present in the specification.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01261)
-
 ## 0.12.60 (2026-11-26)
 
 ### Fixed download filenames with special characters

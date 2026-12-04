@@ -1,10 +1,9 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, escapeJsString, objectToString } from '@/libs/javascript'
 
 /**
  * node/fetch
@@ -13,7 +12,7 @@ export const nodeFetch: Plugin = {
   target: 'node',
   client: 'fetch',
   title: 'Fetch',
-  generate(request, configuration) {
+  generate(request) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -34,10 +33,7 @@ export const nodeFetch: Plugin = {
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
 
     // Headers
-    const headers = formDataHeaders({
-      ...normalizedRequest,
-      headers: withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration),
-    })
+    const headers = formDataHeaders({ ...normalizedRequest, headers: mergeCookieHeaders(normalizedRequest) })
     if (headers?.length) {
       options.headers = {}
       headers.forEach((header) => {
@@ -54,13 +50,9 @@ export const nodeFetch: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params, _fileName } = normalizedRequest.postData
+      const { mimeType, text, params } = normalizedRequest.postData
 
-      if (_fileName !== undefined) {
-        const upload = buildFileBody(_fileName, 'node')
-        prefix = formatSetup(upload.setup)
-        options.body = upload.body
-      } else if (mimeType === 'application/json' && text) {
+      if (mimeType === 'application/json' && text) {
         try {
           options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(text))})`)
         } catch {

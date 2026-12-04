@@ -9,47 +9,6 @@
   on every release - edits made directly here will be overwritten.
 -->
 
-## 1.86.2 (2026-12-03)
-
-### Smarter example syncing, relative URL fixes, and several search and navigation improvements
-
-This release tightens up how the reference handles relative URLs for documentation links and plugin scripts, fixes several search and keyboard navigation edge cases, and improves consistency between response examples and the request sample and Test Request panels.
-
-- Selecting a named response example now keeps the generated request sample and Test Request in sync, including path parameters, query parameters, and request body.
-- Relative documentation links in your OpenAPI document now resolve against the document or schema that declares them, rather than the page hosting the reference.
-- Relative `pluginUrls` now resolve against the page instead of the API reference bundle, so plugins load correctly when the bundle is served from a CDN.
-- AsyncAPI channels now open in the sidebar when `defaultOpenAllTags` is enabled, and Markdown links to headings within the same operation or introduction now jump correctly.
-- Keyboard navigation in the search dialog is restored after an empty search, the date picker no longer crashes in the standalone bundle, and the sidebar stays below registered host headers.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1862)
-
-## 1.86.1 (2026-12-01)
-
-### Response tabs, media-type pickers, and server selection stay in sync after description updates
-
-This release focuses on correctness when an API description changes at runtime. Selected response tabs, media-type pickers, schemas, and examples now follow the updated content instead of showing stale data. Server selection with shared URL templates and localized external example messages also received fixes.
-
-- Selecting a named server entry (for example EU) no longer clears the picker when multiple servers share the same URL template — each entry is now independently selectable.
-- Response tabs, examples, schemas, and media-type pickers all stay on the correct content when an API description adds, removes, or replaces responses or media types at runtime.
-- External example loading, error, and retry messages are now translated when a locale is configured instead of always appearing in English.
-- Media-type pickers on collapsed response rows are visible on hover or focus again, and a small spacing gap above the picker in expanded rows has been corrected.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1861)
-
-## 1.86.0 (2026-11-30)
-
-### OAuth for local development, server scope fixes, and dynamic schema references
-
-This release improves OAuth workflows with trusted local origins for HTTP authorization endpoints, fixes server URL resolution across document and path scopes, and resolves JSON Schema dynamic references correctly for rendering and examples.
-
-- Add trustedLocalOrigins configuration to allow HTTP OAuth endpoints on internal development hosts without requiring remote proxies.
-- Resolve relative server URLs correctly after variable substitution, preserving the API description base or configured baseServerURL.
-- Respect document, path item, and operation server scopes when selecting and editing OpenAPI servers in Try It and code samples.
-- Fix JSON Schema dynamic reference resolution to use lexical resource bindings, matching schema rendering with JSON and XML examples.
-- Show x-badges after the operation title beside the authentication badge in modern layout, separated by a divider instead of floating above the title.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1860)
-
 ## 1.85.0 (2026-11-26)
 
 ### Control available HTTP clients and switch to system fonts

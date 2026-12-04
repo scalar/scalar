@@ -286,24 +286,6 @@ export type LifecycleHooks = {
   onDestroy?: () => void
 }
 
-/**
- * A named theme a plugin adds to the list of available themes. Select it with `theme: '<slug>'`.
- *
- * The fields match `Theme` in `@scalar/themes`.
- */
-export type PluginTheme = {
-  /** What `theme` uses to select this theme. Built-in theme names (like `moon` or `none`) are reserved. */
-  slug: string
-  /** The label in the theme picker */
-  name: string
-  /**
-   * The CSS: `.light-mode` and `.dark-mode` blocks of `--scalar-*` variables, like the built-in themes. It sits on
-   * top of the default theme, so anything it leaves out comes from there.
-   */
-  theme: string
-  description?: string
-}
-
 export type ApiReferencePlugin = () => {
   name: string
   extensions: SpecificationExtension[]
@@ -317,8 +299,6 @@ export type ApiReferencePlugin = () => {
   apiClientPlugins?: any[]
   /** Enhance sanitized Markdown after it renders in the browser. */
   markdown?: MarkdownRenderHook
-  /** Themes this plugin adds to the list of available themes */
-  themes?: PluginTheme[]
 }
 
 export type ExternalUrls = {
@@ -343,9 +323,6 @@ export type BaseConfiguration = {
   proxyUrl?: string
   /** Default OAuth 2.0 redirect URI used to prefill auth flows in the API client. */
   oauth2RedirectUri?: string
-
-  /** HTTP(S) origins treated as local for API proxy routing and OAuth authorization. */
-  trustedLocalOrigins?: string[]
   /** Key used with CTRL/CMD to open the search modal (defaults to 'k' e.g. CMD+k) */
   searchHotKey?:
     | 'a'
@@ -384,7 +361,7 @@ export type BaseConfiguration = {
   showToolbar: 'localhost' | 'always' | 'never'
   /** Whether to use the operation summary or the operation path for the sidebar and search */
   operationTitleSource: 'summary' | 'path'
-  /** A built-in color preset, or the slug of a theme a plugin registered */
+  /** A string to use one of the color presets */
   theme:
     | 'default'
     | 'alternate'
@@ -401,7 +378,6 @@ export type BaseConfiguration = {
     | 'laserwave'
     | 'halloween'
     | 'none'
-    | (string & {})
   /** Integration type identifier */
   _integration?:
     | 'adonisjs'
@@ -461,12 +437,6 @@ export type { ApiClientTranslations } from './api-client-translations'
 export type ApiReferenceTranslations = {
   /** Optional API Client strings. The client supplies its own English fallback. */
   apiClient?: ApiClientTranslations
-  /** Status text shared by API Reference and API Client when loading remote examples. */
-  externalExample: {
-    loading: string
-    loadFailed: string
-    retry: string
-  }
   common: {
     description: string
     httpMethod: string
@@ -547,8 +517,6 @@ export type ApiReferenceTranslations = {
     headers: string
     pathParameters: string
     queryParameters: string
-    /** Accessible name describing the request example picker. */
-    requestExample?: string
     requestBody: string
     responses: string
     testRequest: string
@@ -848,9 +816,6 @@ type ExtendedConfiguration = {
    *
    * Each module is loaded with a dynamic `import()` before the API reference mounts, and its
    * default export is registered as a plugin (the same shape as the `plugins` entries).
-   *
-   * Paths starting with `/`, `./`, or `../` and unprefixed `.js` or `.mjs` paths resolve against
-   * the page's base URL. The browser resolves other bare specifiers through the page's import map.
    *
    * Unlike `plugins`, this option is JSON-serializable, so integrations that pass their
    * configuration as JSON can load plugins without replacing the whole bundle.

@@ -1,5 +1,4 @@
 import { schemaTranslations } from '@scalar/blocks/schema'
-import { externalExampleTranslations } from '@scalar/blocks/shared'
 import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
 
 export const zhCn = {
@@ -78,7 +77,6 @@ export const zhCn = {
     headers: '请求头',
     pathParameters: '路径参数',
     queryParameters: '查询参数',
-    requestExample: '请求示例',
     requestBody: '请求体',
     responses: '响应',
     testRequest: '测试请求',
@@ -96,7 +94,6 @@ export const zhCn = {
     status: '状态',
   },
   schema: schemaTranslations['zh-CN'].schema,
-  externalExample: externalExampleTranslations['zh-CN'].externalExample,
   download: {
     openapi: '下载 OpenAPI 文档',
     asyncapi: '下载 AsyncAPI 文档',

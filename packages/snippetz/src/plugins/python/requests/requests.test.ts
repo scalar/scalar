@@ -175,7 +175,7 @@ describe('pythonRequests', () => {
     )
 
     expect(result).toBe(`requests.get("https://example.com",
-    auth=("user".encode("utf-8"), "pass".encode("utf-8"))
+    auth=("user", "pass")
 )`)
   })
 

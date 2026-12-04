@@ -1,14 +1,14 @@
-import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { preventPollution } from '@scalar/helpers/object/prevent-pollution'
 
+import { decodeUriFragment } from '@/helpers/decode-uri-fragment'
 import { getId } from '@/helpers/get-schemas'
 import { getValueByPath } from '@/helpers/get-value-by-path'
 import { isFilePath } from '@/helpers/is-file-path'
 import { isHttpUrl } from '@/helpers/is-http-url'
 import { resolveReferencePath } from '@/helpers/resolve-reference-path'
-import { resolveResourcePath, tryResolveResourcePath } from '@/helpers/resolve-resource-path'
+import { resolveResourcePath } from '@/helpers/resolve-resource-path'
 import { setValueAtPath } from '@/helpers/set-value-at-path'
 import { toRelativePath } from '@/helpers/to-relative-path'
 import { getRaw } from '@/magic-proxy/symbols'
@@ -30,7 +30,6 @@ import {
   type SchemaIdentity,
   bundledDocumentUri,
   documentReferences,
-  resolveInitialDynamicRef,
 } from './document-references'
 import { documentTraversal } from './document-traversal'
 import { type RelocationTarget, type SourceReference, relocateReferences } from './relocate-references'
@@ -55,10 +54,7 @@ export function isLocalRef(value: string): boolean {
   return value.startsWith('#')
 }
 
-/** The loaded content and the final HTTP URL when the request followed a redirect. */
-export type ResolveResult =
-  | { ok: true; data: unknown; raw: string; retrievalUrl?: string }
-  | { ok: false; status?: number }
+export type ResolveResult = { ok: true; data: unknown; raw: string } | { ok: false; status?: number }
 
 /**
  * Resolves a string by finding and executing the appropriate plugin.
@@ -382,8 +378,6 @@ type NodeProcessContext = {
   rootNode: UnknownObject
   loaders: LoaderPlugin[]
   origin: string
-  /** Server workspace chunks keep the base of their referring description. */
-  inChunk?: boolean
   /** Resolve a reference in this node's resource, including bundled targets. */
   resolveReference: (
     reference: string,
@@ -842,11 +836,14 @@ export const bundleDocument = async (
   const setPath = (target: object, path: string, value: unknown): void => setValueAtPath(target, path, value, parsePath)
   const customTraversal = config.traversal === 'document' && config.includeCustomReferences === true
   const createTraversal = (): ReturnType<typeof documentTraversal> =>
-    documentTraversal(documentRoot, {
-      aware: config.traversal === 'document',
-      enabled: config.traversal === 'document' || diagnostics !== undefined,
-      includeCustomReferences: customTraversal,
-    })
+    documentTraversal(
+      config.traversal === 'document',
+      documentRoot['swagger'] === '2.0',
+      documentRoot['swagger'] !== '2.0' && !String(documentRoot['openapi']).startsWith('3.0.'),
+      config.traversal === 'document' || diagnostics !== undefined,
+      typeof documentRoot['asyncapi'] === 'string',
+      customTraversal,
+    )
   const traversal = createTraversal()
   /** Vocabulary changes must resolve authored references rather than bundled storage pointers. */
   const authoredReferences = customTraversal ? new WeakMap<object, string>() : undefined
@@ -872,7 +869,14 @@ export const bundleDocument = async (
   }
   /** Native references may reinterpret custom subtrees; caller-supplied visited nodes stay excluded. */
   const processedContexts = customTraversal ? new WeakMap<object, ReturnType<typeof traversal.location>[]>() : undefined
-  traversal.register(documentRoot, getDefaultOrigin())
+  traversal.register(
+    documentRoot,
+    getDefaultOrigin(),
+    config.traversal === 'document' &&
+      !('openapi' in documentRoot || 'swagger' in documentRoot || 'asyncapi' in documentRoot)
+      ? 'schema'
+      : 'object',
+  )
   const deferredCopies: (() => void)[] = []
   const copyReferences = (owner: object, ...args: Parameters<typeof resolveAndCopyReferences>): void => {
     const exposure = processedContexts?.get(owner)?.at(-1)
@@ -934,7 +938,6 @@ export const bundleDocument = async (
       id: typeof id === 'string' && id !== '' ? id : undefined,
       idKeyword: vocabulary.idKeyword,
       anchor: vocabulary.anchors && typeof node.$anchor === 'string' ? node.$anchor : undefined,
-      dynamicAnchor: vocabulary.anchors && typeof node.$dynamicAnchor === 'string' ? node.$dynamicAnchor : undefined,
     }
   }
   const references = documentReferences(
@@ -1272,13 +1275,6 @@ export const bundleDocument = async (
     }
   }
 
-  const dynamicDocuments = new Map<string, { document: unknown; retrievalUri: string }>()
-  const retainDynamicDocument = (key: string, document: unknown, retrievalUri: string): void => {
-    dynamicDocuments.set(key, { document, retrievalUri })
-    setPath(documentRoot, `/${config.externalDocumentsKey}/${escapeJsonPointer(key)}`, document)
-    setPath(documentRoot, `/${config.externalDocumentsMappingsKey}/${escapeJsonPointer(key)}`, retrievalUri)
-  }
-
   const bundler = async (
     root: unknown,
     origin: string = defaultOrigin,
@@ -1349,7 +1345,6 @@ export const bundleDocument = async (
       rootNode: documentRoot as UnknownObject,
       loaders: loaderPlugins,
       origin: nodeOrigin,
-      ...(isChunkParent ? { inChunk: true } : {}),
       resolveReference: (reference: string): ReturnType<NodeProcessContext['resolveReference']> => {
         const resolved = resolveReference(reference)
         return (
@@ -1366,47 +1361,6 @@ export const bundleDocument = async (
 
     const authoredReference = hasRef(root) ? root.$ref : undefined
     await executeHooks('onBeforeNodeProcess', root as UnknownObject, context)
-
-    // Dynamic references keep their URI and the complete initial resource. Rewriting to a
-    // storage pointer or pruning anchor declarations would change which schema can bind.
-    if (
-      isObject(root) &&
-      typeof root.$dynamicRef === 'string' &&
-      (config.traversal !== 'document' ||
-        getSchemaVocabulary(location?.context, location?.customReferences)?.anchors) &&
-      !config.preserveReference?.(root.$dynamicRef, { origin: nodeOrigin })
-    ) {
-      const prefix = root.$dynamicRef.split('#', 1)[0]
-      // A retrieval base cannot make a relative reference valid under an opaque lexical base.
-      const lexicalUri = prefix ? tryResolveResourcePath(nodeOrigin, prefix) : undefined
-      const retrievalOrigin = references.retrievalOrigin(root) ?? nodeOrigin
-      const retrievalUri =
-        lexicalUri === undefined || retrievalOrigin === nodeOrigin
-          ? lexicalUri
-          : tryResolveResourcePath(retrievalOrigin, prefix)
-      if (retrievalUri !== undefined) {
-        const known = resolveInitialDynamicRef(references, prefix, nodeOrigin)
-        if (known?.documentPath.length) {
-          const source = isObject(known.document) ? references.source(known.document)?.uri : undefined
-          retainDynamicDocument(known.documentPath[1]!, known.document, source ?? retrievalUri)
-          await bundler(known.document, source ?? retrievalUri, false, depth + 1, known.documentPath)
-        } else if (
-          !known &&
-          (!isHttpUrl(references.sourceOrigin(root) ?? getDefaultOrigin()) || isHttpUrl(retrievalUri))
-        ) {
-          const result = await loadDocument(retrievalUri)
-          if (result.ok && result.data !== undefined) {
-            const document = await prepareDocument(result.data, retrievalUri)
-            const key = await generate(toRelativePath(retrievalUri, mappingOrigin))
-            const path = [config.externalDocumentsKey, key]
-            traversal.register(document, retrievalUri, 'schema')
-            references.register(document, retrievalUri, path)
-            retainDynamicDocument(key, document, retrievalUri)
-            await bundler(document, retrievalUri, false, depth + 1, path)
-          }
-        }
-      }
-    }
 
     const visitChild = (key: string, deferred = false): Promise<void> => {
       const parentNode: unknown = deferred
@@ -1737,12 +1691,10 @@ export const bundleDocument = async (
             initialTarget && !isChunk
               ? await prepareTarget(initialTarget, context, location, referenceSource)
               : initialTarget
-          // A hook can add a target after the complete external document was already traversed.
           if (
             target &&
             !isChunk &&
-            (target !== initialTarget ||
-              references.identity(result.data)?.visitReferencedSubtrees ||
+            (references.identity(result.data)?.visitReferencedSubtrees ||
               (customTraversal && target.document !== result.data))
           ) {
             await bundler(
@@ -1882,9 +1834,6 @@ export const bundleDocument = async (
     }
   }
   applyDeferredCopies()
-  for (const [key, { document, retrievalUri }] of dynamicDocuments) {
-    retainDynamicDocument(key, document, retrievalUri)
-  }
 
   // Cache indexing reserves keys before we know which edges will be preserved.
   // Do not expose reservations for resources that were never included in the output.
@@ -1907,16 +1856,11 @@ export const bundleDocument = async (
       outputBase: config.outputBase,
     })
   }
-  // Dynamic targets need retrieval aliases even in a full bundle without an explicit URL map.
-  const keepAllMappings = config.urlMap || isPartialBundling
-  if (!keepAllMappings && dynamicDocuments.size === 0) {
-    delete documentRoot[config.externalDocumentsMappingsKey]
-  } else if (!keepAllMappings || relocate || customTraversal) {
+  if (relocate || customTraversal) {
     const documents = documentRoot[config.externalDocumentsKey]
     const mappings = Object.fromEntries(
       Object.entries(documentRoot[config.externalDocumentsMappingsKey]).filter(
-        ([key]) =>
-          (keepAllMappings || dynamicDocuments.has(key)) && isObject(documents) && Object.hasOwn(documents, key),
+        ([key]) => isObject(documents) && Object.hasOwn(documents, key),
       ),
     )
     Object.defineProperty(documentRoot, config.externalDocumentsMappingsKey, {
@@ -1925,6 +1869,13 @@ export const bundleDocument = async (
       configurable: true,
       writable: true,
     })
+  }
+
+  // Keep urlMappings when doing partial bundling to track hash values and handle collisions
+  // For full bundling without urlMap config, remove the mappings to clean up the output
+  if (!config.urlMap && !isPartialBundling) {
+    // Remove the external document mappings from the output when doing a full bundle without urlMap config
+    delete documentRoot[config.externalDocumentsMappingsKey]
   }
 
   return rawSpecification

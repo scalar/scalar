@@ -14,16 +14,11 @@ import { useBindCx } from '@scalar/use-hooks/useBindCx'
 
 import { THEME_CSS_VARS, useThemeSwatches } from './useThemeSwatches'
 
-const { css, baseCss = '' } = defineProps<{
+const { css } = defineProps<{
   css: string
-  /** The theme CSS this one sits on top of, used for any color `css` leaves out */
-  baseCss?: string
 }>()
 
-const { colors } = useThemeSwatches(
-  () => css,
-  () => baseCss,
-)
+const { colors } = useThemeSwatches(() => css)
 
 defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()

@@ -1,6 +1,6 @@
 # C# SDK generator from OpenAPI
 
-Scalar can generate a .NET SDK in C# from your OpenAPI document and publish it to NuGet through a workflow in your own repository. **The C# target is generally available**, and runs through the same end-to-end tests as the other GA targets. There is no public C# sample yet, so this page shows configuration, publishing, and the behaviour our docs commit to, and it labels anything else as what the generator targets rather than output you can already read.
+Scalar can generate a .NET SDK in C# from your OpenAPI document and publish it to NuGet through a workflow in your own repository. **The C# target is experimental.** It generates working code and is in the same continuous integration matrix as the generally available targets, but it has not reached GA, and there is no public C# sample yet. So this page shows configuration, publishing, and the behaviour our docs commit to, and it labels anything else as what the generator targets rather than output you can already read.
 
 ## Why .NET teams end up here
 
@@ -28,11 +28,11 @@ await foreach (var item in page.Paginate())
 }
 ```
 
-To step through one page at a time, the page exposes `page.HasNext()` and `page.Next()`. For cursor-id schemes, where the next request uses an identifier from the last item, the C# target reads `itemCursor`, which several other targets do not.
+To step through one page at a time, the page exposes `page.HasNext()` and `page.Next()`. For cursor-id schemes, where the next request uses an identifier from the last item, the C# target reads `itemCursor`, which several other experimental targets do not.
 
 **Resource tree and naming.** Resources and methods come from the same configuration as every other target, with normalised verbs (`List`, `Retrieve`, `Create`) cased for C#.
 
-**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default, for network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, idempotency keys, and typed errors exposing status, headers, and the parsed body. Confirm how each surfaces in C# by reading your preview.
+**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default, for network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, idempotency keys, and typed errors exposing status, headers, and the parsed body. On an experimental target, confirm how each surfaces in C# by reading your preview.
 
 **Authentication.** API keys in a header, query, or cookie; HTTP Basic and Bearer; OAuth 2.0 and OIDC, each with an environment variable default.
 
@@ -74,9 +74,9 @@ OpenAPI Generator's [`csharp` generator](https://openapi-generator.tech/docs/gen
 
 If you need a Unity client, .NET Framework support, or tight Generic Host integration out of the box, OpenAPI Generator covers those today, and we would point you to it.
 
-| | Scalar C# target | OpenAPI Generator `csharp` |
+| | Scalar C# target (experimental) | OpenAPI Generator `csharp` |
 | --- | --- | --- |
-| Status | Generally available | Stable |
+| Status | Experimental | Stable |
 | HTTP and DI | One generated client | `generichost` (default), `httpclient`, `restsharp`, `unityWebRequest` |
 | Target frameworks | Set by the generator | Configurable; default `net10.0` |
 | `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
@@ -90,7 +90,7 @@ For a broader look at when OpenAPI Generator is the right tool, read [OpenAPI Ge
 
 <scalar-detail title="Is the C# SDK generator production ready?">
 
-Yes. C# is generally available and runs through the same end-to-end tests as the other GA targets. There is no public C# sample yet, so generate a preview from your own document before you ship it.
+Not yet. C# is experimental. It generates working code and sits in the same continuous integration matrix as the GA targets. Talk to us before you ship it to customers.
 
 </scalar-detail>
 

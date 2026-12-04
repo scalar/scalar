@@ -1,23 +1,5 @@
 # @scalar/agent-chat
 
-## 0.12.63
-
-### Patch Changes
-
-- [#11346](https://github.com/scalar/scalar/pull/11346): Display non-streaming `text/*` responses as text in the API Client and Agent Chat. In the API Client, large text responses use the virtualized viewer, Markdown downloads use `.md`, and downloads preserve the original bytes of live text responses.
-
-## 0.12.62
-
-### Patch Changes
-
-- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
-
-## 0.12.61
-
-### Patch Changes
-
-- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
-
 ## 0.12.60
 
 ### Patch Changes

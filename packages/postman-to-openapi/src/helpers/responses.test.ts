@@ -107,96 +107,9 @@ describe('responses', () => {
 
     const result = extractResponses(responses)
 
+    // The function infers schema from the string itself, not parsed JSON
     expect(result?.['200']?.content?.['application/json']?.schema).toEqual({
-      type: 'object',
-      properties: {
-        id: { type: 'number' },
-        name: { type: 'string' },
-      },
-    })
-  })
-
-  it('infers the schema of a +json body and its null fields', () => {
-    const responses: Response[] = [
-      {
-        code: 404,
-        header: [{ key: 'Content-Type', value: 'application/problem+json' }],
-        body: '{"title": "Not found", "detail": null}',
-      },
-    ]
-
-    const result = extractResponses(responses)
-
-    expect(result?.['404']?.content?.['application/problem+json']?.schema).toEqual({
-      type: 'object',
-      properties: {
-        title: { type: 'string' },
-        detail: { type: 'null' },
-      },
-    })
-  })
-
-  it('keeps the schema and example as strings for a non-JSON body that looks like JSON', () => {
-    const responses: Response[] = [
-      {
-        code: 200,
-        header: [{ key: 'Content-Type', value: 'text/plain' }],
-        body: '42',
-      },
-    ]
-
-    const result = extractResponses(responses)
-
-    expect(result?.['200']?.content?.['text/plain']).toStrictEqual({
-      schema: { type: 'string' },
-      examples: { default: { value: '42' } },
-    })
-  })
-
-  it('infers item schemas for every shape in a JSON array', () => {
-    const responses: Response[] = [
-      {
-        code: 200,
-        body: '[null, {"id": 1}, {"id": "two"}, {"id": 3}]',
-      },
-    ]
-
-    const result = extractResponses(responses)
-
-    expect(result?.['200']?.content?.['application/json']).toStrictEqual({
-      schema: {
-        type: 'array',
-        items: {
-          anyOf: [
-            { type: 'null' },
-            { type: 'object', properties: { id: { type: 'number' } } },
-            { type: 'object', properties: { id: { type: 'string' } } },
-          ],
-        },
-      },
-      examples: { default: { value: [null, { id: 1 }, { id: 'two' }, { id: 3 }] } },
-    })
-  })
-
-  it('preserves a literal __proto__ property in the JSON response schema', () => {
-    const responses: Response[] = [
-      {
-        code: 200,
-        body: '{"__proto__": "literal", "id": 1}',
-      },
-    ]
-
-    const result = extractResponses(responses)
-
-    expect(result?.['200']?.content?.['application/json']).toStrictEqual({
-      schema: {
-        type: 'object',
-        properties: {
-          ['__proto__']: { type: 'string' },
-          id: { type: 'number' },
-        },
-      },
-      examples: { default: { value: { ['__proto__']: 'literal', id: 1 } } },
+      type: 'string',
     })
   })
 
@@ -472,36 +385,13 @@ describe('responses', () => {
 
     const result = extractResponses(responses)
 
+    // The function infers schema from the string itself, not parsed JSON
     expect(result?.['200']?.content?.['application/json']?.schema).toEqual({
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { id: { type: 'number' } },
-      },
+      type: 'string',
     })
   })
 
   describe('media-type selection', () => {
-    it.each([
-      { format: 'a raw header block', header: 'X-Response: saved\r\ncontent-type: Text/Plain; charset=utf-8' },
-      {
-        format: 'a mixed header list',
-        header: [
-          { key: 'Content-Type', value: 'application/json', disabled: true },
-          'Content-Type: text/plain; charset=utf-8',
-        ],
-      },
-    ])('honors Content-Type in $format', ({ header }) => {
-      const result = extractResponses([{ code: 200, header, body: '42' }], undefined, 'application/json')
-
-      expect(result?.['200']?.content).toStrictEqual({
-        'text/plain': {
-          schema: { type: 'string' },
-          examples: { default: { value: '42' } },
-        },
-      })
-    })
-
     it('uses the saved response Content-Type header', () => {
       const responses: Response[] = [
         {

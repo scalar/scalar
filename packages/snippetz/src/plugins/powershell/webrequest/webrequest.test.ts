@@ -173,10 +173,11 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass').SecurePassword
-$credential = [pscredential]::new('user', $password)
+    expect(result).toBe(`$headers = @{
+  'Authorization' = 'Basic dXNlcjpwYXNz'
+}
 
-$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
+$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Headers $headers
 $response`)
   })
 
@@ -184,6 +185,40 @@ $response`)
     const result = powershellWebrequest.generate({
       url: 'https://example.com',
     })
+
+    expect(result).toBe(`$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET'
+$response`)
+  })
+
+  it('omits auth when username is missing', () => {
+    const result = powershellWebrequest.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe(`$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET'
+$response`)
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = powershellWebrequest.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
 
     expect(result).toBe(`$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET'
 $response`)
@@ -202,10 +237,11 @@ $response`)
       },
     )
 
-    expect(result).toBe(`$password = [System.Net.NetworkCredential]::new('', 'pass:word!').SecurePassword
-$credential = [pscredential]::new('user@example.com', $password)
+    expect(result).toBe(`$headers = @{
+  'Authorization' = 'Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh'
+}
 
-$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Authentication Basic -Credential $credential
+$response = Invoke-WebRequest -Uri 'https://example.com' -Method 'GET' -Headers $headers
 $response`)
   })
 

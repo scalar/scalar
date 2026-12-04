@@ -43,7 +43,7 @@ const getOpacity = (picker: Locator): Promise<number> =>
 
 for (const layout of ['modern', 'classic'] as const) {
   test.describe(layout, () => {
-    test('reveals the picker on a narrow collapsed response and supports keyboard selection', async ({ page }) => {
+    test('shows the picker on a narrow collapsed response and supports keyboard selection', async ({ page }) => {
       const viewportWidth = 320
       await page.setViewportSize({ width: viewportWidth, height: 844 })
       const example = await serveExample({ content, layout })
@@ -60,12 +60,7 @@ for (const layout of ['modern', 'classic'] as const) {
       const picker = responses.getByRole('button', { name: /Selected Content Type/ })
       await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
       await expect(picker).toHaveText(/application\/json/)
-      // Collapsed rows keep the picker out of the way until the reader engages with the row.
-      await expect.poll(() => getOpacity(picker)).toBe(0)
-      await disclosure.hover({ position: { x: 8, y: 8 } })
       await expect.poll(() => getOpacity(picker)).toBe(1)
-      await page.mouse.move(0, 0)
-      await expect.poll(() => getOpacity(picker)).toBe(0)
 
       const disclosureBox = await disclosure.boundingBox()
       const pickerBox = await picker.boundingBox()
@@ -84,7 +79,6 @@ for (const layout of ['modern', 'classic'] as const) {
       await disclosure.focus()
       await page.keyboard.press('Tab')
       await expect(picker).toBeFocused()
-      await expect.poll(() => getOpacity(picker)).toBe(1)
       await page.keyboard.press('Enter')
       await expect(page.getByRole('option', { name: 'text/csv', exact: true })).toBeVisible()
       await page.keyboard.press('End')
@@ -111,11 +105,6 @@ for (const layout of ['modern', 'classic'] as const) {
       const picker = responses.getByRole('button', { name: /Selected Content Type/ })
       await expect(responses.getByText('Item name', { exact: true })).toBeVisible()
       await expect.poll(() => getOpacity(picker)).toBe(1)
-
-      const heading = page.getByRole('heading', { name: 'Responses', exact: true })
-      const hairline = await heading.evaluate((element) => element.getBoundingClientRect().bottom)
-      const pickerTop = await picker.evaluate((element) => element.getBoundingClientRect().top)
-      expect(pickerTop - hairline).toBeCloseTo(10, 0)
 
       await picker.click()
       await page.getByRole('option', { name: 'text/csv', exact: true }).click()

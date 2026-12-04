@@ -1,5 +1,4 @@
 import { setSandboxTransport } from './sandbox-adapter'
-import { getSandboxErrorMessage } from './sandbox-error-message'
 import { runSandboxExecution } from './sandbox-frame-server'
 import { SANDBOX_CHANNEL } from './sandbox-protocol'
 
@@ -18,7 +17,7 @@ export const registerInProcessSandbox = (): void => {
         channel: SANDBOX_CHANNEL,
         kind: 'done',
         id: request.id,
-        error: getSandboxErrorMessage(error),
+        error: error instanceof Error ? error.message : String(error),
       })
     })
   })

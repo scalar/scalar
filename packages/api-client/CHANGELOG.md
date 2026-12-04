@@ -1,44 +1,5 @@
 # @scalar/api-client
 
-## 3.30.2
-
-### Patch Changes
-
-- [#11319](https://github.com/scalar/scalar/pull/11319): Accept structured Basic Auth credentials in Snippetz's print API and support them across generators. An explicitly empty username or password is included in the generated credentials. An explicit `Authorization` header takes precedence over configured credentials. Generators use the client's Basic Auth API where supported and a UTF-8 encoded header where needed. Scalar masks entered credentials in the preview.
-- [#11297](https://github.com/scalar/scalar/pull/11297): Preserve a leading `@` in generated cURL request bodies and support whole-body file upload snippets.
-
-  When calling `@scalar/snippetz` directly, pass `postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' }` to generate a whole-body file upload. Browser JavaScript snippets use a file selected through an HTML file input. For inline bodies, cURL sends a leading `@` in `postData.text` literally.
-
-  VS Code REST Client appends CRLF when it includes a file as an entire `multipart/form-data` body. Use the cURL snippet when the file bytes must match exactly.
-- [#11345](https://github.com/scalar/scalar/pull/11345): Localize the byte count, units, and copy and download buttons for streaming responses.
-- [#11324](https://github.com/scalar/scalar/pull/11324): Prefill required path parameters from OpenAPI 3.1 and later schema constants in Test Request so the request can be sent without entering the fixed value manually.
-
-  Keep path placeholders in code samples for older API descriptions when a schema constant is the only supplied value. Accept populated OpenAPI 3.2 path examples authored with `dataValue` or `serializedValue` when sending requests.
-- [#11344](https://github.com/scalar/scalar/pull/11344): Preserve large plain-text responses verbatim and add a Raw view for large JSON responses. JSON Preview preserves large integers and duplicate keys. Very large JSON opens in Raw, and the Copy action copies the full original response text.
-
-  Keep Find matches visible in long response lines, including lines that exceed the browser’s maximum scroll width.
-- [#11314](https://github.com/scalar/scalar/pull/11314): Show an error for an invalid UTF-8 record in JSON sequences and JSON Lines streams while keeping the surrounding records visible.
-- [#11360](https://github.com/scalar/scalar/pull/11360): Stop flagging an empty optional parameter as invalid when its schema has a format (`date`, `date-time`, `time`, `email`, `uri`). A required parameter left empty is still flagged.
-- [#11346](https://github.com/scalar/scalar/pull/11346): Display non-streaming `text/*` responses as text in the API Client and Agent Chat. In the API Client, large text responses use the virtualized viewer, Markdown downloads use `.md`, and downloads preserve the original bytes of live text responses.
-
-## 3.30.1
-
-### Patch Changes
-
-- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
-- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
-
-## 3.30.0
-
-### Minor Changes
-
-- [#11272](https://github.com/scalar/scalar/pull/11272): Add `trustedLocalOrigins` so explicitly configured development origins can use HTTP for OAuth authorization and bypass remote proxies for API and OAuth requests.
-
-### Patch Changes
-
-- [#11257](https://github.com/scalar/scalar/pull/11257): Stop the OAuth2 auth form from loading Zod. It only needed the list of PKCE methods, but importing that list from `@scalar/types/entities` also built that module's Zod schemas, which kept all of Zod in the initial bundle of the API Reference. Drop the unused `zod` dependency.
-- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
-
 ## 3.29.2
 
 ### Patch Changes

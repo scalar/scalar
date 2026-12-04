@@ -5,7 +5,6 @@ import Sandbox from 'postman-sandbox'
 import { buildSandboxContextFromScopes } from '../build-sandbox-context'
 import type { ConsoleContext } from '../context/console'
 import type { TestResult } from '../execute-post-response-script'
-import { getSandboxErrorMessage } from './sandbox-error-message'
 import { getSandboxOrigins } from './sandbox-origins'
 import { SANDBOX_CHANNEL, type SandboxExecuteRequest, type SandboxOutboundMessage } from './sandbox-protocol'
 
@@ -24,6 +23,14 @@ type AssertionEvent = {
   passed: boolean
   skipped: boolean
   error: { message?: string } | null
+}
+
+const toErrorMessage = (error: unknown): string => {
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message
+  }
+
+  return String(error)
 }
 
 const upsertTestResult = (testResults: TestResult[], assertion: AssertionEvent, duration: number): void => {
@@ -149,9 +156,8 @@ export const runSandboxExecution = async (
 
           if (error) {
             const duration = Number((performance.now() - scriptExecutionStartedAt).toFixed(2))
-            const errorMessage = getSandboxErrorMessage(error)
+            const errorMessage = toErrorMessage(error)
             done.error = errorMessage
-            done.errorReported = true
 
             emit({
               channel: SANDBOX_CHANNEL,
@@ -198,7 +204,7 @@ export const startSandboxFrameServer = (): (() => void) => {
   /**
    * Origin we pin `postMessage` exchanges to.
    *
-   * The iframe is loaded same-origin with its host, so both the parent we
+   * The iframe is loaded same-origin with its host (see `sandbox.html`), so both the parent we
    * post to and the parent we accept from are pinned to `window.location.origin`. This prevents
    * a hostile cross-origin opener from feeding fake execute requests into the sandbox, and stops
    * sandbox output (which can include user secrets returned via `pm.environment`) from leaking
@@ -232,7 +238,7 @@ export const startSandboxFrameServer = (): (() => void) => {
         channel: SANDBOX_CHANNEL,
         kind: 'done',
         id: (data as SandboxExecuteRequest).id,
-        error: getSandboxErrorMessage(error),
+        error: toErrorMessage(error),
       })
     })
   }

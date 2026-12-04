@@ -132,6 +132,38 @@ describe('goNative', () => {
     expect(result).not.toContain('req.SetBasicAuth(')
   })
 
+  it('omits auth when username is missing', () => {
+    const result = goNative.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).not.toContain('req.SetBasicAuth(')
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = goNative.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
+
+    expect(result).not.toContain('req.SetBasicAuth(')
+  })
+
   it('handles special characters in auth credentials', () => {
     const result = goNative.generate(
       {

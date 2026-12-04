@@ -1,5 +1,4 @@
 import { schemaTranslations } from '@scalar/blocks/schema'
-import { externalExampleTranslations } from '@scalar/blocks/shared'
 import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
 
 export const ar = {
@@ -78,7 +77,6 @@ export const ar = {
     headers: 'الرؤوس',
     pathParameters: 'معاملات المسار',
     queryParameters: 'معاملات الاستعلام',
-    requestExample: 'مثال الطلب',
     requestBody: 'جسم الطلب',
     responses: 'الاستجابات',
     testRequest: 'اختبار الطلب',
@@ -96,7 +94,6 @@ export const ar = {
     status: 'الحالة',
   },
   schema: schemaTranslations['ar'].schema,
-  externalExample: externalExampleTranslations['ar'].externalExample,
   download: {
     openapi: 'تنزيل مستند OpenAPI',
     asyncapi: 'تنزيل مستند AsyncAPI',

@@ -114,27 +114,6 @@ test.describe('ScalarSidebar', () => {
     })
   })
 
-  /**
-   * A nested list slides over the list it opened from. Buttons left behind must leave the tab order,
-   * including custom buttons passed through the #button slot.
-   */
-  test.describe('Custom nested button', () => {
-    test.use({ component: 'ScalarSidebar', story: 'Custom Nested Button' })
-
-    test('Hides the custom opener from the keyboard', async ({ page }) => {
-      // Hidden buttons drop out of the accessibility tree, so include them to keep finding the opener
-      const opener = page.getByRole('button', { name: 'Custom Opener', includeHidden: true })
-      await opener.click()
-
-      await expect(opener).toBeHidden()
-
-      // Shift+Tab from Back skips the hidden opener and lands on the search field above the list
-      await page.getByRole('button', { name: 'Back' }).focus()
-      await page.keyboard.press('Shift+Tab')
-      await expect(page.getByRole('searchbox', { name: 'Enter search query' })).toBeFocused()
-    })
-  })
-
   /** The sidebar items use rounded-lg, which is the only coverage of that step in the scale. */
   themes.forEach((theme) =>
     test.describe(`Theme ${theme}`, () => {

@@ -211,7 +211,7 @@ export type Response = {
   originalRequest?: Request
   responseTime?: string | number | null
   timings?: object | null
-  header?: (Header | string)[] | string | null
+  header?: HeaderList | string | null
   cookie?: Cookie[]
   body?: string | null
   status?: string

@@ -23,7 +23,6 @@ export const pt = {
     'requestBody': 'Corpo da requisição',
     'requestName': 'Nome da requisição',
     'label': 'Requisição: {name}',
-    'requestLabel': 'Solicitação',
   },
   'responseBlock': {
     'requestFailed': 'Falha na requisição',
@@ -188,9 +187,6 @@ export const pt = {
   },
   'responseBodyStreaming': {
     'body': 'Corpo',
-    'received': 'Recebido: {size}',
-    'copyText': 'Copiar texto',
-    'downloadText': 'Baixar texto',
     'listening': 'Aguardando dados…',
     'cancel': 'Cancelar',
   },

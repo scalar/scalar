@@ -1,84 +1,13 @@
 import { ScalarButton } from '@scalar/components/button'
-import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
-
-import { provideLocalization } from '@/v2/features/localization'
+import { nextTick } from 'vue'
 
 import ResponseBodyStreaming from './ResponseBodyStreaming.vue'
 
 enableAutoUnmount(afterEach)
 
 describe('ResponseBodyStreaming', () => {
-  it('localizes the NDJSON byte count, units, and transcript actions as the locale changes', async () => {
-    const { readable, writable } = new TransformStream<Uint8Array>()
-    const reader = readable.getReader()
-    const writer = writable.getWriter()
-    const localization = ref<ApiReferenceLocalization>({ locale: 'fr' })
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          provideLocalization(localization)
-          return () => h(ResponseBodyStreaming, { reader, contentType: 'application/x-ndjson' })
-        },
-      }),
-    )
-    const buttonLabels = (): string[] => wrapper.findAll('button').map((button) => button.text())
-    try {
-      expect(wrapper.text()).toContain('Reçu : 0\u202fo')
-      expect(buttonLabels()).toContain('Annuler')
-
-      const record = JSON.stringify({ text: 'a'.repeat(1018) }) + '\n'
-      await writer.write(new TextEncoder().encode(record))
-      await flushPromises()
-      expect(wrapper.text()).toContain('Reçu : 1,03\u202fko')
-      expect(buttonLabels()).toContain('Copier le texte')
-      expect(buttonLabels()).toContain('Télécharger le texte')
-
-      await writer.close()
-      await flushPromises()
-      expect(wrapper.text()).toContain('Reçu : 1,03\u202fko')
-      expect(buttonLabels()).not.toContain('Annuler')
-      expect(buttonLabels()).toContain('Copier le texte')
-      expect(buttonLabels()).toContain('Télécharger le texte')
-
-      localization.value = { locale: 'en' }
-      await flushPromises()
-      expect(wrapper.text()).toContain('1.03 kB received')
-      expect(buttonLabels()).toContain('Copy text')
-      expect(buttonLabels()).toContain('Download text')
-    } finally {
-      writer.releaseLock()
-    }
-  })
-
-  it.each([
-    ['application/json-seq', '\x1e{"id":1}\n', '\x1e{"id":2}\n'],
-    ['application/x-ndjson', '{"id":1}\n', '\n{"id":2}\n'],
-  ])('keeps displaying %s records around an invalid UTF-8 record', async (contentType, first, next) => {
-    const { readable, writable } = new TransformStream<Uint8Array>()
-    const writer = writable.getWriter()
-    const encoder = new TextEncoder()
-    const wrapper = mount(ResponseBodyStreaming, {
-      props: { reader: readable.getReader(), contentType },
-    })
-
-    await writer.write(Uint8Array.of(...encoder.encode(first), 0xff))
-    await flushPromises()
-    expect(wrapper.text()).toContain('"id": 1')
-    expect(wrapper.text()).toContain('[Invalid UTF-8 record]')
-    expect(wrapper.text()).toContain('Listening')
-
-    await writer.write(encoder.encode(next))
-    await flushPromises()
-    expect(wrapper.text()).toContain('"id": 2')
-    expect(wrapper.text()).toContain('Listening')
-    await writer.close()
-    await flushPromises()
-    expect(readable.locked).toBe(false)
-  })
-
   it('renders complete records while a real stream is open and cancels pending reads', async () => {
     const controllers: ReadableStreamDefaultController<Uint8Array>[] = []
     let cancelled = false

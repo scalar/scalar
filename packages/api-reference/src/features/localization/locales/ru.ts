@@ -1,5 +1,4 @@
 import { schemaTranslations } from '@scalar/blocks/schema'
-import { externalExampleTranslations } from '@scalar/blocks/shared'
 import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
 
 export const ru = {
@@ -79,7 +78,6 @@ export const ru = {
     headers: 'Заголовки',
     pathParameters: 'Параметры пути',
     queryParameters: 'Query-параметры',
-    requestExample: 'Пример запроса',
     requestBody: 'Тело запроса',
     responses: 'Ответы',
     testRequest: 'Проверить запрос',
@@ -98,7 +96,6 @@ export const ru = {
     status: 'Статус',
   },
   schema: schemaTranslations['ru'].schema,
-  externalExample: externalExampleTranslations['ru'].externalExample,
   download: {
     openapi: 'Скачать OpenAPI-документ',
     asyncapi: 'Скачать AsyncAPI-документ',

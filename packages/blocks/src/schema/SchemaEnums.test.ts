@@ -71,80 +71,6 @@ describe('SchemaEnumValues', () => {
       expect(wrapper.text()).toContain('blue')
     })
 
-    it('distinguishes object enum values', () => {
-      const wrapper = mount(SchemaEnumValues, {
-        props: {
-          value: coerceValue(SchemaObjectSchema, {
-            type: 'object',
-            enum: [{ role: 'editor' }, { role: 'reader' }, { role: 'owner' }, { role: 'guest' }],
-          }),
-        },
-      })
-
-      expect(wrapper.findAll('li, [role="listitem"]').map((item) => item.text())).toStrictEqual([
-        '{"role":"editor"}',
-        '{"role":"reader"}',
-        '{"role":"owner"}',
-        '{"role":"guest"}',
-      ])
-    })
-
-    it('preserves array item boundaries in named enum values', () => {
-      const wrapper = mount(SchemaEnumValues, {
-        props: {
-          value: coerceValue(SchemaObjectSchema, {
-            type: 'array',
-            items: { type: 'string' },
-            enum: [
-              ['x,y', 'z'],
-              ['x', 'y,z'],
-            ],
-            'x-enum-varnames': ['First', 'Second'],
-            'x-enum-descriptions': ['Comma in the first item', 'Comma in the second item'],
-          }),
-        },
-      })
-
-      const [first, second] = wrapper.findAll('li')
-      expect(first?.text()).toContain('["x,y","z"] = First')
-      expect(first?.text()).toContain('Comma in the first item')
-      expect(second?.text()).toContain('["x","y,z"] = Second')
-      expect(second?.text()).toContain('Comma in the second item')
-    })
-
-    it('preserves string contents inside structured enum rows', () => {
-      const firstRole = 'e  d\u2060it'
-      const secondRole = 'e dit'
-      const wrapper = mount(SchemaEnumValues, {
-        props: {
-          value: coerceValue(SchemaObjectSchema, {
-            enum: [{ role: firstRole }, { role: secondRole }],
-            'x-enum-varnames': ['First', 'Second'],
-            'x-enum-descriptions': ['First role', 'Second role'],
-          }),
-        },
-      })
-
-      const [first, second] = wrapper.findAll('li')
-      expect(first?.text()).toContain(`{"role":"${firstRole}"} = First`)
-      expect(second?.text()).toContain(`{"role":"${secondRole}"} = Second`)
-    })
-
-    it('renders timestamp strings as written and Date values as ISO JSON', () => {
-      const wrapper = mount(SchemaEnumValues, {
-        props: {
-          value: coerceValue(SchemaObjectSchema, {
-            enum: ['2026-12-01', new Date('2026-12-01T00:00:00.000Z')],
-          }),
-        },
-      })
-
-      expect(wrapper.findAll('li').map((item) => item.text())).toStrictEqual([
-        '2026-12-01',
-        '"2026-12-01T00:00:00.000Z"',
-      ])
-    })
-
     it('renders enum values from value.items.enum', () => {
       const wrapper = mount(SchemaEnumValues, {
         props: {
@@ -342,33 +268,6 @@ describe('SchemaEnumValues', () => {
       expect(wrapper.text()).toContain('active')
       expect(wrapper.text()).toContain('inactive')
     })
-
-    it.each(['x-enumDescriptions', 'x-enum-descriptions'] as const)(
-      'looks up structured values by their compact JSON in %s',
-      (extension) => {
-        const wrapper = mount(SchemaEnumValues, {
-          props: {
-            value: coerceValue(SchemaObjectSchema, {
-              enum: [{ role: 'editor' }, { role: 'reader' }, ['x,y', 'z'], ['x', 'y,z']],
-              'x-enum-varnames': ['Editor', 'Reader', 'First', 'Second'],
-              [extension]: {
-                '{"role":"editor"}': 'Can edit',
-                '{"role":"reader"}': 'Can read',
-                '["x,y","z"]': 'Comma in the first item',
-                '["x","y,z"]': 'Comma in the second item',
-              },
-            }),
-          },
-        })
-
-        expect(wrapper.findAll('li').map((item) => item.text().replace(/\n/g, ' '))).toStrictEqual([
-          '{"role":"editor"} = Editor Can edit',
-          '{"role":"reader"} = Reader Can read',
-          '["x,y","z"] = First Comma in the first item',
-          '["x","y,z"] = Second Comma in the second item',
-        ])
-      },
-    )
 
     it('does not show special description format when x-enumDescriptions is an array', () => {
       const wrapper = mount(SchemaEnumValues, {

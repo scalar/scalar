@@ -1,8 +1,7 @@
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes } from '@/libs/shell'
@@ -20,9 +19,6 @@ const prettyPrintJson = (text: string): string => {
   }
 }
 
-/** Replace unpaired surrogates as UTF-8 encoders do before percent-encoding URL credentials. */
-const encodeUserInfo = (value: string): string => encodeURIComponent(value.replace(/[\uD800-\uDFFF]/gu, '\uFFFD'))
-
 /**
  * shell/wget
  */
@@ -39,41 +35,28 @@ export const shellWget: Plugin = {
     }
 
     const url = joinUrlAndQuery(normalizedRequest.url ?? '', normalizedRequest.queryString)
-    const auth = getBasicAuth(request, configuration)
-    const [, scheme, authority] = auth ? (/^(https?:\/\/)([^/?#]+)/i.exec(url) ?? []) : []
-    // Wget rejects an empty username in URL credentials. Use the header for those requests.
-    // URL credentials scope preemptive auth to this origin. Insert them without normalizing the
-    // request target, which may contain encoded dot segments or an empty query.
-    const urlWithCredentials =
-      auth?.username && scheme && authority && URL.canParse(url)
-        ? `${scheme}${encodeUserInfo(auth.username)}:${encodeUserInfo(auth.password)}@${authority.slice(authority.lastIndexOf('@') + 1)}${url.slice(scheme.length + authority.length)}`
-        : undefined
-    const requestUrl = urlWithCredentials ?? url
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)
-    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(requestUrl)
-    const urlPart = isShellSafe ? requestUrl : `'${escapeSingleQuotes(requestUrl)}'`
+    const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(url)
+    const urlPart = isShellSafe ? url : `'${escapeSingleQuotes(url)}'`
 
     // Wget runs quietly and writes to stdout so the snippet stays focused on the request
     const parts: string[] = ['wget --quiet', `--method ${normalizedRequest.method}`]
 
-    if (urlWithCredentials) {
-      parts.push('--auth-no-challenge')
+    // Basic Auth
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      parts.push(`--user '${escapeSingleQuotes(configuration.auth.username)}'`)
+      parts.push(`--password '${escapeSingleQuotes(configuration.auth.password)}'`)
     }
 
     const multipart =
-      normalizedRequest.postData?._fileName === undefined &&
-      normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
-      normalizedRequest.postData.params
+      normalizedRequest.postData?.mimeType === 'multipart/form-data' && normalizedRequest.postData.params
         ? prepareRequest(normalizedRequest)
         : undefined
 
     const boundary = multipartFileBoundary(multipart)
 
     // Headers
-    const headers = withBasicAuthHeader(
-      multipart?.headers ?? prepareRequestHeaders(normalizedRequest),
-      urlWithCredentials ? undefined : configuration,
-    )
+    const headers = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
     if (headers?.length) {
       headers.forEach((header) => {
         const headerValue = quoteShellBoundary(
@@ -86,11 +69,9 @@ export const shellWget: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      const { mimeType, text, params, _fileName } = normalizedRequest.postData
+      const { mimeType, text, params } = normalizedRequest.postData
 
-      if (_fileName !== undefined) {
-        parts.push(`--body-file='${escapeSingleQuotes(_fileName === '-' ? './-' : _fileName)}'`)
-      } else if (isJsonMediaType(mimeType)) {
+      if (isJsonMediaType(mimeType)) {
         if (text) {
           parts.push(`--body-data '${escapeSingleQuotes(prettyPrintJson(text))}'`)
         }

@@ -8,7 +8,6 @@ import type { ConsoleContext } from '../context/console'
 import type { TestResult } from '../execute-post-response-script'
 import { getVariableScopesFromStore, toVariableEntries } from '../variables-store'
 import { createPostmanRequestFromFactory, syncPlainPostmanRequestToRequestFactory } from './request-factory-adapter'
-import { getSandboxErrorMessage } from './sandbox-error-message'
 import { getSandboxOrigins } from './sandbox-origins'
 import {
   type PostmanResponseDefinition,
@@ -54,28 +53,27 @@ export const toPostmanResponse = async (
   }
 }
 
-let webSandboxPath: `/${string}` = '/sandbox.html'
-
-/** Set the same-origin sandbox path before mounting the web client. */
-export const setWebSandboxPath = (path: `/${string}`): void => {
-  webSandboxPath = path
-}
-
-/** Resolve from the web origin root or alongside the Electron renderer entry. */
+/**
+ * Resolves the sandbox iframe URL.
+ *
+ * On the web we anchor to the origin root because the SPA router owns the current path: a
+ * relative `sandbox.html` would resolve under the active route and get rewritten to `index.html`
+ * by the history fallback. In Electron the document path is literal, so a sibling resolution
+ * works — and we use the `isElectron` helper rather than a `file://` check because Electron's
+ * dev mode is served over `http://localhost`.
+ *
+ * Exported for tests; production code reaches it through `ensureSandboxFrame`.
+ */
 export const sandboxFrameUrl = (): string => {
   if (isElectron()) {
     return new URL('sandbox.html', document.baseURI).href
   }
-
-  const url = new URL(window.location.origin)
-  url.pathname = webSandboxPath
-  return url.href
+  return new URL('/sandbox.html', window.location.origin).href
 }
 
 /**
  * Delivers a single execute request to the sandbox and forwards every message it produces (test
- * results, console output, and the final `done`) to `onMessage`. Startup and delivery failures
- * also use a terminal `done` message so the host can report them through the script results.
+ * results, console output, and the final `done`) to `onMessage`.
  *
  * The default transport is the iframe (see {@link iframeTransport}). It is injectable so that node
  * unit tests can run the real execution in-process (`runSandboxExecution`) without a DOM, and without
@@ -236,10 +234,6 @@ const ensureSandboxFrame = (): Promise<SandboxFrame> => {
 const SANDBOX_EXECUTION_TIMEOUT_MS = 5 * 60 * 1000
 
 const iframeTransport: SandboxTransport = (request, onMessage) => {
-  const reportFailure = (error: string): void => {
-    onMessage({ channel: SANDBOX_CHANNEL, kind: 'done', id: request.id, error })
-  }
-
   ensureSandboxFrame()
     .then((sandboxFrame) => {
       assertSandboxFrameLocation(sandboxFrame)
@@ -250,14 +244,14 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       // Defensive circuit-breaker: if the iframe dies mid-execution we would otherwise wait on a
       // `done` message that will never arrive, leaking the listener and leaving the caller's
       // promise unresolved. The timer is cancelled the moment `done` is observed below.
-      const stopWaiting = (): void => {
-        clearTimeout(timeoutId)
-        window.removeEventListener('message', handleMessage)
-      }
-
       const timeoutId = setTimeout(() => {
-        stopWaiting()
-        reportFailure(`Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`)
+        window.removeEventListener('message', handleMessage)
+        onMessage({
+          channel: SANDBOX_CHANNEL,
+          kind: 'done',
+          id: request.id,
+          error: `Script execution timed out after ${SANDBOX_EXECUTION_TIMEOUT_MS}ms`,
+        })
       }, SANDBOX_EXECUTION_TIMEOUT_MS)
 
       const handleMessage = (event: MessageEvent) => {
@@ -272,7 +266,8 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
           return
         }
         if (data.kind === 'done') {
-          stopWaiting()
+          clearTimeout(timeoutId)
+          window.removeEventListener('message', handleMessage)
         }
         onMessage(data)
       }
@@ -281,15 +276,15 @@ const iframeTransport: SandboxTransport = (request, onMessage) => {
       // Pin the target origin for web origins. `file://` is the only exception: Chromium does not
       // accept it as a target origin, so Electron file builds use `'*'` and rely on the source-window
       // checks above for receive-side isolation.
-      try {
-        frame.postMessage(request, targetOrigin)
-      } catch (error) {
-        stopWaiting()
-        throw error
-      }
+      frame.postMessage(request, targetOrigin)
     })
     .catch((error: unknown) => {
-      reportFailure(getSandboxErrorMessage(error))
+      onMessage({
+        channel: SANDBOX_CHANNEL,
+        kind: 'done',
+        id: request.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
     })
 }
 let transport: SandboxTransport = iframeTransport
@@ -301,7 +296,7 @@ export const setSandboxTransport = (next: SandboxTransport): void => {
 
 /**
  * Eagerly creates the sandbox iframe so the first script execution does not pay the cold-start
- * cost of loading the sandbox page and the `postman-sandbox` bundle (noticeably slow on Electron).
+ * cost of loading `sandbox.html` and the `postman-sandbox` bundle (noticeably slow on Electron).
  *
  * This is a best-effort optimization: it only runs in a DOM context, reuses the same module-cached
  * frame {@link executeInPostmanSandbox} later awaits, and swallows failures so a warm-up problem can
@@ -359,12 +354,9 @@ export const executeInPostmanSandbox = async ({
   }
 
   await new Promise<void>((resolve) => {
-    const startedAt = performance.now()
-    let testResults: TestResult[] = []
     const onMessage = (data: SandboxOutboundMessage) => {
       if (data.kind === 'test-results') {
-        testResults = data.results
-        onTestResultsUpdate?.(testResults)
+        onTestResultsUpdate?.(data.results)
         return
       }
 
@@ -395,24 +387,7 @@ export const executeInPostmanSandbox = async ({
           syncPlainPostmanRequestToRequestFactory(data.request, requestBuilder)
         }
 
-        // A failure observer can throw after the transport has stopped listening.
         resolve()
-        if (data.error !== undefined && !data.errorReported) {
-          try {
-            onTestResultsUpdate?.([
-              ...testResults,
-              {
-                title: type === 'pre-request' ? 'Pre-request script sandbox' : 'Post-response script sandbox',
-                passed: false,
-                duration: Number((performance.now() - startedAt).toFixed(2)),
-                error: data.error,
-                status: 'failed',
-              },
-            ])
-          } catch (error) {
-            scriptConsole.error('Failed to report the script sandbox error', error)
-          }
-        }
       }
     }
 

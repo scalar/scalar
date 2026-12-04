@@ -1,7 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
 /** Methods OkHttp exposes as dedicated builder calls (anything else uses `.method(...)`). */
@@ -11,10 +10,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD']
 const METHODS_WITH_BODY = ['POST', 'PUT', 'DELETE', 'PATCH']
 
 /** Wrap a value in double quotes, escaping anything that would break the Kotlin string. */
-const quote = (value: string): string =>
-  JSON.stringify(value)
-    .replace(/\\./g, (sequence) => (sequence === '\\f' ? '\\u000c' : sequence))
-    .replaceAll('$', '\\$')
+const quote = (value: string): string => JSON.stringify(value).replaceAll('$', '\\$')
 
 /**
  * kotlin/okhttp
@@ -27,19 +23,13 @@ export const kotlinOkhttp: Plugin = {
     const method = normalizeMethod(request?.method)
     const url = normalizeUrl(joinUrlAndQuery(request?.url ?? '', request?.queryString))
     const postData = request?.postData
-    const headers = prepareRequestHeaders(request ?? {})
 
     const lines: string[] = ['val client = OkHttpClient()', '']
 
     // Body. Whenever a `val body` is emitted below, `hasBody` flips so the request
     // builder passes it through for both dedicated and custom method calls.
     let hasBody = false
-    if (postData?._fileName !== undefined) {
-      const contentType = headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value
-      const mediaType = contentType ? `MediaType.parse(${quote(contentType)})` : 'null'
-      lines.push(`val body = RequestBody.create(${mediaType}, java.io.File(${quote(postData._fileName)}))`)
-      hasBody = true
-    } else if (postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params) {
+    if (postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params) {
       lines.push('val body = FormBody.Builder()')
       postData.params.forEach((param) => {
         lines.push(`  .add(${quote(param.name ?? '')}, ${quote(param.value ?? '')})`)
@@ -86,14 +76,13 @@ export const kotlinOkhttp: Plugin = {
     }
 
     // Basic auth, expressed through OkHttp's Credentials helper
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
+    if (configuration?.auth?.username && configuration?.auth?.password) {
       lines.push(
-        `  .addHeader("Authorization", Credentials.basic(${quote(auth.username)}, ${quote(auth.password)}, Charsets.UTF_8))`,
+        `  .addHeader("Authorization", Credentials.basic(${quote(configuration.auth.username)}, ${quote(configuration.auth.password)}))`,
       )
     }
     // Headers, including cookies folded into a single Cookie header
-    headers.forEach((header) => {
+    mergeCookieHeaders(request ?? {}).forEach((header) => {
       lines.push(`  .addHeader(${quote(header.name)}, ${quote(header.value)})`)
     })
 

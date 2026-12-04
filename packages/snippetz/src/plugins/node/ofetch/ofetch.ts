@@ -1,10 +1,9 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { withBasicAuthHeader } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders, urlSearchParams } from '@/libs/form-data'
 import { normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, escapeJsString, objectToString } from '@/libs/javascript'
 
 /**
  * node/ofetch
@@ -13,7 +12,7 @@ export const nodeOfetch: Plugin = {
   target: 'node',
   client: 'ofetch',
   title: 'ofetch',
-  generate(request, configuration) {
+  generate(request) {
     // Defaults
     const normalizedRequest = {
       method: 'GET',
@@ -34,10 +33,7 @@ export const nodeOfetch: Plugin = {
     }
 
     // Headers
-    const headers = formDataHeaders({
-      ...normalizedRequest,
-      headers: withBasicAuthHeader(prepareRequestHeaders(normalizedRequest), configuration),
-    })
+    const headers = formDataHeaders({ ...normalizedRequest, headers: mergeCookieHeaders(normalizedRequest) })
     if (headers?.length) {
       options.headers = {}
       headers.forEach((header) => {
@@ -56,11 +52,7 @@ export const nodeOfetch: Plugin = {
 
     // Add body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData._fileName !== undefined) {
-        const upload = buildFileBody(normalizedRequest.postData._fileName, 'node')
-        prefix = formatSetup(upload.setup)
-        options.body = upload.body
-      } else if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
+      if (normalizedRequest.postData.mimeType === 'multipart/form-data' && normalizedRequest.postData.params) {
         prefix = `${buildFormData(normalizedRequest.postData.params, 'node').join('\n')}\n\n`
         options.body = new Raw('formData')
       } else if (
@@ -73,10 +65,7 @@ export const nodeOfetch: Plugin = {
       }
 
       // JSON
-      if (
-        normalizedRequest.postData._fileName === undefined &&
-        normalizedRequest.postData.mimeType === 'application/json'
-      ) {
+      if (normalizedRequest.postData.mimeType === 'application/json') {
         options.body = JSON.parse(options.body)
       }
     }

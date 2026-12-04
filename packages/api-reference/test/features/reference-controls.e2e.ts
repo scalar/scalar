@@ -169,50 +169,6 @@ test.describe('reference controls', () => {
     })
   }
 
-  for (const layout of ['modern', 'classic'] as const) {
-    test(`uses complete property names for copy links in the ${layout} layout`, async ({ page, context }) => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-      const example = await serveExample({
-        content: {
-          openapi: '3.1.1',
-          info: { title: 'Order API', version: '1.0.0' },
-          paths: {},
-          components: {
-            schemas: {
-              Order: {
-                type: 'object',
-                properties: {
-                  'billing.address': { type: 'string' },
-                  'shipping.address': { type: 'string' },
-                  'trailing.': { type: 'string' },
-                },
-              },
-            },
-          },
-        },
-        layout,
-        expandAllModelSections: true,
-      })
-      await page.goto(`${example}#models`)
-
-      const billing = page.getByRole('button', { name: 'Copy link to billing.address', exact: true })
-      const shipping = page.getByRole('button', { name: 'Copy link to shipping.address', exact: true })
-      await expect(billing).toHaveCount(1)
-      await expect(shipping).toHaveCount(1)
-      await expect(page.getByRole('button', { name: 'Copy link to trailing.', exact: true })).toHaveCount(1)
-
-      await billing.focus()
-      await page.keyboard.press('Tab')
-      await expect(shipping).toBeFocused()
-      await page.keyboard.press('Enter')
-      await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
-      await expect(shipping).toBeFocused()
-
-      const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
-      expect(new URL(copiedUrl).hash).toBe('#models/Order.shipping.address')
-    })
-  }
-
   test('shows the response copy button focus ring for keyboard navigation', async ({ page }) => {
     const example = await serveExample({ content })
     await page.goto(example)
@@ -349,7 +305,7 @@ test.describe('reference controls', () => {
       await page.goto(example)
 
       const card = page.locator('.request-card')
-      const picker = card.getByRole('button', { name: 'Request example: Earth', exact: true })
+      const picker = card.getByRole('button', { name: 'Earth', exact: true })
       await picker.scrollIntoViewIfNeeded()
       await expect(picker).toBeVisible()
 
@@ -386,7 +342,7 @@ test.describe('reference controls', () => {
       await expect(page.getByRole('option', { name: 'Mars', exact: true })).toBeVisible()
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
-      await expect(card.getByRole('button', { name: 'Request example: Mars', exact: true })).toBeFocused()
+      await expect(card.getByRole('button', { name: 'Mars', exact: true })).toBeFocused()
     })
   }
 })

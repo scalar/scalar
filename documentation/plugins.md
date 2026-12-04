@@ -37,13 +37,6 @@ const configuration = {
 }
 ```
 
-Paths starting with `/`, `./`, or `../` resolve against the page, including its `<base href>`. Unprefixed paths
-ending in `.js` or `.mjs` also resolve against the page, so `plugins/my-plugin.js` loads from your own site even
-when the API reference comes from a CDN.
-
-The browser resolves other bare specifiers, such as `my-plugin`, through the page’s import map. To redirect a
-file path such as `my-plugin.js` with an import map, use a URL key like `./my-plugin.js` in the map.
-
 Unlike `plugins`, this option is JSON-serializable. That makes it possible to load plugins from integrations
 that pass their configuration as JSON — for example the Docker container (`API_REFERENCE_CONFIG`) or server-side
 integrations that render the configuration into the HTML — without replacing the whole bundle.
@@ -78,7 +71,6 @@ These plugins are built and maintained by third parties. Scalar does not review,
 | [SignalR](https://www.npmjs.com/package/@bielu/scalar-signalr) | Reads SignalR bindings from an AsyncAPI document to connect to hubs, invoke methods, and watch server events. |
 | [gRPC](https://www.npmjs.com/package/@bielu/scalar-grpc) | Reads gRPC bindings from an AsyncAPI document to invoke unary and server-streaming methods over gRPC-Web. |
 | [Message broker](https://www.npmjs.com/package/@bielu/scalar-broker) | Reads broker bindings from an AsyncAPI document to publish and tail messages through a server-side bridge, with a Kafka driver available. |
-| [LikeC4](https://www.npmjs.com/package/@bielu/scalar-likec4) | Renders the views of a LikeC4 architecture model, from the layout `likec4 export json` writes, next to the API documents they describe. |
 
 See the [plugin documentation](https://github.com/bielu/Bielu.AspNetCore.ApiDescriptions) for setup and the corresponding NuGet packages.
 
@@ -244,48 +236,6 @@ An `ingest` or `traverse` error produces the existing “could not be loaded” 
 Scalar cannot infer which sections your component displays. To update the selected sidebar entry and URL while scrolling, observe your sections and emit `eventBus.emit('intersecting:nav-item', { id: entry.id })` when a section becomes active. Disconnect observers when the component unmounts. The minimal component above supports sidebar clicks and deep links but does not implement scroll tracking.
 
 Search, the API client, agent chat, and mock server do not support plugin documents yet. Ask AI is hidden for plugin documents, and request/authentication tools and the mock server reject processed plugin documents rather than interpreting their fields as OpenAPI. Registering a type adds document rendering to API Reference; it does not add request execution or format-specific validation to those surfaces.
-
-### Themes
-
-A plugin can add named themes to the list of available themes. Select one with `theme`, and it shows up first in the theme picker of the developer tools.
-
-```typescript
-import type { ApiReferencePlugin } from '@scalar/types/api-reference'
-
-export const AcmeThemes: ApiReferencePlugin = () => ({
-  name: 'acme-themes',
-  extensions: [],
-  themes: [
-    {
-      slug: 'acme',
-      name: 'Acme',
-      theme: `
-.light-mode { --scalar-color-accent: #0f766e; }
-.dark-mode { --scalar-color-accent: #5eead4; }`,
-    },
-  ],
-})
-```
-
-```typescript
-Scalar.createApiReference('#app', {
-  url: '/openapi.json',
-  plugins: [AcmeThemes],
-  theme: 'acme',
-})
-```
-
-The CSS works like the built-in themes: `.light-mode` and `.dark-mode` blocks that set `--scalar-*` variables. It sits on top of the default theme, so anything you leave out comes from there, and `customCss` still overrides it.
-
-Stick to variables in those two blocks. The CSS isn't scoped, so any other selector applies to the whole page, and `@import` doesn't work because the CSS is wrapped in a cascade layer.
-
-A few rules:
-
-- Built-in theme names, like `moon`, `bluePlanet` or `none`, are reserved, and so are the slugs Scalar uses for them elsewhere, like `blue-planet`. A plugin theme with one of those names is skipped.
-- When a slug is registered twice, the first one wins.
-- An unknown `theme` renders the default theme and logs a warning in the browser.
-- Plugins loaded through `pluginUrls` can register themes too. As always, `pluginUrls` needs the standalone browser build.
-- The .NET, Java and Django Ninja integrations only accept built-in names for their theme option. They can load a plugin theme through `pluginUrls`, but that option can't select it.
 
 ### Lifecycle Hooks
 

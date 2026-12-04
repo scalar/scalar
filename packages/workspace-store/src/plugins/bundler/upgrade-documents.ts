@@ -1,27 +1,16 @@
-import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
-import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
+import { parseJsonPointerSegments } from '@scalar/helpers/json/parse-json-pointer-segments'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { isSchemaPath } from '@scalar/helpers/openapi/is-schema-path'
 import { type LifecyclePlugin, resolveReferencePath } from '@scalar/json-magic/bundle'
 import { getHash, uniqueValueGeneratorFactory } from '@scalar/json-magic/bundle/value-generator'
 import { getValueByPath } from '@scalar/json-magic/helpers/get-value-by-path'
-import {
-  type FragmentKind,
-  type FragmentLocation,
-  type FragmentUpgradeResult,
-  upgradeFragment,
-} from '@scalar/openapi-upgrader'
+import { type FragmentKind, type FragmentLocation, upgradeFragment } from '@scalar/openapi-upgrader'
 
 import { openApiDocument, resolveOpenApiDocument } from './openapi-document'
 
 const metadataKey = 'x-scalar-upgrade'
 type SourceVersion = '2.0' | '3.0'
 type SourceDialect = SourceVersion | 'modern'
-type SourceDocument = {
-  document: unknown
-  version?: SourceDialect
-  resolveSharedResponse?: FragmentUpgradeResult['resolveSharedResponse']
-}
 type UpgradeMetadata = { from: SourceVersion; locations: FragmentLocation[]; pointers: Map<string, readonly string[]> }
 
 const sourceVersion = (value: unknown): SourceVersion | undefined => {
@@ -70,6 +59,17 @@ const metadata = (document: unknown): UpgradeMetadata | undefined => {
   return result
 }
 
+const pointerSegments = (fragment: string): string[] => {
+  let decoded = fragment
+  try {
+    decoded = decodeURIComponent(fragment)
+  } catch {
+    /* Retain legacy literal percent characters. */
+  }
+  // The shared helper decodes URI escapes too; protect literal percent signs from a second decode.
+  return decoded.startsWith('/') ? parseJsonPointerSegments(decoded.replaceAll('%', '%25')) : []
+}
+
 const atPath = (value: unknown, path: readonly string[]): unknown => getValueByPath(value, [...path]).value
 
 const stringArray = (value: unknown): value is string[] =>
@@ -105,7 +105,7 @@ const fragmentKind = (path: readonly string[]): FragmentKind | undefined => {
 
 /** Upgrade loaded resources at their source locations, before bundling hides them under x-ext. */
 export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
-  const sources = new Map<string, SourceDocument>()
+  const sources = new Map<string, { document: unknown; version?: SourceDialect }>()
   let entryUri: string | undefined
   const resolvers = new Map<string, (ref: string) => Promise<unknown>>()
   const converted = new WeakSet<object>()
@@ -137,11 +137,7 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
           : undefined)
       // Retain source context only when a complete legacy resource will be replaced.
       // Lazy resolves of an already upgraded root must not copy the whole API description.
-      const source: SourceDocument = {
-        document: from && !metadata(document) ? structuredClone(document) : document,
-        version,
-      }
-      sources.set(uri, source)
+      sources.set(uri, { document: from && !metadata(document) ? structuredClone(document) : document, version })
       const resolveSource = async (ref: string, origin = uri, visited = new Set<string>()): Promise<unknown> => {
         const [prefix, fragment = ''] = ref.split('#', 2)
         const resource = prefix ? resolveReferencePath(origin, prefix) : origin
@@ -154,7 +150,7 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
         if (!loaded.ok) {
           throw new Error(`Cannot upgrade referenced parameter: ${absolute}`)
         }
-        const target = atPath(loaded.data, parseDecodedJsonPointer(decodeUriFragment(fragment)) ?? [])
+        const target = atPath(loaded.data, pointerSegments(fragment))
         if (isObject(target) && typeof target.$ref === 'string') {
           return resolveSource(target.$ref, resource, visited)
         }
@@ -212,18 +208,10 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
       if (!from || metadata(document)) {
         return document
       }
-      const result = await upgradeFragment(document, {
-        from,
-        to: '3.1',
-        kind: 'document',
-        sourceUrl: uri,
-        resolveSource,
-        resolveReferencePath,
-      })
+      const result = await upgradeFragment(document, { from, to: '3.1', kind: 'document', resolveSource })
       if (!isObject(result.value)) {
         return result.value
       }
-      source.resolveSharedResponse = result.resolveSharedResponse
       // Keep only prefix substitutions that cannot be inherited from a relocated parent.
       const prefixes = new Map<string, readonly string[]>()
       const locations = result.locations.filter(({ source, output }) => {
@@ -278,22 +266,11 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
         return undefined
       }
       const source = sources.get(context.uri)
-      const referring = sources.get(context.referenceSource.uri)
       const document = context.document
-      const resolveSharedResponse =
-        referring?.version === '2.0' &&
-        context.referenceSource.uri !== context.uri &&
-        fragmentKind(context.referenceSource.path) === 'response'
-          ? source?.resolveSharedResponse?.(context.path)
-          : undefined
       // Complete versioned resources were converted at load time. Saved resources carry
       // the same information so lazy resolution after serialization cannot upgrade twice.
       const referenceNode = atPath(context.referenceSource.document, context.referenceSource.path)
-      if (
-        !resolveSharedResponse &&
-        isObject(document) &&
-        (document.openapi || document.swagger || metadata(document))
-      ) {
+      if (isObject(document) && (document.openapi || document.swagger || metadata(document))) {
         if (metadata(document) && document !== context.referencedFrom.rootNode && isObject(referenceNode)) {
           originalReferences.onBeforeNodeProcess?.(referenceNode, {
             ...context.referencedFrom,
@@ -306,9 +283,10 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
         }
         return undefined
       }
-      if (!resolveSharedResponse && converted.has(target)) {
+      if (converted.has(target)) {
         return undefined
       }
+      const referring = sources.get(context.referenceSource.uri)
       const storedPath = context.referenceSource.path
       const variant =
         storedPath[0] === metadataKey && storedPath[1] === 'variants'
@@ -379,9 +357,6 @@ export const upgradeDocuments = (entryVersion?: unknown): LifecyclePlugin => {
             : isObject(owner) && stringArray(owner.produces)
               ? owner.produces
               : saved?.produces
-      if (resolveSharedResponse) {
-        return resolveSharedResponse(produces)
-      }
       const storage = Object.assign(Object.create(null), isObject(document[metadataKey]) ? document[metadataKey] : {})
       const mappings = Object.assign(
         Object.create(null),

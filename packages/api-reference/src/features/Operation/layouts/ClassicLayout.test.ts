@@ -4,19 +4,15 @@ import { useModal } from '@scalar/components/modal'
 import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
-import type {
-  OperationObject,
-  ResponseObject,
-  ServerObject,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import {
   OpenAPIDocumentSchema,
   PathItemObjectSchema,
   SchemaObjectSchema,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { type VueWrapper, flushPromises, mount } from '@vue/test-utils'
+import { type VueWrapper, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 
 import { GENERATE_SDK_CONTEXT_SYMBOL, type GenerateSdkContext } from '@/features/generate-sdk/use-generate-sdk'
 import { provideLocalization } from '@/features/localization'
@@ -200,7 +196,7 @@ describe('ClassicLayout', () => {
   it.each([
     { name: 'classic', Layout: ClassicLayout },
     { name: 'modern', Layout: ModernLayout },
-  ])('localizes request examples and missing linked samples in the $name layout', async ({ Layout }) => {
+  ])('localizes missing linked samples in the $name layout', async ({ Layout }) => {
     const localization = ref<ApiReferenceLocalization>({ locale: 'de' })
     const wrapper = mount(
       defineComponent({
@@ -213,9 +209,7 @@ describe('ClassicLayout', () => {
               selectedExample: 'missing',
               operation: {
                 'x-codeSamples': [{ lang: 'python', example: 'first', source: 'create()' }],
-                requestBody: {
-                  content: { 'application/json': { examples: { first: { value: {} }, missing: { value: {} } } } },
-                },
+                requestBody: { content: { 'application/json': { examples: { missing: { value: {} } } } } },
               },
             })
         },
@@ -223,25 +217,16 @@ describe('ClassicLayout', () => {
     )
     expect(wrapper.get('[role="status"]').text()).toBe('Für dieses Beispiel ist kein Codebeispiel verfügbar.')
 
-    expect(wrapper.get('button[aria-label="Anfragebeispiel: missing"]').text()).toBe('missing')
-
     localization.value = { locale: 'fr' }
     await nextTick()
     expect(wrapper.get('[role="status"]').text()).toBe('Aucun extrait de code disponible pour cet exemple.')
 
     localization.value = {
       locale: 'fr',
-      translations: {
-        operation: {
-          codeSampleUnavailable: 'Exemple indisponible.',
-          codeSample: 'Extrait',
-          requestExample: 'Choisir une requête',
-        },
-      },
+      translations: { operation: { codeSampleUnavailable: 'Exemple indisponible.', codeSample: 'Extrait' } },
     }
     await nextTick()
     expect(wrapper.get('[role="status"]').text()).toBe('Exemple indisponible.')
-    expect(wrapper.get('button[aria-label="Choisir une requête: missing"]').text()).toBe('missing')
     // The accessible name of the focusable code sample follows the same dictionary
     expect(wrapper.findComponent({ name: 'CodeExample' }).props('codeSampleLabel')).toBe('Extrait')
     wrapper.unmount()
@@ -449,229 +434,6 @@ describe('ClassicLayout', () => {
       )
       wrapper.unmount()
     })
-  })
-
-  const jsonMedia = {
-    schema: coerceValue(SchemaObjectSchema, {
-      type: 'object',
-      properties: { jsonOnlyField: { type: 'string' } },
-    }),
-    example: { jsonOnlyField: 'from JSON' },
-  }
-  const xmlMedia = {
-    schema: coerceValue(SchemaObjectSchema, {
-      type: 'object',
-      properties: { xmlOnlyField: { type: 'string' } },
-    }),
-    example: '<root><xmlOnlyField>from XML</xmlOnlyField></root>',
-  }
-  const csvMedia = {
-    schema: coerceValue(SchemaObjectSchema, { type: 'string' }),
-    example: 'id,name\n1,Ada',
-  }
-
-  const selectXml = async (picker: Pick<VueWrapper, 'get'>): Promise<void> => {
-    await picker.get('button[aria-haspopup="listbox"]').trigger('click')
-    await flushPromises()
-    const xmlOption = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
-      (option) => option.textContent?.trim() === 'application/xml',
-    )
-    if (!xmlOption) {
-      throw new Error('The opened picker has no XML option')
-    }
-    xmlOption.click()
-    await flushPromises()
-  }
-
-  it.each([
-    { name: 'classic', Layout: ClassicLayout },
-    { name: 'modern', Layout: ModernLayout },
-  ])(
-    'keeps the picker, schema, and example aligned after a media type is removed in the $name layout',
-    async ({ Layout }) => {
-      const makeOperation = (content: ResponseObject['content']): OperationObject => ({
-        summary: 'Get widget',
-        responses: { '200': { description: 'OK', content } },
-      })
-      const content = reactive<NonNullable<ResponseObject['content']>>({
-        'application/json': jsonMedia,
-        'application/xml': xmlMedia,
-      })
-      const wrapper = mount(Layout, {
-        attachTo: document.body,
-        props: {
-          ...props,
-          options: { ...props.options, expandAllResponses: true },
-          operation: makeOperation(content),
-        },
-      })
-      try {
-        const row = (): Omit<VueWrapper, 'exists'> => wrapper.getComponent({ name: 'ParameterListItem' })
-        const picker = (): Omit<VueWrapper, 'exists'> => row().getComponent({ name: 'ContentTypeSelect' })
-        const exampleText = (): string => wrapper.getComponent({ name: 'ExampleResponse' }).props('content') as string
-        await selectXml(picker())
-        expect(picker().text()).toContain('application/xml')
-        expect(row().text()).toContain('xmlOnlyField')
-        expect(exampleText()).toContain('from XML')
-
-        // A still-valid XML selection survives changes to the available types.
-        content['text/csv'] = csvMedia
-        await nextTick()
-        expect(picker().text()).toContain('application/xml')
-        expect(row().text()).toContain('xmlOnlyField')
-        expect(exampleText()).toContain('from XML')
-
-        delete content['application/xml']
-        await nextTick()
-        expect(picker().text()).toContain('application/json')
-        expect(row().text()).toContain('jsonOnlyField')
-        expect(row().text()).not.toContain('xmlOnlyField')
-        expect(JSON.parse(exampleText())).toStrictEqual(jsonMedia.example)
-
-        await wrapper.setProps({ operation: makeOperation({ 'text/csv': csvMedia }) })
-        expect(picker().get('[role="group"]').text()).toBe('text/csv')
-        expect(exampleText()).toBe(csvMedia.example)
-
-        await wrapper.setProps({
-          operation: makeOperation({
-            'application/json': jsonMedia,
-            'application/xml': xmlMedia,
-            'text/csv': csvMedia,
-          }),
-        })
-        expect(picker().text()).toContain('application/json')
-        expect(row().text()).toContain('jsonOnlyField')
-        expect(JSON.parse(exampleText())).toStrictEqual(jsonMedia.example)
-      } finally {
-        wrapper.unmount()
-      }
-    },
-  )
-
-  it('resets the schema and example to the same media type when a response status is restored', async () => {
-    const originalOperation: OperationObject = {
-      summary: 'Get widget',
-      responses: {
-        '200': {
-          description: 'OK',
-          content: { 'application/json': jsonMedia, 'application/xml': xmlMedia },
-        },
-      },
-    }
-    const wrapper = mount(ClassicLayout, {
-      attachTo: document.body,
-      props: {
-        ...props,
-        options: { ...props.options, expandAllResponses: true },
-        operation: originalOperation,
-      },
-    })
-    try {
-      await selectXml(wrapper.getComponent({ name: 'ContentTypeSelect' }))
-      expect(wrapper.getComponent({ name: 'ExampleResponse' }).props('content')).toContain('from XML')
-
-      await wrapper.setProps({ operation: { ...originalOperation, responses: {} } })
-      expect(wrapper.findComponent({ name: 'ContentTypeSelect' }).exists()).toBe(false)
-
-      await wrapper.setProps({ operation: originalOperation })
-      expect(wrapper.getComponent({ name: 'ContentTypeSelect' }).text()).toContain('application/json')
-      expect(wrapper.getComponent({ name: 'ParameterListItem' }).text()).toContain('jsonOnlyField')
-      expect(wrapper.getComponent({ name: 'ExampleResponse' }).props('content')).toContain('from JSON')
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  it('updates the request schema and code sample when their media type is removed', async () => {
-    const wrapper = mount(ClassicLayout, {
-      attachTo: document.body,
-      props: {
-        ...props,
-        operation: {
-          responses: {},
-          requestBody: {
-            content: { 'application/json': jsonMedia, 'application/xml': xmlMedia },
-          },
-        },
-      },
-    })
-    try {
-      const body = wrapper.getComponent({ name: 'RequestBody' })
-      const picker = body.getComponent({ name: 'ContentTypeSelect' })
-      await selectXml(picker)
-      expect(picker.text()).toContain('application/xml')
-      expect(body.text()).toContain('xmlOnlyField')
-
-      await wrapper.setProps({
-        operation: {
-          responses: {},
-          requestBody: {
-            content: { 'application/json': jsonMedia, 'text/csv': csvMedia },
-          },
-        },
-      })
-      expect(picker.text()).toContain('application/json')
-      expect(body.text()).not.toContain('xmlOnlyField')
-      expect(body.text()).toContain('jsonOnlyField')
-      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('application/json')
-
-      await wrapper.setProps({
-        operation: {
-          responses: {},
-          requestBody: {
-            content: { 'text/csv': csvMedia, 'application/json': jsonMedia, 'application/xml': xmlMedia },
-          },
-        },
-      })
-      expect(picker.text()).toContain('text/csv')
-      expect(body.text()).not.toContain('jsonOnlyField')
-      expect(body.text()).not.toContain('xmlOnlyField')
-      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('text/csv')
-
-      await wrapper.setProps({ operation: { responses: {} } })
-      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBeUndefined()
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  it('clears removed media types while a Classic operation is collapsed', async () => {
-    const content = { 'application/json': jsonMedia, 'application/xml': xmlMedia }
-    const originalOperation: OperationObject = {
-      requestBody: { content },
-      responses: { '200': { description: 'OK', content } },
-    }
-    const wrapper = mount(ClassicLayout, {
-      attachTo: document.body,
-      props: {
-        ...props,
-        options: { ...props.options, expandAllResponses: true },
-        operation: originalOperation,
-      },
-    })
-    try {
-      const responsePicker = (): Omit<VueWrapper, 'exists'> =>
-        wrapper.getComponent({ name: 'OperationResponses' }).getComponent({ name: 'ContentTypeSelect' })
-      const requestPicker = (): Omit<VueWrapper, 'exists'> =>
-        wrapper.getComponent({ name: 'RequestBody' }).getComponent({ name: 'ContentTypeSelect' })
-      await selectXml(responsePicker())
-      await selectXml(requestPicker())
-      expect(wrapper.getComponent({ name: 'ExampleResponse' }).props('content')).toContain('from XML')
-      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('application/xml')
-
-      await wrapper.setProps({ isCollapsed: true })
-      expect(wrapper.findComponent({ name: 'OperationResponses' }).exists()).toBe(false)
-      await wrapper.setProps({ operation: { responses: {} } })
-      await wrapper.setProps({ operation: originalOperation })
-      await wrapper.setProps({ isCollapsed: false })
-
-      expect(responsePicker().text()).toContain('application/json')
-      expect(requestPicker().text()).toContain('application/json')
-      expect(wrapper.getComponent({ name: 'ExampleResponse' }).props('content')).toContain('from JSON')
-      expect(wrapper.getComponent({ name: 'CodeExample' }).props('selectedContentType')).toBe('application/json')
-    } finally {
-      wrapper.unmount()
-    }
   })
 
   describe('responses', () => {

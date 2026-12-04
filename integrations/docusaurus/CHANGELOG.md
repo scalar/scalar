@@ -1,17 +1,5 @@
 # @scalar/docusaurus
 
-## 0.8.68
-
-No changes in this release.
-
-## 0.8.67
-
-No changes in this release.
-
-## 0.8.66
-
-No changes in this release.
-
 ## 0.8.65
 
 No changes in this release.

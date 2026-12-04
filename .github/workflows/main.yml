@@ -30,7 +30,7 @@ concurrency:
 env:
   TURBO_FLAGS: '--concurrency=100% --filter "!./integrations/{java,rust,dotnet,docker,fastapi,django-ninja}/**" --filter "!./projects/proxy-scalar-com/**"'
   # Pin the preview CLI so CI installs the reviewed version.
-  NETLIFY_CLI_VERSION: '27.21.0'
+  NETLIFY_CLI_VERSION: '27.20.1'
 
 jobs:
   build:
@@ -84,32 +84,13 @@ jobs:
           path: build-output.tar.gz
           retention-days: 1
           compression-level: 0
-
-  bundle-size:
-    needs: [build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: blacksmith-2vcpu-ubuntu-2204
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
+      - if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false)
+        name: Upload webpack stats to RelativeCI
+        uses: relative-ci/agent-action@v3.2.4
         with:
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: '.nvmrc'
-      - uses: $/.github/actions/restore-standalone-bundles
-      - name: Measure API Reference bundles
-        run: node tooling/scripts/bundle-size.ts measure packages/api-reference/dist/browser "$GITHUB_SHA" bundle-size.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload the bundle size baseline
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: api-reference-bundle-size
-          path: bundle-size.json
-          retention-days: 30
+          key: ${{ secrets.RELATIVE_CI_KEY }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          webpackStatsFile: ./packages/api-reference/dist/browser/webpack-stats.json
 
   check-changes:
     runs-on: blacksmith-2vcpu-ubuntu-2204

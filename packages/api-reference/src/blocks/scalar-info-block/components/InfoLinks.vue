@@ -61,7 +61,6 @@ const hasLinks = computed(() =>
       :value="getResolvedRef(info.license)" />
     <TermsOfService
       v-if="info.termsOfService"
-      :source="info"
       :value="info.termsOfService" />
     <InfoLink
       v-for="link in links"

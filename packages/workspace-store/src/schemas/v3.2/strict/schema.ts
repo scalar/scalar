@@ -43,7 +43,7 @@ export type SchemaReferenceType<Value> = Value | (ReferenceObject & { '$ref-valu
  * (genuinely invalid input, never a reference) falls back to an empty schema
  * object rather than a bogus `{ $ref: '' }` that would read as a real reference.
  */
-export const schemaOrReference = Type.Union([
+const schemaOrReference = Type.Union([
   SchemaObjectRef,
   compose(ReferenceObjectSchema, Type.Object({ '$ref-value': Type.Optional(Type.Unknown()) })),
 ])
@@ -123,11 +123,6 @@ const CorePropertiesWithSchema = Type.Object({
   $dynamicAnchor: Type.Optional(Type.String()),
   /** Dynamic reference, resolved against the outermost matching `$dynamicAnchor` in the dynamic scope. */
   $dynamicRef: Type.Optional(Type.String()),
-  /**
-   * Reusable subschemas, including boolean schemas and dialect-specific keywords.
-   * Definition values stay `unknown` so coercion preserves their keywords and anchors.
-   */
-  $defs: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
   name: Type.Optional(Type.String()),
   /** A title for the schema. */
   title: Type.Optional(Type.String()),
@@ -197,11 +192,6 @@ type CoreProperties = {
   $dynamicAnchor?: string
   /** Dynamic reference, resolved against the outermost matching `$dynamicAnchor` in the dynamic scope. */
   $dynamicRef?: string
-  /**
-   * Reusable subschemas, including boolean schemas and dialect-specific keywords.
-   * Definition values stay `unknown` so coercion preserves their keywords and anchors.
-   */
-  $defs?: Record<string, unknown>
   name?: string
   /** A title for the schema. */
   title?: string
@@ -261,11 +251,11 @@ const NumericValidationKeywords = Type.Object({
   /** Maximum value (inclusive). */
   maximum: Type.Optional(Type.Number()),
   /** Maximum value (exclusive). */
-  exclusiveMaximum: Type.Optional(Type.Number()),
+  exclusiveMaximum: Type.Optional(Type.Number({ minimum: 0 })),
   /** Minimum value (inclusive). */
   minimum: Type.Optional(Type.Number()),
   /** Minimum value (exclusive). */
-  exclusiveMinimum: Type.Optional(Type.Number()),
+  exclusiveMinimum: Type.Optional(Type.Number({ minimum: 0 })),
 })
 
 const NumericProperties = compose(

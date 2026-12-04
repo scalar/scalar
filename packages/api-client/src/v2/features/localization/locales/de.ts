@@ -23,7 +23,6 @@ export const de = {
     'requestBody': 'Anfrageinhalt',
     'requestName': 'Anfragename',
     'label': 'Anfrage: {name}',
-    'requestLabel': 'Anfrage',
   },
   'responseBlock': {
     'requestFailed': 'Anfrage fehlgeschlagen',
@@ -189,9 +188,6 @@ export const de = {
   },
   'responseBodyStreaming': {
     'body': 'Inhalt',
-    'received': '{size} empfangen',
-    'copyText': 'Text kopieren',
-    'downloadText': 'Text herunterladen',
     'listening': 'Warten auf Daten…',
     'cancel': 'Abbrechen',
   },

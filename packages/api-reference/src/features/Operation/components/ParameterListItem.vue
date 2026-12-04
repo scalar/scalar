@@ -11,17 +11,14 @@ import {
   getSchemaType,
   hasComplexArrayItems,
   optimizeValueForDisplay,
-  resolveDisplaySchema,
 } from '@scalar/blocks/schema/helpers'
 import {
   ScalarMarkdown,
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import type {
-  ApiReferenceEvents,
-  WorkspaceEventBus,
-} from '@scalar/workspace-store/events'
+import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getXBadges } from '@scalar/workspace-store/schemas/extensions/get-x-badges'
 import type {
   OpenApiDocument,
@@ -29,13 +26,11 @@ import type {
   ResponseObject,
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useLocalization } from '@/features/localization'
-import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { isOnScrollTargetPath, scrollTargetId } from '@/helpers/lazy-bus'
-import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
 
 import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
@@ -77,9 +72,9 @@ const {
   } & SchemaRenderingProps
 >()
 
-const mediaTypeSelection = defineModel<string>('selectedContentType', {
-  default: '',
-})
+const emit = defineEmits<{
+  (e: 'update:selectedContentType', value: string): void
+}>()
 
 defineSlots<{
   /** Additional metadata displayed alongside the schema details. */
@@ -87,7 +82,6 @@ defineSlots<{
 }>()
 
 const { translate } = useLocalization()
-const responsePropertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
 
 /** Compact parameter rows also hide scalar details, unlike response rows. */
 const isCompactParameter = computed<boolean>(
@@ -100,7 +94,7 @@ const truncated = ref(false)
 /** Responses and params may both have a schema */
 const schema = computed<SchemaObject | null>(() =>
   'schema' in parameter && parameter.schema
-    ? (resolveDisplaySchema(parameter.schema) ?? null)
+    ? (getResolvedRef(parameter.schema) ?? null)
     : null,
 )
 
@@ -120,11 +114,17 @@ const hasResponseContentPicker = computed<boolean>(
   () => !('in' in parameter) && Object.keys(content.value ?? {}).length > 1,
 )
 
-const selectedContentType = computed<string>({
-  get: () => resolveMediaType(content.value, mediaTypeSelection.value) ?? '',
-  set: (type) => {
-    mediaTypeSelection.value = type
-  },
+const selectedContentType = ref<string>(
+  Object.keys(content.value || {})[0] ?? '',
+)
+
+/**
+ * Report the selected content type upward so the example response panel can mirror it.
+ * The parent decides whether the value is relevant (only response items are wired up),
+ * so this item does not need to know whether it represents a response or a parameter.
+ */
+watch(selectedContentType, (type) => {
+  emit('update:selectedContentType', type)
 })
 
 /** Response headers */
@@ -160,7 +160,7 @@ const schemaModelName = computed(() => {
 /** Computed value from the combined schema param and content param */
 const value = computed(() => {
   const base = baseSchema.value
-  const resolvedBase = content.value ? resolveDisplaySchema(base) : schema.value
+  const resolvedBase = content.value ? getResolvedRef(base) : schema.value
 
   const deprecated =
     'deprecated' in parameter ? parameter.deprecated : schema.value?.deprecated
@@ -307,76 +307,6 @@ const headersBreadcrumb = computed<string[] | undefined>(() =>
   breadcrumb && name ? [...breadcrumb, name] : breadcrumb,
 )
 
-const responseAnchorId = computed<string | undefined>(() =>
-  hasResponseContentPicker.value
-    ? headersBreadcrumb.value?.join('.')
-    : undefined,
-)
-
-/** Carry the picker choice in copied body links while keeping the DOM breadcrumb stable. */
-const schemaEventBus = computed<WorkspaceEventBus | null>(() => {
-  const parentBus = eventBus
-  const responseId = responseAnchorId.value
-  const operationId = breadcrumb?.[0]
-  if (!parentBus || !operationId || !responseId) {
-    return parentBus
-  }
-
-  return {
-    ...parentBus,
-    emit: (...[event, payload, emitOptions]) => {
-      if (
-        event === 'copy-url:nav-item' &&
-        payload &&
-        typeof payload === 'object' &&
-        'id' in payload &&
-        typeof payload.id === 'string' &&
-        payload.id.startsWith(`${responseId}.`)
-      ) {
-        parentBus.emit(
-          event,
-          {
-            ...payload,
-            responseProperty: {
-              operationId,
-              mediaType: selectedContentType.value,
-            },
-          },
-          emitOptions,
-        )
-        return
-      }
-      parentBus.emit<keyof ApiReferenceEvents>(event, payload, emitOptions)
-    },
-  }
-})
-
-const targetResponseMediaType = computed<string | undefined>(() => {
-  const responseId = responseAnchorId.value
-  const target = responsePropertyTarget?.value
-  if (
-    !target ||
-    target.operationId !== breadcrumb?.[0] ||
-    !isOnScrollTargetPath(responseId)
-  ) {
-    return undefined
-  }
-
-  return Object.hasOwn(content.value ?? {}, target.mediaType)
-    ? target.mediaType
-    : undefined
-})
-
-watch(
-  targetResponseMediaType,
-  (mediaType) => {
-    if (mediaType) {
-      selectedContentType.value = mediaType
-    }
-  },
-  { immediate: true },
-)
-
 /**
  * Whether a deep link points at a property inside this collapsed item. When it
  * does, the disclosure opens on mount so a fresh navigation can render the target
@@ -384,9 +314,7 @@ watch(
  */
 const isOnTargetPath = computed<boolean>(
   () =>
-    ((!responsePropertyTarget?.value ||
-      responsePropertyTarget.value.operationId === breadcrumb?.[0]) &&
-      isOnScrollTargetPath(schemaBreadcrumb.value?.join('.'))) ||
+    isOnScrollTargetPath(schemaBreadcrumb.value?.join('.')) ||
     Boolean(
       breadcrumb &&
       childParameters &&
@@ -394,26 +322,19 @@ const isOnTargetPath = computed<boolean>(
     ),
 )
 
-/** Headless UI reads defaultOpen on mount, so later navigation may have to remount a disclosure. */
-const disclosureNavigationKey = ref<number>(0)
-const disclosureOpen = ref<boolean>(false)
+/** Headless UI only reads defaultOpen on mount; reopen a group for later navigation too. */
+const groupNavigationKey = ref<number>(0)
+const groupOpen = ref<boolean>(false)
 
 /** Read Headless UI's slot state after rendering, including rail and keyboard closes. */
-const trackDisclosureOpen = (open: boolean): void => {
-  disclosureOpen.value = open
+const trackGroupOpen = (open: boolean): void => {
+  groupOpen.value = open
 }
-watch(
-  [isOnTargetPath, targetResponseMediaType],
-  ([onTargetPath, mediaType]) => {
-    if (
-      (childParameters || mediaType) &&
-      onTargetPath &&
-      !disclosureOpen.value
-    ) {
-      disclosureNavigationKey.value++
-    }
-  },
-)
+watch(isOnTargetPath, (onTargetPath) => {
+  if (childParameters && onTargetPath && !groupOpen.value) {
+    groupNavigationKey.value++
+  }
+})
 
 /**
  * The anchor id for a collapsible item's own row. The schema renders without
@@ -442,7 +363,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
          section heading carries the one rule instead (see ParameterList /
          OperationResponses). -->
     <Disclosure
-      :key="disclosureNavigationKey"
+      :key="groupNavigationKey"
       v-slot="{ open, close }"
       :defaultOpen="isOnTargetPath">
       <!-- Ring the disclosure itself so keyboard focus stays visible.
@@ -451,7 +372,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
         :is="shouldCollapse ? DisclosureButton : 'div'"
         v-if="collapsableItems && !isStaticTreeItem"
         :id="isCompactParameter ? undefined : triggerAnchorId"
-        :ref="() => trackDisclosureOpen(open)"
+        :ref="() => trackGroupOpen(open)"
         class="parameter-item-trigger group/trigger group/tree-control scroll-mt-24 focus-visible:rounded-(--scalar-radius) focus-visible:outline-(length:--scalar-border-width) focus-visible:outline-offset-2 focus-visible:outline-(--scalar-focus-color)"
         :class="{
           'parameter-item-trigger-open': open,
@@ -490,22 +411,17 @@ const triggerAnchorId = computed<string | undefined>(() =>
           v-else
           class="flex-1" />
       </component>
-      <!-- Only a collapsed row hides its picker until hover or focus. With
-           expandAllResponses the row is not collapsible and its schema is
-           already showing, so the picker stays visible. The
-           `parameter-item-content-type` class is a stable, documented hook so
-           custom CSS can keep the picker visible. -->
       <div
         v-if="shouldCollapse && content"
-        class="parameter-item-content-type flex items-center text-base"
+        class="flex items-center text-base"
         :class="[
           hasResponseContentPicker
             ? 'col-start-2 row-start-1 min-w-0 self-center justify-self-end'
             : 'absolute top-[calc(10px+0.5lh)] right-0 z-0 -translate-y-1/2',
           {
-            'mt-2.5 mb-1': hasResponseContentPicker && !collapsableItems,
+            'mb-1': hasResponseContentPicker && !collapsableItems,
             'opacity-0 group-focus-within/parameter-item:opacity-100 group-hover/parameter-item:opacity-100':
-              collapsableItems && !open,
+              !hasResponseContentPicker && !open,
           },
         ]">
         <div
@@ -573,7 +489,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           :description="
             collapsableItems && !isStaticTreeItem ? '' : parameter.description
           "
-          :eventBus="schemaEventBus"
+          :eventBus="eventBus"
           :expansion="expansion"
           :extensionSource="'in' in parameter ? parameter : undefined"
           :hideWriteOnly="true"
@@ -608,9 +524,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           :name="translate('common.streamItem')"
           :noncollapsible="true"
           :options="{ ...options, hideWriteOnly: true, document }"
-          :schema="
-            resolveDisplaySchema(content[selectedContentType]?.itemSchema)
-          "
+          :schema="getResolvedRef(content[selectedContentType]?.itemSchema)"
           :scrollTargetId="scrollTargetId"
           :specificationExtension="specificationExtension" />
 

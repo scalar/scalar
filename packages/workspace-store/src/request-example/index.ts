@@ -71,32 +71,22 @@ export { getMultipartItemSchema, needsMultipartEncoding } from './builder/body/b
 export { buildRequestBody } from './builder/body/build-request-body'
 export { serializeMultipartBody } from './builder/body/encode-multipart-body'
 export { MAX_MULTIPART_NESTING } from './builder/body/multipart-limits'
-export { encodeReservedQueryValue } from './builder/helpers/apply-allow-reserved-to-url'
-export { resolveServerUrlTemplate, resolveServerUrlWithEnvironment } from './builder/helpers/resolve-server-url'
 export type { MergedSecuritySchemes } from './context'
 export {
   type BuildRequestExampleContext,
   combineParams,
   filterDisabledDefaultHeaders,
-  findServerForSelectionUpdate,
   getActiveEnvironment,
   getActiveProxyUrl,
   getDefaultHeaders,
-  getOperationServerScope,
   getRequestExampleContext,
   getSecurityRequirements,
   getSecuritySchemes,
   getSelectedSecurity,
   getSelectedServer,
-  getServerSelectionIndex,
-  getServerSelectionKeys,
-  getServerSelectionUpdate,
-  getServerTarget,
   getServers,
   isAuthOptional,
   mergeSecurity,
-  prepareServer,
-  prepareServerSelection,
   restoreConventionalDefaultHeaderNames,
   restoreConventionalHeaderName,
 } from './context'

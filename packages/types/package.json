@@ -16,7 +16,7 @@
     "scalar",
     "references"
   ],
-  "version": "0.34.2",
+  "version": "0.33.0",
   "engines": {
     "node": ">=22"
   },

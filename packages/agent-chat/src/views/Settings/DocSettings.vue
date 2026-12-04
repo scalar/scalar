@@ -22,14 +22,13 @@ const environment = computed(
   () => getActiveEnvironment(workspaceStore, document).environment,
 )
 
-const servers = computed(() =>
-  getServers(document.servers, {
+const selectedServer = computed(() => {
+  const servers = getServers(document.servers, {
     documentUrl: document['x-scalar-original-source-url'],
-  }),
-)
-const selectedServer = computed(() =>
-  getSelectedServer(document, null, null, servers.value),
-)
+  })
+
+  return getSelectedServer(document, null, null, servers)
+})
 
 const securitySchemes = computed(
   () => document.components?.securitySchemes ?? {},
@@ -53,7 +52,7 @@ const securitySchemes = computed(
       <ServerSelector
         :eventBus
         :selectedServer
-        :servers />
+        :servers="document.servers ?? []" />
     </div>
   </div>
 </template>

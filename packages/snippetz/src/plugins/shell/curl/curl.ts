@@ -2,16 +2,11 @@ import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
-
-/** cURL treats a leading @ as a file reference with both --data and --data-binary. */
-const formatInlineData = (text: string, flag = '--data'): string =>
-  `${text.startsWith('@') ? '--data-raw' : flag} '${escapeSingleQuotes(text)}'`
 
 /**
  * shell/curl
@@ -50,26 +45,20 @@ export const shellCurl: Plugin = {
       parts.push('--globoff')
     }
 
-    // cURL defaults to POST when it sends data, so keep GET explicit for these bodies.
-    if (
-      normalizedRequest.method !== 'GET' ||
-      normalizedRequest.postData?._fileName !== undefined ||
-      normalizedRequest.postData?.text?.startsWith('@')
-    ) {
+    // Method
+    if (normalizedRequest.method !== 'GET') {
       parts.push(`--request ${normalizedRequest.method}`)
     }
 
     // Basic Auth
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      const authValue = escapeSingleQuotes(`${auth.username}:${auth.password}`)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      const authValue = escapeSingleQuotes(`${configuration.auth.username}:${configuration.auth.password}`)
       parts.push(`--user '${authValue}'`)
     }
 
     // cURL has its own form grammar inside the shell argument. Serialize explicitly
     // when quoted filenames or typed literal values could be interpreted as directives.
     const multipart =
-      normalizedRequest.postData?._fileName === undefined &&
       normalizedRequest.postData?.mimeType === 'multipart/form-data' &&
       normalizedRequest.postData.params?.some(
         (param) =>
@@ -84,7 +73,7 @@ export const shellCurl: Plugin = {
     const boundary = multipartFileBoundary(multipart)
 
     // Headers
-    const headers = multipart?.headers ?? prepareRequestHeaders(normalizedRequest)
+    const headers = multipart?.headers ?? mergeCookieHeaders(normalizedRequest)
     if (headers?.length) {
       headers.forEach((header) => {
         if (header.name.toLowerCase() === 'cookie' && normalizedRequest.cookies?.length) {
@@ -107,27 +96,27 @@ export const shellCurl: Plugin = {
 
     // Body
     if (normalizedRequest.postData) {
-      if (normalizedRequest.postData._fileName !== undefined) {
-        // With cURL's @ syntax, a path of "-" means stdin.
-        const filePath = normalizedRequest.postData._fileName === '-' ? './-' : normalizedRequest.postData._fileName
-        parts.push(`--data-binary '@${escapeSingleQuotes(filePath)}'`)
-      } else if (isJsonMediaType(normalizedRequest.postData.mimeType)) {
+      if (isJsonMediaType(normalizedRequest.postData.mimeType)) {
         // Pretty print JSON data
         if (normalizedRequest.postData.text) {
           try {
             const jsonData = JSON.parse(normalizedRequest.postData.text)
             const prettyJson = JSON.stringify(jsonData, null, 2)
-            parts.push(formatInlineData(prettyJson))
+            const escapedJson = escapeSingleQuotes(prettyJson)
+            parts.push(`--data '${escapedJson}'`)
           } catch {
             // If JSON parsing fails, use the original text
-            parts.push(formatInlineData(normalizedRequest.postData.text))
+            const escapedText = escapeSingleQuotes(normalizedRequest.postData.text ?? '')
+            parts.push(`--data '${escapedText}'`)
           }
         }
-      } else if (
-        isStreamingContentType(normalizedRequest.postData.mimeType ?? '') ||
-        normalizedRequest.postData.mimeType === 'application/octet-stream'
-      ) {
-        parts.push(formatInlineData(normalizedRequest.postData.text ?? '', '--data-binary'))
+      } else if (isStreamingContentType(normalizedRequest.postData.mimeType ?? '')) {
+        // Use the explicit binary mode consistently for framed streaming media types.
+        const escapedText = escapeSingleQuotes(normalizedRequest.postData.text ?? '')
+        parts.push(`--data-binary '${escapedText}'`)
+      } else if (normalizedRequest.postData.mimeType === 'application/octet-stream') {
+        const escapedText = escapeSingleQuotes(normalizedRequest.postData.text ?? '')
+        parts.push(`--data-binary '${escapedText}'`)
       } else if (
         normalizedRequest.postData.mimeType === 'application/x-www-form-urlencoded' &&
         normalizedRequest.postData.params
@@ -180,9 +169,11 @@ export const shellCurl: Plugin = {
         try {
           const jsonData = JSON.parse(normalizedRequest.postData.text ?? '')
           const prettyJson = JSON.stringify(jsonData, null, 2)
-          parts.push(formatInlineData(prettyJson))
+          const escapedJson = escapeSingleQuotes(prettyJson)
+          parts.push(`--data '${escapedJson}'`)
         } catch {
-          parts.push(formatInlineData(normalizedRequest.postData.text ?? ''))
+          const escapedText = escapeSingleQuotes(normalizedRequest.postData.text ?? '')
+          parts.push(`--data '${escapedText}'`)
         }
       }
     }

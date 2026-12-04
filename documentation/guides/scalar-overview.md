@@ -304,8 +304,8 @@ Start here to get up and running with Scalar, whether you are building docs, SDK
   }
   /* the home page's lede: a narrow measure under the heading */
   .dc-copy p {
-    max-width: 540px;
-    font-size: 16px;
+    max-width: 460px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;

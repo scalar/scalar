@@ -151,35 +151,6 @@ describe('html-api hydration', () => {
       (button) => button.textContent?.replace('Close Group - ', '').trim() ?? '',
     )
 
-  it('applies a theme from pluginUrls on top of a server-rendered default theme', async () => {
-    const accent = '#0f766e'
-    const module = `export default () => ({
-      name: 'acme-themes',
-      extensions: [],
-      themes: [{ slug: 'acme', name: 'Acme', theme: '.light-mode { --scalar-color-accent: ${accent}; }' }],
-    })`
-    const config = apiReferenceConfigurationWithSourceSchema({
-      _integration: 'html',
-      content: taggedDocument,
-      pluginUrls: [`data:text/javascript,${encodeURIComponent(module)}`],
-      theme: 'acme',
-    })
-    // The server does not load `pluginUrls`, so it cannot know the theme yet
-    const element = await renderOnServer(config)
-    const style = [...element.querySelectorAll('style')].find((el) => el.textContent.includes('@layer scalar-theme'))
-    expect(style).toBeDefined()
-    expect(style?.textContent).not.toContain(accent)
-
-    const reference = createApiReference(element, config)
-    try {
-      // Hydration updates the style element the server sent instead of replacing it
-      await vi.waitFor(() => expect(style?.textContent).toContain(accent))
-      expect(style?.isConnected).toBe(true)
-    } finally {
-      reference.destroy()
-    }
-  })
-
   it('keeps the first tag open while hydrating', async () => {
     const config = apiReferenceConfigurationWithSourceSchema({ _integration: 'html', content: taggedDocument })
     const element = await renderOnServer(config)

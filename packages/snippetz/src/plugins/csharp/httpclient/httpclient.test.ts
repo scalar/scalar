@@ -102,16 +102,6 @@ using var response = await client.SendAsync(request);`)
     expect(result).toContain('request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token123");')
   })
 
-  it('preserves a raw Authorization value with characters outside the scheme token grammar', () => {
-    const result = csharpHttpclient.generate({
-      url: 'https://example.com',
-      headers: [{ name: 'Authorization', value: 'abc/def==' }],
-    })
-
-    expect(result).toContain('request.Headers.TryAddWithoutValidation("Authorization", "abc/def==");')
-    expect(result).not.toContain('AuthenticationHeaderValue')
-  })
-
   it('handles Basic auth from configuration', () => {
     const result = csharpHttpclient.generate(
       {

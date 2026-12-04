@@ -1,12 +1,9 @@
 import type { AuthenticationConfiguration } from '@scalar/types/api-reference'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
-import {
-  getPathItemOperation,
-  getPathItemServerTarget,
-} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getPathItemOperation } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { getExampleFromBody, getServerSelectionKeys } from '@scalar/workspace-store/request-example'
+import { getExampleFromBody } from '@scalar/workspace-store/request-example'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -102,68 +99,6 @@ describe('workspace-events', () => {
     })
     stop()
   })
-
-  it.each([
-    { inPlace: false, matchingServer: false },
-    { inPlace: true, matchingServer: false },
-    { inPlace: false, matchingServer: true },
-  ])(
-    'validates the selection key in a redirected scope (in-place: $inPlace, matches: $matchingServer)',
-    async ({ inPlace, matchingServer }) => {
-      const url = 'https://{region}.example.test'
-      const servers = [
-        { name: 'US', url, variables: { region: { default: 'us' } } },
-        { name: 'EU', url, variables: { region: { default: 'eu' } } },
-      ]
-      const store = createWorkspaceStore()
-      await store.addDocument({
-        name: 'api',
-        document: {
-          openapi: '3.2.0',
-          info: { title: 'Regional orders', version: '1' },
-          servers,
-          paths: {
-            '/orders': {
-              servers: matchingServer ? servers : [{ name: 'APAC', url, variables: { region: { default: 'apac' } } }],
-              get: { responses: { '200': { description: 'OK' } } },
-            },
-          },
-        },
-      })
-      const eventBus = createWorkspaceEventBus()
-      const stop = initializeWorkspaceEventHandlers({
-        eventBus,
-        store: ref(store),
-        hooks: {
-          'server:update:selected': {
-            onBeforeExecute: (payload) => {
-              const meta = { type: 'path', path: '/orders' } as const
-              if (inPlace) {
-                payload.meta = meta
-                return
-              }
-              return { ...payload, meta }
-            },
-          },
-        },
-      })
-      try {
-        const key = getServerSelectionKeys(servers)[1]
-        eventBus.emit('server:update:selected', {
-          url,
-          key,
-          meta: { type: 'document' },
-        })
-        await flushPromises()
-
-        const document = store.workspace.documents.api
-        const pathItem = isOpenApiDocument(document) ? getPathItemServerTarget(document.paths?.['/orders']) : undefined
-        expect(pathItem?.['x-scalar-selected-server']).toBe(matchingServer ? key : url)
-      } finally {
-        stop()
-      }
-    },
-  )
 
   it('hands subscriptions over without applying a workspace mutation twice', async () => {
     const store = createWorkspaceStore()

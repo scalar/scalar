@@ -364,7 +364,6 @@ const handleAcquisitionRefresh = async (bearerName: string): Promise<void> => {
     server,
     getEnvironmentVariables(environment),
     options?.customFetch,
-    options?.trustedLocalOrigins,
   )
   await acquisitionLoader.clear()
   if (tokens?.accessToken) {
@@ -627,8 +626,7 @@ const handleConfigAuthorize = (): void => {
         :eventBus
         :name
         :proxyUrl
-        :scheme
-        :trustedLocalOrigins="options?.trustedLocalOrigins" />
+        :scheme />
 
       <!-- OpenID Connect -->
       <OpenIDConnect
@@ -639,8 +637,7 @@ const handleConfigAuthorize = (): void => {
         :getStaticBorderClass
         :name
         :proxyUrl
-        :scheme
-        :trustedLocalOrigins="options?.trustedLocalOrigins" />
+        :scheme />
 
       <!-- Flow selector tabs: shown when multiple visible flows are available -->
       <DataTableRow v-if="visibleFlowKeys.length > 1">

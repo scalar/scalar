@@ -16,10 +16,8 @@ import { HttpMethod } from '@/components/HttpMethod'
 import OperationParameters from '@/features/Operation/components/OperationParameters.vue'
 import OperationResponses from '@/features/Operation/components/OperationResponses.vue'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
-import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
 
 const {
-  callback,
   scrollTargetId = '',
   expansion: expansionProp,
   method,
@@ -53,9 +51,6 @@ const {
     >
   } & SchemaRenderingProps
 >()
-
-const { selectedRequestBodyContentType, selectedResponseContentTypes } =
-  useOperationMediaTypes(() => callback)
 
 /**
  * A controlled disclosure keyed to the breadcrumb, so deep links can open the
@@ -126,7 +121,6 @@ const toggle = (): void => {
       :id="panelId"
       class="callback-operation-panel mt-1.5 mb-0.5 flex flex-col gap-6 [&_.parameter-list-title--tree]:mt-0! [&_.parameter-list-title--tree]:text-(length:--scalar-font-size-4)! [&_.parameter-list-title--tree]:font-(--scalar-bold)! [&_.request-body]:mt-0! [&_.request-body-description]:mt-0! [&_.request-body-description]:text-(length:--scalar-font-size-4)! [&_.request-body-header]:mt-0! [&_.request-body-title]:text-(length:--scalar-font-size-4)! [&_.request-body-title]:font-(--scalar-bold)! [&_.responses-title--tree]:mt-0! [&_.responses-title--tree]:text-(length:--scalar-font-size-4)! [&_.responses-title--tree]:font-(--scalar-bold)! [&>*]:mt-0!">
       <OperationParameters
-        v-model:selectedContentType="selectedRequestBodyContentType"
         :breadcrumb="breadcrumb"
         :document="document"
         :eventBus="eventBus"
@@ -138,7 +132,6 @@ const toggle = (): void => {
         :specificationExtension="specificationExtension" />
 
       <OperationResponses
-        v-model:selectedContentTypes="selectedResponseContentTypes"
         :breadcrumb="breadcrumb"
         :collapsableItems="false"
         :document

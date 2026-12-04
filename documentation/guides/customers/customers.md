@@ -180,7 +180,7 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
        still centres this heading on the same line as the home page's
        (the copy is one line of lede shorter than the home page's, so
        the two boxes are not the same, only their headings) */
-    padding: 48px 0 62px;
+    padding: 48px 0 68px;
   }
   .cust-copy {
     position: relative;
@@ -216,11 +216,11 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     justify-content: center;
   }
   .cust-hero .lp-lede {
-    /* a narrow measure under the heading */
-    max-width: 540px;
+    /* a narrow measure: three lines under the heading */
+    max-width: 460px;
     margin: 0;
-    /* 16px, as on the home page */
-    font-size: 16px;
+    /* 14px, a step under the body size */
+    font-size: 14px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;

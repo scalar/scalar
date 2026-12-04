@@ -1,16 +1,11 @@
 import { escapeJsonPointer } from '@scalar/json-magic/helpers/escape-json-pointer'
 
-import {
-  forEachPathItemOperation,
-  getPathItemOperationKey,
-  getResolvedPathItem,
-} from '@/helpers/for-each-path-item-operation'
+import { forEachPathItemOperation, getPathItemOperationKey } from '@/helpers/for-each-path-item-operation'
 import { getPathEntries } from '@/helpers/get-path-entries'
 import { getResolvedRef, mergeSiblingReferences } from '@/helpers/get-resolved-ref'
 import { isHidden } from '@/helpers/is-hidden'
 import { traverseOperationExamples } from '@/navigation/helpers/traverse-examples'
 import type { OperationTitleSource, TagsMap, TraverseSpecOptions } from '@/navigation/types'
-import { combineParams } from '@/request-example/context/helpers/combine-params'
 import { getXBadges } from '@/schemas/extensions/get-x-badges'
 import { XScalarStabilityValues } from '@/schemas/extensions/operation'
 import type { ParentTag, TraversedExample, TraversedOperation } from '@/schemas/navigation'
@@ -44,7 +39,6 @@ const createOperationEntry = ({
   parentId,
   parentTag,
   operationTitleSource,
-  exampleKeys,
 }: {
   ref: string
   operation: OperationObject
@@ -54,7 +48,6 @@ const createOperationEntry = ({
   generateId: TraverseSpecOptions['generateId']
   parentId: string
   operationTitleSource?: OperationTitleSource
-  exampleKeys: ReadonlySet<string>
 }): TraversedOperation => {
   const id = generateId({
     type: 'operation',
@@ -69,7 +62,7 @@ const createOperationEntry = ({
   const isDeprecated = isDeprecatedOperation(operation)
   const badges = getXBadges(operation)
 
-  const examples: TraversedExample[] = [...exampleKeys].map((example) => ({
+  const examples: TraversedExample[] = traverseOperationExamples(operation).map((example) => ({
     type: 'example',
     id: generateId({
       type: 'example',
@@ -133,9 +126,7 @@ export const traversePaths = ({
 
   // Traverse paths
   getPathEntries(document.paths).forEach(([path, pathItemRef]) => {
-    const pathItem = getResolvedPathItem(pathItemRef)
-    const pathParameters = pathItem?.parameters
-    forEachPathItemOperation(pathItem, (method, operationRef) => {
+    forEachPathItemOperation(pathItemRef, (method, operationRef) => {
       const operation = getResolvedRef(operationRef, mergeSiblingReferences)
       if (!operation) {
         return
@@ -147,14 +138,6 @@ export const traversePaths = ({
       }
 
       const ref = `#/paths/${escapeJsonPointer(path)}/${getPathItemOperationKey(method)}`
-      const exampleKeys = new Set(traverseOperationExamples(operation))
-      if (pathParameters?.length) {
-        const parameters = combineParams(pathParameters, operation.parameters)
-        // Keep the existing default example when inherited examples add new choices.
-        for (const key of traverseOperationExamples({ parameters })) {
-          exampleKeys.add(key)
-        }
-      }
 
       // Traverse tags
       const navigationTags = getNavigationTagNames(document, operation.tags, tagsMap)
@@ -176,7 +159,6 @@ export const traversePaths = ({
               generateId,
               parentId: tagId,
               operationTitleSource,
-              exampleKeys,
             }),
           )
         })
@@ -191,7 +173,6 @@ export const traversePaths = ({
             generateId,
             parentId: documentId,
             operationTitleSource,
-            exampleKeys,
           }),
         )
       }

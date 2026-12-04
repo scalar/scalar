@@ -9,11 +9,7 @@ import {
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import type { ParameterObject, ReferenceType } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
-import {
-  type PathParameterSerialization,
-  type ReservedPathParameter,
-  includesUndefinedPathPrefix,
-} from '@/helpers/encode-path-parameter'
+import type { ReservedPathParameter } from '@/helpers/encode-path-parameter'
 import { getParameterExample } from '@/helpers/get-parameter-example'
 import { deSerializeParameter } from '@/request-example/builder/header/de-serialize-parameter'
 
@@ -49,7 +45,7 @@ export const buildRequestParameters = (
   parameters: ReferenceType<ParameterObject>[] = [],
   /** The key of the current example */
   exampleName: string = 'default',
-  /** The OpenAPI version declared before workspace normalization. */
+  /** Reserved path expansion was introduced in OpenAPI 3.2. */
   openapiVersion?: string,
 ): {
   cookies: XScalarCookie[]
@@ -58,7 +54,6 @@ export const buildRequestParameters = (
   headers: Record<string, string>
   pathVariables: Record<string, string>
   reservedPathParameters?: Record<string, ReservedPathParameter>
-  styledPathParameters?: Record<string, PathParameterSerialization>
   allowReservedQueryParameters: Set<string>
   urlParams: URLSearchParams
   serializedQuery?: string[]
@@ -83,7 +78,7 @@ export const buildRequestParameters = (
     if (!param) {
       continue
     }
-    const selected = getParameterExample(param, exampleName, openapiVersion)
+    const selected = getParameterExample(param, exampleName)
     const { example, value } = selected
 
     // Skip disabled examples
@@ -181,18 +176,15 @@ export const buildRequestParameters = (
       }
 
       case 'path': {
-        const style = 'style' in param ? (param.style ?? 'simple') : 'simple'
-        const explode = getExplode(param, false)
-        const originalValue = String(serializeSimpleStyle(deSerializedValue, explode))
-        result.pathVariables[paramName] = originalValue
-
-        const serialization = { value: deSerializedValue, originalValue, style, explode }
+        // Path parameters use simple style by default
+        const serialized = serializeSimpleStyle(deSerializedValue, getExplode(param, false))
+        result.pathVariables[paramName] = String(serialized)
         if (openapiVersion?.startsWith('3.2.') && 'schema' in param && param.allowReserved === true) {
-          ;(result.reservedPathParameters ??= {})[paramName] = serialization
-        } else if (style === 'matrix' || style === 'label') {
-          ;(result.styledPathParameters ??= {})[paramName] = {
-            ...serialization,
-            includeUndefinedPrefix: includesUndefinedPathPrefix(openapiVersion),
+          ;(result.reservedPathParameters ??= {})[paramName] = {
+            value: deSerializedValue,
+            originalValue: String(serialized),
+            style: param.style ?? 'simple',
+            explode: getExplode(param, false),
           }
         }
         break
@@ -311,7 +303,7 @@ const processQueryParameter = (
     const entries = serializeDeepObjectStyle(paramName, replacedValue)
     for (const entry of entries) {
       urlParams.append(entry.key, entry.value)
-      trackReservedKeys(allowReservedQueryParameters, allowReserved, entry.key)
+      trackReservedKeys(allowReservedQueryParameters, allowReserved, paramName)
     }
     return
   }
@@ -343,7 +335,7 @@ const processQueryParameter = (
       // If key is empty, use paramName (for arrays)
       const key = entry.key || paramName
       urlParams.append(key, String(entry.value))
-      trackReservedKeys(allowReservedQueryParameters, allowReserved, key)
+      trackReservedKeys(allowReservedQueryParameters, allowReserved, paramName)
     }
   } else {
     // Otherwise, convert to string for URLSearchParams

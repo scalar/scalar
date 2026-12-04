@@ -428,11 +428,7 @@ This overrides the same extension in the API description. Set it to an empty str
 
 **Type:** `string`
 
-Sets the base for relative OpenAPI server URLs after Scalar substitutes server variables. A configured base includes its path prefix. Without a configured base, Scalar resolves relative server URLs against the API description's HTTP(S) URL when available. An empty expansion uses the configured base or the directory containing the API description.
-
-With either base, bare values such as `api.example.com/v1`, `api.example.com:8080/v1`, and `myhost:8080/v1` resolve as paths. To target that host, use an explicit URL such as `https://api.example.com:8080/v1` or `//api.example.com:8080/v1`.
-
-When you pass an API description inline through `content` and omit `baseServerURL`, Scalar still recognizes dotted values such as `api.example.com/v1` as hostnames. Use an explicit URL to target the same host whether you load the description by URL or pass it inline.
+If you want to prefix all relative servers with a base URL, you can do so here.
 
 ```javascript
 {
@@ -685,14 +681,6 @@ By default response sections are closed in the operations. This flag will open t
 ```javascript
 {
   expandAllResponses: true
-}
-```
-
-On a collapsed response, the media type picker only shows on hover or focus. To make it always stay visible, you can override it in your [theme](themes.md):
-
-```javascript
-{
-  customCss: `.parameter-item-content-type { opacity: 1 !important; }`
 }
 ```
 
@@ -1267,7 +1255,7 @@ Pass an array of custom plugins that you want. [Read more about plugins here.](p
 
 **Type:** `string[]`
 
-Pass URLs of ESM modules that export a plugin as their default export. Paths starting with `/`, `./`, or `../` and unprefixed paths ending in `.js` or `.mjs` resolve against the page, including its `<base href>`. The browser resolves other bare specifiers through the page’s import map. The modules are imported before the API reference mounts and their default exports are registered alongside the plugins passed via `plugins`. Unlike `plugins`, this option is JSON-serializable, so it also works in integrations that pass their configuration as JSON. Only supported by the standalone browser build (`Scalar.createApiReference`). [Read more about plugins here.](plugins.md)
+Pass URLs of ESM modules that export a plugin as their default export. The modules are imported before the API reference mounts and their default exports are registered alongside the plugins passed via `plugins`. Unlike `plugins`, this option is JSON-serializable, so it also works in integrations that pass their configuration as JSON. Only supported by the standalone browser build (`Scalar.createApiReference`). [Read more about plugins here.](plugins.md)
 
 ```javascript
 {
@@ -1300,28 +1288,6 @@ You can use our hosted proxy:
 If you like to run your own, check out our [example proxy written in Go](https://github.com/scalar/scalar/tree/main/projects/proxy-scalar-com).
 
 Please note: You may not use just any reverse proxy, but need to use a proxy that adheres to the Scalar Proxy API. See the example to learn more.
-
-### trustedLocalOrigins
-
-**Type:** `string[]`
-
-Explicit HTTP or HTTPS origins on your development network. Requests from the API Client and OAuth requests to these origins bypass remote proxies. A same-origin proxy or a proxy that Scalar treats as local remains eligible. The authorization popup and device verification links accept HTTP on a listed origin. OAuth metadata URLs follow their own TLS requirements.
-
-Use one exact origin per entry, with the scheme, literal hostname, and port if needed. A trailing slash is optional. List each subdomain explicitly, without wildcards. Scalar ignores entries with paths, query strings, fragments, or credentials.
-
-Configure the option in your Scalar application configuration and include the origin of the token endpoint if it differs from the authorization endpoint. Direct requests are subject to browser CORS and mixed-content rules. Use HTTPS for identity providers that handle real credentials.
-
-API description fetching, temporary share-link uploads, and requests sent by Scalar Agent use the standard proxy rules.
-
-```javascript
-{
-  trustedLocalOrigins: ['http://auth.dev.internal:8080'],
-}
-```
-
-For ASP.NET Core, use `options.WithTrustedLocalOrigins("http://auth.dev.internal:8080")`. For Spring Boot, use `scalar.trusted-local-origins[0]=http://auth.dev.internal:8080`. For FastAPI or Django Ninja, use `trusted_local_origins=["http://auth.dev.internal:8080"]`.
-
-The Electron desktop app applies its own policy for opening URLs in the system browser. This setting is available to embedded API Reference and browser API Client integrations.
 
 ### oauth2RedirectUri
 
@@ -1432,7 +1398,7 @@ To hide the toolbar, SDK generation buttons, local sidebar promotion, and the AP
 
 You don't like the color scheme? We've prepared some themes for you:
 
-Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**, or the slug of a theme a plugin registered. [Read more about plugin themes here.](plugins.md#themes)
+Can be one of: **alternate**, **default**, **moon**, **purple**, **solarized**, **bluePlanet**, **saturn**, **kepler**, **mars**, **deepSpace**, **laserwave**, **none**
 
 **Default:** `'default'`
 
@@ -1890,7 +1856,7 @@ Callback function that is triggered when a request is sent through the API clien
 
 **Type:** `(server: string) => void`
 
-The callback receives the selected server URL. When multiple OpenAPI servers share a URL template, the callback uses the selected entry's variable values to resolve its URL.
+You can listen to changes with onServerChange that runs on server change.
 
 ```javascript
 {

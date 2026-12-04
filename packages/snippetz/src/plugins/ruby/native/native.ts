@@ -1,7 +1,6 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 
 /** Escapes a double-quoted Ruby string, including a `#` that would otherwise start `#{}`, `#$` or `#@` interpolation. */
@@ -91,11 +90,7 @@ export const rubyNative: Plugin = {
     const encodedUrl = encodeUrlWithPathPreservedBrackets(rawUrl)
 
     const lines: string[] = ["require 'uri'", "require 'net/http'", '']
-    maybeAddCustomMethodClass(
-      lines,
-      normalizedRequest.method,
-      Boolean(normalizedRequest.postData?.text || normalizedRequest.postData?._fileName !== undefined),
-    )
+    maybeAddCustomMethodClass(lines, normalizedRequest.method, Boolean(normalizedRequest.postData?.text))
 
     lines.push(`url = URI("${escapeRubyDoubleQuoted(encodedUrl)}")`, '')
 
@@ -109,23 +104,20 @@ export const rubyNative: Plugin = {
     const methodClass = toRubyMethodClass(normalizedRequest.method)
     lines.push(`request = Net::HTTP::${methodClass}.new(url)`)
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      const username = escapeRubyDoubleQuoted(auth.username)
-      const password = escapeRubyDoubleQuoted(auth.password)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      const username = escapeRubyDoubleQuoted(configuration.auth.username)
+      const password = escapeRubyDoubleQuoted(configuration.auth.password)
       lines.push(`request.basic_auth("${username}", "${password}")`)
     }
 
-    for (const header of prepareRequestHeaders(normalizedRequest)) {
+    for (const header of mergeCookieHeaders(normalizedRequest)) {
       lines.push(`request["${escapeRubyDoubleQuoted(header.name)}"] = '${escapeRubySingleQuoted(header.value)}'`)
     }
 
     if (normalizedRequest.postData) {
-      const { mimeType, text, params, _fileName } = normalizedRequest.postData
+      const { mimeType, text, params } = normalizedRequest.postData
 
-      if (_fileName !== undefined) {
-        lines.push(`request.body = File.binread(${toRubyStringLiteral(_fileName)})`)
-      } else if (mimeType === 'application/json' && text !== undefined) {
+      if (mimeType === 'application/json' && text !== undefined) {
         try {
           const parsed = JSON.parse(text)
           const prettyJson = JSON.stringify(parsed, null, 2)

@@ -154,7 +154,7 @@ export const createDocumentRenderer = (): ((
     }
     if (!single) {
       const { info } = document
-      const metadata = [field('OpenAPI Version', inlineCode(openapiVersion))]
+      const metadata = [field('OpenAPI Version', inlineCode(document.openapi))]
       if (info.version) {
         metadata.push(field('API Version', inlineCode(info.version)))
       }

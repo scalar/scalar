@@ -46,8 +46,6 @@ import {
   isOperationDeprecated,
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
-import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
-import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -61,7 +59,6 @@ const {
   clientOptions,
   document,
   eventBus,
-  isCollapsed,
   isWebhook,
   method,
   operation,
@@ -116,22 +113,18 @@ const pathExtensionSelection = useSpecificationExtensions(
 
 const operationExtensions = computed(() => getXKeysFromObject(operation))
 
-const { selectedRequestBodyContentType, selectedResponseContentTypes } =
-  useOperationMediaTypes(() => operation)
+/** Track the selected request body content type so the code sample stays in sync */
+const selectedRequestBodyContentType = ref<string | undefined>()
 
-const {
-  defaultResponseExample,
-  responseExampleSelection,
-  resolvedExampleKey,
-  hasExplicitRequestExample,
-  selectRequestExample,
-  selectResponseExample,
-} = useOperationResponseExample(
-  () => operation.responses,
-  () => selectedExample,
-  () => selectedResponseContentTypes.value,
-  () => isCollapsed,
-)
+/**
+ * The example key actually shown in the request snippet for this operation.
+ *
+ * The test-request button lives in the accordion header, outside `OperationCodeSample`, so it
+ * cannot read the resolved key from the footer slot like the modern layout does. We mirror it here
+ * so the button opens the client with the same example the snippet displays, even when this
+ * operation does not share the document-wide selection.
+ */
+const resolvedExampleKey = ref<string>('')
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -148,6 +141,12 @@ const requestBodyCompositionSelectionKey = computed(() =>
 
 provide(REQUEST_BODY_COMPOSITION_INDEX_SYMBOL, requestBodyCompositionSelection)
 
+/**
+ * Selected response content type per status code. Shared between the response list (which writes
+ * the selection) and the example response panel (which reads it) so the two stay in sync.
+ */
+const selectedResponseContentTypes = ref<Record<string, string>>({})
+
 const { copyToClipboard } = useClipboard()
 
 const { level: headingLevel } = useDocumentOutline('operation')
@@ -157,7 +156,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
     :id="id"
     :aria-label="operationTitle"
     class="reference-endpoint"
-    data-scalar-operation
     :modelValue="!isCollapsed"
     transparent
     @update:modelValue="
@@ -349,13 +347,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
         v-if="operation.responses"
         class="operation-example-card"
         :eventBus
-        :hasExplicitRequestExample
         :jsonSchemaDialect="document?.jsonSchemaDialect"
         :openapiVersion
         :responses="operation.responses"
         :selectedContentTypes="selectedResponseContentTypes"
-        :selectedExample
-        @selectExample="selectResponseExample" />
+        :selectedExample />
 
       <!-- New Example Request -->
       <div>
@@ -375,9 +371,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :codeSampleUnavailable="
               translate('operation.codeSampleUnavailable')
             "
-            :defaultResponseExample
             :eventBus
-            :examplePickerLabel="translate('operation.requestExample')"
             fallback
             :isWebhook
             :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -389,13 +383,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :requestBodyCompositionSelection="
               requestBodyCompositionSelectionForCodeSample
             "
-            :responseExampleSelection
             :securitySchemes="selectedSecuritySchemes"
             :selectedClient
             :selectedContentType="selectedRequestBodyContentType"
             :selectedExample
             :selectedServer
-            @selectExample="selectRequestExample"
             @update:exampleKey="resolvedExampleKey = $event">
           </CodeExample>
         </ScalarErrorBoundary>

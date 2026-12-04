@@ -1,4 +1,3 @@
-import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { replaceEnvVariables, replacePathVariables } from '@scalar/helpers/regex/replace-variables'
 import { type Result, err, ok } from '@scalar/helpers/types/result'
 import { safeRun } from '@scalar/helpers/types/safe-run'
@@ -8,14 +7,10 @@ import { mergeSearchParams, mergeUrls } from '@scalar/helpers/url/merge-urls'
 import {
   assertReservedPathUrl,
   encodePathParameter,
-  hasPathDotSegment,
-  serializePathParameter,
+  serializeReservedPathParameter,
 } from '@/helpers/encode-path-parameter'
 import { serializeQuerystringParameter } from '@/helpers/querystring-parameter'
 import type { RequestFactory } from '@/request-example/builder/request-factory'
-
-import { applyAllowReservedToUrl } from './helpers/apply-allow-reserved-to-url'
-import { resolveServerUrlWithBase } from './helpers/resolve-server-url'
 
 /**
  * Discriminated error code when the merged request URL is not a complete absolute target
@@ -38,7 +33,7 @@ const INCOMPLETE_MERGED_URL_MESSAGE =
 /**
  * Resolves the request URL string from a {@link RequestFactory} using the same
  * rules as {@link buildRequest} (path variables, query, security query params),
- * without proxy rewriting.
+ * without proxy rewriting or reserved-query encoding.
  */
 export const resolveRequestFactoryUrl = (
   request: RequestFactory,
@@ -58,20 +53,21 @@ export const resolveRequestFactoryUrl = (
     Object.fromEntries(
       Object.entries(request.path.variables).map(([key, value]) => {
         const replace = (text: string): string => replaceEnvVariables(text, variables)
+        const reserved =
+          request.path.reservedParameters && Object.hasOwn(request.path.reservedParameters, key)
+            ? request.path.reservedParameters[key]
+            : undefined
         if (request.path.serializedParameters?.has(key)) {
           return [key, replace(value)]
         }
-        const reserved = getOwnEntry(request.path.reservedParameters, key)
-        const serialization = reserved ?? getOwnEntry(request.path.styledParameters, key)
-        const encoded = serialization
-          ? serializePathParameter(
+        const encoded = reserved
+          ? serializeReservedPathParameter(
               key,
               {
-                ...serialization,
-                value: value === serialization.originalValue ? serialization.value : value,
+                ...reserved,
+                value: value === reserved.originalValue ? reserved.value : value,
               },
               replace,
-              reserved !== undefined,
             )
           : encodePathParameter(replace(value))
         return [key, encoded]
@@ -83,40 +79,13 @@ export const resolveRequestFactoryUrl = (
   }
   const pathVariables = pathVariablesEncoded.data
 
-  const context = request.serverUrlContext
-  const baseUrl = resolveServerUrlWithBase(
-    replaceEnvVariables(request.baseUrl, variables),
-    context?.template === request.baseUrl ? context.base : undefined,
-  )
+  const baseUrl = replaceEnvVariables(request.baseUrl, variables)
   const rawPath = replaceEnvVariables(request.path.raw, variables)
   const path = replacePathVariables(rawPath, pathVariables)
-  const mergedUrl = mergeUrls(baseUrl, path, undefined, { appendPath: true })
+  const mergedUrl = mergeUrls(baseUrl, path)
 
   if (!options.allowMissingRequestServerBase && isRelativePath(mergedUrl)) {
     return err(MISSING_REQUEST_SERVER_BASE, INCOMPLETE_MERGED_URL_MESSAGE)
-  }
-
-  const styled = request.path.styledParameters
-  if (styled && Object.values(styled).some(({ style }) => style === 'label')) {
-    // Mark label expansions before splitting the path, since template names may
-    // themselves contain URI separators. Literal segments must keep normal URL semantics.
-    const markedPath = replacePathVariables(
-      rawPath,
-      Object.fromEntries(
-        Object.entries(pathVariables).map(([name, value]) => [
-          name,
-          getOwnEntry(styled, name)?.style === 'label' && !request.path.serializedParameters?.has(name)
-            ? `x${value}`
-            : value,
-        ]),
-      ),
-    )
-    if (hasPathDotSegment(path, markedPath)) {
-      return err(
-        INVALID_REQUEST_FACTORY_URL,
-        'A label-style path parameter produces a dot segment that browsers remove. Enter a value that keeps the segment from becoming "." or "..".',
-      )
-    }
   }
 
   // When rendered inside an iframe with srcdoc, the browser reports
@@ -140,13 +109,8 @@ export const resolveRequestFactoryUrl = (
   const url = urlParsed.data
 
   const operationQueryParams = new URLSearchParams()
-  const reservedQueryKeys = new Set<string>()
   for (const [key, value] of request.query.entries()) {
-    const resolvedKey = replaceEnvVariables(key, variables)
-    operationQueryParams.append(resolvedKey, replaceEnvVariables(value, variables))
-    if (request.allowedReservedQueryParameters?.has(key) && !options.securityQueryParams.has(resolvedKey)) {
-      reservedQueryKeys.add(resolvedKey)
-    }
+    operationQueryParams.append(replaceEnvVariables(key, variables), replaceEnvVariables(value, variables))
   }
 
   const securityQueryParams = new URLSearchParams()
@@ -154,13 +118,20 @@ export const resolveRequestFactoryUrl = (
     securityQueryParams.append(key, value)
   }
 
-  // Whole-query and serialized examples already contain wire text. Keep them out of reserved expansion.
-  const wholeQuery = request.querystring ? serializeQuerystringParameter(request.querystring, variables) : ''
-  const baseQuery = request.querystring ? new URLSearchParams() : url.searchParams
-  const mergedQuery = mergeSearchParams(baseQuery, operationQueryParams, securityQueryParams).toString()
-  const expandedQuery = applyAllowReservedToUrl(`?${mergedQuery}`, reservedQueryKeys).slice(1)
-  const serializedQuery = request.serializedQuery?.map((value) => replaceEnvVariables(value, variables)).join('&')
-  url.search = [wholeQuery, expandedQuery, serializedQuery].filter(Boolean).join('&')
+  if (request.querystring) {
+    // A whole-query value replaces the server/path query and must never pass through
+    // URLSearchParams, which would add '=' and change existing percent encodings.
+    const query = serializeQuerystringParameter(request.querystring, variables)
+    const extra = mergeSearchParams(operationQueryParams, securityQueryParams).toString()
+    url.search = [query, extra].filter(Boolean).join('&')
+  } else {
+    url.search = mergeSearchParams(url.searchParams, operationQueryParams, securityQueryParams).toString()
+  }
+
+  if (request.serializedQuery?.length) {
+    const query = request.serializedQuery.map((value) => replaceEnvVariables(value, variables)).join('&')
+    url.search = [url.search.slice(1), query].filter(Boolean).join('&')
+  }
 
   return ok(url.toString())
 }

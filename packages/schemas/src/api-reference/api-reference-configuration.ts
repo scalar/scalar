@@ -51,7 +51,7 @@ export const apiReferenceConfigurationSchema = intersection([
     }),
     pluginUrls: optional(array(string()), {
       typeComment:
-        "URLs of ESM modules that provide additional plugins for the API reference. Paths starting with `/`, `./`, or `../` and unprefixed `.js` or `.mjs` paths resolve against the page's base URL. The browser resolves other bare specifiers through the page's import map. Each module is loaded with a dynamic `import()` before the API reference mounts, and its default export is registered as a plugin. Unlike `plugins`, this option is JSON-serializable, so integrations that pass their configuration as JSON can load plugins without replacing the whole bundle. Only supported by the standalone browser build (`Scalar.createApiReference`).",
+        'URLs of ESM modules that provide additional plugins for the API reference. Each module is loaded with a dynamic `import()` before the API reference mounts, and its default export is registered as a plugin. Unlike `plugins`, this option is JSON-serializable, so integrations that pass their configuration as JSON can load plugins without replacing the whole bundle. Only supported by the standalone browser build (`Scalar.createApiReference`).',
     }),
     isEditable: boolean({
       default: false,

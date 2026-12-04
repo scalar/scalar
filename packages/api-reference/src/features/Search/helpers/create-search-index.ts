@@ -1,4 +1,3 @@
-import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { DEFAULT_MODELS_SECTION_LABEL, type ModelsSectionLabel } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
@@ -50,34 +49,22 @@ function responseExampleValueToString(value: unknown): string {
   }
 
   try {
-    return JSON.stringify(value) ?? ''
+    return JSON.stringify(value)
   } catch (_error) {
     return ''
   }
 }
 
-function mediaTypeExamplesToStrings(mediaType: MediaTypeObject, supportsOpenApi32Examples: boolean): string[] {
+function mediaTypeExamplesToStrings(mediaType: MediaTypeObject): string[] {
   const examplesFromNamedMap = Object.values(mediaType.examples ?? {})
     .flatMap((example) => {
       const resolvedExample = getResolvedRef(example)
 
-      if (!resolvedExample) {
+      if (!resolvedExample || !('value' in resolvedExample)) {
         return []
       }
 
-      const legacyValue = responseExampleValueToString(resolvedExample.value)
-      if (!supportsOpenApi32Examples) {
-        return legacyValue
-      }
-
-      // An example can provide both its data and wire forms. Count identical text once in search ranking.
-      return [
-        ...new Set([
-          legacyValue,
-          responseExampleValueToString(resolvedExample.dataValue),
-          responseExampleValueToString(resolvedExample.serializedValue),
-        ]),
-      ]
+      return responseExampleValueToString(resolvedExample.value)
     })
     .filter((value) => value.length > 0)
 
@@ -103,7 +90,7 @@ const extractResponseDescriptions = (responses: ResponsesObject | undefined): st
   return [...descriptions]
 }
 
-function extractResponseExamples(responses: ResponsesObject | undefined, supportsOpenApi32Examples: boolean): string[] {
+function extractResponseExamples(responses: ResponsesObject | undefined): string[] {
   if (!responses) {
     return []
   }
@@ -121,7 +108,7 @@ function extractResponseExamples(responses: ResponsesObject | undefined, support
           return []
         }
 
-        return mediaTypeExamplesToStrings(resolvedMediaType, supportsOpenApi32Examples)
+        return mediaTypeExamplesToStrings(resolvedMediaType)
       })
     })
     .filter((value) => value.length > 0)
@@ -156,14 +143,13 @@ export function createSearchIndex(
   options?: CreateSearchIndexOptions,
 ): FuseData[] {
   const index: FuseData[] = []
-  const openApiDocument = isOpenApiDocument(document) ? document : undefined
-  const openApiVersion = openApiDocument?.openapi
-  const extractFields = createSearchFieldExtractor(/^3\.[12]\./.test(openApiVersion ?? ''))
-  const supportsOpenApi32Examples = openApiVersion !== undefined && !isVersionLessThan(openApiVersion, '3.2.0')
+  const extractFields = createSearchFieldExtractor(isOpenApiDocument(document) && /^3\.[12]\./.test(document.openapi))
   const modelsSectionTitle = options?.modelsSectionLabel ?? DEFAULT_MODELS_SECTION_LABEL
   const labels = options?.labels ?? DEFAULT_SEARCH_INDEX_LABELS
   const tagTitles = new Map(
-    openApiDocument?.tags?.map((tag) => [tag.name, tag['x-displayName'] ?? tag.summary ?? tag.name]),
+    isOpenApiDocument(document)
+      ? document.tags?.map((tag) => [tag.name, tag['x-displayName'] ?? tag.summary ?? tag.name])
+      : [],
   )
 
   const asyncApiEntries = new Set<string>()
@@ -190,16 +176,7 @@ export function createSearchIndex(
           }
         }
       } else {
-        addEntryToIndex(
-          entry,
-          index,
-          document,
-          modelsSectionTitle,
-          labels,
-          extractFields,
-          tagTitles,
-          supportsOpenApi32Examples,
-        )
+        addEntryToIndex(entry, index, document, modelsSectionTitle, labels, extractFields, tagTitles)
       }
 
       // Recursively process children if they exist
@@ -227,7 +204,6 @@ function addEntryToIndex(
   labels: SearchIndexLabels,
   extractFields: ReturnType<typeof createSearchFieldExtractor>,
   tagTitles: ReadonlyMap<string, string>,
-  supportsOpenApi32Examples: boolean,
 ): void {
   // OpenAPI-only branches read fields that do not exist on AsyncAPI documents (paths, webhooks,
   // components.schemas). Narrow once here so each branch can dereference safely.
@@ -246,7 +222,7 @@ function addEntryToIndex(
     const parameters = extractParameterNames(operationWithPathParams.parameters ?? [])
     const parameterDescriptions = extractParameterDescriptions(operationWithPathParams.parameters ?? [])
     const { names: body, descriptions: bodyDescriptions } = extractFields.operation(operation)
-    const responseExamples = extractResponseExamples(operationWithPathParams.responses, supportsOpenApi32Examples)
+    const responseExamples = extractResponseExamples(operationWithPathParams.responses)
 
     index.push({
       type: 'operation',

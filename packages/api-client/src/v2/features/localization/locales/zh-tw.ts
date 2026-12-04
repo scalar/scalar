@@ -23,7 +23,6 @@ export const zhTw = {
     'requestBody': '請求主體',
     'requestName': '請求名稱',
     'label': '請求：{name}',
-    'requestLabel': '請求',
   },
   'responseBlock': {
     'requestFailed': '請求失敗',
@@ -187,9 +186,6 @@ export const zhTw = {
   },
   'responseBodyStreaming': {
     'body': '主體',
-    'received': '已收到 {size}',
-    'copyText': '複製文字',
-    'downloadText': '下載文字',
     'listening': '正在監聽…',
     'cancel': '取消',
   },

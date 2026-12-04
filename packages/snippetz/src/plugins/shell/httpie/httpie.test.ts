@@ -148,28 +148,46 @@ describe('httpie', () => {
       },
     )
 
-    expect(result).toBe(`http --ignore-stdin --auth='user:pass' 'GET' 'https://example.com'`)
-  })
-
-  it('puts Basic auth before the method, URL, and request headers', () => {
-    const result = shellHttpie.generate(
-      {
-        method: 'POST',
-        url: 'https://example.com',
-        headers: [{ name: 'X-Example', value: 'sample' }],
-      },
-      { auth: { username: 'user', password: 'pass' } },
-    )
-
-    expect(result).toBe(
-      ["http --ignore-stdin --auth='user:pass' 'POST' 'https://example.com'", "  'X-Example:sample'"].join(' \\\n'),
-    )
+    expect(result).toBe(`http --ignore-stdin 'GET' 'https://example.com' \\
+  'Authorization:Basic dXNlcjpwYXNz'`)
   })
 
   it('curl: omits auth when not provided', () => {
     const result = shellHttpie.generate({
       url: 'https://example.com',
     })
+
+    expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
+  })
+
+  it('curl: omits auth when username is missing', () => {
+    const result = shellHttpie.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
+  })
+
+  it('curl: omits auth when password is missing', () => {
+    const result = shellHttpie.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
 
     expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
   })
@@ -181,13 +199,14 @@ describe('httpie', () => {
       },
       {
         auth: {
-          username: '-user@example.com',
+          username: 'user@example.com',
           password: 'pass:word!',
         },
       },
     )
 
-    expect(result).toBe(`http --ignore-stdin --auth='-user@example.com:pass:word!' 'GET' 'https://example.com'`)
+    expect(result).toBe(`http --ignore-stdin 'GET' 'https://example.com' \\
+  'Authorization:Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh'`)
   })
 
   it('curl: handles undefined auth object', () => {

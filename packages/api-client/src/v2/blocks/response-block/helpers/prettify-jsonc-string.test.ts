@@ -16,10 +16,4 @@ describe('prettifyJsoncString', () => {
     const s = 'not json'
     expect(prettifyJsoncString(s)).toBe(s)
   })
-
-  it('formats a large array with an edit for each element', () => {
-    const minified = `[${'0,'.repeat(100_000)}0]`
-
-    expect(prettifyJsoncString(minified)).toBe(`[\n${'  0,\n'.repeat(100_000)}  0\n]`)
-  })
 })

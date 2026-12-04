@@ -25,29 +25,6 @@ describe('anthropic', () => {
     expect(result).toBe('{"version":"1.0.0","title":"Shipped"}')
   })
 
-  it('sends the default model when none is configured', async () => {
-    let requestBody: { model?: string } = {}
-    const provider = createAnthropicProvider({
-      apiKey: 'test-key',
-      fetchImpl: (_url, init) => {
-        requestBody = JSON.parse(String(init?.body))
-        return Promise.resolve(
-          new Response(JSON.stringify({ content: [{ type: 'text', text: '{}' }] }), { status: 200 }),
-        )
-      },
-    })
-
-    await provider.generateJson({
-      systemPrompt: 'system',
-      userPrompt: 'user',
-      schema: {},
-      maxOutputTokens: 1024,
-    })
-
-    expect(provider.defaultModel).toBe('claude-sonnet-4-6')
-    expect(requestBody.model).toBe('claude-sonnet-4-6')
-  })
-
   it('throws when the API returns an error response', async () => {
     const provider = createAnthropicProvider({
       apiKey: 'test-key',

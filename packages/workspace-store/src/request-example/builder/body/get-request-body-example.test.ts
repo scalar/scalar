@@ -1,4 +1,3 @@
-import { upgrade } from '@scalar/openapi-upgrader'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   type RequestBodyObject,
@@ -11,23 +10,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { getExampleFromBody, getSchemaExampleFromBody } from './get-request-body-example'
 
 describe('get-request-body-example', () => {
-  it('omits a forbidden property from a generated request body', () => {
-    const contentType = 'application/json'
-    const schema = coerceValue(SchemaObjectSchema, {
-      type: 'object',
-      required: ['mode'],
-      properties: {
-        mode: { type: 'string', enum: ['basic'] },
-        extra: { type: 'string' },
-      },
-      not: { required: ['extra'] },
-    })
-
-    expect(getSchemaExampleFromBody({ content: { [contentType]: { schema } } }, contentType)).toStrictEqual({
-      mode: 'basic',
-    })
-  })
-
   it('generates the required number of coordinates in a JSON request body', () => {
     const schema: SchemaObject = {
       type: 'object',
@@ -38,63 +20,6 @@ describe('get-request-body-example', () => {
     expect(getSchemaExampleFromBody({ content: { [contentType]: { schema } } }, contentType)).toStrictEqual({
       coordinates: [1, 1],
     })
-  })
-
-  it('generates the color shared by both allOf branches in a request body', () => {
-    const schema = coerceValue(SchemaObjectSchema, {
-      allOf: [
-        ['red', 'blue'],
-        ['green', 'blue'],
-      ].map((values) => ({
-        type: 'object',
-        required: ['color'],
-        properties: { color: { type: 'string', enum: values } },
-      })),
-    })
-    const contentType = 'application/json'
-
-    expect(getSchemaExampleFromBody({ content: { [contentType]: { schema } } }, contentType)).toStrictEqual({
-      color: 'blue',
-    })
-  })
-
-  it.each([
-    {
-      bound: 'exclusive minimum',
-      schema: { type: 'integer', minimum: -12, exclusiveMinimum: true, multipleOf: 3 },
-      expected: -9,
-    },
-    {
-      bound: 'exclusive maximum',
-      schema: { type: 'integer', maximum: -9, exclusiveMaximum: true, multipleOf: 3 },
-      expected: -12,
-    },
-  ])('generates a numeric JSON request body from an upgraded OpenAPI 3.0 $bound', ({ schema, expected }) => {
-    const contentType = 'application/json'
-    const document = upgrade(
-      {
-        openapi: '3.0.4',
-        info: { title: 'Numeric bounds', version: '1' },
-        paths: {
-          '/limits': {
-            post: {
-              requestBody: {
-                content: {
-                  [contentType]: {
-                    schema,
-                  },
-                },
-              },
-              responses: { '204': { description: 'Done' } },
-            },
-          },
-        },
-      },
-      '3.1',
-    )
-    const requestBody = coerceValue(RequestBodyObjectSchema, document.paths?.['/limits']?.post?.requestBody)
-
-    expect(getSchemaExampleFromBody(requestBody, contentType, undefined, document.openapi)).toBe(expected)
   })
 
   it.each(['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data'])(

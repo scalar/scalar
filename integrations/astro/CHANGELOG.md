@@ -1,17 +1,5 @@
 # @scalar/astro
 
-## 0.4.46
-
-No changes in this release.
-
-## 0.4.45
-
-No changes in this release.
-
-## 0.4.44
-
-No changes in this release.
-
 ## 0.4.43
 
 No changes in this release.

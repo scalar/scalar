@@ -101,19 +101,6 @@ describe('use-localization', () => {
     expect(localization.translations.download.openapi).toBe('Descargar documento OpenAPI')
   })
 
-  it('includes external example defaults alongside a custom retry label', () => {
-    const { translations } = resolveLocalization({
-      locale: 'de',
-      translations: { externalExample: { retry: 'Beispiel erneut laden' } },
-    })
-
-    expect(translations.externalExample).toStrictEqual({
-      loading: 'Beispiel wird geladen…',
-      loadFailed: 'Das Beispiel konnte nicht geladen werden.',
-      retry: 'Beispiel erneut laden',
-    })
-  })
-
   it('derives RTL direction for Arabic and allows explicit overrides', () => {
     expect(resolveLocalization({ locale: 'ar' }).direction).toBe('rtl')
     expect(resolveLocalization({ locale: 'ar-EG' }).direction).toBe('rtl')

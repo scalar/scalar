@@ -1,6 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { assert, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 
 import ScalarVirtualText from './ScalarVirtualText.vue'
 
@@ -70,31 +69,6 @@ describe('ScalarVirtualText', () => {
 
     const content = wrapper.find('.scalar-virtual-text-content')
     expect(content.attributes('style')).toContain('translateY(0px)')
-  })
-
-  it('reserves vertical padding and includes it when scrolling to a search match', async () => {
-    const wrapper = mount(ScalarVirtualText, {
-      props: {
-        text: `${'line\n'.repeat(20)}last match`,
-        searchable: true,
-        verticalPadding: 6,
-      },
-    })
-    try {
-      const container = wrapper.get('.scalar-virtual-text')
-      const content = wrapper.get<HTMLElement>('.scalar-virtual-text-content')
-      expect(content.element.parentElement?.style.height).toBe('432px')
-      expect(content.element.style.transform).toBe('translateY(6px)')
-      Object.defineProperty(container.element, 'clientHeight', { value: 60 })
-
-      await container.trigger('keydown', { key: 'f', ctrlKey: true })
-      await wrapper.get('input[aria-label="Search in text"]').setValue('last match')
-
-      expect(container.element.scrollTop).toBe(376)
-      expect(wrapper.get('mark').text()).toBe('last match')
-    } finally {
-      wrapper.unmount()
-    }
   })
 
   it('updates transform offset after scroll', async () => {
@@ -171,44 +145,20 @@ describe('ScalarVirtualText', () => {
     expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(true)
   })
 
-  it('returns keyboard focus to the viewer when Find closes', async () => {
+  it('closes search bar on Escape', async () => {
     const wrapper = mount(ScalarVirtualText, {
-      attachTo: document.body,
-      props: { text: 'Hello world', searchable: true, 'aria-label': 'Body', role: 'group' },
+      props: { text: 'Hello world', searchable: true },
     })
-    try {
-      const viewer = wrapper.get<HTMLElement>('[role="group"][aria-label="Body"]')
-      viewer.element.focus()
-      await viewer.trigger('keydown', { key: 'f', metaKey: true })
-      const search = wrapper.get('input[aria-label="Search in text"]')
-      await nextTick()
-      expect(document.activeElement).toBe(search.element)
 
-      await search.trigger('keydown', { key: 'Escape' })
+    // Open
+    await wrapper.find('.scalar-virtual-text').trigger('keydown', { key: 'f', metaKey: true })
 
-      expect(wrapper.find('input[aria-label="Search in text"]').exists()).toBe(false)
-      expect(document.activeElement).toBe(viewer.element)
-    } finally {
-      wrapper.unmount()
-    }
-  })
+    expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(true)
 
-  it('finds one match across display rows and keeps surrogate pairs intact', async () => {
-    const wrapper = mount(ScalarVirtualText, {
-      props: { text: 'ab😀cd needle', maxLineLength: 3, searchable: true },
-    })
-    try {
-      const viewer = wrapper.get('.scalar-virtual-text')
-      const renderedText = (): string[] => wrapper.findAll('.scalar-virtual-text-line').map((line) => line.text())
-      expect(renderedText()).toStrictEqual(['ab', '😀c', 'd n', 'eed', 'le'])
+    // Close
+    await wrapper.find('.scalar-virtual-text').trigger('keydown', { key: 'Escape' })
 
-      await viewer.trigger('keydown', { key: 'f', ctrlKey: true })
-      await wrapper.get('input[aria-label="Search in text"]').setValue('CD')
-      expect(wrapper.get('.scalar-virtual-text-search').text()).toBe('1 of 1')
-      expect(wrapper.findAll('mark').map((mark) => mark.text())).toStrictEqual(['c', 'd'])
-    } finally {
-      wrapper.unmount()
-    }
+    expect(wrapper.findComponent({ name: 'ScalarVirtualTextSearch' }).exists()).toBe(false)
   })
 
   it('does not open search when searchable is false', async () => {
@@ -270,40 +220,5 @@ describe('ScalarVirtualText', () => {
     const active = wrapper.findAll('.scalar-virtual-text-highlight-active')
     expect(active.length).toBe(1)
     expect(active[0]?.text()).toBe('aaa')
-  })
-
-  it('reveals the next and previous matches in a horizontally scrolling line', async () => {
-    const wrapper = mount(ScalarVirtualText, {
-      props: { text: `needle ${'x'.repeat(200)} needle`, searchable: true },
-    })
-    try {
-      const scroller = wrapper.get<HTMLElement>('.scalar-virtual-text')
-      await scroller.trigger('keydown', { key: 'f', ctrlKey: true })
-      const input = wrapper.get('input[aria-label="Search in text"]')
-      await input.setValue('needle')
-
-      // jsdom does not calculate the match positions from the rendered text.
-      const [first, second] = wrapper.findAll('mark')
-      assert(first && second)
-      const container = scroller.element
-      Object.defineProperty(container, 'clientWidth', { value: 100 })
-      vi.spyOn(container, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 100, 40))
-      vi.spyOn(first.element, 'getBoundingClientRect').mockImplementation(
-        () => new DOMRect(40 - container.scrollLeft, 0, 40, 20),
-      )
-      vi.spyOn(second.element, 'getBoundingClientRect').mockImplementation(
-        () => new DOMRect(400 - container.scrollLeft, 0, 40, 20),
-      )
-
-      await input.trigger('keydown', { key: 'Enter' })
-      await nextTick()
-      expect(container.scrollLeft).toBe(360)
-
-      await input.trigger('keydown', { key: 'Enter', shiftKey: true })
-      await nextTick()
-      expect(container.scrollLeft).toBe(0)
-    } finally {
-      wrapper.unmount()
-    }
   })
 })

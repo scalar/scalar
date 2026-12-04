@@ -26,18 +26,6 @@ describe('getSnippet', () => {
     expect(result).toEqual('curl https://example.com/users')
   })
 
-  it('preserves a password containing the temporary URL prefix', () => {
-    const result = getSnippet('shell', 'curl', makeHarRequest(), {
-      auth: { username: 'sample-user', password: 'ws://replace.me/secret' },
-    })
-
-    expect(result).toStrictEqual([
-      null,
-      `curl https://example.com/users \\
-  --user 'sample-user:ws://replace.me/secret'`,
-    ])
-  })
-
   it('generates a basic node/undici example (@scalar/snippetz)', () => {
     const [error, result] = getSnippet('node', 'undici', makeHarRequest())
 

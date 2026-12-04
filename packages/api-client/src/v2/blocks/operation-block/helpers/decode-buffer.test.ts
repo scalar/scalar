@@ -32,11 +32,6 @@ describe('decode-buffer', () => {
     expect(result).toBe('こんにちは')
   })
 
-  it('decodes Markdown using a supported non-UTF-8 charset', async () => {
-    const bytes = Uint8Array.of(0x23, 0x20, 0x63, 0x61, 0x66, 0xe9)
-    expect(await decodeBuffer(bytes.buffer, 'text/markdown; charset=windows-1252')).toBe('# café')
-  })
-
   it('ignores empty charset parameters', async () => {
     const textData = 'Hello, world!'
     const buffer = new TextEncoder().encode(textData)

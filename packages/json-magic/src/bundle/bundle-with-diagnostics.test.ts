@@ -62,56 +62,6 @@ describe('bundle-with-diagnostics', () => {
     expect(loader.calls).toStrictEqual(['/missing.json', '/external.json'])
   })
 
-  it.each(['Hidden', 'Hidden/properties/name'])(
-    'reports an inherited external fragment as missing (%s)',
-    async (pointer) => {
-      const inheritedSchema = {
-        $id: './hidden.json',
-        properties: { name: { $ref: '#/$defs/Label' } },
-        $defs: { Label: { type: 'string' } },
-      }
-      const originalSchema = structuredClone(inheritedSchema)
-      let reads = 0
-      const definitions = Object.create({
-        get Hidden(): typeof inheritedSchema {
-          reads++
-          return inheritedSchema
-        },
-      })
-      const reference = `./external.json#/$defs/${pointer}`
-      const input = {
-        openapi: '3.2.0',
-        info: { title: 'Fragments', version: '1.0.0' },
-        components: { schemas: { Example: { $ref: reference } } },
-      }
-      const loader = sources({ '/external.json': { $defs: {} } })
-      const result = await bundleWithDiagnostics(input, {
-        origin: '/root.json',
-        plugins: [loader.plugin],
-        traversal: 'document',
-        treeShake: true,
-        preserveReference: () => false,
-        hooks: {
-          // The loader clones JSON data before this hook can supply a custom object.
-          onDocumentLoaded: (_, { uri }) => (uri === '/external.json' ? { $defs: definitions } : undefined),
-        },
-      })
-
-      expect(loader.calls).toStrictEqual(['/external.json'])
-      expect(result.diagnostics).toStrictEqual([
-        {
-          kind: 'missing-target',
-          reference,
-          source: '/root.json',
-          pointer: '#/components/schemas/Example/$ref',
-        },
-      ])
-      expect(result.document['components'].schemas.Example.$ref).toBe(reference)
-      expect(reads).toBe(0)
-      expect(inheritedSchema).toStrictEqual(originalSchema)
-    },
-  )
-
   it('retains unpruned external data when a nested reference fails', async () => {
     const loader = sources({ '/external.json': { used: { $ref: '#/absent' }, unused: { type: 'string' } } })
     const result = await bundleWithDiagnostics(

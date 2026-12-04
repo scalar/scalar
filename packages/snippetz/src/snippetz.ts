@@ -1,4 +1,4 @@
-import type { ClientId, HarRequest, PluginConfiguration, TargetId } from '@scalar/types/snippetz'
+import type { ClientId, HarRequest, TargetId } from '@scalar/types/snippetz'
 
 import { clients } from '@/clients'
 
@@ -11,13 +11,8 @@ export function snippetz() {
   }
 
   return {
-    print<T extends TargetId>(
-      target: T,
-      client: ClientId<T>,
-      request: Partial<HarRequest>,
-      configuration?: PluginConfiguration,
-    ): string | undefined {
-      return findPlugin(target, client)?.generate(request, configuration)
+    print<T extends TargetId>(target: T, client: ClientId<T>, request: Partial<HarRequest>) {
+      return findPlugin(target, client)?.generate(request)
     },
     clients() {
       return clients

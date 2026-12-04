@@ -1437,7 +1437,7 @@ exports[`fixtures > Headers 1`] = `
             "in": "header",
             "name": "No-value",
             "schema": {
-              "type": "string",
+              "type": "integer",
             },
           },
         ],
@@ -2388,21 +2388,7 @@ exports[`fixtures > Responses 1`] = `
                   },
                 },
                 "schema": {
-                  "properties": {
-                    "avatar": {
-                      "type": "string",
-                    },
-                    "createdAt": {
-                      "type": "string",
-                    },
-                    "id": {
-                      "type": "string",
-                    },
-                    "name": {
-                      "type": "string",
-                    },
-                  },
-                  "type": "object",
+                  "type": "string",
                 },
               },
             },
@@ -2537,21 +2523,7 @@ exports[`fixtures > Responses 1`] = `
                   },
                 },
                 "schema": {
-                  "properties": {
-                    "avatar": {
-                      "type": "string",
-                    },
-                    "createdAt": {
-                      "type": "string",
-                    },
-                    "id": {
-                      "type": "string",
-                    },
-                    "name": {
-                      "type": "string",
-                    },
-                  },
-                  "type": "object",
+                  "type": "string",
                 },
               },
             },
@@ -2957,21 +2929,7 @@ exports[`fixtures > ResponsesEmpty 1`] = `
                   },
                 },
                 "schema": {
-                  "properties": {
-                    "avatar": {
-                      "type": "string",
-                    },
-                    "createdAt": {
-                      "type": "string",
-                    },
-                    "id": {
-                      "type": "string",
-                    },
-                    "name": {
-                      "type": "string",
-                    },
-                  },
-                  "type": "object",
+                  "type": "string",
                 },
               },
             },

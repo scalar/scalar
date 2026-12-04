@@ -15,7 +15,7 @@ const DEFAULT_CONFIGURATION: Partial<ApiReferenceConfiguration> = {
  * The custom theme for Hono
  */
 const customTheme = `
-:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode {
+.dark-mode {
   --scalar-color-1: rgba(255, 255, 245, .86);
   --scalar-color-2: rgba(255, 255, 245, .6);
   --scalar-color-3: rgba(255, 255, 245, .38);
@@ -49,7 +49,7 @@ const customTheme = `
   --scalar-color-purple: #b191f9;
 }
 /* Sidebar */
-:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode .sidebar {
+.dark-mode .sidebar {
   --scalar-sidebar-background-1: #161618;
   --scalar-sidebar-item-hover-color: var(--scalar-color-accent);
   --scalar-sidebar-item-hover-background: transparent;

@@ -1,6 +1,5 @@
-import type { HarRequest, Plugin } from '@scalar/types/snippetz'
+import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
 import { joinUrlAndQuery, normalizeRequest, processHeaders } from '@/libs/http'
 import { createChain, formatJson, indent, wrapInDoubleQuotes } from '@/libs/rust'
 
@@ -11,7 +10,7 @@ export const rustReqwest: Plugin = {
   target: 'rust',
   client: 'reqwest',
   title: 'reqwest',
-  generate(request, configuration) {
+  generate(request, options?: { auth?: { username: string; password: string } }) {
     if (!request) {
       return ''
     }
@@ -29,11 +28,9 @@ export const rustReqwest: Plugin = {
     const chainedCalls: string[] = []
 
     // Auth
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      chainedCalls.push(
-        createChain('basic_auth', wrapInDoubleQuotes(auth.username), `Some(${wrapInDoubleQuotes(auth.password)})`),
-      )
+    const authCall = createAuthCall(options?.auth)
+    if (authCall) {
+      chainedCalls.push(authCall)
     }
 
     // Headers
@@ -90,6 +87,17 @@ const createMultipartPart = (param: {
 }
 
 /**
+ * Creates authentication chained call if credentials are provided
+ */
+const createAuthCall = (auth?: { username: string; password: string }): string | null => {
+  if (!auth?.username || !auth?.password) {
+    return null
+  }
+
+  return createChain('basic_auth', wrapInDoubleQuotes(auth.username), wrapInDoubleQuotes(auth.password))
+}
+
+/**
  * Creates header chained calls from headers object
  */
 const createHeaderCalls = (headers: Record<string, string>): string[] => {
@@ -101,26 +109,23 @@ const createHeaderCalls = (headers: Record<string, string>): string[] => {
 /**
  * Creates body chained call based on content type
  */
-const createBodyCall = (postData: HarRequest['postData']): string | null => {
+const createBodyCall = (postData: any): string | null => {
   if (!postData) {
     return null
   }
 
-  const { mimeType, text, params, _fileName } = postData
-  if (_fileName !== undefined) {
-    return indent(1, `.body(std::fs::read(${wrapInDoubleQuotes(_fileName)})?)`)
-  }
+  const { mimeType, text, params } = postData
 
   switch (mimeType) {
     case 'application/json': {
-      const formattedJson = formatJson(text ?? 'null')
+      const formattedJson = formatJson(text)
       return createChain('json', `&serde_json::json!(${formattedJson})`)
     }
 
     case 'application/x-www-form-urlencoded': {
       const formData =
         params
-          ?.map((param) => `(${wrapInDoubleQuotes(param.name)}, ${wrapInDoubleQuotes(param.value || '')})`)
+          ?.map((param: any) => `(${wrapInDoubleQuotes(param.name)}, ${wrapInDoubleQuotes(param.value || '')})`)
           .join(', ') || ''
       return createChain('form', `&[${formData}]`)
     }

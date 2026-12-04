@@ -1,9 +1,7 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, hasRepeatedName, joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, quotePhpString } from '@/libs/php'
+import { Raw, getCookieDomain, objectToString, quotePhpString } from '@/libs/php'
 
 /**
  * php/laravel
@@ -24,29 +22,26 @@ export const phpLaravel: Plugin = {
 
     const chain: string[] = []
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      chain.push(`withBasicAuth(${quotePhpString(auth.username)}, ${quotePhpString(auth.password)})`)
+    if (configuration?.auth?.username && configuration.auth.password) {
+      chain.push(
+        `withBasicAuth(${quotePhpString(configuration.auth.username)}, ${quotePhpString(configuration.auth.password)})`,
+      )
     }
 
     const postData = normalizedRequest.postData
-    const file = postData?._fileName
-    const multipartParams =
-      file === undefined && postData?.mimeType === 'multipart/form-data' ? postData.params : undefined
+    const multipartParams = postData?.mimeType === 'multipart/form-data' ? postData.params : undefined
     const isContentType = (name: string): boolean => name.toLowerCase() === 'content-type'
     // Laravel encodes form arrays with indexed names, so repeated fields are sent with withBody(), which sets the
     // Content-Type itself and would duplicate a header whose name is spelled differently.
     const repeatedFormContentType =
-      file === undefined &&
-      postData?.mimeType === 'application/x-www-form-urlencoded' &&
-      hasRepeatedName(postData.params)
+      postData?.mimeType === 'application/x-www-form-urlencoded' && hasRepeatedName(postData.params)
         ? normalizedRequest.headers?.find(({ name }) => isContentType(name))?.value || postData.mimeType
         : undefined
     // Guzzle needs to set the Content-Type with the boundary it generates for structured multipart parts.
-    const generatesContentType =
-      file !== undefined || multipartParams !== undefined || repeatedFormContentType !== undefined
-    const headersWithFileType = fileUploadHeaders(normalizedRequest)
-    const requestHeaders = headersWithFileType.filter(({ name }) => !generatesContentType || !isContentType(name))
+    const generatesContentType = multipartParams !== undefined || repeatedFormContentType !== undefined
+    const requestHeaders = normalizedRequest.headers?.filter(
+      ({ name }) => !generatesContentType || !isContentType(name),
+    )
 
     if (requestHeaders?.length) {
       const headers: Record<string, string | string[]> = {}
@@ -73,11 +68,7 @@ export const phpLaravel: Plugin = {
     let payload: unknown
 
     if (postData && !multipartParams) {
-      if (file !== undefined) {
-        const contentType =
-          headersWithFileType.find(({ name }) => isContentType(name))?.value || 'application/octet-stream'
-        chain.push(`withBody(${openGuzzleUploadFile(file)}, ${quotePhpString(contentType)})`)
-      } else if (postData.mimeType === 'application/json') {
+      if (postData.mimeType === 'application/json') {
         if (postData.text) {
           try {
             payload = JSON.parse(postData.text)
@@ -122,8 +113,6 @@ export const phpLaravel: Plugin = {
       }))
       chain.push('asMultipart()')
       requestCall = `send(${quotePhpString(normalizedRequest.method)}, ${quotePhpString(url)}, ${objectToString({ multipart }, 1)})`
-    } else if (file !== undefined) {
-      requestCall = `send(${quotePhpString(normalizedRequest.method)}, ${quotePhpString(url)})`
     } else if (supportsDirectMethod) {
       requestCall =
         payload !== undefined && requestMethod !== 'head'

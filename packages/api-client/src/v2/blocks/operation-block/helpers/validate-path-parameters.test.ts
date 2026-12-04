@@ -45,39 +45,6 @@ describe('validatePathParameters', () => {
     expect(validatePathParameters(params)).toEqual({ ok: false, invalidParams: ['userId'] })
   })
 
-  it('accepts a schema constant for a required path parameter in OpenAPI 3.1', () => {
-    const params: ParameterObject[] = [
-      { name: 'version', in: 'path', required: true, schema: { type: 'string', const: 'v2' } },
-    ]
-
-    expect(validatePathParameters(params, 'default', '3.1.1')).toStrictEqual({ ok: true })
-    expect(validatePathParameters(params, 'default', '3.0.4')).toStrictEqual({
-      ok: false,
-      invalidParams: ['version'],
-    })
-  })
-
-  it.each([{ dataValue: 0 }, { dataValue: false }, { serializedValue: 'a%20b' }])(
-    'accepts a required path parameter with the OpenAPI 3.2 example %j',
-    (example) => {
-      const params: ParameterObject[] = [{ name: 'userId', in: 'path', required: true, examples: { default: example } }]
-
-      expect(validatePathParameters(params, 'default', '3.2.1')).toStrictEqual({ ok: true })
-    },
-  )
-
-  it.each([{ dataValue: '' }, { dataValue: null }, { serializedValue: '   ' }])(
-    'rejects a required path parameter with the empty OpenAPI 3.2 example %j',
-    (example) => {
-      const params: ParameterObject[] = [{ name: 'userId', in: 'path', required: true, examples: { default: example } }]
-
-      expect(validatePathParameters(params, 'default', '3.2.1')).toStrictEqual({
-        ok: false,
-        invalidParams: ['userId'],
-      })
-    },
-  )
-
   it('returns invalidParams for undefined values', () => {
     const params = [createPathParam('userId', undefined)]
     expect(validatePathParameters(params)).toEqual({ ok: false, invalidParams: ['userId'] })

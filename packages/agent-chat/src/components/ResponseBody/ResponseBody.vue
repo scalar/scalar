@@ -19,10 +19,10 @@ const { data, responseBody, mediaConfig, display } = defineProps<{
 
 <template>
   <ResponseBodyRaw
-    v-if="mediaConfig?.raw && display === 'raw'"
+    v-if="mediaConfig?.raw && display === 'raw' && mediaConfig.language"
     :key="responseBody.dataUrl"
     :content="data"
-    :language="mediaConfig.language ?? 'plaintext'" />
+    :language="mediaConfig.language" />
   <ResponseBodyPreview
     v-if="mediaConfig?.preview && display === 'preview'"
     :key="responseBody.dataUrl"

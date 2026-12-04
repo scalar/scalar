@@ -1,13 +1,8 @@
 import type { ServerObject } from '@/schemas/v3.2/strict/openapi-document'
 
-/** Identifies the OpenAPI object that owns a list of servers. */
 export type ServerMeta =
   | {
       type: 'document'
-    }
-  | {
-      type: 'path'
-      path: string
     }
   | {
       type: 'operation'
@@ -62,10 +57,8 @@ export type ServerEvents = {
    * Update the selected server for the target collection
    */
   'server:update:selected': {
-    /** The URL of the server to select, or an empty string to clear */
+    /** The URL of the server to select */
     url: string
-    /** Distinguishes a selection when multiple servers share this URL. */
-    key?: string
     /** The meta information for the server */
     meta: ServerMeta
   }

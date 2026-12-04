@@ -23,7 +23,6 @@ export const en = {
     requestBody: 'Request Body',
     requestName: 'Request Name',
     label: 'Request: {name}',
-    requestLabel: 'Request',
   },
   responseBlock: {
     requestFailed: 'Request failed',
@@ -187,9 +186,6 @@ export const en = {
   },
   responseBodyStreaming: {
     body: 'Body',
-    received: '{size} received',
-    copyText: 'Copy text',
-    downloadText: 'Download text',
     listening: 'Listening\u2026',
     cancel: 'Cancel',
   },

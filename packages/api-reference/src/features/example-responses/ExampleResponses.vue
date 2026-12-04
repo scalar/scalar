@@ -1,12 +1,14 @@
 <script lang="ts" setup>
 import { ExamplePicker } from '@scalar/blocks/code-example'
-import { ExternalExampleStatus, ScreenReader } from '@scalar/blocks/shared'
+import { ScreenReader } from '@scalar/blocks/shared'
+import { ScalarButton } from '@scalar/components/button'
 import {
   ScalarCard,
   ScalarCardFooter,
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarMarkdown } from '@scalar/components/markdown'
+import { objectKeys } from '@scalar/helpers/object/object-keys'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
@@ -21,11 +23,17 @@ import type {
   MediaTypeObject,
   ResponsesObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  ref,
+  toValue,
+  useId,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 
 import ExampleSchema from '@/features/example-responses/ExampleSchema.vue'
 import { useLocalization } from '@/features/localization'
-import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
 
 import ExampleResponse from './ExampleResponse.vue'
 import ExampleResponseTab from './ExampleResponseTab.vue'
@@ -33,13 +41,11 @@ import ExampleResponseTabList from './ExampleResponseTabList.vue'
 import { getExampleContent } from './helpers/get-example-content'
 import { getExampleLanguage } from './helpers/get-example-language'
 import { getResponseVariants } from './helpers/get-response-variants'
-import { getExampleResponseStatusCodes } from './helpers/has-response-content'
-import { resolveResponseExampleKey } from './helpers/resolve-response-example-key'
+import { hasResponseContent } from './helpers/has-response-content'
 
 const {
   responses,
   selectedExample,
-  hasExplicitRequestExample,
   eventBus,
   selectedContentTypes,
   openapiVersion,
@@ -55,8 +61,6 @@ const {
    * blanking out responses that do not share that key.
    */
   selectedExample?: string
-  /** An explicit request picker choice takes precedence over passive response changes. */
-  hasExplicitRequestExample?: boolean
   /** Event bus, used to broadcast the selected example so other operations can follow */
   eventBus?: WorkspaceEventBus
   /**
@@ -65,39 +69,51 @@ const {
    */
   selectedContentTypes?: Record<string, string>
 }>()
-const emit = defineEmits<{
-  selectExample: [selection: { key: string }]
-}>()
 const { translate } = useLocalization()
 
 const id = useId()
 
-const statusCodesWithContent = computed(() =>
-  getExampleResponseStatusCodes(responses),
+// Bring the status codes in the right order.
+const orderedStatusCodes = computed<string[]>(() =>
+  Object.keys(responses ?? {}).sort(),
 )
 
-const selectedResponseCode = ref<string | undefined>(
-  statusCodesWithContent.value[0],
-)
-const selectedResponseIndex = computed<number>(() =>
-  statusCodesWithContent.value.indexOf(selectedResponseCode.value ?? ''),
+// Filter to only valid response keys that should render in the example responses panel
+const statusCodesWithContent = computed<string[]>(() =>
+  orderedStatusCodes.value.filter((statusCode) =>
+    hasResponseContent(getResolvedRef(responses?.[statusCode]), statusCode),
+  ),
 )
 
-watch(statusCodesWithContent, (codes, previousCodes) => {
-  const selectedCode = selectedResponseCode.value ?? ''
-  if (codes.includes(selectedCode)) {
+// Keep track of the current selected tab
+const selectedResponseIndex = ref<number>(0)
+
+/**
+ * Clamp the selected index when the filtered list shrinks.
+ * Without this, the index can become out of bounds and cause a mismatch
+ * between the visible tabs and the displayed content.
+ *
+ * We re-resolve `selectedExampleKey` the same way `changeTab` does, so the picker keeps the
+ * document-wide selection when the newly active response defines it instead of being blanked out.
+ */
+watch(statusCodesWithContent, (codes) => {
+  if (codes.length === 0) {
+    selectedResponseIndex.value = 0
+  } else if (selectedResponseIndex.value >= codes.length) {
+    selectedResponseIndex.value = codes.length - 1
+  } else {
     return
   }
-
-  // Keep the previous tab position when the selected response is removed.
-  const previousIndex = previousCodes.indexOf(selectedCode)
-  const fallbackIndex = Math.max(0, Math.min(previousIndex, codes.length - 1))
-  selectedResponseCode.value = codes[fallbackIndex]
+  selectedExampleKey.value = resolveExampleKey(selectedExample)
 })
 
-const currentResponse = computed(() =>
-  getResolvedRef(responses?.[selectedResponseCode.value ?? '']),
-)
+// Return the whole response object
+const currentResponse = computed(() => {
+  const currentStatusCode =
+    toValue(statusCodesWithContent)[toValue(selectedResponseIndex)] ?? ''
+
+  return getResolvedRef(responses?.[currentStatusCode])
+})
 
 /**
  * What a status code means, for screen reader users.
@@ -112,60 +128,60 @@ const getResponseMeaning = (statusCode: string): string | undefined => {
   return response?.summary || response?.description || undefined
 }
 
-const currentContentType = computed<string>(
-  () =>
-    resolveMediaType(
-      currentResponse.value?.content,
-      selectedContentTypes?.[selectedResponseCode.value ?? ''],
-    ) ?? '',
-)
+const currentContentType = computed(() => {
+  // Keep the original keys so distinct media types retain their own examples.
+  const content = currentResponse.value?.content
+  const statusCode =
+    toValue(statusCodesWithContent)[toValue(selectedResponseIndex)] ?? ''
+  const selected = selectedContentTypes?.[statusCode]
+  const keys = objectKeys(content ?? {})
+  return selected && keys.includes(selected) ? selected : (keys[0] ?? '')
+})
 
 const currentResponseContent = computed<MediaTypeObject | undefined>(
   () => currentResponse.value?.content?.[currentContentType.value],
 )
 
-const responseExampleKeys = computed(() =>
-  Object.keys(currentResponseContent.value?.examples ?? {}),
-)
-const hasMultipleExamples = computed(() => responseExampleKeys.value.length > 1)
-
-const selectedExampleKey = ref(
-  resolveResponseExampleKey(responseExampleKeys.value, selectedExample),
+const hasMultipleExamples = computed<boolean>(
+  () =>
+    !!currentResponseContent.value?.examples &&
+    Object.keys(currentResponseContent.value?.examples ?? {}).length > 1,
 )
 
+const selectedExampleKey = ref<string>('')
+
+/** Resolve the example key to show, preferring the document-wide selection when this response has it */
+const resolveExampleKey = (preferred: string | undefined): string => {
+  const keys = Object.keys(currentResponseContent.value?.examples ?? {})
+  if (preferred && keys.includes(preferred)) {
+    return preferred
+  }
+  // Keep the current example when it is still valid, otherwise fall back to the first one
+  if (selectedExampleKey.value && keys.includes(selectedExampleKey.value)) {
+    return selectedExampleKey.value
+  }
+  return keys[0] ?? ''
+}
+
+// Initialize from the document-wide selection, falling back to the first example
+selectedExampleKey.value = resolveExampleKey(selectedExample)
+
+// Content-type changes can replace the available example keys.
+watch(currentResponseContent, () => {
+  selectedExampleKey.value = resolveExampleKey(selectedExample)
+})
+
+// Follow the document-wide selection when it changes and this response has that example
 watch(
-  [
-    selectedResponseCode,
-    currentContentType,
-    responseExampleKeys,
-    () => selectedExample,
-  ],
-  (
-    [code, contentType, keys, preferred],
-    [previousCode, previousContentType],
-  ) => {
-    const key = resolveResponseExampleKey(
-      keys,
-      preferred,
-      selectedExampleKey.value,
-    )
-    selectedExampleKey.value = key
-
-    // Live edits refresh the response card without changing the request.
-    if (
-      key &&
-      !hasExplicitRequestExample &&
-      (code !== previousCode || contentType !== previousContentType)
-    ) {
-      emit('selectExample', { key })
-    }
+  () => selectedExample,
+  (preferred) => {
+    selectedExampleKey.value = resolveExampleKey(preferred)
   },
 )
 
 /** Select an example and sync the choice across the document so other operations follow */
 const selectExample = (key: string) => {
   selectedExampleKey.value = key
-  emit('selectExample', { key })
   eventBus?.emit('workspace:update:selected-example', key)
 }
 
@@ -190,11 +206,10 @@ const selectedExampleObject = computed(() => {
   )
 })
 
-const changeTab = (index: number): void => {
-  const code = statusCodesWithContent.value[index]
-  if (code !== undefined) {
-    selectedResponseCode.value = code
-  }
+const changeTab = (index: number) => {
+  selectedResponseIndex.value = index
+  // Re-apply the document-wide selection for the newly selected response, falling back to its first example
+  selectedExampleKey.value = resolveExampleKey(selectedExample)
 }
 
 const card = ref<ComponentPublicInstance | null>(null)
@@ -224,7 +239,7 @@ const currentVariantKey = computed(() => {
 // A selection belongs to this response and content type, not the next tab.
 watch(
   [
-    selectedResponseCode,
+    selectedResponseIndex,
     currentResponse,
     currentContentType,
     currentResponseContent,
@@ -271,9 +286,7 @@ const exampleContent = computed(() => exampleResult.value.content)
     :aria-label="translate('response.exampleResponses')"
     class="response-card"
     role="region">
-    <ExampleResponseTabList
-      :selectedIndex="selectedResponseIndex"
-      @change="changeTab">
+    <ExampleResponseTabList @change="changeTab">
       <ExampleResponseTab
         v-for="statusCode in statusCodesWithContent"
         :key="statusCode"
@@ -322,10 +335,21 @@ const exampleContent = computed(() => exampleResult.value.content)
         </template>
       </template>
 
-      <ExternalExampleStatus
+      <div
         v-else-if="externalExamples.pending.value"
-        :failed="externalExamples.failed.value"
-        @retry="externalExamples.retry" />
+        class="text-c-2 p-4"
+        role="status">
+        <template v-if="externalExamples.failed.value">
+          Could not load this example.
+          <ScalarButton
+            size="sm"
+            variant="ghost"
+            @click="externalExamples.retry">
+            Retry
+          </ScalarButton>
+        </template>
+        <template v-else>Loading example…</template>
+      </div>
       <!-- Example -->
       <ExampleResponse
         v-else
@@ -352,7 +376,6 @@ const exampleContent = computed(() => exampleResult.value.content)
         v-if="hasMultipleExamples"
         class="response-example-selector px-0"
         :examples="currentResponseContent?.examples"
-        :label="translate('response.exampleResponses')"
         :modelValue="selectedExampleKey"
         @update:modelValue="selectExample" />
       <ExamplePicker

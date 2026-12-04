@@ -9,7 +9,3 @@ Run `pnpm dev --port 5173 --strictPort` from `packages/api-reference`.
 - `/header.html`: a custom sticky header.
 
 These pages are included in the deployed PR playground. Visual coverage for the migrated pages lives in `test/snapshots/playground.e2e.ts` and runs against the default Vite playground with a local Galaxy API description.
-
-Only on the development server:
-
-- `/playground/theme-plugins/?theme=acme-contrast&customCss`: themes registered by a `pluginUrls` plugin. `theme` defaults to `acme`, and `customCss` overrides the accent on top of it.

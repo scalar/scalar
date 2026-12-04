@@ -1,6 +1,5 @@
 import '@/style.css'
 
-import { setWebSandboxPath } from '@scalar/pre-post-request-scripts'
 import { appState } from '@web/app-state'
 import { router } from '@web/router'
 import { initializeWebsiteTrackers } from '@web/tracking'
@@ -22,9 +21,6 @@ load('RSYAEMNM', {
 
 trackEvent('launch: web-app')
 initializeWebsiteTrackers()
-
-// Cloudflare Pages serves the sandbox directly at this path, so the iframe URL stays stable.
-setWebSandboxPath('/sandbox/')
 
 const el = document.getElementById('scalar-client')
 

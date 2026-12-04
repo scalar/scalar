@@ -1,22 +1,5 @@
 # @scalar/components
 
-## 0.37.1
-
-### Patch Changes
-
-- [#11347](https://github.com/scalar/scalar/pull/11347): Fix Markdown links to headings in the same operation or introduction description.
-- [#11344](https://github.com/scalar/scalar/pull/11344): Preserve large plain-text responses verbatim and add a Raw view for large JSON responses. JSON Preview preserves large integers and duplicate keys. Very large JSON opens in Raw, and the Copy action copies the full original response text.
-
-  Keep Find matches visible in long response lines, including lines that exceed the browser’s maximum scroll width.
-
-## 0.37.0
-
-### Minor Changes
-
-- [#11285](https://github.com/scalar/scalar/pull/11285): feat(components): add stable styling hooks to the sidebar
-
-  Layouts can now target the sidebar without relying on Tailwind utilities. Elements carry `scalar-sidebar-items`, `scalar-sidebar-nested-items`, `scalar-sidebar-nested-items-panel`, `scalar-sidebar-button` and `scalar-sidebar-search-shortcut` classes, and open state is exposed as `data-nested-open` on a list while a nested item inside it is open and `data-open` on the open nested item. The `group/nested-items-open` class is deprecated in favor of `data-open`.
-
 ## 0.36.1
 
 ### Patch Changes

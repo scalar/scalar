@@ -1,9 +1,7 @@
 import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
-import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { LENGTH_CONSIDERED_AS_SHORT, formatPythonValue, pythonFileBody } from '@/plugins/python/requestsLike'
+import { LENGTH_CONSIDERED_AS_SHORT, formatPythonValue } from '@/plugins/python/requestsLike'
 
 const indent = (value: string, prefix = '    '): string =>
   value
@@ -48,9 +46,8 @@ export const pythonAiohttp: Plugin = {
     const sessionArgs: string[] = []
     const setupLines: string[] = []
 
-    const uploadHeaders = fileUploadHeaders(normalizedRequest)
-    if (uploadHeaders.length) {
-      const headers = uploadHeaders.reduce<Record<string, string>>((acc, header) => {
+    if (normalizedRequest.headers?.length) {
+      const headers = normalizedRequest.headers.reduce<Record<string, string>>((acc, header) => {
         if (!(header.name in acc)) {
           acc[header.name] = header.value
         }
@@ -70,20 +67,16 @@ export const pythonAiohttp: Plugin = {
       sessionArgs.push(`cookies=${formatPythonValue(cookies)}`)
     }
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      requestArgs.push(
-        `auth=aiohttp.BasicAuth(${JSON.stringify(auth.username)}, ${JSON.stringify(auth.password)}, encoding="utf-8")`,
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      sessionArgs.push(
+        `auth=aiohttp.BasicAuth(${JSON.stringify(configuration.auth.username)}, ${JSON.stringify(configuration.auth.password)})`,
       )
     }
 
     if (normalizedRequest.postData) {
-      const { mimeType, text, params, _fileName } = normalizedRequest.postData
+      const { mimeType, text, params } = normalizedRequest.postData
 
-      if (_fileName !== undefined) {
-        setupLines.push(...pythonFileBody(_fileName, 'payload'))
-        requestArgs.push('data=payload')
-      } else if (mimeType === 'application/json' && text) {
+      if (mimeType === 'application/json' && text) {
         try {
           requestArgs.push(`json=${formatPythonValue(JSON.parse(text))}`)
         } catch {

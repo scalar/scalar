@@ -23,7 +23,6 @@ export const fr = {
     'requestBody': 'Corps de la requête',
     'requestName': 'Nom de la requête',
     'label': 'Requête : {name}',
-    'requestLabel': 'Requête',
   },
   'responseBlock': {
     'requestFailed': 'Échec de la requête',
@@ -188,9 +187,6 @@ export const fr = {
   },
   'responseBodyStreaming': {
     'body': 'Corps',
-    'received': 'Reçu : {size}',
-    'copyText': 'Copier le texte',
-    'downloadText': 'Télécharger le texte',
     'listening': 'En écoute…',
     'cancel': 'Annuler',
   },

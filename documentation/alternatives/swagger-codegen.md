@@ -38,7 +38,7 @@ If your document came from a framework, the better fix is usually to regenerate 
 
 | Tool | License | Reads OpenAPI 3.1 | Languages | Best for |
 | --- | --- | --- | --- | --- |
-| **Scalar** | Hosted service | Yes | TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI GA; Rust, Swift experimental | Published SDKs with releases handled |
+| **Scalar** | Hosted service | Yes | TypeScript, Python, Go, Java, Kotlin, Ruby, CLI GA; C#, PHP, Rust, Swift, Dart, C++ experimental | Published SDKs with releases handled |
 | [OpenAPI Generator](https://github.com/OpenAPITools/openapi-generator) | Apache 2.0 | [Beta](https://github.com/OpenAPITools/openapi-generator#overview) | Dozens of clients and servers | The closest drop-in, including server stubs |
 | [Kiota](https://learn.microsoft.com/en-us/openapi/kiota/overview) | MIT | Check your keywords | C#, Go, Java, PHP, Python, Ruby, TypeScript | Consistent internal clients |
 | [NSwag](https://github.com/RicoSuter/NSwag) | MIT | [Lists 2.0 and 3.0](https://github.com/RicoSuter/NSwag) | C#, TypeScript | .NET shops with Swagger-era tooling |

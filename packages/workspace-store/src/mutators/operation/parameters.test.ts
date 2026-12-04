@@ -185,34 +185,6 @@ describe('upsertOperationParameter', () => {
     expect(buildRequestParameters([parameter]).serializedQuery).toStrictEqual(['term=hello%20world&term=again'])
   })
 
-  it('can disable and re-enable a prefilled JSON query parameter without quoting it again', () => {
-    const parameter: ParameterObject = {
-      name: 'filter',
-      in: 'query',
-      required: true,
-      content: { 'application/json': { schema: { type: 'string', default: 'active' } } },
-    }
-    const meta = { method: 'get', path: '/filters', exampleKey: 'default' } as const
-    const value = '"active"'
-    expect([...buildRequestParameters([parameter]).urlParams]).toStrictEqual([['filter', value]])
-
-    upsertOperationParameter(null, {
-      type: 'query',
-      originalParameter: parameter,
-      meta,
-      payload: { name: 'filter', value, isDisabled: true },
-    })
-    expect([...buildRequestParameters([parameter]).urlParams]).toStrictEqual([])
-
-    upsertOperationParameter(null, {
-      type: 'query',
-      originalParameter: parameter,
-      meta,
-      payload: { name: 'filter', value, isDisabled: false },
-    })
-    expect([...buildRequestParameters([parameter]).urlParams]).toStrictEqual([['filter', value]])
-  })
-
   it('preserves environment substitution when enabling an unchanged whole-query preview', () => {
     const parameter: ParameterObject = {
       name: 'form',

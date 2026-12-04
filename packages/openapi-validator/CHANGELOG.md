@@ -1,17 +1,5 @@
 # @scalar/openapi-validator
 
-## 0.1.30
-
-No changes in this release.
-
-## 0.1.29
-
-No changes in this release.
-
-## 0.1.28
-
-No changes in this release.
-
 ## 0.1.27
 
 No changes in this release.

@@ -9,8 +9,8 @@ import {
   type OpenApiDocument,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { type Component, defineComponent, h, markRaw, nextTick } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { type Component, defineComponent, h, markRaw } from 'vue'
 
 import { PLUGIN_MANAGER_SYMBOL } from '@/plugins/hooks/usePluginManager'
 import { createPluginManager } from '@/plugins/plugin-manager'
@@ -693,126 +693,6 @@ describe('Operation', () => {
     expect(modernLayout.exists()).toBe(true)
     const server = modernLayout.props('selectedServer') as { url?: string } | undefined
     expect(server?.url).toBe('https://path.example.com')
-  })
-
-  describe('x-badges in the modern layout', () => {
-    const mountWithBadges = (security?: Record<string, string[]>[]) => {
-      const document = coerceValue(OpenAPIDocumentSchema, {
-        openapi: '3.1.0',
-        info: { title: 'Test API', version: '1.0.0' },
-        components: {
-          securitySchemes: {
-            oauth: {
-              type: 'oauth2',
-              flows: {
-                clientCredentials: {
-                  tokenUrl: 'https://example.com/token',
-                  scopes: { 'write:planets': 'Change planets' },
-                },
-              },
-            },
-          },
-        },
-        paths: {
-          '/planets': {
-            post: {
-              summary: 'Create a planet',
-              ...(security ? { security } : {}),
-              'x-badges': [{ name: 'write:planets' }, { name: 'Beta', position: 'before' }],
-              responses: {},
-            },
-          },
-        },
-      })
-
-      return mountOperationWithConfig({
-        document,
-        path: '/planets',
-        method: 'post',
-        pathValue: document.paths?.['/planets'],
-      })
-    }
-
-    /** Whether `a` comes before `b` in the document */
-    const precedes = (a: Element, b: Element): boolean =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-
-    it('shows after badges left of the auth badge with a divider between them', () => {
-      const row = mountWithBadges([{ oauth: ['write:planets'] }]).find('.operation-auth')
-
-      const badge = row.findAll('.badge').find((element) => element.text() === 'write:planets')
-      const divider = row.find('.operation-badges-divider')
-      const auth = row.find('.security-requirement-badge')
-      expect(badge?.exists()).toBe(true)
-      expect(divider.exists()).toBe(true)
-      expect(divider.attributes('aria-hidden')).toBe('true')
-      expect(auth.text()).toContain('Auth Required')
-      expect(precedes(badge!.element, divider.element)).toBe(true)
-      expect(precedes(divider.element, auth.element)).toBe(true)
-    })
-
-    it('shows the divider only while the auth badge shares a line with the badges', async () => {
-      // jsdom has no layout, so stand in for the browser: observers we can notify, and boxes for the row items
-      const callbacks: ResizeObserverCallback[] = []
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          constructor(callback: ResizeObserverCallback) {
-            callbacks.push(callback)
-          }
-          observe = vi.fn()
-          unobserve = vi.fn()
-          disconnect = vi.fn()
-        },
-      )
-      let authTop = 3
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        const top = this.classList.contains('operation-after-badges') ? 0 : authTop
-        return { top, bottom: top + 20 } as DOMRect
-      })
-      onTestFinished(() => {
-        vi.unstubAllGlobals()
-        vi.restoreAllMocks()
-      })
-      const notify = async (): Promise<void> => {
-        callbacks.forEach((callback) => callback([], {} as ResizeObserver))
-        await nextTick()
-      }
-
-      const wrapper = mountWithBadges([{ oauth: ['write:planets'] }])
-      await nextTick()
-      // The wrapper is not attached to a document, so read the display that `v-show` sets
-      const divider = wrapper.find<HTMLElement>('.operation-badges-divider').element
-      const isShown = (): boolean => divider.style.display !== 'none'
-
-      // Nothing measured yet, which is also what the server renders
-      expect(isShown()).toBe(false)
-
-      await notify()
-      expect(isShown()).toBe(true)
-
-      // The auth badge wrapped onto the next line
-      authTop = 40
-      await notify()
-      expect(isShown()).toBe(false)
-    })
-
-    it('keeps before badges above the title', () => {
-      const wrapper = mountWithBadges([{ oauth: ['write:planets'] }])
-
-      const badge = wrapper.findAll('.badge').find((element) => element.text() === 'Beta')
-      expect(badge?.exists()).toBe(true)
-      expect(precedes(badge!.element, wrapper.find('.operation-title').element)).toBe(true)
-      expect(wrapper.find('.operation-auth').text()).not.toContain('Beta')
-    })
-
-    it('leaves out the divider when the operation needs no auth', () => {
-      const row = mountWithBadges().find('.operation-auth')
-
-      expect(row.text()).toContain('write:planets')
-      expect(row.find('.security-requirement-badge').exists()).toBe(false)
-      expect(row.find('.operation-badges-divider').exists()).toBe(false)
-    })
   })
 
   describe('showOperationId', () => {

@@ -1,19 +1,5 @@
 # @scalar/release-notes
 
-## 0.3.9
-
-No changes in this release.
-
-## 0.3.8
-
-### Patch Changes
-
-- [#11303](https://github.com/scalar/scalar/pull/11303): fix: default the Anthropic provider to `claude-sonnet-4-6`, since `claude-sonnet-4-5` has been retired and requests for it now fail with a 404
-
-## 0.3.7
-
-No changes in this release.
-
 ## 0.3.6
 
 No changes in this release.

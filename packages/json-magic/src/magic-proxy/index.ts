@@ -5,5 +5,5 @@ export {
   pushDynamicScope,
   resolveDynamicRef,
 } from './dynamic-ref'
-export { createDynamicRefResolver, createMagicProxy } from './proxy'
+export { createMagicProxy } from './proxy'
 export { DYNAMIC_REF_VALUE, getRaw } from './symbols'

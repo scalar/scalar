@@ -9,6 +9,7 @@ import { encode as encodeBase64 } from 'js-base64'
 
 import { encodeMultipartBody } from '@/request-example/builder/body/encode-multipart-body'
 import { buildRequestCookieHeader } from '@/request-example/builder/header/build-request-cookie-header'
+import { applyAllowReservedToUrl } from '@/request-example/builder/helpers/apply-allow-reserved-to-url'
 import type { RequestFactory } from '@/request-example/builder/request-factory'
 import {
   type ResolveRequestFactoryUrlError,
@@ -97,7 +98,7 @@ export const resolveExecutableRequestUrl = (
     throw new Error(requestUrl.message ?? requestUrl.error)
   }
 
-  return requestUrl.data
+  return applyAllowReservedToUrl(requestUrl.data, request.allowedReservedQueryParameters ?? new Set())
 }
 
 /**
@@ -122,15 +123,17 @@ export type BuildRequestFailureCode = ResolveRequestFactoryUrlError | typeof BUI
 
 export type BuildRequestResult = Result<BuildRequestData, BuildRequestFailureCode>
 
-type BuildRequestOptions = {
-  envVariables: Record<string, string>
-  /** Allows an empty resolved server base for the embedded client and reference callbacks. */
-  allowMissingRequestServerBase?: boolean
-  /** Local origins supplied by the embedding application. */
-  trustedLocalOrigins?: readonly string[]
-}
-
-export const buildRequest = (request: RequestFactory, options: BuildRequestOptions): BuildRequestResult => {
+export const buildRequest = (
+  request: RequestFactory,
+  options: {
+    envVariables: Record<string, string>
+    /**
+     * When true, allows an empty resolved server base URL (embedded modal, API reference callbacks, tests).
+     * @default false
+     */
+    allowMissingRequestServerBase?: boolean
+  },
+): BuildRequestResult => {
   if (request.cookieErrors?.length) {
     return err(BUILD_REQUEST_FAILED, request.cookieErrors[0])
   }
@@ -141,7 +144,13 @@ export const buildRequest = (request: RequestFactory, options: BuildRequestOptio
   return guarded.data
 }
 
-const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions): BuildRequestResult => {
+const buildRequestInner = (
+  request: RequestFactory,
+  options: {
+    envVariables: Record<string, string>
+    allowMissingRequestServerBase?: boolean
+  },
+): BuildRequestResult => {
   /** Replace the value with the environment variable or context function */
   const replace = createEnvReplaceFn(options.envVariables)
 
@@ -253,7 +262,7 @@ const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions
   const requestUrl = requestUrlResult.data
 
   /** Check if the request should be proxied */
-  const isUsingProxy = shouldUseProxy(request.proxyUrl, requestUrl, options.trustedLocalOrigins)
+  const isUsingProxy = shouldUseProxy(request.proxyUrl, requestUrl)
 
   /** Create a new cookies array with the replaced values */
   const cookies: XScalarCookie[] = [...request.cookies, ...securityCookies].map((c) => ({
@@ -290,9 +299,9 @@ const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions
     })
   }
 
-  const finalUrl = isUsingProxy
-    ? redirectToProxy(request.proxyUrl, requestUrl, options.trustedLocalOrigins)
-    : requestUrl
+  /** Encode the URL with the allowed reserved query parameters */
+  const encodedUrl = applyAllowReservedToUrl(requestUrl, request.allowedReservedQueryParameters ?? new Set())
+  const finalUrl = isUsingProxy ? redirectToProxy(request.proxyUrl, encodedUrl) : encodedUrl
 
   return ok({
     requestPayload: [

@@ -10,8 +10,6 @@ export type OperationProps = {
   /** The subset of the configuration object required for the operation component */
   options: Pick<
     ApiReferenceConfigurationRaw,
-    | 'baseServerURL'
-    | 'servers'
     | 'expandAllParameters'
     | 'expandAllResponses'
     | 'hideModels'
@@ -35,8 +33,6 @@ export type OperationProps = {
   pathValue: PathItemObject | undefined
   /** Currently selected server for the document */
   server: ServerObject | null
-  /** Current client state for the path item's server selections and variable values. */
-  serverPathValue?: NodeInput<PathItemObject>
   /** The merged security schemes for the document and the authentication configuration */
   securitySchemes: MergedSecuritySchemes
   /** The http client options for the dropdown */
@@ -63,18 +59,11 @@ import type { ApiReferenceConfigurationRaw } from '@scalar/types/api-reference'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import type { AuthStore } from '@scalar/workspace-store/entities/auth'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import {
-  getPathItemOperation,
-  getPathItemServerTarget,
-} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import {
-  getResolvedRef,
-  type NodeInput,
-} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { getPathItemOperation } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getFirstServer } from '@scalar/workspace-store/helpers/get-first-server'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
   combineParams,
-  getOperationServerScope,
-  prepareServerSelection,
   type MergedSecuritySchemes,
 } from '@scalar/workspace-store/request-example'
 import type {
@@ -108,7 +97,6 @@ const {
   pathValue,
   securitySchemes,
   server,
-  serverPathValue,
 } = defineProps<OperationProps & SchemaRenderingProps>()
 
 defineSlots<{
@@ -136,27 +124,16 @@ const operation = computed(() => {
 /**
  * Determine the effective server for the code examples.
  */
-const selectedServer = computed<ServerObject | null>(() => {
-  if (isWebhook) {
-    return null
-  }
-
-  const scope = getOperationServerScope({
-    configuredServers: options.servers,
-    pathItem: getPathItemServerTarget(serverPathValue ?? pathValue),
-    operation: serverPathValue
-      ? getResolvedRef(getPathItemOperation(serverPathValue, method))
-      : operation.value,
-  })
-  if (scope.type === 'document') {
-    return server
-  }
-
-  return prepareServerSelection(scope.target, {
-    baseServerUrl: options.baseServerURL,
-    documentUrl: document['x-scalar-original-source-url'],
-  })
-})
+const selectedServer = computed<ServerObject | null>(() =>
+  getFirstServer(
+    // 1) Operation
+    operation.value?.servers ?? null,
+    // 2) Path Item
+    pathValue?.servers ?? null,
+    // 3) Document
+    server,
+  ),
+)
 
 const requiredSecurity = computed<RequiredSecurity>(() =>
   getRequiredSecurity(operation.value, document),

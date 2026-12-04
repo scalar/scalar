@@ -50,12 +50,7 @@ import {
   scrollSidebarToTop,
   type Item,
 } from '@scalar/sidebar'
-import {
-  getThemeStyles,
-  hasObtrusiveScrollbars,
-  isBuiltInThemeId,
-  isReservedThemeSlug,
-} from '@scalar/themes'
+import { getThemeStyles, hasObtrusiveScrollbars } from '@scalar/themes'
 import {
   DEFAULT_MODELS_SECTION_LABEL,
   type AnyApiReferenceConfiguration,
@@ -73,15 +68,8 @@ import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { ASYNC_API_SCHEMA_RESOURCES } from '@scalar/workspace-store/helpers/use-async-api-schema-resources'
 import { EXTERNAL_EXAMPLES } from '@scalar/workspace-store/helpers/use-external-examples'
 import {
-  findServerForSelectionUpdate,
   getActiveEnvironment,
-  getSelectedServer,
-  getServerSelectionKeys,
   getServers,
-  getServerTarget,
-  prepareServer,
-  resolveServerUrl,
-  resolveServerUrlTemplate,
 } from '@scalar/workspace-store/request-example'
 import type {
   TraversedEntry,
@@ -92,7 +80,7 @@ import {
   isAsyncApiDocument,
   isOpenApiDocument,
 } from '@scalar/workspace-store/schemas/type-guards'
-import { useMediaQuery, useMutationObserver, useScrollLock } from '@vueuse/core'
+import { useMediaQuery, useScrollLock } from '@vueuse/core'
 import {
   computed,
   defineAsyncComponent,
@@ -156,15 +144,12 @@ import {
   serializeHydrationState,
 } from '@/helpers/hydration-state'
 import {
-  type ResponsePropertyLink,
   getIdFromUrl,
-  getResponsePropertyFromUrl,
   makeHrefFromId,
   makeUrlFromId,
   matchesBasePath,
   redirectUrl,
   resolveHashPrefix,
-  setResponsePropertyInUrl,
   type WebhookRedirectSource,
 } from '@/helpers/id-routing'
 import {
@@ -185,15 +170,10 @@ import {
 import { mapConfigPlugins } from '@/helpers/map-config-plugins'
 import { mapConfigToWorkspaceStore } from '@/helpers/map-config-to-workspace-store'
 import {
-  getRestoredServerSelection,
-  restoreScopedServerSelections,
-} from '@/helpers/restore-scoped-server-selections'
-import {
   normalizeConfigurations,
   type NormalizedConfiguration,
 } from '@/helpers/normalize-configurations'
 import { resolveIntersectingEntry } from '@/helpers/resolve-intersecting-entry'
-import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
 import { safeDeepClone } from '@/helpers/safe-deep-clone'
 import { toStoreDocumentTypes } from '@/helpers/to-store-document-types'
 import { useDocumentEnvironment } from '@/helpers/use-document-environment'
@@ -201,7 +181,6 @@ import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
 import { useIntersection } from '@/hooks/use-intersection'
 import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
-import { useRegisteredHeaderOffset } from '@/hooks/use-registered-header-offset'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
 import { persistencePlugin } from '@/plugins/persistence-plugin'
 
@@ -263,8 +242,6 @@ provideUseId(() => useId())
  * be called twice on one page, and two references must not share expansion.
  */
 const expansion = useSchemaExpansion(scrollTargetId)
-const responsePropertyTarget = shallowRef<ResponsePropertyLink>()
-provide(RESPONSE_PROPERTY_TARGET, responsePropertyTarget)
 
 // ---------------------------------------------------------------------------
 /**
@@ -309,10 +286,6 @@ if (
       idFromUrl,
       configList.value[apiParam].config.pathRouting?.basePath,
       isMultiDocument.value,
-      getResponsePropertyFromUrl(
-        url,
-        isMultiDocument.value ? undefined : apiParam,
-      ),
     )
     if (newUrl) {
       newUrl.searchParams.delete('api')
@@ -474,6 +447,65 @@ provide(NAVIGATION_HREF, (id: string): string =>
 const getSidebarItemHref = (item: Item): string =>
   makeHrefFromId(item.id, basePath.value, isMultiDocument.value)
 
+/**
+ * The theme picked in the localhost developer tools, if it differs from the configured one.
+ *
+ * Integrations (FastAPI, Django Ninja, the JavaScript server integrations) inject their own
+ * default theme as unlayered CSS when no theme is configured. Unlayered styles always beat the
+ * `scalar-theme` cascade layer, so a theme picked in the toolbar would have no visible effect.
+ * We therefore emit the picked theme without a layer, which wins because our style tag comes
+ * after the integration styles in the document.
+ */
+const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
+  () => {
+    const overrideTheme = configurationOverrides.value.theme
+    if (!overrideTheme) {
+      return undefined
+    }
+
+    const configuredTheme =
+      configList.value[activeSlug.value]?.config?.theme ?? 'default'
+
+    return overrideTheme === configuredTheme ? undefined : overrideTheme
+  },
+)
+
+const themeStyle = computed(() =>
+  getThemeStyles(toolbarTheme.value ?? mergedConfig.value.theme, {
+    // Only the toolbar theme is unlayered, so hosted pages keep the layered output
+    layer: toolbarTheme.value ? false : undefined,
+  }),
+)
+
+/**
+ * Keep the unlayered toolbar theme in its own style element before custom CSS.
+ * This preserves custom CSS priority without invalidating its leading `@import` rules.
+ */
+const toolbarStyleContent = computed(() =>
+  toolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
+)
+
+/**
+ * Custom CSS plus the layered theme when there is no toolbar override.
+ *
+ * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
+ * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
+ * the server while the client keeps `"`, which both breaks the CSS and causes a
+ * hydration mismatch.
+ *
+ * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
+ * but during server rendering the string lands in the HTML stream unescaped, so
+ * `customCss` coming from a docs platform where readers can supply their own
+ * theme would otherwise be able to close the tag and open a `<script>`.
+ */
+const styleContent = computed(() => {
+  const customCss = mergedConfig.value.customCss ?? ''
+
+  return escapeCssForStyleTag(
+    toolbarTheme.value ? customCss : `${customCss}\n${themeStyle.value}`,
+  )
+})
+
 // ---------------------------------------------------------------------------
 /** Navigation State Handling */
 
@@ -521,15 +553,7 @@ if (
       window.location.hash,
   )
   if (newPath) {
-    const currentUrl = new URL(window.location.href)
-    const responseProperty = getResponsePropertyFromUrl(currentUrl, undefined)
-    const redirected = responseProperty
-      ? new URL(newPath, currentUrl)
-      : undefined
-    if (redirected) {
-      setResponsePropertyInUrl(redirected, responseProperty)
-    }
-    window.history.replaceState({}, '', redirected ?? newPath)
+    window.history.replaceState({}, '', newPath)
   }
 }
 
@@ -542,14 +566,12 @@ function syncSlugAndUrlWithDocument(
   slug: string,
   elementId: string | undefined,
   config: ApiReferenceConfigurationRaw,
-  responseProperty?: ResponsePropertyLink,
 ) {
   // We create a new URL and go to the root element if an ID is not provided
   const url = makeUrlFromId(
     elementId || slug,
     config.pathRouting?.basePath ?? inferredHashBasePath.value,
     isMultiDocument.value,
-    responseProperty,
   )
 
   if (config.urlRouting !== false && url) {
@@ -572,7 +594,6 @@ function syncSlugAndUrlWithDocument(
  * user entered. Hooks only run from `notifyInit` onwards, once the client store exists.
  */
 const pluginManager = createPluginManager({
-  isReservedThemeSlug,
   plugins: Object.values(configList.value).flatMap(
     (c) => c.config.plugins ?? [],
   ),
@@ -600,103 +621,6 @@ provide(MARKDOWN_RENDER_HOOKS, pluginManager.getMarkdownRenderHooks())
 
 /** Document formats contributed by plugins, registered with both stores so they agree on every document. */
 const documentTypes = toStoreDocumentTypes(pluginManager.getDocumentTypes())
-
-// ---------------------------------------------------------------------------
-/** Theme Styles */
-
-/** Themes contributed by plugins, next to the built-in ones */
-const registeredThemes = pluginManager.getThemes()
-
-/** The theme picked in the localhost developer tools, if it differs from the configured one. */
-const toolbarTheme = computed<ApiReferenceConfiguration['theme'] | undefined>(
-  () => {
-    const overrideTheme = configurationOverrides.value.theme
-    if (!overrideTheme) {
-      return undefined
-    }
-
-    const configuredTheme =
-      configList.value[activeSlug.value]?.config?.theme ?? 'default'
-
-    return overrideTheme === configuredTheme ? undefined : overrideTheme
-  },
-)
-
-const activeTheme = computed(
-  () => toolbarTheme.value ?? mergedConfig.value.theme,
-)
-const activeRegisteredTheme = computed(() =>
-  registeredThemes.find(({ slug }) => slug === activeTheme.value),
-)
-
-// Integrations suppress their bundled palette when a registered theme is active.
-// Built-in toolbar picks still need unlayered CSS to override those palettes.
-const hasUnlayeredToolbarTheme = computed(() =>
-  Boolean(toolbarTheme.value && !activeRegisteredTheme.value),
-)
-
-const themeStyle = computed(() =>
-  getThemeStyles(activeTheme.value, {
-    layer: hasUnlayeredToolbarTheme.value ? false : undefined,
-    themes: registeredThemes,
-  }),
-)
-
-/**
- * Keep the unlayered toolbar theme in its own style element before custom CSS.
- * This preserves custom CSS priority without invalidating its leading `@import` rules.
- */
-const toolbarStyleContent = computed(() =>
-  hasUnlayeredToolbarTheme.value ? escapeCssForStyleTag(themeStyle.value) : '',
-)
-
-/**
- * Custom CSS followed by the active theme when it is layered.
- *
- * This is rendered with `v-html` so the CSS is emitted verbatim. Interpolating
- * it as text content makes Vue HTML-escape characters like `"` into `&quot;` on
- * the server while the client keeps `"`, which both breaks the CSS and causes a
- * hydration mismatch.
- *
- * A closing `</style>` tag is neutralized first. It never appears in valid CSS,
- * but during server rendering the string lands in the HTML stream unescaped, so
- * `customCss` coming from a docs platform where readers can supply their own
- * theme would otherwise be able to close the tag and open a `<script>`.
- */
-const styleContent = computed(() => {
-  const customCss = mergedConfig.value.customCss ?? ''
-
-  return escapeCssForStyleTag(
-    hasUnlayeredToolbarTheme.value
-      ? customCss
-      : `${customCss}\n${themeStyle.value}`,
-  )
-})
-
-/**
- * An unknown theme renders the default theme, so warn once per name. A typo, or a plugin URL that failed to
- * load, would otherwise go unnoticed. Only in the browser: on the server, `pluginUrls` have not loaded yet.
- */
-const warnedThemes = new Set<string>()
-watch(
-  activeTheme,
-  (theme) => {
-    if (
-      typeof window === 'undefined' ||
-      !theme ||
-      isBuiltInThemeId(theme) ||
-      warnedThemes.has(theme) ||
-      activeRegisteredTheme.value
-    ) {
-      return
-    }
-    warnedThemes.add(theme)
-    console.warn(
-      `[@scalar/api-reference] No theme is registered as "${theme}", so the default theme is used.`,
-    )
-  },
-  { immediate: true },
-)
 
 // ---------------------------------------------------------------------------
 /** Workspace Store Initialization */
@@ -777,27 +701,8 @@ pluginManager.notifyInit(mergedConfig.value)
 
 watch(mergedConfig, (config) => pluginManager.notifyConfigChange(config))
 
-/** Registered themes follow the Docusaurus site mode when its bundled palette is inactive. */
-const docusaurusColorMode = ref<'light' | 'dark'>()
-const docusaurusRoot = computed(() =>
-  typeof document !== 'undefined' &&
-  mergedConfig.value._integration === 'docusaurus' &&
-  activeRegisteredTheme.value
-    ? document.documentElement
-    : undefined,
-)
-const syncDocusaurusColorMode = (): void => {
-  const mode = docusaurusRoot.value?.dataset.theme
-  docusaurusColorMode.value =
-    mode === 'light' || mode === 'dark' ? mode : undefined
-}
-onMounted(syncDocusaurusColorMode)
-watch(docusaurusRoot, syncDocusaurusColorMode)
-useMutationObserver(docusaurusRoot, syncDocusaurusColorMode, {
-  attributes: true,
-  attributeFilter: ['data-theme'],
-})
-
+// TODO: persistence should be hoisted into standalone
+// Client side integrations will want to handle dark mode externally
 const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
   initialColorMode: {
     true: 'dark' as const,
@@ -805,10 +710,6 @@ const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
-  hostColorMode: () =>
-    docusaurusRoot.value
-      ? (mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value)
-      : undefined,
 })
 
 /** Browser preferences must not overwrite the server's controls before hydration finishes. */
@@ -980,7 +881,6 @@ const setChildrenOpen = (items: TraversedEntry[]): void => {
     if (
       item.type === 'tag' ||
       item.type === 'models' ||
-      item.type === 'asyncapi-channel' ||
       item.type === 'asyncapi-messages'
     ) {
       sidebarState.setExpanded(item.id, true)
@@ -1139,22 +1039,11 @@ const contextChain = computed(() => {
   return crumbs
 })
 
-const scrollToLazyElement = (
-  id: string,
-  {
-    focusTarget,
-    responseProperty,
-  }: { focusTarget?: boolean; responseProperty?: ResponsePropertyLink } = {},
-): void => {
+const scrollToLazyElement = (id: string, focusTarget = true): void => {
   setBreadcrumb(id)
   sidebarState.setSelected(id)
   _scrollToLazy(id, sidebarState.setExpanded, sidebarState.getEntryById, {
     focusTarget,
-    response: responseProperty && {
-      link: responseProperty,
-      target: responsePropertyTarget,
-      root: referenceLayout.value,
-    },
   })
 }
 
@@ -1290,50 +1179,26 @@ const addDocument = async (
 
   const document = clientStore.workspace.documents[input.name]
   if (result === true && isOpenApiDocument(document)) {
-    if (isOpenApiDocument(previousDocument)) {
-      restoreScopedServerSelections(
-        previousDocument,
-        document,
-        config.baseServerURL,
-      )
-    }
-
     // Configured servers have been applied synchronously by useConfiguredServers. Resolve
     // relative URLs before comparing them with the selection retained from the previous load.
     // Use this document's own URL because background preloads may target an inactive document.
     const servers = getServers(document.servers, {
-      allowSchemelessHost: config.servers !== undefined,
       baseServerUrl: config.baseServerURL,
       documentUrl: document['x-scalar-original-source-url'],
     })
-    const selectedServerKey = document['x-scalar-selected-server']
+    const selectedServerUrl = document['x-scalar-selected-server']
 
     // An empty string is intentional deselection. A removed server is not: select the first
     // available server so live document edits do not leave the reference and requests blank.
-    const previousSelection =
-      isOpenApiDocument(previousDocument) && typeof selectedServer === 'string'
-        ? getRestoredServerSelection(previousDocument, servers, {
-            baseServerUrl: config.baseServerURL,
-            documentUrl: previousDocument['x-scalar-original-source-url'],
-          })
-        : undefined
-    const sourceSelection =
-      typeof selectedServer === 'string'
-        ? undefined
-        : getSelectedServer(document, null, null, servers)
-    const fallback = sourceSelection ?? servers[0]
-    const resolvedSelection =
-      previousSelection ??
-      getServerSelectionKeys(servers)[fallback ? servers.indexOf(fallback) : -1]
     if (
       servers.length > 0 &&
-      selectedServerKey !== '' &&
-      selectedServerKey !== resolvedSelection
+      selectedServerUrl !== '' &&
+      !servers.some((server) => server.url === selectedServerUrl)
     ) {
       clientStore.updateDocument(
         input.name,
         'x-scalar-selected-server',
-        resolvedSelection,
+        servers[0]?.url,
       )
     }
   }
@@ -1499,7 +1364,6 @@ const preloadDocumentsWhenIdle = () => {
 const changeSelectedDocument = async (
   slug: string,
   elementId?: string | undefined,
-  responseProperty?: ResponsePropertyLink,
 ) => {
   const normalized = configList.value[slug]
 
@@ -1520,7 +1384,7 @@ const changeSelectedDocument = async (
   const onDocumentSelectPromise = config.onDocumentSelect?.()
 
   // Set the active slug and update any routing
-  syncSlugAndUrlWithDocument(slug, elementId, config, responseProperty)
+  syncSlugAndUrlWithDocument(slug, elementId, config)
 
   // Sync the modal to the new document without naming an operation. Leaving path and
   // method out resolves them to the document's first operation instead of a route that
@@ -1585,7 +1449,7 @@ const changeSelectedDocument = async (
     if (hydratedFirstTagId) {
       sidebarState.setExpanded(hydratedFirstTagId, false)
     }
-    scrollToLazyElement(scrollTargetId, { responseProperty })
+    scrollToLazyElement(scrollTargetId)
   }
   // If there is no child element of the document specified and defaultOpenFirstTag is enabled, we expand the first tag
   else if (config.defaultOpenFirstTag) {
@@ -1738,10 +1602,6 @@ onBeforeMount(async () => {
     )
     await Promise.all(candidates.map((slug) => ensureDocumentLoaded(slug)))
 
-    const responseProperty = getResponsePropertyFromUrl(
-      new URL(window.location.href),
-      isMultiDocument.value ? undefined : activeSlug.value,
-    )
     const prefix = resolveHashPrefix(
       hash,
       [
@@ -1750,7 +1610,6 @@ onBeforeMount(async () => {
         ...candidates.map((slug) => `${slug}${INTRODUCTION_ENTRY_ID_SUFFIX}`),
       ],
       isMultiDocument.value,
-      responseProperty?.operationId,
     )
     inferredHashBasePath.value = prefix ? `#${prefix}` : undefined
 
@@ -1763,12 +1622,15 @@ onBeforeMount(async () => {
     }
   }
 
-  const url = urlRouting.value ? new URL(window.location.href) : undefined
-  const slugPrefix = isMultiDocument.value ? undefined : activeSlug.value
   await changeSelectedDocument(
     activeSlug.value,
-    url && getIdFromUrl(url, basePath.value, slugPrefix),
-    url && getResponsePropertyFromUrl(url, slugPrefix),
+    urlRouting.value
+      ? getIdFromUrl(
+          window.location.href,
+          basePath.value,
+          isMultiDocument.value ? undefined : activeSlug.value,
+        )
+      : undefined,
   )
 
   // Warm up the remaining documents in the background so switching between them is instant
@@ -1912,35 +1774,10 @@ onBeforeUnmount(() => {
 // ---------------------------------------------------------------------------
 // Top level event handlers and user specified callbacks
 
-/** Notify the host which server was selected. */
-eventBus.on('server:update:selected', (selection) => {
-  const { onServerChange, baseServerURL, servers } = mergedConfig.value
-  if (!onServerChange) {
-    return
-  }
-
-  const document = clientStore.workspace.activeDocument
-  const options = {
-    allowSchemelessHost: servers !== undefined,
-    baseServerUrl: baseServerURL,
-    documentUrl: document?.['x-scalar-original-source-url'],
-  }
-  const { url, key, meta } = selection
-  const selected =
-    key && document
-      ? findServerForSelectionUpdate(
-          getServers(getServerTarget(document, meta)?.servers, options),
-          selection,
-        )
-      : undefined
-  if (selected) {
-    onServerChange(resolveServerUrl(selected))
-    return
-  }
-
-  const server = prepareServer({ url }, options)
-  onServerChange(server ? resolveServerUrlTemplate(server) : url)
-})
+/** Ensure we call the onServerChange callback */
+eventBus.on('server:update:selected', ({ url }) =>
+  mergedConfig.value.onServerChange?.(url),
+)
 
 /**
  * AsyncAPI servers are keyed by name, so resolve the selected name to its
@@ -2041,7 +1878,7 @@ const handleSelectSidebarEntry = async (id: string, caller?: 'sidebar') => {
   if (!isSection) {
     isSidebarOpen.value = false
   }
-  scrollToLazyElement(id, { focusTarget: !keepSidebarFocus })
+  scrollToLazyElement(id, !keepSidebarFocus)
 
   const url = makeUrlFromId(id, basePath.value, isMultiDocument.value)
   if (url) {
@@ -2133,12 +1970,11 @@ eventBus.on('toggle:nav-item', ({ id, open }) => {
   sidebarState.setExpanded(id, open ?? !sidebarState.isExpanded(id))
 })
 
-eventBus.on('copy-url:nav-item', ({ id, responseProperty }) => {
+eventBus.on('copy-url:nav-item', ({ id }) => {
   const url = makeUrlFromId(
     id,
     basePath.value,
     isMultiDocument.value,
-    responseProperty,
   )?.toString()
   return url && copyToClipboard(url)
 })
@@ -2150,13 +1986,13 @@ const handlePopState = (): void => {
   if (!urlRouting.value) {
     return
   }
-  const url = new URL(window.location.href)
-  const slugPrefix = isMultiDocument.value ? undefined : activeSlug.value
-  const id = getIdFromUrl(url, basePath.value, slugPrefix)
+  const id = getIdFromUrl(
+    window.location.href,
+    basePath.value,
+    isMultiDocument.value ? undefined : activeSlug.value,
+  )
   if (id) {
-    scrollToLazyElement(id, {
-      responseProperty: getResponsePropertyFromUrl(url, slugPrefix),
-    })
+    scrollToLazyElement(id)
   }
 }
 
@@ -2362,102 +2198,23 @@ const isShellPanelShown = computed(
     shellPanel.active.value !== undefined,
 )
 
-/** The reference card, which the reading position and the focus fallback look into */
-const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
-const referenceRoot = useTemplateRef<HTMLElement>('referenceRoot')
-const referenceContent = useTemplateRef<HTMLElement>('referenceContent')
-const getStickyNavigation = (
-  card: HTMLElement,
-): {
-  element: HTMLElement
-  controls: HTMLElement[]
-  naturalTop: number
-  isDesktop: boolean
-} | null => {
-  const element = Array.from(
-    card.querySelectorAll<HTMLElement>(
-      ':scope > :is(.t-doc__sidebar, .t-doc__header)',
-    ),
-  ).find((element) => element.getClientRects().length > 0)
-  if (!element) {
-    return null
-  }
-  const isDesktop = element.matches('.t-doc__sidebar')
-  // The rendered content shares the desktop sidebar's grid row and stays in flow.
-  const inFlow = isDesktop
-    ? (card.querySelector(':scope > .references-rendered') ?? card)
-    : card
-  return {
-    element,
-    controls: Array.from(
-      element.querySelectorAll<HTMLElement>(
-        isDesktop
-          ? '.document-selector, [data-scalar-sidebar-actions]'
-          : ':scope > header, .document-selector, [data-scalar-sidebar-actions]',
-      ),
-    ),
-    naturalTop: inFlow.getBoundingClientRect().top,
-    isDesktop,
-  }
-}
-const getStickyToolbar = (root: HTMLElement): HTMLElement | null => {
-  const toolbar = root.querySelector<HTMLElement>(
-    ':scope > .references-shell-toolbar',
-  )
-  return toolbar?.getClientRects().length ? toolbar : null
-}
-const {
-  navigationInset,
-  navigationMaxHeight,
-  toolbarInset,
-  contentInset,
-  contentReservation,
-} = useRegisteredHeaderOffset(
-  referenceRoot,
-  referenceLayout,
-  referenceContent,
-  getStickyNavigation,
-  getStickyToolbar,
-)
-
-/** The shell mirrors its layout with the document direction. Header measurements are client-only. */
-const referenceRootAttrs = computed(() => {
-  const shellAttrs = isShell.value
+/**
+ * Only the shell adds attributes to the root, so a hosted reference renders the same `<div>` as
+ * before. The shell follows the reference's text direction, so the toolbar, the card and the panel
+ * mirror together. `data-shell-panel` marks the narrower card, which the agent drawer stays inside.
+ */
+const shellAttrs = computed(() =>
+  isShell.value
     ? {
         'class': 'scalar-app references-shell',
         'dir': apiReferenceLocalization.direction.value,
         'data-shell-panel': isShellPanelShown.value ? '' : undefined,
       }
-    : {}
+    : {},
+)
 
-  return navigationInset.value ||
-    toolbarInset.value !== undefined ||
-    contentInset.value !== undefined
-    ? {
-        ...shellAttrs,
-        style: {
-          '--refs-registered-header-offset': navigationInset.value
-            ? `${navigationInset.value}px`
-            : undefined,
-          '--refs-registered-navigation-max-height':
-            navigationMaxHeight.value === undefined
-              ? undefined
-              : `${navigationMaxHeight.value}px`,
-          '--refs-registered-toolbar-offset':
-            toolbarInset.value === undefined
-              ? undefined
-              : `${toolbarInset.value}px`,
-          '--refs-registered-content-offset':
-            contentInset.value === undefined
-              ? undefined
-              : `${contentInset.value}px`,
-          '--refs-measured-content-reservation': contentReservation.value
-            ? `${contentReservation.value}px`
-            : undefined,
-        },
-      }
-    : shellAttrs
-})
+/** The reference card, which the reading position and the focus fallback look into */
+const referenceLayout = useTemplateRef<HTMLElement>('documentEl')
 
 /**
  * The element the reader is looking at: the first piece of content that starts at or just below the
@@ -2611,9 +2368,7 @@ const sidebarCta = computed((): SidebarCta => {
 </script>
 
 <template>
-  <div
-    ref="referenceRoot"
-    v-bind="referenceRootAttrs">
+  <div v-bind="shellAttrs">
     <!-- Keep a single root with no leading comment: hydration detection reads vnode.el. -->
     <!-- eslint-disable vue/no-v-text-v-html-on-component -->
     <component
@@ -2631,7 +2386,6 @@ const sidebarCta = computed((): SidebarCta => {
       v-html="toolbarStyleContent" />
     <component
       :is="'style'"
-      :data-scalar-registered-theme="activeRegisteredTheme?.slug"
       v-html="styleContent" />
     <!-- eslint-enable vue/no-v-text-v-html-on-component -->
     <!-- Localhost only, in a single conditional so a hosted root gains one placeholder at most -->
@@ -2737,8 +2491,7 @@ const sidebarCta = computed((): SidebarCta => {
             :hideModels="mergedConfig.hideModels"
             :modelsSectionLabel="mergedConfig.modelsSectionLabel"
             :searchHotKey="mergedConfig.searchHotKey"
-            :showSidebar="mergedConfig.showSidebar"
-            teleportModal />
+            :showSidebar="mergedConfig.showSidebar" />
         </template>
         <template #sidebar="{ sidebarClasses }">
           <ScalarSidebar
@@ -2772,19 +2525,16 @@ const sidebarCta = computed((): SidebarCta => {
 
               <!-- Search -->
               <div
-                v-show="!mergedConfig.hideSearch"
-                class="flex gap-1.5 px-3 pt-3"
-                data-scalar-sidebar-actions>
-                <template v-if="!mergedConfig.hideSearch">
-                  <SearchButton
-                    :document="activeSearchableDocument"
-                    :eventBus="eventBus"
-                    :hideModels="mergedConfig.hideModels"
-                    :modelsSectionLabel="mergedConfig.modelsSectionLabel"
-                    :searchHotKey="mergedConfig.searchHotKey" />
+                v-if="!mergedConfig.hideSearch"
+                class="flex gap-1.5 px-3 pt-3">
+                <SearchButton
+                  :document="activeSearchableDocument"
+                  :eventBus="eventBus"
+                  :hideModels="mergedConfig.hideModels"
+                  :modelsSectionLabel="mergedConfig.modelsSectionLabel"
+                  :searchHotKey="mergedConfig.searchHotKey" />
 
-                  <AgentScalarButton v-if="agent.agentEnabled.value" />
-                </template>
+                <AgentScalarButton v-if="agent.agentEnabled.value" />
               </div>
 
               <!-- Sidebar Start -->
@@ -2868,7 +2618,6 @@ const sidebarCta = computed((): SidebarCta => {
 
       <!-- Primary Content -->
       <main
-        ref="referenceContent"
         :aria-label="
           apiReferenceLocalization.translate('navigation.mainContent', {
             name: workspaceStore.workspace.activeDocument?.info?.title ?? '',
@@ -3007,32 +2756,13 @@ const sidebarCta = computed((): SidebarCta => {
 /* Configurable Layout Variables */
 @layer scalar-config {
   .scalar-api-reference {
-    /* Resolve the desktop reservation on the card, which owns the sidebar inset. */
-    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
-    /* A measured inset already includes any part reserved by the host. */
-    --refs-host-header-offset: var(
-      --refs-registered-header-offset,
-      var(--refs-manual-header-offset)
-    );
     /* The header height */
-    --refs-manual-header-height: calc(
+    --refs-header-height: calc(
       var(--scalar-custom-header-height, 0px) + var(--scalar-header-height, 0px)
     );
-    --refs-header-height: var(--refs-manual-header-height);
-    --refs-content-reservation: var(--refs-header-height, 0px);
-    --refs-manual-viewport-offset: calc(
-      var(--refs-content-reservation) + var(--refs-content-offset, 0px)
-    );
-    /* Keep automatic content clearance separate from the sidebar's authored inset. */
-    --refs-registered-scroll-offset: var(
-      --refs-registered-content-offset,
-      none
-    );
-    --refs-content-header-height: var(--refs-registered-content-offset);
     /* The offset of visible references content (minus headers) */
     --refs-viewport-offset: calc(
-      var(--refs-content-header-height, var(--refs-header-height, 0px)) +
-        var(--refs-content-offset, 0px)
+      var(--refs-header-height, 0px) + var(--refs-content-offset, 0px)
     );
     /* The calculated height of visible references content (minus headers) */
     --refs-viewport-height: calc(
@@ -3040,28 +2770,12 @@ const sidebarCta = computed((): SidebarCta => {
     );
     /* The width of the sidebar */
     --refs-sidebar-width: var(--scalar-sidebar-width, 0px);
-    --refs-sidebar-chrome-height: var(--scalar-header-height, 0px);
-    --refs-sidebar-top: calc(
-      var(--refs-registered-header-offset) + var(--refs-sidebar-chrome-height)
-    );
     /* The height of the sidebar */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) -
-        var(--refs-sidebar-top, var(--refs-header-height, 0px))
+      var(--full-height, 100dvh) - var(--refs-header-height, 0px)
     );
     /* The maximum width of the content column */
     --refs-content-max-width: var(--scalar-content-max-width, 1540px);
-  }
-
-  @media (width >= 1000px) {
-    .scalar-api-reference > :deep(.t-doc__sidebar) {
-      --refs-manual-header-offset: calc(
-        var(--refs-header-height) - var(--refs-sidebar-chrome-height)
-      );
-      --refs-configured-header-offset: calc(
-        var(--refs-manual-header-height) - var(--refs-sidebar-chrome-height)
-      );
-    }
   }
 
   .scalar-api-reference.references-classic {
@@ -3155,14 +2869,9 @@ const sidebarCta = computed((): SidebarCta => {
 
   /* Stack view on mobile */
   .references-layout {
-    --refs-registered-scroll-offset: var(--refs-registered-header-offset, none);
-    --refs-content-header-height: max(
-      var(--refs-measured-content-reservation, 0px),
-      var(--refs-sidebar-top)
-    );
     /* Adjust the sidebar height to the viewport height minus the header height */
     --refs-sidebar-height: calc(
-      var(--full-height, 100dvh) - var(--refs-host-header-offset)
+      var(--full-height, 100dvh) - var(--scalar-custom-header-height, 0px)
     );
 
     grid-template-columns: 100%;
@@ -3208,11 +2917,7 @@ const sidebarCta = computed((): SidebarCta => {
     --refs-shell-gutter: 8px;
     /* Where the card starts: below an embedding page's own sticky header and the toolbar */
     --refs-shell-top: calc(
-      var(
-          --refs-registered-toolbar-offset,
-          var(--scalar-custom-header-height, 0px)
-        ) +
-        var(--refs-shell-toolbar-height)
+      var(--scalar-custom-header-height, 0px) + var(--refs-shell-toolbar-height)
     );
     /* How tall the frame and the panel are while they stick: the viewport below the toolbar */
     --refs-shell-stuck-height: calc(
@@ -3238,7 +2943,6 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   .references-shell-toolbar {
-    --refs-manual-header-offset: var(--scalar-custom-header-height, 0px);
     /*
      * A sticky grid item only sticks within its own grid area, so the toolbar spans the whole grid
      * and sits at the top of it, while the first row keeps its height free.
@@ -3247,10 +2951,7 @@ const sidebarCta = computed((): SidebarCta => {
     align-self: start;
     position: sticky;
     /* Below an embedding page's own sticky header, like the sidebar */
-    top: var(
-      --refs-registered-toolbar-offset,
-      var(--refs-manual-header-offset)
-    );
+    top: var(--scalar-custom-header-height, 0px);
     /* Above the frame and the panel, so its buttons sit on top of the backdrop the frame paints */
     z-index: 20;
     background: var(--refs-shell-backdrop);
@@ -3326,9 +3027,7 @@ const sidebarCta = computed((): SidebarCta => {
         [tabindex]:not([tabindex='-1'])
       ):not([id])
     ) {
-    scroll-margin-top: calc(
-      var(--refs-content-header-height, var(--refs-header-height)) + 8px
-    );
+    scroll-margin-top: calc(var(--refs-header-height) + 8px);
   }
 
   /*
@@ -3372,31 +3071,17 @@ const sidebarCta = computed((): SidebarCta => {
 
   @layer scalar-config {
     .scalar-api-reference.references-shell-card {
-      --refs-sidebar-chrome-height: calc(
-        var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
-      );
-      --refs-manual-header-height: calc(
-        var(--refs-manual-header-offset) + var(--refs-sidebar-chrome-height)
-      );
-      --refs-registered-scroll-offset: var(
-        --refs-registered-toolbar-offset,
-        none
-      );
-      /* Content jumps clear the moved toolbar while the sidebar keeps its manual reservation. */
-      --refs-content-header-height: max(
-        var(--refs-measured-content-reservation, 0px),
-        calc(
-          var(--refs-registered-toolbar-offset) +
-            var(--refs-sidebar-chrome-height)
-        )
+      /* The sticky toolbar is one more header that the sidebar and scroll offsets sit below */
+      --refs-header-height: calc(
+        var(--scalar-custom-header-height, 0px) +
+          var(--scalar-header-height, 0px) + var(--refs-shell-toolbar-height)
       );
       /*
        * Stop at the card's bottom edge. A sidebar as tall as the viewport would be pushed up under
        * the toolbar once the card's bottom gutter scrolls into view.
        */
       --refs-sidebar-height: calc(
-        var(--full-height, 100dvh) -
-          var(--refs-sidebar-top, var(--refs-header-height, 0px)) -
+        var(--full-height, 100dvh) - var(--refs-header-height) -
           var(--refs-shell-gutter) - var(--scalar-border-width)
       );
     }

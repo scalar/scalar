@@ -15,7 +15,6 @@ const { translate } = useLocalization()
   <div
     class="text-c-3 text-xxs -my-1 flex justify-center gap-0.5 rounded p-0.5">
     <button
-      :aria-pressed="modelValue"
       class="hover:bg-b-3 rounded px-1"
       :class="{ 'bg-b-3 text-c-1 cursor-default': modelValue }"
       type="button"
@@ -23,7 +22,6 @@ const { translate } = useLocalization()
       {{ translate('apiClient.responseBodyToggle.preview') }}
     </button>
     <button
-      :aria-pressed="!modelValue"
       class="hover:bg-b-3 rounded px-1"
       :class="{ 'bg-b-3 text-c-1 cursor-default': !modelValue }"
       type="button"

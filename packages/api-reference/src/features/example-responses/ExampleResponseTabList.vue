@@ -1,31 +1,18 @@
 <script lang="ts" setup>
 import { TabGroup, TabList } from '@headlessui/vue'
 import { ScalarCardHeader } from '@scalar/components/card'
-import { ref, watch } from 'vue'
-
-const { selectedIndex } = defineProps<{ selectedIndex: number }>()
 
 const emit = defineEmits<{
   (e: 'change', index: number): void
 }>()
 
-const registeredSelectedIndex = ref<number>(selectedIndex)
-
-// Headless UI clamps the index against its registered tabs. Apply the new
-// index once any added or removed tabs have updated that list.
-watch(
-  () => selectedIndex,
-  (index) => {
-    registeredSelectedIndex.value = index
-  },
-  { flush: 'post' },
-)
+const changeTab = (index: number) => {
+  emit('change', index)
+}
 </script>
 <template>
   <ScalarCardHeader class="scalar-card-header scalar-card-header-tabs">
-    <TabGroup
-      :selectedIndex="registeredSelectedIndex"
-      @change="emit('change', $event)">
+    <TabGroup @change="changeTab">
       <TabList class="tab-list custom-scroll">
         <slot />
       </TabList>

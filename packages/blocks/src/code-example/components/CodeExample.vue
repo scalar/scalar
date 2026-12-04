@@ -11,8 +11,6 @@ export type CodeExampleProps = {
   clientPickerLabel?: string
   /** Localized accessible name for the search field inside the client picker. */
   clientSearchLabel?: string
-  /** Localized accessible purpose of the request example picker. */
-  examplePickerLabel?: string
   /**
    * Localized accessible name for the focusable code sample. The selected client's title is
    * appended so the announcement also says which language the sample is in.
@@ -81,10 +79,6 @@ export type CodeExampleProps = {
    * ```
    */
   selectedExample?: string
-  /** Initial response example to use when the document-wide selection has no matching request. */
-  defaultResponseExample?: string
-  /** Named example selected by the response card for this operation. */
-  responseExampleSelection?: { key: string }
   /**
    * Event bus
    */
@@ -160,7 +154,6 @@ import {
 import { ScalarCombobox } from '@scalar/components/combobox'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
 import { freezeElement } from '@scalar/helpers/dom/freeze-element'
-import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -190,10 +183,9 @@ import {
   type ComponentPublicInstance,
 } from 'vue'
 
-import ExternalExampleStatus from '../../shared/ExternalExampleStatus.vue'
 import { filterClientsByQuery } from '../helpers/filter-clients-by-query'
 import { findClient } from '../helpers/find-client'
-import { generateCodeSnippetWithPreview } from '../helpers/generate-code-snippet'
+import { generateCodeSnippet } from '../helpers/generate-code-snippet'
 import { getClients } from '../helpers/get-clients'
 import { getCustomCodeSamples } from '../helpers/get-custom-code-samples'
 import { getSecrets } from '../helpers/get-secrets'
@@ -211,15 +203,12 @@ const {
   codeSampleUnavailable = 'No code sample available for this example.',
   clientPickerLabel = 'Change code sample language',
   clientSearchLabel = 'Search clients',
-  examplePickerLabel = 'Request example',
   codeSampleLabel = 'Code sample',
   clientOptions,
   selectedClient,
   selectedServer = null,
   selectedContentType,
   selectedExample,
-  defaultResponseExample,
-  responseExampleSelection,
   securitySchemes = [],
   method,
   eventBus,
@@ -243,8 +232,6 @@ const emit = defineEmits<{
    * snippet displays.
    */
   (e: 'update:exampleKey', value: string): void
-  /** Emitted when the user explicitly picks a request example. */
-  (e: 'selectExample', value: string): void
 }>()
 
 defineSlots<{
@@ -254,46 +241,15 @@ defineSlots<{
   'footer': ({ exampleName }: { exampleName: string }) => unknown
 }>()
 
-/** Prefer body labels for keys shared by the body and parameters. */
-const requestExampleOptions = computed(() => {
+/** Grab the examples for the given content type */
+const requestBodyExamples = computed(() => {
   const content = getResolvedRef(operation.requestBody)?.content ?? {}
   const contentType = selectedContentType || Object.keys(content)[0]
-  const bodyExamples = Object.entries(
-    content[contentType ?? '']?.examples ?? {},
-  )
-  const examples = new Map(bodyExamples)
-  const pickerKeys = new Set(examples.keys())
-  for (const reference of operation.parameters ?? []) {
-    const parameter = getResolvedRef(reference)
-    if (!parameter) continue
+  if (!contentType) return {}
 
-    const media =
-      'content' in parameter
-        ? getFirstMediaType(parameter.content)?.[1]
-        : undefined
-    for (const [key, example] of Object.entries({
-      ...media?.examples,
-      ...parameter.examples,
-    })) {
-      if (examples.has(key)) {
-        pickerKeys.add(key)
-      } else {
-        examples.set(key, example)
-      }
-    }
-  }
-  // A parameter example represents a request scenario when another request part
-  // or a response shares its key. Independent examples still supply parameter defaults.
-  for (const reference of Object.values(operation.responses ?? {})) {
-    const response = getResolvedRef(reference)
-    for (const media of Object.values(response?.content ?? {})) {
-      for (const key of Object.keys(media.examples ?? {})) {
-        if (examples.has(key)) pickerKeys.add(key)
-      }
-    }
-  }
-  // An unnamed parameter-only sample uses each parameter's existing default.
-  return { examples, pickerKeys, defaultKey: bodyExamples[0]?.[0] ?? '' }
+  const examples = content[contentType]?.examples ?? {}
+
+  return examples
 })
 
 /**
@@ -304,40 +260,23 @@ const requestExampleOptions = computed(() => {
  * on one operation should never blank out an operation that does not share the same example.
  */
 const localExampleKey = ref('')
-const requestPickerExamples = computed(() => {
-  const { examples, pickerKeys } = requestExampleOptions.value
-  return Object.fromEntries(
-    Array.from(examples).filter(
-      ([key]) => pickerKeys.has(key) || key === localExampleKey.value,
-    ),
-  )
-})
 
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
-const resolveExampleKey = (
-  preferred: string | undefined,
-  fallback?: string,
-): string => {
-  const { examples, defaultKey } = requestExampleOptions.value
-  if (preferred && examples.has(preferred)) {
+const resolveExampleKey = (preferred: string | undefined): string => {
+  const keys = Object.keys(requestBodyExamples.value)
+  if (preferred && keys.includes(preferred)) {
     return preferred
   }
-  if (fallback && examples.has(fallback)) {
-    return fallback
-  }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
-  if (localExampleKey.value && examples.has(localExampleKey.value)) {
+  if (localExampleKey.value && keys.includes(localExampleKey.value)) {
     return localExampleKey.value
   }
-  return defaultKey
+  return keys[0] ?? ''
 }
 
 // Set the initial example from the document-wide selection, falling back to the first example.
 // This runs during setup so the server renders the same example as the browser.
-localExampleKey.value = resolveExampleKey(
-  responseExampleSelection?.key ?? selectedExample,
-  defaultResponseExample,
-)
+localExampleKey.value = resolveExampleKey(selectedExample)
 
 // Follow the document-wide selection when it changes and this operation has that example
 watch(
@@ -347,22 +286,19 @@ watch(
   },
 )
 
-// Status and media-type changes select a request example only on this operation.
+/** Reset the selected example key if the content type changes and the new content type doesn't have the previously selected example */
 watch(
-  () => responseExampleSelection,
-  (selection) => {
-    if (selection) localExampleKey.value = resolveExampleKey(selection.key)
+  () => selectedContentType,
+  () => {
+    if (
+      !Object.keys(requestBodyExamples.value).includes(localExampleKey.value)
+    ) {
+      // Re-resolve so the new content type still follows the document-wide selection when it has
+      // that key, instead of always snapping back to the first example
+      localExampleKey.value = resolveExampleKey(selectedExample)
+    }
   },
 )
-
-watch(requestExampleOptions, ({ examples }) => {
-  if (!examples.has(localExampleKey.value)) {
-    localExampleKey.value = resolveExampleKey(
-      responseExampleSelection?.key ?? selectedExample,
-      defaultResponseExample,
-    )
-  }
-})
 
 // Keep the parent informed of the resolved key so a test-request button rendered outside this
 // component (e.g. the classic layout header) opens the client with the example the snippet shows
@@ -373,7 +309,6 @@ watchEffect(() => {
 /** Select an example locally and sync the choice across the document */
 const selectExample = (key: string) => {
   localExampleKey.value = key
-  emit('selectExample', key)
   eventBus.emit('workspace:update:selected-example', key)
 }
 
@@ -452,7 +387,7 @@ const resolvedOperation = computed(() =>
 
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
-  () => requestExampleOptions.value.pickerKeys.size > 1,
+  () => Object.keys(requestBodyExamples.value).length > 1,
 )
 
 /** Generate HAR data for webhook requests */
@@ -480,12 +415,12 @@ const webhookHar = computed(() => {
 })
 
 /** Generate the code snippet for the selected example */
-const generatedSnippet = computed(() => {
+const generatedTemplate = computed<string | null>(() => {
   if (isWebhook) {
-    return { content: webhookHar.value?.postData?.text ?? '' }
+    return webhookHar.value?.postData?.text ?? ''
   }
 
-  return generateCodeSnippetWithPreview({
+  return generateCodeSnippet({
     // Only required parameters are shown in code examples; optional parameters
     // are omitted unless explicitly enabled via `x-disabled: false`.
     defaultDisabledParameters: true,
@@ -506,7 +441,6 @@ const generatedSnippet = computed(() => {
     requestBodyCompositionSelection,
   })
 })
-const generatedTemplate = computed(() => generatedSnippet.value.content)
 
 /** Resolve custom templates at render time so auth changes never mutate the document. */
 const resolvedCredentials = computed(() =>
@@ -524,16 +458,7 @@ const generatedCode = computed(
 
 /** Mask inserted secrets before escaping or syntax tokenization can split their values. */
 const displayCode = computed(
-  () =>
-    resolvedCredentials.value?.displayContent ??
-    generatedSnippet.value.displayContent ??
-    generatedCode.value,
-)
-const copyCode = computed(() =>
-  resolvedCredentials.value ||
-  generatedSnippet.value.displayContent !== undefined
-    ? (generatedCode.value ?? '')
-    : undefined,
+  () => resolvedCredentials.value?.displayContent ?? generatedCode.value,
 )
 
 /** The language for the code block, used for syntax highlighting */
@@ -657,10 +582,21 @@ const id = useId()
 
     <!-- Code snippet -->
     <ScalarCardSection class="request-editor-section custom-scroll p-0">
-      <ExternalExampleStatus
+      <div
         v-if="externalExamples.pending.value"
-        :failed="externalExamples.failed.value"
-        @retry="externalExamples.retry" />
+        class="text-c-2 p-4"
+        role="status">
+        <template v-if="externalExamples.failed.value">
+          Could not load this example.
+          <ScalarButton
+            size="sm"
+            variant="ghost"
+            @click="externalExamples.retry">
+            Retry
+          </ScalarButton>
+        </template>
+        <template v-else>Loading example…</template>
+      </div>
       <div
         v-else-if="generatedCode === null"
         class="text-c-2 p-4"
@@ -675,7 +611,7 @@ const id = useId()
           v-if="!shouldVirtualize"
           class="h-full bg-transparent"
           :content="displayCode ?? ''"
-          :copyContent="copyCode"
+          :copyContent="resolvedCredentials ? (generatedCode ?? '') : undefined"
           :hideCredentials="secretCredentials"
           :label="codeSampleAriaLabel"
           :lang="codeBlockLanguage"
@@ -710,11 +646,12 @@ const id = useId()
       <div
         v-if="showExamplePicker"
         class="request-card-footer-addon">
-        <ExamplePicker
-          :examples="requestPickerExamples"
-          :label="examplePickerLabel"
-          :modelValue="localExampleKey"
-          @update:modelValue="selectExample" />
+        <template v-if="Object.keys(requestBodyExamples).length">
+          <ExamplePicker
+            :examples="requestBodyExamples"
+            :modelValue="localExampleKey"
+            @update:modelValue="selectExample" />
+        </template>
       </div>
       <!-- Otherwise the start of the footer is free for the caller -->
       <div

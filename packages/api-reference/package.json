@@ -20,7 +20,7 @@
     "vue",
     "vue3"
   ],
-  "version": "1.86.2",
+  "version": "1.85.0",
   "engines": {
     "node": ">=22"
   },
@@ -102,13 +102,13 @@
   "files": [
     "dist",
     "esm.js",
-    "!dist/browser/bundle-manifest.json",
+    "!dist/browser/webpack-stats.json",
+    "!dist/browser/webpack-stats.esm.json",
     "!dist/examples",
     "!dist/browser/examples",
     "!dist/_redirects",
     "!dist/browser/_redirects",
-    "CHANGELOG.md",
-    "THIRD_PARTY_NOTICES"
+    "CHANGELOG.md"
   ],
   "browser": "./dist/browser/standalone.js",
   "esm.sh": {
@@ -136,11 +136,12 @@
     "@scalar/use-toasts": "workspace:*",
     "@scalar/validation": "workspace:*",
     "@scalar/workspace-store": "workspace:*",
-    "@unhead/vue": "^3.5.4",
+    "@unhead/vue": "^3.4.3",
     "@vueuse/core": "catalog:*",
     "fuse.js": "catalog:*",
     "microdiff": "catalog:*",
     "nanoid": "catalog:*",
+    "proto-parser": "catalog:*",
     "vue": "catalog:*",
     "yaml": "catalog:*"
   },
@@ -149,9 +150,9 @@
     "@playwright/test": "catalog:*",
     "@scalar/core": "workspace:*",
     "@scalar/galaxy": "workspace:*",
-    "@storybook/addon-docs": "10.6.9",
-    "@storybook/addon-links": "10.6.9",
-    "@storybook/vue3-vite": "10.6.9",
+    "@storybook/addon-docs": "10.6.8",
+    "@storybook/addon-links": "10.6.8",
+    "@storybook/vue3-vite": "10.6.8",
     "@tailwindcss/cli": "catalog:*",
     "@tailwindcss/vite": "catalog:*",
     "@vitejs/plugin-vue": "catalog:*",
@@ -159,9 +160,9 @@
     "@vue/test-utils": "catalog:*",
     "hono": "catalog:*",
     "jsdom": "catalog:*",
-    "pbkit": "catalog:*",
     "posthog-js": "catalog:*",
-    "storybook": "10.6.9",
+    "rollup-plugin-webpack-stats": "^4.0.2",
+    "storybook": "10.6.8",
     "tailwindcss": "catalog:*",
     "vite": "catalog:*",
     "vite-plugin-css-injected-by-js": "catalog:*",

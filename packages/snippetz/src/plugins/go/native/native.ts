@@ -1,6 +1,5 @@
-import type { HarRequest, Plugin } from '@scalar/types/snippetz'
+import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
 
 type BodySection = {
@@ -44,7 +43,11 @@ const toGoStringLiteral = (value: string, preferRawLiteral = false): string => {
   return goString(value)
 }
 
-const buildBodySection = (postData: HarRequest['postData']): BodySection => {
+const buildBodySection = (postData?: {
+  mimeType?: string
+  text?: string
+  params?: Array<{ name: string; value?: string; fileName?: string }>
+}): BodySection => {
   const imports = new Set<string>()
 
   if (!postData) {
@@ -52,21 +55,6 @@ const buildBodySection = (postData: HarRequest['postData']): BodySection => {
       imports,
       setupLines: [],
       requestBody: 'nil',
-      needsMultipartContentTypeHeader: false,
-    }
-  }
-
-  if (postData._fileName !== undefined) {
-    imports.add('bytes').add('os')
-    return {
-      imports,
-      setupLines: [
-        `payload, err := os.ReadFile(${goString(postData._fileName)})`,
-        'if err != nil {',
-        '\tpanic(err)',
-        '}',
-      ],
-      requestBody: 'bytes.NewReader(payload)',
       needsMultipartContentTypeHeader: false,
     }
   }
@@ -165,7 +153,7 @@ export const goNative: Plugin = {
 
     const method = normalizeMethod(request.method)
     const fullUrl = normalizeUrl(joinUrlAndQuery(request.url ?? '', request.queryString))
-    const headers = collectHeaders(request.headers, request.cookies, request.postData)
+    const headers = collectHeaders(request.headers, request.cookies)
     const bodySection = buildBodySection(request.postData)
     const imports = buildImports(bodySection.imports)
 
@@ -193,16 +181,21 @@ export const goNative: Plugin = {
       lines.push('\treq.Header.Set("Content-Type", writer.FormDataContentType())')
     }
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      lines.push(`\treq.SetBasicAuth(${goString(auth.username)}, ${goString(auth.password)})`)
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      lines.push(
+        `\treq.SetBasicAuth(${goString(configuration.auth.username)}, ${goString(configuration.auth.password)})`,
+      )
     }
 
     headers.forEach((header) => {
       lines.push(`\treq.Header.Add(${goString(header.name)}, ${goString(header.value)})`)
     })
 
-    if (bodySection.needsMultipartContentTypeHeader || headers.length || auth) {
+    if (
+      bodySection.needsMultipartContentTypeHeader ||
+      headers.length ||
+      (configuration?.auth?.username && configuration.auth.password)
+    ) {
       lines.push('')
     }
 

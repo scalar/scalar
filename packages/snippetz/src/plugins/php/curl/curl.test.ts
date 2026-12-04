@@ -13,24 +13,6 @@ describe('phpCurl', () => {
 curl_exec($ch);`)
   })
 
-  it('keeps GET explicit when uploading a whole file', () => {
-    expect(
-      phpCurl.generate({
-        url: 'https://example.com',
-        method: 'GET',
-        postData: { mimeType: 'image/png', text: '', _fileName: 'photo.png' },
-      }),
-    ).toBe(`$ch = curl_init('https://example.com');
-
-curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
-curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: image/png']);
-$body = file_get_contents('photo.png');
-if ($body === false) { throw new RuntimeException('Could not read the upload file'); }
-curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-
-curl_exec($ch);`)
-  })
-
   it('returns a POST request', () => {
     const result = phpCurl.generate({
       url: 'https://example.com',
@@ -179,6 +161,42 @@ curl_exec($ch);`)
     const result = phpCurl.generate({
       url: 'https://example.com',
     })
+
+    expect(result).toBe(`$ch = curl_init('https://example.com');
+
+curl_exec($ch);`)
+  })
+
+  it('omits auth when username is missing', () => {
+    const result = phpCurl.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe(`$ch = curl_init('https://example.com');
+
+curl_exec($ch);`)
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = phpCurl.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
 
     expect(result).toBe(`$ch = curl_init('https://example.com');
 

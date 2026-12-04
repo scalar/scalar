@@ -6,7 +6,7 @@
  * parsing (`#`, `&`, `=`, `?`, `[`, `]`) or change x-www-form-urlencoded
  * semantics (`+`).
  *
- * @see https://spec.openapis.org/oas/v3.2.1.html#parameter-object
+ * @see https://spec.openapis.org/oas/v3.1.0.html#fixed-fields-10
  */
 const DECODABLE_RESERVED_CHARACTERS_BY_PERCENT_ENCODING: Record<string, string> = {
   '21': '!',
@@ -22,18 +22,11 @@ const DECODABLE_RESERVED_CHARACTERS_BY_PERCENT_ENCODING: Record<string, string> 
   '40': '@',
 }
 
-/** Restores safe reserved characters and pre-encoded triples after form or component encoding. */
 const decodeReservedCharacters = (value: string): string =>
-  value.replace(/%25(?=[0-9A-Fa-f]{2})|%([0-9A-Fa-f]{2})/g, (match, code: string | undefined) =>
-    code === undefined ? '%' : (DECODABLE_RESERVED_CHARACTERS_BY_PERCENT_ENCODING[code.toUpperCase()] ?? match),
+  value.replace(
+    /%([0-9A-Fa-f]{2})/g,
+    (match, code: string) => DECODABLE_RESERVED_CHARACTERS_BY_PERCENT_ENCODING[code.toUpperCase()] ?? match,
   )
-
-/** Encodes a raw query value while keeping the reserved characters that are safe in query data. */
-export const encodeReservedQueryValue = (value: string): string => {
-  // Match the URLSearchParams conversion used by Test Request for lone surrogates.
-  const wellFormedValue = value.replace(/\p{Surrogate}/gu, '\uFFFD')
-  return decodeReservedCharacters(encodeURIComponent(wellFormedValue))
-}
 
 const decodeQueryKey = (key: string): string => {
   try {
@@ -44,7 +37,8 @@ const decodeQueryKey = (key: string): string => {
 }
 
 /**
- * Restores reserved expansion for marked keys in a query serialized from raw values.
+ * Decodes reserved character percent-encodings only for query keys marked with
+ * OpenAPI's `allowReserved: true`.
  */
 export const applyAllowReservedToUrl = (url: string, allowReservedQueryParameters: Set<string>): string => {
   if (allowReservedQueryParameters.size === 0) {

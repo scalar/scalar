@@ -15,8 +15,7 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { useResizeObserver } from '@vueuse/core'
-import { computed, provide, ref, useId, useTemplateRef } from 'vue'
+import { computed, provide, ref, useId } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -35,22 +34,19 @@ import OperationResponses from '@/features/Operation/components/OperationRespons
 import OperationTags from '@/features/Operation/components/OperationTags.vue'
 import SecurityRequirementBadge from '@/features/Operation/components/SecurityRequirementBadge.vue'
 import type { RequiredSecurity } from '@/features/Operation/helpers/get-required-security'
-import { isOnSameLine } from '@/features/Operation/helpers/is-on-same-line'
 import {
   getOperationStability,
   getOperationStabilityColor,
   isOperationDeprecated,
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
-import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
-import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
   getXKeysFromObject,
   SpecificationExtension,
 } from '@/features/specification-extension'
 import { usePathsExtensions } from '@/features/specification-extension/use-paths-extensions'
 import { TestRequestButton } from '@/features/test-request-button'
-import { filterXBadges, XBadges } from '@/features/x-badges'
+import { XBadges } from '@/features/x-badges'
 
 const {
   clientOptions,
@@ -103,70 +99,8 @@ const pathExtensions = computed(() => getXKeysFromObject(pathValue))
 
 const operationExtensions = computed(() => getXKeysFromObject(operation))
 
-/**
- * Badges placed after the title sit in the action row, left of the auth badge.
- * On their own row above the title they floated far from both the title and
- * the operation details they describe, such as a required scope.
- */
-const hasAfterBadges = computed(
-  () => filterXBadges(operation['x-badges'], 'after').length > 0,
-)
-
-/** A divider separates the after badges from the auth badge when both show */
-const hasDivider = computed(
-  () => hasAfterBadges.value && requiredSecurity.state !== 'none',
-)
-
-const actionRowRef = useTemplateRef<HTMLElement>('actionRow')
-const afterBadgesRef = useTemplateRef<HTMLElement>('afterBadges')
-const authRef = useTemplateRef<HTMLElement>('auth')
-
-/**
- * Whether the auth badge shares a line with the after badges. The action row
- * wraps in narrow columns, and a divider at the start or end of a line would
- * separate nothing. CSS cannot tell which line a flex item landed on, so we
- * measure.
- *
- * It starts hidden, so server-rendered HTML never shows a divider on a wrapped
- * row. In the browser the first measurement lands before the first paint.
- */
-const isAuthBesideBadges = ref(false)
-
-/**
- * The row alone is not enough to watch: once it wraps it can keep its size
- * while items move between its lines, for example when a badge name changes.
- * Whether the auth badge fits beside the badges depends on these three widths.
- */
-useResizeObserver(
-  () =>
-    hasDivider.value
-      ? [actionRowRef.value, afterBadgesRef.value, authRef.value]
-      : [],
-  () => {
-    const badges = afterBadgesRef.value?.getBoundingClientRect()
-    const auth = authRef.value?.getBoundingClientRect()
-    if (!badges || !auth) {
-      return
-    }
-    isAuthBesideBadges.value = isOnSameLine(badges, auth)
-  },
-)
-
-const { selectedRequestBodyContentType, selectedResponseContentTypes } =
-  useOperationMediaTypes(() => operation)
-
-const {
-  defaultResponseExample,
-  responseExampleSelection,
-  resolvedExampleKey,
-  hasExplicitRequestExample,
-  selectRequestExample,
-  selectResponseExample,
-} = useOperationResponseExample(
-  () => operation.responses,
-  () => selectedExample,
-  () => selectedResponseContentTypes.value,
-)
+/** Track the selected request body content type so the code sample stays in sync */
+const selectedRequestBodyContentType = ref<string | undefined>()
 
 /** Selected request body oneOf/anyOf variants; synced with schema dropdowns and code sample */
 const requestBodyCompositionSelection = ref<RequestBodyCompositionSelection>({})
@@ -183,6 +117,12 @@ const requestBodyCompositionSelectionKey = computed(() =>
 
 provide(REQUEST_BODY_COMPOSITION_INDEX_SYMBOL, requestBodyCompositionSelection)
 
+/**
+ * Selected response content type per status code. Shared between the response list (which writes
+ * the selection) and the example response panel (which reads it) so the two stay in sync.
+ */
+const selectedResponseContentTypes = ref<Record<string, string>>({})
+
 const { level: headingLevel } = useDocumentOutline('operation')
 </script>
 
@@ -190,13 +130,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
   <Section
     :id="id"
     :aria-labelledby="labelId"
-    data-scalar-operation
     :label="operationTitle"
     tabindex="-1"
     @intersecting="() => eventBus?.emit('intersecting:nav-item', { id })">
     <SectionContent>
       <!-- Badges -->
       <div class="flex flex-row justify-between gap-1">
+        <!-- Left -->
         <div class="flex flex-wrap gap-1">
           <!-- Operation ID -->
           <Badge v-if="options?.showOperationId && operation.operationId">
@@ -224,6 +164,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :badges="operation['x-badges']"
             position="before" />
         </div>
+        <!-- Right -->
+        <div class="flex items-center gap-1">
+          <!-- x-badges after -->
+          <XBadges
+            :badges="operation['x-badges']"
+            position="after" />
+        </div>
       </div>
       <div class="operation-layout">
         <!-- Title -->
@@ -242,33 +189,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
         <!-- Operation actions -->
         <div
-          ref="actionRow"
-          class="operation-auth mb-1.5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-          <!-- x-badges after -->
-          <div
-            v-if="hasAfterBadges"
-            ref="afterBadges"
-            class="operation-after-badges flex min-w-0 flex-wrap items-center gap-1 wrap-anywhere">
-            <XBadges
-              :badges="operation['x-badges']"
-              position="after" />
-          </div>
-          <div
-            v-if="requiredSecurity.state !== 'none'"
-            ref="auth"
-            class="relative flex items-center">
-            <!--
-              The auth label is plain text, so a line keeps it from reading as
-              one more badge. It sits in the gap, out of the flow, so hiding it
-              never moves anything.
-            -->
-            <span
-              v-if="hasDivider"
-              v-show="isAuthBesideBadges"
-              aria-hidden="true"
-              class="operation-badges-divider bg-border absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px" />
-            <SecurityRequirementBadge :requiredSecurity />
-          </div>
+          class="operation-auth mb-1.5 flex min-h-8 flex-wrap items-center gap-3">
+          <SecurityRequirementBadge :requiredSecurity />
           <slot
             v-if="$slots.actions"
             name="actions" />
@@ -375,9 +297,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :codeSampleUnavailable="
                 translate('operation.codeSampleUnavailable')
               "
-              :defaultResponseExample
               :eventBus
-              :examplePickerLabel="translate('operation.requestExample')"
               fallback
               :isWebhook
               :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -389,14 +309,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :requestBodyCompositionSelection="
                 requestBodyCompositionSelectionForCodeSample
               "
-              :responseExampleSelection
               :securitySchemes="selectedSecuritySchemes"
               :selectedClient
               :selectedContentType="selectedRequestBodyContentType"
               :selectedExample
-              :selectedServer
-              @selectExample="selectRequestExample"
-              @update:exampleKey="resolvedExampleKey = $event">
+              :selectedServer>
               <template #header>
                 <OperationPath
                   class="font-code text-c-2 [&_em]:text-c-1 min-w-0 [&_em]:not-italic"
@@ -426,14 +343,12 @@ const { level: headingLevel } = useDocumentOutline('operation')
             <ExampleResponses
               v-if="operation.responses"
               :eventBus
-              :hasExplicitRequestExample
               :jsonSchemaDialect="document?.jsonSchemaDialect"
               :openapiVersion
               :responses="operation.responses"
               :selectedContentTypes="selectedResponseContentTypes"
               :selectedExample
-              style="margin-top: 12px"
-              @selectExample="selectResponseExample" />
+              style="margin-top: 12px" />
           </ScalarErrorBoundary>
         </div>
       </div>
@@ -480,22 +395,10 @@ const { level: headingLevel } = useDocumentOutline('operation')
   justify-content: center;
 }
 
-/*
- * Author badges share this row, so it can wrap. Wrapped lines stay against
- * the end edge like the row itself, and a long badge name must not widen the
- * whole grid.
- */
 .operation-auth {
   grid-area: badge;
   justify-self: end;
   align-self: start;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-/* Badges that wrap among themselves line up with the row around them */
-.operation-after-badges {
-  justify-content: inherit;
 }
 
 .operation-description {
@@ -559,7 +462,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
   .operation-auth {
     justify-self: start;
-    justify-content: flex-start;
     margin-bottom: 4px;
   }
 

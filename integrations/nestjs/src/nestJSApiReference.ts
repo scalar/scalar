@@ -6,15 +6,12 @@ import type { FastifyRequest } from 'fastify'
 
 import type { ApiReferenceOptions, NestJSReferenceConfiguration } from './types'
 
-// A registered theme supplies the palette when the developer tools select it.
-const defaultPalette = ':where(:root:not(:has([data-scalar-registered-theme])))'
-
 /**
  * The custom theme CSS for the API Reference.
  */
 export const customThemeCSS = `
 /* basic theme */
-${defaultPalette} .light-mode {
+.light-mode {
   --scalar-color-1: #1b1b1b;
   --scalar-color-2: #707070;
   --scalar-color-3: #8e8e8e;
@@ -25,7 +22,7 @@ ${defaultPalette} .light-mode {
   --scalar-background-accent: #8ab4f81f;
   --scalar-border-color: rgba(0, 0, 0, 0.1);
 }
-${defaultPalette} .dark-mode {
+.dark-mode {
   --scalar-color-1: rgba(255, 255, 255, 1);
   --scalar-color-2: #b2bac2;
   --scalar-color-3: #6e748b;
@@ -37,8 +34,8 @@ ${defaultPalette} .dark-mode {
   --scalar-border-color: rgba(255, 255, 255, 0.1);
 }
 /* Document Sidebar */
-${defaultPalette} .light-mode .t-doc__sidebar,
-${defaultPalette} .dark-mode .t-doc__sidebar {
+.light-mode .t-doc__sidebar,
+.dark-mode .t-doc__sidebar {
   --scalar-sidebar-background-1: var(--scalar-background-1);
   --scalar-sidebar-item-hover-color: currentColor;
   --scalar-sidebar-item-hover-background: var(--scalar-background-2);
@@ -53,7 +50,7 @@ ${defaultPalette} .dark-mode .t-doc__sidebar {
 }
 
 /* advanced */
-${defaultPalette} .light-mode {
+.light-mode {
   --scalar-button-1: rgb(49 53 56);
   --scalar-button-1-color: #fff;
   --scalar-button-1-hover: rgb(28 31 33);
@@ -66,7 +63,7 @@ ${defaultPalette} .light-mode {
   --scalar-scrollbar-color: rgba(0, 0, 0, 0.18);
   --scalar-scrollbar-color-active: rgba(0, 0, 0, 0.36);
 }
-${defaultPalette} .dark-mode {
+.dark-mode {
   --scalar-button-1: #f6f6f6;
   --scalar-button-1-color: #000;
   --scalar-button-1-hover: #e7e7e7;

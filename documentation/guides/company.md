@@ -515,7 +515,7 @@ We are the API company, giving you industry-best interfaces for your APIs so you
 
   /* ---- the copy ------------------------------------------------------ */
   /* The home page's hero copy: 680 wide at most, centred, the lines
-     balanced, a 540 measure under the heading and the calls to action
+     balanced, a 460 measure under the heading and the calls to action
      as pills, with the scene's room under it. */
   .co-copy {
     position: relative;
@@ -551,10 +551,10 @@ We are the API company, giving you industry-best interfaces for your APIs so you
   }
   .co-lede {
     /* a narrow measure, as on the home page */
-    max-width: 540px;
+    max-width: 460px;
     margin: 0;
-    /* 16px, as on the home page */
-    font-size: 16px;
+    /* 14px, a step under the body size */
+    font-size: 14px;
     line-height: 1.5;
     color: var(--scalar-color-1);
     /* balanced rather than pretty: this lede runs to two lines and the

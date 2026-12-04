@@ -1,8 +1,7 @@
 import type { Plugin, TargetId } from '@scalar/types/snippetz'
 
-import { basicAuthHeader, getBasicAuth } from '@/libs/basic-auth'
-import { prepareBrowserRequestHeaders } from '@/libs/browser-request'
-import { prepareRequestHeaders } from '@/libs/cookies'
+import { prepareBrowserCookies } from '@/libs/browser-request'
+import { mergeCookieHeaders } from '@/libs/cookies'
 import { buildFormData, formDataHeaders } from '@/libs/form-data'
 import {
   accumulateRepeatedValue,
@@ -11,7 +10,7 @@ import {
   normalizeMethod,
   reduceQueryParams,
 } from '@/libs/http'
-import { Raw, buildFileBody, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
+import { Raw, escapeJsString, formatSetup, objectToString } from '@/libs/javascript'
 
 type AxiosHeaders = Record<string, string | string[]>
 
@@ -50,11 +49,6 @@ const buildData = (
 
   if (!postData) {
     return { setup }
-  }
-
-  if (postData._fileName !== undefined) {
-    const upload = buildFileBody(postData._fileName, target)
-    return { setup: upload.setup, data: upload.body }
   }
 
   if (postData.mimeType === 'application/json') {
@@ -133,10 +127,10 @@ export const createAxiosPlugin = <T extends Extract<TargetId, 'js' | 'node'>>(ta
       options.params = params
     }
 
-    const browserCookies = target === 'js' ? prepareBrowserRequestHeaders(normalizedRequest) : undefined
+    const browserCookies = target === 'js' ? prepareBrowserCookies(normalizedRequest) : undefined
     const headers = buildHeaders({
       ...normalizedRequest,
-      headers: browserCookies?.headers ?? prepareRequestHeaders(normalizedRequest),
+      headers: browserCookies?.headers ?? mergeCookieHeaders(normalizedRequest),
     })
     if (headers) {
       options.headers = headers
@@ -146,13 +140,10 @@ export const createAxiosPlugin = <T extends Extract<TargetId, 'js' | 'node'>>(ta
       options.withCredentials = true
     }
 
-    const auth = getBasicAuth(request, configuration)
-    if (auth) {
-      if (target === 'js' && /\P{ASCII}/u.test(auth.username)) {
-        // Browser Axios versions may pass the username directly to btoa.
-        options.headers = { ...headers, Authorization: basicAuthHeader(auth).value }
-      } else {
-        options.auth = { username: auth.username, password: auth.password }
+    if (configuration?.auth?.username && configuration?.auth?.password) {
+      options.auth = {
+        username: configuration.auth.username,
+        password: configuration.auth.password,
       }
     }
 

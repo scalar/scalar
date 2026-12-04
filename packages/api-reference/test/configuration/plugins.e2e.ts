@@ -1,5 +1,3 @@
-import { fileURLToPath } from 'node:url'
-
 import { expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
@@ -34,7 +32,7 @@ test.describe('plugins', () => {
     await expect(page.getByText('SCALAR_PLUGIN_MARKER')).toBeVisible()
   })
 
-  test('loads a page-relative module from a CDN-hosted reference and skips failed imports', async ({ page }) => {
+  test('loads a browser module with local component bindings and skips failed imports', async ({ page }) => {
     const errors: string[] = []
     const pageErrors: string[] = []
     page.on('console', (message) => {
@@ -43,15 +41,10 @@ test.describe('plugins', () => {
       }
     })
     page.on('pageerror', (error) => pageErrors.push(error.message))
-    const cdn = 'https://cdn.example.test/scalar.js'
-    await page.route(cdn, (route) =>
-      route.fulfill({ path: fileURLToPath(new URL('../../dist/browser/standalone.js', import.meta.url)) }),
-    )
     await page.route('**/broken-plugin.js', (route) => route.abort())
 
     const example = await serveExample({
-      cdn,
-      pluginUrls: ['/broken-plugin.js', 'examples/plugins/custom-extension.js'],
+      pluginUrls: ['/broken-plugin.js', '/examples/plugins/custom-extension.js'],
       content: {
         openapi: '3.1.0',
         info: { title: 'Plugin example', version: '1.0.0' },
@@ -71,9 +64,7 @@ test.describe('plugins', () => {
 
     await expect(page.getByText('Custom extension: Rendered in the browser', { exact: true })).toBeVisible()
     await expect(page.getByText('Powered by Scalar', { exact: true })).toBeVisible()
-    // Relative plugin URLs resolve against the page, so the log names the absolute URL
-    const brokenPluginUrl = new URL('/broken-plugin.js', page.url()).href
-    expect(errors.some((error) => error.includes(`Failed to load the plugin module at ${brokenPluginUrl}`))).toBe(true)
+    expect(errors.some((error) => error.includes('Failed to load the plugin module at /broken-plugin.js'))).toBe(true)
     expect(pageErrors).toStrictEqual([])
   })
 })

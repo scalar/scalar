@@ -6,9 +6,9 @@ The pages exist because "an SDK generator" is not one thing. A good Go client ta
 
 ## Generally available and experimental
 
-TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, and C++ are **generally available**, together with the CLI target. They run through end-to-end tests that generate, build, and call a live server on every change to the generator, and the generator is in production at [Warp](/customers/warp), [Profound](/customers), Dedalus Labs and others. The TypeScript, Python, and Go pages show real code from the public [Warp SDKs](https://github.com/TeamWarp).
+TypeScript, Python, Go, Java, and Kotlin are **generally available**, together with the CLI target. They run through end-to-end tests that generate, build, and call a live server on every change to the generator, and they are in production at [Warp](/customers/warp), [Profound](/customers), Dedalus Labs and others. The TypeScript, Python, and Go pages show real code from the public [Warp SDKs](https://github.com/TeamWarp).
 
-Rust and Swift are **experimental**. They generate working code, but we would rather talk with you before you ship one of them to customers, and their pages say so up front. The C#, PHP, Rust, and Swift pages only show code we can source; where no public sample exists yet, they show configuration and documented behaviour instead.
+C#, PHP, Rust, Swift, Dart, and C++ are **experimental**. They generate working code, and C# sits in the same test matrix as the GA targets, but we would rather talk with you before you ship one of them to customers. The C#, PHP, Rust, and Swift pages say so up front and only show code we can source; where no public sample exists yet, they show configuration and documented behaviour instead.
 
 | Language | Status | Registry | Page |
 | --- | --- | --- | --- |
@@ -18,12 +18,12 @@ Rust and Swift are **experimental**. They generate working code, but we would ra
 | Java | Generally available | Maven Central | [Java SDK generator](/sdk/java) |
 | Kotlin | Generally available | Maven Central | [Kotlin SDK generator](/sdk/kotlin) |
 | Ruby | Generally available | RubyGems | [Ruby SDK generator](/sdk/ruby) |
-| C# | Generally available | NuGet | [C# SDK generator](/sdk/csharp) |
-| PHP | Generally available | Packagist | [PHP SDK generator](/sdk/php) |
+| C# | Experimental | NuGet | [C# SDK generator](/sdk/csharp) |
+| PHP | Experimental | Packagist | [PHP SDK generator](/sdk/php) |
 | Rust | Experimental | crates.io | [Rust SDK generator](/sdk/rust) |
 | Swift | Experimental | Swift Package Manager | [Swift SDK generator](/sdk/swift) |
 
-Dart and C++ are also generally available; they are covered in the [SDK Generator configuration docs](/products/sdk-generator/configuration/overview) rather than here.
+Dart and C++ are also available as experimental targets; they are covered in the [SDK Generator configuration docs](/products/sdk-generator/configuration/overview) rather than here.
 
 ## One document, every language
 
@@ -33,7 +33,7 @@ Every target is driven by the same SDK configuration, so a change to your API re
 
 <scalar-detail title="Which SDK languages does Scalar support?">
 
-TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, and C++ are generally available, along with a CLI target. Rust and Swift are experimental.
+TypeScript, Python, Go, Java, Kotlin, and Ruby are generally available, along with a CLI target. C#, PHP, Rust, Swift, Dart, and C++ are experimental.
 
 </scalar-detail>
 

@@ -2,41 +2,21 @@ import { isDefined } from '@scalar/helpers/array/is-defined'
 import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { unescapeJsonPointer } from '@scalar/helpers/json/unescape-json-pointer'
-import { isObject, isObjectLike } from '@scalar/helpers/object/is-object'
+import { isObject } from '@scalar/helpers/object/is-object'
 
-import {
-  type DynamicScope,
-  createSchemaDynamicRefResolver,
-  isDynamicRef,
-  pushDynamicScope,
-} from '@/helpers/dynamic-ref'
+import { type DynamicScope, isDynamicRef, pushDynamicScope, resolveDynamicRef } from '@/helpers/dynamic-ref'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { isFileSchema } from '@/helpers/is-file-schema'
 import { resolveFormSchema } from '@/helpers/resolve-form-schema'
-import { unpackProxyShallow } from '@/helpers/unpack-proxy'
-import { getLiteralPropertyPatternNames, matchPropertyPattern } from '@/request-example/match-property-pattern'
+import { unpackProxyObject } from '@/helpers/unpack-proxy'
 import { resolve } from '@/resolve'
 import type { SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 
-import {
-  applyObjectExampleNegation,
-  getScalarExampleNegation,
-  hasObjectExampleNegation,
-  resetObjectExampleNegationCache,
-} from './apply-example-negation'
-import { generateContainsArray, getArrayDialect, getUniqueArrayItemCandidates } from './array-contains'
-import { type ExampleIntersection, composeExampleAllOf } from './compose-example-all-of'
+import { generateContainsArray, getArrayDialect } from './array-contains'
 import { EXAMPLE_EVALUATION, type ExampleEvaluation, type ExampleEvaluationState } from './example-evaluation'
-import { getNumericExample } from './get-numeric-example'
-import { getNumericOneOfExample } from './get-numeric-one-of-example'
-import { getNumericEnumOneOfMatcher, getNumericOneOfConstraints } from './get-numeric-one-of-matcher'
-import { type SchemaPrimitiveType, matchesSchemaType } from './schema-value-type'
 
 /** Maximum recursion depth to prevent infinite loops in circular references */
 const MAX_LEVELS_DEEP = 10
-
-/** Keep an impossible required value distinct from an ordinarily omitted value. */
-const UNSATISFIABLE_EXAMPLE = Symbol('UNSATISFIABLE_EXAMPLE')
 
 /**
  * How many schemas one example may visit at full depth. An example that fits is rendered exactly as the
@@ -56,15 +36,6 @@ const MAX_REDUCED_EXAMPLE_VISITS = 2_000
 
 /** Default name used for additional properties when no custom name is provided */
 const DEFAULT_ADDITIONAL_PROPERTIES_NAME = 'additionalProperty'
-
-/** Bound dictionary padding and retries when keys do not yield a renderable value. */
-const MAX_ADDITIONAL_PROPERTIES = 1_000
-
-/** Bound the number of property pattern comparisons used to pad one dictionary. */
-const MAX_PROPERTY_PATTERN_CHECKS = 1_000
-
-/** A representative key search is best-effort, even for patterns that match no candidate. */
-const MAX_PATTERN_PROPERTY_CANDIDATES = 32
 
 /** Limit new padding when an API description asks for an unusually large example. */
 const MAX_STRING_PADDING = 4_096
@@ -276,19 +247,30 @@ const fitFormattedStringExample = (format: string, value: string, minLength: num
 }
 
 /**
+ * Extract enum values from the propertyNames keyword of an object schema.
+ * JSON Schema's propertyNames constrains which keys are valid in a map/dict.
+ */
+const getPropertyNamesEnumValues = (schema: SchemaObject): unknown[] | undefined => {
+  if (!('propertyNames' in schema) || !schema.propertyNames) {
+    return undefined
+  }
+
+  const resolved = resolve.schema(schema.propertyNames as SchemaObject)
+  if (resolved && 'enum' in resolved && Array.isArray(resolved.enum) && resolved.enum.length > 0) {
+    return resolved.enum
+  }
+
+  return undefined
+}
+
+/**
  * Generate a string placeholder, honoring length bounds where the format allows it.
  * Binary examples use filename placeholders unless the caller requests File objects.
  */
-const getStringExample = (
-  schema: SchemaObject,
-  options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: readonly string[],
-): string | File => {
+const getStringExample = (schema: SchemaObject, options: GetExampleFromSchemaOptions | undefined): string => {
   const fallback = options?.emptyString ?? ''
+  // Binary filename placeholders are converted to File objects only for multipart callers.
   if (isFileSchema(schema, false)) {
-    if (isGeneratedBinaryFilePath(options, schemaPath)) {
-      return new File([], 'filename', { lastModified: 0 })
-    }
     return '@filename'
   }
 
@@ -354,7 +336,7 @@ let levelsDeep = MAX_LEVELS_DEEP
 let visitsLeft = MAX_EXAMPLE_VISITS
 
 /** Whether an attempt is in progress, so that the calls it makes join it instead of starting another. */
-let resolveExampleDynamicRef: ReturnType<typeof createSchemaDynamicRefResolver> | undefined
+let isGenerating = false
 
 /**
  * What the attempt in progress has cached. An abandoned attempt removes its entries: they would make the
@@ -369,7 +351,7 @@ let generatedCurrentTime = false
 const requiredNamesCache = new WeakMap<object, ReadonlySet<string>>()
 
 /** Normalize schema identity for cache and cycle tracking */
-const getSchemaCacheTarget = (schema: object): object => unpackProxyShallow(schema)
+const getSchemaCacheTarget = (schema: object): object => unpackProxyObject(schema, { depth: 1 })
 
 /**
  * Retrieves the set of required property names from a schema.
@@ -410,12 +392,14 @@ const cache = (schema: SchemaObject, result: unknown, cacheKey: string, skip = f
   if (skip || truncated || generatedCurrentTime || typeof result !== 'object' || result === null) {
     return result
   }
-  const cacheMap = resultCache.get(schema) ?? new Map()
+  const rawSchema = getSchemaCacheTarget(schema)
+
+  const cacheMap = resultCache.get(rawSchema) ?? new Map()
   if (cacheMap) {
     cacheMap.set(cacheKey, result)
     attemptCacheEntries.push([cacheMap, cacheKey])
   }
-  resultCache.set(schema, cacheMap)
+  resultCache.set(rawSchema, cacheMap)
   return result
 }
 
@@ -433,9 +417,7 @@ const shouldOmitProperty = (
   schema: SchemaObject,
   parentSchema: SchemaObject | undefined,
   propertyName: string | undefined,
-  options:
-    | Pick<GetExampleFromSchemaOptions, 'omitEmptyAndOptionalProperties' | 'mode' | 'ignoreSchemaConst'>
-    | undefined,
+  options: Pick<GetExampleFromSchemaOptions, 'omitEmptyAndOptionalProperties' | 'mode'> | undefined,
   isRequiredProperty = false,
 ): boolean => {
   // Early exits for schemas that should not be included (readOnly, writeOnly)
@@ -458,7 +440,7 @@ const shouldOmitProperty = (
     ('examples' in schema && Array.isArray(schema.examples) && schema.examples.length > 0) ||
     ('example' in schema && schema.example !== undefined) ||
     ('default' in schema && schema.default !== undefined) ||
-    (!options?.ignoreSchemaConst && 'const' in schema && schema.const !== undefined) ||
+    ('const' in schema && schema.const !== undefined) ||
     ('enum' in schema && Array.isArray(schema.enum) && schema.enum.length > 0)
   ) {
     return false
@@ -499,10 +481,32 @@ const mergeExamples = (baseValue: unknown, newValue: unknown): unknown => {
 }
 
 type CompositionKeyword = 'anyOf' | 'oneOf'
+type SchemaPrimitiveType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null' | 'integer'
 const MAX_SCHEMA_VALIDATION_DEPTH = MAX_LEVELS_DEEP * 5
 
 /** Cache composed schema resolution to preserve identity across recursion checks. */
 const composedSchemaResolutionCache = new WeakMap<object, SchemaObject | undefined>()
+
+const isValueOfType = (value: unknown, targetType: SchemaPrimitiveType): boolean => {
+  switch (targetType) {
+    case 'string':
+      return typeof value === 'string'
+    case 'number':
+      return typeof value === 'number' && !Number.isNaN(value)
+    case 'integer':
+      return typeof value === 'number' && Number.isInteger(value)
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'object':
+      return typeof value === 'object' && value !== null && !Array.isArray(value)
+    case 'array':
+      return Array.isArray(value)
+    case 'null':
+      return value === null
+    default:
+      return false
+  }
+}
 
 const resolveComposedSchemaMember = (schema: SchemaObject): SchemaObject | undefined => {
   const rawSchema = getSchemaCacheTarget(schema)
@@ -533,9 +537,20 @@ const schemaAllowsValue = (
   }
   seen.add(rawSchema)
 
-  if ('type' in schema && !matchesSchemaType(schema.type, value)) {
-    seen.delete(rawSchema)
-    return false
+  if ('type' in schema && schema.type) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type]
+    const matchesType = types.some((targetType) => {
+      if (targetType === 'number' && isValueOfType(value, 'integer')) {
+        return true
+      }
+
+      return isValueOfType(value, targetType)
+    })
+
+    if (!matchesType) {
+      seen.delete(rawSchema)
+      return false
+    }
   }
 
   const anyOf = schema.anyOf
@@ -581,33 +596,12 @@ const schemaAllowsValue = (
   return true
 }
 
-const pickEnumValue = (schema: SchemaObject, accept: (value: unknown) => boolean): unknown =>
-  schema.enum?.find((value) => accept(value) && schemaAllowsValue(schema, value))
-
 const INVALID_DEFAULT = Symbol('INVALID_DEFAULT')
 
-type EnumExampleConstraints = {
-  matchesNumericEnum?: (value: unknown) => boolean
-  rejectsEnumValue?: (value: unknown) => boolean
-}
-
-const getEnumExampleConstraints = (schema: SchemaObject): EnumExampleConstraints => {
-  const matchesNumericEnum = getNumericEnumOneOfMatcher(schema)
-  const rejectsEnumValue =
-    schema.not !== undefined && Array.isArray(schema.enum)
-      ? getScalarExampleNegation(schema, matchesNumericEnum !== undefined)
-      : undefined
-  return { matchesNumericEnum, rejectsEnumValue }
-}
-
-const normalizeSchemaDefault = (
-  schema: SchemaObject,
-  { matchesNumericEnum, rejectsEnumValue } = getEnumExampleConstraints(schema),
-): unknown | typeof INVALID_DEFAULT => {
+const normalizeSchemaDefault = (schema: SchemaObject): unknown | typeof INVALID_DEFAULT => {
   const defaultValue = schema.default
-  const matchesOneOf =
-    matchesNumericEnum ?? (typeof defaultValue === 'number' ? getNumericOneOfConstraints(schema)?.matches : undefined)
-  if (!rejectsEnumValue?.(defaultValue) && (matchesOneOf?.(defaultValue) ?? schemaAllowsValue(schema, defaultValue))) {
+
+  if (schemaAllowsValue(schema, defaultValue)) {
     return defaultValue
   }
 
@@ -699,7 +693,7 @@ const getDiscriminatorSelectionIndex = (
   const variableValue = resolvedProperty?.['x-variable']
     ? options?.variables?.[resolvedProperty['x-variable']]
     : undefined
-  const declaredValue = resolvedProperty ? getDeclaredValue(resolvedProperty, options) : undefined
+  const declaredValue = resolvedProperty ? getDeclaredValue(resolvedProperty) : undefined
   const schemaValue = variableValue !== undefined ? variableValue : declaredValue
   const tag = value ? value[propertyName] : schemaValue
   const findReference = (reference: string): number =>
@@ -771,9 +765,7 @@ const hasPreservedDiscriminatorValue = (
   const nextSeen = new Set(seen).add(target)
   const variable = resolved['x-variable']
   const value =
-    variable && options?.variables?.[variable] !== undefined
-      ? options.variables[variable]
-      : getDeclaredValue(resolved, options)
+    variable && options?.variables?.[variable] !== undefined ? options.variables[variable] : getDeclaredValue(resolved)
   if (value !== undefined) {
     return (
       propertyName === undefined || (value !== null && typeof value === 'object' && Object.hasOwn(value, propertyName))
@@ -880,344 +872,6 @@ const sortPropertyNamesByXOrder = (properties: Record<string, unknown>): string[
     return 0
   })
 
-type PropertyNameConstraints = {
-  names: readonly string[] | undefined
-  title: string | undefined
-  hasEnum: boolean
-  pattern: string | undefined
-  minLength: number
-  maxLength: number
-}
-
-/** Resolve the constraints once so every candidate can be checked against the same schema. */
-const getPropertyNameConstraints = (schema: SchemaObject): PropertyNameConstraints => {
-  const propertyNames = 'propertyNames' in schema ? schema.propertyNames : undefined
-  const rawNames: unknown = propertyNames
-  const resolved = propertyNames ? resolve.schema(propertyNames) : undefined
-  const enumValues = resolved?.enum
-  const values = Array.isArray(enumValues) ? enumValues : undefined
-  const constant = resolved?.const
-  const pattern =
-    resolved && 'pattern' in resolved && typeof resolved.pattern === 'string' ? resolved.pattern : undefined
-  let names: readonly string[] | undefined
-  if (rawNames === false) {
-    names = []
-  } else if (constant !== undefined) {
-    names = typeof constant === 'string' && (!values || values.includes(constant)) ? [constant] : []
-  } else if (values) {
-    names = values.filter((value): value is string => typeof value === 'string')
-  } else if (pattern) {
-    names = getLiteralPropertyPatternNames(pattern)
-  }
-  return {
-    names,
-    title: resolved?.title,
-    hasEnum: constant === undefined && values !== undefined,
-    pattern,
-    minLength: readLengthBound(resolved && 'minLength' in resolved ? resolved.minLength : undefined, 0),
-    maxLength: readLengthBound(
-      resolved && 'maxLength' in resolved ? resolved.maxLength : undefined,
-      Number.POSITIVE_INFINITY,
-    ),
-  }
-}
-
-const matchesPropertyName = (key: string, { pattern, minLength, maxLength }: PropertyNameConstraints): boolean => {
-  const length = Array.from(key).length
-  return (
-    length >= minLength && length <= maxLength && (pattern === undefined || matchPropertyPattern(pattern, key) === true)
-  )
-}
-
-/** A leading literal gives useful candidates for common prefix patterns. The matcher verifies each candidate. */
-const getPropertyPatternStem = (pattern: string | undefined): string | undefined => pattern?.match(/^\^?([\w-]+)/)?.[1]
-
-/** Leave room for a suffix so names can stay distinct even when the schema limits their length. */
-const getPropertyNameCandidate = (
-  stem: string,
-  index: number,
-  { minLength, maxLength, pattern }: PropertyNameConstraints,
-): string | undefined => {
-  let suffix = index === 0 ? '' : String(index + 1)
-  if (pattern !== undefined && index > 0) {
-    const sequence = Math.floor((index - 1) / 3)
-    const letters = (sequence + 10).toString(36)
-    suffix = [String(sequence + 1), letters, letters.toUpperCase()][(index - 1) % 3]!
-  }
-  if (suffix.length > maxLength) {
-    return undefined
-  }
-  return fitPlainStringExample(stem, Math.max(0, minLength - suffix.length), maxLength - suffix.length) + suffix
-}
-
-/** Find a concrete key while keeping the regex as the composition path for its schema row. */
-const getPatternPropertyKey = (
-  pattern: string,
-  constraints: PropertyNameConstraints,
-  response: Record<string, unknown>,
-  declared: Record<string, unknown>,
-): string | undefined => {
-  const stem = getPropertyPatternStem(pattern) ?? getPropertyPatternStem(constraints.pattern)
-  const candidateConstraints = { ...constraints, pattern }
-  const names = constraints.names ?? getLiteralPropertyPatternNames(pattern)
-  const limit = Math.min(names?.length ?? Number.POSITIVE_INFINITY, MAX_PATTERN_PROPERTY_CANDIDATES)
-  for (let index = 0; index < limit; index++) {
-    const key = names
-      ? names[index]
-      : getPropertyNameCandidate(stem ?? (index === 0 ? 'property' : ''), index, candidateConstraints)
-    if (
-      key === undefined ||
-      Object.hasOwn(response, key) ||
-      Object.hasOwn(declared, key) ||
-      !matchesPropertyName(key, constraints)
-    ) {
-      continue
-    }
-    const matches = matchPropertyPattern(pattern, key)
-    if (matches !== false) {
-      return matches ? key : undefined
-    }
-  }
-  return undefined
-}
-
-/** Add dictionary entries within the available property count and traversal budget. */
-const padDictionaryExample = (
-  response: Record<string, unknown>,
-  schema: SchemaObject,
-  options: GetExampleFromSchemaOptions | undefined,
-  {
-    level,
-    schemaPath,
-    seen,
-    dynamicScope,
-  }: {
-    level: number
-    schemaPath: string[]
-    seen: WeakSet<object>
-    dynamicScope: DynamicScope
-  },
-): void => {
-  const minProperties = readLengthBound('minProperties' in schema ? schema.minProperties : undefined, 0)
-  const additionalProperties = 'additionalProperties' in schema ? schema.additionalProperties : undefined
-  if (additionalProperties === false || (additionalProperties === undefined && minProperties === 0)) {
-    return
-  }
-  const maxProperties = readLengthBound(
-    'maxProperties' in schema ? schema.maxProperties : undefined,
-    Number.POSITIVE_INFINITY,
-  )
-  const propertyCount = Object.values(response).filter((value) => value !== undefined).length
-  const missingProperties = minProperties - propertyCount
-  // A sibling schema may restrict names that are locally allowed by an omitted keyword.
-  if (
-    additionalProperties === undefined &&
-    (missingProperties <= 0 ||
-      isComposed(schema) ||
-      ('unevaluatedProperties' in schema &&
-        schema.unevaluatedProperties !== undefined &&
-        schema.unevaluatedProperties !== true))
-  ) {
-    return
-  }
-  // Keep the usual single placeholder when the schema leaves room for one.
-  const additionalCount = Math.min(
-    Math.max(1, missingProperties),
-    maxProperties - propertyCount,
-    MAX_ADDITIONAL_PROPERTIES,
-  )
-
-  if (additionalCount <= 0) {
-    return
-  }
-
-  const additionalSchema =
-    additionalProperties && typeof additionalProperties === 'object' && Object.keys(additionalProperties).length > 0
-      ? resolve.schema(additionalProperties)
-      : undefined
-  const customName = additionalSchema?.['x-additionalPropertiesName']
-  const preferredName = typeof customName === 'string' ? customName.trim() : ''
-  const nameConstraints = getPropertyNameConstraints(schema)
-  const allowedNames = nameConstraints.names
-  // Keep the existing custom-name override for unpadded examples with an enum.
-  const legacyNameOverride = missingProperties <= 0 && nameConstraints.hasEnum
-  const usePreferredName =
-    preferredName !== '' &&
-    (!allowedNames || allowedNames.includes(preferredName) || (allowedNames.length > 0 && legacyNameOverride))
-  const baseName = usePreferredName ? preferredName : DEFAULT_ADDITIONAL_PROPERTIES_NAME
-  const enumOffset = Number(usePreferredName)
-  const candidateCount = allowedNames ? allowedNames.length + enumOffset : Number.POSITIVE_INFINITY
-  const stem = getPropertyPatternStem(nameConstraints.pattern)
-  const selections = Object.keys(options?.compositionSelection ?? {})
-  const hasSelectionAt = (path: string[]): boolean => {
-    const prefix = `${path.join('.')}.`
-    return selections.some((selection) => selection.startsWith(prefix))
-  }
-  const rowPath = [...schemaPath, preferredName || nameConstraints.title || 'propertyName']
-  const dictionaryPath = hasSelectionAt(rowPath) ? rowPath : [...schemaPath, baseName]
-  const declaredProperties = ('properties' in schema && schema.properties) || {}
-  const patternProperties = ('patternProperties' in schema && schema.patternProperties) || {}
-  const propertyPatterns = Object.keys(patternProperties)
-  // A pattern-only dictionary may cover every possible key. Generate matching values from its schema.
-  const implicitPattern =
-    additionalProperties === undefined && propertyPatterns.length === 1 ? propertyPatterns[0] : undefined
-  const implicitPatternSchema =
-    implicitPattern === undefined ? undefined : resolve.schema(patternProperties[implicitPattern])
-
-  let added = 0
-  let paddingNodesLeft = MAX_PADDING_NODES
-  let patternChecksLeft = MAX_PROPERTY_PATTERN_CHECKS
-  let oversizedValues: WeakSet<object> | undefined
-  for (
-    let index = 0;
-    index < candidateCount && added < additionalCount && index < MAX_ADDITIONAL_PROPERTIES && paddingNodesLeft > 0;
-    index++
-  ) {
-    const enumIndex = index - enumOffset
-    let key: string | undefined
-    if (allowedNames && enumIndex >= 0) {
-      key = allowedNames[enumIndex]
-    } else if (index === 0 && usePreferredName) {
-      key = preferredName
-    } else {
-      const fallbackName = nameConstraints.pattern && index > 0 ? '' : baseName
-      key = getPropertyNameCandidate(stem ?? fallbackName, index, nameConstraints)
-    }
-    if (
-      key === undefined ||
-      Object.hasOwn(response, key) ||
-      Object.hasOwn(declaredProperties, key) ||
-      !matchesPropertyName(key, nameConstraints)
-    ) {
-      continue
-    }
-    let valueSchema = additionalSchema
-    let matchedPattern: string | undefined
-    if (implicitPattern !== undefined) {
-      const matches = matchPropertyPattern(implicitPattern, key)
-      if (matches === undefined || (matches && !implicitPatternSchema)) {
-        continue
-      }
-      if (matches) {
-        matchedPattern = implicitPattern
-        valueSchema = implicitPatternSchema
-      }
-    } else if (propertyPatterns.length > 0) {
-      if (patternChecksLeft < propertyPatterns.length) {
-        break
-      }
-      patternChecksLeft -= propertyPatterns.length
-      if (propertyPatterns.some((pattern) => matchPropertyPattern(pattern, key) !== false)) {
-        continue
-      }
-    }
-    // The picker targets the schema row. A caller may also explicitly select a variant for a specific key.
-    const keyPath = [...schemaPath, key]
-    const additionalPath = key !== baseName && hasSelectionAt(keyPath) ? keyPath : dictionaryPath
-    const path = matchedPattern === undefined ? additionalPath : [...schemaPath, matchedPattern]
-    const value = valueSchema
-      ? getExampleFromSchema(valueSchema, options, {
-          level,
-          schemaPath: path,
-          name: key,
-          seen,
-          dynamicScope,
-        })
-      : 'anything'
-    if (added > 0 && value !== undefined) {
-      const objectValue = isObjectLike(value) ? value : undefined
-      if (objectValue && oversizedValues?.has(objectValue)) {
-        continue
-      }
-      const size = countExampleNodes(value, paddingNodesLeft + 1)
-      if (size > paddingNodesLeft) {
-        // The remaining budget can only shrink, so this same explicit value will never fit.
-        if (objectValue) {
-          oversizedValues ??= new WeakSet()
-          oversizedValues.add(objectValue)
-        }
-        continue
-      }
-      paddingNodesLeft -= size
-      // An explicit value can contain many nodes even when generation visited just one schema.
-      visitsLeft -= size - Number(!!valueSchema)
-    }
-    if (visitsLeft < 0) {
-      truncated = true
-      break
-    }
-    if (value === undefined && added < missingProperties) {
-      continue
-    }
-    // A dictionary key can have the same name as a property on Object.prototype.
-    Object.defineProperty(response, key, { value, enumerable: true, configurable: true, writable: true })
-    added++
-  }
-}
-
-// A reference can appear many times in one walk, including in attempts at different depth caps.
-// Cache only within that walk so reloading or editing a document still recomputes its constraints.
-let intersections = new WeakMap<object, ExampleIntersection | undefined>()
-
-const getAllOfIntersection = (
-  schema: SchemaObject,
-  options: GetExampleFromSchemaOptions | undefined,
-): ExampleIntersection | undefined => {
-  if (intersections.has(schema)) {
-    return intersections.get(schema)
-  }
-  const intersection = composeExampleAllOf(schema, options)
-  intersections.set(schema, intersection)
-  return intersection
-}
-
-type ObjectIntersection = Extract<ExampleIntersection, { kind: 'object' }>
-
-/** An allOf projection changes only fields for which we can reconcile the constraints. */
-const applyObjectIntersection = (
-  response: Record<string, unknown>,
-  intersection: ObjectIntersection,
-  options: GetExampleFromSchemaOptions | undefined,
-  context: Parameters<typeof getExampleFromSchema>[2] = {},
-): boolean => {
-  const { level = 0, schemaPath = [] } = context
-  for (const [name, schema] of intersection.properties) {
-    const required = intersection.required.has(name)
-    if (level > levelsDeep && !required) {
-      continue
-    }
-    if (schema === false) {
-      if (required) {
-        return false
-      }
-      delete response[name]
-      continue
-    }
-    const key = options?.xml ? (schema.xml?.name ?? name) : name
-    if (!Object.hasOwn(response, key)) {
-      continue
-    }
-    let unsatisfiable = false
-    const value = getExampleFromSchema(schema, options, {
-      ...context,
-      level: level + 1,
-      schemaPath: [...schemaPath, name],
-      name,
-      isRequiredProperty: required,
-      onUnsatisfiable: () => {
-        unsatisfiable = true
-      },
-    })
-    if (unsatisfiable && required) {
-      return false
-    }
-    if (value !== undefined) {
-      Object.defineProperty(response, key, { value, enumerable: true, writable: true, configurable: true })
-    }
-  }
-  return true
-}
-
 /**
  * Build an example for an object schema, including properties, patternProperties,
  * additionalProperties, and composition (allOf/oneOf/anyOf) merging.
@@ -1231,8 +885,6 @@ const handleObjectSchema = (
   schemaPath: string[],
   dynamicScope: DynamicScope,
   requiredScope: ReadonlySet<string> | undefined,
-  intersection: ObjectIntersection | undefined,
-  deferObjectNegation: boolean,
 ): unknown => {
   const response: Record<string, unknown> = {}
   // Children are evaluated with this schema added to the dynamic scope so nested `$dynamicRef`s bind here.
@@ -1254,13 +906,8 @@ const handleObjectSchema = (
 
   if ('properties' in schema && schema.properties) {
     const properties = schema.properties
-    const requiredNames = getRequiredNames(schema)
     const propertyNames = sortPropertyNamesByXOrder(properties)
     const limit = propertyNames.length
-    let unsatisfiable = false
-    const onUnsatisfiable = (): void => {
-      unsatisfiable = true
-    }
 
     for (let i = 0; i < limit; i++) {
       const propertyName = propertyNames[i]!
@@ -1283,7 +930,6 @@ const handleObjectSchema = (
       if (discriminatorExample?.evaluation) {
         options?.[EXAMPLE_EVALUATION]?.stack.at(-1)?.children.push(discriminatorExample.evaluation)
       }
-      const isRequired = requiredNames?.has(propertyName) || memberRequiredScope?.has(propertyName)
       const value = discriminatorExample
         ? discriminatorExample.value
         : getExampleFromSchema(propertySchema, options, {
@@ -1294,12 +940,8 @@ const handleObjectSchema = (
             schemaPath: [...schemaPath, propertyName],
             seen,
             dynamicScope: childScope,
-            onUnsatisfiable: isRequired ? onUnsatisfiable : undefined,
           })
 
-      if (unsatisfiable) {
-        return UNSATISFIABLE_EXAMPLE
-      }
       if (typeof value !== 'undefined') {
         response[propertyXmlName ?? propertyName] = value
       }
@@ -1307,46 +949,59 @@ const handleObjectSchema = (
   }
 
   if (!required && 'patternProperties' in schema && schema.patternProperties) {
-    const nameConstraints = getPropertyNameConstraints(schema)
-    const declared = ('properties' in schema && schema.properties) || {}
-    let remaining =
-      readLengthBound('maxProperties' in schema ? schema.maxProperties : undefined, Number.POSITIVE_INFINITY) -
-      Object.keys(response).length
     for (const pattern of Object.keys(schema.patternProperties)) {
-      if (remaining <= 0) {
-        break
-      }
       const propertySchema = resolve.schema(schema.patternProperties[pattern])
       if (!propertySchema) {
         continue
       }
-      const key = getPatternPropertyKey(pattern, nameConstraints, response, declared)
-      if (key === undefined) {
-        continue
-      }
-      const value = getExampleFromSchema(propertySchema, options, {
+      response[pattern] = getExampleFromSchema(propertySchema, options, {
         level: level + 1,
         parentSchema: schema,
-        name: key,
+        name: pattern,
         schemaPath: [...schemaPath, pattern],
         seen,
         dynamicScope: childScope,
       })
-      if (value !== undefined) {
-        Object.defineProperty(response, key, { value, enumerable: true, configurable: true, writable: true })
-        remaining--
-      }
     }
   }
 
-  // Bounded dictionaries need the composed property count before adding placeholders.
-  // Keep the existing generation order for dictionaries without bounds.
-  const padAfterComposition =
-    ('minProperties' in schema && schema.minProperties !== undefined) ||
-    ('maxProperties' in schema && schema.maxProperties !== undefined)
-  const dictionaryContext = { level: level + 1, schemaPath, seen, dynamicScope: childScope }
-  if (!required && !padAfterComposition) {
-    padDictionaryExample(response, schema, options, dictionaryContext)
+  if (!required && 'additionalProperties' in schema && schema.additionalProperties) {
+    const additional =
+      typeof schema.additionalProperties === 'boolean'
+        ? schema.additionalProperties
+        : resolve.schema(schema.additionalProperties)
+    const isAnyType =
+      schema.additionalProperties === true ||
+      (typeof schema.additionalProperties === 'object' && Object.keys(schema.additionalProperties).length === 0)
+
+    // Check for explicit x-additionalPropertiesName first
+    const customName =
+      typeof additional === 'object' && 'x-additionalPropertiesName' in additional
+        ? additional['x-additionalPropertiesName']
+        : undefined
+    const hasCustomName = typeof customName === 'string' && customName.trim().length > 0
+
+    // Use propertyNames enum values as example keys when no custom name is set
+    const propertyNamesEnum = hasCustomName ? undefined : getPropertyNamesEnumValues(schema)
+
+    const additionalName = hasCustomName ? customName.trim() : DEFAULT_ADDITIONAL_PROPERTIES_NAME
+
+    const additionalValue =
+      !isAnyType && typeof additional === 'object'
+        ? getExampleFromSchema(additional, options, {
+            level: level + 1,
+            schemaPath: [...schemaPath, additionalName],
+            seen,
+            dynamicScope: childScope,
+          })
+        : 'anything'
+
+    if (propertyNamesEnum && propertyNamesEnum.length > 0) {
+      // Use the first enum value as a realistic example key
+      response[String(propertyNamesEnum[0])] = additionalValue
+    } else {
+      response[additionalName] = additionalValue
+    }
   }
 
   const anyOfKeyword = schema.anyOf ? 'anyOf' : undefined
@@ -1380,7 +1035,6 @@ const handleObjectSchema = (
       const resolvedItem = resolve.schema(item)
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
-      let unsatisfiable = false
       const ex = getExampleFromSchema(resolvedItem, options, {
         level: level + 1,
         parentSchema: schema,
@@ -1388,14 +1042,7 @@ const handleObjectSchema = (
         dynamicScope: childScope,
         schemaPath: memberSchemaPath,
         requiredScope: memberRequiredScope,
-        deferObjectNegation: true,
-        onUnsatisfiable: () => {
-          unsatisfiable = true
-        },
       })
-      if (unsatisfiable) {
-        return UNSATISFIABLE_EXAMPLE
-      }
       merged = mergeExamples(merged, ex)
     }
     if (merged && typeof merged === 'object') {
@@ -1403,33 +1050,17 @@ const handleObjectSchema = (
     }
   }
 
-  if (
-    intersection &&
-    !applyObjectIntersection(response, intersection, options, { level, seen, schemaPath, dynamicScope: childScope })
-  ) {
-    return UNSATISFIABLE_EXAMPLE
-  }
-
-  if (!required && padAfterComposition) {
-    padDictionaryExample(response, schema, options, dictionaryContext)
-  }
-
-  const value = deferObjectNegation || options?.xml ? response : applyObjectExampleNegation(schema, response, options)
-  if (value === undefined) {
-    return UNSATISFIABLE_EXAMPLE
-  }
-
   if (options?.xml && 'xml' in schema && schema.xml?.name && level === 0) {
     const wrapped: Record<string, unknown> = {}
-    wrapped[schema.xml.name] = value
+    wrapped[schema.xml.name] = response
     return cache(schema, wrapped, cacheKey, skipCache)
   }
 
-  return cache(schema, value, cacheKey, skipCache)
+  return cache(schema, response, cacheKey, skipCache)
 }
 
-/** Bound padding per collection by the size of the values it would serialize. */
-const MAX_PADDING_NODES = 1_000
+/** Bound padding per array, counting repeated values by their serialized size; not a global output limit. */
+const MAX_ARRAY_PADDING_NODES = 1_000
 
 const countExampleNodes = (value: unknown, limit: number): number => {
   if (limit <= 1 || value === null || typeof value !== 'object') {
@@ -1515,29 +1146,6 @@ const applyParentStringBounds = (parent: SchemaObject, selected: SchemaObject): 
   }
 }
 
-/** Preserve authored examples and supplied variable values when repairing numeric samples. */
-const repairNumericComposition = (
-  schema: SchemaObject,
-  selected: SchemaObject | undefined,
-  sample: unknown,
-  options: GetExampleFromSchemaOptions | undefined,
-): unknown => {
-  if (
-    !schema.oneOf ||
-    !selected ||
-    typeof sample !== 'number' ||
-    selected.example !== undefined ||
-    selected.examples?.[0] !== undefined ||
-    (options?.ignoreSchemaConst && (schema.const !== undefined || selected.const !== undefined))
-  ) {
-    return sample
-  }
-  const variable = 'x-variable' in selected ? selected['x-variable'] : undefined
-  return variable && options?.variables?.[variable] !== undefined
-    ? sample
-    : getNumericOneOfExample(schema, selected, sample)
-}
-
 /** Keep surrounding constraints when selecting a composition branch. */
 const mergeSelectedSchema = (
   schema: SchemaObject,
@@ -1600,7 +1208,7 @@ const handleArraySchema = (
   const minItems = Math.min(
     readLengthBound('minItems' in schema ? schema.minItems : undefined, 0),
     maxItems,
-    MAX_PADDING_NODES,
+    MAX_ARRAY_PADDING_NODES,
   )
 
   if (maxItems === 0) {
@@ -1657,21 +1265,16 @@ const handleArraySchema = (
   // tripping the shared guard. Depth stays bounded by `MAX_LEVELS_DEEP`.
   let itemsSeen = seen
   let itemsScope = childScope
-  if (items && isDynamicRef(items) && itemSchema && typeof itemSchema === 'object') {
+  if (items && isDynamicRef(items)) {
     const referenceScope = pushDynamicScope(childScope, items)
-    const resolvedDynamic = resolveExampleDynamicRef?.(itemSchema, referenceScope, items)
+    const resolvedDynamic = resolveDynamicRef(items.$dynamicRef, referenceScope)
     if (resolvedDynamic) {
-      // An anchor can specialize the item through a $ref wrapper.
-      items = resolve.schema(resolvedDynamic)
+      items = resolvedDynamic
       itemsSeen = new WeakSet()
       itemsScope = referenceScope
     }
   }
   const itemsSchemaPath = [...schemaPath, 'items']
-  let unsatisfiableItem = false
-  const onUnsatisfiable = (): void => {
-    unsatisfiableItem = true
-  }
   const itemsXmlTagName = items && typeof items === 'object' && 'xml' in items ? items.xml?.name : undefined
   const wrapItems = !!(options?.xml && 'xml' in schema && schema.xml?.wrapped && itemsXmlTagName)
 
@@ -1679,38 +1282,7 @@ const handleArraySchema = (
     return cache(schema, wrapItems ? { [itemsXmlTagName]: schema.example } : schema.example, cacheKey, skipCache)
   }
 
-  const uniqueItems = 'uniqueItems' in schema && schema.uniqueItems
-  const itemVariable = items?.['x-variable']
-  const completeArrayExample = (
-    examples: unknown[],
-    sample: unknown = examples[0],
-    uniqueItemSchema: Record<string, unknown> | undefined = items,
-  ): unknown => {
-    // Compare the data values before adding XML wrappers, which only represent serialization.
-    const candidates =
-      uniqueItems &&
-      sample !== undefined &&
-      values.length < minItems &&
-      !('contains' in schema) &&
-      !(itemVariable && options?.variables?.[itemVariable] !== undefined)
-        ? getUniqueArrayItemCandidates(uniqueItemSchema, sample, minItems)
-        : undefined
-    if (candidates) {
-      const used = new Set(values)
-      const itemNodeCount = wrapItems ? 2 : 1
-      let budget = MAX_PADDING_NODES - countExampleNodes(values, MAX_PADDING_NODES)
-      for (const candidate of candidates) {
-        if (values.length >= minItems || budget < itemNodeCount) {
-          break
-        }
-        if (!used.has(candidate)) {
-          values.push(wrapItems ? { [itemsXmlTagName]: candidate } : candidate)
-          budget -= itemNodeCount
-        }
-      }
-      return cache(schema, values, cacheKey, skipCache)
-    }
-
+  const completeArrayExample = (examples: unknown[], sample: unknown = examples[0]): unknown => {
     for (const example of examples) {
       if (values.length >= maxItems || (prefixes && values.length >= minItems)) {
         break
@@ -1718,10 +1290,12 @@ const handleArraySchema = (
       values.push(wrapItems ? { [itemsXmlTagName]: example } : example)
     }
 
-    if (sample !== undefined && values.length < minItems && !uniqueItems) {
+    // Intentionally leave minItems unsatisfied for uniqueItems: repeating a sample violates
+    // uniqueness, and inventing distinct values can violate enum, bounds, or other constraints.
+    if (sample !== undefined && values.length < minItems && !('uniqueItems' in schema && schema.uniqueItems)) {
       const value = wrapItems ? { [itemsXmlTagName]: sample } : sample
-      const remaining = MAX_PADDING_NODES - countExampleNodes(values, MAX_PADDING_NODES)
-      const size = countExampleNodes(value, MAX_PADDING_NODES)
+      const remaining = MAX_ARRAY_PADDING_NODES - countExampleNodes(values, MAX_ARRAY_PADDING_NODES)
+      const size = countExampleNodes(value, MAX_ARRAY_PADDING_NODES)
       const copies = Math.min(minItems - values.length, Math.floor(remaining / size))
       for (let index = 0; index < copies; index++) {
         values.push(value)
@@ -1731,58 +1305,20 @@ const handleArraySchema = (
     return cache(schema, values, cacheKey, skipCache)
   }
 
-  const hasNumericOneOfDeclaration =
-    items &&
-    (getNumericEnumOneOfMatcher(items) ||
-      (!options?.ignoreSchemaConst && typeof items.const === 'number' && getNumericOneOfConstraints(items)))
-
   if (items && typeof items === 'object') {
     if (Array.isArray(items.allOf) && items.allOf.length > 0) {
-      const projected = getAllOfIntersection(
-        (itemSchema && typeof itemSchema === 'object' ? itemSchema : items) as SchemaObject,
-        options,
-      )
-      if (projected !== undefined) {
-        let unsatisfiable = false
-        const example = getExampleFromSchema(items, options, {
-          level: level + 1,
-          parentSchema: schema,
-          schemaPath: itemsSchemaPath,
-          seen: itemsSeen,
-          dynamicScope: itemsScope,
-          projectedAllOf: projected,
-          onUnsatisfiable: () => {
-            unsatisfiable = true
-          },
-        })
-        if (unsatisfiable && values.length < minItems) {
-          return UNSATISFIABLE_EXAMPLE
-        }
-        // Fill unique arrays from the values that satisfy every member. Authored item examples stay fixed.
-        const uniqueItemSchema =
-          projected && projected.kind === 'value' && items.example === undefined && !items.examples?.length
-            ? { enum: projected.values }
-            : items
-        return completeArrayExample(example === undefined ? [] : [example], example, uniqueItemSchema)
-      }
-
       const allOf = items.allOf.filter(isDefined)
       const first = resolve.schema(allOf[0])
 
-      const hasNegation = !options?.xml && hasObjectExampleNegation(items, options)
-      if (hasNegation || (first && typeof first === 'object' && 'type' in first && first.type === 'object')) {
-        const combined: SchemaObject = hasNegation ? { ...items, type: 'object', allOf } : { type: 'object', allOf }
+      if (first && typeof first === 'object' && 'type' in first && first.type === 'object') {
+        const combined: SchemaObject = { type: 'object', allOf }
         const merged = getExampleFromSchema(combined, options, {
           level: level + 1,
           parentSchema: schema,
           schemaPath: itemsSchemaPath,
           seen: itemsSeen,
           dynamicScope: itemsScope,
-          onUnsatisfiable,
         })
-        if (unsatisfiableItem && values.length < minItems) {
-          return UNSATISFIABLE_EXAMPLE
-        }
         return completeArrayExample(isDefined(merged) ? [merged] : [])
       }
 
@@ -1794,13 +1330,9 @@ const handleArraySchema = (
             schemaPath: itemsSchemaPath,
             seen: itemsSeen,
             dynamicScope: itemsScope,
-            onUnsatisfiable,
           }),
         )
         .filter(isDefined)
-      if (unsatisfiableItem) {
-        return values.length < minItems ? UNSATISFIABLE_EXAMPLE : completeArrayExample([])
-      }
       // Let generation resolve references, declarations and union selections before deciding whether
       // the members describe one object. A primitive contribution keeps the existing per-member result.
       const result =
@@ -1812,7 +1344,7 @@ const handleArraySchema = (
 
     const compositionKeyword = items.oneOf ? 'oneOf' : anyOfKeyword
     const union = compositionKeyword ? items[compositionKeyword] : undefined
-    if (compositionKeyword && union && union.length > 0 && !hasNumericOneOfDeclaration) {
+    if (compositionKeyword && union && union.length > 0) {
       const selectedIndex =
         getCompositionSelectionIndex(itemsSchemaPath, compositionKeyword, options, union.length) ??
         getDiscriminatorSelectionIndex(items, union, options) ??
@@ -1835,12 +1367,12 @@ const handleArraySchema = (
         variant &&
         ('minLength' in items || 'maxLength' in items || 'minLength' in variant || 'maxLength' in variant) &&
         (selectedType === 'string' || (Array.isArray(selectedType) && selectedType[0] === 'string')) &&
-        getDeclaredValue(variant, options) === undefined
+        getDeclaredValue(variant) === undefined
       ) {
         // Type inheritance can change default validation, so use it only for generated examples.
         selectedSchema = mergeSelectedSchema(items, variant, selectedType, 'string-keywords')
       }
-      const sample = getExampleFromSchema(
+      const ex = getExampleFromSchema(
         selectedSchema,
         consumeCompositionSelection(options, itemsSchemaPath, compositionKeyword),
         {
@@ -1851,7 +1383,6 @@ const handleArraySchema = (
           dynamicScope: itemsScope,
         },
       )
-      const ex = repairNumericComposition(items, variant, sample, options)
       if (ex === undefined) {
         return values.length > 0 ? cache(schema, values, cacheKey, skipCache) : undefined
       }
@@ -1867,19 +1398,14 @@ const handleArraySchema = (
     typeof items === 'object' &&
     (('type' in items && items.type === 'array') || 'items' in items || 'prefixItems' in items)
 
-  const hasDeclaredItem =
-    (values.length < minItems || hasNumericOneOfDeclaration) && items && getDeclaredValue(items, options) !== undefined
+  const hasDeclaredItem = values.length < minItems && items && getDeclaredValue(items) !== undefined
   if (items && (('type' in items && items.type) || isObjectItems || isArray || hasDeclaredItem)) {
     const ex = getExampleFromSchema(items, options, {
       level: level + 1,
       schemaPath: itemsSchemaPath,
       seen: itemsSeen,
       dynamicScope: itemsScope,
-      onUnsatisfiable,
     })
-    if (unsatisfiableItem) {
-      return values.length < minItems ? UNSATISFIABLE_EXAMPLE : completeArrayExample([])
-    }
     // Propagate an omitted recursive item so optional arrays do not serialize it as null.
     if (ex === undefined) {
       return values.length > 0 ? cache(schema, values, cacheKey, skipCache) : undefined
@@ -1919,17 +1445,17 @@ const handleArraySchema = (
 const getPrimitiveValue = (
   schema: SchemaObject,
   options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: readonly string[],
-): string | number | boolean | File | [] | undefined => {
+): string | number | boolean | [] | undefined => {
   if ('type' in schema && schema.type && !Array.isArray(schema.type)) {
     switch (schema.type) {
       case 'string':
-        return getStringExample(schema, options, schemaPath)
+        return getStringExample(schema, options)
       case 'boolean':
         return true
       case 'integer':
+        return 'minimum' in schema && typeof schema.minimum === 'number' ? schema.minimum : 1
       case 'number':
-        return getNumericExample(schema, schema.type === 'integer')
+        return 'minimum' in schema && typeof schema.minimum === 'number' ? schema.minimum : 1
       case 'array':
         return []
       default:
@@ -1943,8 +1469,7 @@ const getPrimitiveValue = (
 const getUnionPrimitiveValue = (
   schema: SchemaObject,
   options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: readonly string[],
-): string | number | boolean | File | null | undefined => {
+): string | number | boolean | null | undefined => {
   if ('type' in schema && Array.isArray(schema.type)) {
     if (schema.type.includes('null')) {
       return null
@@ -1954,12 +1479,13 @@ const getUnionPrimitiveValue = (
     if (first) {
       switch (first) {
         case 'string':
-          return getStringExample(schema, options, schemaPath)
+          return getStringExample(schema, options)
         case 'boolean':
           return true
         case 'integer':
+          return 'minimum' in schema && typeof schema.minimum === 'number' ? schema.minimum : 1
         case 'number':
-          return getNumericExample(schema, first === 'integer' && !schema.type.includes('number'))
+          return 'minimum' in schema && typeof schema.minimum === 'number' ? schema.minimum : 1
         case 'null':
           return null
         default:
@@ -1982,14 +1508,10 @@ export type GetExampleFromSchemaOptions = {
   [EXAMPLE_EVALUATION]?: ExampleEvaluationState
   /** Preserve binary filename examples as File objects for multipart serializers. */
   binaryAsFile?: boolean
-  /** Keep a generated binary placeholder at this schema path distinct from an authored string. */
-  generatedBinaryFilePath?: readonly string[]
   /** Fallback string for empty string values. */
   emptyString?: string
   /** Keep the fallback unchanged when it represents a placeholder such as a path parameter. */
   preserveStringFallback?: boolean
-  /** Skip schema constants when generating path examples for OpenAPI versions before 3.1. */
-  ignoreSchemaConst?: boolean
   /** @deprecated Use getXmlExampleFromSchema for schema-aware XML serialization. */
   xml?: boolean
   /** Whether to show read-only/write-only properties. */
@@ -2002,25 +1524,6 @@ export type GetExampleFromSchemaOptions = {
   compositionSelection?: Record<string, number>
 }
 
-const isGeneratedBinaryFilePath = (
-  options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: readonly string[],
-): boolean => {
-  const filePath = options?.generatedBinaryFilePath
-  return filePath?.length === schemaPath.length && filePath.every((segment, index) => segment === schemaPath[index])
-}
-
-/** An allOf choice adds a selection key while still describing the same value. */
-const preserveGeneratedBinaryFilePath = (
-  options: GetExampleFromSchemaOptions | undefined,
-  schemaPath: readonly string[],
-  memberPath: readonly string[],
-  isChoiceMember: boolean,
-): GetExampleFromSchemaOptions | undefined =>
-  isChoiceMember && isGeneratedBinaryFilePath(options, schemaPath)
-    ? { ...options, generatedBinaryFilePath: memberPath }
-    : options
-
 /** Create stable cache key from the options object */
 const createOptionsCacheKey = (options: GetExampleFromSchemaOptions | undefined) =>
   JSON.stringify({
@@ -2028,10 +1531,8 @@ const createOptionsCacheKey = (options: GetExampleFromSchemaOptions | undefined)
     originalOpenapiVersion: options?.originalOpenapiVersion,
     jsonSchemaDialect: options?.jsonSchemaDialect,
     binaryAsFile: options?.binaryAsFile,
-    generatedBinaryFilePath: options?.generatedBinaryFilePath,
     emptyString: options?.emptyString,
     preserveStringFallback: options?.preserveStringFallback,
-    ignoreSchemaConst: options?.ignoreSchemaConst,
     xml: options?.xml,
     mode: options?.mode,
     variables: options?.variables,
@@ -2216,7 +1717,7 @@ const getCompositionRequiredNames = (
     // Follow the same binding as the example walk, within this collector's existing depth and step bounds.
     const childScope = pushDynamicScope(current.dynamicScope, current.schema)
     if (isDynamicRef(current.schema)) {
-      const resolved = resolveExampleDynamicRef?.(current.schema, childScope)
+      const resolved = resolveDynamicRef(current.schema.$dynamicRef, childScope)
       if (resolved) {
         pending.push({ ...current, schema: resolved, dynamicScope: childScope, depth: current.depth + 1 })
         continue
@@ -2391,7 +1892,7 @@ const getSelectedVariant = (
  * composition member reached from below the cap has not, and answering an `allOf`-wrapped enum with an
  * empty string hands back a value that very schema forbids.
  */
-const getDeclaredValue = (schema: SchemaObject, options: GetExampleFromSchemaOptions | undefined): unknown => {
+const getDeclaredValue = (schema: SchemaObject): unknown => {
   if (Array.isArray(schema.examples) && schema.examples.length > 0) {
     return schema.examples[0]
   }
@@ -2404,7 +1905,7 @@ const getDeclaredValue = (schema: SchemaObject, options: GetExampleFromSchemaOpt
       return normalizedDefault
     }
   }
-  if (!options?.ignoreSchemaConst && schema.const !== undefined) {
+  if (schema.const !== undefined) {
     return schema.const
   }
   if (Array.isArray(schema.enum) && schema.enum.length > 0) {
@@ -2443,8 +1944,7 @@ const describeComposition = (
     // an explicit selection on an `allOf`-wrapped `oneOf` still resolves here.
     const isChoiceMember = !!resolved && (Array.isArray(resolved.oneOf) || Array.isArray(resolved.anyOf))
     const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
-    const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath, isChoiceMember)
-    const value = resolved ? getMaxDepthValue(resolved, memberOptions, memberSchemaPath, seen) : undefined
+    const value = resolved ? getMaxDepthValue(resolved, options, memberSchemaPath, seen) : undefined
     if (value !== undefined && value !== MAX_DEPTH_EXCEEDED) {
       merged = mergeExamples(merged, value)
     }
@@ -2478,7 +1978,7 @@ const getMaxDepthValue = (
   emptySchemaValue: string | null = MAX_DEPTH_EXCEEDED,
 ): unknown => {
   // A stated value beats any stand-in, and matches what a full render would have produced.
-  const declared = getDeclaredValue(schema, options)
+  const declared = getDeclaredValue(schema)
   if (declared !== undefined) {
     return declared
   }
@@ -2492,7 +1992,7 @@ const getMaxDepthValue = (
 
   // A schema with no children renders the same at every level, so nothing is lost and the cache stays
   // usable for the rest of the call.
-  const primitive = getPrimitiveValue(schema, options, schemaPath)
+  const primitive = getPrimitiveValue(schema, options)
   if (primitive !== undefined) {
     return primitive
   }
@@ -2518,7 +2018,7 @@ const getMaxDepthValue = (
     truncated = true
   }
 
-  const unionPrimitive = getUnionPrimitiveValue(schema, options, schemaPath)
+  const unionPrimitive = getUnionPrimitiveValue(schema, options)
   if (unionPrimitive !== undefined) {
     return unionPrimitive
   }
@@ -2570,10 +2070,7 @@ const generateExampleFromSchema = (
     schemaPath = [],
     dynamicScope = [],
     requiredScope,
-    deferObjectNegation = false,
     isRequiredProperty = false,
-    projectedAllOf,
-    onUnsatisfiable,
   }: Partial<{
     level: number
     parentSchema: SchemaObject
@@ -2585,13 +2082,8 @@ const generateExampleFromSchema = (
     dynamicScope: DynamicScope
     /** Past the depth cap, the required names of the object a composition member belongs to. */
     requiredScope: ReadonlySet<string>
-    /** allOf members contribute to one object, which is checked once all properties are present. */
-    deferObjectNegation: boolean
     /** Use null for an unconstrained required property without confusing explicit values with the depth marker. */
     isRequiredProperty: boolean
-    projectedAllOf: ExampleIntersection
-    /** Distinguish an impossible child from a child omitted during generation. */
-    onUnsatisfiable: () => void
   }> = {},
 ): unknown => {
   // Cache restrictions only apply to the current traversal, so every attempt starts clean.
@@ -2627,7 +2119,7 @@ const generateExampleFromSchema = (
   // A reference declared on a resource belongs to that resource, matching the magic proxy's
   // `$dynamicRef-value`. When nothing matches, fall through and render the reference as before.
   if (isDynamicRef(_schema)) {
-    const resolvedDynamic = resolveExampleDynamicRef?.(schema, childScope, _schema)
+    const resolvedDynamic = resolveDynamicRef(_schema.$dynamicRef, childScope)
     if (resolvedDynamic) {
       // The `seen` set guards against cycles in the static schema graph, but a `$dynamicRef` is resolved
       // per evaluation path and intentionally points outside that graph. Re-entering the bound type with a
@@ -2641,9 +2133,7 @@ const generateExampleFromSchema = (
         schemaPath,
         dynamicScope: childScope,
         requiredScope,
-        deferObjectNegation,
         isRequiredProperty,
-        onUnsatisfiable,
       })
     }
   }
@@ -2661,13 +2151,12 @@ const generateExampleFromSchema = (
   /** Make the cache key unique per options and schema path */
   const cacheKey =
     getOptionsCacheKey(options, level) +
-    (deferObjectNegation ? ':defer-object-negation' : '') +
     (levelsDeep === MAX_LEVELS_DEEP ? '' : `:depth:${levelsDeep}`) +
     (schemaPath.length > 0 ? `:path:${schemaPath.join('.')}` : '')
 
   // Check cache first for performance - avoid recomputing the same schema (skipped under a dynamic scope)
   if (!skipCache) {
-    const cached = resultCache.get(_schema)?.get(cacheKey)
+    const cached = resultCache.get(targetValue)?.get(cacheKey)
     if (typeof cached !== 'undefined') {
       seen.delete(targetValue)
       return cached
@@ -2703,33 +2192,21 @@ const generateExampleFromSchema = (
     seen.delete(targetValue)
     return cache(_schema, _schema.example, cacheKey, skipCache)
   }
-  const projected = _schema.allOf?.length ? (projectedAllOf ?? getAllOfIntersection(schema, options)) : undefined
-  if (projected === false || projected?.kind === 'value') {
-    seen.delete(targetValue)
-    return projected === false ? UNSATISFIABLE_EXAMPLE : cache(_schema, projected.value, cacheKey, skipCache)
-  }
-  const enumConstraints = getEnumExampleConstraints(_schema)
-  const { matchesNumericEnum, rejectsEnumValue } = enumConstraints
   if (_schema.default !== undefined) {
-    const normalizedDefault = normalizeSchemaDefault(_schema, enumConstraints)
+    const normalizedDefault = normalizeSchemaDefault(_schema)
 
     if (normalizedDefault !== INVALID_DEFAULT) {
       seen.delete(targetValue)
       return cache(_schema, normalizedDefault, cacheKey, skipCache)
     }
   }
-  if (!options?.ignoreSchemaConst && _schema.const !== undefined) {
-    const value = _schema.const
+  if (_schema.const !== undefined) {
     seen.delete(targetValue)
-    if (typeof value === 'number' && getNumericOneOfConstraints(_schema)?.matches(value) === false) {
-      return UNSATISFIABLE_EXAMPLE
-    }
-    return cache(_schema, value, cacheKey, skipCache)
+    return cache(_schema, _schema.const, cacheKey, skipCache)
   }
   if (Array.isArray(_schema.enum) && _schema.enum.length > 0) {
     seen.delete(targetValue)
-    const value = pickEnumValue(_schema, (value) => !rejectsEnumValue?.(value) && (matchesNumericEnum?.(value) ?? true))
-    return value === undefined ? UNSATISFIABLE_EXAMPLE : cache(_schema, value, cacheKey, skipCache)
+    return cache(_schema, _schema.enum[0], cacheKey, skipCache)
   }
 
   // Stop descending once the walk is too deep to keep going, which also breaks circular references.
@@ -2776,10 +2253,7 @@ const generateExampleFromSchema = (
   if (selectedComposition && selectedVariant) {
     const selectedType = getSelectedType(selectedVariant, _schema)
     // A declared null must be selected directly: merging it into shared object properties loses it.
-    if (
-      selectedType !== undefined &&
-      (selectedType !== 'object' || getDeclaredValue(selectedVariant, options) === null)
-    ) {
+    if (selectedType !== undefined && (selectedType !== 'object' || getDeclaredValue(selectedVariant) === null)) {
       if (seen.has(getSchemaCacheTarget(selectedVariant))) {
         seen.delete(targetValue)
         return undefined
@@ -2803,7 +2277,7 @@ const generateExampleFromSchema = (
         },
       )
       seen.delete(targetValue)
-      return cache(_schema, repairNumericComposition(_schema, selectedVariant, result, options), cacheKey, skipCache)
+      return cache(_schema, result, cacheKey, skipCache)
     }
   }
 
@@ -2834,18 +2308,7 @@ const generateExampleFromSchema = (
 
   // Handle object types - check for properties to identify objects
   if ('properties' in _schema || ('type' in _schema && _schema.type === 'object')) {
-    const result = handleObjectSchema(
-      _schema,
-      options,
-      level,
-      seen,
-      cacheKey,
-      schemaPath,
-      dynamicScope,
-      requiredScope,
-      projected,
-      deferObjectNegation,
-    )
+    const result = handleObjectSchema(_schema, options, level, seen, cacheKey, schemaPath, dynamicScope, requiredScope)
     seen.delete(targetValue)
     return result
   }
@@ -2858,7 +2321,7 @@ const generateExampleFromSchema = (
   }
 
   // Handle primitive types without allocating temporary objects
-  const primitive = getPrimitiveValue(_schema, options, schemaPath)
+  const primitive = getPrimitiveValue(_schema, options)
   if (primitive !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, primitive, cacheKey, skipCache)
@@ -2874,24 +2337,19 @@ const generateExampleFromSchema = (
       const resolved = resolve.schema(candidate)
       if (resolved) {
         seen.delete(targetValue)
-        const sample = getExampleFromSchema(
-          resolved,
-          consumeCompositionSelection(options, schemaPath, compositionKeyword),
-          {
-            level: level + 1,
-            schemaPath,
-            seen,
-            dynamicScope: childScope,
-            requiredScope: memberRequiredScope,
-            isRequiredProperty,
-          },
-        )
         return cache(
           _schema,
           withDiscriminatorTag(
             _schema,
             candidate,
-            repairNumericComposition(_schema, resolved, sample, options),
+            getExampleFromSchema(resolved, consumeCompositionSelection(options, schemaPath, compositionKeyword), {
+              level: level + 1,
+              schemaPath,
+              seen,
+              dynamicScope: childScope,
+              requiredScope: memberRequiredScope,
+              isRequiredProperty,
+            }),
             options,
             schemaPath,
           ),
@@ -2913,25 +2371,15 @@ const generateExampleFromSchema = (
       const resolvedItem = resolve.schema(item)
       const isChoiceMember = !!resolvedItem && (Array.isArray(resolvedItem.oneOf) || Array.isArray(resolvedItem.anyOf))
       const memberSchemaPath = isChoiceMember ? [...schemaPath, String(choiceIndex++)] : schemaPath
-      let unsatisfiable = false
-      const memberOptions = preserveGeneratedBinaryFilePath(options, schemaPath, memberSchemaPath, isChoiceMember)
-      const ex = getExampleFromSchema(item as SchemaObject, memberOptions, {
+      const ex = getExampleFromSchema(item as SchemaObject, options, {
         level: level + 1,
         parentSchema: _schema,
         schemaPath: memberSchemaPath,
         seen,
         dynamicScope: childScope,
         requiredScope: memberRequiredScope,
-        deferObjectNegation: true,
         isRequiredProperty,
-        onUnsatisfiable: () => {
-          unsatisfiable = true
-        },
       })
-      if (unsatisfiable) {
-        seen.delete(targetValue)
-        return UNSATISFIABLE_EXAMPLE
-      }
       if (merged === undefined) {
         merged = ex
       } else if (merged && typeof merged === 'object' && ex && typeof ex === 'object') {
@@ -2943,22 +2391,11 @@ const generateExampleFromSchema = (
       }
     }
     seen.delete(targetValue)
-    if (projected && isObject(merged)) {
-      const result = { ...merged }
-      if (!applyObjectIntersection(result, projected, options, { level, seen, schemaPath, dynamicScope: childScope })) {
-        return UNSATISFIABLE_EXAMPLE
-      }
-      merged = result
-    }
-    const value =
-      !deferObjectNegation && !options?.xml && isObject(merged)
-        ? applyObjectExampleNegation(_schema, merged, options)
-        : (merged ?? null)
-    return value === undefined ? UNSATISFIABLE_EXAMPLE : cache(_schema, value, cacheKey, skipCache)
+    return cache(_schema, merged ?? null, cacheKey, skipCache)
   }
 
   // Handle union types (array of types)
-  const unionPrimitive = getUnionPrimitiveValue(_schema, options, schemaPath)
+  const unionPrimitive = getUnionPrimitiveValue(_schema, options)
   if (unionPrimitive !== undefined) {
     seen.delete(targetValue)
     return cache(_schema, unionPrimitive, cacheKey, skipCache)
@@ -2985,20 +2422,6 @@ const asBinaryFile = (
   return value
 }
 
-/** Keep the unsatisfiable marker internal to the generator. */
-const generateExampleValue = (
-  schema: SchemaObject,
-  options: GetExampleFromSchemaOptions | undefined,
-  context: NonNullable<Parameters<typeof generateExampleFromSchema>[2]>,
-): unknown => {
-  const value = generateExampleFromSchema(schema, options, context)
-  if (value === UNSATISFIABLE_EXAMPLE) {
-    context.onUnsatisfiable?.()
-    return undefined
-  }
-  return asBinaryFile(schema, value, options, context.schemaPath)
-}
-
 /** Generate data for one schema within the attempt in progress. */
 const generateWithCapture = (
   schema: SchemaObject,
@@ -3010,7 +2433,8 @@ const generateWithCapture = (
   }
   const capture = options?.[EXAMPLE_EVALUATION]
   if (!capture) {
-    return generateExampleValue(schema, options, context)
+    const value = generateExampleFromSchema(schema, options, context)
+    return asBinaryFile(schema, value, options, context.schemaPath)
   }
   const node: ExampleEvaluation = {
     schema,
@@ -3028,7 +2452,7 @@ const generateWithCapture = (
   }
   capture.stack.push(node)
   try {
-    node.value = generateExampleValue(schema, options, context)
+    node.value = asBinaryFile(schema, generateExampleFromSchema(schema, options, context), options, context.schemaPath)
     return node.value
   } finally {
     capture.stack.pop()
@@ -3071,12 +2495,11 @@ export const getExampleFromSchema = (
   options?: GetExampleFromSchemaOptions,
   context: Parameters<typeof generateExampleFromSchema>[2] = {},
 ): unknown => {
-  if (resolveExampleDynamicRef) {
+  if (isGenerating) {
     return generateWithCapture(schema, options, context)
   }
 
-  resolveExampleDynamicRef = createSchemaDynamicRefResolver(schema)
-  intersections = new WeakMap()
+  isGenerating = true
   try {
     const full = attemptExample(schema, options, context, MAX_LEVELS_DEEP, MAX_EXAMPLE_VISITS)
     if (full) {
@@ -3100,8 +2523,6 @@ export const getExampleFromSchema = (
     }
     return kept.value
   } finally {
-    resolveExampleDynamicRef = undefined
-    intersections = new WeakMap()
-    resetObjectExampleNegationCache()
+    isGenerating = false
   }
 }

@@ -203,10 +203,7 @@ try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
 
     expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
   Response response = client.prepare("GET", "https://example.com")
-    .setRealm(org.asynchttpclient.Dsl.basicAuthRealm("user", "pass")
-      .setCharset(java.nio.charset.StandardCharsets.UTF_8)
-      .setUsePreemptiveAuth(true)
-      .build())
+    .addHeader("Authorization", "Basic dXNlcjpwYXNz")
     .execute()
     .get();
   System.out.println(response.getResponseBody());
@@ -217,6 +214,48 @@ try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
     const result = javaAsynchttp.generate({
       url: 'https://example.com',
     })
+
+    expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
+  Response response = client.prepare("GET", "https://example.com")
+    .execute()
+    .get();
+  System.out.println(response.getResponseBody());
+}`)
+  })
+
+  it('omits auth when username is missing', () => {
+    const result = javaAsynchttp.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
+  Response response = client.prepare("GET", "https://example.com")
+    .execute()
+    .get();
+  System.out.println(response.getResponseBody());
+}`)
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = javaAsynchttp.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
 
     expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
   Response response = client.prepare("GET", "https://example.com")
@@ -241,10 +280,7 @@ try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
 
     expect(result).toBe(`try (AsyncHttpClient client = new DefaultAsyncHttpClient()) {
   Response response = client.prepare("GET", "https://example.com")
-    .setRealm(org.asynchttpclient.Dsl.basicAuthRealm("user@example.com", "pass:word!")
-      .setCharset(java.nio.charset.StandardCharsets.UTF_8)
-      .setUsePreemptiveAuth(true)
-      .build())
+    .addHeader("Authorization", "Basic dXNlckBleGFtcGxlLmNvbTpwYXNzOndvcmQh")
     .execute()
     .get();
   System.out.println(response.getResponseBody());

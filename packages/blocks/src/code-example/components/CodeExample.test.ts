@@ -166,30 +166,6 @@ describe('RequestExample', () => {
     eventBus: mockEventBus,
   }
 
-  it('masks escaped Basic credentials in generated code and copies the runnable command', async () => {
-    const wrapper = mount(RequestExample, {
-      props: {
-        ...defaultProps,
-        operation: {},
-        selectedClient: 'shell/curl',
-        securitySchemes: [
-          {
-            type: 'http',
-            scheme: 'basic',
-            'x-scalar-secret-username': 'sample-user',
-            'x-scalar-secret-password': "sample'password",
-            'x-scalar-secret-token': '',
-          },
-        ],
-      },
-    })
-
-    expect(wrapper.text()).toContain("--user '••••••••:••••••••'")
-    expect(wrapper.text()).not.toContain('sample')
-    await wrapper.findComponent({ name: 'ScalarCodeBlockCopy' }).get('button').trigger('click')
-    expect(mockCopy.mock.lastCall?.[0]).toContain("--user 'sample-user:sample'\\''password'")
-  })
-
   it('substitutes custom credentials reactively, masks secrets, and copies real values', async () => {
     const scheme: SecuritySchemeObjectSecret = {
       type: 'http',
@@ -806,91 +782,6 @@ describe('RequestExample', () => {
 
       const examplePicker = wrapper.findComponent({ name: 'ExamplePicker' })
       expect(examplePicker.props('modelValue')).toBe('example1')
-    })
-
-    it('defaults to the first body example when a parameter has a numeric example key', () => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          operation: {
-            ...mockOperation,
-            parameters: [{ in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { '1': { value: 1 } } }],
-          },
-          selectedContentType: 'application/json',
-        },
-      })
-
-      expect(wrapper.emitted('update:exampleKey')).toStrictEqual([['example1']])
-    })
-
-    it('uses independent parameter defaults without showing a request example picker', () => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          selectedClient: 'shell/curl',
-          operation: {
-            parameters: [
-              { in: 'query', name: 'limit', schema: { type: 'integer' }, examples: { Limited: { value: 11 } } },
-              { in: 'query', name: 'active', schema: { type: 'boolean' }, examples: { Active: { value: true } } },
-            ],
-          },
-        },
-      })
-
-      expect(wrapper.text()).toContain('/api/test?limit=11&active=true')
-      expect(wrapper.find('button[aria-label^="Request example:"]').exists()).toBe(false)
-    })
-
-    it('offers parameter examples shared with another parameter, the body, or a response', () => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          selectedClient: 'shell/curl',
-          operation: {
-            parameters: [
-              {
-                in: 'query',
-                name: 'limit',
-                schema: { type: 'integer' },
-                examples: {
-                  Limited: { value: 11 },
-                  Shared: { value: 22 },
-                  WithBody: { value: 33 },
-                  WithResponse: { value: 44 },
-                },
-              },
-              { in: 'query', name: 'active', schema: { type: 'boolean' }, examples: { Shared: { value: true } } },
-            ],
-            requestBody: {
-              content: { 'application/json': { examples: { WithBody: { value: 'body' } } } },
-            },
-            responses: {
-              '200': {
-                content: { 'text/csv': { examples: { WithResponse: { value: 'response' } } } },
-              },
-            },
-          },
-        },
-      })
-
-      const picker = wrapper.getComponent({ name: 'ExamplePicker' })
-      expect(Object.keys(picker.props('examples'))).toStrictEqual(['WithBody', 'Shared', 'WithResponse'])
-    })
-
-    it.each([
-      ['unrelated', 'example2'],
-      ['example1', 'example1'],
-    ])('resolves the initial request with workspace selection %s', (selectedExample, expectedKey) => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          selectedContentType: 'application/json',
-          defaultResponseExample: 'example2',
-          selectedExample,
-        },
-      })
-
-      expect(wrapper.emitted('update:exampleKey')).toStrictEqual([[expectedKey]])
     })
 
     it('selects provided example when specified', () => {

@@ -1,6 +1,5 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
 import { quoteJava } from '@/libs/java'
 import { prepareRequest } from '@/libs/prepare-request'
 
@@ -10,21 +9,13 @@ export const javaOkhttp: Plugin = {
   client: 'okhttp',
   title: 'OkHttp',
   generate(request, configuration) {
-    const auth = getBasicAuth(request, configuration)
-    const { url, method, headers } = prepareRequest(request)
+    const { url, method, headers } = prepareRequest(request, configuration)
     // OkHttp rejects every non-null body for GET and HEAD, including an empty one.
     const postData = ['GET', 'HEAD'].includes(method) ? undefined : request?.postData
-    const multipart =
-      postData?._fileName === undefined && postData?.mimeType === 'multipart/form-data' && postData.params
+    const multipart = postData?.mimeType === 'multipart/form-data' && postData.params
     const form = postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
     const lines = ['OkHttpClient client = new OkHttpClient();', '']
-    if (postData?._fileName !== undefined) {
-      const contentType = headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value
-      const mediaType = contentType ? `MediaType.parse(${quoteJava(contentType)})` : 'null'
-      lines.push(
-        `RequestBody body = RequestBody.create(${mediaType}, new java.io.File(${quoteJava(postData._fileName)}));`,
-      )
-    } else if (multipart) {
+    if (multipart) {
       lines.push('RequestBody body = new MultipartBody.Builder()', '  .setType(MultipartBody.FORM)')
       for (const param of multipart) {
         const name = quoteJava(param.name)
@@ -68,11 +59,6 @@ export const javaOkhttp: Plugin = {
       if (!multipart || name.toLowerCase() !== 'content-type') {
         lines.push(`  .addHeader(${quoteJava(name)}, ${quoteJava(value)})`)
       }
-    }
-    if (auth) {
-      lines.push(
-        `  .addHeader("Authorization", okhttp3.Credentials.basic(${quoteJava(auth.username)}, ${quoteJava(auth.password)}, java.nio.charset.StandardCharsets.UTF_8))`,
-      )
     }
     lines.push(
       '  .build();',

@@ -1,59 +1,5 @@
 # @scalar/api-reference
 
-## 1.86.2
-
-### Patch Changes
-
-- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
-
-  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
-  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
-- [#11350](https://github.com/scalar/scalar/pull/11350): Keep generated request samples and Test Request in sync with matching named response examples, including parameter examples and changes to the response status or media type.
-- [#11325](https://github.com/scalar/scalar/pull/11325): Keep the API Reference sidebar Search button, mobile menu, sticky breadcrumbs, and code examples accessible below registered host headers.
-- [#11347](https://github.com/scalar/scalar/pull/11347): Fix Markdown links to headings in the same operation or introduction description.
-- [#11321](https://github.com/scalar/scalar/pull/11321): Make OpenAPI 3.2 response examples searchable by `dataValue` and `serializedValue`.
-- [#11339](https://github.com/scalar/scalar/pull/11339): Open AsyncAPI channels in the sidebar when `defaultOpenAllTags` is enabled.
-- [#11340](https://github.com/scalar/scalar/pull/11340): Resolve relative `pluginUrls` against the page instead of the API reference bundle. With the bundle on a CDN, a URL like `/plugins/my-plugin.js` used to point at the CDN, or fail to resolve at all, so the plugin never loaded. If you self-host the bundle in a different folder from the page and load a plugin from beside it with a URL like `./my-plugin.js`, use an absolute path or full URL instead.
-
-  Unprefixed `.js` and `.mjs` paths also resolve against the page. If an import map uses a bare key like `my-plugin.js`, update the key to `./my-plugin.js` to redirect that page-relative URL.
-- [#11348](https://github.com/scalar/scalar/pull/11348): Stabilize the registered-header browser test by waiting for setup scroll and observer work to finish.
-- [#11322](https://github.com/scalar/scalar/pull/11322): Restore keyboard navigation after an empty search and clear the active selection when API Reference search results change.
-- [#11334](https://github.com/scalar/scalar/pull/11334): Add a stable `parameter-item-content-type` class to the response media type picker, so custom CSS can keep it visible on collapsed responses.
-- [#11355](https://github.com/scalar/scalar/pull/11355): Fix the date picker crashing in the standalone bundle.
-
-## 1.86.1
-
-### Patch Changes
-
-- [#11311](https://github.com/scalar/scalar/pull/11311): Keep media-type selections in sync with schemas and examples when an API description changes.
-- [#11310](https://github.com/scalar/scalar/pull/11310): Keep the selected response tab, example, schema, and description in sync when the API description adds or removes responses.
-- [#11302](https://github.com/scalar/scalar/pull/11302): Localize external example loading, error, and retry messages in API Reference and API Client.
-- [#11306](https://github.com/scalar/scalar/pull/11306): Show response media-type pickers on hover or focus again on collapsed responses, keeping the room reserved beside response summaries on narrow screens.
-- [#11313](https://github.com/scalar/scalar/pull/11313): Add spacing between the Responses heading and the media-type picker in expanded response rows.
-- [#11299](https://github.com/scalar/scalar/pull/11299): Keep each server selectable when multiple entries share a URL template. Request examples and the API client use the selected entry's server variables. The server picker distinguishes entries by name or expanded URL, and the API Reference passes the resolved URL to `onServerChange` for selections with shared templates.
-
-## 1.86.0
-
-### Minor Changes
-
-- [#11272](https://github.com/scalar/scalar/pull/11272): Add `trustedLocalOrigins` so explicitly configured development origins can use HTTP for OAuth authorization and bypass remote proxies for API and OAuth requests.
-
-### Patch Changes
-
-- [#11291](https://github.com/scalar/scalar/pull/11291): Show `x-badges` that come after the operation title in the modern layout beside the authentication badge, separated by a divider, instead of alone in a row above the title.
-- [#11253](https://github.com/scalar/scalar/pull/11253): Preserve the selected media type when copying a link to a response schema property.
-- [#11235](https://github.com/scalar/scalar/pull/11235): Resolve JSON Schema dynamic references using their lexical resource, and use the same dynamic bindings and static targets for schema rendering and JSON and XML examples.
-
-  - Bundling loads URI-qualified `$dynamicRef` targets through configured loader plugins, including externally referenced meta-schemas. Relative references under an opaque schema identifier stay unresolved. Full bundles retain `x-ext-urls` entries for loaded targets when no URL map is supplied.
-  - Media type `schema` and `itemSchema` use the shared schema validator. They preserve chained `$ref-value` links during coercion and retain their existing public TypeScript types.
-- [#11236](https://github.com/scalar/scalar/pull/11236): Resolve literal and templated relative OpenAPI server URLs against the configured base server URL or the API description's HTTP(S) location. With either base, `api.example.com/v1`, `api.example.com:8080/v1`, and `myhost:8080/v1` resolve as paths, including when produced by server variables. Use an explicit URL such as `https://api.example.com:8080/v1` or `//api.example.com:8080/v1` to target that host.
-
-  Use path-item servers in Try It and code samples, including selections and server variable edits made in Try It.
-- [#11275](https://github.com/scalar/scalar/pull/11275): Replace the AsyncAPI Protobuf parser with pbkit and include its Apache-2.0 license in the package and standalone bundles.
-- [#11230](https://github.com/scalar/scalar/pull/11230): Respect document, path, and operation server scopes when selecting, editing, and resolving OpenAPI server URLs.
-- [#11296](https://github.com/scalar/scalar/pull/11296): Show the search modal on wide screens when `showSidebar` is false.
-- [#11268](https://github.com/scalar/scalar/pull/11268): Generate a standalone ESM build manifest for CI to measure the published UMD and ESM files independently.
-
 ## 1.85.0
 
 ### Minor Changes

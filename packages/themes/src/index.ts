@@ -234,36 +234,9 @@ export const getStarterTheme = (name: string): Theme => ({
   theme: customThemeStarter,
 })
 
-/** Whether a name selects a built-in theme (including `none`) */
-export const isBuiltInThemeId = (name: string): name is ThemeId => (themeIds as readonly string[]).includes(name)
-
-/**
- * Whether a built-in theme already uses this name, so a registered theme cannot take it. Covers the slugs as well
- * as the ids, because the Scalar platform identifies the same themes by slug (`blue-planet` for `bluePlanet`).
- */
-export const isReservedThemeSlug = (slug: string): boolean =>
-  isBuiltInThemeId(slug) || themePresets.some((preset) => preset.slug === slug)
-
-/**
- * Get the CSS for a theme: a built-in preset first, then a registered theme with that slug, then the default.
- * `none` keeps resolving to the default theme, as it always has.
- */
-const resolveThemeCss = (themeId: string, themes: readonly Pick<Theme, 'slug' | 'theme'>[]): string => {
-  if (Object.hasOwn(presets, themeId)) {
-    return presets[themeId as Exclude<ThemeId, 'none'>].theme
-  }
-
-  if (isBuiltInThemeId(themeId)) {
-    return defaultTheme
-  }
-
-  return themes.find((theme) => theme.slug === themeId)?.theme ?? defaultTheme
-}
-
 /** Get the theme and base variables for a given theme */
 export const getThemeStyles = (
-  /** A built-in theme, or the slug of one of the registered `themes` */
-  themeId?: ThemeId | (string & {}),
+  themeId?: ThemeId,
   opts?: {
     /**
      * Whether or not to include the base variables (e.g. typography)
@@ -283,18 +256,11 @@ export const getThemeStyles = (
      * @default 'scalar-theme'
      */
     layer?: string | false
-    /**
-     * Themes added at runtime (for example by plugins) that `themeId` can select. Built-in themes always win.
-     * The default palette in the `scalar-base` layer fills in missing values.
-     *
-     * @default []
-     */
-    themes?: readonly Pick<Theme, 'slug' | 'theme'>[]
   },
 ) => {
-  const { layer = 'scalar-theme', themes = [] } = opts ?? {}
+  const { layer = 'scalar-theme' } = opts ?? {}
 
-  const styles = resolveThemeCss(themeId || 'default', themes)
+  const styles = presets[(themeId as Exclude<ThemeId, 'none'>) || 'default']?.theme ?? defaultTheme
 
   // Wrap the styles in a layer if configured
   if (layer) {

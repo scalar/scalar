@@ -2,14 +2,37 @@ import { resolve } from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
+import webpackStats from 'rollup-plugin-webpack-stats'
 import { defineConfig } from 'vite'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 
 import { hasModuleSideEffects } from '../../tooling/scripts/vite-lib-config.ts'
 import packageJson from './package.json' with { type: 'json' }
-import { licenseBanner, parserNotice } from './standalone-license-banners.ts'
 
-const { version } = packageJson
+const { name, version } = packageJson
+
+// Opens with `/*!` (a legal comment) rather than `/**` so the oxc minifier keeps it
+// when `output.comments.legal` is enabled. See the `banner`/`comments` output options.
+const licenseBannerTemplate = String.raw`/*!
+ *    _____ _________    __    ___    ____
+ *   / ___// ____/   |  / /   /   |  / __ \
+ *   \__ \/ /   / /| | / /   / /| | / /_/ /
+ *  ___/ / /___/ ___ |/ /___/ ___ |/ _, _/
+ * /____/\____/_/  |_/_____/_/  |_/_/ |_|
+ *
+ * {{ packageName }} {{ version }}
+ *
+ * Website: https://scalar.com
+ * GitHub:  https://github.com/scalar/scalar
+ * License: https://github.com/scalar/scalar/blob/main/LICENSE
+**/
+`
+
+const replaceVariables = (template: string, variables: Record<string, string>) =>
+  Object.entries(variables).reduce(
+    (content, [key, value]) => content.replace(new RegExp(`\\{\\{ ${key} \\}\\}`, 'g'), value),
+    template,
+  )
 
 export default defineConfig({
   define: {
@@ -40,6 +63,7 @@ export default defineConfig({
     // `<meta property="csp-nonce">` tag, so the bundle's CSS can be served under a strict
     // Content Security Policy. See the `nonce` option in @scalar/client-side-rendering.
     cssInjectedByJsPlugin({ attributes: { id: 'scalar-style' }, useStrictCSP: true }),
+    webpackStats(),
   ],
   build: {
     emptyOutDir: false,
@@ -56,10 +80,10 @@ export default defineConfig({
       formats: ['umd'],
     },
     rolldownOptions: {
-      // Externalize only `radix-vue/namespaced`. It is used by ScalarMenu, which leaks in
-      // through @scalar/api-client but is never mounted in the standalone API reference.
-      // Keep `radix-vue` itself bundled: the API client date picker renders its components.
-      external: ['radix-vue/namespaced', /^@scalar\/openapi-parser/],
+      // Externalize radix-vue — no radix-vue component (ScalarMenu)
+      // is ever rendered in the standalone API reference. They leak in through the
+      // @scalar/components barrel via @scalar/api-client but are never mounted.
+      external: [/^radix-vue/, /^@scalar\/openapi-parser/],
       // Keep Zod configuration before schema construction while dropping
       // unreachable code paths (matches the default library build).
       treeshake: {
@@ -70,11 +94,12 @@ export default defineConfig({
         // Prepend the license banner through Rolldown (not vite-plugin-banner) so the
         // source map stays aligned: Rolldown accounts for the banner in the map,
         // whereas vite-plugin-banner rewrites the file after the map is emitted.
-        banner: licenseBanner + parserNotice,
+        banner: replaceVariables(licenseBannerTemplate, { packageName: name, version }),
         // Keep the `/*!` license banner through minification. Vite defaults oxc to
         // `legalComments: 'none'`, which would otherwise strip it.
         comments: { legal: true },
         globals: {
+          'radix-vue': '{}',
           'radix-vue/namespaced': '{}',
         },
       },

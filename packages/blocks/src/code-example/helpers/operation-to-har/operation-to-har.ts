@@ -1,6 +1,5 @@
 import { isElectron } from '@scalar/helpers/general/is-electron'
 import type { MultipartNaming } from '@scalar/types/api-reference'
-import type { HarRequest } from '@scalar/types/snippetz'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
   type SecuritySchemeObjectSecret,
@@ -10,6 +9,7 @@ import {
 } from '@scalar/workspace-store/request-example'
 import type { XScalarCookie } from '@scalar/workspace-store/schemas/extensions/general/x-scalar-cookies'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { Request as HarRequest } from 'har-format'
 
 import { APP_VERSION } from '@/constants'
 
@@ -185,9 +185,7 @@ export const operationToHar = ({
 
     if (postData) {
       harRequest.postData = postData
-      if (postData._fileName === undefined) {
-        harRequest.bodySize = postData.text?.length ?? -1
-      }
+      harRequest.bodySize = postData.text?.length ?? -1
 
       // Add or update Content-Type header
       if (postData.mimeType) {

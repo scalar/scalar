@@ -20,7 +20,6 @@ export type ApiClientTranslations = {
     requestBody: string
     requestName: string
     label: string
-    requestLabel: string
   }
   responseBlock: {
     requestFailed: string
@@ -182,9 +181,6 @@ export type ApiClientTranslations = {
   }
   responseBodyStreaming: {
     body: string
-    received: string
-    copyText: string
-    downloadText: string
     listening: string
     cancel: string
   }

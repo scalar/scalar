@@ -1,31 +1,5 @@
 # scalar_api_reference
 
-## 0.2.35
-
-### Bundled API Reference
-
-- @scalar/api-reference@1.86.2
-
-### Patch Changes
-
-- [#11330](https://github.com/scalar/scalar/pull/11330): Restore the published dependency ranges for the FastAPI and Rust integrations, including Python 3.9 support for FastAPI.
-
-## 0.2.34
-
-### Bundled API Reference
-
-- @scalar/api-reference@1.86.1
-
-No changes in this release.
-
-## 0.2.33
-
-### Bundled API Reference
-
-- @scalar/api-reference@1.86.0
-
-No changes in this release.
-
 ## 0.2.32
 
 ### Bundled API Reference

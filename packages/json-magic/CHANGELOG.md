@@ -1,30 +1,5 @@
 # @scalar/json-magic
 
-## 0.24.1
-
-### Patch Changes
-
-- [#11317](https://github.com/scalar/scalar/pull/11317): Resolve relative OpenAPI documentation links against the document or schema that declares them.
-
-  With a known document or schema base, a fragment-only link such as `#section` points into that resource.
-  In browser embeds, relative description URLs such as `/openapi.json` use the page's base URI. Server-side processing needs an absolute HTTP(S) retrieval URL or a document or schema that declares an absolute HTTP(S) base.
-- [#11349](https://github.com/scalar/scalar/pull/11349): Preserve the targets of retained OpenAPI 3.0 and Swagger 2.0 schema reference siblings when pruning bundled API descriptions.
-
-## 0.24.0
-
-### Minor Changes
-
-- [#11231](https://github.com/scalar/scalar/pull/11231): Add opt-in custom reference traversal to `checkDocument` so pruning keeps targets reached through extensions and unknown schema keywords, including bundled literal copies and their dependencies.
-
-### Patch Changes
-
-- [#11235](https://github.com/scalar/scalar/pull/11235): Resolve JSON Schema dynamic references using their lexical resource, and use the same dynamic bindings and static targets for schema rendering and JSON and XML examples.
-
-  - Bundling loads URI-qualified `$dynamicRef` targets through configured loader plugins, including externally referenced meta-schemas. Relative references under an opaque schema identifier stay unresolved. Full bundles retain `x-ext-urls` entries for loaded targets when no URL map is supplied.
-  - Media type `schema` and `itemSchema` use the shared schema validator. They preserve chained `$ref-value` links during coercion and retain their existing public TypeScript types.
-- [#11283](https://github.com/scalar/scalar/pull/11283): Restrict fragment traversal during bundling to properties defined by the document.
-- [#11273](https://github.com/scalar/scalar/pull/11273): Honor operation-level `produces` for shared Swagger 2.0 responses, including direct references and aliases across documents. Operations that use the same media types reuse the same converted response. Upgrading also preserves literal `$ref` values that point to shared responses in examples and vendor extensions.
-
 ## 0.23.1
 
 No changes in this release.

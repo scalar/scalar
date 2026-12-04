@@ -40,21 +40,4 @@ describe('format-bytes', () => {
     expect(formatBytes(Number.NaN)).toBe('0 B')
     expect(formatBytes(Number.POSITIVE_INFINITY)).toBe('0 B')
   })
-
-  it('localizes the number and unit while preserving significant-digit rounding', () => {
-    expect(formatBytes(1024, 3, 'fr')).toBe('1,02\u202fko')
-    expect(formatBytes(999_500, 3, 'fr_CA')).toBe('1\u00a0Mo')
-    expect(formatBytes(1030, 3, 'de')).toBe('1,03 kB')
-    expect(formatBytes(9, 3, 'en-GB')).toBe('9 B')
-    expect(formatBytes(0.00001, 3, 'fr')).toBe('0,00001\u202fo')
-    expect(formatBytes(Number.NaN, 3, 'fr')).toBe('0\u202fo')
-  })
-
-  it('uses the SI suffix for units beyond the Intl unit range', () => {
-    expect(formatBytes(1.03e18, 3, 'fr')).toBe('1,03 EB')
-  })
-
-  it('falls back to the default format for a malformed locale', () => {
-    expect(formatBytes(1500, 3, 'invalid locale')).toBe('1.5 kB')
-  })
 })

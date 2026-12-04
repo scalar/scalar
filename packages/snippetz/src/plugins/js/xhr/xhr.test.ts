@@ -221,6 +221,48 @@ xhr.send(null);`)
     expect(() => new Function(result)).not.toThrow()
   })
 
+  it('omits auth when username is missing', () => {
+    const result = jsXhr.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: '',
+          password: 'pass',
+        },
+      },
+    )
+
+    expect(result).toBe(`const xhr = new XMLHttpRequest();
+xhr.open("GET", "https://example.com");
+xhr.withCredentials = true;
+xhr.addEventListener("load", () => console.log(xhr.responseText));
+xhr.send(null);`)
+    expect(() => new Function(result)).not.toThrow()
+  })
+
+  it('omits auth when password is missing', () => {
+    const result = jsXhr.generate(
+      {
+        url: 'https://example.com',
+      },
+      {
+        auth: {
+          username: 'user',
+          password: '',
+        },
+      },
+    )
+
+    expect(result).toBe(`const xhr = new XMLHttpRequest();
+xhr.open("GET", "https://example.com");
+xhr.withCredentials = true;
+xhr.addEventListener("load", () => console.log(xhr.responseText));
+xhr.send(null);`)
+    expect(() => new Function(result)).not.toThrow()
+  })
+
   it('handles special characters in auth credentials', () => {
     const result = jsXhr.generate(
       {

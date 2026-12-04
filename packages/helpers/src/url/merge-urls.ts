@@ -39,8 +39,9 @@ export const mergeSearchParams = (...params: URLSearchParams[]): URLSearchParams
   return result
 }
 
-const joinUrlAndPath = (url: string, path: string, preservePathSegments: boolean, appendPath = false): string => {
-  if (!path || (!appendPath && url === path)) {
+/** Combines a base URL and a path ensuring there's only one slash between them */
+export const combineUrlAndPath = (url: string, path: string) => {
+  if (!path || url === path) {
     return url.trim()
   }
 
@@ -48,56 +49,27 @@ const joinUrlAndPath = (url: string, path: string, preservePathSegments: boolean
     return path.trim()
   }
 
-  if (!preservePathSegments) {
-    return `${url.trim()}/${path.trim()}`.replace(REGEX.MULTIPLE_SLASHES, '/')
-  }
-
-  const base = url.trim()
-  const baseUrl = base.replace(/(^|[^/])\/+$/, '$1')
-  // Only a standalone scheme needs an extra slash to complete its delimiter.
-  const separator = /^(?:[a-z][a-z\d+.-]*|\{[^{}]+\}|\{\{[^{}]+\}\}):\/+$/i.test(base) ? '//' : '/'
-  const relativePath = path.trim().replace(/^\/+/, '')
-  return `${baseUrl}${separator}${relativePath}`
-}
-
-/** Combines a base URL and path, optionally retaining consecutive slashes inside either part. */
-export const combineUrlAndPath = (
-  url: string,
-  path: string,
-  { preservePathSegments = false }: { preservePathSegments?: boolean } = {},
-): string => joinUrlAndPath(url, path, preservePathSegments)
-
-type MergeUrlOptions = {
-  /** Append an operation path starting with / even when it matches the resolved server URL. */
-  appendPath?: boolean
-  /** Keep relative URLs relative and leave a missing scheme untouched. */
-  disableOriginPrefix?: boolean
+  return `${url.trim()}/${path.trim()}`.replace(REGEX.MULTIPLE_SLASHES, '/')
 }
 
 /**
- * Creates a URL from the path and server. The options object preserves interior empty path segments.
- *
- * Query parameters are merged when provided. The join accepts unresolved variables in the scheme.
- * A boolean fourth argument controls whether to skip adding an origin or scheme.
+ * Creates a URL from the path and server
+ * also optionally merges query params if you include urlSearchParams
+ * This was re-written without using URL to support variables in the scheme
  */
 export const mergeUrls = (
   url: string,
   path: string,
   urlParams: URLSearchParams = new URLSearchParams(),
-  options: MergeUrlOptions | boolean = false,
-): string => {
-  const appendPath = typeof options !== 'boolean' && options.appendPath === true && path.startsWith('/')
-  const disableOriginPrefix = typeof options === 'boolean' ? options : options.disableOriginPrefix
-  const preservePathSegments = typeof options !== 'boolean'
-
+  /** To disable prefixing the url with the origin or a scheme*/
+  disableOriginPrefix = false,
+) => {
   // Extract and merge all query params
   if (url && (!isRelativePath(url) || typeof window !== 'undefined')) {
     /** Prefix the url with the origin if it is relative and we wish to */
     let base = url
     if (!disableOriginPrefix) {
-      base = isRelativePath(url)
-        ? joinUrlAndPath(window.location.origin, url, preservePathSegments)
-        : ensureProtocol(url)
+      base = isRelativePath(url) ? combineUrlAndPath(window.location.origin, url) : ensureProtocol(url)
     }
 
     // Extract search params from base URL if any
@@ -113,10 +85,7 @@ export const mergeUrls = (
     const pathParams = new URLSearchParams(pathQuery || '')
 
     // Merge the baseUrl and path
-    const mergedUrl =
-      !appendPath && url === path
-        ? baseUrl
-        : joinUrlAndPath(baseUrl, pathWithoutQuery, preservePathSegments, appendPath)
+    const mergedUrl = url === path ? baseUrl : combineUrlAndPath(baseUrl, pathWithoutQuery)
 
     // Merge all search params
     const mergedSearchParams = mergeSearchParams(baseParams, pathParams, urlParams)
@@ -126,7 +95,7 @@ export const mergeUrls = (
     return search ? `${mergedUrl}?${search}` : mergedUrl
   }
   if (path) {
-    return joinUrlAndPath(url, path, preservePathSegments, appendPath)
+    return combineUrlAndPath(url, path)
   }
   return ''
 }

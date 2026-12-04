@@ -18,7 +18,7 @@
     "rest",
     "testing"
   ],
-  "version": "3.30.2",
+  "version": "3.29.2",
   "engines": {
     "node": ">=22"
   },
@@ -347,7 +347,8 @@
     "radix-vue": "catalog:*",
     "set-cookie-parser": "catalog:*",
     "vue": "catalog:*",
-    "yaml": "catalog:*"
+    "yaml": "catalog:*",
+    "zod": "catalog:*"
   },
   "devDependencies": {
     "@tailwindcss/cli": "catalog:*",

@@ -4,7 +4,6 @@ import type {
   ApiReferencePlugin as OriginalApiReferencePlugin,
   PluginAuthState,
   PluginDocumentType,
-  PluginTheme,
   SpecificationExtension,
   ViewComponent,
 } from '@scalar/types/api-reference'
@@ -22,20 +21,6 @@ type CreatePluginManagerParams = {
    * stored secrets and the selected security schemes without being able to mutate them.
    */
   auth?: PluginAuthState
-  /**
-   * Whether a built-in theme already uses a slug, so a plugin cannot take it.
-   *
-   * Passed in rather than imported, because `@scalar/themes` contains the CSS of every built-in theme and this
-   * module is also published on its own as `@scalar/api-reference/plugins`.
-   */
-  isReservedThemeSlug?: (slug: string) => boolean
-}
-
-/** Explain why a theme is missing. Only in the browser, so a server does not log it for every request. */
-const warnSkippedTheme = (pluginName: string, reason: string): void => {
-  if (typeof window !== 'undefined') {
-    console.warn(`[@scalar/api-reference] Skipped a theme from the plugin "${pluginName}": ${reason}.`)
-  }
 }
 
 /**
@@ -82,11 +67,7 @@ const getPluginViewId = (documentSlug: string, pluginName: string, viewName: Plu
  *
  * This store manages all plugins registered with the API client
  */
-export const createPluginManager = ({
-  plugins = [],
-  auth,
-  isReservedThemeSlug = () => false,
-}: CreatePluginManagerParams) => {
+export const createPluginManager = ({ plugins = [], auth }: CreatePluginManagerParams) => {
   const registeredPlugins = new Map<string, ReturnType<ApiReferencePlugin>>()
 
   // Fall back to an empty read-only auth state so hooks and `getAuthState` always have an accessor.
@@ -98,30 +79,7 @@ export const createPluginManager = ({
     registeredPlugins.set(pluginInstance.name, pluginInstance)
   })
 
-  /**
-   * Every plugin's themes, in registration order. Plugin output is not validated at runtime (and `pluginUrls`
-   * modules are plain JavaScript), so entries that cannot be used are skipped here. The first theme with a slug
-   * wins, as with document types.
-   */
-  const themes: PluginTheme[] = []
-  for (const plugin of registeredPlugins.values()) {
-    for (const theme of Array.isArray(plugin.themes) ? plugin.themes : []) {
-      if (typeof theme?.slug !== 'string' || !theme.slug || typeof theme.theme !== 'string') {
-        warnSkippedTheme(plugin.name, 'it has no slug or no CSS')
-      } else if (isReservedThemeSlug(theme.slug)) {
-        warnSkippedTheme(plugin.name, `"${theme.slug}" is a built-in theme name`)
-      } else if (themes.some(({ slug }) => slug === theme.slug)) {
-        warnSkippedTheme(plugin.name, `"${theme.slug}" is already registered`)
-      } else {
-        const name = typeof theme.name === 'string' && theme.name.trim() ? theme.name : theme.slug
-        themes.push({ ...theme, name })
-      }
-    }
-  }
-
   return {
-    /** The themes plugins added to the list of available themes, in registration order */
-    getThemes: (): PluginTheme[] => themes,
     /** Markdown enhancements from explicitly registered plugins. */
     getMarkdownRenderHooks: (): MarkdownRenderHook[] =>
       Array.from(registeredPlugins.values()).flatMap((plugin) => (plugin.markdown ? [plugin.markdown] : [])),

@@ -5,43 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { getExampleContent } from './get-example-content'
 
 describe('get-example-content', () => {
-  it('omits a forbidden property from generated JSON and XML responses', () => {
-    const schema = coerceValue(SchemaObjectSchema, {
-      type: 'object',
-      xml: { name: 'result' },
-      required: ['mode'],
-      properties: {
-        mode: { type: 'string', enum: ['basic'] },
-        extra: { type: 'string', enum: ['generated'] },
-      },
-      not: { required: ['extra'] },
-    })
-
-    expect(getExampleContent({ schema }, undefined)).toBe(JSON.stringify({ mode: 'basic' }, null, 2))
-    expect(getExampleContent({ schema }, undefined, { contentType: 'application/xml' })).toBe(
-      '<?xml version="1.0" encoding="UTF-8"?>\n<result>\n  <mode>basic</mode>\n</result>',
-    )
-  })
-
-  it.each([
-    { branch: 0, expected: '1' },
-    { branch: 1, expected: '-1' },
-  ])('renders an exclusive JSON example for numeric branch $branch', ({ branch, expected }) => {
-    const schema = coerceValue(SchemaObjectSchema, {
-      oneOf: [
-        { type: 'integer', minimum: 0 },
-        { type: 'integer', maximum: 0 },
-      ],
-    })
-
-    expect(
-      getExampleContent({ schema }, undefined, {
-        contentType: 'application/json',
-        compositionSelection: { oneOf: branch },
-      }),
-    ).toBe(expected)
-  })
-
   it.each([
     { openapiVersion: '3.0.4', jsonSchemaDialect: undefined, expected: [1, 1, 1] },
     { openapiVersion: '3.1.2', jsonSchemaDialect: undefined, expected: [2, 1, 1] },
@@ -57,21 +20,6 @@ describe('get-example-content', () => {
       maxContains: options.jsonSchemaDialect ? 0 : 1,
     } as SchemaObject
     expect(JSON.parse(getExampleContent({ schema }, undefined, options)!)).toStrictEqual(expected)
-  })
-
-  it('formats the generated allOf response using the enum intersection', () => {
-    const schema = coerceValue(SchemaObjectSchema, {
-      allOf: [
-        ['red', 'blue'],
-        ['green', 'blue'],
-      ].map((values) => ({
-        type: 'object',
-        required: ['color'],
-        properties: { color: { type: 'string', enum: values } },
-      })),
-    })
-
-    expect(getExampleContent({ schema }, undefined)).toBe('{\n  "color": "blue"\n}')
   })
 
   it.each([false, true])('generates finite recursive array examples with a root reference: %s', (rootReference) => {

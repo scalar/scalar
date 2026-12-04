@@ -1,6 +1,5 @@
 import type { Plugin } from '@scalar/types/snippetz'
 
-import { getBasicAuth } from '@/libs/basic-auth'
 import { javaBody, quoteJava } from '@/libs/java'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
@@ -10,8 +9,7 @@ export const javaAsynchttp: Plugin = {
   client: 'asynchttp',
   title: 'AsyncHttp',
   generate(request, configuration) {
-    const auth = getBasicAuth(request, configuration)
-    const prepared = prepareRequest(request)
+    const prepared = prepareRequest(request, configuration)
     const { url, method, headers, body } = prepared
     const boundary = multipartFileBoundary(prepared)
     return [
@@ -22,14 +20,6 @@ export const javaAsynchttp: Plugin = {
         ({ name, value }) =>
           `    .addHeader(${quoteJava(name)}, ${boundary && name.toLowerCase() === 'content-type' ? `${quoteJava(value)}.replace(${quoteJava(boundary)}, boundary)` : quoteJava(value)})`,
       ),
-      ...(auth
-        ? [
-            `    .setRealm(org.asynchttpclient.Dsl.basicAuthRealm(${quoteJava(auth.username)}, ${quoteJava(auth.password)})`,
-            '      .setCharset(java.nio.charset.StandardCharsets.UTF_8)',
-            '      .setUsePreemptiveAuth(true)',
-            '      .build())',
-          ]
-        : []),
       ...(body ? ['    .setBody(body.toByteArray())'] : []),
       '    .execute()',
       '    .get();',

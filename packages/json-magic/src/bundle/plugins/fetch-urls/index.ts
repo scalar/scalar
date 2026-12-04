@@ -73,7 +73,6 @@ export async function fetchUrl(
         ok: true,
         data: options?.parseAs === 'text' ? body : normalize(body),
         raw: body,
-        ...(result.redirected && result.url ? { retrievalUrl: result.url } : {}),
       }
     }
 

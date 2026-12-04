@@ -1,17 +1,5 @@
 # @scalar/server-side-rendering
 
-## 0.1.80
-
-No changes in this release.
-
-## 0.1.79
-
-No changes in this release.
-
-## 0.1.78
-
-No changes in this release.
-
 ## 0.1.77
 
 No changes in this release.

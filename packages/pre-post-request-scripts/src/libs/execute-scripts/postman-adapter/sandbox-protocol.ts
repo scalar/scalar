@@ -90,8 +90,6 @@ export type SandboxDoneMessage = {
   /** Mutated postman request (`execution.request`) for pre-request scripts. */
   request?: PostmanRequestDefinition
   error?: string
-  /** The script error was already included in a `test-results` message. */
-  errorReported?: true
 }
 
 export type SandboxOutboundMessage =

@@ -4,7 +4,7 @@
     "enabled": false
   },
   "timezone": "Europe/Berlin",
-  "schedule": ["* * * * 1"],
+  "schedule": ["* 6-9 * * 1"],
   "prConcurrentLimit": 5,
   "prHourlyLimit": 0,
   "labels": ["dependencies"],
@@ -16,10 +16,6 @@
     "ghActionsLock": "v0.5.1"
   },
   "vulnerabilityAlerts": {
-    "groupName": "security updates",
-    "groupSingleUpdates": true,
-    "separateMajorMinor": false,
-    "recreateWhen": "always",
     "rangeStrategy": "bump",
     "assignees": ["@hanspagel"],
     "labels": ["dependencies", "security"]
@@ -94,6 +90,7 @@
       "description": "Retain review warnings for secret-consuming actions in the weekly GitHub Actions group",
       "matchDepTypes": ["action"],
       "matchPackageNames": [
+        "relative-ci/agent-action",
         "cloudflare/wrangler-action",
         "changesets/action",
         "peter-evans/create-pull-request",
@@ -102,6 +99,7 @@
         "daun/playwright-report-summary",
         "thollander/actions-comment-pull-request",
         "amannn/action-semantic-pull-request",
+        "fjogeleit/http-request-action",
         "useblacksmith/build-push-action",
         "docker/login-action"
       ],
@@ -116,25 +114,6 @@
       "matchManagers": ["npm"],
       "matchDepTypes": ["peerDependencies"],
       "enabled": false
-    },
-    {
-      "description": "Preserve dependency compatibility ranges for FastAPI consumers",
-      "matchManagers": ["pep621"],
-      "matchFileNames": ["integrations/fastapi/pyproject.toml"],
-      "rangeStrategy": "widen"
-    },
-    {
-      "description": "Keep changes to the supported Python versions deliberate",
-      "matchManagers": ["pep621"],
-      "matchFileNames": ["integrations/fastapi/pyproject.toml"],
-      "matchDepTypes": ["requires-python"],
-      "enabled": false
-    },
-    {
-      "description": "Update Rust's lockfile for compatible releases without raising consumer minimums",
-      "matchManagers": ["cargo"],
-      "matchFileNames": ["integrations/rust/Cargo.toml"],
-      "rangeStrategy": "update-lockfile"
     },
     {
       "description": "Preserve the Node 24 runtime and type lane; Node 26 is deferred",
@@ -230,12 +209,6 @@
       "description": "Keep Spring Boot dependencies as low as possible for best compatibility",
       "matchFileNames": ["integrations/java/**"],
       "matchPackageNames": ["org.springframework.boot:*"],
-      "enabled": false
-    },
-    {
-      "description": "The Java release workflow sets the Scalar parent POM version",
-      "matchManagers": ["maven"],
-      "matchPackageNames": ["com.scalar.maven:scalar-parent"],
       "enabled": false
     },
     {
