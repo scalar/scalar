@@ -81,6 +81,9 @@ const CLASS_RULES: Record<string, (c: string) => boolean> = {
   section: (c) => c === 'footnotes',
 }
 const PROTOCOLS: Record<string, string[]> = {
+  // Not in the schema's protocol list. `action` only acts on a `<form>`, which is never allowed,
+  // but a `javascript:` URL has no business in the output, wherever it lands.
+  action: ['http', 'https'],
   href: ['http', 'https', 'irc', 'ircs', 'mailto', 'xmpp'],
   cite: ['http', 'https'],
   longdesc: ['http', 'https'],

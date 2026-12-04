@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 import { parse, parseFragment, serialize } from 'parse5'
 
 import { PROTOTYPE, SHIPPED } from './paths.mjs'
@@ -35,6 +37,7 @@ const PER = {
   source: ['srcset'],
 }
 const URLS = {
+  action: ['http', 'https'],
   href: ['http', 'https', 'irc', 'ircs', 'mailto', 'xmpp'],
   cite: ['http', 'https'],
   longdesc: ['http', 'https'],
@@ -55,11 +58,15 @@ const urlOk = (v, list) => {
  * inside: every node of the output must stay inside the container, and the container's next
  * sibling must stay where it was.
  */
+// The host's ids and the marker text carry a per-process nonce: outputs may keep an `id`, and one
+// of `z` used to be found before the host's own `#z`, which read as the page after it moving.
+const NONCE = randomBytes(6).toString('hex')
+const [H, M, S, Z] = ['h', 'm', 's', 'z'].map((k) => `${k}${NONCE}`)
 const HOSTS = {
-  div: (out) => `<div id="h"><div id="m">${out}</div><p id="s">after</p></div><p id="z">end</p>`,
+  div: (out) => `<div id="${H}"><div id="${M}">${out}</div><p id="${S}">after</p></div><p id="${Z}">end</p>`,
   'table cell': (out) =>
-    `<table id="h"><tr><td id="m">${out}</td><td id="s">sibling</td></tr></table><p id="z">end</p>`,
-  'list item': (out) => `<ul id="h"><li id="m">${out}</li><li id="s">sibling</li></ul><p id="z">end</p>`,
+    `<table id="${H}"><tr><td id="${M}">${out}</td><td id="${S}">sibling</td></tr></table><p id="${Z}">end</p>`,
+  'list item': (out) => `<ul id="${H}"><li id="${M}">${out}</li><li id="${S}">sibling</li></ul><p id="${Z}">end</p>`,
 }
 const byId = (node, id) => {
   if (node.attrs?.some((a) => a.name === 'id' && a.value === id)) return node
@@ -70,14 +77,14 @@ const byId = (node, id) => {
   return null
 }
 /** Text of the output, so it can be found again in the host document. */
-const MARKER = 'zq9marker'
+const MARKER = `marker${NONCE}`
 export const escapesContainer = (out) => {
   const errs = []
   for (const [name, host] of Object.entries(HOSTS)) {
     const doc = parse(host(`${out}<i>${MARKER}</i>`))
-    const container = byId(doc, 'm')
-    const sibling = byId(doc, 's')
-    const end = byId(doc, 'z')
+    const container = byId(doc, M)
+    const sibling = byId(doc, S)
+    const end = byId(doc, Z)
     const inside = (n) => {
       for (let p = n; p; p = p.parentNode) if (p === container) return true
       return false
@@ -93,7 +100,16 @@ export const escapesContainer = (out) => {
   return errs
 }
 
+/** A checker that cannot parse an output must not end the run or pass it: that is a violation too. */
 export const problems = (out, removed) => {
+  try {
+    return checkProblems(out, removed)
+  } catch (error) {
+    return [`checker threw: ${error?.message ?? error}`]
+  }
+}
+
+const checkProblems = (out, removed) => {
   const errs = [...escapesContainer(out)]
   for (const scriptingEnabled of [true, false]) {
     const walk = (n) => {
