@@ -14,7 +14,7 @@ import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 
 import { decodeHtml } from './entities'
 
-const VOID = new Set([
+export const VOID = new Set([
   'area',
   'base',
   'br',
@@ -858,23 +858,18 @@ export class Writer {
 const ATTR_NAME = /[^\t\n\f\r />][^\t\n\f\r /=>]*/y
 const WS = /[\t\n\f\r ]*/y
 
+/** What the tokenizer reports to: the `Writer`, or a tree builder. */
+export type TokenSink = Partial<Pick<Writer, 'onText' | 'onComment' | 'onEnd' | 'onRawText'>> & {
+  trackHref?: boolean
+  onStart: (tag: string, attrs: [string, string | null][], isVoid: boolean, href?: [start: number, end: number]) => void
+}
+
 /**
  * Splits HTML into text, tags and raw text, following the HTML tokenizer's
  * rules closely enough for well-formed input. Comments, doctypes and
  * processing instructions are dropped, as the sanitizer drops them today.
  */
-export const tokenize = (
-  s: string,
-  w: Partial<Pick<Writer, 'onText' | 'onComment' | 'onEnd' | 'onRawText'>> & {
-    trackHref?: boolean
-    onStart: (
-      tag: string,
-      attrs: [string, string | null][],
-      isVoid: boolean,
-      href?: [start: number, end: number],
-    ) => void
-  },
-): void => {
+export const tokenize = (s: string, w: TokenSink): void => {
   let dash = 0
   let bang = 0
   let i = 0

@@ -34,6 +34,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./convert": {
+      "types": "./dist/convert/index.d.ts",
+      "import": "./dist/convert/index.js",
+      "default": "./dist/convert/index.js"
+    },
     "./renderer": {
       "types": "./dist/markdown/markdown.d.ts",
       "import": "./dist/markdown/markdown.js",

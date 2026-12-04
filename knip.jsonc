@@ -248,8 +248,8 @@
       ]
     },
     "packages/markdown": {
-      // Every published `exports` entry: `./renderer` keeps the unified renderer for @scalar/code-highlight
-      "entry": ["src/index.ts", "src/markdown/markdown.ts"]
+      // Include the Copy as Markdown converter and the renderer used by @scalar/code-highlight.
+      "entry": ["src/index.ts", "src/convert/index.ts", "src/markdown/markdown.ts"]
     },
     "packages/icons": {
       "ignoreFiles": ["src/library/.svglintrc.js"],

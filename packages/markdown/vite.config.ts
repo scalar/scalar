@@ -65,8 +65,8 @@ export default defineConfig({
         // One file per module, dependencies included. With shared chunks, every bundled
         // dependency landed in one chunk that the root entry imported, so `htmlFromMarkdown`
         // dragged the whole unified stack (and parse5) into every consumer's initial load,
-        // even though only the "Copy as Markdown" helpers use it. Separate files let a
-        // consumer's bundler drop what it never imports, as `sideEffects: false` allows.
+        // even when a consumer only uses the new pipeline. Separate files let bundlers drop
+        // the legacy converters and renderer when they are unused, as `sideEffects: false` allows.
         preserveModules: true,
         preserveModulesRoot: './src',
         entryFileNames: (chunk) => {
