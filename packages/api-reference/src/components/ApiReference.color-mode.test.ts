@@ -1,7 +1,8 @@
 import { ScalarTeleport } from '@scalar/components/teleport'
+import { type DarkLightMode, getInheritedColorMode } from '@scalar/helpers/theme/color-mode'
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
 import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
@@ -15,17 +16,18 @@ const content = { openapi: '3.1.0', info: { title: 'Test API', version: '1.0.0' 
 const mountReference = async (
   root: Document | ShadowRoot,
   configuration: Partial<ApiReferenceConfiguration> = {},
-): Promise<void> => {
+): Promise<VueWrapper> => {
   const container = document.createElement('div')
   ;(root instanceof Document ? root.body : root).append(container)
 
-  mount(ApiReference, {
+  const wrapper = mount(ApiReference, {
     attachTo: container,
     props: { configuration: { content, showDeveloperTools: 'never', ...configuration } },
     slots: { footer: () => h(ScalarTeleport, () => h('div', { id: 'popup' })) },
     global: { provide: { [DOCUMENT_ROOT_SYMBOL]: root } },
   })
   await flushPromises()
+  return wrapper
 }
 
 const createShadowRoot = (): ShadowRoot => {
@@ -34,10 +36,10 @@ const createShadowRoot = (): ShadowRoot => {
   return host.attachShadow({ mode: 'open' })
 }
 
-/** The color mode an element in the embed inherits from its closest themed ancestor */
-const getInheritedMode = (root: Document | ShadowRoot, selector: string): string | undefined => {
-  const themed = root.querySelector(selector)?.closest('.dark-mode, .light-mode')
-  return ['dark-mode', 'light-mode'].find((mode) => themed?.classList.contains(mode))
+/** The color mode an element in the embed renders in */
+const getRenderedMode = (root: Document | ShadowRoot, selector: string): DarkLightMode | undefined => {
+  const element = root.querySelector(selector)
+  return element ? getInheritedColorMode(element) : undefined
 }
 
 describe('ApiReference.color-mode', () => {
@@ -55,8 +57,8 @@ describe('ApiReference.color-mode', () => {
     const root = createShadowRoot()
     await mountReference(root, { darkMode: true })
 
-    expect(getInheritedMode(root, '.scalar-api-reference')).toBe('dark-mode')
-    expect(getInheritedMode(root, '#popup')).toBe('dark-mode')
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('dark')
+    expect(getRenderedMode(root, '#popup')).toBe('dark')
     expect(root.querySelector('.scalar-api-reference')?.contains(root.querySelector('#popup'))).toBe(false)
     expect(document.body.className).toBe('light-mode')
   })
@@ -70,7 +72,7 @@ describe('ApiReference.color-mode', () => {
     const root = createShadowRoot()
     await mountReference(root)
 
-    expect(getInheritedMode(root, '.scalar-api-reference')).toBe(`${preference}-mode`)
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe(preference)
   })
 
   it('themes the localhost shell inside a shadow root', async () => {
@@ -88,7 +90,7 @@ describe('ApiReference.color-mode', () => {
     root.querySelector<HTMLElement>('[aria-label="Set light mode"]')?.click()
     await flushPromises()
 
-    expect(getInheritedMode(root, '.scalar-api-reference')).toBe('light-mode')
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('light')
     expect(localStorage.getItem('colorMode')).toBe('light')
   })
 
@@ -97,7 +99,7 @@ describe('ApiReference.color-mode', () => {
     const root = createShadowRoot()
     await mountReference(root, { darkMode: true })
 
-    expect(getInheritedMode(root, '.scalar-api-reference')).toBe('light-mode')
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('light')
   })
 
   it('prefers the forced mode over the saved one', async () => {
@@ -105,7 +107,19 @@ describe('ApiReference.color-mode', () => {
     const root = createShadowRoot()
     await mountReference(root, { forceDarkModeState: 'dark' })
 
-    expect(getInheritedMode(root, '.scalar-api-reference')).toBe('dark-mode')
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('dark')
+  })
+
+  it('follows a forced mode that is set after mounting', async () => {
+    const root = createShadowRoot()
+    const wrapper = await mountReference(root, { darkMode: false })
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('light')
+
+    await wrapper.setProps({ configuration: { content, showDeveloperTools: 'never', forceDarkModeState: 'dark' } })
+    await flushPromises()
+
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('dark')
+    expect(document.body.className).toBe('light-mode')
   })
 
   it('keeps the class and the popups on the body of a normal page', async () => {

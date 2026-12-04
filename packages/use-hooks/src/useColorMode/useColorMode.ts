@@ -85,15 +85,21 @@ export function useColorMode(
     set: (value) => setColorMode(value ? 'dark' : 'light'),
   })
 
+  /**
+   * The mode that is rendered, with the host mode and the override applied.
+   * A static override of `system` has historically rendered as light.
+   */
+  const appliedColorMode = computed<DarkLightMode>(() =>
+    (hostMode.value ?? overrideColorMode ?? darkLightMode.value) === 'dark' ? 'dark' : 'light',
+  )
+
   /** Applies the appropriate color mode class to the body. */
   function applyBodyColorMode(): void {
     if (typeof document === 'undefined' || typeof window === 'undefined' || isShadowRoot(documentRoot)) {
       return
     }
 
-    const classMode = hostMode.value ?? overrideColorMode ?? darkLightMode.value
-    // A static override of `system` has historically applied the light body class.
-    applyColorMode(classMode === 'dark' ? 'dark' : 'light')
+    applyColorMode(appliedColorMode.value)
   }
 
   // Preserve the saved preference underneath the reactive host mode.
@@ -137,6 +143,8 @@ export function useColorMode(
     }),
     /** The computed dark/light mode (writable). */
     darkLightMode,
+    /** The mode that is rendered. Use it to put the mode class on an element inside a shadow root. */
+    appliedColorMode,
     /** Whether the current color mode is dark (writable). */
     isDarkMode,
     /** Toggles the color mode between light and dark. */

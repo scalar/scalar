@@ -1,5 +1,6 @@
 ---
 '@scalar/api-reference': patch
+'@scalar/helpers': patch
 '@scalar/use-hooks': patch
 ---
 

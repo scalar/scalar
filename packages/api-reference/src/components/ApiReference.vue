@@ -43,6 +43,7 @@ import { getActiveElement } from '@scalar/helpers/dom/get-active-element'
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { toJsonCompatible } from '@scalar/helpers/object/to-json-compatible'
 import { slugify } from '@scalar/helpers/string/slugify'
+import { getColorModeClass } from '@scalar/helpers/theme/color-mode'
 import { isLocalUrl } from '@scalar/helpers/url/is-local-url'
 import { makePoweredByUrl } from '@scalar/helpers/url/make-powered-by-url'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
@@ -234,6 +235,11 @@ const isEmbedded = isShadowRoot(documentRoot)
 /**
  * Popups in an embed render into a target next to the reference, so they get its theme colors.
  * On a normal page they keep going to the body.
+ *
+ * The target is at the end of the template. It is the one <ScalarTeleportRoot> renders, which we
+ * cannot use because it would also redirect the popups of normal pages.
+ *
+ * @see ScalarTeleportRoot
  */
 const teleportTargetId = isEmbedded ? useProvideTeleport() : undefined
 
@@ -809,15 +815,21 @@ useMutationObserver(docusaurusRoot, syncDocusaurusColorMode, {
   attributeFilter: ['data-theme'],
 })
 
-const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
+const {
+  toggleColorMode,
+  isDarkMode: browserIsDarkMode,
+  appliedColorMode,
+} = useColorMode({
   initialColorMode: {
     true: 'dark' as const,
     false: 'light' as const,
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
+  // `overrideColorMode` is only read once, so an embed also passes the forced mode here to follow
+  // a configuration that changes later
   hostColorMode: () =>
-    docusaurusRoot.value
+    docusaurusRoot.value || isEmbedded
       ? (mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value)
       : undefined,
 })
@@ -830,20 +842,10 @@ const isDarkMode = computed(() =>
   hydrationState.value ? hydratedIsDarkMode : browserIsDarkMode.value,
 )
 
-/**
- * The color mode class for an embed, which cannot use the one on the host page's body.
- *
- * The forced mode is read from the configuration, because other color mode toggles on the page
- * share the state behind `isDarkMode` and can change it.
- */
-const embeddedColorModeClass = computed<string | undefined>(() => {
-  if (!isEmbedded) {
-    return undefined
-  }
-  const forcedMode = mergedConfig.value.forceDarkModeState
-  const isDark = forcedMode ? forcedMode === 'dark' : isDarkMode.value
-  return isDark ? 'dark-mode' : 'light-mode'
-})
+/** The color mode class for an embed, which cannot use the one on the host page's body */
+const embeddedColorModeClass = computed<string | undefined>(() =>
+  isEmbedded ? getColorModeClass(appliedColorMode.value) : undefined,
+)
 
 /**
  * The active document passed to the search modal. Both OpenAPI and AsyncAPI

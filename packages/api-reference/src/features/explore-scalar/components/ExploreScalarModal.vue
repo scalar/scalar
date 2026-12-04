@@ -2,6 +2,7 @@
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarModal, type ModalState } from '@scalar/components/modal'
 import { ScalarTooltip } from '@scalar/components/tooltip'
+import { getInheritedColorMode } from '@scalar/helpers/theme/color-mode'
 import {
   ScalarIconArrowLeft,
   ScalarIconGlobe,
@@ -153,14 +154,6 @@ const changeStep = async (next: 'overview' | 'demo'): Promise<void> => {
   await resize.finished.catch(() => undefined)
 }
 
-/**
- * The booking calendar follows the color mode it renders in. We look at its ancestors only,
- * because code samples elsewhere on the page are always dark.
- */
-const isInDarkMode = (element: HTMLElement): boolean =>
-  element.closest('.dark-mode, .light-mode')?.classList.contains('dark-mode') ??
-  false
-
 const showDemo = async (): Promise<void> => {
   calFailed.value = false
   const morph = changeStep('demo')
@@ -174,9 +167,10 @@ const showDemo = async (): Promise<void> => {
   }
 
   try {
+    // The mode around the calendar, not any `.dark-mode` on the page: code samples are always dark
     await mountCalInline(
       calEl.value,
-      isInDarkMode(calEl.value) ? 'dark' : 'light',
+      getInheritedColorMode(calEl.value) ?? 'light',
     )
   } catch {
     // The booking page link under the calendar is the way out when the embed cannot load
