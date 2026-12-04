@@ -21,6 +21,7 @@ import {
   ListboxOptions,
 } from '@headlessui/vue'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
+import type { VNode } from 'vue'
 
 import { ScalarFloating, type ScalarFloatingOptions } from '../ScalarFloating'
 import ScalarListboxOption from './ScalarListboxItem.vue'
@@ -59,6 +60,17 @@ defineSlots<{
 
 defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
+
+/**
+ * Headless UI waits two animation frames to focus the listbox after a click.
+ * Focus the mounted options immediately so Escape reaches the listbox before
+ * the enclosing dialog can handle it.
+ */
+const focusOptions = ({ el }: VNode): void => {
+  if (el instanceof HTMLElement) {
+    el.focus({ preventScroll: true })
+  }
+}
 </script>
 <template>
   <Listbox
@@ -93,7 +105,8 @@ const { cx } = useBindCx()
           <div class="custom-scroll min-h-0 flex-1 rounded-[inherit]">
             <!-- Options list -->
             <ListboxOptions
-              class="flex flex-col gap-0.75 p-0.75 -outline-offset-1">
+              class="flex flex-col gap-0.75 p-0.75 -outline-offset-1"
+              @vue:mounted="focusOptions">
               <ScalarListboxOption
                 v-for="option in options"
                 :key="option.id"
