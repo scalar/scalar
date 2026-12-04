@@ -4,15 +4,17 @@ import type { RouteLocationNormalizedGeneric } from 'vue-router'
 
 import type { ScalarClientAppRouteParams } from '@/features/app/helpers/routes'
 
+type RouteWithParams = Pick<RouteLocationNormalizedGeneric, 'params'>
+
 /** Extracts a string parameter from the route */
-export function getRouteParam(paramName: 'method', route: RouteLocationNormalizedGeneric | null): HttpMethod | undefined
+export function getRouteParam(paramName: 'method', route: RouteWithParams | null): HttpMethod | undefined
 export function getRouteParam(
   paramName: Exclude<ScalarClientAppRouteParams, 'method'>,
-  route: RouteLocationNormalizedGeneric | null,
+  route: RouteWithParams | null,
 ): string | undefined
 export function getRouteParam(
   paramName: ScalarClientAppRouteParams,
-  route: RouteLocationNormalizedGeneric | null,
+  route: RouteWithParams | null,
 ): string | undefined {
   const param = route?.params[paramName]
 

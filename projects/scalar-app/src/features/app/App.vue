@@ -22,7 +22,7 @@ import { ScalarToasts } from '@scalar/use-toasts'
 import { extensions } from '@scalar/workspace-store/schemas/extensions'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { RouterView } from 'vue-router'
+import { type RouteLocationNormalizedGeneric, RouterView } from 'vue-router'
 
 import { ApiHostingBetaPrompt } from '@/features/api-hosting-beta'
 import AppHeader from '@/features/app/components/AppHeader.vue'
@@ -34,12 +34,15 @@ import PublishDocumentModal from '@/features/app/components/PublishDocumentModal
 import SplashScreen from '@/features/app/components/SplashScreen.vue'
 import SyncConflictResolutionEditor from '@/features/app/components/SyncConflictResolutionEditor.vue'
 import ThemeStyle from '@/features/app/components/ThemeStyle.vue'
+import { getRouteParam } from '@/features/app/helpers/get-route-param'
+import { isRouteOperationRemoved } from '@/features/app/helpers/is-route-operation-removed'
 import type { RouteProps } from '@/features/app/helpers/routes'
 import { useDocumentSync } from '@/features/app/hooks/use-document-sync'
 import { useDocumentWatcher } from '@/features/app/hooks/use-document-watcher'
 import type { CommandPaletteState } from '@/features/command-palette/hooks/use-command-palette-state'
 import TheCommandPalette from '@/features/command-palette/TheCommandPalette.vue'
 import { useMonacoEditorConfiguration } from '@/features/editor'
+import { getTabDetails } from '@/helpers/get-tab-details'
 import { useAuth } from '@/hooks/use-auth'
 import { useColorMode } from '@/hooks/use-color-mode'
 import { useThemes } from '@/hooks/use-themes'
@@ -175,6 +178,74 @@ useDocumentWatcher({
     app.store.value?.workspace[extensions.workspace.activeDocument],
   store: app.store,
   initialTimeout: DEFAULT_DOCUMENT_WATCH_TIMEOUT,
+  onRebase: async (documentName, previousDocument): Promise<void> => {
+    // The URL can already point to another workspace while its store is still loading.
+    const route = app.router.currentRoute.value
+    const workspace = app.workspace.activeWorkspace.value
+    const store = app.store.value
+    const document = store?.workspace.documents[documentName]
+    if (
+      !workspace ||
+      !store ||
+      !isOpenApiDocument(document) ||
+      getRouteParam('teamSlug', route) !== workspace.teamSlug ||
+      getRouteParam('workspaceSlug', route) !== workspace.slug
+    ) {
+      return
+    }
+
+    const pointsToRemovedOperation = (
+      location: Pick<RouteLocationNormalizedGeneric, 'params'>,
+    ): boolean => {
+      const path = getRouteParam('pathEncoded', location)
+      const method = location.params.method
+      return (
+        getRouteParam('teamSlug', location) === workspace.teamSlug &&
+        getRouteParam('workspaceSlug', location) === workspace.slug &&
+        getRouteParam('documentSlug', location) === documentName &&
+        Boolean(
+          path &&
+          typeof method === 'string' &&
+          isRouteOperationRemoved(previousDocument, document, path, method),
+        )
+      )
+    }
+
+    const overview = {
+      name: 'document.overview',
+      params: {
+        teamSlug: workspace.teamSlug,
+        workspaceSlug: workspace.slug,
+        documentSlug: documentName,
+      },
+    }
+    const tabs = store.workspace['x-scalar-tabs'] ?? []
+    const activeTab = store.workspace['x-scalar-active-tab'] ?? 0
+    // Let route sync update the active tab. Redirect inactive tabs in place so their order stays intact.
+    const updatedTabs = tabs.map((tab, index) => {
+      if (
+        index === activeTab ||
+        !pointsToRemovedOperation(app.router.resolve(tab.path))
+      ) {
+        return tab
+      }
+      return {
+        ...getTabDetails({
+          workspace: workspace.slug,
+          document: documentName,
+          getEntryByLocation: app.sidebar.getEntryByLocation,
+        }),
+        path: app.router.resolve(overview).path,
+      }
+    })
+    if (updatedTabs.some((tab, index) => tab !== tabs[index])) {
+      store.update('x-scalar-tabs', updatedTabs)
+    }
+
+    if (pointsToRemovedOperation(route)) {
+      await app.router.replace(overview)
+    }
+  },
 })
 
 /** Color mode */

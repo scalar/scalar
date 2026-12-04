@@ -9,7 +9,7 @@ import { type WorkspaceStore, createWorkspaceStore } from '@scalar/workspace-sto
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type VueWrapper, mount } from '@vue/test-utils'
 import { afterEach, assert, describe, expect, it, vi } from 'vitest'
-import { defineComponent, nextTick, ref } from 'vue'
+import { defineComponent, nextTick, ref, shallowRef } from 'vue'
 
 import { useDocumentWatcher } from '@/features/app/hooks/use-document-watcher'
 
@@ -54,7 +54,7 @@ describe('use-document-watcher', () => {
     }
   })
 
-  it('rebases the document with the remote source', async () => {
+  it('passes the previous document to the callback after applying a rebase', async () => {
     vi.useFakeTimers()
     let title = 'My API'
     // In-memory responses keep the polling clock independent of socket timers.
@@ -65,13 +65,83 @@ describe('use-document-watcher', () => {
     document['x-scalar-watch-mode'] = true
     title = 'New updated API'
 
+    const onRebase = vi.fn<NonNullable<Parameters<typeof useDocumentWatcher>[0]['onRebase']>>(() => {
+      expect(store.workspace.documents['default']?.info?.title).toBe('New updated API')
+      return Promise.resolve()
+    })
     const initialTimeout = 200
-    mountWatcher({ documentName: ref('default'), store, initialTimeout })
+    mountWatcher({ documentName: ref('default'), store, initialTimeout, onRebase })
 
     await vi.advanceTimersByTimeAsync(initialTimeout - 1)
     expect(store.workspace.documents['default']?.info?.title).toBe('My API')
+    expect(onRebase).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
     expect(store.workspace.documents['default']?.info?.title).toBe('New updated API')
+    expect(onRebase).toHaveBeenCalledExactlyOnceWith('default', document)
+    expect(onRebase.mock.calls[0]?.[1]).toBe(document)
+    expect(document.info?.title).toBe('My API')
+  })
+
+  it.each(['store', 'document name'])('skips the callback when the %s changes during a rebase', async (changed) => {
+    vi.useFakeTimers()
+    let respond: ((response: Response) => void) | undefined
+    const pendingResponse = new Promise<Response>((resolve) => {
+      respond = resolve
+    })
+    const fetch = vi.fn(() => pendingResponse).mockResolvedValueOnce(Response.json(createDocument('My API')))
+    const originalStore = createWorkspaceStore({ fetch })
+    await originalStore.addDocument({
+      name: 'default',
+      url: 'https://example.com/openapi.json',
+      meta: { 'x-scalar-watch-mode': true },
+    })
+    const store = shallowRef(originalStore)
+    const documentName = ref('default')
+    const onRebase = vi.fn().mockResolvedValue(undefined)
+    const initialTimeout = 200
+    mountWatcher({ documentName, store, initialTimeout, onRebase })
+
+    await vi.advanceTimersByTimeAsync(initialTimeout)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    if (changed === 'store') {
+      store.value = createWorkspaceStore()
+    } else {
+      documentName.value = 'other'
+    }
+    assert(respond)
+    respond(Response.json(createDocument('New updated API')))
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(originalStore.workspace.documents['default']?.info?.title).toBe('New updated API')
+    expect(onRebase).not.toHaveBeenCalled()
+  })
+
+  it('keeps the normal polling interval when the callback rejects after applying a rebase', async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn(() => Promise.resolve(Response.json(createDocument('New updated API'))))
+    fetch.mockResolvedValueOnce(Response.json(createDocument('My API')))
+    const store = createWorkspaceStore({ fetch })
+    await store.addDocument({
+      name: 'default',
+      url: 'https://example.com/openapi.json',
+      meta: { 'x-scalar-watch-mode': true },
+    })
+    const error = new Error('Navigation failed')
+    const onRebase = vi.fn().mockRejectedValue(error)
+    const logError = vi.spyOn(console, 'error').mockReturnValue(undefined)
+    const initialTimeout = 200
+    mountWatcher({ documentName: ref('default'), store, initialTimeout, onRebase })
+
+    await vi.advanceTimersByTimeAsync(initialTimeout)
+    expect(store.workspace.documents['default']?.info?.title).toBe('New updated API')
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      "[document-watcher] Failed to handle changes to document 'default':",
+      error,
+    )
+    await vi.advanceTimersByTimeAsync(initialTimeout - 1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('rebases a document over HTTP with real timers', async () => {

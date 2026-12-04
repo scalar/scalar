@@ -2,6 +2,7 @@ import type { Difference } from '@scalar/json-magic/diff'
 import { isHttpUrl } from '@scalar/json-magic/helpers/is-http-url'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
+import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type MaybeRefOrGetter, computed, onBeforeUnmount, toValue, watch } from 'vue'
 
 /**
@@ -107,6 +108,7 @@ const resolveConflicts = (conflicts: Array<[Difference<unknown>[], Difference<un
  * @param params.documentName - The name/key of the document to watch and rebase.
  * @param params.store - The WorkspaceStore instance.
  * @param params.initialTimeout - Initial delay before the first poll attempt (default: 5000ms).
+ * @param params.onRebase - Called after a rebase is applied to the active document.
  *
  * @example
  * ```ts
@@ -121,10 +123,12 @@ export const useDocumentWatcher = ({
   documentName,
   store,
   initialTimeout = DEFAULT_INITIAL_TIMEOUT,
+  onRebase,
 }: {
   documentName: MaybeRefOrGetter<string | undefined>
   store: MaybeRefOrGetter<WorkspaceStore | null>
   initialTimeout?: number
+  onRebase?: (documentName: string, previousDocument: OpenApiDocument) => Promise<void>
 }): void => {
   const document = computed(() => {
     const storeValue = toValue(store)
@@ -162,9 +166,10 @@ export const useDocumentWatcher = ({
   const poll = async (): Promise<void> => {
     const storeValue = toValue(store)
     const documentNameValue = toValue(documentName)
-    const sourceUrl = document.value?.['x-scalar-original-source-url']
+    const previousDocument = document.value
+    const sourceUrl = previousDocument?.['x-scalar-original-source-url']
 
-    if (!storeValue || !documentNameValue || !sourceUrl) {
+    if (!storeValue || !documentNameValue || !previousDocument || !sourceUrl) {
       return
     }
 
@@ -180,6 +185,13 @@ export const useDocumentWatcher = ({
       if (result?.ok) {
         // On conflicts, prefer remote changes by automatically choosing the first option for each conflict tuple
         await result.applyChanges({ resolvedConflicts: resolveConflicts(result.conflicts) })
+        if (onRebase && toValue(store) === storeValue && toValue(documentName) === documentNameValue) {
+          try {
+            await onRebase(documentNameValue, previousDocument)
+          } catch (error) {
+            console.error(`[document-watcher] Failed to handle changes to document '${documentNameValue}':`, error)
+          }
+        }
         handleSuccess()
       } else if (result?.ok === false && result.type === 'NO_CHANGES_DETECTED') {
         // Still a successful call, just nothing changed
