@@ -148,7 +148,7 @@ scalar project publish [options]
 | `-s, --slug [slug]` | Project slug from scalar project list. |
 | `-c, --config [config]` | Scalar configuration file path for local publishing. |
 | `-p, --preview` | Publish a preview without replacing the live deployment. |
-| `-g, --github` | Publish from the linked GitHub repository instead of local files. |
+| `-g, --git` | Publish from the linked Git repository instead of local files. |
 | `--no-wait` | Return after acceptance without waiting for deployment. |
 | `--timeout <seconds>` | Maximum deployment wait in seconds (default: 600; cannot combine with --no-wait). |
 | `--no-input` | Disable prompts and browser launches. |
