@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "exclude": [
     "dist",
+    "tailwind-shadow-root-defaults.ts",
     "vite.*.ts",
     "vitest.*.ts",
     "**/*.spec.ts",

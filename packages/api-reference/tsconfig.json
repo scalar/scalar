@@ -1,6 +1,14 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["./src", "./test", "./vitest.config.ts", "./vite.config.ts", "./vite.standalone.config.ts"],
+  "include": [
+    "./src",
+    "./test",
+    "./tailwind-shadow-root-defaults.ts",
+    "./tailwind-shadow-root-defaults.test.ts",
+    "./vitest.config.ts",
+    "./vite.config.ts",
+    "./vite.standalone.config.ts"
+  ],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "paths": {

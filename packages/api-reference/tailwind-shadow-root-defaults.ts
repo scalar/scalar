@@ -29,6 +29,7 @@ export const tailwindShadowRootDefaults = (): Plugin => ({
         return undefined
       }
 
+      // Swap in a condition that is always true, so the closing brace still has a block to close
       const enabled = code.replace(FALLBACK_CONDITION, '$1@media all{')
 
       // Without the fallback, most borders would silently go missing again
