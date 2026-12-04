@@ -52,7 +52,11 @@ SSL certificates are auto-provisioned by Let's Encrypt. Issuance is triggered th
 
 ### Domain ownership
 
-The first project that publishes with a custom domain and has the CNAME pointing to Scalar reserves that domain. No other user can use it. There is no TXT or other verification step. Ownership is established by publishing with the custom domain and having the CNAME in place.
+The first project that publishes with a custom domain and has the CNAME pointing to Scalar reserves that domain. No other team can use it. There is no TXT or other verification step. Ownership is established by publishing with the custom domain and having the CNAME in place.
+
+If you unpublish a Docs site or delete its project, Scalar reserves its released custom domain for your team for **30 days**. During that period, your team can use the domain on another Docs project. Other teams can claim it after the reservation expires. Remove or update the CNAME at your DNS provider when you stop using the domain with Scalar.
+
+To move the domain to another of your teams before the reservation expires, contact [Scalar support](mailto:support@scalar.com).
 
 ### Edge security
 
