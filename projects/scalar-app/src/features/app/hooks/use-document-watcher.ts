@@ -185,8 +185,12 @@ export const useDocumentWatcher = ({
       if (result?.ok) {
         // On conflicts, prefer remote changes by automatically choosing the first option for each conflict tuple
         await result.applyChanges({ resolvedConflicts: resolveConflicts(result.conflicts) })
-        if (toValue(store) === storeValue && toValue(documentName) === documentNameValue) {
-          await onRebase?.(documentNameValue, previousDocument)
+        if (onRebase && toValue(store) === storeValue && toValue(documentName) === documentNameValue) {
+          try {
+            await onRebase(documentNameValue, previousDocument)
+          } catch (error) {
+            console.error(`[document-watcher] Failed to handle changes to document '${documentNameValue}':`, error)
+          }
         }
         handleSuccess()
       } else if (result?.ok === false && result.type === 'NO_CHANGES_DETECTED') {

@@ -51,16 +51,17 @@ test.describe('watch-mode.e2e', () => {
       const sibling = sidebar.getByRole('button', { name: /Add a widget/ })
       await expect(watched).toBeVisible()
 
+      await watched.click()
+      await expect(page).toHaveURL(/\/method\/get\/example\/default$/)
       if (selection === 'sibling request') {
+        // The web app shares the desktop app's tab state and event handlers.
+        await page.evaluate(() => window.dumpAppState().eventBus.emit('tabs:add:tab', undefined))
+        await expect.poll(() => page.evaluate(() => window.dumpAppState().tabs.activeTabIndex.value)).toBe(1)
         await sibling.click()
         await expect(page).toHaveURL(/\/method\/post\/example\/default$/)
-      } else {
-        await watched.click()
-        await expect(page).toHaveURL(/\/method\/get\/example\/default$/)
-        if (selection === 'operation settings') {
-          await page.getByRole('button', { name: 'Operation settings' }).click()
-          await expect(page).toHaveURL(/\/method\/get\/overview$/)
-        }
+      } else if (selection === 'operation settings') {
+        await page.getByRole('button', { name: 'Operation settings' }).click()
+        await expect(page).toHaveURL(/\/method\/get\/overview$/)
       }
 
       source = removed
@@ -68,6 +69,10 @@ test.describe('watch-mode.e2e', () => {
       if (selection === 'sibling request') {
         await expect(page).toHaveURL(/\/method\/post\/example\/default$/)
         await expect(page.getByRole('button', { name: /Send post request to \/widgets/ })).toBeVisible()
+        await page.evaluate(() => window.dumpAppState().eventBus.emit('tabs:focus:tab', { index: 0 }))
+        await expect(page).toHaveURL(/\/document\/watched-api\/overview$/)
+        await page.evaluate(() => window.dumpAppState().eventBus.emit('tabs:focus:tab', { index: 1 }))
+        await expect(page).toHaveURL(/\/method\/post\/example\/default$/)
       } else {
         await expect(page).toHaveURL(/\/document\/watched-api\/overview$/)
       }
