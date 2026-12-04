@@ -248,9 +248,11 @@ Hello, <UserValue name="firstName" fallback="visitor" />.
 
 ## Filter navigation
 
-Add `groups` to a navigation entry or a header link to show it to visitors who belong to any of the listed groups. Entries with no groups or an empty list are visible to everyone. Group names are case-sensitive.
+Add `groups` to a route entry or a header link to show it to visitors who belong to any of the listed groups. Tabs, tab dropdown entries, and global sidebar links get their group restrictions exclusively from the top-level route they point to. An omitted or empty `groups` list adds no restriction of its own. Group names are case-sensitive.
 
-For entries directly under `navigation.routes`, Scalar hides links into the entry from tabs, tab dropdowns, the header, and the global sidebar for visitors outside the group. For a route section (`type: "group"`), Scalar also hides the section's own sidebar. The pages stay reachable by URL and still appear in search. Editor previews show the complete navigation.
+For entries directly under `navigation.routes`, Scalar hides links into the entry from tabs, tab dropdowns, the header, and the global sidebar for visitors outside the group. For a route section (`type: "group"`), Scalar also hides the section's own sidebar. The pages stay reachable by URL and still appear in search.
+
+Editor previews ignore `groups` on top-level routes. Nested entries and header links that set their own `groups` remain hidden in the preview.
 
 This example shows the Partners section and its navigation to visitors in the `partners` group.
 
@@ -273,7 +275,7 @@ This example shows the Partners section and its navigation to visitors in the `p
 }
 ```
 
-Tabs and global sidebar links inherit the visibility of the top-level route they point to. Within a section, add `groups` to an individual child entry to filter its navigation row.
+Within a section, add `groups` to an individual child entry to filter its navigation row.
 
 For example, add this entry under `navigation.routes` to show a nested Customer resources group to enterprise visitors or administrators:
 
@@ -301,7 +303,7 @@ For example, add this entry under `navigation.routes` to show a nested Customer 
 }
 ```
 
-You can also set groups in page frontmatter:
+You can also set `groups` in a Markdown page's frontmatter. For a top-level page, this applies the same visibility rules as setting `groups` on its entry in `navigation.routes`.
 
 ```markdown
 ---
