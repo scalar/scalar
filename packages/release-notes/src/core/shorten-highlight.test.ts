@@ -124,6 +124,12 @@ describe('shorten-highlight', () => {
     expect(result).toBe(`${'a'.repeat(10)} b ${'c'.repeat(14)}.`)
   })
 
+  it('keeps brackets inside a code span that survives a cut-open link', () => {
+    const result = shortenHighlight(`[Use \`arr[0]\` and \`fn(x)\` for ${'y'.repeat(60)}](https://example.com)`, 40)
+
+    expect(result).toBe(`Use \`arr[0]\` and \`fn(x)\` for ${'y'.repeat(9)}.`)
+  })
+
   it('does not leave a literal opening bracket right before the period', () => {
     expect(shortenHighlight('Adds a new ( option and continues on for a while', 15)).toBe('Adds a new.')
   })

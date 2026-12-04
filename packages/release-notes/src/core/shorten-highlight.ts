@@ -182,7 +182,10 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
   for (let index = 0; index < kept.length; index++) {
     const char = kept[index]
     const isBracket = char === '[' || char === ']' || char === '(' || char === ')'
-    if (isBracket && !keptSpans.some((span) => span.open === index || span.close === index)) {
+    // Brackets inside a code span that survived the cut are code, not Markdown, so they stay.
+    const inCodeSpan = keptSpans.some((span) => kept[span.open] === '`' && span.open < index && index < span.close)
+    const paired = keptSpans.some((span) => span.open === index || span.close === index)
+    if (isBracket && !inCodeSpan && !paired) {
       strayBrackets.add(index)
     }
   }
