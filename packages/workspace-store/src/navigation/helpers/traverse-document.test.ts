@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NavigationOptions } from '@/navigation/get-navigation-options'
-import type { TraversedEntry, TraversedTag } from '@/schemas/navigation'
+import type { TraversedEntry, TraversedOperation, TraversedTag } from '@/schemas/navigation'
 import { coerceValue } from '@/schemas/typebox-coerce'
 import { OpenAPIDocumentSchema, type OpenApiDocument, SchemaObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
 
@@ -13,6 +13,214 @@ describe('traverseDocument', () => {
     operationsSorter: 'alpha',
     tagsSorter: 'alpha',
   }
+
+  it('uses the tag names when custom tag slugs are empty', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Accounts' }, { name: 'Catalog' }],
+      paths: {
+        '/accounts/list': { get: { tags: ['Accounts'] } },
+        '/catalog/list': { get: { tags: ['Catalog'] } },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, {
+      generateTagSlug: () => '',
+      generateOperationSlug: () => 'list',
+    })
+
+    expect(
+      children
+        .filter((entry) => entry.type === 'tag')
+        .map((tag) => ({ id: tag.id, operations: tag.children?.map((operation) => operation.id) })),
+    ).toStrictEqual([
+      { id: 'doc/tag/accounts', operations: ['doc/tag/accounts/list'] },
+      { id: 'doc/tag/catalog', operations: ['doc/tag/catalog/list'] },
+    ])
+  })
+
+  it('keeps models under their navigation tags and includes them in the tag order', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Users API', version: '1.0.0' },
+      tags: [{ name: 'Users', 'x-scalar-order': ['doc/tag/users/models/User'] }],
+      paths: { '/users': { get: { tags: ['Users'] } } },
+      components: {
+        schemas: {
+          User: { type: 'object', 'x-tags': ['Users'] },
+          Account: { type: 'object', 'x-tags': ['Accounts'] },
+        },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document)
+
+    expect(
+      children
+        .filter((entry) => entry.type === 'tag')
+        .map((tag) => [tag.name, tag.children?.map((entry) => [entry.type, entry.id])]),
+    ).toStrictEqual([
+      [
+        'Users',
+        [
+          ['model', 'doc/tag/users/models/User'],
+          ['operation', 'doc/tag/users/GET/users'],
+        ],
+      ],
+      ['Accounts', [['model', 'doc/tag/accounts/models/Account']]],
+    ])
+    expect(document.tags?.[0]?.['x-scalar-order']).toStrictEqual([
+      'doc/tag/users/models/User',
+      'doc/tag/users/GET/users',
+    ])
+    expect(children.some((entry) => entry.type === 'models')).toBe(false)
+  })
+
+  it('deduplicates repeated tag membership and disambiguates default endpoint anchors', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Users API', version: '1.0.0' },
+      tags: [{ name: 'Team A' }, { name: 'team-a' }],
+      paths: { '/list': { get: { tags: ['Team A', 'Team A', 'team-a'] } } },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document)
+    const [first, second] = children
+      .filter((entry) => entry.type === 'tag')
+      .map((tag) => tag.children?.map((entry) => entry.id) ?? [])
+
+    expect(first).toStrictEqual([expect.stringMatching(/^doc\/tag\/team-a\/GET\/list-/)])
+    expect(second).toStrictEqual([expect.stringMatching(/^doc\/tag\/team-a\/GET\/list-/)])
+    expect(first?.[0]).not.toBe(second?.[0])
+  })
+
+  it('keeps duplicate operation slugs distinct across reordering and updates example links', () => {
+    const paths = {
+      '/accounts/list': {
+        get: {
+          tags: ['Lists'],
+          parameters: [
+            {
+              name: 'limit',
+              in: 'query' as const,
+              examples: { short: { value: 10 } },
+            },
+          ],
+        },
+      },
+      '/catalog/list': { get: { tags: ['Lists'] } },
+      '/health': { get: { tags: ['Lists'] } },
+    }
+    const options: NavigationOptions = {
+      generateOperationSlug: ({ path }) => path.split('/').at(-1) ?? '',
+    }
+    const build = (
+      paths: OpenApiDocument['paths'],
+    ): { operations: TraversedOperation[]; order: string[] | undefined } => {
+      const document: OpenApiDocument = {
+        openapi: '3.1.0',
+        info: { title: 'Lists', version: '1.0.0' },
+        tags: [{ name: 'Lists' }],
+        paths,
+        'x-scalar-original-document-hash': '',
+      }
+      const tag = traverseDocument('doc', document, options).children.find((entry) => entry.type === 'tag')
+      return {
+        operations: tag?.children?.filter((entry) => entry.type === 'operation') ?? [],
+        order: document.tags?.[0]?.['x-scalar-order'],
+      }
+    }
+
+    const {
+      operations: [accounts, catalog, health],
+      order,
+    } = build(paths)
+    const {
+      operations: [healthAfter, catalogAfter, accountsAfter],
+    } = build({
+      '/health': paths['/health'],
+      '/catalog/list': paths['/catalog/list'],
+      '/accounts/list': paths['/accounts/list'],
+    })
+
+    expect(accounts?.id).toMatch(/^doc\/tag\/lists\/list-/)
+    expect(catalog?.id).toMatch(/^doc\/tag\/lists\/list-/)
+    expect(accounts?.id).not.toBe(catalog?.id)
+    expect(health?.id).toBe('doc/tag/lists/health')
+    expect([accountsAfter?.id, catalogAfter?.id, healthAfter?.id]).toStrictEqual([
+      accounts?.id,
+      catalog?.id,
+      health?.id,
+    ])
+    expect(order).toStrictEqual([accounts?.id, catalog?.id, health?.id])
+    expect(accounts?.children?.map((example) => example.id)).toStrictEqual([`${accounts?.id}/example/short`])
+  })
+
+  it('keeps links when their requested anchors belong to a hidden tag or an empty models section', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Hidden', 'x-internal': true }],
+      paths: { '/tag/hidden': { get: {} }, '/models': { get: {} } },
+      components: { schemas: {} },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, { generateOperationSlug: ({ path }) => path.slice(1) })
+
+    expect(children.map((entry) => entry.id)).toStrictEqual([
+      'doc/description/introduction',
+      'doc/tag/hidden',
+      'doc/models',
+    ])
+  })
+
+  it('keeps the visible endpoint anchor when a legacy tag group omits the other endpoint', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Lists', version: '1.0.0' },
+      tags: [{ name: 'Accounts' }, { name: 'Catalog' }],
+      'x-tagGroups': [{ name: 'Lists', tags: ['Accounts'] }],
+      paths: {
+        '/accounts/list': { get: { tags: ['Accounts'] } },
+        '/catalog/list': { get: { tags: ['Catalog'] } },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document, {
+      generateTagSlug: () => 'same',
+      generateOperationSlug: () => 'list',
+    })
+    const group = children.find((entry) => entry.type === 'tag')
+    const tag = group?.children?.find((entry) => entry.type === 'tag')
+
+    expect(tag?.children?.map((entry) => entry.id)).toStrictEqual(['doc/tag/same/list'])
+  })
+
+  it('gives webhooks with a repeated custom slug distinct anchors', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Events', version: '1.0.0' },
+      webhooks: {
+        'accounts.list': { post: {} },
+        'catalog.list': { post: {} },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+    const { children } = traverseDocument('doc', document, { generateWebhookSlug: () => 'list' })
+    const ids = children.find((entry) => entry.type === 'tag')?.children?.map((entry) => entry.id) ?? []
+
+    expect(ids).toStrictEqual([
+      expect.stringMatching(/^doc\/webhook\/list-/),
+      expect.stringMatching(/^doc\/webhook\/list-/),
+    ])
+    expect(new Set(ids).size).toBe(2)
+  })
 
   it('should handle empty document', () => {
     const emptyDoc: OpenApiDocument = {

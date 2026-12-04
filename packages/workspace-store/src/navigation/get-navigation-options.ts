@@ -1,4 +1,5 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
+import { generateHash } from '@scalar/helpers/string/generate-hash'
 import { slugify } from '@scalar/helpers/string/slugify'
 import { type ApiReferenceConfigurationRaw, DEFAULT_MODELS_SECTION_LABEL } from '@scalar/types/api-reference'
 
@@ -16,6 +17,11 @@ const getMethodId = (method: string | undefined): string | undefined => {
   }
   return method === method.toLowerCase() ? method.toUpperCase() : `additionalOperations/${method}`
 }
+
+// Single-document URLs discard extra slash segments, so the corresponding IDs must use the same spelling.
+const normalizeCustomSlug = (slug: string): string => slug.replace(/^\/+/, '').replace(/\/{2,}/g, '/')
+
+const withTrailingSlash = (id: string): string => (id.endsWith('/') ? id : `${id}/`)
 
 export type NavigationOptions =
   | Partial<
@@ -68,11 +74,13 @@ export const getNavigationOptions = (documentName: string, options?: NavigationO
       // regardless of whether they act as a section (`isGroup`). This keeps their
       // anchors stable even when a tag gains or loses operations of its own.
       const tagPrefix = props.isTagGroup ? 'tag-group' : 'tag'
-      if (options?.generateTagSlug) {
-        return `${documentId}/${tagPrefix}/${options.generateTagSlug(props.tag)}`
-      }
-
-      return `${documentId}/${tagPrefix}/${slugify(props.tag.name ?? '')}`
+      const name = props.tag.name ?? ''
+      const defaultSlug = slugify(name)
+      const generatedSlug = options?.generateTagSlug?.(props.tag)
+      const customSlug = generatedSlug === undefined ? '' : normalizeCustomSlug(generatedSlug)
+      // Some tag names contain only punctuation, so even the normal slug can be empty.
+      const slug = customSlug || defaultSlug || (name ? `~${generateHash(name)}` : '')
+      return `${documentId}/${tagPrefix}/${slug}`
     }
 
     // -------- Default AsyncAPI channel id generation logic --------
@@ -115,23 +123,27 @@ export const getNavigationOptions = (documentName: string, options?: NavigationO
     // -------- Default operation id generation logic --------
     if (props.type === 'operation') {
       const prefixTag = props.parentTag
-        ? `${generateId({
-            type: 'tag',
-            tag: props.parentTag.tag,
-            parentId: props.parentTag.id,
-          })}/`
+        ? withTrailingSlash(
+            generateId({
+              type: 'tag',
+              tag: props.parentTag.tag,
+              parentId: props.parentTag.id,
+            }),
+          )
         : `${documentId}/`
 
       if (options?.generateOperationSlug) {
-        return `${prefixTag}${options.generateOperationSlug({
-          path: props.path,
-          operationId: props.operation.operationId,
-          method:
-            isHttpMethod(props.method) && props.method === props.method.toLowerCase()
-              ? props.method.toUpperCase()
-              : props.method,
-          summary: props.operation.summary,
-        })}`
+        return `${prefixTag}${normalizeCustomSlug(
+          options.generateOperationSlug({
+            path: props.path,
+            operationId: props.operation.operationId,
+            method:
+              isHttpMethod(props.method) && props.method === props.method.toLowerCase()
+                ? props.method.toUpperCase()
+                : props.method,
+            summary: props.operation.summary,
+          }),
+        )}`
       }
 
       return `${prefixTag}${getMethodId(props.method)}${props.path}`
@@ -144,21 +156,25 @@ export const getNavigationOptions = (documentName: string, options?: NavigationO
       }
 
       const prefixTag = props.parentTag
-        ? `${generateId({
-            type: 'tag',
-            parentId: props.parentTag.id,
-            tag: props.parentTag.tag,
-          })}/`
+        ? withTrailingSlash(
+            generateId({
+              type: 'tag',
+              parentId: props.parentTag.id,
+              tag: props.parentTag.tag,
+            }),
+          )
         : `${documentId}/`
 
       if (options?.generateWebhookSlug) {
-        return `${prefixTag}webhook/${options.generateWebhookSlug({
-          name: props.name,
-          method:
-            isHttpMethod(props.method) && props.method === props.method.toLowerCase()
-              ? props.method.toUpperCase()
-              : props.method,
-        })}`
+        return `${prefixTag}webhook/${normalizeCustomSlug(
+          options.generateWebhookSlug({
+            name: props.name,
+            method:
+              isHttpMethod(props.method) && props.method === props.method.toLowerCase()
+                ? props.method.toUpperCase()
+                : props.method,
+          }),
+        )}`
       }
 
       // Webhook events are commonly named with dots (e.g. "account_holder.created").
