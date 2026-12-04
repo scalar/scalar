@@ -1,6 +1,6 @@
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import type { EncodingObject, ResponseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { MediaTypeObject, ResponseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { ListItem, RootContent } from 'mdast'
 
 import type { DocumentExamples } from './document-examples'
@@ -67,7 +67,7 @@ export const renderHeaders = async (
 
 /** Preserve explicit encoding settings, including false flags and part headers. */
 export const renderEncoding = async (
-  encoding: Record<string, EncodingObject> | undefined,
+  { encoding, prefixEncoding, itemEncoding }: MediaTypeObject,
   mediaType: string,
   description: DescriptionParser,
   schemas: SchemaRenderer,
@@ -80,8 +80,15 @@ export const renderEncoding = async (
   if (!multipart && essence !== 'application/x-www-form-urlencoded') {
     return []
   }
+  const encodings = Object.entries(encoding ?? {})
+  if (multipart && !encoding) {
+    prefixEncoding?.forEach((entry, index) => encodings.push([`Part ${index + 1}`, entry]))
+    if (itemEncoding) {
+      encodings.push([encodings.length ? 'Remaining parts' : 'Each part', itemEncoding])
+    }
+  }
   const entries: ListItem[] = []
-  for (const [name, entry] of Object.entries(encoding ?? {})) {
+  for (const [name, entry] of encodings) {
     const fields: ListItem[] = []
     for (const [key, label] of [
       ['contentType', 'Content-Type'],
