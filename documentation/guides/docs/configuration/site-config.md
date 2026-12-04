@@ -298,7 +298,9 @@ The `layout` property controls global layout options that apply to all pages unl
 
 ### Page actions
 
-When `pageActions` is on, guide pages typically show **Copy as Markdown** and **Open in** below the title. On narrow or full-width pages, or in browsers without CSS anchor positioning, the actions can appear above the content. **Open in** offers ChatGPT, Claude, Perplexity, Grok, and Cursor for pages with a Markdown export. Sites with MCP also offer **Copy MCP URL** and can show MCP install options for Cursor and VS Code.
+When `layout.pageActions` is on (the default), guide pages that open with a visible title show **Copy as Markdown** and **Open in** below it. The actions appear above the content on narrow or full-width pages, on guides without a title near the start, and in browsers without CSS anchor positioning. Guide pages that open with a custom HTML layout or hide their title with CSS omit the actions. To change the setting for a single page, set `layout.pageActions` in its [navigation entry](navigation.md#layout-options).
+
+**Open in** offers ChatGPT, Claude, Perplexity, Grok, and Cursor for pages with a Markdown export. Sites with MCP also offer **Copy MCP URL** and can show MCP install options for Cursor and VS Code.
 
 On supported desktop layouts, the actions stay available in a [sticky page header](layouts.md#sticky-page-header) after you scroll past them. API reference pages expose the **Open in** options from the **Copy Page** menu.
 
