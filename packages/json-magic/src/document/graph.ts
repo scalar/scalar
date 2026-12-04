@@ -45,12 +45,7 @@ type DocumentGraph = {
   entries: Map<string, Entry>
   errors: Map<string, string>
   resolve: (reference: string, from?: string) => string | undefined
-  expose: (
-    path: string,
-    context: ReferenceContext,
-    source?: ReferencePosition,
-    followLiteralSchema?: boolean,
-  ) => boolean
+  expose: (path: string, context: ReferenceContext, source?: ReferencePosition, nativeReference?: boolean) => boolean
 }
 /** HTTP operation fields understood by the OpenAPI graph and use-site filters. */
 const operationMethods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query']
@@ -128,13 +123,14 @@ const createGraph = (
     ancestors: Set<object>,
   ): void => {
     const nativeContext = nativeContexts.get(path)
+    const useNativeContext = nativeContext && (interpretation.context !== 'data' || nativeContext.literalTarget)
     const {
       context: inherited,
       inferredContext = false,
       literalTarget = false,
       customReferences = false,
       schemaSiblings,
-    } = ((interpretation.context !== 'data' || nativeContext?.literalTarget) && nativeContext) || interpretation
+    } = useNativeContext ? nativeContext : interpretation
     const owner = documentAt(document, path)
     const modernSchemas = modernSchemaDocument(owner)
     const position = includeCustomReferences
@@ -218,11 +214,11 @@ const createGraph = (
     path: string,
     context: ReferenceContext,
     source?: ReferencePosition,
-    followLiteralSchema = false,
+    nativeReference = false,
   ): boolean => {
     const entry = entries.get(path)
     const custom = source?.customReferences ?? false
-    const canExposeLiteral = followLiteralSchema && source?.customReferences === false && isSchemaContext(context)
+    const canExposeLiteral = nativeReference && isSchemaContext(context)
     if (includeCustomReferences) {
       const targetContext =
         custom && context === 'object' && entry
@@ -335,7 +331,7 @@ export const checkDocument = (
     prune?: boolean
     /**
      * Follow references in extensions and unknown schema keywords.
-     * During pruning, a reachable native schema reference can supply schema context to a literal target.
+     * A native schema reference can supply schema context to a literal target during checking.
      */
     includeCustomReferences?: boolean
     /** Retain all reusable content when an unresolved external edge makes reachability uncertain. */
@@ -446,9 +442,9 @@ export const checkDocument = (
     target: string,
     context?: ReferenceContext,
     source?: ReferencePosition,
-    followLiteralSchema = false,
+    nativeReference = false,
   ): void => {
-    visit(target, context, source, followLiteralSchema)
+    visit(target, context, source, nativeReference)
     // Arrays retain their indices, so all retained elements need their dependencies.
     const segments = pointerSegments(target)
     for (const index of segments.keys()) {
@@ -474,7 +470,7 @@ export const checkDocument = (
   const follow = (reference: string, from: string, context?: ReferenceContext, source?: ReferencePosition): void => {
     const target = graph.resolve(reference, from)
     if (target !== undefined) {
-      visitTarget(target, context, source, prune)
+      visitTarget(target, context, source, source?.customReferences === false)
       return
     }
     const message = `${from || '/'}: Reference target does not exist: ${reference}`
@@ -553,9 +549,9 @@ export const checkDocument = (
     path: string,
     override?: ReferenceContext,
     source?: ReferencePosition,
-    followLiteralSchema = false,
+    nativeReference = false,
   ): void => {
-    if (override && graph.expose(path, override, source, followLiteralSchema)) {
+    if (override && graph.expose(path, override, source, nativeReference)) {
       nativeExposure = true
     }
     const entry = graph.entries.get(path)

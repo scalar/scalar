@@ -622,6 +622,27 @@ describe('graph', () => {
     expect(document.components.schemas).toStrictEqual({ Carrier: { default: data }, Used: { type: 'string' } })
   })
 
+  it.each([false, true])('reports missing dependencies of a referenced literal with prune: %s', (prune) => {
+    const document = {
+      ...api({ $ref: '#/components/schemas/Carrier/default' }),
+      components: {
+        schemas: {
+          Carrier: { default: { properties: { child: { $ref: '#/components/schemas/Missing' } } } },
+          Unused: { type: 'string' },
+        },
+      },
+    }
+    const original = structuredClone(document)
+
+    expect(checkDocument(document, { origin, prune, includeCustomReferences: true })).toStrictEqual({
+      ok: false,
+      message: undefined,
+      error:
+        '/components/schemas/Carrier/default/properties/child: Reference target does not exist: #/components/schemas/Missing',
+    })
+    expect(document).toStrictEqual(original)
+  })
+
   it('does not expose literal schemas through unused references', () => {
     const document = {
       ...api({ $ref: '#/components/schemas/Carrier' }),
