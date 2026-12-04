@@ -69,6 +69,7 @@ describe('ScalarToasts', () => {
     vi.restoreAllMocks()
     Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
     Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
+    document.head.innerHTML = ''
     document.body.innerHTML = ''
   })
 
@@ -81,6 +82,19 @@ describe('ScalarToasts', () => {
     const wrapper = mount(ScalarToasts)
     await nextTick()
     expect(wrapper.find('.scalar-toaster').exists()).toBe(true)
+  })
+
+  it('adds its styles to the shadow root it is mounted in', () => {
+    const host = document.createElement('div')
+    const root = host.attachShadow({ mode: 'open' })
+    const container = document.createElement('div')
+    root.append(container)
+    document.body.append(host)
+
+    mount(ScalarToasts, { attachTo: container })
+
+    expect(root.querySelector('style[data-scalar-toasts]')).not.toBeNull()
+    expect(document.head.querySelector('style[data-scalar-toasts]')).toBeNull()
   })
 
   it('should initialize toasts with correct parameters', async () => {
