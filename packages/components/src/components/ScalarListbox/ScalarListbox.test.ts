@@ -20,4 +20,26 @@ describe('ScalarListbox', () => {
 
     expect(wrapper.exists()).toBeTruthy()
   })
+
+  it('moves focus into the options when opening with a click', async () => {
+    const wrapper = mount(ScalarListbox, {
+      attachTo: document.body,
+      props: { options: [{ id: '1', label: 'Option 1' }] },
+      slots: { default: '<button>Choose an option</button>' },
+    })
+    try {
+      const trigger = wrapper.get('button')
+      trigger.element.focus()
+      await trigger.trigger('click')
+
+      const options = wrapper.get('[role="listbox"]')
+      expect(document.activeElement).toBe(options.element)
+
+      await options.trigger('keydown', { key: 'Escape' })
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(trigger.element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

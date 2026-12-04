@@ -1,5 +1,4 @@
 import type { HarResponse } from '@scalar/snippetz'
-import { EditorView } from '@scalar/use-codemirror'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { RequestPayload } from '@scalar/workspace-store/request-example'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -77,8 +76,8 @@ describe('ResponseBlock', () => {
         assert(url)
         expect(await (await fetch(url)).text()).toBe(body)
       } else {
-        const editor = EditorView.findFromDOM(wrapper.get<HTMLElement>('.cm-editor').element)
-        expect(editor?.state.doc.toString()).toBe(body)
+        const viewer = wrapper.get('[role="group"][aria-label="Response body"]')
+        expect(viewer.get('.scalar-code-fold-text').element.textContent).toBe(body)
       }
     } finally {
       wrapper.unmount()

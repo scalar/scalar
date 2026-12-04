@@ -1,5 +1,4 @@
 import { isStreamingContentType } from '@scalar/helpers/http/is-streaming-content-type'
-import type { CodeMirrorLanguage } from '@scalar/use-codemirror'
 
 /** Built-in response body preview modes. */
 export type MediaPreview = 'object' | 'image' | 'video' | 'audio' | 'json' | 'ndjson'
@@ -9,7 +8,7 @@ export type MediaConfig = {
   preview?: MediaPreview
   alpha?: boolean
   raw?: boolean
-  language?: CodeMirrorLanguage
+  language?: string
   extension: string
 }
 

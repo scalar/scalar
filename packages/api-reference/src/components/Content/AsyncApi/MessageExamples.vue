@@ -11,7 +11,6 @@ import {
 } from '@scalar/components/card'
 import { ScalarCodeBlock } from '@scalar/components/code-block'
 import { ScalarMarkdown } from '@scalar/components/markdown'
-import { ScalarVirtualCodeBlock } from '@scalar/components/virtual-code-block'
 import { iterateTitle } from '@scalar/helpers/string/iterate-title'
 import type { AsyncApiMessageObject } from '@scalar/types/asyncapi/3.1'
 import { getResolvedAsyncApiRef } from '@scalar/workspace-store/helpers/get-resolved-async-api-ref'
@@ -178,19 +177,12 @@ const hasMultipleExamples = computed(() => availableExamples.value.length > 1)
         class="text-c-2 px-3 py-2 text-sm">
         Structure only; not encoded
       </div>
-      <ScalarVirtualCodeBlock
-        v-if="block.content.length > 20_000"
-        class="bg-transparent"
-        :content="block.content"
-        :copyLabel="showHeaders ? block.copyLabel : undefined"
-        :label="block.label"
-        :lang="block.lang" />
       <ScalarCodeBlock
-        v-else
         class="bg-transparent"
         :copyLabel="block.copyLabel"
         :label="block.label"
         :lang="block.lang"
+        maxHeight="100vh"
         :prettyPrintedContent="block.content"
         :showCopyLanguage="!showHeaders" />
     </ScalarCardSection>

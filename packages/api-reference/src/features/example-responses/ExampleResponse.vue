@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { ScalarCodeBlock } from '@scalar/components/code-block'
 import { ScalarMarkdown } from '@scalar/components/markdown'
-import { ScalarVirtualCodeBlock } from '@scalar/components/virtual-code-block'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { XmlDiagnostic } from '@scalar/workspace-store/request-example'
 import type {
@@ -82,16 +81,6 @@ const errorMessage = computed(() => {
     ? translate('response.xmlGenerationLimit')
     : translate('response.xmlGenerationFailed', { message: error.message })
 })
-
-const VIRTUALIZATION_THRESHOLD = 20_000
-
-// Virtualize the code block if it's too large
-const shouldVirtualize = computed(() => {
-  if (prettyPrintedContent.value === undefined) {
-    return false
-  }
-  return prettyPrintedContent.value.length > VIRTUALIZATION_THRESHOLD
-})
 </script>
 <template>
   <!--
@@ -114,16 +103,11 @@ const shouldVirtualize = computed(() => {
     </div>
     <!-- Example -->
     <ScalarCodeBlock
-      v-if="prettyPrintedContent !== undefined && !shouldVirtualize"
+      v-if="prettyPrintedContent !== undefined"
       class="bg-transparent"
       :lang="language"
+      maxHeight="100vh"
       :prettyPrintedContent="prettyPrintedContent" />
-
-    <ScalarVirtualCodeBlock
-      v-else-if="prettyPrintedContent !== undefined && shouldVirtualize"
-      class="bg-transparent"
-      :content="prettyPrintedContent"
-      :lang="language" />
 
     <div
       v-else
