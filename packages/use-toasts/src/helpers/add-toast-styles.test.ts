@@ -7,7 +7,7 @@ import { addToastStyles } from './add-toast-styles'
 
 const SELECTOR = 'style[data-scalar-toasts]'
 
-/** Add an element to the page, or to a new shadow root on it */
+/** Add an element to the page, or to the given parent */
 const createElement = (parent: ParentNode = document.body): HTMLElement => {
   const element = document.createElement('div')
   parent.append(element)

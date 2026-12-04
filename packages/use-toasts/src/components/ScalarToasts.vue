@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { toast, Toaster } from 'vue-sonner'
 
 import { addToastStyles } from '../helpers/add-toast-styles'
+import { getRenderRoot } from '../helpers/get-render-root'
 import { useToasts, type ToastOptions } from '../hooks/useToasts'
 
 // The toaster is only required on the client
@@ -36,9 +37,7 @@ const isModal = (dialog: HTMLDialogElement): boolean => {
  * the topmost.
  */
 const findModalHost = (): HTMLDialogElement | null => {
-  const root = anchor.value?.getRootNode()
-  const scope =
-    root instanceof Document || root instanceof ShadowRoot ? root : document
+  const scope = anchor.value ? getRenderRoot(anchor.value) : document
   const dialogs = Array.from(scope.querySelectorAll('dialog')).filter(isModal)
   return dialogs[dialogs.length - 1] ?? null
 }

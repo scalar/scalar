@@ -1,6 +1,7 @@
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 
 import styles from '../components/toasts.css?inline'
+import { getRenderRoot } from './get-render-root'
 
 /** The stylesheet added to each root, so several toasters in one root share it */
 const stylesheets = new WeakMap<Document | ShadowRoot, HTMLStyleElement>()
@@ -12,8 +13,7 @@ const stylesheets = new WeakMap<Document | ShadowRoot, HTMLStyleElement>()
  * needs its own copy. They stay when a toaster unmounts, as another one may still use them.
  */
 export const addToastStyles = (element: Element): void => {
-  const node = element.getRootNode()
-  const root = isShadowRoot(node) ? node : element.ownerDocument
+  const root = getRenderRoot(element)
 
   // The host page can drop the element, for example when it swaps the head on navigation
   if (stylesheets.get(root)?.isConnected) {
