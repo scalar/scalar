@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { applyColorMode, getSystemColorMode } from './color-mode'
+import { applyColorMode, getColorModeClass, getInheritedColorMode, getSystemColorMode } from './color-mode'
 
 /** Stands in for `window.matchMedia`, which jsdom does not implement. */
 const mockMatchMedia = (prefersDark: boolean) =>
@@ -84,6 +84,42 @@ describe('color-mode', () => {
       vi.stubGlobal('window', undefined)
 
       expect(getSystemColorMode()).toBe('light')
+    })
+  })
+
+  describe('getColorModeClass', () => {
+    it.each(['dark', 'light'] as const)('matches the class applyColorMode uses for %s', (mode) => {
+      applyColorMode(mode)
+
+      expect(document.body.className).toBe(getColorModeClass(mode))
+    })
+  })
+
+  describe('getInheritedColorMode', () => {
+    it('uses the closest mode class', () => {
+      document.body.className = 'light-mode'
+      const parent = document.createElement('div')
+      parent.className = 'dark-mode'
+      const element = document.createElement('div')
+      parent.append(element)
+      document.body.append(parent)
+
+      expect(getInheritedColorMode(element)).toBe('dark')
+      expect(getInheritedColorMode(document.body)).toBe('light')
+
+      parent.remove()
+    })
+
+    it('ignores mode classes that are not on an ancestor', () => {
+      const element = document.createElement('div')
+      const sibling = document.createElement('div')
+      sibling.className = 'dark-mode'
+      document.body.append(element, sibling)
+
+      expect(getInheritedColorMode(element)).toBeUndefined()
+
+      element.remove()
+      sibling.remove()
     })
   })
 })

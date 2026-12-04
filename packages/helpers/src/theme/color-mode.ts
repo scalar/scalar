@@ -7,11 +7,27 @@
  */
 export type DarkLightMode = 'light' | 'dark'
 
-/** The body class each color mode is expressed as. */
+/** The class each color mode is expressed as. */
 const COLOR_MODE_CLASSES = {
   light: 'light-mode',
   dark: 'dark-mode',
 } as const satisfies Record<DarkLightMode, string>
+
+/** Gets the class that puts an element and everything inside it in a color mode. */
+export const getColorModeClass = (mode: DarkLightMode): string => COLOR_MODE_CLASSES[mode]
+
+/**
+ * Gets the color mode an element renders in, from the closest element that carries a mode class.
+ *
+ * Returns `undefined` when neither the element nor any of its ancestors has one.
+ */
+export const getInheritedColorMode = (element: Element): DarkLightMode | undefined => {
+  const themed = element.closest(`.${COLOR_MODE_CLASSES.dark}, .${COLOR_MODE_CLASSES.light}`)
+  if (!themed) {
+    return undefined
+  }
+  return themed.classList.contains(COLOR_MODE_CLASSES.dark) ? 'dark' : 'light'
+}
 
 /**
  * Applies a color mode to an element by swapping the two mode classes.

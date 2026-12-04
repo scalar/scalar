@@ -37,10 +37,13 @@ import {
   ScalarSidebarFooter,
   ScalarSidebarSection,
 } from '@scalar/components/sidebar'
+import { useProvideTeleport } from '@scalar/components/teleport'
 import { escapeCssForStyleTag } from '@scalar/helpers/dom/escape-css-for-style-tag'
 import { getActiveElement } from '@scalar/helpers/dom/get-active-element'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { toJsonCompatible } from '@scalar/helpers/object/to-json-compatible'
 import { slugify } from '@scalar/helpers/string/slugify'
+import { getColorModeClass } from '@scalar/helpers/theme/color-mode'
 import { isLocalUrl } from '@scalar/helpers/url/is-local-url'
 import { makePoweredByUrl } from '@scalar/helpers/url/make-powered-by-url'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
@@ -225,6 +228,20 @@ const { copyToClipboard } = useClipboard()
 
 /** Where to look things up by id or selector, the shadow root when the reference is embedded in one */
 const documentRoot = useDocumentRoot()
+
+/** Whether the reference is embedded in a shadow root, where the host page's body is out of reach */
+const isEmbedded = isShadowRoot(documentRoot)
+
+/**
+ * Popups in an embed render into a target next to the reference, so they get its theme colors.
+ * On a normal page they keep going to the body.
+ *
+ * The target is at the end of the template. It is the one <ScalarTeleportRoot> renders, which we
+ * cannot use because it would also redirect the popups of normal pages.
+ *
+ * @see ScalarTeleportRoot
+ */
+const teleportTargetId = isEmbedded ? useProvideTeleport() : undefined
 
 /**
  * Used to inject the environment into built packages
@@ -798,15 +815,21 @@ useMutationObserver(docusaurusRoot, syncDocusaurusColorMode, {
   attributeFilter: ['data-theme'],
 })
 
-const { toggleColorMode, isDarkMode: browserIsDarkMode } = useColorMode({
+const {
+  toggleColorMode,
+  isDarkMode: browserIsDarkMode,
+  appliedColorMode,
+} = useColorMode({
   initialColorMode: {
     true: 'dark' as const,
     false: 'light' as const,
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
+  // `overrideColorMode` is only read once, so an embed also passes the forced mode here to follow
+  // a configuration that changes later
   hostColorMode: () =>
-    docusaurusRoot.value
+    docusaurusRoot.value || isEmbedded
       ? (mergedConfig.value.forceDarkModeState ?? docusaurusColorMode.value)
       : undefined,
 })
@@ -817,6 +840,11 @@ const hydratedIsDarkMode = hydrationState.value
   : browserIsDarkMode.value
 const isDarkMode = computed(() =>
   hydrationState.value ? hydratedIsDarkMode : browserIsDarkMode.value,
+)
+
+/** The color mode class for an embed, which cannot use the one on the host page's body */
+const embeddedColorModeClass = computed<string | undefined>(() =>
+  isEmbedded ? getColorModeClass(appliedColorMode.value) : undefined,
 )
 
 /**
@@ -2420,15 +2448,20 @@ const {
   getStickyToolbar,
 )
 
-/** The shell mirrors its layout with the document direction. Header measurements are client-only. */
+/**
+ * The shell mirrors its layout with the document direction. Header measurements are client-only.
+ * An embed carries its color mode here, so everything the reference renders is inside it.
+ */
 const referenceRootAttrs = computed(() => {
   const shellAttrs = isShell.value
     ? {
-        'class': 'scalar-app references-shell',
+        'class': ['scalar-app references-shell', embeddedColorModeClass.value],
         'dir': apiReferenceLocalization.direction.value,
         'data-shell-panel': isShellPanelShown.value ? '' : undefined,
       }
-    : {}
+    : embeddedColorModeClass.value
+      ? { class: embeddedColorModeClass.value }
+      : {}
 
   return navigationInset.value ||
     toolbarInset.value !== undefined ||
@@ -2990,6 +3023,10 @@ const sidebarCta = computed((): SidebarCta => {
       </div>
     </div>
     <ScalarToasts />
+    <div
+      v-if="teleportTargetId"
+      :id="teleportTargetId"
+      class="scalar-teleport-root contents" />
   </div>
 </template>
 
@@ -3229,7 +3266,8 @@ const sidebarCta = computed((): SidebarCta => {
   }
 
   /* Darker than the card rather than lighter, so it still reads as a backdrop */
-  .dark-mode .references-shell {
+  .dark-mode .references-shell,
+  .references-shell.dark-mode {
     --refs-shell-backdrop: color-mix(
       in srgb,
       var(--scalar-background-1) 25%,

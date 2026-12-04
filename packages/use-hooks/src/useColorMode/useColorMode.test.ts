@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, onMounted, ref } from 'vue'
+import { createApp, nextTick, onMounted, ref } from 'vue'
 
+import { DOCUMENT_ROOT_SYMBOL } from '../useDocumentRoot'
 import { useColorMode } from './useColorMode'
 
 // Mock only onMounted, keep real nextTick
@@ -218,6 +219,34 @@ describe('useColorMode', () => {
 
     expect(darkLightMode.value).toBe('light')
     expect(document.body.classList.contains('light-mode')).toBe(true)
+  })
+
+  it('saves the mode but leaves the body alone inside a shadow root', async () => {
+    // The hooks from the other tests share their state and still follow it on the body, so start without them
+    vi.resetModules()
+    const { useColorMode } = await import('./useColorMode')
+    const { DOCUMENT_ROOT_SYMBOL } = await import('../useDocumentRoot')
+    const app = createApp({})
+    app.provide(DOCUMENT_ROOT_SYMBOL, document.createElement('div').attachShadow({ mode: 'open' }))
+    document.body.className = 'light-mode'
+
+    const { isDarkMode, toggleColorMode } = app.runWithContext(() => useColorMode({ initialColorMode: 'light' }))
+    toggleColorMode()
+    await nextTick()
+
+    expect(isDarkMode.value).toBe(true)
+    expect(localStorage.getItem('colorMode')).toBe('dark')
+    expect(document.body.className).toBe('light-mode')
+  })
+
+  it('reads the mode saved by the host page inside a shadow root', () => {
+    const app = createApp({})
+    app.provide(DOCUMENT_ROOT_SYMBOL, document.createElement('div').attachShadow({ mode: 'open' }))
+    localStorage.setItem('colorMode', 'light')
+
+    const { isDarkMode } = app.runWithContext(() => useColorMode({ initialColorMode: 'dark' }))
+
+    expect(isDarkMode.value).toBe(false)
   })
 
   it('works in SSG environment without window/document', ({ onTestFinished }) => {
