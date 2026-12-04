@@ -239,5 +239,7 @@ export const readReleaseNotesConfig = async (
     products: fileConfig.products ?? baseConfig.products ?? [],
     github: resolveGithub([fileConfig.github, baseConfig.github], overrides),
     prompts: layerOptions([fileConfig.prompts, baseConfig.prompts]),
+    // Treat `null` as unset, like the other layered settings.
+    maxAttempts: fileConfig.maxAttempts ?? baseConfig.maxAttempts ?? undefined,
   }
 }

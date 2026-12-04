@@ -54,6 +54,8 @@ export default defineReleaseNotesConfig({
   // Environment variable holding the provider API key.
   // Defaults to ANTHROPIC_API_KEY or OPENAI_API_KEY.
   apiKeyEnv: 'ANTHROPIC_API_KEY',
+  // How many times to ask the provider for each note, from 1 to 5. Defaults to 3.
+  maxAttempts: 3,
   github: {
     repo: 'owner/repo',
     token: process.env.GITHUB_TOKEN,
@@ -72,6 +74,8 @@ export default defineReleaseNotesConfig({
       markdownPath: 'packages/client/RELEASE_NOTES.md',
       // Most highlights a generated note may carry, from 1 to 20. Defaults to 5.
       maxHighlights: 5,
+      // Most characters each highlight may carry, from 40 to 500. Defaults to 280.
+      maxHighlightLength: 280,
     },
   ],
 })
@@ -83,7 +87,15 @@ JavaScript, JSON, and TypeScript config files are discovered by name. TypeScript
 
 The published JSON Schema for `RELEASE_NOTES.json` is available at `@scalar/release-notes/schema`.
 
-## Highlight limit
+## Highlight limits
+
+| Option | Where | Default | Range | What it controls |
+| --- | --- | --- | --- | --- |
+| `maxHighlights` | product | `5` | 1 to 20 | How many highlights a generated note may carry |
+| `maxHighlightLength` | product | `280` | 40 to 500 | How many characters each highlight may carry |
+| `maxAttempts` | top level | `3` | 1 to 5 | How many times the provider is asked for each note |
+
+Every limit is checked before the first provider call, so a typo fails the run straight away with a message that names the setting.
 
 Each generated note carries at most five highlights by default, which suits a small in-app "What's new" modal. Set `maxHighlights` on a product to allow up to 20 when the notes are shown somewhere with more room, such as a changelog page:
 
@@ -99,7 +111,21 @@ export default defineReleaseNotesConfig({
 })
 ```
 
-The limit is stated in the default system prompt and enforced when the response is validated, and the default output token budget grows with it so a longer note is not cut off. A custom `prompts.systemPrompt` receives the limit as `maxHighlights`. If it builds on the default prompt, forward it so the model is told the same limit its response is checked against:
+Each highlight is at most 280 characters by default. Set `maxHighlightLength` on a product to allow up to 500 characters when there is room for more detail, or lower it (down to 40) for a tight layout:
+
+```js
+export default defineReleaseNotesConfig({
+  products: [
+    {
+      slug: 'changelog',
+      // ...
+      maxHighlightLength: 400,
+    },
+  ],
+})
+```
+
+Both limits are stated in the default system prompt and enforced when the response is validated, and the default output token budget grows with them so a longer note is not cut off. A custom `prompts.systemPrompt` receives them as `maxHighlights` and `maxHighlightLength`. If it builds on the default prompt, forward them so the model is told the same limits its response is checked against:
 
 ```js
 import { buildDefaultSystemPrompt, defineReleaseNotesConfig } from '@scalar/release-notes'
@@ -111,6 +137,20 @@ export default defineReleaseNotesConfig({
   },
 })
 ```
+
+### Overlong highlights
+
+Models do not count characters reliably, so a highlight sometimes runs a little past the limit. When a response fails validation, the generator sends it back with the error and asks again, up to `maxAttempts` times. If the last response still fails only because one or more highlights are too long, those highlights are shortened instead of failing the run, and a warning logs each original and shortened highlight. Any other problem on the last attempt, such as a missing title or too many highlights, still fails the run.
+
+Shortening is deterministic:
+
+1. Cut at the last clause break (`; `, ` — `, `: `, or `, `) that fits, as long as it keeps at least half of the limit.
+2. Otherwise cut at the last word boundary that fits.
+3. Otherwise make a hard cut.
+
+A cut never leaves an open code span or an unbalanced `[`/`]` or `(`/`)`, and never splits an emoji or other surrogate pair. Trailing punctuation and spaces are trimmed and the highlight ends with a period. The same logic is exported as `shortenHighlight(text, maxLength)`.
+
+The published `RELEASE_NOTES.json` schema accepts list items up to 500 characters, the `maxHighlightLength` ceiling, so a note generated with a raised limit still validates when it is written. Anything that renders that file should allow for list items of that length.
 
 ## Pull request context
 

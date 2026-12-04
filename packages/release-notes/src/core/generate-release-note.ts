@@ -1,31 +1,27 @@
 import type { ProductPromptContext, PromptOptions, ReleaseNotesProvider } from '../config/types'
 import {
+  DEFAULT_MAX_ATTEMPTS,
   DEFAULT_MAX_HIGHLIGHTS,
+  DEFAULT_MAX_HIGHLIGHT_LENGTH,
   type ReleaseNote,
+  assertValidMaxAttempts,
   buildReleaseNoteFromAiOutput,
   createAiReleaseNoteSchema,
 } from '../types'
 import type { PullRequestSummary } from './fetch-pull-requests'
+import { shortenHighlight } from './shorten-highlight'
 
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024
 
 /**
  * Pick an output token budget that leaves room for every highlight the schema allows. A note with
- * the full number of highlights, each near the 280-character limit, plus the title and description,
- * would otherwise be cut off mid-JSON for larger limits, and a truncated response can never pass
- * validation however many times it is retried. The default limit keeps the original 1024 budget.
+ * the full number of highlights, each near the length limit, plus the title and description, would
+ * otherwise be cut off mid-JSON for larger limits, and a truncated response can never pass
+ * validation however many times it is retried. The budget allows 128 tokens per 280 characters of
+ * highlight, so the default limits keep the original 1024 budget.
  */
-const getDefaultMaxOutputTokens = (maxHighlights: number): number =>
-  Math.max(DEFAULT_MAX_OUTPUT_TOKENS, 256 + maxHighlights * 128)
-
-/**
- * How many times to ask the provider for a note before giving up. The output
- * is non-deterministic, so a single run occasionally trips a schema limit
- * (for example a highlight that runs past 280 characters). Rather than
- * hard-failing the release pipeline on a cosmetic slip, we feed the
- * validation error back to the provider and let it correct itself.
- */
-const MAX_ATTEMPTS = 3
+const getDefaultMaxOutputTokens = (maxHighlights: number, maxHighlightLength: number): number =>
+  Math.max(DEFAULT_MAX_OUTPUT_TOKENS, 256 + maxHighlights * Math.ceil((maxHighlightLength * 128) / 280))
 
 /**
  * One CHANGELOG section pulled from a dependency that ships inside the release.
@@ -53,6 +49,17 @@ export type GenerateReleaseNoteOptions = {
    * response schema and stated in the default system prompt.
    */
   maxHighlights?: number
+  /**
+   * The most characters each highlight may carry, from 40 to 500. Defaults to 280. Enforced by the
+   * response schema and stated in the default system prompt. Highlights that are still too long on
+   * the last attempt are shortened rather than failing the run.
+   */
+  maxHighlightLength?: number
+  /**
+   * How many times to ask the provider for a note, from 1 to 5. Defaults to 3. Each retry sends the
+   * previous response and its validation error back so the model can correct itself.
+   */
+  maxAttempts?: number
   /** Output token budget for each provider call. Defaults to a budget sized for `maxHighlights`. */
   maxOutputTokens?: number
   signal?: AbortSignal
@@ -60,14 +67,15 @@ export type GenerateReleaseNoteOptions = {
 
 /**
  * Build the system prompt the generator uses when no custom prompt is configured. A custom prompt
- * that builds on this one should forward the `maxHighlights` it receives in its context, so the
- * limit the model is told matches the limit its response is validated against.
+ * that builds on this one should forward the `maxHighlights` and `maxHighlightLength` it receives in
+ * its context, so the limits the model is told match the limits its response is validated against.
  */
 export const buildDefaultSystemPrompt = (
   product: ProductPromptContext,
-  options: { includePullRequestContext?: boolean; maxHighlights?: number } = {},
+  options: { includePullRequestContext?: boolean; maxHighlights?: number; maxHighlightLength?: number } = {},
 ): string => {
   const maxHighlights = options.maxHighlights ?? DEFAULT_MAX_HIGHLIGHTS
+  const maxHighlightLength = options.maxHighlightLength ?? DEFAULT_MAX_HIGHLIGHT_LENGTH
   const inputs = [
     'Inputs:',
     '- The CHANGELOG section is the source of truth for what changed in the released package.',
@@ -100,7 +108,7 @@ export const buildDefaultSystemPrompt = (
     '- version must match the package version from the user message (semver string).',
     '- title is one short sentence (max 120 characters).',
     '- description is one paragraph that sets context (max 500 characters). Omit it when there is only one thing to say.',
-    `- highlights are single-sentence bullet points (at most ${maxHighlights}, each max 280 characters). Keep each one short and split a long highlight into two rather than letting it run over. Omit the array when there are fewer than two interesting changes.`,
+    `- highlights are single-sentence bullet points (at most ${maxHighlights}, each max ${maxHighlightLength} characters). Keep each one short and split a long highlight into two rather than letting it run over. Omit the array when there are fewer than two interesting changes.`,
   ].join('\n')
 }
 
@@ -109,13 +117,19 @@ export const buildSystemPrompt = (options: {
   prompts?: PromptOptions
   includePullRequestContext?: boolean
   maxHighlights?: number
+  maxHighlightLength?: number
 }): string => {
   const includePullRequestContext = options.includePullRequestContext !== false
   const maxHighlights = options.maxHighlights ?? DEFAULT_MAX_HIGHLIGHTS
+  const maxHighlightLength = options.maxHighlightLength ?? DEFAULT_MAX_HIGHLIGHT_LENGTH
 
   return (
-    options.prompts?.systemPrompt?.({ product: options.product, includePullRequestContext, maxHighlights }) ??
-    buildDefaultSystemPrompt(options.product, { includePullRequestContext, maxHighlights })
+    options.prompts?.systemPrompt?.({
+      product: options.product,
+      includePullRequestContext,
+      maxHighlights,
+      maxHighlightLength,
+    }) ?? buildDefaultSystemPrompt(options.product, { includePullRequestContext, maxHighlights, maxHighlightLength })
   )
 }
 
@@ -186,6 +200,17 @@ export const buildUserPrompt = (
 }
 
 type AiReleaseNoteSchema = ReturnType<typeof createAiReleaseNoteSchema>
+type AiReleaseNotePayload = ReturnType<AiReleaseNoteSchema['parse']>
+
+/**
+ * Write model text into a log line as a JSON string. Escaping newlines (and the Unicode line
+ * separators JSON leaves alone) keeps the text on one line, so model output can never start a line
+ * of its own and be read as a CI workflow command such as `::set-output`.
+ */
+const toLogString = (text: string): string =>
+  JSON.stringify(text)
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
 
 const parseProviderJson = (payload: unknown): unknown => {
   if (typeof payload === 'string') {
@@ -213,8 +238,8 @@ const validateProviderResponse = (
   raw: unknown,
   schema: AiReleaseNoteSchema,
 ):
-  | { ok: true; data: ReturnType<AiReleaseNoteSchema['parse']> }
-  | { ok: false; feedback: string; fatalError: Error } => {
+  | { ok: true; data: AiReleaseNotePayload }
+  | { ok: false; feedback: string; fatalError: Error; parsed?: unknown; onlyOverlongHighlights?: boolean } => {
   let parsed: unknown
   try {
     parsed = parseProviderJson(raw)
@@ -240,6 +265,17 @@ const validateProviderResponse = (
   if (!aiResult.success) {
     return {
       ok: false,
+      parsed,
+      // Only a highlight that is too long can be repaired without the model; anything else, such as
+      // a missing title or too many highlights, still needs another attempt or fails the run.
+      onlyOverlongHighlights: aiResult.error.issues.every(
+        (issue) =>
+          issue.code === 'too_big' &&
+          issue.origin === 'string' &&
+          issue.path.length === 2 &&
+          issue.path[0] === 'highlights' &&
+          typeof issue.path[1] === 'number',
+      ),
       feedback: `Your previous response failed validation:\n${aiResult.error.message}\nReturn a corrected JSON object that satisfies every constraint. Respond with the JSON object only.`,
       fatalError: new Error(
         `AI-generated release note failed validation:\n${aiResult.error.message}\nPayload:\n${JSON.stringify(parsed, null, 2)}`,
@@ -251,13 +287,44 @@ const validateProviderResponse = (
 }
 
 /**
+ * Last-attempt fallback for a response whose only problem is highlights over the length limit.
+ * Shorten each overlong highlight deterministically and validate again, so one bullet that runs a
+ * few characters long does not fail a whole release. Returns `null` when the shortened payload still
+ * does not validate, and the caller fails as before.
+ */
+const shortenOverlongHighlights = (
+  parsed: unknown,
+  schema: AiReleaseNoteSchema,
+  maxHighlightLength: number,
+): AiReleaseNotePayload | null => {
+  if (typeof parsed !== 'object' || parsed === null || !('highlights' in parsed) || !Array.isArray(parsed.highlights)) {
+    return null
+  }
+
+  const highlights = parsed.highlights.map((highlight: unknown) => {
+    if (typeof highlight !== 'string' || highlight.length <= maxHighlightLength) {
+      return highlight
+    }
+    const shortened = shortenHighlight(highlight, maxHighlightLength)
+    console.warn(
+      `Shortened a highlight from ${highlight.length} to ${shortened.length} characters to fit the ${maxHighlightLength}-character limit. Original: ${toLogString(highlight)} Shortened: ${toLogString(shortened)}`,
+    )
+    return shortened
+  })
+
+  const result = schema.safeParse({ ...parsed, highlights })
+  return result.success ? result.data : null
+}
+
+/**
  * Turn changelog context into a validated release note with a pluggable provider.
  *
  * The provider output is non-deterministic, so a single run occasionally trips
- * a schema limit (for example a highlight that runs past 280 characters).
+ * a schema limit (for example a highlight that runs past the length limit).
  * Rather than hard-failing the release pipeline on a cosmetic slip, we feed the
  * previous output and the validation error back into the prompt and retry up to
- * `MAX_ATTEMPTS` times.
+ * `maxAttempts` times. If the last attempt still fails only because highlights
+ * are too long, those highlights are shortened instead of failing the run.
  */
 export const generateReleaseNote = async (options: GenerateReleaseNoteOptions): Promise<ReleaseNote> => {
   const product = options.product ?? {
@@ -265,39 +332,46 @@ export const generateReleaseNote = async (options: GenerateReleaseNoteOptions): 
     description: options.prompts?.productDescriptionFallback ?? 'an open-source package',
   }
   const maxHighlights = options.maxHighlights ?? DEFAULT_MAX_HIGHLIGHTS
-  // Built before any provider call, so an out-of-range limit fails fast instead of after a paid request.
-  const schema = createAiReleaseNoteSchema(maxHighlights)
+  const maxHighlightLength = options.maxHighlightLength ?? DEFAULT_MAX_HIGHLIGHT_LENGTH
+  const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS
+  // Checked before any provider call, so an out-of-range limit fails fast instead of after a paid request.
+  assertValidMaxAttempts(maxAttempts)
+  const schema = createAiReleaseNoteSchema(maxHighlights, maxHighlightLength)
   const includePullRequestContext = (options.pullRequests?.size ?? 0) > 0
   const systemPrompt = buildSystemPrompt({
     product,
     prompts: options.prompts,
     includePullRequestContext,
     maxHighlights,
+    maxHighlightLength,
   })
+  const trusted = { version: options.version, date: options.date, href: options.releaseUrl }
   const baseUserPrompt = buildUserPrompt(options)
 
   let userPrompt = baseUserPrompt
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const raw = await options.provider.generateJson({
       model: options.model ?? options.provider.defaultModel,
       systemPrompt,
       userPrompt,
       schema,
-      maxOutputTokens: options.maxOutputTokens ?? getDefaultMaxOutputTokens(maxHighlights),
+      maxOutputTokens: options.maxOutputTokens ?? getDefaultMaxOutputTokens(maxHighlights, maxHighlightLength),
       signal: options.signal,
     })
 
     const result = validateProviderResponse(raw, schema)
     if (result.ok) {
-      return buildReleaseNoteFromAiOutput(result.data, {
-        version: options.version,
-        date: options.date,
-        href: options.releaseUrl,
-      })
+      return buildReleaseNoteFromAiOutput(result.data, trusted)
     }
 
-    if (attempt >= MAX_ATTEMPTS) {
+    if (attempt >= maxAttempts) {
+      const shortened = result.onlyOverlongHighlights
+        ? shortenOverlongHighlights(result.parsed, schema, maxHighlightLength)
+        : null
+      if (shortened) {
+        return buildReleaseNoteFromAiOutput(shortened, trusted)
+      }
       throw result.fatalError
     }
 

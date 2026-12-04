@@ -29,6 +29,8 @@ export type RunReleaseNotesGeneratorOptions = {
   changedPaths?: ReadonlySet<string> | null
   github?: GithubOptions
   prompts?: PromptOptions
+  /** How many times to ask the provider for the note, from 1 to 5. Defaults to 3. */
+  maxAttempts?: number
   fetchImpl?: typeof fetch
 }
 
@@ -196,6 +198,8 @@ export const runReleaseNotesGeneratorForProduct = async (
     dependencyChangelogs,
     prompts: options.prompts,
     maxHighlights: product.maxHighlights,
+    maxHighlightLength: product.maxHighlightLength,
+    maxAttempts: options.maxAttempts,
     product: {
       displayName: product.displayName,
       description: product.description,
