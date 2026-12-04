@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 import { themeIds } from '@scalar/themes'
 import { serveExample } from '@test/utils/serve-example'
 
@@ -21,8 +21,24 @@ const content = (title: string = 'Hello World') => ({
 const layouts = ['classic', 'modern'] as const
 const colorModes = ['light', 'dark'] as const
 const snapshotThemes = [...themeIds, 'halloween'] as const
-const halloweenPluginUrl = '/plugins/halloween.js'
-const halloweenPluginPath = fileURLToPath(import.meta.resolve('@scalar/themes/plugins/halloween'))
+const specialThemes = {
+  halloween: '4px 16px 20px',
+  'hot-dog-day': '4px 16px 20px',
+  'pi-day': '4px 16px 20px',
+  'programmers-day': '2px 8px 10.6667px',
+  'valentines-day': '4px 16px 20px',
+  'winter-holidays': '4px 16px 20px',
+} as const
+
+/** Serve the built plugin just as a CDN would. */
+const serveThemePlugin = async (page: Page, theme: string): Promise<string> => {
+  const url = `/plugins/${theme}.js`
+  const path = fileURLToPath(import.meta.resolve(`@scalar/themes/plugins/${theme}`))
+
+  await page.route(`**${url}`, (route) => route.fulfill({ contentType: 'text/javascript', path }))
+
+  return url
+}
 
 /**
  * Takes snapshots of the different themes
@@ -33,17 +49,13 @@ layouts.forEach((layout) => {
     test.describe(caps`${theme}`, () => {
       colorModes.forEach((colorMode) => {
         test(caps`${layout} (${colorMode})`, async ({ page }) => {
-          if (theme === 'halloween') {
-            await page.route(`**${halloweenPluginUrl}`, (route) =>
-              route.fulfill({ contentType: 'text/javascript', path: halloweenPluginPath }),
-            )
-          }
+          const pluginUrls = theme === 'halloween' ? [await serveThemePlugin(page, theme)] : undefined
 
           const example = await serveExample({
             content: content(caps`${theme} ${layout} (${colorMode})`),
             layout,
             theme,
-            pluginUrls: theme === 'halloween' ? [halloweenPluginUrl] : undefined,
+            pluginUrls,
             forceDarkModeState: colorMode,
           })
           await page.goto(example)
@@ -53,4 +65,46 @@ layouts.forEach((layout) => {
       })
     })
   })
+})
+
+test.describe('Special theme plugins', () => {
+  for (const [theme, expectedRadii] of Object.entries(specialThemes)) {
+    test(`${theme} applies its radius scale and respects reduced motion`, async ({ page }) => {
+      const pluginUrl = await serveThemePlugin(page, theme)
+      const example = await serveExample({ content: content(), theme, pluginUrls: [pluginUrl] })
+
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto(example)
+
+      // Flares are decorative and include animated pseudo-elements in some themes.
+      const flares = page.locator('.section-flare-item')
+      const animatedFlares = () =>
+        flares.evaluateAll((items) =>
+          items
+            .flatMap((item) => [getComputedStyle(item).animationName, getComputedStyle(item, '::after').animationName])
+            .filter((name) => name !== 'none'),
+        )
+      await expect.poll(animatedFlares).not.toEqual([])
+
+      const radii = await flares.first().evaluate((flare) => {
+        const sample = document.createElement('span')
+        sample.style.borderRadius = 'var(--scalar-radius-md) var(--scalar-radius-2xl) var(--scalar-radius-3xl)'
+        flare.append(sample)
+        return getComputedStyle(sample).borderRadius
+      })
+      expect(radii).toBe(expectedRadii)
+
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect.poll(animatedFlares).toEqual([])
+
+      const opener = page.getByRole('button', { name: 'Test Request (get /path)', exact: true })
+      await opener.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
+      await expect(dialog).toBeVisible()
+      await expect(dialog).toHaveCSS('animation-name', 'none')
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect(opener).toBeFocused()
+    })
+  }
 })

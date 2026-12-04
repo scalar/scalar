@@ -84,7 +84,8 @@
 }
 
 /* Radius: squared off, like a character cell */
-.scalar-api-reference {
+:root,
+:host {
   --scalar-radius: 2px;
   --scalar-radius-lg: 4px;
   --scalar-radius-xl: 6px;
@@ -388,11 +389,11 @@
 
 /* Keep everything still when motion is unwelcome: the bits hang in place, the cursor stays lit, and the client simply opens */
 @media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item,
-  :where(.scalar-api-reference) .section-flare-item::after,
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n)::after,
   :where(.scalar-api-reference) .references-rendered::before,
   :where(.scalar-api-reference) .scalar-client--open {
-    animation: none !important;
+    animation: none;
   }
   :where(.scalar-api-reference) .scalar-client--open::before,
   :where(.scalar-api-reference) .scalar-client--open::after {

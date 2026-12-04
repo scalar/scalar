@@ -129,12 +129,11 @@ const isCelebratedOn = (today: CalendarDate, celebration: Celebration): boolean 
  * `'default'` when none does.
  *
  * The day is read in `timeZone` (UTC unless told otherwise), because a celebration is a calendar
- * date for the person looking at the page. In UTC, Halloween would end at 8pm on October 31 in
- * New York, right in the middle of trick-or-treating.
+ * date for the person looking at the page. Winter Holidays lasts through January 6 locally.
  *
  * @example
- * getSeasonalTheme(new Date('2026-10-15T12:00:00Z')) // 'halloween'
- * getSeasonalTheme(new Date('2026-11-01T03:00:00Z'), { timeZone: 'America/New_York' }) // 'halloween'
+ * getSeasonalTheme(new Date('2026-12-15T12:00:00Z')) // 'winter-holidays'
+ * getSeasonalTheme(new Date('2027-01-07T03:00:00Z'), { timeZone: 'America/New_York' }) // 'winter-holidays'
  */
 export const getSeasonalTheme = (
   date: Date,

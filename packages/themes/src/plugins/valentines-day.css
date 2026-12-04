@@ -83,7 +83,8 @@
 }
 
 /* Radius: soft and rounded, like a heart */
-.scalar-api-reference {
+:root,
+:host {
   --scalar-radius: 4px;
   --scalar-radius-lg: 8px;
   --scalar-radius-xl: 10px;
@@ -427,11 +428,11 @@
 
 /* Keep everything still when motion is unwelcome: the hearts rest where they are */
 @media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item,
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
   :where(.scalar-api-reference) .references-rendered::before,
   :where(.scalar-api-reference) .references-rendered::after,
   :where(.scalar-api-reference) .scalar-client--open {
-    animation: none !important;
+    animation: none;
   }
   /* No arrow or burst over the modal; it simply opens */
   :where(.scalar-api-reference) .scalar-client--open::before,
