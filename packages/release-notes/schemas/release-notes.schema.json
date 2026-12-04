@@ -94,7 +94,7 @@
                   "items": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 280,
+                    "maxLength": 500,
                     "description": "A single-sentence list item."
                   },
                   "description": "Bullet items rendered as a list. Keep each item to a single sentence."

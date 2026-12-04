@@ -32,12 +32,18 @@ export type {
   RunReleaseNotesGeneratorResult,
 } from './core/run-release-notes-generator'
 export { buildChangelogUrl, runReleaseNotesGeneratorForProduct } from './core/run-release-notes-generator'
+export { shortenHighlight } from './core/shorten-highlight'
 export { createAnthropicProvider } from './providers/anthropic'
 export { createOpenAIProvider } from './providers/openai'
 export type { ReleaseNote, ReleaseNoteContentBlock } from './types'
 export {
+  DEFAULT_MAX_ATTEMPTS,
   DEFAULT_MAX_HIGHLIGHTS,
+  DEFAULT_MAX_HIGHLIGHT_LENGTH,
+  MAX_ATTEMPTS_LIMIT,
   MAX_HIGHLIGHTS_LIMIT,
+  MAX_HIGHLIGHT_LENGTH_LIMIT,
+  MIN_HIGHLIGHT_LENGTH_LIMIT,
   aiReleaseNoteSchema,
   buildReleaseNoteFromAiOutput,
   createAiReleaseNoteSchema,

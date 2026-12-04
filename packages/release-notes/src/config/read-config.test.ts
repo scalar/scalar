@@ -401,4 +401,22 @@ describe('read-config', () => {
 
     expect(config.github.pullRequestContext).toBe(false)
   })
+
+  it('leaves maxAttempts unset when no config sets it', async () => {
+    await createJsonConfig({})
+
+    expect((await readReleaseNotesConfig()).maxAttempts).toBeUndefined()
+  })
+
+  it('lets the config file maxAttempts override the base config', async () => {
+    await createJsonConfig({ maxAttempts: 2 })
+
+    expect((await readReleaseNotesConfig({}, { maxAttempts: 4 })).maxAttempts).toBe(2)
+  })
+
+  it('treats a null maxAttempts as unset', async () => {
+    await createJsonConfig({ maxAttempts: null })
+
+    expect((await readReleaseNotesConfig({}, { maxAttempts: 4 })).maxAttempts).toBe(4)
+  })
 })

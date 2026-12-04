@@ -20,12 +20,6 @@ const descriptionSchema = z
     'Optional one-paragraph summary rendered above any rich content. Mostly used by AI-generated entries; reach for `content` paragraphs when you need rich copy.',
   )
 
-const highlightItemSchema = z
-  .string()
-  .min(1)
-  .max(280)
-  .describe('A single-sentence highlight rendered as a bullet point.')
-
 /** Highlights a generated note may carry when the product does not set `maxHighlights`. */
 export const DEFAULT_MAX_HIGHLIGHTS = 5
 
@@ -35,6 +29,36 @@ export const DEFAULT_MAX_HIGHLIGHTS = 5
  * would produce notes that validate here and then fail when they are written.
  */
 export const MAX_HIGHLIGHTS_LIMIT = 20
+
+/** Characters a generated highlight may run to when the product does not set `maxHighlightLength`. */
+export const DEFAULT_MAX_HIGHLIGHT_LENGTH = 280
+
+/**
+ * The shortest `maxHighlightLength` a product may set. A highlight is a full sentence, and a limit
+ * much below this leaves the model, and the shortening fallback, no room to say anything useful.
+ */
+export const MIN_HIGHLIGHT_LENGTH_LIMIT = 40
+
+/**
+ * The longest `maxHighlightLength` a product may set, and the cap on every stored `list` item in
+ * the published `RELEASE_NOTES.json` schema. 500 characters is two or three long sentences, which is
+ * already more than a bullet should carry, and it matches the cap on a note's description. Keeping
+ * the stored cap equal to this ceiling means a highlight that passes generation always passes again
+ * when it is written.
+ */
+export const MAX_HIGHLIGHT_LENGTH_LIMIT = 500
+
+/** How many times the generator asks the provider for a note when the config does not set `maxAttempts`. */
+export const DEFAULT_MAX_ATTEMPTS = 3
+
+/**
+ * The most attempts a config may allow. Every attempt is a paid provider call, and a model that has
+ * not fixed its response after five rounds of feedback is unlikely to fix it on the sixth.
+ */
+export const MAX_ATTEMPTS_LIMIT = 5
+
+const createHighlightItemSchema = (maxHighlightLength: number): z.ZodString =>
+  z.string().min(1).max(maxHighlightLength).describe('A single-sentence highlight rendered as a bullet point.')
 
 const paragraphBlockSchema = z
   .object({
@@ -62,7 +86,7 @@ const listBlockSchema = z
   .object({
     type: z.literal('list').describe('Discriminator for the list block type.'),
     items: z
-      .array(z.string().min(1).max(280).describe('A single-sentence list item.'))
+      .array(z.string().min(1).max(MAX_HIGHLIGHT_LENGTH_LIMIT).describe('A single-sentence list item.'))
       .min(1)
       .max(MAX_HIGHLIGHTS_LIMIT)
       .describe('Bullet items rendered as a list. Keep each item to a single sentence.'),
@@ -153,22 +177,52 @@ export const assertValidMaxHighlights = (maxHighlights: number): void => {
 }
 
 /**
+ * Check a highlight length limit before it reaches the schema, for the same reason as
+ * `assertValidMaxHighlights`: a bad config value should name the setting.
+ */
+export const assertValidMaxHighlightLength = (maxHighlightLength: number): void => {
+  if (
+    !Number.isInteger(maxHighlightLength) ||
+    maxHighlightLength < MIN_HIGHLIGHT_LENGTH_LIMIT ||
+    maxHighlightLength > MAX_HIGHLIGHT_LENGTH_LIMIT
+  ) {
+    throw new Error(
+      `maxHighlightLength must be an integer between ${MIN_HIGHLIGHT_LENGTH_LIMIT} and ${MAX_HIGHLIGHT_LENGTH_LIMIT}, received ${String(maxHighlightLength)}.`,
+    )
+  }
+}
+
+/**
+ * Check an attempt count before any provider call, so a bad config value fails fast and names the setting.
+ */
+export const assertValidMaxAttempts = (maxAttempts: number): void => {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > MAX_ATTEMPTS_LIMIT) {
+    throw new Error(
+      `maxAttempts must be an integer between 1 and ${MAX_ATTEMPTS_LIMIT}, received ${String(maxAttempts)}.`,
+    )
+  }
+}
+
+/**
  * Build the schema for the JSON object an AI provider returns, before trusted release metadata is
- * merged in. The highlight limit is a parameter because products render highlights in different
- * places: a small in-app modal wants a short list, while a changelog page can take a longer one.
+ * merged in. The highlight limits are parameters because products render highlights in different
+ * places: a small in-app modal wants a short list of short bullets, while a changelog page can take
+ * a longer list with more detail in each.
  */
 export const createAiReleaseNoteSchema = (
   maxHighlights: number = DEFAULT_MAX_HIGHLIGHTS,
+  maxHighlightLength: number = DEFAULT_MAX_HIGHLIGHT_LENGTH,
 ): z.ZodObject<
   {
     version: typeof versionSchema
     title: typeof titleSchema
     description: z.ZodOptional<typeof descriptionSchema>
-    highlights: z.ZodOptional<z.ZodArray<typeof highlightItemSchema>>
+    highlights: z.ZodOptional<z.ZodArray<z.ZodString>>
   },
   z.core.$strict
 > => {
   assertValidMaxHighlights(maxHighlights)
+  assertValidMaxHighlightLength(maxHighlightLength)
 
   return z
     .object({
@@ -176,10 +230,12 @@ export const createAiReleaseNoteSchema = (
       title: titleSchema,
       description: descriptionSchema.optional(),
       highlights: z
-        .array(highlightItemSchema)
+        .array(createHighlightItemSchema(maxHighlightLength))
         .max(maxHighlights)
         .optional()
-        .describe(`Optional bullet list of single-sentence highlights (at most ${maxHighlights} items).`),
+        .describe(
+          `Optional bullet list of single-sentence highlights (at most ${maxHighlights} items, each at most ${maxHighlightLength} characters).`,
+        ),
     })
     .strict()
     .describe('Minimal AI-generated release note payload before merge with trusted metadata.')
@@ -187,7 +243,7 @@ export const createAiReleaseNoteSchema = (
 
 /**
  * JSON object returned by an AI provider before trusted release metadata is merged in, with the
- * default highlight limit. Use `createAiReleaseNoteSchema` for a different limit.
+ * default highlight limits. Use `createAiReleaseNoteSchema` for different limits.
  */
 export const aiReleaseNoteSchema = createAiReleaseNoteSchema()
 

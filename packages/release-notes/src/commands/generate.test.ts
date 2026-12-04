@@ -217,4 +217,55 @@ describe('generate', () => {
       expect(fetchSpy).toHaveBeenCalledWith('https://api.github.com/repos/example/repo/pulls/123', expect.anything())
     })
   })
+
+  describe('limits', () => {
+    const createConfig = async (overrides: {
+      maxAttempts?: number
+      maxHighlightLength?: number
+    }): Promise<{ config: ReleaseNotesConfig; generateJson: ReturnType<typeof vi.fn> }> => {
+      const { changelogPath, outputPath } = await createTemporaryPackage()
+      const generateJson = vi.fn(async () => ({ version: '1.0.0', title: 'Imports are easier' }))
+
+      return {
+        generateJson,
+        config: {
+          provider: { name: 'test', generateJson },
+          maxAttempts: overrides.maxAttempts,
+          products: [
+            {
+              slug: 'client',
+              packageName: '@example/client',
+              displayName: 'Example Client',
+              description: 'an API client for Example',
+              changelogPath,
+              outputPath,
+              maxHighlightLength: overrides.maxHighlightLength,
+            },
+          ],
+        },
+      }
+    }
+
+    it('refuses an out-of-range maxHighlightLength before calling the provider', async () => {
+      process.env.INIT_CWD = import.meta.dirname
+      const { config, generateJson } = await createConfig({ maxHighlightLength: 1000 })
+      const command = createReleaseNotesGeneratorCommand(config)
+
+      await expect(
+        command.parseAsync(['--product', 'client', '--no-pull-request-context', '--dry-run'], { from: 'user' }),
+      ).rejects.toThrow(/maxHighlightLength must be an integer between 40 and 500, received 1000/)
+      expect(generateJson).not.toHaveBeenCalled()
+    })
+
+    it('refuses an out-of-range maxAttempts before calling the provider', async () => {
+      process.env.INIT_CWD = import.meta.dirname
+      const { config, generateJson } = await createConfig({ maxAttempts: 10 })
+      const command = createReleaseNotesGeneratorCommand(config)
+
+      await expect(
+        command.parseAsync(['--product', 'client', '--no-pull-request-context', '--dry-run'], { from: 'user' }),
+      ).rejects.toThrow(/maxAttempts must be an integer between 1 and 5, received 10/)
+      expect(generateJson).not.toHaveBeenCalled()
+    })
+  })
 })

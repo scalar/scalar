@@ -4,7 +4,7 @@ import { type CliConfigOverrides, hasBuiltInProviderApiKey, readReleaseNotesConf
 import type { BuiltInProviderName, ReleaseNotesConfig, ReleaseNotesProduct } from '../config/types'
 import { getChangedPathsForReleaseFiltering } from '../core/detect-versioned-changelog-paths'
 import { runReleaseNotesGeneratorForProduct } from '../core/run-release-notes-generator'
-import { assertValidMaxHighlights } from '../types'
+import { assertValidMaxAttempts, assertValidMaxHighlightLength, assertValidMaxHighlights } from '../types'
 
 type CommandOptions = {
   all?: boolean
@@ -126,11 +126,17 @@ export const createReleaseNotesGeneratorCommand = (baseConfig: ReleaseNotesConfi
         )
       }
 
-      // Check every product before generating any, so a typo in one product's limit does not
+      // Check every limit before generating any note, so a typo in one product's limit does not
       // leave a multi-product run half-written after the earlier products already called the provider.
+      if (config.maxAttempts !== undefined) {
+        assertValidMaxAttempts(config.maxAttempts)
+      }
       for (const product of products) {
         if (product.maxHighlights !== undefined) {
           assertValidMaxHighlights(product.maxHighlights)
+        }
+        if (product.maxHighlightLength !== undefined) {
+          assertValidMaxHighlightLength(product.maxHighlightLength)
         }
       }
 
@@ -151,6 +157,7 @@ export const createReleaseNotesGeneratorCommand = (baseConfig: ReleaseNotesConfi
           writeMarkdown: options.markdownOutput,
           github: config.github,
           prompts: config.prompts,
+          maxAttempts: config.maxAttempts,
         })
       }
     })

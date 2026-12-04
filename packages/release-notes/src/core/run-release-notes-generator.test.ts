@@ -143,4 +143,67 @@ describe('run-release-notes-generator', () => {
       )
     })
   })
+
+  describe('highlight length', () => {
+    const overlongHighlight =
+      'Credential masking is now applied in C#, Dart, Java, Kotlin, PHP, Ruby, and Swift SDKs: base URLs with `user:pass@` userinfo are redacted in logs, errors, and debug dumps while leaving actual requests unchanged.'
+
+    const readListItems = async (outputPath: string): Promise<string[] | undefined> => {
+      const written = JSON.parse(await readFile(outputPath, 'utf-8')) as Array<{
+        content: Array<{ type: string; items?: string[] }>
+      }>
+      return written[0]?.content.find((block) => block.type === 'list')?.items
+    }
+
+    it('writes a note with the highlight shortened when the model keeps it too long', async () => {
+      const product = { ...(await createProduct()), maxHighlightLength: 100 }
+      const generateJson = vi.fn(async () => ({
+        version: '1.0.0',
+        title: 'Credential masking',
+        highlights: [overlongHighlight, 'Added an import flow.'],
+      }))
+      vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      const result = await runReleaseNotesGeneratorForProduct({
+        product,
+        provider: { name: 'test', generateJson },
+        github: { repo: 'example/repo', pullRequestContext: false },
+        writeMarkdown: false,
+        maxAttempts: 2,
+      })
+
+      expect(generateJson).toHaveBeenCalledTimes(2)
+      expect(generateJson).toHaveBeenCalledWith(
+        expect.objectContaining({ systemPrompt: expect.stringContaining('each max 100 characters') }),
+      )
+      expect(await readListItems(result.outputPath)).toStrictEqual([
+        'Credential masking is now applied in C#, Dart, Java, Kotlin, PHP, Ruby, and Swift SDKs.',
+        'Added an import flow.',
+      ])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(JSON.stringify(overlongHighlight)))
+    })
+
+    it('writes a highlight up to the ceiling when the product raises maxHighlightLength', async () => {
+      const product = { ...(await createProduct()), maxHighlightLength: 500 }
+      const longHighlight = `${'Long highlight '.repeat(33)}ends.`
+      const generateJson = vi.fn(async () => ({
+        version: '1.0.0',
+        title: 'A big release',
+        highlights: [longHighlight],
+      }))
+      vi.spyOn(console, 'log').mockImplementation(() => undefined)
+
+      const result = await runReleaseNotesGeneratorForProduct({
+        product,
+        provider: { name: 'test', generateJson },
+        github: { repo: 'example/repo', pullRequestContext: false },
+        writeMarkdown: false,
+      })
+
+      expect(longHighlight).toHaveLength(500)
+      expect(generateJson).toHaveBeenCalledTimes(1)
+      expect(await readListItems(result.outputPath)).toStrictEqual([longHighlight])
+    })
+  })
 })

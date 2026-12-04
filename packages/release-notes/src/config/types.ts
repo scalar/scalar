@@ -23,6 +23,12 @@ export type ReleaseNotesProduct = {
    * Raise it when the notes are shown somewhere with room for a longer list, such as a changelog page.
    */
   maxHighlights?: number
+  /**
+   * The most characters each generated highlight for this product may carry, from 40 to 500.
+   * Defaults to 280. When the model still writes a longer highlight on its last attempt, the
+   * generator shortens it to fit instead of failing the run.
+   */
+  maxHighlightLength?: number
 }
 
 export type ProductPromptContext = {
@@ -44,6 +50,12 @@ export type PromptContext = {
    * prompt should state this limit, for example by passing it to `buildDefaultSystemPrompt`.
    */
   maxHighlights: number
+  /**
+   * The most characters each highlight may carry. Longer highlights fail validation (and are
+   * shortened on the last attempt), so a custom prompt should state this limit too, for example by
+   * passing it to `buildDefaultSystemPrompt` along with `maxHighlights`.
+   */
+  maxHighlightLength: number
 }
 
 export type PromptOptions = {
@@ -111,6 +123,11 @@ export type ReleaseNotesConfig = {
   github?: GithubOptions
   /** Prompt customisation hooks. */
   prompts?: PromptOptions
+  /**
+   * How many times to ask the provider for each note, from 1 to 5. Defaults to 3. A response that
+   * fails validation is sent back with the error so the model can correct itself on the next attempt.
+   */
+  maxAttempts?: number
 }
 
 /**
@@ -134,4 +151,6 @@ export type ResolvedReleaseNotesConfig = {
   github: GithubOptions
   /** Prompt customisation hooks. */
   prompts: PromptOptions
+  /** How many times to ask the provider for each note. Unset means the generator default. */
+  maxAttempts?: number
 }
