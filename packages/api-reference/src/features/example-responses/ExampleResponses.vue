@@ -22,7 +22,15 @@ import type {
   MediaTypeObject,
   ResponsesObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import {
+  computed,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 
 import ExampleSchema from '@/features/example-responses/ExampleSchema.vue'
 import { useLocalization } from '@/features/localization'
@@ -98,6 +106,37 @@ watch(statusCodesWithContent, (codes, previousCodes) => {
 
 const currentResponse = computed(() =>
   getResolvedRef(responses?.[selectedResponseCode.value ?? '']),
+)
+
+const responseFooter = useTemplateRef('response-footer')
+const responseDescription = useTemplateRef('response-description')
+const footerElement = computed<HTMLElement | undefined>(
+  () => responseFooter.value?.$el,
+)
+const isDescriptionScrollable = ref<boolean>(false)
+
+const checkDescriptionOverflow = (): void => {
+  const footer = footerElement.value
+  isDescriptionScrollable.value = Boolean(
+    footer &&
+    responseDescription.value &&
+    footer.scrollHeight > footer.clientHeight,
+  )
+}
+
+useResizeObserver(
+  () => [footerElement.value, responseDescription.value],
+  checkDescriptionOverflow,
+)
+watch(footerElement, checkDescriptionOverflow, { flush: 'post' })
+watch(
+  selectedResponseCode,
+  () => {
+    if (footerElement.value) {
+      footerElement.value.scrollTop = 0
+    }
+  },
+  { flush: 'post' },
 )
 
 /**
@@ -307,7 +346,7 @@ const exampleContent = computed(() => exampleResult.value.content)
         </label>
       </template>
     </ExampleResponseTabList>
-    <ScalarCardSection class="grid flex-1">
+    <ScalarCardSection class="grid">
       <!-- Schema -->
       <template
         v-if="
@@ -353,7 +392,13 @@ const exampleContent = computed(() => exampleResult.value.content)
         hasMultipleExamples ||
         responseVariants
       "
-      class="response-card-footer">
+      ref="response-footer"
+      :aria-label="
+        isDescriptionScrollable ? translate('common.description') : undefined
+      "
+      class="response-card-footer"
+      :role="isDescriptionScrollable ? 'group' : undefined"
+      :tabindex="isDescriptionScrollable ? 0 : undefined">
       <ExamplePicker
         v-if="hasMultipleExamples"
         class="response-example-selector px-0"
@@ -369,7 +414,10 @@ const exampleContent = computed(() => exampleResult.value.content)
         :examples="responseVariants.examples"
         :modelValue="currentVariantKey"
         @update:modelValue="selectedVariantKey = $event" />
-      <div class="response-description">
+      <div
+        v-if="currentResponse?.summary || currentResponse?.description"
+        ref="response-description"
+        class="response-description">
         <!-- Short summary of the response (OpenAPI 3.2) -->
         <div
           v-if="currentResponse?.summary"
@@ -387,6 +435,8 @@ const exampleContent = computed(() => exampleResult.value.content)
 
 <style scoped>
 .response-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, auto) minmax(0, auto);
   font-size: var(--scalar-font-size-3);
 }
 
@@ -395,9 +445,12 @@ const exampleContent = computed(() => exampleResult.value.content)
   flex-direction: row-reverse;
   flex-wrap: wrap;
   justify-content: start;
-  flex-shrink: 0;
+  min-height: 0;
   padding: 7px 12px;
   column-gap: 8px;
+}
+.response-card-footer:focus-visible {
+  outline-color: var(--scalar-color-1);
 }
 .response-example-selector {
   flex-shrink: 0;
@@ -410,10 +463,9 @@ const exampleContent = computed(() => exampleResult.value.content)
 
   box-sizing: border-box;
 
-  flex-grow: 1;
-}
-.response-description-markdown {
-  max-height: 3lh;
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .response-description-markdown :deep(*) {
