@@ -123,10 +123,12 @@ describe('ApiReference.color-mode', () => {
   })
 
   it('keeps the class and the popups on the body of a normal page', async () => {
-    await mountReference(document, { darkMode: true })
+    const reference = await mountReference(document, { darkMode: true })
+    const popup = document.getElementById('popup')
 
     expect(document.body.className).toBe('dark-mode')
     expect(document.querySelector('.scalar-api-reference')?.closest('.dark-mode')).toBe(document.body)
-    expect(document.querySelector('#popup')?.parentElement?.parentElement).toBe(document.body)
+    expect(document.body.contains(popup)).toBe(true)
+    expect(reference.element.contains(popup)).toBe(false)
   })
 })
