@@ -76,6 +76,14 @@ Open the API in your MCP server with the production environment selected, then u
 
 You can also set tool names, descriptions, and annotations with `x-scalar-expose` in your API document. See [MCP Tools](tools.md).
 
+## Large responses and files
+
+If your API description declares a file response, the MCP server returns a download link for any HTTP method. The API request first runs when someone opens the link.
+
+For oversized responses and files discovered after the operation runs, `GET` operations get a download link by default. Other methods need [`x-scalar-download: true`](openapi-extensions.md#x-scalar-download). Without the flag, the MCP server truncates oversized responses with a note and omits the link for files discovered after execution.
+
+Each link is valid for 30 minutes. Opening it sends a fresh API request each time.
+
 ## API Authentication
 
 Configure authorization separately from tool exposure. Callers can bring API credentials, use a shared stored credential, or sign in through Scalar and use a credential selected for their access group. See [Authentication](authentication/index.md) for the available recipes.
@@ -131,5 +139,5 @@ Hosted MCP servers are part of the Pro, Business, and Enterprise plans. Usage dr
 ## Related
 
 - **Learn:** [Remote MCP servers](/learn/mcp/remote-mcp-servers) · [MCP OAuth](/learn/mcp/mcp-oauth)
-- **Docs:** [MCP authentication](/products/agent/authentication)
+- **Docs:** [MCP authentication](/products/agent/authentication) · [MCP OpenAPI extensions](/products/agent/openapi-extensions)
 - **Product:** [SDK generator](/products/sdk-generator) — give developers a typed client for the same API your agents call
