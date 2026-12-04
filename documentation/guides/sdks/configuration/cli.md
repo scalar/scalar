@@ -282,7 +282,7 @@ Default `--format` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `r
 
 **Type:** `string`
 
-Default `--format-error` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`. Defaults to `auto`, which prints indented JSON to stderr, colored red when coloring is enabled. Error `pretty` uses the same presentation, not a table or card. `--format-error` overrides it for one invocation. Any unsupported value falls back to `auto`.
+Default `--format-error` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`. Defaults to `auto`, which prints indented JSON to stderr, colored red when coloring is enabled. `pretty` prints text for a person instead of the structured body: `[ERROR] <message>` (the prefix red when coloring is enabled), then `Hint: <hint>` when there is one, then the HTTP status and request id on one dim line when the error carries them. Usage errors (exit 2), a refused confirmation and failures raised by custom code (`ctx.fail`, `CliError`) print the same way under `pretty`. A script that parses stderr should pass `--format-error json` when the default is `pretty`. `--format-error` overrides it for one invocation. Any unsupported value falls back to `auto`.
 
 ## shellCompletions
 
@@ -438,7 +438,7 @@ npm packages the custom code imports, by package name, each with a version const
 
 **Type:** `string`
 
-Keeps the custom folder beside this config instead of in the CLI repository: a path relative to the config file's directory, with forward slashes and no `.`, `..`, empty or trailing segment, that stays inside it and is not under `.git` or `node_modules`. The generator copies the folder into the CLI repository's `custom/` file for file, so relative imports resolve the same way in both, and records a hash of each copied file in the manifest. A CLI repository that also has its own `custom/` folder fails generation, since a target uses one layout. Example: `"cli-custom"`.
+Keeps the custom folder beside this config instead of in the CLI repository: a path relative to the config file's directory, with forward slashes and no `.`, `..`, empty or trailing segment, that stays inside it and is not under `.git` or `node_modules`. The generator copies the folder into the CLI repository's `custom/` file for file, so relative imports resolve the same way in both, and owns that copy: every run replaces it, so an edit made directly to a copy is overwritten and a file this folder no longer holds is deleted. Make changes here. The copy carries a `.scalar-copy` file marking it as the generator's; a CLI repository whose `custom/` folder holds files but no marker is the customer's own, and fails generation with `CliCustomCode/TwoLayouts` without deleting anything, since a target uses one layout. Example: `"cli-custom"`.
 
 **Constraints:** `pattern: ^(?![/\\])(?![A-Za-z]:)(?![\s\S]*\\)(?!(?:[\s\S]*/)?\.\.?(?:/|$))(?![\s\S]*//)(?![\s\S]*/$)(?!(?:[\s\S]*/)?(?:\.git|node_modules)(?:/|$))[^\u0000-\u001f\u007f\u2028\u2029]+$`, `minLength: 1`, `maxLength: 512`
 

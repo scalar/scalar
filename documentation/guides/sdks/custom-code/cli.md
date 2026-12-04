@@ -38,9 +38,11 @@ The [configuration reference](../configuration/cli.md#customcode) lists every ru
 
 By default the folder is `custom/` at the root of the CLI repository, beside the generated `src/`. The generator never writes to it, so it is yours the same way any file you add to the repository is.
 
-Set `dir` to keep the folder beside your Scalar config instead, for example when the config lives in another repository. The path is relative to the config file's directory. Each build copies the folder's files into the CLI repository's `custom/` byte for byte, so relative imports between them resolve the same way in both places. It also removes copies an earlier build made of files you have since deleted. Test files (`*.test.ts`, `*.spec.ts` and anything under `__tests__/`) stay where they are: they are neither copied nor built into the CLI.
+Set `dir` to keep the folder beside your Scalar config instead, for example when the config lives in another repository. The path is relative to the config file's directory. Each build copies the folder's files into the CLI repository's `custom/` byte for byte, so relative imports between them resolve the same way in both places. Test files (`*.test.ts`, `*.spec.ts` and anything under `__tests__/`) stay where they are: they are neither copied nor built into the CLI.
 
-A target uses one layout. Setting `dir`, or passing `--custom-code` (below), while the CLI repository also has a `custom/` folder the generator did not copy fails with `CliCustomCode/TwoLayouts`.
+The copied `custom/` then belongs to the generator, like every other generated file. Each build replaces it with exactly the files `dir` holds: an edit made directly to a copy is overwritten, and a file `dir` no longer has, or one added only to the copy, is deleted. Make your changes in `dir`. The copy carries a `custom/.scalar-copy` file saying so, which marks the folder as the generator's. If you later drop `dir` to keep the custom code in the CLI repository, the next build deletes that file, and `custom/` is yours from then on.
+
+A target uses one layout. Setting `dir`, or passing `--custom-code` (below), while the CLI repository also has a `custom/` folder holding files but no `.scalar-copy` fails with `CliCustomCode/TwoLayouts`, and nothing is deleted. Move those files into `dir`, or delete `custom/` so the generator can copy `dir` there.
 
 Generation fails with one of these codes when it cannot read the folder:
 
@@ -50,7 +52,7 @@ Generation fails with one of these codes when it cannot read the folder:
 | `CliCustomCode/UnsafePath` | A path is absolute, leaves its folder, or uses a reserved folder name, in any letter case. |
 | `CliCustomCode/Symlink` | The folder is, or contains, a symbolic link. |
 | `CliCustomCode/TooLarge` | A file is over 1 MiB, the folder is over 20 MiB, or it holds more than 2,000 files and folders. |
-| `CliCustomCode/TwoLayouts` | `dir` or `--custom-code` is set and the CLI repository has its own `custom/` folder, or a copy there was edited since the generator made it. |
+| `CliCustomCode/TwoLayouts` | `dir` or `--custom-code` is set and the CLI repository has its own `custom/` folder: one with files but no `.scalar-copy`. |
 
 ## Writing commands
 
@@ -96,7 +98,7 @@ The chain decides what the handler's `ctx` has, and the CLI's own `tsc` checks e
 | `.exitCode(code, description)` | An exit status the command owns, documented under EXIT STATUS: 1 to 255, and none of 2, 10 to 15, 130 and 143, which the CLI reports itself. |
 | `.passthrough()` | The words after `--`, handed over literally as `ctx.passthrough`. |
 
-A value the handler returns is printed through `--format`, as generated commands print theirs. `ctx.fail` reports an error through `--format-error`. `ctx.usageError` prints a plain usage message and exits 2.
+A value the handler returns is printed through `--format`, as generated commands print theirs. `ctx.fail` reports an error through `--format-error`. `ctx.usageError` prints a plain usage message and exits 2; under `--format-error pretty` the message is printed as `[ERROR] <message>`, like the CLI's other usage errors.
 
 Every invocation runs `generateCommands`, including `--help`. Wrap a handler in `cli.lazy` so its module, and whatever it imports, loads only when that command runs. A lazy handler types its `ctx` with `Ctx`:
 
@@ -172,8 +174,8 @@ The help, man pages, README, `SKILL.md` and shell completions are then rendered 
 
 Nothing is written to the CLI repository until every step has passed, so a failing build leaves the repository as it was. The copy installs with the lockfile and package-manager config (`.npmrc`, `.yarnrc.yml`, `bunfig.toml`, `pnpm-workspace.yaml`) the repository holds, along with a committed Yarn release and plugins (`.yarn/releases`, `.yarn/plugins`) and patches (`.yarn/patches`, `patches/`). A file those configs name anywhere else, such as an `.npmrc` `cafile`, is not copied. The copy updates a lockfile that a new dependency made stale only there: refresh the repository's own after the run. The copy is deleted afterwards: the generator writes the CLI's sources and leaves installing and building them to the repository's own tooling.
 
-The command tree is recorded in `scalar-sdk.cli-context.json`, beside the manifest, with a hash of everything the build read: the generated sources, your custom files, the dependency constraints, and the repository's lockfile and package-manager config. Commit it with the rest of the build. A later run with the same inputs renders from the recorded tree and skips the install and the build. Without a lockfile, delete the file to build again against a newly published version of a dependency.
+The command tree is recorded in `scalar-sdk.cli-context.json`, at the CLI repository's root, with a hash of everything the build read: the generated sources, your custom files, the dependency constraints, and the repository's lockfile and package-manager config. Commit it with the rest of the build. A later run with the same inputs renders from the recorded tree and skips the install and the build. Without a lockfile, delete the file to build again against a newly published version of a dependency.
 
 For a single run, `scalar-sdk-generator generate --custom-code <dir>` reads the custom folder from `<dir>` instead of `dir`. It is copied into the CLI repository's `custom/` as `dir` is.
 
-With `dir` or `--custom-code`, the manifest records a hash of each copied file. `generate --check` compares the CLI repository's `custom/` against it and reports an edit made to the copy, which the next build would undo. Edit the folder `dir` or `--custom-code` names instead.
+With `dir` or `--custom-code`, `generate --check` writes nothing and compares the CLI repository's `custom/` with the folder it is copied from. It reports each copy that differs, each file only the copy has, and each file the copy lacks, all of which the next build would undo, and exits with status 1 when there is any. Edit the folder `dir` or `--custom-code` names instead.

@@ -3119,27 +3119,119 @@
                     }
                   },
                   "diagnostics": {
-                    "filepath": "documentation/guides/sdks/diagnostics.md",
-                    "type": "page",
+                    "type": "group",
                     "title": "Diagnostics",
-                    "description": "How Scalar analyzes your OpenAPI document and SDK configuration on every build, what each rule checks for, and how to grade or suppress findings.",
-                    "head": {
-                      "links": [
-                        {
-                          "rel": "canonical",
-                          "href": "https://scalar.com/products/sdk-generator/diagnostics"
-                        }
-                      ],
-                      "meta": [
-                        {
-                          "name": "description",
-                          "content": "How Scalar analyzes your OpenAPI document and SDK configuration on every build, what each rule checks for, and how to grade or suppress findings."
-                        },
-                        {
-                          "name": "robots",
-                          "content": "index, follow"
-                        }
-                      ]
+                    "mode": "folder",
+                    "page": {
+                      "filepath": "documentation/guides/sdks/diagnostics.md",
+                      "type": "page",
+                      "title": "Diagnostics",
+                      "description": "How Scalar analyzes your OpenAPI document and SDK configuration on every build, what each rule checks for, and how to grade or suppress findings.",
+                      "head": {
+                        "links": [
+                          {
+                            "rel": "canonical",
+                            "href": "https://scalar.com/products/sdk-generator/diagnostics"
+                          }
+                        ],
+                        "meta": [
+                          {
+                            "name": "description",
+                            "content": "How Scalar analyzes your OpenAPI document and SDK configuration on every build, what each rule checks for, and how to grade or suppress findings."
+                          },
+                          {
+                            "name": "robots",
+                            "content": "index, follow"
+                          }
+                        ]
+                      }
+                    },
+                    "children": {
+                      "async-api": {
+                        "type": "page",
+                        "title": "AsyncAPI",
+                        "filepath": "documentation/guides/sdks/diagnostics/async-api.md"
+                      },
+                      "compiler": {
+                        "type": "page",
+                        "title": "Compiler",
+                        "filepath": "documentation/guides/sdks/diagnostics/compiler.md"
+                      },
+                      "config": {
+                        "type": "page",
+                        "title": "Configuration",
+                        "filepath": "documentation/guides/sdks/diagnostics/config.md"
+                      },
+                      "document": {
+                        "type": "page",
+                        "title": "Document",
+                        "filepath": "documentation/guides/sdks/diagnostics/document.md"
+                      },
+                      "endpoint": {
+                        "type": "page",
+                        "title": "Endpoints",
+                        "filepath": "documentation/guides/sdks/diagnostics/endpoint.md"
+                      },
+                      "environment": {
+                        "type": "page",
+                        "title": "Environments",
+                        "filepath": "documentation/guides/sdks/diagnostics/environment.md"
+                      },
+                      "grpc": {
+                        "type": "page",
+                        "title": "gRPC",
+                        "filepath": "documentation/guides/sdks/diagnostics/grpc.md"
+                      },
+                      "internal": {
+                        "type": "page",
+                        "title": "Internal",
+                        "filepath": "documentation/guides/sdks/diagnostics/internal.md"
+                      },
+                      "method": {
+                        "type": "page",
+                        "title": "Methods",
+                        "filepath": "documentation/guides/sdks/diagnostics/method.md"
+                      },
+                      "model": {
+                        "type": "page",
+                        "title": "Models",
+                        "filepath": "documentation/guides/sdks/diagnostics/model.md"
+                      },
+                      "pagination": {
+                        "type": "page",
+                        "title": "Pagination",
+                        "filepath": "documentation/guides/sdks/diagnostics/pagination.md"
+                      },
+                      "readme": {
+                        "type": "page",
+                        "title": "README",
+                        "filepath": "documentation/guides/sdks/diagnostics/readme.md"
+                      },
+                      "response": {
+                        "type": "page",
+                        "title": "Responses",
+                        "filepath": "documentation/guides/sdks/diagnostics/response.md"
+                      },
+                      "schema": {
+                        "type": "page",
+                        "title": "Schemas",
+                        "filepath": "documentation/guides/sdks/diagnostics/schema.md"
+                      },
+                      "security": {
+                        "type": "page",
+                        "title": "Security",
+                        "filepath": "documentation/guides/sdks/diagnostics/security.md"
+                      },
+                      "target": {
+                        "type": "page",
+                        "title": "Targets",
+                        "filepath": "documentation/guides/sdks/diagnostics/target.md"
+                      },
+                      "unsupported": {
+                        "type": "page",
+                        "title": "Unsupported features",
+                        "filepath": "documentation/guides/sdks/diagnostics/unsupported.md"
+                      }
                     }
                   },
                   "asyncapi": {

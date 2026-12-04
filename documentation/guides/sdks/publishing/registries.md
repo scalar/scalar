@@ -22,7 +22,7 @@ For how publishing works end to end, see [Publishing](overview.md).
 | [Swift](swift.md) (experimental) | `swiftpm` | Swift Package Manager | Git tag | none |
 | [Dart](dart.md) | `pub` | pub.dev | OIDC, published from `sdk-release.yml` dispatched at the release tag | none (OIDC) or `PUB_TOKEN` |
 | [CLI](cli.md) | `npm`, `binaries`, `homebrew` | npm / GitHub Release / Homebrew | OIDC or token | none (npm OIDC) or `NPM_TOKEN`, plus `HOMEBREW_TAP_TOKEN` (or `HOMEBREW_TAP_GITHUB_TOKEN`) for Homebrew |
-| C++ | — | — | — | none (built in CI, no registry) |
+| C++ | `vcpkg`, `conan` | none: a vcpkg overlay port and a Conan recipe in the repository | Git tag | none |
 
 > [!NOTE]
 > Publishing to an internal registry instead — Artifactory, AWS CodeArtifact, Nexus, GitLab, Azure Artifacts — is not in this table, because it does not need a `publish` key. Add a workflow your repository owns; see [Private Registries](private-registries.md) for copy-paste examples.
@@ -52,4 +52,9 @@ Registries that support OIDC (`npm`, `pypi`, `cargo`, `nuget`, `rubygems`, `pub`
 
 ## C++
 
-C++ has no universal package registry. The C++ target generates a CI workflow that builds with CMake but no release workflow. Distribute the build artifacts from the GitHub Release however suits your users.
+C++ has no universal package registry, and the C++ target uploads nowhere. It generates a CI workflow that builds with CMake but no release workflow. `publish.vcpkg` and `publish.conan` each ship packaging inside the repository, built by that CI workflow:
+
+- `vcpkg`: a root `vcpkg.json` manifest and an overlay port under `packaging/vcpkg/ports`, which consumers point `VCPKG_OVERLAY_PORTS` at.
+- `conan`: a Conan 2 `conanfile.py` that `conan create` packages from a checkout.
+
+Both are tag-served like Swift Package Manager: no upload step, no secrets, and the `vX.Y.Z` tag is the release. Leave both out to ship only the CMake package. Neither is submitted to the curated vcpkg registry or ConanCenter. Distribute build artifacts from the GitHub Release however suits your users.
