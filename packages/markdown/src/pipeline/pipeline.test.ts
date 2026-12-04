@@ -322,6 +322,11 @@ describe('pipeline', () => {
       ).toContain('srcset="https://a/x.png 1x, https://a/y,z.png 2x"')
     })
 
+    it('drops an action attribute with a script URL', () => {
+      expect(htmlFromMarkdown("<p><a title=<form action='javascript:evil.com'>x</a></p>")).not.toContain('javascript:')
+      expect(htmlFromMarkdown('<p><a action="https://a.example">x</a></p>')).toContain('action="https://a.example"')
+    })
+
     it('drops name on images, which would clobber document properties', () => {
       expect(htmlFromMarkdown('<img name="getElementById" src="https://a/x.png">', { removeTags: [] })).toBe(
         '<img src="https://a/x.png">',
