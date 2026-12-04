@@ -1,3 +1,4 @@
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { EncodingObject, ResponseObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { ListItem, RootContent } from 'mdast'
@@ -74,8 +75,9 @@ export const renderEncoding = async (
   schemaOpenapiVersion = openapiVersion,
   examples?: DocumentExamples,
 ): Promise<RootContent[]> => {
-  const multipart = mediaType.startsWith('multipart/')
-  if (!multipart && mediaType !== 'application/x-www-form-urlencoded') {
+  const { type, essence } = parseMimeType(mediaType)
+  const multipart = type === 'multipart'
+  if (!multipart && essence !== 'application/x-www-form-urlencoded') {
     return []
   }
   const entries: ListItem[] = []
