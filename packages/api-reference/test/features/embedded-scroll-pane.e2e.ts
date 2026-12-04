@@ -69,6 +69,35 @@ test.describe('embedded-scroll-pane', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 
+  test('clears a registered header without scrolling the host page', async ({ page }): Promise<void> => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await addScrollableHost(page)
+    await page.goto('/scroll-pane.html?scroll=short')
+
+    const pane = page.getByRole('group', { name: 'API Reference scroll pane' })
+    await pane.evaluate((element) => {
+      const header = document.createElement('header')
+      header.setAttribute('data-scalar-scroll-header', '')
+      header.textContent = 'Registered host header'
+      header.style.cssText = `position: fixed; top: ${element.getBoundingClientRect().top}px; inset-inline: 0; height: 56px; z-index: 100; background: white`
+      element.before(header)
+    })
+
+    const operation = pane.getByRole('link', { name: /^Read project 4\b/ })
+    await operation.click()
+    await expect(operation).toHaveAttribute('aria-current', 'page')
+    const heading = pane.getByRole('heading', { name: 'Read project 4', exact: true })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(async () => {
+        const header = await page.getByText('Registered host header').boundingBox()
+        const title = await heading.boundingBox()
+        return header && title ? title.y - (header.y + header.height) : Number.NEGATIVE_INFINITY
+      })
+      .toBeGreaterThanOrEqual(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   test('keeps the mobile menu and keyboard-selected operation inside the pane', async ({ page }): Promise<void> => {
     await page.setViewportSize({ width: 320, height: 800 })
     await addScrollableHost(page)

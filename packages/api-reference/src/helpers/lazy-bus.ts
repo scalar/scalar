@@ -672,9 +672,12 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[], pan
   }
 
   // Measure after scrolling, when sticky elements have reached their pinned positions.
-  const container = containers.find(
-    (parent) => parent !== element.ownerDocument.scrollingElement && parent.scrollHeight > parent.clientHeight,
-  ) ?? pane ?? undefined
+  const container =
+    containers.find(
+      (parent) => parent !== element.ownerDocument.scrollingElement && parent.scrollHeight > parent.clientHeight,
+    ) ??
+    pane ??
+    undefined
   const scrollportTop = container ? Math.max(0, getScrollportTop(container)) : 0
   const computed = element.ownerDocument.defaultView?.getComputedStyle(element)
   const margin = Number.parseFloat(computed?.scrollMarginTop ?? '') || 0
@@ -802,7 +805,7 @@ const freeze = (
     lastLayoutChange = Date.now()
   }
 
-  const cancel = (resumeIntersection = false): void => {
+  const cancel = (): void => {
     if (stopped) {
       return
     }
@@ -819,7 +822,9 @@ const freeze = (
       cancelActiveScroll = undefined
     }
     clearTarget()
-    unblock(resumeIntersection)
+    // A single wheel or keyboard scroll can cross the pane's center band. Resume
+    // tracking as soon as the hold ends so the observer cannot miss that movement.
+    unblock(!!pane)
   }
 
   const onUserInput = (event: Event): void => {
@@ -827,9 +832,7 @@ const freeze = (
       // The host page can move independently while the reference is still settling.
       return
     }
-    // A reader can cross the pane's center band in a single wheel or keyboard scroll.
-    // Resume intersection before that movement so the observer's new entry reaches the sidebar.
-    cancel(!!pane)
+    cancel()
   }
 
   const onKeydown = (event: KeyboardEvent): void => {

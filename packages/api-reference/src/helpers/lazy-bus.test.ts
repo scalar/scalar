@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 
 import type { ResponsePropertyLink } from './id-routing'
-import { getStickyHeaderOffset, requestLazyRender, scrollToElement, scrollToLazy } from './lazy-bus'
+import {
+  getStickyHeaderOffset,
+  intersectionEnabled,
+  requestLazyRender,
+  scrollToElement,
+  scrollToLazy,
+} from './lazy-bus'
 
 // ---------------------------------------------------------------------------
 // scrollToLazy — existing tests
@@ -39,6 +45,31 @@ describe('lazy-bus', () => {
 
     return expanded
   }
+
+  it('resumes section tracking as soon as the pane finishes settling', async () => {
+    vi.useFakeTimers()
+    const pane = document.createElement('div')
+    pane.dataset.scalarScrollContainer = ''
+    pane.scrollBy = vi.fn()
+    const section = document.createElement('section')
+    section.id = 'settled-pane-target'
+    pane.append(section)
+    document.body.append(pane)
+
+    scrollToLazy(
+      section.id,
+      () => undefined,
+      () => undefined,
+      { pane },
+    )
+    requestLazyRender(section.id, true)
+    await nextTick()
+    await nextTick()
+
+    expect(intersectionEnabled.value).toBe(false)
+    await vi.advanceTimersByTimeAsync(160)
+    expect(intersectionEnabled.value).toBe(true)
+  })
 
   describe('scrollToLazy', () => {
     it('expands the operation behind a request-body anchor', () => {
