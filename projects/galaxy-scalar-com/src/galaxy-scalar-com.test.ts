@@ -216,7 +216,7 @@ describe('galaxy-scalar-com', () => {
       },
     )
 
-    it.each(['2026-09-30T23:59:59Z', '2026-11-01T00:00:00Z'])(
+    it.each(['2026-10-01T00:00:00Z', '2026-10-31T23:59:59Z', '2026-11-01T00:00:00Z'])(
       'uses the default theme without a plugin on %s',
       (isoDate) => {
         vi.useFakeTimers({ toFake: ['Date'] })
@@ -234,8 +234,6 @@ describe('galaxy-scalar-com', () => {
       ['2026-03-14T12:00:00Z', 'pi-day'],
       ['2026-07-15T12:00:00Z', 'hot-dog-day'],
       ['2026-09-13T12:00:00Z', 'programmers-day'],
-      ['2026-10-01T00:00:00Z', 'halloween'],
-      ['2026-10-31T23:59:59Z', 'halloween'],
       ['2026-12-01T12:00:00Z', 'winter-holidays'],
     ])('loads the single theme module for %s (%s)', (date, theme) => {
       vi.useFakeTimers({ toFake: ['Date'] })
@@ -248,15 +246,15 @@ describe('galaxy-scalar-com', () => {
     })
 
     it('picks the theme in the visitor time zone', () => {
-      // 03:00 UTC on November 1 is still Halloween evening in New York.
+      // 03:00 UTC on January 7 is still January 6 in New York.
       vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date('2026-11-01T03:00:00Z'))
+      vi.setSystemTime(new Date('2027-01-07T03:00:00Z'))
       configureApiReference(mockApp as Hono)
 
       expect(resolveConfiguration().theme).toBe('default')
       const localConfig = resolveConfiguration(requestFrom('America/New_York'))
-      expect(localConfig.theme).toBe('halloween')
-      expect(localConfig.pluginUrls).toStrictEqual(['/scalar/themes/halloween.js'])
+      expect(localConfig.theme).toBe('winter-holidays')
+      expect(localConfig.pluginUrls).toStrictEqual(['/scalar/themes/winter-holidays.js'])
     })
 
     it('renders the seasonal theme into the page', async () => {
@@ -268,15 +266,15 @@ describe('galaxy-scalar-com', () => {
       configureApiReference(app)
 
       // The same route flips theme as the date changes, so a long-lived worker stays current.
-      vi.setSystemTime(new Date('2026-10-15T12:00:00Z'))
-      const duringHalloween = await (await app.request('/')).text()
-      vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
-      const afterHalloween = await (await app.request('/')).text()
+      vi.setSystemTime(new Date('2026-12-15T12:00:00Z'))
+      const duringWinterHolidays = await (await app.request('/')).text()
+      vi.setSystemTime(new Date('2027-01-07T12:00:00Z'))
+      const afterWinterHolidays = await (await app.request('/')).text()
 
-      expect(duringHalloween).toContain('"theme": "halloween"')
-      expect(duringHalloween).toContain('/scalar/themes/halloween.js')
-      expect(afterHalloween).toContain('"theme": "default"')
-      expect(afterHalloween).not.toContain('/scalar/themes/halloween.js')
+      expect(duringWinterHolidays).toContain('"theme": "winter-holidays"')
+      expect(duringWinterHolidays).toContain('/scalar/themes/winter-holidays.js')
+      expect(afterWinterHolidays).toContain('"theme": "default"')
+      expect(afterWinterHolidays).not.toContain('/scalar/themes/winter-holidays.js')
     })
 
     it('includes the AsyncAPI document as a source', () => {
