@@ -4,10 +4,12 @@
  * every tag. It replaces unified/remark/rehype (and parse5) for rendering, with
  * the same API the unified renderer had.
  */
+import type { HeadingLinkResolver } from '../resolve-heading-fragment'
 import { type Block, BlockParser, type NodeData, type Root } from './blocks'
 import { DEFAULT_TAGS, type Highlighter, escapeText } from './html'
 import type { Inline } from './inline'
 import { render } from './render'
+import { plainTextFromRenderedHtml, resolveRenderedHeadingLinks } from './rendered-html'
 import { trimEnd, trimStart } from './text'
 
 /**
@@ -23,6 +25,7 @@ export type HtmlFromMarkdownOptions = {
   allowTags?: string[]
   transform?: (node: Node) => Node
   transformType?: string
+  resolveHeadingLink?: HeadingLinkResolver
   highlight?: Highlighter
   /** Extra class for highlighted `<code>` elements. */
   codeClassName?: string
@@ -43,6 +46,7 @@ const visit = (node: Node, type: string, fn: (node: Node) => void): void => {
 }
 
 const tagCache = new Map<string, Set<string>>()
+const defaultTags = new Set(DEFAULT_TAGS)
 
 /** Same fast path as today: a single plain line needs no parsing at all. */
 const PLAIN_PARAGRAPH =
@@ -69,13 +73,34 @@ export const htmlFromMarkdown = (markdown: string, options?: HtmlFromMarkdownOpt
   const root = parser.parse(markdown)
   const { transform, transformType } = options ?? {}
   if (transform && transformType) visit(root, transformType, transform)
-  return render(root, {
+  const html = render(root, {
     tags,
     highlight: options?.highlight,
     codeClassName: options?.codeClassName,
     inlineInHtml,
     unsafe: options?.unsafe,
   })
+  return options?.resolveHeadingLink ? resolveRenderedHeadingLinks(html, options.resolveHeadingLink) : html
+}
+
+/** Convert Markdown to a single-line label, omitting code blocks and preserving spaces at breaks. */
+export const plainTextFromMarkdown = (markdown: string): string =>
+  !markdown || PLAIN_PARAGRAPH.test(markdown) ? markdown : renderPlainText(parse(markdown))
+
+const renderPlainText = (root: Root): string =>
+  plainTextFromRenderedHtml(render(root, { tags: defaultTags, inlineInHtml }))
+
+/** Prepare a single-line label and report whether it has richer content to display separately. */
+export const getMarkdownPreview = (markdown: string): { text: string; hasFormatting: boolean } => {
+  if (PLAIN_PARAGRAPH.test(markdown)) return { text: markdown, hasFormatting: false }
+
+  const root = parse(markdown)
+  const first = root.children[0]
+  return {
+    text: renderPlainText(root),
+    hasFormatting:
+      root.children.length !== 1 || first?.type !== 'paragraph' || first.children.some((node) => node.type !== 'text'),
+  }
 }
 
 /**

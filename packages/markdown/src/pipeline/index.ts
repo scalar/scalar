@@ -3,8 +3,10 @@ export {
   type HtmlFromMarkdownOptions,
   type Node,
   getHeadings,
+  getMarkdownPreview,
   htmlFromMarkdown,
   isHeading,
+  plainTextFromMarkdown,
   splitContent,
   textFromNode,
 } from './pipeline'

@@ -844,17 +844,28 @@ const WS = /[\t\n\f\r ]*/y
  * rules closely enough for well-formed input. Comments, doctypes and
  * processing instructions are dropped, as the sanitizer drops them today.
  */
-const tokenize = (s: string, w: Writer): void => {
+export const tokenize = (
+  s: string,
+  w: Partial<Pick<Writer, 'onText' | 'onComment' | 'onEnd' | 'onRawText'>> & {
+    trackHref?: boolean
+    onStart: (
+      tag: string,
+      attrs: [string, string | null][],
+      isVoid: boolean,
+      href?: [start: number, end: number],
+    ) => void
+  },
+): void => {
   let bang = s.indexOf('--!>')
   let i = 0
   const n = s.length
   while (i < n) {
     const lt = s.indexOf('<', i)
     if (lt === -1) {
-      w.onText(s.slice(i))
+      w.onText?.(s.slice(i))
       return
     }
-    if (lt > i) w.onText(s.slice(i, lt))
+    if (lt > i) w.onText?.(s.slice(i, lt))
     i = lt
     const c = s.charCodeAt(i + 1)
     if (c === 33 /* ! */) {
@@ -873,13 +884,13 @@ const tokenize = (s: string, w: Writer): void => {
         const end = s.indexOf('>', i)
         i = end === -1 ? n : end + 1
       }
-      w.onComment()
+      w.onComment?.()
       continue
     }
     if (c === 63 /* ? */) {
       const end = s.indexOf('>', i)
       i = end === -1 ? n : end + 1
-      w.onComment()
+      w.onComment?.()
       continue
     }
     const isEnd = c === 47 /* / */
@@ -890,10 +901,10 @@ const tokenize = (s: string, w: Writer): void => {
         // `</>` is dropped, and `</` before anything else but a letter starts a bogus comment.
         const close = s.indexOf('>', nameStart)
         i = first === 62 /* > */ ? nameStart + 1 : close === -1 ? n : close + 1
-        if (first !== 62) w.onComment()
+        if (first !== 62) w.onComment?.()
         continue
       }
-      w.onText('<')
+      w.onText?.('<')
       i++
       continue
     }
@@ -902,6 +913,7 @@ const tokenize = (s: string, w: Writer): void => {
     const tag = s.slice(nameStart, j).toLowerCase()
     // Attributes
     const attrs: [string, string | null][] = []
+    let href: [start: number, end: number] | undefined
     let closed = false
     while (j < n) {
       WS.lastIndex = j
@@ -939,6 +951,7 @@ const tokenize = (s: string, w: Writer): void => {
           break
         }
         attrs.push([name, s.slice(j + 1, end)])
+        if (w.trackHref && tag === 'a' && name === 'href') href ??= [j + 1, end]
         j = end + 1
       } else {
         let k = j
@@ -951,21 +964,21 @@ const tokenize = (s: string, w: Writer): void => {
     if (!closed) return
     i = j
     if (isEnd) {
-      w.onEnd(tag)
+      w.onEnd?.(tag)
       continue
     }
-    w.onStart(tag, attrs)
+    w.onStart(tag, attrs, VOID.has(tag), href)
     if (RAW_TEXT.has(tag)) {
       const re = new RegExp(`</${tag}[\\t\\n\\f\\r />]`, 'ig')
       re.lastIndex = i
       const m = re.exec(s)
       const end = m ? m.index : n
-      w.onRawText(tag, s.slice(i, end))
+      w.onRawText?.(tag, s.slice(i, end))
       i = end
       if (m) {
         const gt = s.indexOf('>', end)
         i = gt === -1 ? n : gt + 1
-        w.onEnd(tag)
+        w.onEnd?.(tag)
       }
     }
   }

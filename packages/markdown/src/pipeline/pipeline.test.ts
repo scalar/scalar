@@ -180,6 +180,12 @@ describe('pipeline', () => {
   })
 
   describe('raw HTML comments', () => {
+    it('resumes Markdown after the CommonMark HTML block ends', () => {
+      const markdown = '<!-- note --!>\n**literal**\n-->\n**formatted**'
+
+      expect(htmlFromMarkdown(markdown)).toBe('\n**literal**\n--&gt;\n<p><strong>formatted</strong></p>')
+    })
+
     it('ends a comment at --!>, as the browser does', () => {
       expect(htmlFromMarkdown('<!-- a --!> visible')).toBe(' visible')
     })

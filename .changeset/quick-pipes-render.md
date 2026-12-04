@@ -1,5 +1,6 @@
 ---
 '@scalar/markdown': minor
+'@scalar/api-reference': patch
 ---
 
 feat: render Markdown with a purpose-built parser instead of unified, remark and rehype

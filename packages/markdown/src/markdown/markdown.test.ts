@@ -10,6 +10,7 @@ describe('markdown', () => {
     ['First<BR />Second  \nThird\n\nFourth', 'First Second Third Fourth'],
     ['re**try** with [help](/help) &amp; `<br>`', 'retry with help & <br>'],
     ['<p>First</p><p>Second</p><script>hidden</script>', 'First Second'],
+    ['<table><tr><td>First</td><td>Second</td></tr></table>', 'First Second'],
     ['Created\n\n```json\n{"id": 1}\n```\n\n<pre>hidden</pre>\n\nKeep `id`', 'Created Keep id'],
   ])('converts %j to plain text', (markdown, expected) => {
     expect(plainTextFromMarkdown(markdown)).toBe(expected)
@@ -58,6 +59,26 @@ describe('markdown', () => {
     })
 
     expect(html.trim()).toEqual('<h1 id="example-heading">Example Heading</h1>')
+  })
+
+  it('resolves raw and reference links without overriding explicit anchors', () => {
+    const markdown = [
+      '[Reference][local] <a href="&#35;SETUP" title="Install &amp; run">Raw</a> [Explicit](#custom)',
+      '[local]: #setup',
+      '<a name="custom">Explicit target</a>',
+    ].join('\n\n')
+    const headings = new Map([
+      ['setup', 'scope/installation'],
+      ['custom', 'scope/other'],
+    ])
+
+    expect(
+      htmlFromMarkdown(markdown, {
+        resolveHeadingLink: (fragment) => headings.get(fragment),
+      }),
+    ).toBe(
+      '<p><a href="#scope%2Finstallation">Reference</a> <a href="#scope%2Finstallation" title="Install &amp; run">Raw</a> <a href="#custom">Explicit</a></p>\n<p><a name="custom">Explicit target</a></p>',
+    )
   })
 
   it('returns the same HTML when the same string is rendered twice', () => {

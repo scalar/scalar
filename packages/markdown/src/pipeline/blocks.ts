@@ -104,7 +104,16 @@ const HTML_OPEN = [
   /^<[/]?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[123456]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:\s|[/]?[>]|$)/i,
   new RegExp(`^(?:${OPENTAG}|${CLOSETAG})\\s*$`, 'i'),
 ]
-const HTML_CLOSE = [/./, /<\/(?:script|pre|textarea|style)>/i, /-->/, /\?>/, />/, /\]\]>/]
+const HTML_RAW_CLOSE = /<\/(?:script|pre|textarea|style)>/i
+// CommonMark §4.6 defines where the Markdown HTML block ends. The HTML tokenizer
+// handles comment recovery such as `--!>` when it reads the block's contents.
+const HTML_CLOSE_MARKERS = ['-->', '?>', '>', ']]>']
+
+const htmlBlockEnds = (type: number, line: string): boolean => {
+  if (type === 1) return HTML_RAW_CLOSE.test(line)
+  const marker = HTML_CLOSE_MARKERS[type - 2]
+  return marker !== undefined && line.includes(marker)
+}
 
 const isSpaceOrTab = (c: string | undefined): boolean => c === ' ' || c === '\t'
 
@@ -632,11 +641,7 @@ export class BlockParser {
       if (this.offset < this.line.length) container.rows!.push(this.line.slice(this.offset))
     } else if (acceptsLines(k)) {
       this.addLine()
-      if (
-        k === 'html' &&
-        container.htmlType! <= 5 &&
-        HTML_CLOSE[container.htmlType!]!.test(this.line.slice(this.offset))
-      ) {
+      if (k === 'html' && htmlBlockEnds(container.htmlType!, this.line.slice(this.offset))) {
         this.finalize(container, this.lineNumber)
       }
     } else if (this.offset < ln.length && !this.blank) {

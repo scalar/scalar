@@ -1,8 +1,15 @@
 import { type HtmlFromMarkdownOptions as PipelineOptions, htmlFromMarkdown as render } from '../pipeline'
 import { highlight } from './highlight'
 
-export { type Node, getHeadings, isHeading, splitContent, textFromNode } from '../pipeline'
-export { plainTextFromMarkdown } from './markdown'
+export {
+  type Node,
+  getHeadings,
+  getMarkdownPreview,
+  isHeading,
+  plainTextFromMarkdown,
+  splitContent,
+  textFromNode,
+} from '../pipeline'
 
 /** Options for {@link htmlFromMarkdown}. */
 export type HtmlFromMarkdownOptions = Omit<PipelineOptions, 'highlight' | 'codeClassName' | 'unsafe'>

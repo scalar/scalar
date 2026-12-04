@@ -277,7 +277,7 @@ None of these appear in any real corpus above:
 - **The fragment re-parse is not reproduced.** The current pipeline re-parses each raw HTML block that contains a Markdown marker on its own, which closes its open elements at the block's end. The prototype keeps one stream, as the author wrote it. That is the fix behind `<details>` and the documentation's SDK panel, but it means a raw `<td>` outside any table gets no inline Markdown, where the re-parse (which parses fragments as if inside a template) still gives it some.
 - **micromark quirks not copied:** a GFM table directly after a block quote that ends in a table is not a table in micromark; an empty or non-`1.` list item at the start of a block quote that interrupts a paragraph is a paragraph in micromark (`|\n> 2) x`). The prototype follows the spec.
 - **Table fidelity.** See [Security](#security): the writer does not insert implied `<tbody>`/`<tr>` or foster-parent, the browser does.
-- GFM's `ftp://` autolink literal is not supported (micromark does not support it either).
+- A bare `ftp://` URL stays plain text in both renderers. [GFM's extended URL autolinks](https://github.github.com/gfm/#extended-url-autolink) cover `http://` and `https://`.
 
 ## Reproducing
 
