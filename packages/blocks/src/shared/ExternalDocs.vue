@@ -30,7 +30,9 @@ const url = computed<string | undefined>(() =>
   <template v-if="documentation">
     <div
       class="group flex items-center"
-      :class="inline ? 'max-w-full' : 'narrow:border-r-0 border-r last:border-r-0'">
+      :class="
+        inline ? 'max-w-full' : 'narrow:border-r-0 border-r last:border-r-0'
+      ">
       <component
         :is="url ? 'a' : 'span'"
         :aria-label="documentation.description || documentation.url"
