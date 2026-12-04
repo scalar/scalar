@@ -18,6 +18,7 @@ The examples below reference images from your [assets directory](../content/asse
 | `height` | `number` | — | Display height in pixels. |
 | `href` | `string` | — | When set, wraps the image in a link to this URL. |
 | `size` | `'actual'` `'custom'` `'full'` | `actual` | Sizing strategy. `actual` uses the image's natural size, `custom` uses `width`/`height`, `full` stretches to container width. |
+| `zoom` | `boolean` | `true` | Set to `false` to stop the image opening full screen. See [Click to Zoom](#click-to-zoom). |
 
 ## Image paths
 
@@ -26,6 +27,48 @@ The examples below reference images from your [assets directory](../content/asse
 - A full URL loads the image from that address.
 
 If the file does not exist, the publish still succeeds, but the build log warns that the asset was not copied and the image does not load.
+
+## Click to Zoom
+
+Readers can click or tap an image to open it full screen. To close it, they can click anywhere or press Escape. Keyboard users can Tab to an **Expand** button on each image.
+
+This works for any image that stands on its own:
+
+- `![]()` on its own line
+- `<scalar-image>` in Markdown
+- `<Image>` in MDX
+
+These images don't zoom:
+
+- Images with a link, set with `href` or written as `[![]()](url)`. They follow the link instead.
+- Images inside a linked card
+- Images in the middle of a sentence
+- Raw `<img>` tags
+
+### Turn Off Zoom
+
+Zoom is on by default. To turn it off for a single image, set `zoom` to `false`:
+
+<CodeGroup>
+```md Markdown
+<scalar-image
+  src="/marc-cam-scalar.jpg"
+  alt="Two Scalar team members working at a desk"
+  zoom="false">
+</scalar-image>
+```
+```mdx MDX
+<Image
+  src="/marc-cam-scalar.jpg"
+  alt="Two Scalar team members working at a desk"
+  zoom={false}
+/>
+```
+</CodeGroup>
+
+The `![]()` syntax has no `zoom` option, so use the component for that image instead.
+
+To turn it off for your whole site, set [`siteConfig.images.zoom`](../configuration/site-config.md#images) to `false`. Setting `zoom` on an image doesn't turn it back on.
 
 ## Examples
 
@@ -114,6 +157,8 @@ If the file does not exist, the publish still succeeds, but the build log warns 
 </CodeGroup>
 
 ### Clickable Image
+
+An image with an `href` opens its link instead of [zooming](#click-to-zoom).
 
 <Preview>
   <Image

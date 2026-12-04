@@ -138,6 +138,7 @@ Configure your site's domain, appearance, and custom assets:
 | `routing`        | `object`            | URL redirects configuration                                                                                                 |
 | `colorScheme`    | `object`            | Light/dark mode appearance settings. See [Site](site-config.md#color-scheme)                                                |
 | `layout`         | `object`            | Global layout options, including the [layout preset](layouts.md), search and the light/dark toggle. See [Site](site-config.md#layout) |
+| `images`         | `object`            | Image behavior, including click to zoom. See [Site](site-config.md#images)                                                  |
 | `agent`          | `object`            | Ask AI button settings. See [Ask AI](ask-ai.md)                                                                             |
 | `footer`         | `object`            | Custom HTML footer. See [Site](site-config.md#footer)                                                                       |
 | `rss`            | `object` or `array` | RSS feeds for changelog-style pages. See [Site](site-config.md#rss)                                                         |
