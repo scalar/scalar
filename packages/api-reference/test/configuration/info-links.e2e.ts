@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
-const linkNames = ['Documentation and examples', 'Support and contact details', 'Terms of service and privacy policy']
+const linkNames = ['Documentation', 'Support', 'Terms of service and privacy policy']
 
 test('wraps API information links and truncates long contact names on a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 812 })
@@ -34,8 +34,19 @@ test('wraps API information links and truncates long contact names on a narrow v
     await expect(page.getByText(name, { exact: true })).toBeVisible()
   }
   const first = page.getByRole('link', { name: linkNames[0] })
+  const second = page.getByRole('link', { name: linkNames[1] })
   const last = page.getByRole('link', { name: linkNames[2] })
-  await expect.poll(async () => (await last.boundingBox())!.y - (await first.boundingBox())!.y).toBeGreaterThan(0)
+  const [firstBox, secondBox, lastBox] = await Promise.all([
+    first.boundingBox(),
+    second.boundingBox(),
+    last.boundingBox(),
+  ])
+  const horizontalGap = secondBox!.x - (firstBox!.x + firstBox!.width)
+  const verticalGap = lastBox!.y - (firstBox!.y + firstBox!.height)
+
+  expect(secondBox!.y).toBe(firstBox!.y)
+  expect(verticalGap).toBeGreaterThan(0)
+  expect(horizontalGap).toBeCloseTo(verticalGap)
 })
 
 const longLinkName =

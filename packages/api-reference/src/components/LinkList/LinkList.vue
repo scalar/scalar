@@ -51,6 +51,11 @@ defineOptions({ name: 'LinkList' })
     clip-path: none;
   }
 
+  /* The row gap provides all the spacing once the dividers are hidden. */
+  .link-list > :deep(.group > *) {
+    margin-right: 0;
+  }
+
   .link-list > :deep(.group:last-child) {
     padding-right: 0;
     border-right-width: 0;
