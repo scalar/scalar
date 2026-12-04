@@ -14,6 +14,6 @@ export {
 /** Options for {@link htmlFromMarkdown}. */
 export type HtmlFromMarkdownOptions = Omit<PipelineOptions, 'highlight' | 'codeClassName' | 'unsafe'>
 
-/** Render Markdown to sanitized HTML, with Scalar's syntax highlighter. */
+/** Render sanitized HTML. The internal conformance-test option cannot disable sanitization here. */
 export const htmlFromMarkdown = (markdown: string, options?: HtmlFromMarkdownOptions): string =>
-  render(markdown, { ...options, highlight, codeClassName: 'custom-scroll' })
+  render(markdown, { ...options, highlight, codeClassName: 'custom-scroll', unsafe: false })

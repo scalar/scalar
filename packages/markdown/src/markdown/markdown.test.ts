@@ -30,6 +30,12 @@ describe('markdown', () => {
     expect(html.trim()).toEqual('<h1>Example <em>Heading</em></h1>')
   })
 
+  it('keeps sanitizing when callers pass extra options', () => {
+    const options = { unsafe: true, removeTags: [] }
+
+    expect(htmlFromMarkdown('<example>Visible</example>', options)).toBe('<p>Visible</p>')
+  })
+
   it('removes script tags', () => {
     const html = htmlFromMarkdown(`# Example Heading<script>alert('foobar');</script>`)
 

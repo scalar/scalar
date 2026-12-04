@@ -2,6 +2,8 @@
  * Renders the mdast-shaped tree to HTML. Every element goes through the
  * `Writer`, so the tag allowlist applies to Markdown output as well as raw HTML.
  */
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
+
 import type { Block, ListItem, NodeData, Root } from './blocks'
 import {
   type Highlighter,
@@ -56,7 +58,8 @@ const element = (node: { data?: NodeData }, tag: string): [tag: string, attrs: s
   for (const [key, value] of Object.entries(data.hProperties ?? {})) {
     if (value === undefined || value === null || value === false) continue
     const attr =
-      PROPERTY_NAMES[key] ?? (/^(aria|data)[A-Z]/.test(key) ? key.replace(/[A-Z]/g, (c) => `-${c}`) : key).toLowerCase()
+      getOwnEntry(PROPERTY_NAMES, key) ??
+      (/^(aria|data)[A-Z]/.test(key) ? key.replace(/[A-Z]/g, (c) => `-${c}`) : key).toLowerCase()
     const text = Array.isArray(value) ? value.join(' ') : String(value)
     // Property values are text, so `&` is literal. Raw HTML keeps its references, which is all the writer escapes for.
     attrs.push([attr, value === true ? null : text.replace(/&/g, '&amp;')])

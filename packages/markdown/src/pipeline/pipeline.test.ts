@@ -180,6 +180,10 @@ describe('pipeline', () => {
   })
 
   describe('raw HTML comments', () => {
+    it('drops adjacent comments with different endings and preserves surrounding text', () => {
+      expect(htmlFromMarkdown('<p>Before<!-- first --!><!-- second -->After</p>')).toBe('<p>BeforeAfter</p>')
+    })
+
     it('resumes Markdown after the CommonMark HTML block ends', () => {
       const markdown = '<!-- note --!>\n**literal**\n-->\n**formatted**'
 

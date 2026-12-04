@@ -5,10 +5,12 @@
  * Security does not depend on tokenizing input exactly like a browser. The
  * writer never copies markup through: it re-serializes every tag from its own
  * token, emits only allowlisted tags and attributes, escapes text, and keeps a
- * single open-element stack so the output is always balanced. None of the
- * allowlisted tags have a raw-text content model, so a browser re-parsing the
- * output sees exactly the tree the writer built.
+ * single open-element stack so the output is balanced. The default allowlist
+ * excludes raw-text elements, though a browser can still repair malformed table
+ * structure when it reads the output.
  */
+
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 
 import { decodeHtml } from './entities'
 
@@ -101,7 +103,7 @@ const escapeRawAttr = (s: string): string => s.replace(/["<]/g, (c) => (c === '"
  * so this only rejects more. A Markdown URL is already decoded; a raw one is decoded here first.
  */
 export const isSafeUrl = (raw: string, attr: string, markdown = false): boolean => {
-  const allowed = PROTOCOLS[attr]
+  const allowed = getOwnEntry(PROTOCOLS, attr)
   if (!allowed) return true
   const url = markdown ? raw : decodeHtml(raw, true)
   const end = url.search(/[/?#]/)
@@ -183,6 +185,7 @@ const MAX_DEPTH = 512
  */
 const MAX_PENDING = 16
 const MAX_IDENTICAL_PENDING = 3
+const MAX_FORMATTING_ATTRIBUTE_COPIES = 4
 
 /**
  * `start`: where a raw `<th>`'s content begins in the output. `code`: a raw
@@ -254,9 +257,10 @@ const srcsetUrls = (value: string): string[] => {
 export const sanitizeAttributes = (tag: string, attrs: [name: string, value: string | null][]): string => {
   let s = ''
   const seen = new Set<string>()
-  const tagAttrs = TAG_ATTRS[tag]
+  const tagAttrs = getOwnEntry(TAG_ATTRS, tag)
+  const classRule = getOwnEntry(CLASS_RULES, tag)
   for (const [raw, value] of attrs) {
-    const name = ATTRIBUTE_ALIASES[raw] ?? raw
+    const name = getOwnEntry(ATTRIBUTE_ALIASES, raw) ?? raw
     if (seen.has(name)) continue
     seen.add(name)
     if (!GLOBAL_ATTRS.has(name) && !tagAttrs?.includes(name)) continue
@@ -265,13 +269,13 @@ export const sanitizeAttributes = (tag: string, attrs: [name: string, value: str
     // breaks every script on the page. It is the only allowed element that does, and the attribute is obsolete.
     if (tag === 'img' && name === 'name') continue
     let v = value ?? ''
-    if (name === 'class' && CLASS_RULES[tag]) {
+    if (name === 'class' && classRule) {
       v = v
         .split(/[ \t\n\f\r]+/)
-        .filter(CLASS_RULES[tag]!)
+        .filter(classRule)
         .join(' ')
     }
-    if (PROTOCOLS[name] && !isSafeUrl(v, name)) continue
+    if (Object.hasOwn(PROTOCOLS, name) && !isSafeUrl(v, name)) continue
     // Not in the schema's protocol list, but every candidate is a URL, so check them like `src`.
     if (name === 'srcset' && !srcsetUrls(decodeHtml(v, true)).every((url) => isSafeUrl(url, 'src', true))) continue
     s += value === null ? ` ${name}` : ` ${name}="${escapeRawAttr(v)}"`
@@ -349,6 +353,8 @@ export class Writer {
   private generated = new Map<number, string>()
   /** Formatting elements closed implicitly, to reopen before the next content, as the parser does. */
   private pending: Frame[] = []
+  /** Reopened tags share a budget proportional to the attributes their original tags wrote. */
+  private remainingFormattingAttributes = 0
   /** A block separator, written only if more output follows, as `mdast-util-to-hast` does at the root. */
   private separator = false
   /**
@@ -406,10 +412,15 @@ export class Writer {
     if (tag === 'code' && this.options.highlight && top?.tag === 'pre' && !top.hidden && !this.generated.has(top.id)) {
       attrs = this.codeClasses(attrs)?.attrs ?? attrs
     }
-    if (!hidden) this.out += `<${tag}${attrs}>`
+    if (!hidden) this.writeStartTag(tag, attrs)
     if (!VOID.has(tag)) this.stack.push(wrapped ? { tag, id, hidden, attrs, wrapped } : { tag, id, hidden, attrs })
     if (!VOID.has(tag)) this.generated.set(id, tag)
     return id
+  }
+
+  private writeStartTag(tag: string, attrs: string): void {
+    if (FORMATTING.has(tag)) this.remainingFormattingAttributes += attrs.length * MAX_FORMATTING_ATTRIBUTE_COPIES
+    this.out += `<${tag}${attrs}>`
   }
 
   /** Reopens formatting elements that were closed implicitly ("reconstruct the active formatting elements"). */
@@ -418,9 +429,14 @@ export class Writer {
     const pending = this.pending
     this.pending = []
     for (const f of pending) {
-      if (!f.hidden) this.out += `<${f.tag}${f.attrs ?? ''}>`
+      let attrs = f.attrs ?? ''
+      if (!f.hidden) {
+        if (attrs.length > this.remainingFormattingAttributes) attrs = ''
+        this.remainingFormattingAttributes -= attrs.length
+        this.out += `<${f.tag}${attrs}>`
+      }
       // A reopened `<code>` is no longer inside the `<pre>`, so it is not highlighted again.
-      this.stack.push({ ...f, id: this.nextId++, code: undefined })
+      this.stack.push({ ...f, id: this.nextId++, attrs, code: undefined })
     }
   }
 
@@ -442,7 +458,7 @@ export class Writer {
    * section the open section, within the nearest table, as the HTML parser does.
    */
   private closeTablePart(tag: string): void {
-    const closes = TABLE_PART_CLOSES[tag]
+    const closes = getOwnEntry(TABLE_PART_CLOSES, tag)
     if (!closes) return
     for (let i = this.stack.length - 1; i >= 0; i--) {
       const f = this.stack[i]!
@@ -787,7 +803,7 @@ export class Writer {
         ? this.codeClasses(s)
         : null
     if (code) s = code.attrs
-    this.out += `<${tag}${s}>`
+    this.writeStartTag(tag, s)
     if (!VOID.has(tag)) {
       this.stack.push({
         tag,
@@ -856,7 +872,8 @@ export const tokenize = (
     ) => void
   },
 ): void => {
-  let bang = s.indexOf('--!>')
+  let dash = 0
+  let bang = 0
   let i = 0
   const n = s.length
   while (i < n) {
@@ -873,9 +890,8 @@ export const tokenize = (
         if (s.startsWith('<!-->', i)) i += 5
         else if (s.startsWith('<!--->', i)) i += 6
         else {
-          // The HTML tokenizer ends a comment at `--!>` as well as `-->`, so text after either is visible.
-          const dash = s.indexOf('-->', i + 4)
-          // The next `--!>` is remembered: searching for it from every comment was quadratic.
+          // Keep the next position of both closers so each scan advances through the input once.
+          if (dash !== -1 && dash < i + 4) dash = s.indexOf('-->', i + 4)
           if (bang !== -1 && bang < i + 4) bang = s.indexOf('--!>', i + 4)
           if (bang !== -1 && (dash === -1 || bang < dash)) i = bang + 4
           else i = dash === -1 ? n : dash + 3
