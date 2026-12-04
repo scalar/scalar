@@ -408,7 +408,7 @@ const { cx } = useBindCx()
                 :aria-expanded="!line.collapsed"
                 aria-keyshortcuts="ArrowUp ArrowDown"
                 :aria-label="`Toggle code fold at line ${line.index + 1}`"
-                class="text-c-2 hocus:text-c-1 focus-visible:outline-c-accent flex size-6 cursor-pointer items-center justify-center rounded focus-visible:outline"
+                class="text-c-2 hocus:text-c-1 flex size-6 cursor-pointer items-center justify-center rounded focus-visible:outline"
                 data-code-fold
                 :tabindex="line.index === tabbableFold ? 0 : -1"
                 type="button"
