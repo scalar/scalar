@@ -22,7 +22,7 @@ A configured environment value is not an absolute URL.
 
 | [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
 | --- | --- |
-| `warn` | Your SDK configuration or API description |
+| `warn` | Your SDK configuration or API description (`document`) |
 
 **When it fires**
 
