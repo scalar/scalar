@@ -21,6 +21,11 @@ import { ref } from 'vue'
 
 import { ScalarFloating, type ScalarFloatingOptions } from '../ScalarFloating'
 import type { ScalarPopoverSlots } from '../ScalarPopover'
+import {
+  handlePopoverEscape,
+  handlePopoverPanelKeydown,
+} from '../ScalarPopover/handle-popover-escape'
+import { focusButtonBeforeOpening } from '../ScalarPopover/popover-focus'
 
 defineProps<ScalarFloatingOptions>()
 
@@ -32,8 +37,14 @@ const { cx } = useBindCx()
 /** Expose the popover button so we can close the popup */
 const popoverButtonRef = ref<typeof PopoverButton | null>(null)
 
-/** Open the popover of the up or down arrows are pressed */
-const handleKeydown = (e: KeyboardEvent) => {
+/** Open the popover if the up or down arrows are pressed, and close it on Escape */
+const handleButtonKeydown = (
+  e: KeyboardEvent,
+  open: boolean,
+  close: () => void,
+) => {
+  handlePopoverEscape(e, open, close)
+
   if (!['ArrowUp', 'ArrowDown'].includes(e.key)) {
     return
   }
@@ -45,26 +56,28 @@ defineExpose({ popoverButtonRef })
 </script>
 <template>
   <Popover
-    v-slot="{ open }"
+    v-slot="{ open, close }"
     as="template">
     <ScalarFloating v-bind="$props">
       <PopoverButton
         ref="popoverButtonRef"
         as="template"
-        @keydown="handleKeydown">
+        @click="focusButtonBeforeOpening($event, open)"
+        @keydown="handleButtonKeydown($event, open, close)">
         <slot :open />
       </PopoverButton>
       <template
         v-if="open"
         #floating="{ width }">
         <PopoverPanel
-          v-slot="{ close }"
           :style="{ width }"
-          v-bind="
-            cx(
+          v-bind="{
+            ...cx(
               'relative flex flex-col max-h-[inherit] w-40 rounded-xl bg-b-1 dark:bg-b-1.5 text-sm shadow-md inset-shadow-border',
-            )
-          ">
+            ),
+            onKeydown: (event: KeyboardEvent) =>
+              handlePopoverPanelKeydown(event, open, close, $attrs.onKeydown),
+          }">
           <slot
             :close
             name="popover"
