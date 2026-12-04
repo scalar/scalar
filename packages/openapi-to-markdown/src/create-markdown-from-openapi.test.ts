@@ -9,6 +9,35 @@ import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
 import { loadDocument } from './load-document'
 
 describe('createMarkdownFromOpenApi', () => {
+  it('preserves literal request and response examples in exported code fences', async () => {
+    const result = await createMarkdownFromOpenApi({
+      openapi: '3.1.1',
+      info: { title: 'Status API', version: '1' },
+      paths: {
+        '/status': {
+          post: {
+            requestBody: {
+              content: {
+                'application/x-www-form-urlencoded': { example: 'name=A%20B&count=12' },
+              },
+            },
+            responses: {
+              '200': {
+                description: 'OK',
+                content: {
+                  'text/markdown': { schema: { type: 'string' }, example: '# Status\n\n```\nready\n```' },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result).toContain('```text\nname=A%20B&count=12\n```')
+    expect(result).toContain('````text\n# Status\n\n```\nready\n```\n````')
+  })
+
   it('resolves local URI security requirements in Node exports', async () => {
     const result = await createMarkdownFromOpenApi({
       openapi: '3.2.1',
