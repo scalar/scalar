@@ -12,10 +12,12 @@ export const disambiguateEndpointIds = (
   reservedIds: string[],
   generateId: TraverseSpecOptions['generateId'],
 ): void => {
+  const reserved = new Set(reservedIds)
   const endpointsById = new Map<string, { endpoint: Endpoint; tagName?: string }[]>()
   const collect = (entries: TraversedEntry[], tagName?: string): void => {
     for (const endpoint of entries) {
       if (endpoint.type !== 'operation' && endpoint.type !== 'webhook') {
+        reserved.add(endpoint.id)
         continue
       }
 
@@ -30,11 +32,11 @@ export const disambiguateEndpointIds = (
 
   collect(untagged)
   for (const [name, tag] of tags) {
+    reserved.add(tag.id)
     collect(tag.entries, name)
   }
 
   // Reserve authored links up front so a fallback cannot take another endpoint's requested slug.
-  const reserved = new Set([...reservedIds, ...Array.from(tags.values(), (tag) => tag.id)])
   const used = new Set([...reserved, ...endpointsById.keys()])
   for (const [id, matches] of endpointsById) {
     if (matches.length === 1 && !reserved.has(id)) {

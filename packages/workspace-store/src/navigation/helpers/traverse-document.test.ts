@@ -41,6 +41,63 @@ describe('traverseDocument', () => {
     ])
   })
 
+  it('keeps models under their navigation tags and includes them in the tag order', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Users API', version: '1.0.0' },
+      tags: [{ name: 'Users', 'x-scalar-order': ['doc/tag/users/models/User'] }],
+      paths: { '/users': { get: { tags: ['Users'] } } },
+      components: {
+        schemas: {
+          User: { type: 'object', 'x-tags': ['Users'] },
+          Account: { type: 'object', 'x-tags': ['Accounts'] },
+        },
+      },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document)
+
+    expect(
+      children
+        .filter((entry) => entry.type === 'tag')
+        .map((tag) => [tag.name, tag.children?.map((entry) => [entry.type, entry.id])]),
+    ).toStrictEqual([
+      [
+        'Users',
+        [
+          ['model', 'doc/tag/users/models/User'],
+          ['operation', 'doc/tag/users/GET/users'],
+        ],
+      ],
+      ['Accounts', [['model', 'doc/tag/accounts/models/Account']]],
+    ])
+    expect(document.tags?.[0]?.['x-scalar-order']).toStrictEqual([
+      'doc/tag/users/models/User',
+      'doc/tag/users/GET/users',
+    ])
+    expect(children.some((entry) => entry.type === 'models')).toBe(false)
+  })
+
+  it('deduplicates repeated tag membership and disambiguates default endpoint anchors', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: { title: 'Users API', version: '1.0.0' },
+      tags: [{ name: 'Team A' }, { name: 'team-a' }],
+      paths: { '/list': { get: { tags: ['Team A', 'Team A', 'team-a'] } } },
+      'x-scalar-original-document-hash': '',
+    }
+
+    const { children } = traverseDocument('doc', document)
+    const [first, second] = children
+      .filter((entry) => entry.type === 'tag')
+      .map((tag) => tag.children?.map((entry) => entry.id) ?? [])
+
+    expect(first).toStrictEqual([expect.stringMatching(/^doc\/tag\/team-a\/GET\/list-/)])
+    expect(second).toStrictEqual([expect.stringMatching(/^doc\/tag\/team-a\/GET\/list-/)])
+    expect(first?.[0]).not.toBe(second?.[0])
+  })
+
   it('keeps duplicate operation slugs distinct across reordering and updates example links', () => {
     const paths = {
       '/accounts/list': {

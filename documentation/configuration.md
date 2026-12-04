@@ -1529,7 +1529,7 @@ Customize how model URLs are generated. This function receives the model object 
 
 Customize how operation URLs are generated. This function receives the operation object containing `path`, `operationId`, `method`, and `summary`. Note that `tag/tag-name/` will automatically be prepended to the result.
 
-Scalar removes leading slashes and collapses repeated slashes in custom slugs. When operations would share an anchor, Scalar adds a stable suffix to distinguish them.
+Scalar removes leading slashes and collapses repeated slashes in custom slugs. When operations collide, each operation gets a stable suffix. Update any bookmarks that used the shared, unsuffixed anchor.
 
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 
@@ -1552,7 +1552,7 @@ Scalar removes leading slashes and collapses repeated slashes in custom slugs. W
 
 Customize how tag URLs are generated. This function receives the tag object and returns a string ID. Note that `tag/` will automatically be prepended to the result.
 
-Returning an empty string uses the default slug derived from the tag name.
+Returning an empty string uses the default slug derived from the tag name. Tagged endpoints include that segment even if their own slugs are unique. For example, update a bookmark from `#tag/list` to `#tag/accounts/list` for the Accounts tag. Choose unique slugs for the tags themselves. Automatic collision suffixes apply to operations and webhooks.
 
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 
@@ -1574,7 +1574,7 @@ Returning an empty string uses the default slug derived from the tag name.
 
 Customize how webhook URLs are generated. This function receives the webhook object containing the name and an optional HTTP method. Note that `webhook/` will automatically be prepended to the result.
 
-When webhooks would share an anchor, Scalar adds a stable suffix to distinguish them.
+When webhooks collide, each webhook gets a stable suffix. Update any bookmarks that used the shared, unsuffixed anchor.
 
 > Note: This must be passed through JavaScript, setting a data attribute will not work.
 

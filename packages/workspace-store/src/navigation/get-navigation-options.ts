@@ -77,9 +77,9 @@ export const getNavigationOptions = (documentName: string, options?: NavigationO
       const name = props.tag.name ?? ''
       const defaultSlug = slugify(name)
       const generatedSlug = options?.generateTagSlug?.(props.tag)
-      const customSlug = generatedSlug === undefined ? undefined : normalizeCustomSlug(generatedSlug)
+      const customSlug = generatedSlug === undefined ? '' : normalizeCustomSlug(generatedSlug)
       // Some tag names contain only punctuation, so even the normal slug can be empty.
-      const slug = customSlug === '' ? defaultSlug || `~${generateHash(name)}` : (customSlug ?? defaultSlug)
+      const slug = customSlug || defaultSlug || (name ? `~${generateHash(name)}` : '')
       return `${documentId}/${tagPrefix}/${slug}`
     }
 

@@ -8,7 +8,7 @@ import { disambiguateEndpointIds } from './disambiguate-endpoint-ids'
 import { traverseDescription } from './traverse-description'
 import { traversePaths } from './traverse-paths'
 import { traverseSchemas } from './traverse-schemas'
-import { traverseTags } from './traverse-tags'
+import { getTagNavigation, traverseTags } from './traverse-tags'
 import { traverseWebhooks } from './traverse-webhooks'
 
 /**
@@ -75,32 +75,31 @@ export const traverseDocument = (documentName: string, document: OpenApiDocument
           documentId,
           document,
           generateId,
-          tagsMap: new Map(Array.from(tagsMap, ([name, tag]) => [name, { ...tag, entries: [] }])),
+          tagsMap,
         })
       : []
   const modelsId = untaggedModels.length ? generateId({ type: 'model', parentId: documentId }) : undefined
-  const hasCustomSlugs = options?.generateTagSlug || options?.generateOperationSlug || options?.generateWebhookSlug
+
+  const tagNavigation = getTagNavigation({ document, tagsMap, documentId, generateId })
+  disambiguateEndpointIds(
+    [...untaggedOperations, ...untaggedWebhooks],
+    tagNavigation.visibleTags,
+    [
+      documentId,
+      ...entries.map((entry) => entry.id),
+      ...tagNavigation.groupIds,
+      ...(untaggedWebhooks.length ? [untaggedWebhooksParentId] : []),
+      ...(modelsId ? [modelsId, ...untaggedModels.map((entry) => entry.id)] : []),
+    ],
+    generateId,
+  )
 
   const tagsEntries = traverseTags({
     document,
     tagsMap,
     documentId,
     options: { tagsSorter, operationsSorter, generateId },
-    beforeSorting: hasCustomSlugs
-      ? (visibleTags, groupIds): void =>
-          disambiguateEndpointIds(
-            [...untaggedOperations, ...untaggedWebhooks],
-            visibleTags,
-            [
-              documentId,
-              ...entries.map((entry) => entry.id),
-              ...groupIds,
-              ...(untaggedWebhooks.length ? [untaggedWebhooksParentId] : []),
-              ...(modelsId ? [modelsId, ...untaggedModels.map((entry) => entry.id)] : []),
-            ],
-            generateId,
-          )
-      : undefined,
+    tagNavigation,
   })
 
   // Add tagged operations, webhooks and tagGroups
