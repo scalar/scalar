@@ -8,7 +8,7 @@ const { name, version } = packageJson
 // Opens with `/*!` (a legal comment) rather than `/**` so the oxc minifier keeps it
 // when `output.comments.legal` is enabled. See the `banner`/`comments` output options.
 /** Scalar product and version banner shared by both browser build formats. */
-export const licenseBanner = String.raw`/*!
+export const productBanner = String.raw`/*!
  *    _____ _________    __    ___    ____
  *   / ___// ____/   |  / /   /   |  / __ \
  *   \__ \/ /   / /| | / /   / /| | / /_/ /
@@ -22,6 +22,9 @@ export const licenseBanner = String.raw`/*!
  * License: https://github.com/scalar/scalar/blob/main/LICENSE
 **/
 `
+
+/** Full Scalar notice for scripts that can be distributed on their own. */
+export const licenseBanner = `${productBanner}/*!\n${readFileSync(resolve(import.meta.dirname, 'LICENSE'), 'utf8')}*/\n`
 
 /** Legal comment with the upstream notices for the bundled parser. */
 export const parserNotice = `/*!\n${readFileSync(resolve(import.meta.dirname, 'THIRD_PARTY_NOTICES'), 'utf8')}*/\n`
