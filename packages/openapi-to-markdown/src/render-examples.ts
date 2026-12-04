@@ -1,4 +1,5 @@
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { getXmlBodyExample } from '@scalar/workspace-store/request-example'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { Code, RootContent } from 'mdast'
@@ -89,6 +90,10 @@ export const renderExamples = async (
     }
     const xml = isXmlMediaType(mediaType)
     const value = 'dataValue' in example ? example.dataValue : example.value
+    if (typeof value === 'string' && parseMimeType(mediaType).essence === 'text/plain') {
+      addCode({ type: 'code', lang: 'text', value })
+      continue
+    }
     if (xml && !source.schema && 'value' in example && (value === null || typeof value !== 'object')) {
       addCode({ type: 'code', lang: 'xml', value: String(value) })
       continue

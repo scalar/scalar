@@ -87,6 +87,16 @@ describe('render-examples', () => {
   it('does not leave an empty example label without a schema or example', async () => {
     expect(await renderExamples({}, description)).toStrictEqual([])
   })
+
+  it.each(['text/plain', 'Text/Plain; charset=UTF-8'])(
+    'keeps plain text examples literal for %s',
+    async (mediaType) => {
+      const value = 'status: ready\nrecords: 12'
+      const nodes = await renderExamples({ example: value }, description, mediaType)
+      expect(nodes.filter((node) => node.type === 'code')).toStrictEqual([{ type: 'code', lang: 'text', value }])
+    },
+  )
+
   it.each(['', 'name=A%20B'])('keeps serialized text %j unchanged', async (value) => {
     const nodes = await renderExamples({ examples: { wire: { serializedValue: value } } }, description, 'text/plain')
     expect(nodes.filter((node) => node.type === 'code')).toStrictEqual([{ type: 'code', lang: 'text', value }])
