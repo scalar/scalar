@@ -20,6 +20,11 @@ export default defineConfig({
         tailwind: resolve(import.meta.dirname, 'src/tailwind.css'),
         style: resolve(import.meta.dirname, 'src/style.css'),
         'fonts/fonts': resolve(import.meta.dirname, 'src/fonts/fonts.css'),
+        'plugins/hot-dog-day': resolve(import.meta.dirname, 'src/plugins/hot-dog-day.ts'),
+        'plugins/pi-day': resolve(import.meta.dirname, 'src/plugins/pi-day.ts'),
+        'plugins/programmers-day': resolve(import.meta.dirname, 'src/plugins/programmers-day.ts'),
+        'plugins/valentines-day': resolve(import.meta.dirname, 'src/plugins/valentines-day.ts'),
+        'plugins/winter-holidays': resolve(import.meta.dirname, 'src/plugins/winter-holidays.ts'),
       },
     },
     rolldownOptions: {
