@@ -17,7 +17,6 @@ export const getThemeColors = (themeId: Themes | 'none'): { light: string; dark:
     mars: { light: '#f9f9f7', dark: '#2d2d2b', accent: '#a4593b' },
     'deep-space': { light: '#ffffff', dark: '#000000', accent: '#0868f6' },
     laserwave: { light: '#f4f2f7', dark: '#27212e', accent: '#ed78c2' },
-    halloween: { light: '#f7efe3', dark: '#1f1829', accent: '#ff8a3d' },
   }
   return colors[themeId as Themes] || { light: '#ffffff', dark: '#000000', accent: '#3b82f6' }
 }

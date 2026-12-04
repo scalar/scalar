@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { resolveThemeStyles } from './resolve-theme-styles'
 
 describe('resolveThemeStyles', () => {
+  it('resolves Halloween for workspaces that already saved the slug', () => {
+    expect(resolveThemeStyles('halloween', [])).toContain('--scalar-color-accent: #ff8a3d')
+  })
+
   it('resolves a built-in theme preset', () => {
     const result = resolveThemeStyles('default', [])
     expect(result).toBeDefined()

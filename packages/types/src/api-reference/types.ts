@@ -399,7 +399,6 @@ export type BaseConfiguration = {
     | 'fastify'
     | 'mars'
     | 'laserwave'
-    | 'halloween'
     | 'none'
     | (string & {})
   /** Integration type identifier */
