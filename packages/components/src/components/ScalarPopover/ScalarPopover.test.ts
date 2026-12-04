@@ -62,6 +62,7 @@ describe('ScalarPopover', () => {
     document.body.innerHTML = ''
   })
 
+  // Both components wrap the same Headless UI popover, so ScalarComboboxPopover is covered here too
   describe.each([
     ['ScalarPopover', ScalarPopover],
     ['ScalarComboboxPopover', ScalarComboboxPopover],
@@ -119,15 +120,16 @@ describe('ScalarPopover', () => {
       expect(get('field')).toBeNull()
     })
 
-    it('still calls a keydown listener passed by the consumer', async () => {
-      const onKeydown = vi.fn()
+    it.each([1, 2])('still calls %i keydown listener(s) passed by the consumer', async (count) => {
+      const listeners = Array.from({ length: count }, () => vi.fn())
+      const onKeydown = count === 1 ? listeners[0] : listeners
       const { get, open, press } = mountPopover(popover, 'shadow root', { onKeydown })
       await open()
       get('field')?.focus()
 
       await press(get('field'), { key: 'Escape' })
 
-      expect(onKeydown).toHaveBeenCalledOnce()
+      listeners.forEach((listener) => expect(listener).toHaveBeenCalledOnce())
       expect(get('field')).toBeNull()
     })
   })
