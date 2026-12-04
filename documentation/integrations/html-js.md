@@ -34,7 +34,7 @@ This renders our `@scalar/galaxy` OpenAPI example, using the latest version of `
 
 ## Scroll inside an embedded pane
 
-To try the experimental pane layout, give a host element a constrained height and `overflow: auto`, then add `data-scalar-scroll-container` before mounting the reference. Initialize `#app` as in the example above.
+To opt in to the pane layout, give a host element a constrained height and `overflow: auto`, then add `data-scalar-scroll-container` before mounting the reference. Initialize `#app` as in the example above.
 
 ```html
 <style>
