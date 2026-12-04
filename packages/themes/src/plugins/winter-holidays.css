@@ -83,7 +83,8 @@
 }
 
 /* Radius: soft, like a snowdrift */
-.scalar-api-reference {
+:root,
+:host {
   --scalar-radius: 4px;
   --scalar-radius-lg: 8px;
   --scalar-radius-xl: 10px;
@@ -473,12 +474,12 @@
 
 /* Keep the decorations still when motion is unwelcome: the fireworks freeze mid-burst and the snow hangs in the air */
 @media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item,
-  :where(.scalar-api-reference) .section-flare-item::after,
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n)::after,
   :where(.scalar-api-reference) .references-rendered::before,
   :where(.scalar-api-reference) .references-rendered::after,
   :where(.scalar-api-reference) .scalar-client--open {
-    animation: none !important;
+    animation: none;
   }
   /* No sleigh run or elf parade over the modal; it simply opens */
   :where(.scalar-api-reference) .scalar-client--open::before,

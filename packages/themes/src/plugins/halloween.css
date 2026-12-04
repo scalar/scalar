@@ -83,7 +83,8 @@
 }
 
 /* Radius: a little rounder, like a pumpkin */
-.scalar-app {
+:root,
+:host {
   --scalar-radius: 4px;
   --scalar-radius-lg: 8px;
   --scalar-radius-xl: 10px;
@@ -286,8 +287,8 @@
 
 /* Nobody likes a spider that will not stop moving */
 @media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item {
-    animation: none !important;
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n) {
+    animation: none;
   }
 }
 

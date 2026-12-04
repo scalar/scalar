@@ -84,7 +84,8 @@
 }
 
 /* Radius: round, naturally */
-.scalar-api-reference {
+:root,
+:host {
   --scalar-radius: 4px;
   --scalar-radius-lg: 8px;
   --scalar-radius-xl: 10px;
@@ -344,10 +345,10 @@
 
 /* Keep everything still when motion is unwelcome: the digits hang in the air and the modal simply opens */
 @media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item,
+  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
   :where(.scalar-api-reference) .references-rendered::after,
   :where(.scalar-api-reference) .scalar-client--open {
-    animation: none !important;
+    animation: none;
   }
   :where(.scalar-api-reference) .scalar-client--open::after {
     display: none;
