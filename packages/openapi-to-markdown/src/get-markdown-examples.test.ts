@@ -156,7 +156,7 @@ describe('get-markdown-examples', () => {
     const properties = Object.fromEntries(Array.from({ length: 10_001 }, (_, i) => [`p${i}`, { type: 'string' }]))
     expect(
       getMarkdownExamples({ schema: { type: 'object', properties, example: { id: 'supplied' } } }, 'application/json'),
-    ).toStrictEqual([{ value: { id: 'supplied' } }])
+    ).toStrictEqual([{ value: { id: 'supplied' }, schemaExample: true }])
   })
   it('bounds a discriminator-selected variant beyond the first member', () => {
     const properties = Object.fromEntries(Array.from({ length: 10_001 }, (_, i) => [`p${i}`, { type: 'string' }]))

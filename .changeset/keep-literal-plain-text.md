@@ -2,4 +2,4 @@
 '@scalar/openapi-to-markdown': patch
 ---
 
-Keep text, YAML, URL-encoded and JSON stream string examples literal in exported Markdown, including line breaks.
+Preserve authored text, YAML, URL-encoded, and JSON stream payloads in exported Markdown, including line breaks. YAML examples supplied as schema data retain their types.

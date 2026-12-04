@@ -97,12 +97,11 @@ export const renderExamples = async (
       const { essence, type } = parseMimeType(mediaType)
       const stream = getStreamFormat(mediaType)
       const jsonStream = stream === 'json-lines' || stream === 'json-seq'
-      if (
-        jsonStream ||
-        type === 'text' ||
-        essence === 'application/x-www-form-urlencoded' ||
-        isYamlMediaType(mediaType)
-      ) {
+      // YAML can interpret bare strings such as "false" as another type.
+      const literalText = isYamlMediaType(mediaType)
+        ? 'value' in example && !example.schemaExample && !example.generated
+        : type === 'text'
+      if (jsonStream || literalText || essence === 'application/x-www-form-urlencoded') {
         addCode({ type: 'code', lang: jsonStream ? 'json' : 'text', value })
         continue
       }
