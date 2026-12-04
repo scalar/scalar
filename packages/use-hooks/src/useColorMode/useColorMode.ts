@@ -41,12 +41,14 @@ export function useColorMode(
     overrideColorMode?: ColorMode
     /** Follow a host's current color mode while it supplies one. */
     hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
+    /** Keep this instance's preference separate from the page's saved color mode. */
+    isolated?: boolean
   } = {},
 ) {
-  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
+  const { initialColorMode = 'system', overrideColorMode, hostColorMode, isolated = false } = opts
   const hostMode = computed(() => toValue(hostColorMode))
-  const isEmbedded = isShadowRoot(useDocumentRoot())
-  const colorMode = isEmbedded ? ref<ColorMode>(overrideColorMode ?? initialColorMode) : sharedColorMode
+  const documentRoot = useDocumentRoot()
+  const colorMode = isolated ? ref<ColorMode>(overrideColorMode ?? initialColorMode) : sharedColorMode
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
@@ -56,7 +58,7 @@ export function useColorMode(
   /** Sets the color mode to the specified value. */
   function setColorMode(value: ColorMode) {
     colorMode.value = value
-    if (!isEmbedded && typeof window !== 'undefined') {
+    if (!isolated && typeof window !== 'undefined') {
       window.localStorage?.setItem('colorMode', value)
     }
   }
@@ -88,7 +90,7 @@ export function useColorMode(
 
   /** Applies the appropriate color mode class to the body. */
   function applyBodyColorMode(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined') {
+    if (typeof document === 'undefined' || typeof window === 'undefined' || isShadowRoot(documentRoot)) {
       return
     }
 
@@ -96,7 +98,7 @@ export function useColorMode(
   }
 
   // The host and the embed can have different themes. The reference applies its own theme to its layout.
-  if (!isEmbedded) {
+  if (!isolated) {
     // Let SSR initialize in system mode in the absence of an explicit override to match hydration.
     const storedValue = typeof window === 'undefined' ? 'system' : window.localStorage?.getItem('colorMode')
     const savedColorMode = validate(colorModeSchema, storedValue) ? (storedValue as ColorMode) : null
