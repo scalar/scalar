@@ -300,20 +300,30 @@ test.describe('client modal', () => {
       })
 
       test('opens a dropdown above the client and closes only the dropdown on Escape', async ({ page }) => {
-        const { dialog } = await openClient(page, url)
+        const clockStart = Date.now()
+        await page.clock.install({ time: clockStart })
+        const { opener, dialog } = await openClient(page, url)
         const picker = dialog.getByRole('button', { name: 'JSON', exact: true })
         const option = page.getByRole('option', { name: 'XML', exact: true })
 
+        // Escape must work before the listbox can move focus in an animation frame.
+        await page.clock.pauseAt(clockStart + 60_000)
         await picker.click()
         await expect(option).toBeVisible()
         await page.keyboard.press('Escape')
         await expect(option).toBeHidden()
         await expect(dialog).toBeVisible()
+        await expect(picker).toBeFocused()
+        await page.clock.resume()
 
         await picker.click()
         // A click fails when something covers the option or it is inert
         await option.click()
         await expect(dialog.getByRole('button', { name: 'XML', exact: true })).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await expect(opener).toBeFocused()
       })
     })
   }
