@@ -462,6 +462,35 @@ describe('CodeInput', () => {
     expect(wrapper.text()).toContain('Tab')
   })
 
+  it('keeps Escape from closing a surrounding dialog while Tab indents', async ({ onTestFinished }) => {
+    const wrapper = mount(CodeInput, {
+      attachTo: document.body,
+      props: { modelValue: 'test', layout: 'modal', environment: undefined },
+    })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    wrapper.get('.cm-content').element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('leaves Escape to a surrounding dialog when Tab does not indent', async ({ onTestFinished }) => {
+    const wrapper = mount(CodeInput, {
+      attachTo: document.body,
+      props: { modelValue: 'test', disableTabIndent: true, layout: 'modal', environment: undefined },
+    })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const onKeydown = vi.fn()
+    document.body.addEventListener('keydown', onKeydown, { once: true })
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    wrapper.get('.cm-content').element.dispatchEvent(event)
+
+    expect(onKeydown).toHaveBeenCalledTimes(1)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
   /** Priority of rendering modes */
   it('prioritizes disabled over enum', () => {
     const wrapper = mount(CodeInput, {

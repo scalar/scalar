@@ -1,214 +1,97 @@
-import type { ModalState } from '@scalar/components/modal'
-import { mount } from '@vue/test-utils'
-import type { UseFocusTrapOptions } from '@vueuse/integrations/useFocusTrap'
-import { assert, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useModal } from '@scalar/components/modal'
+import { stubDialogApi } from '@scalar/helpers/testing/stub-dialog'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
 import ModalClientContainer from '@/v2/components/modals/ModalClientContainer.vue'
 
+enableAutoUnmount(afterEach)
+
+let restoreDialogApi: () => void
+
 /**
- * Capture the options handed to the focus trap while keeping the real trap in
- * place, so the existing activation tests keep exercising focus-trap itself.
+ * jsdom has no top layer, focus handling or layout. Opening, dismissing and focus in a real browser are
+ * covered by packages/api-reference/test/features/client-modal.e2e.ts
  */
-const captured = vi.hoisted(() => ({
-  options: undefined as UseFocusTrapOptions | undefined,
-}))
-
-vi.mock('@vueuse/integrations/useFocusTrap', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('@vueuse/integrations/useFocusTrap')>()
-  return {
-    ...mod,
-    useFocusTrap: (...args: Parameters<typeof mod.useFocusTrap>) => {
-      captured.options = args[1]
-      return mod.useFocusTrap(...args)
-    },
-  }
-})
-
-function createModalState(open = false): ModalState {
-  return {
-    open,
-    show: vi.fn(),
-    hide: vi.fn(),
-  }
-}
-
-describe('ModalClient.vue', () => {
+describe('ModalClientContainer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    restoreDialogApi = stubDialogApi()
   })
 
-  it('calls addScalarClassesToHeadless on mount', () => {
-    const wrapper = mount(ModalClientContainer, {
-      props: {
-        modalState: createModalState(),
-      },
-    })
-
-    expect(wrapper.find('.scalar-app').exists()).toBe(true)
+  afterEach(() => {
+    restoreDialogApi()
   })
 
-  it('process slot with ScalarTeleportRoot', () => {
-    const wrapper = mount(ModalClientContainer, {
-      props: {
-        modalState: createModalState(),
-      },
-      slots: {
-        default: '<button id="test-button">Test</button>"',
-      },
-    })
-
-    expect(wrapper.find('#test-button').exists()).toBe(true)
-
-    const teleport = wrapper.find('[id*="scalar-teleport"]')
-
-    expect(teleport.exists()).toBe(true)
-    expect(teleport.find('#test-button').exists()).toBe(false)
-  })
-
-  it('is hidden when modalState.open is false', () => {
-    const wrapper = mount(ModalClientContainer, {
-      props: {
-        modalState: createModalState(false),
-      },
-    })
-
-    // Visibility is controlled via CSS class (not v-show/display:none) to avoid layout reflow on open
-    expect(wrapper.find('.scalar-container').classes()).not.toContain('scalar-client--open')
-  })
-
-  it('shows when modalState.open becomes true', async ({ onTestFinished }) => {
-    let modalState = createModalState(false)
-
+  const render = () => {
+    const modalState = useModal()
     const wrapper = mount(ModalClientContainer, {
       attachTo: document.body,
+      attrs: { lang: 'de', dir: 'ltr' },
       props: { modalState },
+      slots: { default: '<input aria-label="Draft" />' },
     })
+    return { modalState, wrapper, dialog: wrapper.get('dialog') }
+  }
 
-    modalState = { ...modalState, open: true }
-    await wrapper.setProps({ modalState })
+  it('opens and closes the dialog with the modal state', async () => {
+    const { modalState, dialog } = render()
+    expect(dialog.element.open).toBe(false)
+
+    modalState.show()
+    await nextTick()
+    expect(dialog.element.open).toBe(true)
+
+    modalState.hide()
+    await nextTick()
+    expect(dialog.element.open).toBe(false)
+  })
+
+  it('names the dialog and passes attributes on to it', () => {
+    const { dialog } = render()
+
+    expect(dialog.attributes('aria-label')).toBe('API Client')
+    expect(dialog.attributes('lang')).toBe('de')
+    expect(dialog.attributes('dir')).toBe('ltr')
+  })
+
+  it('keeps the client mounted across closing and reopening', async () => {
+    const { modalState, wrapper } = render()
+    modalState.show()
+    await nextTick()
+    const input = wrapper.get('input')
+    await input.setValue('Kept')
+
+    modalState.hide()
+    await nextTick()
+    modalState.show()
     await nextTick()
 
-    expect(wrapper.find('.scalar-container').classes()).toContain('scalar-client--open')
-
-    onTestFinished(() => {
-      wrapper.unmount()
-    })
+    const reopenedInput = wrapper.get('input')
+    expect(reopenedInput.element).toBe(input.element)
+    expect(reopenedInput.element.value).toBe('Kept')
   })
 
-  it('activates focus trap and emits open', async ({ onTestFinished }) => {
-    let modalState = createModalState(false)
-
-    const wrapper = mount(ModalClientContainer, {
-      props: { modalState },
-      slots: { default: '<button id="focus-target">Target</button>' },
-      attachTo: document.body,
-    })
-
-    modalState = { ...modalState, open: true }
-    await wrapper.setProps({ modalState })
-
-    // Wait for Vue to flush the watch callback
-    await nextTick()
-    // Wait for the inner nextTick inside the watch (before activateFocusTrap is called)
-    await nextTick()
-    // Wait for the browser to apply the focus
-    await new Promise((resolve) => setTimeout(resolve, 0))
-
-    expect(wrapper.emitted('open')).toBeTruthy()
-
-    const focusTarget = wrapper.find('#focus-target').element
-    const fallbackFocus = wrapper.find('[role="dialog"]').element
-
-    /**
-     * Reliably targeting the button in unit tests wasn’t feasible,
-     * an E2E test (via `playwright`) was added to ensure focus behaves correctly when the modal opens.
-     *
-     * E2E test:
-     * - packages/api-reference/test/features/client-modal.e2e.ts
-     * - 'opens the client modal when clicked and set focus properly'
-     *
-     * @see https://github.com/scalar/scalar/pull/8072#pullrequestreview-3783424790
-     */
-    expect([focusTarget, fallbackFocus]).toContain(document.activeElement)
-
-    onTestFinished(() => {
-      wrapper.unmount()
-    })
-  })
-
-  it('deactivates focus trap and emits close', async () => {
-    let modalState = createModalState(true)
-
-    const wrapper = mount(ModalClientContainer, {
-      props: { modalState },
-    })
-
-    modalState = { ...modalState, open: false }
-    await wrapper.setProps({ modalState })
+  it('emits dismiss on Escape', async () => {
+    const { modalState, wrapper } = render()
+    modalState.show()
     await nextTick()
 
-    expect(wrapper.emitted('close')).toBeTruthy()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    wrapper.get('input').element.dispatchEvent(event)
+
+    expect(wrapper.emitted('dismiss')).toStrictEqual([[event]])
   })
 
-  it('calls modalState.hide when overlay is clicked', async () => {
-    const modalState = createModalState(true)
+  it('stays open when something inside already handled Escape', async () => {
+    const { modalState, wrapper } = render()
+    modalState.show()
+    await nextTick()
 
-    const wrapper = mount(ModalClientContainer, {
-      props: { modalState },
-    })
+    const input = wrapper.get('input')
+    input.element.addEventListener('keydown', (event) => event.preventDefault())
+    await input.trigger('keydown', { key: 'Escape' })
 
-    await wrapper.find('.scalar-app-exit').trigger('click')
-
-    expect(modalState.hide).toHaveBeenCalled()
-  })
-
-  it('deactivates focus trap on unmount', () => {
-    const modalState = createModalState(true)
-
-    const wrapper = mount(ModalClientContainer, {
-      props: { modalState },
-    })
-
-    wrapper.unmount()
-  })
-
-  describe('initial focus', () => {
-    const resolveInitialFocus = (): unknown => {
-      const initialFocus = captured.options?.initialFocus
-      assert(typeof initialFocus === 'function')
-      return (initialFocus as () => unknown)()
-    }
-
-    it('resolves the marked element inside the dialog', () => {
-      const wrapper = mount(ModalClientContainer, {
-        props: { modalState: createModalState() },
-        slots: {
-          default: '<button id="first">First</button><button id="close" data-modal-initial-focus>Close</button>',
-        },
-      })
-
-      expect(resolveInitialFocus()).toBe(wrapper.find('#close').element)
-    })
-
-    it('keeps the default first tabbable element when nothing is marked', () => {
-      mount(ModalClientContainer, {
-        props: { modalState: createModalState() },
-        slots: { default: '<button id="first">First</button>' },
-      })
-
-      // `undefined` keeps focus-trap's default, whereas `null` would make it throw.
-      expect(resolveInitialFocus()).toBeUndefined()
-    })
-
-    it('falls back to the dialog container itself', () => {
-      const wrapper = mount(ModalClientContainer, {
-        props: { modalState: createModalState() },
-      })
-
-      const fallbackFocus = captured.options?.fallbackFocus
-      assert(typeof fallbackFocus === 'function')
-      expect(fallbackFocus()).toBe(wrapper.find('[role="dialog"]').element)
-    })
+    expect(wrapper.emitted('dismiss')).toBeUndefined()
   })
 })

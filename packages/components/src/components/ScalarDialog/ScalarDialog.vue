@@ -40,6 +40,8 @@ const { persist = false } = defineProps<ScalarDialogProps>()
 const emit = defineEmits<{
   /** Emitted whenever the dialog closes, whether via Escape, a backdrop click, or `open` being set to false. */
   (e: 'close'): void
+  /** Emitted when the dialog initiates a close, with the original keydown event for Escape. */
+  (e: 'dismiss', event?: KeyboardEvent): void
 }>()
 
 defineSlots<{
@@ -133,6 +135,15 @@ watchPostEffect(() => {
   }
 })
 
+/** Update the model and report a dismissal once, even when a native close event follows. */
+const dismiss = (event?: KeyboardEvent): void => {
+  if (!open.value) {
+    return
+  }
+  open.value = false
+  emit('dismiss', event)
+}
+
 /**
  * Mirror native closes (a form submit, or the browser force-closing the dialog) back into the model.
  *
@@ -141,10 +152,9 @@ watchPostEffect(() => {
  * dialog is open keeps that stale event from closing it.
  */
 const handleClose = (): void => {
-  if (dialogRef.value?.open) {
-    return
+  if (!dialogRef.value?.open) {
+    dismiss()
   }
-  open.value = false
 }
 
 /**
@@ -162,7 +172,7 @@ const handleEscape = (event: KeyboardEvent): void => {
   }
   event.preventDefault()
   event.stopPropagation()
-  open.value = false
+  dismiss(event)
 }
 
 /**
@@ -173,7 +183,7 @@ const handleEscape = (event: KeyboardEvent): void => {
  */
 const handleCancel = (event: Event): void => {
   event.preventDefault()
-  open.value = false
+  dismiss()
 }
 
 /**
@@ -181,9 +191,7 @@ const handleCancel = (event: Event): void => {
  * and keyboard-activated controls; setting `open` to false lets the puppet bridge
  * run the native `close()` so the flow matches Escape and programmatic closes.
  */
-const { handlePointerDown, handleClick } = useBackdropClick(dialogRef, () => {
-  open.value = false
-})
+const { handlePointerDown, handleClick } = useBackdropClick(dialogRef, dismiss)
 </script>
 
 <template>

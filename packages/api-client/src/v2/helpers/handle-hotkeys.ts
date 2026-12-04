@@ -25,7 +25,6 @@ const HOTKEYS: Record<ClientLayout, HotKeyConfig> = {
 
   modal: {
     ...DEFAULT_HOTKEYS,
-    Escape: { event: 'ui:close:client-modal', modifiers: [] },
     l: { event: 'ui:focus:send-button', modifiers: ['default'] },
   },
 
@@ -48,9 +47,6 @@ const HOTKEYS: Record<ClientLayout, HotKeyConfig> = {
   },
 }
 
-/** Keys that should work in input fields when the modifier is pressed */
-const INPUT_ALLOWED_KEYS = new Set(['Escape', 'ArrowDown', 'ArrowUp', 'Enter'])
-
 /**
  * Checks if all required modifiers are pressed.
  * Resolves 'default' to metaKey (macOS) or ctrlKey (Windows/Linux).
@@ -67,28 +63,8 @@ const areModifiersPressed = (event: KeyboardEvent, modifiers: HotKeyModifiers): 
     .every((key) => event[key] === true)
 
 /**
- * Determines if the event target is an editable element where hotkeys should be blocked.
- * Returns true if we should block the hotkey, false otherwise.
- */
-const isEditableElement = (event: KeyboardEvent, key: string): boolean => {
-  if (!(event.target instanceof HTMLElement)) {
-    return false
-  }
-
-  const target = event.target
-
-  // Allow certain functional keys in INPUT fields
-  if (target.tagName === 'INPUT') {
-    return !INPUT_ALLOWED_KEYS.has(key)
-  }
-
-  // Block all hotkeys in textareas and contenteditable elements
-  return target.tagName === 'TEXTAREA' || target.contentEditable === 'true' || target.hasAttribute('contenteditable')
-}
-
-/**
  * Handles global keyboard shortcuts.
- * Checks modifier keys and input context before emitting events.
+ * Every hotkey needs a modifier, so they also fire while typing in a field.
  *
  * @param event - the keyboard event
  * @param eventBus - event bus for emitting hotkey actions
@@ -107,25 +83,7 @@ export const handleHotkeys = (event: KeyboardEvent, eventBus: WorkspaceEventBus,
   // Default to sending the keyboard event as the payload
   const payload = { event }
 
-  // Escape always fires, regardless of context
-  if (key === 'Escape') {
-    eventBus.emit(hotkeyEvent.event, payload, { skipUnpackProxy: true })
-    return
-  }
-
-  // If modifiers are pressed, fire the hotkey (even in input fields)
   if (areModifiersPressed(event, hotkeyEvent.modifiers)) {
-    eventBus.emit(hotkeyEvent.event, payload, { skipUnpackProxy: true })
-    return
-  }
-
-  // If modifiers are required but missing, do not fire the hotkey.
-  if (hotkeyEvent.modifiers.length > 0) {
-    return
-  }
-
-  // Without modifiers, only fire if not in an editable element
-  if (!isEditableElement(event, key)) {
     eventBus.emit(hotkeyEvent.event, payload, { skipUnpackProxy: true })
   }
 }

@@ -37,7 +37,9 @@ export default {}
 <script setup lang="ts">
 import type { ScalarListboxOption } from '@scalar/components/listbox'
 import type { ModalState } from '@scalar/components/modal'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
+import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import { ScalarToasts } from '@scalar/use-toasts'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -60,7 +62,6 @@ import { type UseModalSidebarReturn } from '@/v2/features/modal/hooks/use-modal-
 import { initializeModalEvents } from '@/v2/features/modal/modal-events'
 import Operation from '@/v2/features/operation/Operation.vue'
 import { useGlobalHotKeys } from '@/v2/hooks/use-global-hot-keys'
-import { useScrollLock } from '@/v2/hooks/use-scroll-lock'
 import type { ApiClientOptions, ApiClientOptionsRef } from '@/v2/types/options'
 
 const {
@@ -78,6 +79,14 @@ const {
 
 const { translate, locale, direction } = provideLocalization(
   () => options.value.localization,
+)
+
+const documentRoot = useDocumentRoot()
+/** The dialog's dark variant cannot see the host page's class across a shadow boundary. */
+const darkBackdrop = computed<boolean>(
+  () =>
+    isShadowRoot(documentRoot) &&
+    workspaceStore.workspace['x-scalar-color-mode'] === 'dark',
 )
 
 const activeWorkspace: ScalarListboxOption = {
@@ -103,31 +112,27 @@ initializeModalEvents({
 /** Register global hotkeys for the app, passing the workspace event bus and layout state */
 useGlobalHotKeys(eventBus, 'modal', () => !modalState.open)
 
+/** Preserve the keyboard event for subscribers that distinguish Escape from other dismissals. */
+const handleDismiss = (event?: KeyboardEvent): void => {
+  eventBus.emit('ui:close:client-modal', event ? { event } : undefined, {
+    skipUnpackProxy: true,
+  })
+}
+
 /** Clean up on close */
 const cleanUp = () => {
   eventBus.emit('operation:cancel:request')
 }
 
-const isLocked = useScrollLock(() => {
-  if (typeof window !== 'undefined') {
-    return window.document.body
-  }
-  return null
-})
-
 watch(
   () => modalState.open,
   (open) => {
-    // Make sure scrolling is locked or unlocked when the modal is opened or closed
-    isLocked.value = open
-
     if (!open) {
       cleanUp()
     }
   },
 )
 
-// Ensure we add our scalar wrapper class to the headless ui root
 onBeforeUnmount(() => cleanUp())
 
 /** Default sidebar width in pixels. */
@@ -161,9 +166,11 @@ defineExpose({
 
 <template>
   <ModalClientContainer
+    :class="{ 'backdrop:bg-backdrop-dark': darkBackdrop }"
     :dir="direction"
     :lang="locale"
-    :modalState>
+    :modalState
+    @dismiss="handleDismiss">
     <!-- Toasts -->
     <ScalarToasts />
 

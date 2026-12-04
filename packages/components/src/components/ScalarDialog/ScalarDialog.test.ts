@@ -37,6 +37,7 @@ describe('ScalarDialog', () => {
     await wrapper.setProps({ open: false })
     expect(wrapper.get('dialog').element.open).toBe(false)
     expect(wrapper.emitted('close')).toEqual([[]])
+    expect(wrapper.emitted('dismiss')).toBeUndefined()
   })
 
   it('unmounts closed content by default', async () => {

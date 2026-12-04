@@ -1,16 +1,22 @@
 import { stat } from 'node:fs/promises'
+import { join } from 'node:path'
 
-import { expect, test } from '@playwright/test'
-import { serveExample } from '@test/utils/serve-example'
+import { type Locator, type Page, expect, test } from '@playwright/test'
+import { serveExample, serveHTMLExample } from '@test/utils/serve-example'
+
+const fixture = join(import.meta.dirname, '../fixtures/client-modal.html')
+
+/** Open the client on the fixture page, which renders the reference in a shadow root on request. */
+const openClient = async (page: Page, url: string): Promise<{ opener: Locator; dialog: Locator }> => {
+  await page.goto(url)
+  const opener = page.getByRole('button', { name: 'Test Request (post /widgets)', exact: true })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
+  await expect(dialog.getByRole('button', { name: 'Close Client' })).toBeFocused()
+  return { opener, dialog }
+}
 
 test.describe('client modal', () => {
-  /**
-   * Unit test:
-   * - packages/api-client/src/v2/components/modals/ModalClientContainer.spec.ts
-   * - 'activates focus trap and emits open'
-   *
-   * @see https://github.com/scalar/scalar/pull/8072#pullrequestreview-3783424790
-   */
   test('opens the client modal when clicked and set focus properly', async ({ page }) => {
     const example = await serveExample({
       content: {
@@ -200,4 +206,115 @@ test.describe('client modal', () => {
     await expect(dialog).toBeHidden()
     await expect(opener).toBeFocused()
   })
+
+  for (const { root, query } of [
+    { root: 'the page', query: '' },
+    { root: 'a shadow root', query: '?shadow' },
+  ]) {
+    test.describe(`in ${root}`, () => {
+      let url: string
+      let shutdown: () => void
+
+      test.beforeEach(async () => {
+        const example = await serveHTMLExample(fixture)
+        url = `${example.url}/${query}`
+        shutdown = example.shutdown
+      })
+
+      test.afterEach(() => shutdown())
+
+      test('closes on Escape and returns focus to the opener', async ({ page }) => {
+        const dismissals: (string | null)[] = []
+        await page.exposeFunction('recordClientDismissal', (key: string | null) => {
+          dismissals.push(key)
+        })
+        const { opener, dialog } = await openClient(page, url)
+        await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await expect(opener).toBeFocused()
+        await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+        await expect.poll(() => dismissals).toStrictEqual(['Escape'])
+      })
+
+      test('updates the backdrop when the color scheme changes', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'dark' })
+        const { dialog } = await openClient(page, url)
+        await dialog.evaluate((element) => {
+          element.closest<HTMLElement>('.scalar-api-reference')?.style.setProperty('--scalar-background-1', '#20364c')
+        })
+        const backdropColor = (): Promise<string> =>
+          dialog.evaluate((element) => getComputedStyle(element, '::backdrop').backgroundColor)
+
+        await expect.poll(backdropColor).toBe('rgba(0, 0, 0, 0.45)')
+        await expect(dialog).toHaveCSS('background-color', 'rgb(32, 54, 76)')
+        await page.emulateMedia({ colorScheme: 'light' })
+        await expect.poll(backdropColor).toBe('rgba(0, 0, 0, 0.22)')
+      })
+
+      test('leaves Escape in the request body to the editor', async ({ page }) => {
+        const { dialog } = await openClient(page, url)
+        const editor = dialog.locator('.cm-content[contenteditable="true"]').filter({ hasText: 'Sprocket' })
+        await editor.click()
+
+        await page.keyboard.press('Escape')
+        // Escape then Tab is the way out of an editor that indents with Tab
+        await page.keyboard.press('Tab')
+        await expect(editor).not.toBeFocused()
+        await expect(dialog).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+      })
+
+      test('announces one dismissal on a backdrop click', async ({ page }) => {
+        const dismissals: (string | null)[] = []
+        await page.exposeFunction('recordClientDismissal', (key: string | null) => {
+          dismissals.push(key)
+        })
+        const { opener, dialog } = await openClient(page, url)
+
+        await dialog.click({ position: { x: 5, y: 5 } })
+        await expect(dialog).toBeVisible()
+
+        expect(dismissals).toStrictEqual([])
+        await page.mouse.click(20, 20)
+        await expect(dialog).toBeHidden()
+        await expect(opener).toBeFocused()
+        await expect.poll(() => dismissals).toStrictEqual([null])
+      })
+
+      test('closes only the nested modal on the first Escape', async ({ page }) => {
+        const { dialog } = await openClient(page, url)
+        await dialog.getByRole('button', { name: 'Add Scope' }).click()
+        const nested = page.getByRole('dialog', { name: 'Add Scope' })
+        await expect(nested.getByPlaceholder('read:user')).toBeFocused()
+
+        await page.keyboard.press('Escape')
+        await expect(nested).toBeHidden()
+        await expect(dialog).toBeVisible()
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+      })
+
+      test('opens a dropdown above the client and closes only the dropdown on Escape', async ({ page }) => {
+        const { dialog } = await openClient(page, url)
+        const picker = dialog.getByRole('button', { name: 'JSON', exact: true })
+        const option = page.getByRole('option', { name: 'XML', exact: true })
+
+        await picker.click()
+        await expect(option).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(option).toBeHidden()
+        await expect(dialog).toBeVisible()
+
+        await picker.click()
+        // A click fails when something covers the option or it is inert
+        await option.click()
+        await expect(dialog.getByRole('button', { name: 'XML', exact: true })).toBeVisible()
+      })
+    })
+  }
 })
