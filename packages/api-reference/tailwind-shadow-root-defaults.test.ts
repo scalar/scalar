@@ -41,28 +41,38 @@ const utilities = '@import "tailwindcss/utilities.css" source(none); @source inl
 describe('tailwind-shadow-root-defaults', () => {
   it('applies the variable defaults without a browser check', async () => {
     const before = await buildStyles(utilities, [])
-    const after = await buildStyles(utilities, [tailwindShadowRootDefaults()])
+    const after = await buildStyles(utilities, [tailwindShadowRootDefaults(STYLES)])
 
     expect(before).toMatch(/@layer properties\s*\{\s*@supports/)
-    expect(after).not.toMatch(/@layer properties\s*\{\s*@supports/)
-    expect(after).toMatch(/@layer properties\s*\{[^}]*--tw-border-style:\s*solid/)
+    expect(after).toMatch(/@layer properties\s*\{\s*(?:@media all\s*\{\s*)?\*[^{}]*\{\s*--tw-border-style:\s*solid[;}]/)
   })
 
   it('keeps the unit on length defaults so they stay valid inside calc()', async () => {
-    const code = await buildStyles(utilities, [tailwindShadowRootDefaults()])
+    const code = await buildStyles(utilities, [tailwindShadowRootDefaults(STYLES)])
 
     expect(code).toMatch(/@layer properties\s*\{[^}]*--tw-ring-offset-width:\s*0px/)
   })
 
-  it('leaves styles without Tailwind variables alone', async () => {
-    const css = '@supports (display: grid) { .plain { color: red } }'
+  it('leaves other stylesheets with Tailwind defaults alone', async () => {
+    const otherStylesheet = `${import.meta.dirname}/other.css`
 
-    expect(await buildStyles(css, [tailwindShadowRootDefaults()])).toBe(await buildStyles(css, []))
+    expect(await buildStyles(utilities, [tailwindShadowRootDefaults(otherStylesheet)])).toBe(
+      await buildStyles(utilities, []),
+    )
   })
 
-  it('fails the build when the fallback is missing', async () => {
-    const css = '@property --tw-border-style { syntax: "*"; inherits: false; initial-value: solid }'
-
-    await expect(buildStyles(css, [tailwindShadowRootDefaults()])).rejects.toThrow('Could not find the fallback')
+  it.each([
+    ['no Tailwind output', '.plain { color: red }'],
+    [
+      'a property registration with different whitespace',
+      '@property\n--tw-border-style { syntax: "*"; inherits: false; initial-value: solid }',
+    ],
+    [
+      'an unrelated feature query in the properties layer',
+      `@property --tw-border-style { syntax: "*"; inherits: false; initial-value: solid }
+       @layer properties { @supports (display: grid) { * { color: red } } }`,
+    ],
+  ])('fails the build with %s and no Tailwind fallback', async (_label, css) => {
+    await expect(buildStyles(css, [tailwindShadowRootDefaults(STYLES)])).rejects.toThrow('Could not find the fallback')
   })
 })

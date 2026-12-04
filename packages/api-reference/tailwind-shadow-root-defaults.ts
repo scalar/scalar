@@ -1,10 +1,10 @@
-import type { Plugin } from 'vite'
+import { type Plugin, normalizePath } from 'vite'
 
-/** Matches the browser check Tailwind puts around its fallback defaults, up to the opening brace. */
-const FALLBACK_CONDITION = /(@layer properties\s*\{\s*)@supports[^{]+\{/g
+/** Identifies the browser check by the Tailwind defaults on the universal selector inside it. */
+const FALLBACK_CONDITION = /(@layer\s+properties\s*\{\s*)@supports[^{]+\{(?=\s*\*[^{}]*\{\s*--tw-[\w-]+\s*:)/g
 
 /** Matches the names of the variables Tailwind registers as a length. */
-const LENGTH_VARIABLE = /@property (--tw-[\w-]+)\s*\{\s*syntax:\s*"<length>"/g
+const LENGTH_VARIABLE = /@property\s+(--tw-[\w-]+)\s*\{\s*syntax:\s*"<length>"/g
 
 /**
  * Makes Tailwind's utilities work inside a shadow root.
@@ -17,34 +17,38 @@ const LENGTH_VARIABLE = /@property (--tw-[\w-]+)\s*\{\s*syntax:\s*"<length>"/g
  * of every variable Tailwind uses, and a missing one would only show up in the embed. Reconsider that if
  * `style.css` ever needs to work in shadow roots other than our own element's.
  *
- * The fallback selects every element, so only use this for styles that stay inside a shadow root.
- * Add it after `tailwindcss()`.
+ * Pass the absolute path of the stylesheet imported with `?inline` into the shadow root.
+ * Register this plugin after `tailwindcss()` so it receives the generated CSS.
  */
-export const tailwindShadowRootDefaults = (): Plugin => ({
-  name: 'scalar:tailwind-shadow-root-defaults',
-  transform: {
-    filter: { id: /\.css(?:$|\?)/ },
-    handler(code): { code: string; map: null } | undefined {
-      if (!code.includes('@property --tw-')) {
-        return undefined
-      }
+export const tailwindShadowRootDefaults = (stylesheetPath: string): Plugin => {
+  const stylesheetId = `${normalizePath(stylesheetPath)}?inline`
 
-      // Swap in a condition that is always true, so the closing brace still has a block to close
-      const enabled = code.replace(FALLBACK_CONDITION, '$1@media all{')
+  return {
+    name: 'scalar:tailwind-shadow-root-defaults',
+    transform: {
+      filter: { id: /\.css\?inline$/ },
+      handler(code, id): { code: string; map: null } | undefined {
+        if (id !== stylesheetId) {
+          return undefined
+        }
 
-      // Without the fallback, most borders would silently go missing again
-      if (enabled === code) {
-        this.error('Could not find the fallback for the Tailwind variable defaults. Has its output changed?')
-      }
+        // An always-true condition preserves the block without changing its closing brace.
+        const enabled = code.replace(FALLBACK_CONDITION, '$1@media all{')
 
-      // Tailwind shortens `0px` to `0`, which is only a length once registered. Unregistered, it makes
-      // `calc(1px + var(--tw-ring-offset-width))` invalid and the ring disappears.
-      const result = [...code.matchAll(LENGTH_VARIABLE)].reduce(
-        (css, [, name]) => css.replace(new RegExp(`(?<=${name}:\\s*)0(?=\\s*[;}])`, 'g'), '0px'),
-        enabled,
-      )
+        // Without the fallback, most borders would silently go missing again.
+        if (enabled === code) {
+          this.error('Could not find the fallback for the Tailwind variable defaults. Has its output changed?')
+        }
 
-      return { code: result, map: null }
+        // Tailwind shortens `0px` to `0`, which is only a length once registered. Unregistered, it makes
+        // `calc(1px + var(--tw-ring-offset-width))` invalid and the ring disappears.
+        const result = [...code.matchAll(LENGTH_VARIABLE)].reduce(
+          (css, [, name]) => css.replace(new RegExp(`(?<=${name}:\\s*)0(?=\\s*[;}])`, 'g'), '0px'),
+          enabled,
+        )
+
+        return { code: result, map: null }
+      },
     },
-  },
-})
+  }
+}
