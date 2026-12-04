@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.61 (2026-12-04)
+
+### Native dialog for the API client modal and smarter Watch Mode tab handling
+
+This release improves Watch Mode stability and modernises the API client modal under the hood. Watch Mode now gracefully handles requests that disappear during a sync, and the client modal has been rebuilt on the native HTML dialog element so it works correctly inside shadow roots.
+
+- When Watch Mode removes the currently open request, Scalar now navigates to the collection overview instead of leaving you on a broken tab.
+- If a removed request comes back after a later sync, it becomes selectable from the sidebar again as normal.
+- The API client modal is now rendered as a native dialog element, enabling correct behaviour inside shadow roots and web components.
+- Custom CSS targeting the client panel should move from `.scalar-container` to `.scalar-client`, and the backdrop can now be styled with `.scalar-client::backdrop`.
+- The open state is now on the panel itself as `.scalar-client[open]` rather than a class on a wrapper element.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1161)
+
 ## 1.1.60 (2026-12-03)
 
 ### Scripts fixed, smarter validation, and better response handling

@@ -1,5 +1,25 @@
 # @scalar/components
 
+## 0.38.0
+
+### Minor Changes
+
+- [#11388](https://github.com/scalar/scalar/pull/11388): Render the API client modal as a native dialog and let it work inside a shadow root. The `.scalar-container` and `.scalar-app-exit` elements are gone: style the panel with `.scalar-client` and the backdrop with `.scalar-client::backdrop` instead. `.scalar-client--open` is now on the panel itself, so `.scalar-client--open .scalar-client` becomes `.scalar-client[open]`.
+
+  Preserve the Escape keyboard event in client modal close notifications and use the active color scheme for the backdrop in shadow-root references. ScalarDialog emits a dismiss event for dialog-initiated closes.
+- [#11352](https://github.com/scalar/scalar/pull/11352): Plugins can add named themes to the list of available themes with a new `themes` slot. Select one with `theme: '<slug>'`; it renders on top of the default theme in the same layer as the built-in themes, so `customCss` still overrides it, and the developer tools theme picker lists it first. Built-in theme names are reserved, and an unknown `theme` now renders the default theme with a warning instead of being rewritten to `'default'` when the configuration is parsed. `ScalarThemeSwatches` takes an optional `baseCss` for the colors a partial theme leaves out.
+
+  Nuxt's bundled palette uses the same theme registry, so a theme selected in `ScalarApiReference` can supply its own colors.
+
+  Docusaurus uses its bundled palette by default. A selected plugin theme follows the site's light and dark setting. In Hono, Next.js, SvelteKit, FastAPI, Django Ninja, and NestJS, plugin themes selected in the developer tools also apply to cards and sidebars.
+
+### Patch Changes
+
+- [#11395](https://github.com/scalar/scalar/pull/11395): Focus an open listbox immediately so pressing Escape closes it before dismissing the containing dialog.
+- [#11393](https://github.com/scalar/scalar/pull/11393): Show tooltips inside the shadow root their target is in, and find `ScalarFloating` targets by id there too.
+- [#11367](https://github.com/scalar/scalar/pull/11367): Wrap the links below the API title to keep labels visible on narrow pages. In wide layouts, preserve plain-text labels and hide trailing dividers when links wrap, including on touch devices. Preserve the width of pages with a stable scrollbar gutter when opening a dialog, including API Reference Search.
+- [#11386](https://github.com/scalar/scalar/pull/11386): Fix tooltips staying open on Escape after another key was pressed, and hovered tooltips never showing when a different tooltip unmounts during the hover delay.
+
 ## 0.37.1
 
 ### Patch Changes

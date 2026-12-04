@@ -1,5 +1,11 @@
 # @scalar/markdown
 
+## 0.2.0
+
+### Minor Changes
+
+- [#11381](https://github.com/scalar/scalar/pull/11381): Show readable plain text in response status labels and collapsed response rows. Preserve spaces at line breaks, omit code blocks from labels, and keep Markdown formatting in full descriptions.
+
 ## 0.1.4
 
 ### Patch Changes

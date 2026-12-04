@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.87.0 (2026-12-04)
+
+### Plugin themes, anchor collision fixes, and a round of rendering improvements
+
+This release lets plugins register named themes that appear in the developer tools theme picker and can be selected with the existing `theme` option. It also resolves several long-standing rendering issues: duplicate endpoint anchors, URL-escaped model names, broken color mode in shadow roots, and layout shifts in the API introduction area.
+
+- Plugins can now register named themes via a `themes` slot; select one with `theme: '<slug>'` and it appears first in the developer tools theme picker.
+- Colliding operation and webhook anchors now get stable unique suffixes, so sidebar links, search results, and bookmarks all reach the correct endpoint.
+- Model names containing URL-escaped characters (such as `Result%601%5BValue%5D`) now display their original decoded form.
+- Color mode is now applied inside shadow roots instead of on the host page body, fixing theming and popups when the reference is embedded.
+- Response labels and collapsed rows now show readable plain text, and the response description and media type selector stay in place when an accordion opens.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1870)
+
 ## 1.86.2 (2026-12-03)
 
 ### Smarter example syncing, relative URL fixes, and several search and navigation improvements

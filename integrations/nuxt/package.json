@@ -20,7 +20,7 @@
     "testing",
     "vue"
   ],
-  "version": "0.6.101",
+  "version": "0.6.102",
   "engines": {
     "node": ">=22"
   },

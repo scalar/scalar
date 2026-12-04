@@ -1,5 +1,9 @@
 # @scalar/void-server
 
+## 2.5.32
+
+No changes in this release.
+
 ## 2.5.31
 
 No changes in this release.

@@ -1,5 +1,12 @@
 # @scalar/json-magic
 
+## 0.24.2
+
+### Patch Changes
+
+- [#11396](https://github.com/scalar/scalar/pull/11396): Follow Reference Objects in vendor extension example maps and arrays during custom reference traversal. Bundling resolves these references and pruning retains their dependencies while leaving literal example payloads untouched.
+- [#11382](https://github.com/scalar/scalar/pull/11382): Check dependencies of a literal value used as a schema through a native OpenAPI reference when custom references are enabled. Validation and pruning both report missing local dependencies. Pruning keeps live `$dynamicRef` targets and preserves the original example or default value.
+
 ## 0.24.1
 
 ### Patch Changes

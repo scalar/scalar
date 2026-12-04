@@ -1,5 +1,11 @@
 # @scalar/helpers
 
+## 0.21.2
+
+### Patch Changes
+
+- [#11387](https://github.com/scalar/scalar/pull/11387): Apply the color mode inside the shadow root when the API reference is embedded in one, instead of on the host page's body. Popups render inside the themed element too. The Explore Scalar booking calendar no longer turns dark on a light page with code samples.
+
 ## 0.21.1
 
 ### Patch Changes

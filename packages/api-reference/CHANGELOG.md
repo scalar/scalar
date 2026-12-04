@@ -1,5 +1,31 @@
 # @scalar/api-reference
 
+## 1.87.0
+
+### Minor Changes
+
+- [#11352](https://github.com/scalar/scalar/pull/11352): Plugins can add named themes to the list of available themes with a new `themes` slot. Select one with `theme: '<slug>'`; it renders on top of the default theme in the same layer as the built-in themes, so `customCss` still overrides it, and the developer tools theme picker lists it first. Built-in theme names are reserved, and an unknown `theme` now renders the default theme with a warning instead of being rewritten to `'default'` when the configuration is parsed. `ScalarThemeSwatches` takes an optional `baseCss` for the colors a partial theme leaves out.
+
+  Nuxt's bundled palette uses the same theme registry, so a theme selected in `ScalarApiReference` can supply its own colors.
+
+  Docusaurus uses its bundled palette by default. A selected plugin theme follows the site's light and dark setting. In Hono, Next.js, SvelteKit, FastAPI, Django Ninja, and NestJS, plugin themes selected in the developer tools also apply to cards and sidebars.
+
+### Patch Changes
+
+- [#11379](https://github.com/scalar/scalar/pull/11379): Display the original name of referenced models whose names contain URL-escaped characters.
+- [#11383](https://github.com/scalar/scalar/pull/11383): Fix API Reference links that sent readers to the wrong endpoint when slugs collided. Every colliding operation or webhook gets a stable suffix, so update bookmarks that used the shared anchor.
+
+  An empty custom tag slug now falls back to the tag name. Every tagged endpoint URL in that configuration includes the tag segment, even when the endpoint slug is unique. Update existing bookmarks, for example from `#tag/list` to `#tag/accounts/list`.
+
+  Schemas whose `x-tags` name an undeclared navigation tag now appear in the sidebar under that tag, even when the tag contains only models.
+- [#11387](https://github.com/scalar/scalar/pull/11387): Apply the color mode inside the shadow root when the API reference is embedded in one, instead of on the host page's body. Popups render inside the themed element too. The Explore Scalar booking calendar no longer turns dark on a light page with code samples.
+- [#11380](https://github.com/scalar/scalar/pull/11380): fix: include Scalar’s MIT license in the npm package and standalone scripts
+- [#11367](https://github.com/scalar/scalar/pull/11367): Wrap the links below the API title to keep labels visible on narrow pages. In wide layouts, preserve plain-text labels and hide trailing dividers when links wrap, including on touch devices. Preserve the width of pages with a stable scrollbar gutter when opening a dialog, including API Reference Search.
+- [#11351](https://github.com/scalar/scalar/pull/11351): Keep response descriptions and media type selectors in place when opening an accordion, with full Markdown in the panel for descriptions that need it.
+- [#11381](https://github.com/scalar/scalar/pull/11381): Give long response descriptions more room in the example card. Share the available height between the request and response cards on wide screens, and let descriptions flow with the page in the single-column layout.
+- [#11381](https://github.com/scalar/scalar/pull/11381): Show readable plain text in response status labels and collapsed response rows. Preserve spaces at line breaks, omit code blocks from labels, and keep Markdown formatting in full descriptions.
+- [#11394](https://github.com/scalar/scalar/pull/11394): Add a build plugin that enables Tailwind CSS defaults inside the API Reference shadow root and reports missing fallback styles.
+
 ## 1.86.2
 
 ### Patch Changes
