@@ -230,8 +230,27 @@ The `scripts` array allows you to include custom JavaScript files in your docume
 
 | Property      | Type                                  | Required | Description                                                       |
 | ------------- | ------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `path`        | `string`                              | Yes      | Relative path to the JavaScript file from your configuration root |
+| `path`        | `string`                              | Yes\*    | Relative path to the JavaScript file from your configuration root |
+| `url`         | `string`                              | Yes\*    | Remote URL to the JavaScript file                                 |
 | `tagPosition` | `"head" \| "bodyOpen" \| "bodyClose"` | No       | Where to inject the script tag (defaults to `"head"`)             |
+
+\* Provide either `path` or `url`.
+
+See the [script options](../configuration/site-config.md#scripts) for loading controls, Subresource Integrity, and lowercase `data-*` attributes. Use the same options in a page's `head.scripts` frontmatter.
+
+```markdown
+---
+head:
+  scripts:
+    - url: https://example.com/widget.js
+      defer: true
+      referrerpolicy: no-referrer
+      attributes:
+        data-site: docs
+---
+
+# Widget example
+```
 
 ### Tag Position
 

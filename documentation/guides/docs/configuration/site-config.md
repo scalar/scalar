@@ -502,16 +502,23 @@ Include custom JavaScript files. Each entry loads from either a local `path` or 
 ]
 ```
 
-| Property      | Type                                    | Required | Description                                                                       |
-| ------------- | --------------------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `path`        | `string`                                | Yes\*    | Relative path to the JavaScript file                                              |
-| `url`         | `string`                                | Yes\*    | Remote URL to the JavaScript file                                                 |
-| `tagPosition` | `"head" \| "bodyOpen" \| "bodyClose"`   | No       | Where to inject the script tag                                                    |
-| `async`       | `boolean`                               | No       | Load the script without blocking the parser, running it as soon as it arrives     |
-| `defer`       | `boolean`                               | No       | Load the script without blocking the parser, running it after parsing in document order |
-| `type`        | `string`                                | No       | The script type attribute, for example `"module"`                                 |
+| Property         | Type                                          | Required | Description                                                                                                      |
+| ---------------- | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `path`           | `string`                                      | Yes\*    | Relative path to the JavaScript file                                                                             |
+| `url`            | `string`                                      | Yes\*    | Remote URL to the JavaScript file                                                                                |
+| `tagPosition`    | `"head" \| "bodyOpen" \| "bodyClose"`         | No       | Where to inject the script tag                                                                                   |
+| `async`          | `boolean`                                     | No       | Load the script without blocking the parser, running it as soon as it arrives                                    |
+| `defer`          | `boolean`                                     | No       | Load the script without blocking the parser, running it after parsing in document order                          |
+| `type`           | `string`                                      | No       | The script type attribute, for example `"module"`                                                                |
+| `integrity`      | `string`                                      | No       | One or more space-separated `sha256-`, `sha384-`, or `sha512-` hashes that the browser uses to verify the script |
+| `crossorigin`    | `"anonymous"` \| `"use-credentials"`          | No       | CORS mode. Defaults to `"anonymous"` when `integrity` is set                                                     |
+| `referrerpolicy` | `string`                                      | No       | One of the supported referrer policies listed below                                                              |
+| `fetchpriority`  | `"high"` \| `"low"` \| `"auto"`               | No       | Fetch priority hint for the browser                                                                              |
+| `attributes`     | `Record<string, string \| number \| boolean>` | No       | Lowercase `data-*` attributes. Numbers and booleans are rendered as strings                                      |
 
 \* Provide either `path` or `url`.
+
+Supported `referrerpolicy` values are `no-referrer`, `no-referrer-when-downgrade`, `origin`, `origin-when-cross-origin`, `same-origin`, `strict-origin`, `strict-origin-when-cross-origin`, and `unsafe-url`.
 
 By default a configured script loads synchronously in the `<head>` and blocks first render until it has downloaded and run. Set `async` or `defer` so non-critical scripts (analytics, consent banners, chat widgets) load without blocking:
 
@@ -521,6 +528,33 @@ By default a configured script loads synchronously in the `<head>` and blocks fi
   { "url": "https://example.com/widget.js", "defer": true }
 ]
 ```
+
+For example, configure a widget with a script URL, a Subresource Integrity hash, and a `data-site` attribute. Replace the URL and hash with the values supplied by the script provider.
+
+```json
+{
+  "scalar": "2.0.0",
+  "siteConfig": {
+    "head": {
+      "scripts": [
+        {
+          "url": "https://example.com/widget.js",
+          "defer": true,
+          "integrity": "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb",
+          "attributes": { "data-site": "docs" }
+        }
+      ]
+    }
+  },
+  "navigation": {
+    "routes": {
+      "/": { "type": "page", "filepath": "docs/widget.md" }
+    }
+  }
+}
+```
+
+A cross-origin script with `integrity` requires the script server to allow CORS. Put `integrity`, `crossorigin`, `referrerpolicy`, and `fetchpriority` directly on the script entry. The `attributes` map only accepts lowercase `data-*` names.
 
 ### Links
 
