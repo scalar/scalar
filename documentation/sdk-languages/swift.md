@@ -1,12 +1,10 @@
 # Swift SDK generator from OpenAPI
 
-Scalar can generate a Swift package from your OpenAPI document and distribute it through the Swift Package Manager, straight from a Git tag, with no registry account and no secrets. **The Swift target is experimental**, and of all Scalar's targets it is the one with the most visible gaps today: it does not yet generate pagination helpers, and there is no public Swift sample. This page is written to help you decide whether it fits your API now, so it leads with what the target does not do.
+Scalar can generate a Swift package from your OpenAPI document and distribute it through the Swift Package Manager, straight from a Git tag, with no registry account and no secrets. **The Swift target is experimental**, and there is no public Swift sample yet. This page is written to help you decide whether it fits your API now, so it starts with what to know before you choose it.
 
 ## What to know before you choose the Swift target
 
-**Pagination is not generated yet.** On every other target, a paginated method returns a page you can iterate. On Swift, the [pagination guide](/products/sdk-generator/pagination) is explicit that a paginated method returns the response as it is. You get the typed response, including any cursor or `has_more` field, and your code decides when to fetch the next page.
-
-For an API with a handful of list endpoints that is a small amount of code. For an API where most calls are paginated, it is a real cost, and you should weigh it before you ship the Swift SDK to iOS developers.
+**Pagination is generated.** A paginated method returns a page you can iterate with `for try await item in client.x.list(...)`, or step through with `.pages`, `firstPage()`, `page.hasNextPage`, and `page.nextPage()`. Swift pages follow a next-page URL in a `bodyLink` field and advance from a cursor in a response header, but not from a `Link` header. The [pagination guide](/products/sdk-generator/pagination) lists which schemes each target follows.
 
 **Everything else follows the shared generator.** The Swift SDK is generated from the same configuration as your TypeScript, Python, and Go SDKs: the same resources, the same normalised method names (`list`, `retrieve`, `create`), and authentication from your security schemes (API keys, HTTP Basic and Bearer, OAuth 2.0, and OIDC). The SDK Generator's shared feature list also covers retries on temporary failures, `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and body. Because the target is experimental, confirm how each of these surfaces in Swift by reading your preview repository.
 
@@ -71,7 +69,7 @@ That is a lot of choice, and for Swift today it makes OpenAPI Generator the more
 | HTTP client | Generated client | `URLSession` (default), Alamofire, or Vapor |
 | Response style | Set by the generator | `AsyncAwait`, `Combine`, `Result`, `RxSwift`, and more |
 | `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
-| Pagination | Not yet generated | Not among the generator's documented options |
+| Pagination | Async page iterators | Not among the generator's documented options |
 | Release | Tagged on merge for SwiftPM, no secrets | Your own tagging process |
 | Same config drives other languages | Yes | Separate generator run per language |
 
@@ -81,7 +79,7 @@ Where Scalar helps is keeping the Swift client in step with the rest: one API ch
 
 <scalar-detail title="Is the Swift SDK generator production ready?">
 
-No. Swift is experimental and does not yet generate pagination helpers. Talk to us before you publish a Swift SDK to your users.
+No. Swift is experimental. Talk to us before you publish a Swift SDK to your users.
 
 </scalar-detail>
 
@@ -93,7 +91,7 @@ No. Swift Package Manager resolves packages from Git tags. Scalar tags each rele
 
 <scalar-detail title="Does the Swift SDK handle pagination?">
 
-Not yet. A paginated method returns the response as it is, and your code requests the next page. Every other Scalar target generates page iterators.
+Yes. A paginated method returns a page you iterate with `for try await`, or step through with `page.hasNextPage` and `page.nextPage()`. It follows a next-page URL in a `bodyLink` field and a cursor in a response header, but not a `Link` header.
 
 </scalar-detail>
 

@@ -46,7 +46,7 @@ The page also exposes `$page->pagingEachItem()` for walking items explicitly, an
 
 **The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default: network errors, 408, 409, 429, 5xx) with `Retry-After` support, a 60-second default timeout, typed errors carrying status, headers, and body, and credentials from your security schemes with environment variable defaults. Confirm how each surfaces in PHP in your preview.
 
-**Cursor URLs are a gap.** If your API returns a complete next-page URL rather than a cursor token, the PHP target stops after the first page for that scheme today. Use a `cursor` scheme where your API supports one.
+**Next-page URLs are followed.** If your API returns a complete next-page URL rather than a cursor token, the PHP target re-issues the request against that URL, whether the field is declared with `location: bodyLink` or left in the body of a `cursorUrl` scheme. It also follows a next-page link in a `Link` header.
 
 ## Publishing to Packagist
 

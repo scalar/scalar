@@ -31,7 +31,7 @@ Everything lives under one top-level module named after your API (`Warp`), model
 
 **The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default, covering network errors, 408, 409, 429, and 5xx) with `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and body. Confirm the exact option and error class names in your generated README before you document them.
 
-**One pagination caveat worth knowing.** If your API returns a full next-page URL rather than a cursor token (a `cursorUrl` scheme), the Ruby target declines that scheme instead of guessing. Prefer a `cursor` scheme where your API offers both. See [pagination](/products/sdk-generator/pagination).
+**Next-page URLs are followed.** If your API returns a full next-page URL rather than a cursor token (a `cursorUrl` scheme), the Ruby target re-issues the request against that URL, whether the field is declared with `location: bodyLink` or left at `location: body`. See [pagination](/products/sdk-generator/pagination).
 
 ## Configure the target
 
@@ -87,7 +87,7 @@ If you already run a Faraday middleware stack and want the generated client to s
 
 <scalar-detail title="Is the Ruby SDK generator stable?">
 
-Yes. Ruby is generally available, alongside TypeScript, Python, Go, Java, Kotlin, and the CLI. It is covered by end-to-end tests that generate, build, and run the gem against a live server on every generator change.
+Yes. Ruby is generally available, alongside TypeScript, Python, Go, Java, Kotlin, C#, PHP, Dart, C++, and the CLI. It is covered by end-to-end tests that generate, build, and run the gem against a live server on every generator change.
 
 </scalar-detail>
 

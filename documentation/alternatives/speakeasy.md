@@ -32,7 +32,7 @@ Both are legitimate. If your docs setup already works and you are happy with Spe
 
 | Tool | Shape | SDK languages (generally available) | Docs included | License of generator | Published SDK price |
 | --- | --- | --- | --- | --- | --- |
-| **Scalar** | Consolidated | TypeScript, Python, Go, Java, Kotlin, Ruby, CLI (6 more experimental) | Yes, MIT API reference plus hosted docs | Closed source | 1 SDK on every plan, extra SDKs from $150/month ([pricing](/pricing)) |
+| **Scalar** | Consolidated | TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, CLI (Rust, Swift experimental) | Yes, MIT API reference plus hosted docs | Closed source | 1 SDK on every plan, extra SDKs from $150/month ([pricing](/pricing)) |
 | **Fern** | Consolidated | 10 languages on Enterprise ([pricing](https://buildwithfern.com/pricing)) | Yes, hosted | [Apache-2.0](https://github.com/fern-api/fern) | Free up to 200 endpoints (Python, TypeScript); Enterprise per SDK, custom |
 | **Speakeasy open-source generator** | Composed, self-run | See [repo](https://github.com/speakeasy-api/openapi-generation) | No | AGPL-3.0 | Free to run; commercial license from Speakeasy |
 | **OpenAPI Generator** | Composed, self-run | 80 client generators, community-maintained ([repo](https://github.com/OpenAPITools/openapi-generator)) | Basic HTML output | Apache-2.0 | Free |

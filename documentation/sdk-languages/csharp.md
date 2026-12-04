@@ -28,7 +28,7 @@ await foreach (var item in page.Paginate())
 }
 ```
 
-To step through one page at a time, the page exposes `page.HasNext()` and `page.Next()`. For cursor-id schemes, where the next request uses an identifier from the last item, the C# target reads `itemCursor`, which several other targets do not.
+To step through one page at a time, the page exposes `page.HasNext()` and `page.Next()`. For cursor-id schemes, where the next request uses an identifier from the last item, the C# target reads `itemCursor`.
 
 **Resource tree and naming.** Resources and methods come from the same configuration as every other target, with normalised verbs (`List`, `Retrieve`, `Create`) cased for C#.
 

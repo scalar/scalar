@@ -7,7 +7,7 @@ Zuplo is an API gateway where your API traffic flows through their infrastructur
 Scalar takes a different approach: it lives alongside your API without touching your traffic, focusing on documentation and developer tools. When you move your developer portal from Zuplo to Scalar, you get a suite of tools around your API:
 
 - **API Client:** A modern, open-source API testing client for Windows, macOS and Linux
-- **SDKs:** Generate type-safe client libraries. TypeScript, Python, Go, Java, Kotlin, Ruby, and CLI are generally available, with more languages in experimental status
+- **SDKs:** Generate type-safe client libraries. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI are generally available, with Rust and Swift in experimental status
 - **MCP servers:** Hosted MCP servers generated from the same OpenAPI document
 - **Spectral Linting:** Validate and lint your OpenAPI documents with Spectral rules
 - **Mock Server:** Spin up a fully-functional mock server from your OpenAPI document for frontend development and testing

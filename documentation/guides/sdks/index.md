@@ -482,7 +482,7 @@
 </div>
 </div>
 
-TypeScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Dart, C++, and CLI targets are generally available, and Rust and Swift are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
+TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI targets are generally available, and Rust and Swift are available as experimental targets. Pick your targets, review real code in minutes, and publish from your own repositories.
 
 <div class="code-switcher">
 

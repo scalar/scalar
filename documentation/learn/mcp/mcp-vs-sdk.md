@@ -197,7 +197,7 @@ Per operation, yes. An MCP call involves a model reading tool definitions and re
 </scalar-detail>
 
 <scalar-detail title="Can Scalar generate both an SDK and an MCP server?">
-Yes. Scalar's SDK generator produces SDKs from an OpenAPI document, with TypeScript, Python, Go, Java, Kotlin, Ruby and CLI generally available and six further languages experimental. The same document can back a Scalar-hosted MCP server, which Scalar runs for you rather than generating server code.
+Yes. Scalar's SDK generator produces SDKs from an OpenAPI document, with TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++ and CLI generally available and Rust and Swift experimental. The same document can back a Scalar-hosted MCP server, which Scalar runs for you rather than generating server code.
 </scalar-detail>
 
 ## Related

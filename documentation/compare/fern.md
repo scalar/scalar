@@ -177,7 +177,7 @@ Moving docs is mostly pointing Scalar at the OpenAPI document you already feed F
 
 ## Which should you choose?
 
-**Choose Fern if** your API is described in OpenRPC, you need production-supported SDKs in languages beyond TypeScript, Python, and Go, or you want to read and run the SDK generator source yourself.
+**Choose Fern if** your API is described in OpenRPC, you need production-supported Swift or Rust SDKs, or you want to read and run the SDK generator source yourself.
 
 **Choose Scalar if** you want a documentation layer you own outright under MIT, you want to self-host without an enterprise contract, you want docs mounted inside your existing application rather than on a separate hosted site, you want a real API client alongside your docs, or you want to know what an SDK costs before you talk to sales.
 

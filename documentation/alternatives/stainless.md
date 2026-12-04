@@ -48,7 +48,7 @@ Warp is the worked example. Their SDK vendor discontinued its product, and they 
 
 You also get things Stainless charged for separately or did not offer: docs as a build target in the same run (so the reference and the SDK cannot drift), an MIT-licensed [API reference](/products/api-references) and [API client](/products/api-client), and [hosted MCP servers](/products/agent/mcp) generated from the same OpenAPI document, with OAuth.
 
-**Where it falls short:** no Terraform or SQL targets (both on the roadmap, no date). The generator is closed source. Only TypeScript, Python, Go, Java, Kotlin, Ruby and CLI are generally available; the other six targets are experimental. Our MCP servers are hosted by us, not code you deploy. Scalar's generator is in production at [Warp](/customers/warp), [Profound](/customers), Dedalus Labs and others, but Stainless had years of production traffic at a larger scale.
+**Where it falls short:** no Terraform or SQL targets (both on the roadmap, no date). The generator is closed source. Rust and Swift are still experimental. Our MCP servers are hosted by us, not code you deploy. Scalar's generator is in production at [Warp](/customers/warp), [Profound](/customers), Dedalus Labs and others, but Stainless had years of production traffic at a larger scale.
 
 **Best for:** teams with TypeScript, Python or Go SDKs that must not break, who want docs and SDKs from one run at a published price.
 
@@ -70,7 +70,7 @@ Speakeasy has been in this category as long as Stainless. On [September 17, 2026
 
 Fern was [acquired by Postman in January 2026](https://buildwithfern.com/post/postman-acquires-fern) and says the product and brand continue. Its generators are public under [Apache-2.0](https://github.com/fern-api/fern). The [free plan](https://buildwithfern.com/pricing.md) covers Python and TypeScript SDKs up to 200 endpoints. Enterprise lists eight more languages (Kotlin still in progress) and features such as custom code, WebSockets, gRPC and OpenRPC, priced per SDK and billed annually.
 
-**Where it beats Scalar:** an open-source generator you can inspect, OpenRPC input, and a longer list of Enterprise languages than Scalar has out of experimental.
+**Where it beats Scalar:** an open-source generator you can inspect, OpenRPC input, and production Swift and Rust SDKs, which Scalar still marks experimental.
 
 **Watch for:** we found no documented `stainless.yml` import. Much of what a Stainless user relied on sits on Enterprise. See [Fern alternatives](/alternatives/fern) and [Scalar vs Fern](/resources/compare/fern).
 

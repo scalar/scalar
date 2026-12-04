@@ -1,6 +1,6 @@
 # SDK generators by language
 
-Scalar generates client libraries in ten programming languages from one OpenAPI document, and each language has its own page explaining what the output looks like, which idioms it follows, and how it gets to that language's package registry.
+Scalar generates client libraries in twelve programming languages from one OpenAPI document. Ten of them have their own page here explaining what the output looks like, which idioms it follows, and how it gets to that language's package registry.
 
 The pages exist because "an SDK generator" is not one thing. A good Go client takes a `context.Context` first and returns errors as values. A good Python client offers sync and async twins. A good PHP package installs from a Git tag through Packagist, while a Java artifact has to be GPG-signed before Maven Central will accept it. Those differences decide whether developers enjoy using your API, so each page covers them for its language, next to an honest comparison with what OpenAPI Generator produces for the same language.
 
@@ -45,7 +45,7 @@ Yes. Add as many targets as you need to one SDK configuration. Each target gets 
 
 <scalar-detail title="What does experimental mean for an SDK target?">
 
-The target generates working code, but it has not reached the level of end-to-end testing the GA targets have. Talk to us before you ship an experimental SDK to customers.
+The target generates working code and runs through end-to-end tests, but it has not yet passed the public-API and package-layout audits a target passes to become generally available. Talk to us before you ship an experimental SDK to customers.
 
 </scalar-detail>
 
