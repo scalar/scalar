@@ -1,4 +1,9 @@
 <script lang="ts">
+import type { InjectionKey } from 'vue'
+
+/** Lets the custom element use its own color preference without changing the host's. */
+export const ISOLATED_COLOR_MODE_SYMBOL: InjectionKey<boolean> = Symbol()
+
 /* global PACKAGE_VERSION */
 // Injected by Vite at build time (see vite.config.ts and vite.standalone.config.ts).
 // Read via process.env so the constant is replaced inline without pulling package.json
@@ -100,6 +105,7 @@ import {
   computed,
   defineAsyncComponent,
   getCurrentInstance,
+  inject,
   nextTick,
   onBeforeMount,
   onBeforeUnmount,
@@ -832,7 +838,7 @@ const {
     undefined: 'system' as const,
   }[String(mergedConfig.value.darkMode)],
   overrideColorMode: mergedConfig.value.forceDarkModeState,
-  isolated: isEmbedded,
+  isolated: inject(ISOLATED_COLOR_MODE_SYMBOL, false),
   // `overrideColorMode` is only read once, so an embed also passes the forced mode here to follow
   // a configuration that changes later
   hostColorMode: () =>
