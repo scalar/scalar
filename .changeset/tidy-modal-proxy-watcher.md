@@ -2,4 +2,4 @@
 '@scalar/api-client': patch
 ---
 
-Stop syncing the API Client modal's proxy URL to the workspace after the modal is unmounted.
+Stop syncing the API Client modal's proxy URL and remove plugin subscriptions when the modal is discarded, even before its first mount.

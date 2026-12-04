@@ -104,6 +104,36 @@ describe('createApiClientModal', () => {
     expect(workspaceStore.workspace['x-scalar-active-proxy']).toBe('https://proxy.example.test/active')
   })
 
+  it('cleans up proxy syncing and plugins when an unmounted modal is discarded', async () => {
+    const workspaceStore = createWorkspaceStore()
+    const eventBus = createTestEventBus()
+    const options = ref<ApiClientOptions>({ proxyUrl: 'https://proxy.example.test/initial' })
+    const onEvent = vi.fn()
+    const onDestroy = vi.fn()
+    const modal = createApiClientModal({
+      el: mountElement,
+      mountOnInitialize: false,
+      workspaceStore,
+      eventBus,
+      options,
+      plugins: [{ on: onEvent, lifecycle: { onDestroy } }],
+    })
+
+    eventBus.emit('log:save-document', undefined)
+    expect(onEvent).toHaveBeenCalledExactlyOnceWith({ event: 'log:save-document', payload: undefined })
+    expect(workspaceStore.workspace['x-scalar-active-proxy']).toBe('https://proxy.example.test/initial')
+
+    modal.app.unmount()
+    modal.app.unmount()
+    options.value = { proxyUrl: 'https://proxy.example.test/after-unmount' }
+    eventBus.emit('log:save-document', undefined)
+    await nextTick()
+
+    expect(workspaceStore.workspace['x-scalar-active-proxy']).toBe('https://proxy.example.test/initial')
+    expect(onEvent).toHaveBeenCalledTimes(1)
+    expect(onDestroy).toHaveBeenCalledTimes(1)
+  })
+
   it('updates localized labels and direction in the separately mounted modal app', async () => {
     const options = ref<ApiClientOptions>({
       localization: {

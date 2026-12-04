@@ -140,23 +140,40 @@ export const createApiClientModal = ({
     pluginUnsubscribes.push(subscribePluginEvents(eventBus, plugin))
   }
 
-  /** Clean up plugin lifecycle and event bus subscriptions when the app is unmounted */
-  app.onUnmount(() => {
-    for (const unsub of pluginUnsubscribes) {
-      unsub()
-    }
-    for (const plugin of plugins) {
-      plugin.lifecycle?.onDestroy?.()
-    }
-  })
-
   // Update the active proxy when the proxyUrl changes
   const stopProxyWatch = watch(
     () => toValue(optionsRef).proxyUrl,
     (newProxyUrl) => workspaceStore.update('x-scalar-active-proxy', newProxyUrl),
     { immediate: true },
   )
-  app.onUnmount(stopProxyWatch)
+
+  let disposed = false
+  const dispose = (): void => {
+    if (disposed) {
+      return
+    }
+
+    disposed = true
+    stopProxyWatch()
+    for (const unsub of pluginUnsubscribes) {
+      unsub()
+    }
+    for (const plugin of plugins) {
+      plugin.lifecycle?.onDestroy?.()
+    }
+  }
+
+  app.onUnmount(dispose)
+
+  // Vue only runs unmount hooks after a mount, but these subscriptions start at creation.
+  const unmount = app.unmount
+  app.unmount = (): void => {
+    try {
+      unmount()
+    } finally {
+      dispose()
+    }
+  }
 
   // Use a unique id prefix to prevent collisions with other Vue apps on the page.
   // The suffix keeps the prefix unique even when several client apps mount together.
