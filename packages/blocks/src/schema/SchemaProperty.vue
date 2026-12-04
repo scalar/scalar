@@ -468,10 +468,15 @@ type ItemDocumentation = NonNullable<SchemaObject['externalDocs']>
 
 /** Keep undocumented item positions so an inherited link can be matched at the same depth. */
 const collectInlineItemDocs = (
-  firstItem: SchemaObject | undefined,
+  schema: SchemaObject | undefined,
+  firstItem?: SchemaObject,
 ): (ItemDocumentation | undefined)[] => {
+  if (!schema || !isArraySchema(schema) || hasComplexArrayItems(schema)) {
+    return []
+  }
+
   const docs: (ItemDocumentation | undefined)[] = []
-  let item = firstItem
+  let item = firstItem ?? resolve.schema(schema.items)
   while (item) {
     docs.push(item.externalDocs)
     if (!isArraySchema(item) || hasComplexArrayItems(item)) {
@@ -482,15 +487,17 @@ const collectInlineItemDocs = (
   return docs
 }
 
+/** Simple items share the parent row, while complex items show their docs in a child schema. */
 const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
   () => {
-    // Complex items and mixed object compositions render their docs in a
-    // child schema.
-    if (shouldRenderArrayOfObjects.value || hasObjectComposition.value) {
+    if (hasObjectComposition.value) {
       return
     }
 
-    const docs = collectInlineItemDocs(resolvedArrayItems.value)
+    const docs = collectInlineItemDocs(
+      arrayValueWithBoundItems.value,
+      resolvedArrayItems.value,
+    )
     if (!docs.some(Boolean)) {
       return
     }
@@ -504,11 +511,8 @@ const inlineArrayItemDocs = computed<readonly ItemDocumentation[] | undefined>(
     const segmentSchema =
       segment?.kind === 'object' ? segment.schema : undefined
     const segmentDocs =
-      segmentSchema &&
-      isArraySchema(segmentSchema) &&
-      !isTypeObject(segmentSchema) &&
-      !hasComplexArrayItems(segmentSchema)
-        ? collectInlineItemDocs(resolve.schema(segmentSchema.items))
+      segmentSchema && !isTypeObject(segmentSchema)
+        ? collectInlineItemDocs(segmentSchema)
         : []
 
     return docs.filter(
@@ -1215,12 +1219,12 @@ const onBeforeMatch = (): void => {
       v-if="optimizedValue?.externalDocs || inlineArrayItemDocs?.length"
       class="mt-1 flex flex-wrap items-start gap-x-2 empty:hidden">
       <ExternalDocs
-        class="border-r-0! first:ml-0!"
+        inline
         :value="optimizedValue?.externalDocs" />
       <ExternalDocs
         v-for="(docs, index) in inlineArrayItemDocs"
         :key="index"
-        class="border-r-0! first:ml-0!"
+        inline
         :value="docs" />
     </div>
 
