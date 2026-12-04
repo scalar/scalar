@@ -20,6 +20,7 @@ export default defineConfig({
         tailwind: resolve(import.meta.dirname, 'src/tailwind.css'),
         style: resolve(import.meta.dirname, 'src/style.css'),
         'fonts/fonts': resolve(import.meta.dirname, 'src/fonts/fonts.css'),
+        'plugins/halloween': resolve(import.meta.dirname, 'src/plugins/halloween.ts'),
         'plugins/hot-dog-day': resolve(import.meta.dirname, 'src/plugins/hot-dog-day.ts'),
         'plugins/pi-day': resolve(import.meta.dirname, 'src/plugins/pi-day.ts'),
         'plugins/programmers-day': resolve(import.meta.dirname, 'src/plugins/programmers-day.ts'),

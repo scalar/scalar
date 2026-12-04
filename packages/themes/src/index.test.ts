@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { getThemeStyles, isReservedThemeSlug, presets } from './index'
+import halloween from './plugins/halloween'
 import hotDogDay from './plugins/hot-dog-day'
 import piDay from './plugins/pi-day'
 import programmersDay from './plugins/programmers-day'
@@ -32,6 +33,7 @@ describe('index', () => {
   })
 
   it.each([
+    ['halloween', halloween],
     ['hot-dog-day', hotDogDay],
     ['pi-day', piDay],
     ['programmers-day', programmersDay],
