@@ -31,6 +31,40 @@ Plugins can add their own named themes to this list, too. See [plugin themes](pl
 
 Wow, still nothing that fits your brand? Reach out to <support@scalar.com> and we'll make you a custom theme, just for you.
 
+## Special themes
+
+These themes are available as [API Reference plugins](plugins.md#themes). Once you register one, you can select it any day of the year.
+
+| Theme | Slug | Package import |
+| --- | --- | --- |
+| Hot Dog Day | `hot-dog-day` | `@scalar/themes/plugins/hot-dog-day` |
+| Pi Day | `pi-day` | `@scalar/themes/plugins/pi-day` |
+| Programmer’s Day | `programmers-day` | `@scalar/themes/plugins/programmers-day` |
+| Valentine’s Day | `valentines-day` | `@scalar/themes/plugins/valentines-day` |
+| Winter Holidays | `winter-holidays` | `@scalar/themes/plugins/winter-holidays` |
+
+For the standalone browser build, add the module URL and theme slug to your API Reference configuration. Replace `<version>` with a published version of `@scalar/themes` that includes the plugin.
+
+```json
+{
+  "pluginUrls": [
+    "https://cdn.jsdelivr.net/npm/@scalar/themes@<version>/dist/plugins/hot-dog-day.js"
+  ],
+  "theme": "hot-dog-day"
+}
+```
+
+If you render the API Reference component directly, install `@scalar/themes`, then import and register the theme plugin.
+
+```javascript
+import hotDogDay from '@scalar/themes/plugins/hot-dog-day'
+
+const configuration = {
+  plugins: [hotDogDay],
+  theme: 'hot-dog-day',
+}
+```
+
 ## Layouts
 
 We support two layouts at the moment, a `modern` layout (the default) and a Swagger UI inspired

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { getThemeStyles, isReservedThemeSlug, presets } from './index'
+import hotDogDay from './plugins/hot-dog-day'
+import piDay from './plugins/pi-day'
+import programmersDay from './plugins/programmers-day'
+import valentinesDay from './plugins/valentines-day'
+import winterHolidays from './plugins/winter-holidays'
 
 const acme = { slug: 'acme', theme: '.light-mode { --scalar-color-accent: #0f766e; }' }
 
@@ -24,6 +29,25 @@ describe('index', () => {
       expect(presets.default.theme).not.toBe(presets.moon.theme)
       expect(getThemeStyles(id, { layer: false, themes: [acme] })).toBe(presets.default.theme)
     })
+  })
+
+  it.each([
+    ['hot-dog-day', hotDogDay],
+    ['pi-day', piDay],
+    ['programmers-day', programmersDay],
+    ['valentines-day', valentinesDay],
+    ['winter-holidays', winterHolidays],
+  ] as const)('loads the %s palette only when registered', (slug, plugin) => {
+    const { themes } = plugin()
+
+    expect(themes.map((theme) => theme.slug)).toStrictEqual([slug])
+    expect(isReservedThemeSlug(slug)).toBe(false)
+    expect(getThemeStyles(slug, { layer: false })).toBe(presets.default.theme)
+
+    const css = getThemeStyles(slug, { layer: false, themes })
+    expect(css).toContain('.light-mode {')
+    expect(css).toContain('.dark-mode {')
+    expect(css).not.toBe(presets.default.theme)
   })
 
   describe('isReservedThemeSlug', () => {

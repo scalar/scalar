@@ -158,6 +158,8 @@ describe('galaxy-scalar-com', () => {
     })
 
     it('renders the processed registry document and published ESM build in production', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-04-15T12:00:00Z'))
       vi.stubGlobal('GALAXY_IS_PRODUCTION', true)
       vi.resetModules()
 
@@ -183,13 +185,20 @@ describe('galaxy-scalar-com', () => {
         expect(html).toContain(
           "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'",
         )
+
+        vi.setSystemTime(new Date('2026-07-15T12:00:00Z'))
+        const themedHtml = await (await app.request('/')).text()
+
+        expect(themedHtml).toContain("import { createApiReference } from '/scalar/standalone.esm.js'")
+        expect(themedHtml).toContain('"theme": "hot-dog-day"')
+        expect(themedHtml).toContain('/scalar/themes/hot-dog-day.js')
       } finally {
         vi.unstubAllGlobals()
         vi.resetModules()
       }
     })
 
-    it.each(['/scalar/standalone.esm.js', '/scalar/chunks/vendor-example.js'])(
+    it.each(['/scalar/standalone.esm.js', '/scalar/chunks/vendor-example.js', '/scalar/themes/hot-dog-day.js'])(
       'serves %s through the Pages assets binding',
       async (path) => {
         const app = new Hono()
@@ -217,7 +226,25 @@ describe('galaxy-scalar-com', () => {
       vi.setSystemTime(new Date(isoDate))
       configureApiReference(mockApp as Hono)
 
-      expect(resolveConfiguration().theme).toBe(theme)
+      const config = resolveConfiguration()
+      expect(config.theme).toBe(theme)
+      expect(config.pluginUrls).toBeUndefined()
+    })
+
+    it.each([
+      ['2026-02-14T12:00:00Z', 'valentines-day'],
+      ['2026-03-14T12:00:00Z', 'pi-day'],
+      ['2026-07-15T12:00:00Z', 'hot-dog-day'],
+      ['2026-09-13T12:00:00Z', 'programmers-day'],
+      ['2026-12-01T12:00:00Z', 'winter-holidays'],
+    ])('loads the single theme module for %s (%s)', (date, theme) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(date))
+      configureApiReference(mockApp as Hono)
+
+      const config = resolveConfiguration()
+      expect(config.theme).toBe(theme)
+      expect(config.pluginUrls).toStrictEqual([`/scalar/themes/${theme}.js`])
     })
 
     it('picks the theme in the visitor time zone', () => {

@@ -36,7 +36,27 @@
     },
     "./tailwind.css": "./dist/tailwind.css",
     "./style.css": "./dist/style.css",
-    "./fonts.css": "./dist/fonts/fonts.css"
+    "./fonts.css": "./dist/fonts/fonts.css",
+    "./plugins/hot-dog-day": {
+      "types": "./dist/plugins/hot-dog-day.d.ts",
+      "default": "./dist/plugins/hot-dog-day.js"
+    },
+    "./plugins/pi-day": {
+      "types": "./dist/plugins/pi-day.d.ts",
+      "default": "./dist/plugins/pi-day.js"
+    },
+    "./plugins/programmers-day": {
+      "types": "./dist/plugins/programmers-day.d.ts",
+      "default": "./dist/plugins/programmers-day.js"
+    },
+    "./plugins/valentines-day": {
+      "types": "./dist/plugins/valentines-day.d.ts",
+      "default": "./dist/plugins/valentines-day.js"
+    },
+    "./plugins/winter-holidays": {
+      "types": "./dist/plugins/winter-holidays.d.ts",
+      "default": "./dist/plugins/winter-holidays.js"
+    }
   },
   "files": [
     "dist",
