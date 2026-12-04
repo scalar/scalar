@@ -13,6 +13,7 @@ import { mdastFromHtml, parseMarkdown as parseOld } from './copy-baseline'
 import { explain, explainSerializer, joinFix } from './copy-explain.mjs'
 
 export { htmlFromMarkdown, mdastFromHtml }
+export { mdastFromMarkdownWithHtml } from './copy-shim-old'
 export const parseMarkdown = (markdown: string): Root => {
   const tree = parseOld(markdown)
   return { ...tree, children: explain(tree.children) }

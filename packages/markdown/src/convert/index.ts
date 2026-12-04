@@ -7,6 +7,6 @@
  * `dist/`, so a `dist/mdast` folder turned every `from 'mdast'` in the emitted declarations into
  * `from '../mdast'`, and the mdast types (`Node`, `Root`) silently became `any` for every consumer.
  */
-export { mdastFromHtml } from './mdast-from-html'
+export { mdastFromHtml, mdastFromMarkdownWithHtml } from './mdast-from-html'
 export { parseMarkdown } from './parse-markdown'
 export { type MarkdownSerializerOptions, createMarkdownSerializer } from './to-markdown'

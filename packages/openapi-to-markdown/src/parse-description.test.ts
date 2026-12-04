@@ -70,6 +70,12 @@ describe('parse-description', () => {
     expect(await stringify('> [!WaRnInG]\n> Careful.')).toBe('Careful.\n')
   })
 
+  it('keeps fenced code and its language in descriptions with raw HTML', async () => {
+    expect(await stringify('<p>Example</p>\n\n```js\nconst label = "A & B"\n```')).toBe(
+      'Example\n\n```js\nconst label = "A & B"\n```\n',
+    )
+  })
+
   it('removes empty image wrappers without leaving Markdown artifacts', async () => {
     expect(await stringify('**![hidden](https://example.com/image.png)**')).toBe('')
     expect(await stringify('[![hidden](https://example.com/image.png)](https://example.com)')).toBe('')

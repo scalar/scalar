@@ -27,6 +27,7 @@ import type {
   Text,
 } from 'mdast'
 
+import { htmlFromMarkdown } from '../pipeline/pipeline'
 import { trimEnd, trimStart } from '../pipeline/text'
 import {
   type HastElement,
@@ -549,3 +550,7 @@ export const mdastFromHtml = (html: string): Root => {
   tidy(root)
   return root
 }
+
+/** Convert Markdown with embedded HTML or Scalar alerts without highlighting the code first. */
+export const mdastFromMarkdownWithHtml = (markdown: string, removeTags?: string[]): Root =>
+  mdastFromHtml(htmlFromMarkdown(markdown, { removeTags }))
