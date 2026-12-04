@@ -1,5 +1,9 @@
 # @scalar/oas-utils
 
+## 0.20.33
+
+No changes in this release.
+
 ## 0.20.32
 
 No changes in this release.

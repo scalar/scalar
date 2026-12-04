@@ -1,5 +1,12 @@
 # @scalar/openapi-to-markdown
 
+## 1.7.18
+
+### Patch Changes
+
+- [#11391](https://github.com/scalar/scalar/pull/11391): Preserve form field encoding in Markdown when the media type uses mixed casing or includes parameters.
+- [#11389](https://github.com/scalar/scalar/pull/11389): fix: render the OpenAPI 3.1 `info.summary` below the title
+
 ## 1.7.17
 
 ### Patch Changes

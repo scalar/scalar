@@ -1,5 +1,16 @@
 # @scalar/use-hooks
 
+## 0.5.4
+
+### Patch Changes
+
+- [#11387](https://github.com/scalar/scalar/pull/11387): Apply the color mode inside the shadow root when the API reference is embedded in one, instead of on the host page's body. Popups render inside the themed element too. The Explore Scalar booking calendar no longer turns dark on a light page with code samples.
+- [#11352](https://github.com/scalar/scalar/pull/11352): Plugins can add named themes to the list of available themes with a new `themes` slot. Select one with `theme: '<slug>'`; it renders on top of the default theme in the same layer as the built-in themes, so `customCss` still overrides it, and the developer tools theme picker lists it first. Built-in theme names are reserved, and an unknown `theme` now renders the default theme with a warning instead of being rewritten to `'default'` when the configuration is parsed. `ScalarThemeSwatches` takes an optional `baseCss` for the colors a partial theme leaves out.
+
+  Nuxt's bundled palette uses the same theme registry, so a theme selected in `ScalarApiReference` can supply its own colors.
+
+  Docusaurus uses its bundled palette by default. A selected plugin theme follows the site's light and dark setting. In Hono, Next.js, SvelteKit, FastAPI, Django Ninja, and NestJS, plugin themes selected in the developer tools also apply to cards and sidebars.
+
 ## 0.5.3
 
 No changes in this release.

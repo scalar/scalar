@@ -1,5 +1,13 @@
 # @scalar/blocks
 
+## 0.11.4
+
+### Patch Changes
+
+- [#11379](https://github.com/scalar/scalar/pull/11379): Display the original name of referenced models whose names contain URL-escaped characters.
+- [#11301](https://github.com/scalar/scalar/pull/11301): Show external documentation links for inline array item schemas and group schema documentation links below the description on a wrapping row.
+- [#11367](https://github.com/scalar/scalar/pull/11367): Wrap the links below the API title to keep labels visible on narrow pages. In wide layouts, preserve plain-text labels and hide trailing dividers when links wrap, including on touch devices. Preserve the width of pages with a stable scrollbar gutter when opening a dialog, including API Reference Search.
+
 ## 0.11.3
 
 ### Patch Changes

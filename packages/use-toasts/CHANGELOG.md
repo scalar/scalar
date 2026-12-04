@@ -1,5 +1,11 @@
 # @scalar/use-toasts
 
+## 0.11.0
+
+### Minor Changes
+
+- [#11392](https://github.com/scalar/scalar/pull/11392): Toasts are styled inside a shadow root. `ScalarToasts` now adds its styles to the root it renders into when it mounts, instead of the package adding them to the document head on import. If you render vue-sonner's `Toaster` yourself, import `vue-sonner/style.css`.
+
 ## 0.10.12
 
 ### Patch Changes

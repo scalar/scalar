@@ -1,5 +1,9 @@
 # @scalar/postman-to-openapi
 
+## 0.7.40
+
+No changes in this release.
+
 ## 0.7.39
 
 ### Patch Changes

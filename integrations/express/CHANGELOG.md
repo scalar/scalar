@@ -1,5 +1,9 @@
 # @scalar/express-api-reference
 
+## 0.10.47
+
+No changes in this release.
+
 ## 0.10.46
 
 No changes in this release.
