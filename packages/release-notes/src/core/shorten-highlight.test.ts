@@ -170,12 +170,30 @@ describe('shorten-highlight', () => {
     )
   })
 
-  it('unwraps a code span as a last resort, without leaving a stray backtick', () => {
+  it('closes a code span the last-resort cut opens, rather than leave it open', () => {
     const result = shortenHighlight('Works with ``code with ` backtick`` and continues for a long while after', 30)
 
-    expect(result).toBe('Works with code with.')
-    expect(countBackticks(result)).toBe(0)
+    expect(result).toBe('Works with ``code with``.')
     expect(keepsHalf(result, 30)).toBe(true)
+  })
+
+  it('unwraps plain code that would otherwise leave too little behind', () => {
+    const result = shortenHighlight('Runs `pnpm build packages and then everything else in a long command` first', 40)
+
+    expect(result).toBe('Runs pnpm build packages and then.')
+    expect(countBackticks(result)).toBe(0)
+  })
+
+  it('keeps code with Markdown or HTML characters inside a code span', () => {
+    const result = shortenHighlight(
+      '`<Suspense fallback={...} with a very long prop list that goes on>` boundaries now stream in every renderer',
+      60,
+    )
+
+    expect(result).toBe('`<Suspense fallback={...} with a very long prop list that`.')
+    expect(shortenHighlight('Matches `src/**/*.ts and many other long glob patterns across packages` today', 40)).toBe(
+      'Matches `src/**/*.ts and many other`.',
+    )
   })
 
   it('keeps whole emoji when cutting at a word boundary', () => {
@@ -188,14 +206,17 @@ describe('shorten-highlight', () => {
   it('never cuts inside the closing run of a double-backtick code span', () => {
     const result = shortenHighlight(`Use\`\`a\`bcdef\`\`${'x'.repeat(38)}`, 14)
 
-    expect(result).toBe('Useabcdefxxxx.')
-    expect(countBackticks(result)).toBe(0)
+    expect(result).toBe('Use``a`bcde``.')
   })
 
-  it('drops brackets left stray when a long code span is unwrapped', () => {
+  it('keeps brackets as code when it closes a cut-open code span', () => {
     const result = shortenHighlight(`\`${'a'.repeat(10)} [b ${'c'.repeat(60)}\``, 30)
 
-    expect(result).toBe(`${'a'.repeat(10)} b ${'c'.repeat(15)}.`)
+    expect(result).toBe(`\`${'a'.repeat(10)} [b ${'c'.repeat(13)}\`.`)
+  })
+
+  it('drops brackets left stray when it cuts open a parenthesis', () => {
+    expect(shortenHighlight(`(see \`a[i]\` ${'z'.repeat(60)})`, 30)).toBe(`see \`a[i]\` ${'z'.repeat(17)}.`)
   })
 
   it('keeps code spans, and the brackets inside them, when it unwraps a link', () => {

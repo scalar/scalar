@@ -117,9 +117,12 @@ const dropIndexes = (text: string, dropped: ReadonlySet<number>): string =>
     .filter((_, index) => !dropped.has(index))
     .join('')
 
+/** Code span contents that read the same as plain text, with nothing Markdown or HTML would parse. */
+const PLAIN_CODE = /^[^*_[\]()<>~\\`#|!&]*$/
+
 /**
  * Replace Markdown that a cut cannot keep with its text: a link with its label, bold or
- * strikethrough with the words inside, and (when `code` is set) a code span with its contents.
+ * strikethrough with the words inside, and (when `code` is set) a plain code span with its contents.
  * Used only when every balanced cut would throw away most of the highlight, because plain words
  * read better than a bullet that stops after its first word. Code spans go last, since they often
  * name the thing the highlight is about.
@@ -143,14 +146,12 @@ const unwrapMarkdown = (text: string, options: { code: boolean }): string => {
         dropRange(span.close, target.close + 1)
       }
     } else if (opener === '`') {
-      if (options.code) {
-        dropRange(span.open, span.close + span.length)
-        // Keep the code itself, minus any backticks it holds.
-        for (let index = span.open + span.length; index < span.close; index++) {
-          if (text[index] !== '`') {
-            dropped.delete(index)
-          }
-        }
+      // Only plain code is unwrapped. Code that holds Markdown or HTML characters (a `<Tag>`, a
+      // `**/*.ts` glob) would turn into live markup as plain text, so it stays a code span and the
+      // last-resort cut keeps it closed instead.
+      if (options.code && PLAIN_CODE.test(text.slice(span.open + span.length, span.close))) {
+        dropRange(span.open, span.open + span.length)
+        dropRange(span.close, span.close + span.length)
       }
     } else if (opener !== '(') {
       dropRange(span.open, span.open + span.length)
@@ -213,31 +214,62 @@ const cutBalanced = (text: string, maxLength: number): string | null => {
 
 /**
  * The cut of last resort, for text where no balanced cut keeps enough even after unwrapping, for
- * example a long parenthetical that opens the sentence. Cut at the last word boundary that keeps
- * half of the limit (or at the limit), then drop the openers the cut separated from their closers
- * and any bracket left without a partner, rather than leave broken Markdown behind.
+ * example a long parenthetical or a long code span that opens the sentence. Cut at the last word
+ * boundary that keeps half of the limit (or at the limit). A code span the cut opens is closed
+ * again; other openers the cut separated from their closers are dropped, along with any bracket
+ * left without a partner, rather than leave broken Markdown behind.
  */
 const cutAnyway = (text: string, maxLength: number): string => {
   const budget = codePointIndex(text, maxLength - 1)
   const minimumKept = codePointIndex(text, Math.ceil((maxLength - 1) / 2))
   const boundaries = findGraphemeBoundaries(text)
-  const spaceCut = text.lastIndexOf(' ', budget)
-  let cut = spaceCut >= minimumKept ? spaceCut : budget
+  // The last word boundary at or before `limit` that keeps half of the limit, or `limit` itself.
+  const pickCut = (limit: number): number => {
+    const spaceCut = text.lastIndexOf(' ', limit)
+    return spaceCut >= minimumKept ? spaceCut : limit
+  }
+  let cut = pickCut(budget)
+  const spans = findSpans(text)
+
+  // A code span the cut opens up is closed again with its own fence, so its contents stay code
+  // rather than turning into live Markdown. That needs room for the fence, so pick the cut again
+  // with less room, or cut before the span when there is no room for any of its contents.
+  let fence = ''
+  const openCode = spans.find((span) => text[span.open] === '`' && splitsSpan([span], cut))
+  if (openCode && budget - openCode.length > openCode.open + openCode.length) {
+    cut = pickCut(budget - openCode.length)
+    if (cut <= openCode.open + openCode.length) {
+      cut = budget - openCode.length
+    }
+    // A backtick or space right before the added fence would merge with it or pad the code.
+    while (cut > openCode.open + openCode.length && /[\s`]/.test(text[cut - 1] ?? '')) {
+      cut--
+    }
+    if (cut <= openCode.open + openCode.length) {
+      cut = openCode.open
+    }
+    fence = splitsSpan([openCode], cut) ? '`'.repeat(openCode.length) : ''
+  } else if (openCode && openCode.open > 0) {
+    cut = openCode.open
+  }
   while (cut > 0 && !boundaries.has(cut)) {
     cut--
   }
 
   const dropped = new Set<number>()
-  for (const span of findSpans(text)) {
+  for (const span of spans) {
+    if (fence && span === openCode) {
+      continue
+    }
     if (splitsSpan([span], cut)) {
       for (let offset = 0; offset < span.length; offset++) {
         dropped.add(span.open + offset)
       }
     }
   }
-  const kept = dropIndexes(text.slice(0, cut), dropped)
+  const kept = dropIndexes(text.slice(0, cut), dropped) + fence
 
-  // Text that sat inside a code span the cut opened up is plain text now, so any bracket in it
+  // Text that sat inside a code span that could not be kept is plain text now, so any bracket in it
   // that lost its partner would render as stray Markdown. Drop those too.
   const keptSpans = findSpans(kept)
   const strayBrackets = new Set<number>()
@@ -270,9 +302,10 @@ const cutAnyway = (text: string, maxLength: number): string => {
  * `[`/`]` or `(`/`)` pair, or `**`, `__`, `~~`, `*` or `_` emphasis, and never splits a user-perceived
  * character such as an emoji. A delimiter that is never closed is plain text. When no such cut
  * keeps enough (for example a long link early in the sentence), links and emphasis are replaced
- * with their text and the rules run again, and then the same for code spans. If even that fails, the text is cut anyway and
- * the delimiters the cut left open are dropped. Trailing punctuation and spaces are trimmed and the
- * result ends with a period. Text that already fits is returned unchanged.
+ * with their text and the rules run again, and then the same for plain code spans. Code that holds
+ * Markdown or HTML characters always stays code. If even that fails, the text is cut anyway: a code
+ * span the cut opens is closed again, and other delimiters the cut left open are dropped. Trailing
+ * punctuation and spaces are trimmed and the result ends with a period. Text that already fits is returned unchanged.
  *
  * @example
  * shortenHighlight('Imports are faster, caching is smarter, and the CLI is new.', 45)
