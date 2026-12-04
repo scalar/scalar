@@ -156,6 +156,10 @@ All you need is a single HTML file. Load the ESM build from our CDN, with no bui
 
 > Need a Custom Header? Check out this example: https://codepen.io/scalarorg/pen/VwOXqam
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/scalar)
+
 And there's an ever-growing list of plugins and integrations:
 
 ### Integrations
