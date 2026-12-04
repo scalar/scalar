@@ -148,7 +148,7 @@ Shortening is deterministic:
 2. Otherwise cut at the last word boundary that fits.
 3. Otherwise make a hard cut.
 
-A cut never leaves an open code span or an unbalanced `[`/`]` or `(`/`)`, and never splits an emoji or other surrogate pair. Trailing punctuation and spaces are trimmed and the highlight ends with a period. The same logic is exported as `shortenHighlight(text, maxLength)`.
+Characters are counted as Unicode code points, the same way the schema counts them, so an emoji counts as one. A cut never splits a code span, a `[`/`]` pair, or a `(`/`)` pair, and never splits an emoji or other surrogate pair. A delimiter that is never closed, such as the backtick in ``Don`t``, is treated as plain text. Only the highlights that are too long are changed. Trailing punctuation and spaces are trimmed and the highlight ends with a period. The same logic is exported as `shortenHighlight(text, maxLength)`.
 
 The published `RELEASE_NOTES.json` schema accepts list items up to 500 characters, the `maxHighlightLength` ceiling, so a note generated with a raised limit still validates when it is written. Anything that renders that file should allow for list items of that length.
 

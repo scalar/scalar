@@ -73,11 +73,36 @@ describe('shorten-highlight', () => {
     ).toBe('See the.')
   })
 
-  it('never splits a surrogate pair', () => {
-    const result = shortenHighlight(`${'a'.repeat(18)}🚀🚀`, 20)
+  it('counts emoji as one character each, the way the schema does', () => {
+    const highlight = `${'a'.repeat(38)}🚀🚀`
 
-    expect(result).toBe(`${'a'.repeat(18)}.`)
+    expect(highlight.length).toBe(42)
+    expect(shortenHighlight(highlight, 40)).toBe(highlight)
+  })
+
+  it('never splits a surrogate pair', () => {
+    const result = shortenHighlight(`${'a'.repeat(18)}🚀🚀🚀`, 20)
+
+    expect(result).toBe(`${'a'.repeat(18)}🚀.`)
     expect(hasLoneSurrogate(result)).toBe(false)
+  })
+
+  it('treats delimiters that are never closed as literal text', () => {
+    expect(shortenHighlight('Don`t break the build when a config file is missing from the workspace root', 50)).toBe(
+      'Don`t break the build when a config file is.',
+    )
+    expect(shortenHighlight('Adds support for OpenAPI 3.1 (and 3.2 drafts across every single tool we ship', 50)).toBe(
+      'Adds support for OpenAPI 3.1 (and 3.2 drafts.',
+    )
+    expect(shortenHighlight('Uses [one bracket and then continues on and on with more words', 40)).toBe(
+      'Uses [one bracket and then continues on.',
+    )
+  })
+
+  it('keeps a double-backtick code span that holds a single backtick in one piece', () => {
+    expect(shortenHighlight('Works with ``code with ` backtick`` and continues for a long while after', 30)).toBe(
+      'Works with.',
+    )
   })
 
   it('keeps whole emoji when cutting at a word boundary', () => {

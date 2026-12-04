@@ -363,6 +363,29 @@ describe('generate-release-note', () => {
       warn.mockRestore()
     })
 
+    it('leaves valid highlights alone when it shortens another one', async () => {
+      // 42 UTF-16 units but 40 characters, which the schema accepts at a 40-character limit.
+      const emojiHighlight = `${'a'.repeat(38)}🚀🚀`
+      const generateJson = vi.fn().mockResolvedValue({
+        version: '1.2.3',
+        title: 'Credential masking',
+        highlights: [emojiHighlight, overlongHighlight],
+      })
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      const note = await generateReleaseNote({
+        ...baseOptions,
+        maxHighlightLength: 40,
+        maxAttempts: 1,
+        provider: { name: 'test', generateJson },
+      })
+
+      expect(listItems(note)?.[0]).toBe(emojiHighlight)
+      expect(listItems(note)?.[1]).toBe('Credential masking is now applied in C#.')
+      expect(warn.mock.calls.filter(([message]) => String(message).startsWith('Shortened'))).toHaveLength(1)
+      warn.mockRestore()
+    })
+
     it('keeps model output on a single log line when it shortens a highlight', async () => {
       const injected = `Fixed a bug.\n::set-output name=pwned::yes\u2028::error::boom ${'x'.repeat(300)}`
       const generateJson = vi.fn().mockResolvedValue({ version: '1.2.3', title: 'Fixes', highlights: [injected] })

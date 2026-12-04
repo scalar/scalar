@@ -239,7 +239,7 @@ const validateProviderResponse = (
   schema: AiReleaseNoteSchema,
 ):
   | { ok: true; data: AiReleaseNotePayload }
-  | { ok: false; feedback: string; fatalError: Error; parsed?: unknown; onlyOverlongHighlights?: boolean } => {
+  | { ok: false; feedback: string; fatalError: Error; parsed?: unknown; overlongHighlightIndexes?: number[] } => {
   let parsed: unknown
   try {
     parsed = parseProviderJson(raw)
@@ -263,19 +263,23 @@ const validateProviderResponse = (
 
   const aiResult = schema.safeParse(parsed)
   if (!aiResult.success) {
+    // Only a highlight that is too long can be repaired without the model; anything else, such as
+    // a missing title or too many highlights, still needs another attempt or fails the run.
+    const overlongHighlightIndexes = aiResult.error.issues.map((issue) =>
+      issue.code === 'too_big' &&
+      issue.origin === 'string' &&
+      issue.path.length === 2 &&
+      issue.path[0] === 'highlights' &&
+      typeof issue.path[1] === 'number'
+        ? issue.path[1]
+        : null,
+    )
     return {
       ok: false,
       parsed,
-      // Only a highlight that is too long can be repaired without the model; anything else, such as
-      // a missing title or too many highlights, still needs another attempt or fails the run.
-      onlyOverlongHighlights: aiResult.error.issues.every(
-        (issue) =>
-          issue.code === 'too_big' &&
-          issue.origin === 'string' &&
-          issue.path.length === 2 &&
-          issue.path[0] === 'highlights' &&
-          typeof issue.path[1] === 'number',
-      ),
+      overlongHighlightIndexes: overlongHighlightIndexes.every((index) => index !== null)
+        ? overlongHighlightIndexes
+        : undefined,
       feedback: `Your previous response failed validation:\n${aiResult.error.message}\nReturn a corrected JSON object that satisfies every constraint. Respond with the JSON object only.`,
       fatalError: new Error(
         `AI-generated release note failed validation:\n${aiResult.error.message}\nPayload:\n${JSON.stringify(parsed, null, 2)}`,
@@ -294,6 +298,7 @@ const validateProviderResponse = (
  */
 const shortenOverlongHighlights = (
   parsed: unknown,
+  overlongIndexes: readonly number[],
   schema: AiReleaseNoteSchema,
   maxHighlightLength: number,
 ): AiReleaseNotePayload | null => {
@@ -301,13 +306,16 @@ const shortenOverlongHighlights = (
     return null
   }
 
-  const highlights = parsed.highlights.map((highlight: unknown) => {
-    if (typeof highlight !== 'string' || highlight.length <= maxHighlightLength) {
+  // Only touch the highlights the schema rejected. The schema counts code points, so a highlight
+  // with emoji can be longer in UTF-16 units and still be valid as written.
+  const overlong = new Set(overlongIndexes)
+  const highlights = parsed.highlights.map((highlight: unknown, index: number) => {
+    if (typeof highlight !== 'string' || !overlong.has(index)) {
       return highlight
     }
     const shortened = shortenHighlight(highlight, maxHighlightLength)
     console.warn(
-      `Shortened a highlight from ${highlight.length} to ${shortened.length} characters to fit the ${maxHighlightLength}-character limit. Original: ${toLogString(highlight)} Shortened: ${toLogString(shortened)}`,
+      `Shortened a highlight from ${Array.from(highlight).length} to ${Array.from(shortened).length} characters to fit the ${maxHighlightLength}-character limit. Original: ${toLogString(highlight)} Shortened: ${toLogString(shortened)}`,
     )
     return shortened
   })
@@ -366,8 +374,8 @@ export const generateReleaseNote = async (options: GenerateReleaseNoteOptions): 
     }
 
     if (attempt >= maxAttempts) {
-      const shortened = result.onlyOverlongHighlights
-        ? shortenOverlongHighlights(result.parsed, schema, maxHighlightLength)
+      const shortened = result.overlongHighlightIndexes
+        ? shortenOverlongHighlights(result.parsed, result.overlongHighlightIndexes, schema, maxHighlightLength)
         : null
       if (shortened) {
         return buildReleaseNoteFromAiOutput(shortened, trusted)
