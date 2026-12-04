@@ -7,5 +7,4 @@ export const getNavigationTagNames = (
   document: OpenApiDocument,
   names: string[] | undefined,
   tagsMap: TagsMap,
-): string[] =>
-  names?.length ? [...new Set(names)].filter((name) => getTagKind(document, tagsMap.get(name)?.tag) === 'nav') : []
+): string[] => [...new Set(names ?? [])].filter((name) => getTagKind(document, tagsMap.get(name)?.tag) === 'nav')
