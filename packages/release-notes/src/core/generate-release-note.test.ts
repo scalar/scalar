@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   buildDependencyChangelogContext,
@@ -13,6 +13,10 @@ const product = {
 }
 
 describe('generate-release-note', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('builds the default system prompt', () => {
     const prompt = buildSystemPrompt({ product })
 
@@ -360,7 +364,6 @@ describe('generate-release-note', () => {
       expect(shortenWarning).toContain(
         JSON.stringify('Credential masking is now applied in C#, Dart, Java, Kotlin, PHP, Ruby, and Swift SDKs.'),
       )
-      warn.mockRestore()
     })
 
     it('leaves valid highlights alone when it shortens another one', async () => {
@@ -383,7 +386,6 @@ describe('generate-release-note', () => {
       expect(listItems(note)?.[0]).toBe(emojiHighlight)
       expect(listItems(note)?.[1]).toBe('Credential masking is now applied in C#.')
       expect(warn.mock.calls.filter(([message]) => String(message).startsWith('Shortened'))).toHaveLength(1)
-      warn.mockRestore()
     })
 
     it('keeps model output on a single log line when it shortens a highlight', async () => {
@@ -396,7 +398,32 @@ describe('generate-release-note', () => {
       const shortenWarning = warn.mock.calls.map(([message]) => String(message)).find((m) => m.startsWith('Shortened'))
       expect(shortenWarning).toBeDefined()
       expect(shortenWarning).not.toMatch(/[\n\r\u2028\u2029]/)
-      warn.mockRestore()
+    })
+
+    it('throws without claiming a fix when the shortened payload still fails validation', async () => {
+      // shortenHighlight always returns text that fits, so stand in a broken one to reach this path.
+      vi.resetModules()
+      vi.doMock('./shorten-highlight', () => ({ shortenHighlight: (text: string) => `${text} and more` }))
+      const { generateReleaseNote: generateWithBrokenShortener } = await import('./generate-release-note')
+      const generateJson = vi
+        .fn()
+        .mockResolvedValue({ version: '1.2.3', title: 'Credential masking', highlights: [overlongHighlight] })
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+      try {
+        await expect(
+          generateWithBrokenShortener({
+            ...baseOptions,
+            maxHighlightLength: 100,
+            maxAttempts: 1,
+            provider: { name: 'test', generateJson },
+          }),
+        ).rejects.toThrow(/failed validation/)
+        expect(warn.mock.calls.some(([message]) => String(message).startsWith('Shortened'))).toBe(false)
+      } finally {
+        vi.doUnmock('./shorten-highlight')
+        vi.resetModules()
+      }
     })
 
     it('keeps the model rewrite when a retry fixes the highlight', async () => {
@@ -419,7 +446,6 @@ describe('generate-release-note', () => {
       expect(generateJson).toHaveBeenCalledTimes(2)
       expect(listItems(note)).toStrictEqual(['SDK logs and errors now redact credentials in base URLs.'])
       expect(warn.mock.calls.some(([message]) => String(message).startsWith('Shortened'))).toBe(false)
-      warn.mockRestore()
     })
 
     it('still fails when the last attempt has a problem other than highlight length', async () => {
@@ -430,7 +456,6 @@ describe('generate-release-note', () => {
         generateReleaseNote({ ...baseOptions, maxHighlightLength: 100, provider: { name: 'test', generateJson } }),
       ).rejects.toThrow(/failed validation/)
       expect(warn.mock.calls.some(([message]) => String(message).startsWith('Shortened'))).toBe(false)
-      warn.mockRestore()
     })
 
     it('still fails when the last attempt has too many highlights, even if they are also too long', async () => {

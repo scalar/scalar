@@ -5,6 +5,10 @@ import { shortenHighlight } from './shorten-highlight'
 /** Count backticks, so a test can check that no code span was left open. */
 const countBackticks = (text: string): number => text.split('`').length - 1
 
+/** Whether a shortened highlight kept at least half of the limit, so it still says something. */
+const keepsHalf = (result: string, maxLength: number): boolean =>
+  Array.from(result).length - 1 >= Math.ceil((maxLength - 1) / 2)
+
 /** Whether the text holds half of a surrogate pair, which renders as a replacement character. */
 const hasLoneSurrogate = (text: string): boolean =>
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)
@@ -68,9 +72,70 @@ describe('shorten-highlight', () => {
     expect(
       shortenHighlight('Read the [guide](https://example.com/a,b) and then upgrade every single project you own', 50),
     ).toBe('Read the [guide](https://example.com/a,b) and.')
+  })
+
+  it('unwraps a long link to its label rather than keep only the first words', () => {
+    const result = shortenHighlight(
+      'See the [migration guide for every framework](https://example.com/guide) for details',
+      40,
+    )
+
+    expect(result).toBe('See the migration guide for every.')
+    expect(keepsHalf(result, 40)).toBe(true)
+  })
+
+  it('never cuts inside bold or strikethrough', () => {
     expect(
-      shortenHighlight('See the [migration guide for every framework](https://example.com/guide) for details', 40),
-    ).toBe('See the.')
+      shortenHighlight('Adds **much faster cold starts** for every serverless function you deploy today', 40),
+    ).toBe('Adds **much faster cold starts** for.')
+    expect(shortenHighlight('Fixes ~~old~~ new **bold claim that runs very long and keeps going on**', 30)).toBe(
+      'Fixes ~~old~~ new.',
+    )
+  })
+
+  it('pairs single-marker emphasis only around whole words', () => {
+    expect(shortenHighlight('Adds *much faster cold starts* for every serverless function you deploy today', 40)).toBe(
+      'Adds *much faster cold starts* for.',
+    )
+    expect(shortenHighlight('Adds _really very long italic text that goes on_ and more', 30)).toBe(
+      'Adds really very long italic.',
+    )
+    // Underscores inside names and asterisks in globs are plain text, so they do not block a cut.
+    expect(
+      shortenHighlight('Renames snake_case_option and my_other_option across the whole configuration file', 40),
+    ).toBe('Renames snake_case_option and.')
+    expect(shortenHighlight('Matches *.yaml and *.json files in every folder of the workspace you pick', 40)).toBe(
+      'Matches *.yaml and *.json files in.',
+    )
+  })
+
+  it('keeps at least half of the limit in every shortened result', () => {
+    const cases: Array<[string, number]> = [
+      ['See the [migration guide for every framework](https://example.com/guide) for details', 40],
+      ['Works with ``code with ` backtick`` and continues for a long while after', 30],
+      ['Adds **much faster cold starts** for every serverless function you deploy', 30],
+      ['Adds _really very long italic text that goes on_ and more', 30],
+      [`(see \`a[i]\` ${'z'.repeat(60)})`, 30],
+      [`\`${'a'.repeat(100)}\` is now faster`, 40],
+      ['Faster imports, smarter caching, and a brand new command line interface', 30],
+    ]
+
+    for (const [text, maxLength] of cases) {
+      const result = shortenHighlight(text, maxLength)
+      expect(Array.from(result).length).toBeLessThanOrEqual(maxLength)
+      expect(keepsHalf(result, maxLength), result).toBe(true)
+    }
+  })
+
+  it('unwraps bold text that would otherwise leave too little behind', () => {
+    const result = shortenHighlight('Adds **much faster cold starts** for every serverless function you deploy', 30)
+
+    expect(result).toBe('Adds much faster cold starts.')
+    expect(keepsHalf(result, 30)).toBe(true)
+  })
+
+  it('never splits a grapheme cluster such as a flag', () => {
+    expect(shortenHighlight(`Flags ${'🇺🇸'.repeat(30)}`, 20)).toBe(`Flags ${'🇺🇸'.repeat(6)}.`)
   })
 
   it('counts emoji as one character each, the way the schema does', () => {
@@ -100,9 +165,17 @@ describe('shorten-highlight', () => {
   })
 
   it('keeps a double-backtick code span that holds a single backtick in one piece', () => {
-    expect(shortenHighlight('Works with ``code with ` backtick`` and continues for a long while after', 30)).toBe(
-      'Works with.',
+    expect(shortenHighlight('Works ``code with ` backtick`` and continues for a long while after', 40)).toBe(
+      'Works ``code with ` backtick`` and.',
     )
+  })
+
+  it('unwraps a code span as a last resort, without leaving a stray backtick', () => {
+    const result = shortenHighlight('Works with ``code with ` backtick`` and continues for a long while after', 30)
+
+    expect(result).toBe('Works with code with.')
+    expect(countBackticks(result)).toBe(0)
+    expect(keepsHalf(result, 30)).toBe(true)
   })
 
   it('keeps whole emoji when cutting at a word boundary', () => {
@@ -115,19 +188,20 @@ describe('shorten-highlight', () => {
   it('never cuts inside the closing run of a double-backtick code span', () => {
     const result = shortenHighlight(`Use\`\`a\`bcdef\`\`${'x'.repeat(38)}`, 14)
 
-    expect(result).toBe('Use.')
+    expect(result).toBe('Useabcdefxxxx.')
+    expect(countBackticks(result)).toBe(0)
   })
 
-  it('drops brackets left stray when a code span is cut open', () => {
+  it('drops brackets left stray when a long code span is unwrapped', () => {
     const result = shortenHighlight(`\`${'a'.repeat(10)} [b ${'c'.repeat(60)}\``, 30)
 
-    expect(result).toBe(`${'a'.repeat(10)} b ${'c'.repeat(14)}.`)
+    expect(result).toBe(`${'a'.repeat(10)} b ${'c'.repeat(15)}.`)
   })
 
-  it('keeps brackets inside a code span that survives a cut-open link', () => {
+  it('keeps code spans, and the brackets inside them, when it unwraps a link', () => {
     const result = shortenHighlight(`[Use \`arr[0]\` and \`fn(x)\` for ${'y'.repeat(60)}](https://example.com)`, 40)
 
-    expect(result).toBe(`Use \`arr[0]\` and \`fn(x)\` for ${'y'.repeat(9)}.`)
+    expect(result).toBe('Use `arr[0]` and `fn(x)` for.')
   })
 
   it('does not leave a literal opening bracket right before the period', () => {

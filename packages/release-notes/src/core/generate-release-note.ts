@@ -309,19 +309,28 @@ const shortenOverlongHighlights = (
   // Only touch the highlights the schema rejected. The schema counts code points, so a highlight
   // with emoji can be longer in UTF-16 units and still be valid as written.
   const overlong = new Set(overlongIndexes)
+  const warnings: string[] = []
   const highlights = parsed.highlights.map((highlight: unknown, index: number) => {
     if (typeof highlight !== 'string' || !overlong.has(index)) {
       return highlight
     }
     const shortened = shortenHighlight(highlight, maxHighlightLength)
-    console.warn(
+    warnings.push(
       `Shortened a highlight from ${Array.from(highlight).length} to ${Array.from(shortened).length} characters to fit the ${maxHighlightLength}-character limit. Original: ${toLogString(highlight)} Shortened: ${toLogString(shortened)}`,
     )
     return shortened
   })
 
   const result = schema.safeParse({ ...parsed, highlights })
-  return result.success ? result.data : null
+  if (!result.success) {
+    return null
+  }
+  // Logged only once the shortened note is known to be valid, so a run that fails anyway never
+  // claims to have fixed its highlights.
+  for (const warning of warnings) {
+    console.warn(warning)
+  }
+  return result.data
 }
 
 /**

@@ -16,12 +16,26 @@ const TRAILING_PUNCTUATION = /[\s.,;:!?…—–([-]+$/u
  */
 type Span = { open: number; close: number; length: number }
 
-const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff
+/**
+ * The indexes where a cut keeps whole user-perceived characters, so a ZWJ emoji, a flag or an
+ * accent written as a combining mark is never split. This also keeps surrogate pairs whole.
+ */
+const findGraphemeBoundaries = (text: string): Set<number> => {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  return new Set([...Array.from(segmenter.segment(text), (segment) => segment.index), text.length])
+}
+
+/** End a cut with a single period, after trimming what would look odd right before it. */
+const finish = (cut: string): string => `${cut.replace(TRAILING_PUNCTUATION, '')}.`
+
+/** The UTF-16 index after the first `count` code points, so slicing there never splits a pair. */
+const codePointIndex = (text: string, count: number): number => Array.from(text).slice(0, count).join('').length
 
 /**
  * Pair the Markdown delimiters across the whole text. Code spans follow the CommonMark rule: a run
  * of backticks closes at the next run of the same length, so a double-backtick span may hold a
- * single backtick. Square brackets and parentheses pair up outside code spans. A delimiter that
+ * single backtick. Square brackets, parentheses and emphasis (`**`, `__`, `~~`, and `*` or `_`
+ * around whole words) pair up outside code spans. A delimiter that
  * never finds its partner is a literal character (for example the backtick in "Don`t" or the
  * parenthesis in "3.1 (and"), so it does not stop us from cutting after it.
  */
@@ -46,6 +60,29 @@ const findSpans = (text: string): Span[] => {
   }
 
   const inCode = (index: number): boolean => codeRanges.some(([start, end]) => index >= start && index < end)
+
+  // Bold and strikethrough markers pair with the next marker of the same kind, like code runs.
+  const pendingEmphasis = new Map<string, number>()
+  for (const match of text.matchAll(/\*\*|__|~~/g)) {
+    if (inCode(match.index)) {
+      continue
+    }
+    const open = pendingEmphasis.get(match[0])
+    if (open === undefined) {
+      pendingEmphasis.set(match[0], match.index)
+    } else {
+      spans.push({ open, close: match.index, length: 2 })
+      pendingEmphasis.delete(match[0])
+    }
+  }
+
+  // Single `*` and `_` count as emphasis only when they wrap whole words, the way CommonMark reads
+  // them, so the `_` in snake_case names and the `*` in globs stay plain text.
+  for (const match of text.matchAll(/(?<![\p{L}\p{N}*_])([*_])(?![\s*_])[^*_]*?[^\s*_]\1(?![\p{L}\p{N}*_])/gu)) {
+    if (!inCode(match.index)) {
+      spans.push({ open: match.index, close: match.index + match[0].length - 1, length: 1 })
+    }
+  }
   const stacks: Record<'[' | '(', number[]> = { '[': [], '(': [] }
 
   for (let index = 0; index < text.length; index++) {
@@ -81,52 +118,64 @@ const dropIndexes = (text: string, dropped: ReadonlySet<number>): string =>
     .join('')
 
 /**
- * Shorten a highlight so it fits in `maxLength` characters, for the rare case where a model keeps
- * writing an overlong bullet. Characters are counted as Unicode code points, the unit the release
- * note schema (and JSON Schema `maxLength`) counts. The result is deterministic, so the same input
- * always produces the same note.
- *
- * Rules, in order of preference:
- * 1. Cut at the last clause break (`; `, ` — `, `: `, `, `) that fits and keeps at least half of
- *    the limit, so the bullet ends on a complete clause.
- * 2. Otherwise cut at the last word boundary that fits.
- * 3. Otherwise make a hard cut.
- *
- * A cut never splits a code span, a `[`/`]` pair, or a `(`/`)` pair, and never splits a surrogate
- * pair. When no such cut fits at all (for example a highlight that opens with one long code span),
- * the text is cut at the limit and the openers the cut left without a partner are dropped. Trailing
- * punctuation and spaces are trimmed and the result ends with a period. Text that already fits is
- * returned unchanged.
- *
- * @example
- * shortenHighlight('Imports are faster, caching is smarter, and the CLI is new.', 45)
- * // 'Imports are faster, caching is smarter.'
+ * Replace Markdown that a cut cannot keep with its text: a link with its label, bold or
+ * strikethrough with the words inside, and (when `code` is set) a code span with its contents.
+ * Used only when every balanced cut would throw away most of the highlight, because plain words
+ * read better than a bullet that stops after its first word. Code spans go last, since they often
+ * name the thing the highlight is about.
  */
-export const shortenHighlight = (text: string, maxLength: number): string => {
-  if (!Number.isInteger(maxLength) || maxLength < 1) {
-    throw new RangeError(`maxLength must be a positive integer, received ${String(maxLength)}.`)
-  }
-  const codePoints = Array.from(text)
-  if (codePoints.length <= maxLength) {
-    return text
+const unwrapMarkdown = (text: string, options: { code: boolean }): string => {
+  const spans = findSpans(text)
+  const dropped = new Set<number>()
+  const dropRange = (from: number, to: number): void => {
+    for (let index = from; index < to; index++) {
+      dropped.add(index)
+    }
   }
 
-  // Leave room for the closing period. `budget` is a UTF-16 index, so the string methods below can
-  // use it directly, and it always lands on a code point boundary.
-  const budget = codePoints.slice(0, maxLength - 1).join('').length
+  for (const span of spans) {
+    const opener = text[span.open]
+    if (opener === '[') {
+      // A link is a bracket pair followed straight away by a parenthesis pair holding the URL.
+      const target = spans.find((other) => text[other.open] === '(' && other.open === span.close + 1)
+      if (target) {
+        dropRange(span.open, span.open + 1)
+        dropRange(span.close, target.close + 1)
+      }
+    } else if (opener === '`') {
+      if (options.code) {
+        dropRange(span.open, span.close + span.length)
+        // Keep the code itself, minus any backticks it holds.
+        for (let index = span.open + span.length; index < span.close; index++) {
+          if (text[index] !== '`') {
+            dropped.delete(index)
+          }
+        }
+      }
+    } else if (opener !== '(') {
+      dropRange(span.open, span.open + span.length)
+      dropRange(span.close, span.close + span.length)
+    }
+  }
+
+  return dropIndexes(text, dropped)
+}
+
+/**
+ * Try the balanced cuts in order of preference. Each one must keep at least half of the limit, so a
+ * highlight never shrinks to its first word or two. Returns `null` when none does.
+ */
+const cutBalanced = (text: string, maxLength: number): string | null => {
+  // Leave room for the closing period.
+  const budget = codePointIndex(text, maxLength - 1)
   const minimumKept = Math.ceil((maxLength - 1) / 2)
   const spans = findSpans(text)
+  const boundaries = findGraphemeBoundaries(text)
   const fits = (index: number): boolean =>
-    index > 0 &&
-    index <= budget &&
-    !splitsSpan(spans, index) &&
-    !(index < text.length && isHighSurrogate(text.charCodeAt(index - 1)))
+    index > 0 && index <= budget && boundaries.has(index) && !splitsSpan(spans, index)
+  const keepsEnough = (result: string): boolean => result.length > 1 && Array.from(result).length - 1 >= minimumKept
 
-  const finish = (cut: string): string => `${cut.replace(TRAILING_PUNCTUATION, '')}.`
-  const usable = (result: string): boolean => result.length > 1
-
-  // 1. The last clause break that fits. A break very early in the sentence would throw away most
-  //    of the highlight, so it only wins when the result keeps at least half of the limit.
+  // 1. The last clause break that fits, so the bullet ends on a complete clause.
   let clauseCut = -1
   for (const separator of CLAUSE_BREAKS) {
     for (let index = text.lastIndexOf(separator, budget); index > 0; index = text.lastIndexOf(separator, index - 1)) {
@@ -138,7 +187,7 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
   }
   if (clauseCut > 0) {
     const result = finish(text.slice(0, clauseCut))
-    if (usable(result) && Array.from(result).length - 1 >= minimumKept) {
+    if (keepsEnough(result)) {
       return result
     }
   }
@@ -147,9 +196,7 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
   for (let index = Math.min(budget, text.length - 1); index > 0; index--) {
     if (text[index] === ' ' && fits(index)) {
       const result = finish(text.slice(0, index))
-      if (usable(result)) {
-        return result
-      }
+      return keepsEnough(result) ? result : null
     }
   }
 
@@ -157,23 +204,38 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
   for (let index = budget; index > 0; index--) {
     if (fits(index)) {
       const result = finish(text.slice(0, index))
-      if (usable(result)) {
-        return result
-      }
+      return keepsEnough(result) ? result : null
     }
   }
 
-  // Nothing fits without splitting a span, so cut at the limit anyway and drop the openers the cut
-  // separated from their closers, rather than leave broken Markdown behind.
+  return null
+}
+
+/**
+ * The cut of last resort, for text where no balanced cut keeps enough even after unwrapping, for
+ * example a long parenthetical that opens the sentence. Cut at the last word boundary that keeps
+ * half of the limit (or at the limit), then drop the openers the cut separated from their closers
+ * and any bracket left without a partner, rather than leave broken Markdown behind.
+ */
+const cutAnyway = (text: string, maxLength: number): string => {
+  const budget = codePointIndex(text, maxLength - 1)
+  const minimumKept = codePointIndex(text, Math.ceil((maxLength - 1) / 2))
+  const boundaries = findGraphemeBoundaries(text)
+  const spaceCut = text.lastIndexOf(' ', budget)
+  let cut = spaceCut >= minimumKept ? spaceCut : budget
+  while (cut > 0 && !boundaries.has(cut)) {
+    cut--
+  }
+
   const dropped = new Set<number>()
-  for (const span of spans) {
-    if (splitsSpan([span], budget)) {
+  for (const span of findSpans(text)) {
+    if (splitsSpan([span], cut)) {
       for (let offset = 0; offset < span.length; offset++) {
         dropped.add(span.open + offset)
       }
     }
   }
-  const kept = dropIndexes(text.slice(0, budget), dropped)
+  const kept = dropIndexes(text.slice(0, cut), dropped)
 
   // Text that sat inside a code span the cut opened up is plain text now, so any bracket in it
   // that lost its partner would render as stray Markdown. Drop those too.
@@ -190,4 +252,55 @@ export const shortenHighlight = (text: string, maxLength: number): string => {
     }
   }
   return finish(dropIndexes(kept, strayBrackets))
+}
+
+/**
+ * Shorten a highlight so it fits in `maxLength` characters, for the rare case where a model keeps
+ * writing an overlong bullet. Characters are counted as Unicode code points, the unit the release
+ * note schema (and JSON Schema `maxLength`) counts. The result is deterministic, so the same input
+ * always produces the same note.
+ *
+ * Rules, in order of preference:
+ * 1. Cut at the last clause break (`; `, ` — `, `: `, `, `) that fits, so the bullet ends on a
+ *    complete clause.
+ * 2. Otherwise cut at the last word boundary that fits.
+ * 3. Otherwise make a hard cut.
+ *
+ * Every cut must keep at least half of the limit. A cut never splits a code span, a link, a
+ * `[`/`]` or `(`/`)` pair, or `**`, `__`, `~~`, `*` or `_` emphasis, and never splits a user-perceived
+ * character such as an emoji. A delimiter that is never closed is plain text. When no such cut
+ * keeps enough (for example a long link early in the sentence), links and emphasis are replaced
+ * with their text and the rules run again, and then the same for code spans. If even that fails, the text is cut anyway and
+ * the delimiters the cut left open are dropped. Trailing punctuation and spaces are trimmed and the
+ * result ends with a period. Text that already fits is returned unchanged.
+ *
+ * @example
+ * shortenHighlight('Imports are faster, caching is smarter, and the CLI is new.', 45)
+ * // 'Imports are faster, caching is smarter.'
+ */
+export const shortenHighlight = (text: string, maxLength: number): string => {
+  if (!Number.isInteger(maxLength) || maxLength < 1) {
+    throw new RangeError(`maxLength must be a positive integer, received ${String(maxLength)}.`)
+  }
+  if (Array.from(text).length <= maxLength) {
+    return text
+  }
+
+  const balanced = cutBalanced(text, maxLength)
+  if (balanced !== null) {
+    return balanced
+  }
+
+  let unwrapped = text
+  for (const code of [false, true]) {
+    unwrapped = unwrapMarkdown(unwrapped, { code })
+    if (Array.from(unwrapped).length <= maxLength) {
+      return unwrapped
+    }
+    const result = cutBalanced(unwrapped, maxLength)
+    if (result !== null) {
+      return result
+    }
+  }
+  return cutAnyway(unwrapped, maxLength)
 }

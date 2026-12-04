@@ -144,11 +144,13 @@ Models do not count characters reliably, so a highlight sometimes runs a little 
 
 Shortening is deterministic:
 
-1. Cut at the last clause break (`; `, ` — `, `: `, or `, `) that fits, as long as it keeps at least half of the limit.
+1. Cut at the last clause break (`; `, ` — `, `: `, or `, `) that fits.
 2. Otherwise cut at the last word boundary that fits.
 3. Otherwise make a hard cut.
 
-Characters are counted as Unicode code points, the same way the schema counts them, so an emoji counts as one. A cut never splits a code span, a `[`/`]` pair, or a `(`/`)` pair, and never splits an emoji or other surrogate pair. A delimiter that is never closed, such as the backtick in ``Don`t``, is treated as plain text. Only the highlights that are too long are changed. Trailing punctuation and spaces are trimmed and the highlight ends with a period. The same logic is exported as `shortenHighlight(text, maxLength)`.
+Every cut must keep at least half of the limit, so a highlight never shrinks to its first word or two. Characters are counted as Unicode code points, the same way the schema counts them, so an emoji counts as one. A cut never splits a code span, a link, a `[`/`]` or `(`/`)` pair, or `**`, `__` or `~~` emphasis, and never splits a user-perceived character such as an emoji or a flag. A delimiter that is never closed, such as the backtick in ``Don`t``, is treated as plain text.
+
+When no such cut keeps enough, for example because a long link starts early in the sentence, links and emphasis are replaced with their text and the rules run again, then code spans. As a last resort the text is cut anyway and the delimiters the cut left open are dropped. Trailing punctuation and spaces are trimmed and the highlight ends with a period. Only the highlights that are too long are changed. The same logic is exported as `shortenHighlight(text, maxLength)`.
 
 The published `RELEASE_NOTES.json` schema accepts list items up to 500 characters, the `maxHighlightLength` ceiling, so a note generated with a raised limit still validates when it is written. Anything that renders that file should allow for list items of that length.
 
