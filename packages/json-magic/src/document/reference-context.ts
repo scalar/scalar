@@ -46,6 +46,7 @@ export type ReferenceContext =
   | 'openapi-3.0-schemas'
   | 'data'
   | 'data-container'
+  | 'custom-examples'
   | 'response'
   | 'responses'
   | 'link'
@@ -110,7 +111,10 @@ export const childReferenceContext = (
   if (context === 'generic') return 'generic'
   if (context === 'data-container' || context === 'data') return 'data'
   if (customReferences && isReferenceContext(context) && !isSchemaContext(context)) {
-    return ['example', 'examples', 'default', 'enum', 'const', 'value', 'dataValue', 'serializedValue'].includes(key)
+    if (key === 'examples') {
+      return 'custom-examples'
+    }
+    return ['example', 'default', 'enum', 'const', 'value', 'dataValue', 'serializedValue'].includes(key)
       ? 'data'
       : 'object'
   }

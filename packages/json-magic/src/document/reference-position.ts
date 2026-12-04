@@ -71,6 +71,16 @@ export const childReferencePosition = (
   { swagger, asyncapi, openapi30 }: { swagger: boolean; asyncapi: boolean; openapi30: boolean },
   includeCustomReferences: boolean,
 ): Pick<ReferencePosition, 'context' | 'customReferences'> => {
+  if (context === 'custom-examples') {
+    const example: unknown = Reflect.get(value, key)
+    const reference =
+      isObject(example) &&
+      typeof example.$ref === 'string' &&
+      Object.entries(example).every(
+        ([name, field]) => name === '$ref' || (['summary', 'description'].includes(name) && typeof field === 'string'),
+      )
+    return { context: reference ? 'object' : 'data', customReferences }
+  }
   const schemaFormat = isObject(value) && typeof value.schemaFormat === 'string' ? value.schemaFormat : undefined
   const next =
     Array.isArray(value) && !['objects', 'messages'].includes(context) && !isSchemaMapContext(context)
