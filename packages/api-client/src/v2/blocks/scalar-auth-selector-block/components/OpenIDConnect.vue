@@ -17,7 +17,6 @@ import RequestAuthDataTableInput from './RequestAuthDataTableInput.vue'
 const {
   environment,
   eventBus,
-  getStaticBorderClass,
   name,
   scheme,
   proxyUrl,
@@ -28,8 +27,6 @@ const {
   environment: XScalarEnvironment
   /** Event bus for authentication updates */
   eventBus: WorkspaceEventBus
-  /** Get the static border class */
-  getStaticBorderClass: () => string | false
   /** Name of the security scheme */
   name: string
   /** Proxy URL */
@@ -102,7 +99,6 @@ const handleUpdateOpenIdConnectUrl = (value: string): void =>
 <template>
   <DataTableRow>
     <RequestAuthDataTableInput
-      :containerClass="getStaticBorderClass()"
       :environment
       :modelValue="scheme.openIdConnectUrl"
       placeholder="https://example.com/.well-known/openid-configuration"

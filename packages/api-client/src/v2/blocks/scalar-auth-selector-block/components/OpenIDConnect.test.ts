@@ -65,7 +65,6 @@ describe('OpenIDConnect', () => {
       props: {
         environment: baseEnvironment,
         eventBus,
-        getStaticBorderClass: () => false,
         name: 'OpenIDConnect',
         proxyUrl: custom.proxyUrl ?? '',
         trustedLocalOrigins: custom.trustedLocalOrigins,
