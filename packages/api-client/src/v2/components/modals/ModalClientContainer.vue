@@ -93,8 +93,4 @@ const handleOpenChange = (open: boolean): void => {
     opacity: 0;
   }
 }
-
-.scalar .url-form-input {
-  min-height: auto !important;
-}
 </style>
