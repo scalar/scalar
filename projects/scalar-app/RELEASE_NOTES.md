@@ -11,15 +11,15 @@
 
 ## 1.1.61 (2026-12-04)
 
-### Native dialog for the API client modal and smarter Watch Mode tab handling
+### Native dialog modal and smarter Watch Mode navigation
 
-This release improves Watch Mode stability and modernises the API client modal under the hood. Watch Mode now gracefully handles requests that disappear during a sync, and the client modal has been rebuilt on the native HTML dialog element so it works correctly inside shadow roots.
+This release improves Watch Mode stability and modernises how the API client modal is rendered. Watch Mode now gracefully handles requests that disappear during a sync, and the client modal has been rebuilt on the native dialog element so it works correctly inside a shadow root.
 
-- When Watch Mode removes the currently open request, Scalar now navigates to the collection overview instead of leaving you on a broken tab.
-- If a removed request comes back after a later sync, it becomes selectable from the sidebar again as normal.
-- The API client modal is now rendered as a native dialog element, enabling correct behaviour inside shadow roots and web components.
-- Custom CSS targeting the client panel should move from `.scalar-container` to `.scalar-client`, and the backdrop can now be styled with `.scalar-client::backdrop`.
-- The open state is now on the panel itself as `.scalar-client[open]` rather than a class on a wrapper element.
+- When Watch Mode removes an open request, Scalar now navigates to the collection overview instead of leaving a broken tab behind.
+- Inactive tabs pointing to removed requests also redirect to the collection overview when selected, and become usable again if the source restores them.
+- The API client modal now renders as a native dialog element, enabling correct behaviour inside a shadow root.
+- Custom CSS targeting the modal should migrate from `.scalar-container` to `.scalar-client` and from `.scalar-app-exit` to `.scalar-client::backdrop`.
+- The open state selector changes from `.scalar-client--open .scalar-client` to `.scalar-client[open]`.
 
 [Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1161)
 
