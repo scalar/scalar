@@ -49,6 +49,49 @@ const page = async (options: OpenApiRenderOptions = { operation: { path: '/tunne
   await createMarkdownFromOpenApi(document, options)
 
 describe('render-operation', () => {
+  it.each([true, false])('renders positional multipart encoding with prefix: %s', async (hasPrefix) => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.2.0',
+      info: { title: 'Reports', version: '1' },
+      paths: {
+        '/reports': {
+          post: {
+            requestBody: {
+              content: {
+                'multipart/mixed': {
+                  schema: {
+                    type: 'array',
+                    ...(hasPrefix ? { prefixItems: [{ type: 'object' }] } : {}),
+                    items: { type: 'string' },
+                  },
+                  ...(hasPrefix
+                    ? {
+                        prefixEncoding: [
+                          {
+                            contentType: 'application/json',
+                            headers: { 'X-Report-Version': { schema: { type: 'string' }, example: '1' } },
+                          },
+                        ],
+                      }
+                    : {}),
+                  itemEncoding: { contentType: 'text/csv' },
+                },
+              },
+            },
+            responses: { 204: { description: 'Saved' } },
+          },
+        },
+      },
+    })
+
+    if (hasPrefix) {
+      expect(markdown).toMatch(/`Part 1`[\s\S]*Content-Type: `application\/json`[\s\S]*`X-Report-Version`/)
+      expect(markdown).toMatch(/`Remaining parts`[\s\S]*Content-Type: `text\/csv`/)
+    } else {
+      expect(markdown).toMatch(/`Each part`[\s\S]*Content-Type: `text\/csv`/)
+    }
+  })
+
   it.each(['3.0.4', '3.1.2', '3.2.1'])('retains empty server overrides on selected pages in %s', async (openapi) => {
     const input = {
       openapi,
