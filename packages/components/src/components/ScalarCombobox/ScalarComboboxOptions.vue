@@ -151,9 +151,16 @@ const listbox = ref<HTMLUListElement | null>(null)
 const scrollToActiveOption = (behavior: ScrollBehavior = 'auto'): void => {
   const list = listbox.value
   const active = activeRef.value
-  const option =
-    active && list?.ownerDocument.getElementById(getOptionId(active))
-  if (!list || !option) {
+  if (!list || !active) {
+    return
+  }
+
+  // Search the list rather than the document, which cannot see into a shadow root
+  const optionId = getOptionId(active)
+  const option = Array.from(list.querySelectorAll('[role="option"]')).find(
+    ({ id }) => id === optionId,
+  )
+  if (!option) {
     return
   }
 
