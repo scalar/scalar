@@ -189,6 +189,49 @@ test.describe('ScalarTooltip top layer', () => {
   })
 })
 
+test.describe('ScalarTooltip in a shadow root', () => {
+  test.use({
+    component: 'ScalarTooltip',
+    story: 'In Shadow Root',
+    viewport: { width: 240, height: 160 },
+    background: true,
+  })
+
+  test('shows styled in the teleport root', async ({ page, snapshot }) => {
+    await page.getByRole('button', { name: 'Hover Me' }).hover()
+
+    // The page has the same styles, so the snapshot alone would also pass with the tooltip on the body
+    await expect(page.locator(`.scalar-teleport-root > #${ELEMENT_ID}`)).toBeVisible()
+    await snapshot()
+  })
+
+  test('describes the focused trigger and dismisses on Escape', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Hover Me' })
+    const tooltip = page.getByRole('tooltip')
+
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await expect(tooltip).toBeVisible()
+    await expect(trigger).toHaveAccessibleDescription('Tooltip Content')
+
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
+  test.describe('inside a modal dialog', () => {
+    test.use({ story: 'In Dialog In Shadow Root', viewport: { width: 480, height: 360 } })
+
+    test('shows styled in the dialog', async ({ page, snapshot }) => {
+      await page.getByRole('button', { name: 'Hover Me' }).hover()
+
+      await expect(page.locator(`dialog > #${ELEMENT_ID}`)).toBeVisible()
+      // Being visible does not mean it paints above the dialog, so the snapshot covers that
+      await snapshot()
+    })
+  })
+})
+
 test.describe('ScalarHotkeyTooltip', () => {
   const stories = ['Hotkey', 'Label and Hotkey']
 

@@ -24,6 +24,7 @@ import {
   useFloating,
   type MiddlewareData,
 } from '@floating-ui/vue'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { computed, nextTick, ref, type Ref } from 'vue'
 
 import { ScalarTeleport } from '../ScalarTeleport'
@@ -60,9 +61,10 @@ const wrapperRef: Ref<HTMLElement | null> = ref(null)
 
 const targetRef = computed<HTMLElement | undefined>(() => {
   if (typeof window !== 'undefined' && wrapperRef.value) {
-    // If target is a string (id), try to find it in the document
+    // If target is a string (id), try to find it in the shadow root we are in, or the document
     if (typeof target === 'string') {
-      const t = document.getElementById(target)
+      const root = wrapperRef.value.getRootNode()
+      const t = (isShadowRoot(root) ? root : document).getElementById(target)
       if (t) {
         return t
       }
