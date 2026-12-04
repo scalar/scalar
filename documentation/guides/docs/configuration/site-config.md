@@ -388,6 +388,31 @@ Models appear after you type a query. They are excluded from the initial suggest
 }
 ```
 
+## Images
+
+The `images` property controls how images in your pages behave. By default, readers can click an image to [open it full screen](../components/images.mdx#click-to-zoom). Set `zoom` to `false` to turn that off, for example if your site ships its own lightbox.
+
+```json
+// scalar.config.json
+{
+  "$schema": "https://registry.scalar.com/@scalar/schemas/config",
+  "scalar": "2.0.0",
+  "siteConfig": {
+    "images": {
+      "zoom": false
+    }
+  }
+}
+```
+
+You can also switch **Image zoom** on or off in the editor under **Settings → Layout**. To turn zoom off for a single image, [set `zoom` on the image](../components/images.mdx#turn-off-zoom).
+
+### Properties
+
+| Property | Type      | Default | Description                                               |
+| -------- | --------- | ------- | --------------------------------------------------------- |
+| `zoom`   | `boolean` | `true`  | Whether images open full screen when a reader clicks them |
+
 ## Head
 
 The `head` property allows you to inject custom elements into the HTML `<head>` of your documentation pages. This is useful for adding custom styles, scripts, meta tags, and favicon links.
