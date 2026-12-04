@@ -13,6 +13,10 @@ inputs:
   packages:
     description: 'Package glob pattern to build (e.g., "@scalar/api-reference" or "packages/*")'
     required: true
+  excluded-paths:
+    description: 'Space-separated workspace paths to skip, including their descendants.'
+    required: false
+    default: ''
   archive-output:
     description: 'When true, write ./build-output.tar.gz alongside the build.'
     required: false
@@ -35,7 +39,14 @@ runs:
       shell: bash
       env:
         PACKAGES_FILTER: ${{ inputs.packages }}
-      run: pnpm turbo ${{ env.TURBO_FLAGS }} --filter "$PACKAGES_FILTER" build
+        EXCLUDED_PATHS: ${{ inputs.excluded-paths }}
+      run: |
+        filters=()
+        read -ra exclusions <<< "$EXCLUDED_PATHS"
+        for path in "${exclusions[@]}"; do
+          filters+=(--filter "!./${path}" --filter "!./${path}/**")
+        done
+        pnpm turbo ${{ env.TURBO_FLAGS }} --filter "$PACKAGES_FILTER" "${filters[@]}" build
 
     # NUL-delimited find + tar so paths with spaces/newlines survive.
     # Atomic rename so a partial tar never reaches the upload step.

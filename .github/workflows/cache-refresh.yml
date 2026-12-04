@@ -87,9 +87,7 @@ jobs:
             echo ''
             echo '| Path | Size |'
             echo '|---|---|'
-            for p in ./.turbo; do
-              if [ -d "$p" ]; then
-                echo "| $p | $(du -sh "$p" | cut -f1) |"
-              fi
-            done
+            if [ -d ./.turbo ]; then
+              echo "| ./.turbo | $(du -sh ./.turbo | cut -f1) |"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

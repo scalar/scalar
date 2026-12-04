@@ -20,8 +20,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Exclude these packages from turbo as they are handled by dedicated jobs
-  TURBO_FLAGS: '--concurrency=100% --filter "!./integrations/{java,rust,dotnet,docker,fastapi,django-ninja}/**" --filter "!./projects/proxy-scalar-com/**"'
+  TURBO_FLAGS: '--concurrency=100%'
+  # Dedicated jobs build and check these workspaces.
+  TURBO_EXCLUDED_PATHS: >-
+    integrations/java
+    integrations/rust
+    integrations/dotnet
+    integrations/docker
+    integrations/fastapi
+    integrations/django-ninja
+    projects/proxy-scalar-com
   # Pin the preview CLI so CI installs the reviewed version.
   NETLIFY_CLI_VERSION: '27.21.0'
 
@@ -47,6 +55,7 @@ jobs:
         uses: $/.github/actions/build
         with:
           packages: './{packages,integrations}/**'
+          excluded-paths: ${{ env.TURBO_EXCLUDED_PATHS }}
           archive-output: 'true'
       - name: Copy and rename standalone.js to scalar.js
         run: |
@@ -122,38 +131,32 @@ jobs:
           fetch-depth: 2
       - id: changes
         uses: $/.github/actions/check-changes
-      - uses: pnpm/action-setup@v6.1.1
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'pnpm'
-          cache-dependency-path: 'package.json'
-      # Root dependencies only: turbo reads the workspace graph from the
-      # package.json files and the lockfile, not from node_modules.
-      - name: Install turbo
-        run: pnpm install --filter .
+      - uses: $/.github/actions/setup-root-tools
       - name: Find affected workspaces
         id: affected
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           run_all=false
+          changed=''
           paths=''
           if [ "$EVENT_NAME" != 'pull_request' ]; then
             echo "Not a pull request: running everything."
             run_all=true
-          elif ! changed=$(git diff --name-only HEAD^1 HEAD); then
+          elif ! changed=$(git diff --name-only --no-renames HEAD^1 HEAD); then
             echo "::warning::Could not diff against the base: running everything."
             run_all=true
-          elif grep -qE '^(pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|package\.json|\.npmrc|\.nvmrc|vitest\.config\.ts|biome\.json|tsconfig[^/]*\.json|\.github/|documentation/assets/[^/]*\.(js|ts|json)$)' <<< "$changed"; then
+          elif grep -qxE '(LICENSE|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|package\.json|\.(npmrc|nvmrc|gitignore|prettierignore|prettierrc)|[^/]+\.config\.[^/]+|biome\.jsonc?|knip\.jsonc?|lefthook\.yml|tsconfig[^/]*\.json|(\.github|patches)/.*|documentation/assets/.*\.(js|ts|json))' <<< "$changed"; then
             echo "A root or CI file changed: running everything."
             run_all=true
           elif ! paths=$(TURBO_SCM_BASE=HEAD^1 pnpm exec turbo ls --affected --output=json | jq -r '.packages.items[].path' | sort); then
             echo "::warning::turbo could not list the affected workspaces: running everything."
             run_all=true
             paths=''
+          elif grep -qE '^packages/galaxy/src/documents/' <<< "$changed"; then
+            # The Mock Server tests import the Galaxy fixtures directly.
+            paths=$(printf '%s\n' "$paths" 'packages/mock-server' | sort -u)
           fi
           echo "Affected workspaces:"
           echo "${paths:-(none)}"
@@ -169,21 +172,22 @@ jobs:
             echo "run_${job//-/_}=$run" >> "$GITHUB_OUTPUT"
             if [ "$run" = 'false' ]; then skipped+=("$job"); fi
           }
-          # types runs through TURBO_FLAGS, which leaves these integrations out.
-          typed_paths=$(grep -vE '^integrations/(java|rust|dotnet|docker|fastapi|django-ninja)(/|$)' <<< "$js_paths" || true)
+          exclusions=${TURBO_EXCLUDED_PATHS// /|}
+          typed_paths=$(grep -vE "^($exclusions)(/|$)" <<< "$paths" || true)
           flag types '.' "$typed_paths"
           flag build-apps '^(examples|projects|tooling)/'
-          flag test-js '^(packages|projects|examples/nestjs)/'
+          flag test-js '^(packages|projects|examples/nestjs)/|^tooling/scripts$'
           flag test-integrations '^integrations/'
           flag test-proxy-server '^projects/proxy-scalar-com$' "$paths"
           flag test-server-side-rendering '^packages/server-side-rendering$'
           flag test-block-snapshots '^packages/blocks$'
           flag test-component-snapshots '^packages/components$'
-          flag test-e2e-api-reference '^packages/api-reference$'
+          # This job also tests SSR, Mermaid, and the documentation footer.
+          flag test-e2e-api-reference '^(packages/(api-reference|server-side-rendering|mermaid-plugin)|documentation/(footer\.html|assets/styles\.css|playwright/.*))$' "$js_paths"$'\n'"$changed"
           flag test-e2e-scalar-app '^projects/scalar-app$'
 
           echo "run_all=$run_all" >> "$GITHUB_OUTPUT"
-          echo "skipped_by_scope=${skipped[*]}" >> "$GITHUB_OUTPUT"
+          echo "skipped_by_scope=${skipped[*]-}" >> "$GITHUB_OUTPUT"
           {
             echo 'affected_paths<<AFFECTED_EOF'
             echo "$paths"
@@ -197,17 +201,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: pnpm/action-setup@v6.1.1
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'pnpm'
-          # prettier and biome versions are pinned in package.json
-          cache-dependency-path: 'package.json'
-      # Install only root dependencies
-      - name: Install dev dependencies
-        run: pnpm install --filter .
+      - uses: $/.github/actions/setup-root-tools
       - name: Check code quality
         run: pnpm lint:check
       - name: Check formatting
@@ -307,7 +301,7 @@ jobs:
   bundle-size:
     needs: [build]
     if: github.event_name == 'pull_request'
-    runs-on: blacksmith-2vcpu-ubuntu-2204
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
     outputs:
@@ -475,12 +469,16 @@ jobs:
           AFFECTED_PATHS: ${{ needs.check-changes.outputs.affected_paths }}
         run: |
           args=()
+          read -ra exclusions <<< "$TURBO_EXCLUDED_PATHS"
+          for path in "${exclusions[@]}"; do
+            args+=(--filter "!./${path}" --filter "!./${path}/**")
+          done
           if [ "$RUN_ALL" != 'true' ]; then
             while IFS= read -r path; do
               if [ -n "$path" ]; then args+=(--filter "./$path"); fi
             done <<< "$AFFECTED_PATHS"
           fi
-          pnpm turbo ${{ env.TURBO_FLAGS }} "${args[@]}" --only --cache=local: types:check
+          pnpm turbo --concurrency=100% "${args[@]}" --only --cache=local: types:check
 
   # Builds the examples, projects and tooling that the build job leaves out
   # (it only builds packages and integrations). They depend on those packages,
