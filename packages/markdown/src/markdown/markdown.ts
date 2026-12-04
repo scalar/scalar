@@ -1,4 +1,8 @@
-import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+/**
+ * The unified/remark/rehype renderer, kept for `@scalar/markdown/renderer`, which
+ * `@scalar/code-highlight` builds on with its own highlighter. `htmlFromMarkdown`,
+ * `getHeadings` and `splitContent` from the package root use `../pipeline` instead.
+ */
 import type { Element as HastElement, ElementContent as HastElementContent, Root as HastRoot } from 'hast'
 import { toText } from 'hast-util-to-text'
 import type { Heading, Root as MdastRoot, RootContent as MdastRootContent, Node, PhrasingContent } from 'mdast'
@@ -16,6 +20,7 @@ import { type Plugin, type Processor, unified } from 'unified'
 import { SKIP, visit } from 'unist-util-visit'
 
 import { rehypeAlert } from '../rehype-alert'
+import { type HeadingLinkResolver, resolveHeadingFragment } from '../resolve-heading-fragment'
 
 type Options = {
   transform?: (node: Node) => Node
@@ -131,8 +136,7 @@ type HtmlFromMarkdownOptions = {
   allowTags?: string[]
   transform?: (node: Node) => Node
   transformType?: string
-  /** Resolve a decoded fragment without its leading hash to a heading ID in the description. */
-  resolveHeadingLink?: (fragment: string) => string | undefined
+  resolveHeadingLink?: HeadingLinkResolver
 }
 
 /** Resolve rendered links, including Markdown reference links, once all heading IDs are known. */
@@ -157,18 +161,12 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
 
   for (const link of links) {
     const { href } = link.properties
-    if (typeof href !== 'string' || !href.startsWith('#')) {
+    if (typeof href !== 'string') {
       continue
     }
-    const rawFragment = href.slice(1)
-    const fragment = decodeUriFragment(rawFragment)
-    if (!fragment || targets.has(rawFragment) || targets.has(fragment)) {
-      continue
-    }
-    const lowerCaseFragment = fragment.toLowerCase()
-    const id = resolve(fragment) ?? (fragment === lowerCaseFragment ? undefined : resolve(lowerCaseFragment))
-    if (id) {
-      link.properties.href = `#${encodeURIComponent(id)}`
+    const resolved = resolveHeadingFragment(href, targets, resolve)
+    if (resolved) {
+      link.properties.href = resolved
     }
   }
 }
