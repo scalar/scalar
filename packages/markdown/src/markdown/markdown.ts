@@ -1,5 +1,6 @@
 import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import type { Element as HastElement, ElementContent as HastElementContent, Root as HastRoot } from 'hast'
+import { toText } from 'hast-util-to-text'
 import type { Heading, Root as MdastRoot, RootContent as MdastRootContent, Node, PhrasingContent } from 'mdast'
 import rehypeExternalLinks from 'rehype-external-links'
 import rehypeFormat from 'rehype-format'
@@ -11,7 +12,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import remarkStringify from 'remark-stringify'
-import { type Plugin, unified } from 'unified'
+import { type Plugin, type Processor, unified } from 'unified'
 import { SKIP, visit } from 'unist-util-visit'
 
 import { rehypeAlert } from '../rehype-alert'
@@ -173,13 +174,12 @@ const resolveHeadingLinks = (resolve: HtmlFromMarkdownOptions['resolveHeadingLin
 }
 
 /**
- * Build the markdown to HTML pipeline.
+ * Parse Markdown and embedded HTML into a sanitized tree shared by both renderers.
  */
-const createProcessor = (
+const createMarkdownProcessor = (
   tagNames: string[],
-  options: HtmlFromMarkdownOptions | undefined,
-  highlight: Plugin<[], HastRoot>,
-) =>
+  options?: HtmlFromMarkdownOptions,
+): Processor<MdastRoot, MdastRoot, HastRoot> =>
   unified()
     // Parses markdown
     .use(remarkParse)
@@ -213,6 +213,14 @@ const createProcessor = (
       // Strip content of dangerous elements, not just the tags
       strip: ['script', 'style', 'object', 'embed', 'form'],
     })
+
+/** Build the Markdown to HTML pipeline. */
+const createProcessor = (
+  tagNames: string[],
+  options: HtmlFromMarkdownOptions | undefined,
+  highlight: Plugin<[], HastRoot>,
+): Processor<MdastRoot, MdastRoot, HastRoot, HastRoot, string> =>
+  createMarkdownProcessor(tagNames, options)
     .use(resolveHeadingLinks, options?.resolveHeadingLink)
     // Syntax highlighting
     .use(highlight)
@@ -250,6 +258,26 @@ const createProcessor = (
 const PLAIN_PARAGRAPH =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: Control characters are intentionally matched to validate or sanitize input.
   /^(?![-+=]|\d{1,9}[.)](?:\s|$))(?!.*(?: {2}|:\/|www\.|mailto:|xmpp:))[^\s\\`*_\[\]<>&#~|@\x00-\x1f\x7f\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff](?:[^\\`*_\[\]<>&#~|@\t\n\v\f\r\x00-\x1f\x7f\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]*[^\s\\`*_\[\]<>&#~|@\x00-\x1f\x7f\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff])?$/i
+
+const plainTextProcessor = createMarkdownProcessor(defaultSchema.tagNames ?? []).freeze()
+
+/** Convert Markdown to a single-line label, omitting code blocks and preserving spaces at breaks. */
+export const plainTextFromMarkdown = (markdown: string): string => {
+  if (!markdown || PLAIN_PARAGRAPH.test(markdown)) {
+    return markdown
+  }
+
+  const tree = plainTextProcessor.runSync(plainTextProcessor.parse(markdown))
+  visit(tree, 'element', (node, index, parent) => {
+    if (node.tagName === 'pre' && index !== undefined && parent) {
+      parent.children.splice(index, 1)
+      return [SKIP, index]
+    }
+    return
+  })
+
+  return toText(tree).replace(/\s+/g, ' ').trim()
+}
 
 /**
  * Create a Markdown renderer with a syntax-highlighting plugin.

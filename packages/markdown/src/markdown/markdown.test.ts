@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
-import { htmlFromMarkdown } from './index'
+import { htmlFromMarkdown, plainTextFromMarkdown } from './index'
 
-describe('htmlFromMarkdown', () => {
+describe('markdown', () => {
+  it.each([
+    ['', ''],
+    ['Already plain.', 'Already plain.'],
+    ['**Locked**<br>Try again', 'Locked Try again'],
+    ['First<BR />Second  \nThird\n\nFourth', 'First Second Third Fourth'],
+    ['re**try** with [help](/help) &amp; `<br>`', 'retry with help & <br>'],
+    ['<p>First</p><p>Second</p><script>hidden</script>', 'First Second'],
+    ['Created\n\n```json\n{"id": 1}\n```\n\n<pre>hidden</pre>\n\nKeep `id`', 'Created Keep id'],
+  ])('converts %j to plain text', (markdown, expected) => {
+    expect(plainTextFromMarkdown(markdown)).toBe(expected)
+  })
+
   it('returns HTML', () => {
     const html = htmlFromMarkdown('# Example Heading')
 

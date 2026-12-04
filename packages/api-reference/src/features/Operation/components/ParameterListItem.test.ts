@@ -330,6 +330,41 @@ describe('ParameterListItem', () => {
     wrapper.unmount()
   })
 
+  it('uses plain text in a collapsed response and restores Markdown when expanded', async () => {
+    const wrapper = mount(ParameterListItem, {
+      props: {
+        collapsableItems: true,
+        eventBus: null,
+        name: '423',
+        options: baseOptions,
+        parameter: {
+          description: '**Locked**<br>Try again\n\n```json\n{"id": 1}\n```',
+          content: { 'application/json': { schema: { type: 'string' } } },
+        },
+      },
+    })
+
+    try {
+      const toggle = wrapper.get('button[aria-expanded="false"]')
+      expect(toggle.text()).toContain('Locked Try again')
+      expect(toggle.text()).not.toContain('{"id": 1}')
+      expect(toggle.find('strong').exists()).toBe(false)
+      expect(toggle.find('br').exists()).toBe(false)
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(wrapper.get('strong').text()).toBe('Locked')
+      expect(wrapper.find('br').exists()).toBe(true)
+      expect(wrapper.get('pre').text()).toBe('{"id": 1}')
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(toggle.text()).toContain('Locked Try again')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('displays both the complete body and stream item schemas', () => {
     const wrapper = mount(ParameterListItem, {
       props: {

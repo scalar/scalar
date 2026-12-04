@@ -19,6 +19,7 @@ import {
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
+import { plainTextFromMarkdown } from '@scalar/markdown'
 import type {
   ApiReferenceEvents,
   WorkspaceEventBus,
@@ -30,7 +31,8 @@ import type {
   ResponseObject,
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, inject, ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, inject, ref, useTemplateRef, watch } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 import { resolveMediaType } from '@/features/Operation/helpers/resolve-media-type'
@@ -95,8 +97,29 @@ const isCompactParameter = computed<boolean>(
   () => Boolean(collapsableItems) && 'in' in parameter,
 )
 
-/** Whether the markdown summary is being truncated */
+/** Whether the collapsed description needs a disclosure to show the rest. */
 const truncated = ref(false)
+
+const responseLabel = computed<string>(() =>
+  collapsableItems && !isCompactParameter.value
+    ? plainTextFromMarkdown(parameter.description ?? '')
+    : '',
+)
+const responseLabelElement = useTemplateRef('response-label')
+
+const checkResponseLabelTruncation = (): void => {
+  const element = responseLabelElement.value
+  if (element) {
+    truncated.value = element.scrollWidth > element.clientWidth
+  }
+}
+
+useResizeObserver(responseLabelElement, checkResponseLabelTruncation)
+watch(
+  [responseLabelElement, () => parameter.description],
+  checkResponseLabelTruncation,
+  { flush: 'post' },
+)
 
 /** Responses and params may both have a schema */
 const schema = computed<SchemaObject | null>(() =>
@@ -474,11 +497,17 @@ const triggerAnchorId = computed<string | undefined>(() =>
           </div>
         </template>
         <ScalarMarkdownSummary
-          v-if="!open && parameter.description"
+          v-if="!open && isCompactParameter && parameter.description"
           v-model:truncated="truncated"
           class="parameter-item-description-summary min-w-0 flex-1"
           controlled
           :value="parameter.description" />
+        <span
+          v-else-if="!open && responseLabel"
+          ref="response-label"
+          class="parameter-item-description-summary min-w-0 flex-1 truncate">
+          {{ responseLabel }}
+        </span>
         <div
           v-else
           class="flex-1" />

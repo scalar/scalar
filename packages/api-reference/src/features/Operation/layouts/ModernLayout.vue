@@ -368,6 +368,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
           <ScalarErrorBoundary>
             <CodeExample
               :key="requestBodyCompositionSelectionKey"
+              class="operation-request-example"
               :clientOptions
               :clientPickerLabel="translate('clientLibraries.changeClient')"
               :clientSearchLabel="translate('clientLibraries.searchLabel')"
@@ -425,6 +426,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
           <ScalarErrorBoundary>
             <ExampleResponses
               v-if="operation.responses"
+              class="operation-response-example"
               :eventBus
               :hasExplicitRequestExample
               :jsonSchemaDialect="document?.jsonSchemaDialect"
@@ -512,27 +514,45 @@ const { level: headingLevel } = useDocumentOutline('operation')
   grid-area: examples;
   align-self: start;
   min-width: 0;
-
-  position: sticky;
-  top: calc(var(--refs-viewport-offset) + 24px);
 }
 
 .examples > * {
-  max-height: calc((var(--refs-viewport-height) - 60px) / 2);
   position: relative;
 }
 
-.examples > *:first-of-type:last-of-type {
-  max-height: calc((var(--refs-viewport-height) - 60px));
-}
+@media screen and (min-height: 480px) {
+  @container references-container (width > 900px) {
+    .examples {
+      /* Keep the scroll areas readable if an embedding header takes up most of the viewport. */
+      --operation-examples-height: max(
+        320px,
+        calc(var(--refs-viewport-height) - 48px)
+      );
 
-/*
- * Don't constrain card height on mobile
- * (or zoomed in screens)
- */
-@media (max-width: 600px) {
-  .examples > * {
-    max-height: unset;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: calc(var(--refs-viewport-offset) + 24px);
+      max-height: var(--operation-examples-height);
+    }
+
+    .examples > :not(.operation-response-example) {
+      flex-shrink: 0;
+    }
+
+    .operation-request-example {
+      max-height: var(--operation-examples-height);
+    }
+
+    /* A short request leaves room for the response. A long request still
+       leaves at least half the viewport budget for it. */
+    .operation-request-example:not(:last-child) {
+      max-height: calc((var(--operation-examples-height) - 12px) / 2);
+    }
+
+    .operation-response-example {
+      min-height: 0;
+    }
   }
 }
 
@@ -565,11 +585,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
   .operation-description {
     margin-bottom: 24px;
-  }
-
-  /* Don't make the examples sticky on narrow viewports */
-  .examples {
-    position: static;
   }
 }
 </style>

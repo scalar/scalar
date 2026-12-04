@@ -7,6 +7,7 @@ import {
   ScalarCardSection,
 } from '@scalar/components/card'
 import { ScalarMarkdown } from '@scalar/components/markdown'
+import { plainTextFromMarkdown } from '@scalar/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
@@ -21,7 +22,15 @@ import type {
   MediaTypeObject,
   ResponsesObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, ref, useId, watch, type ComponentPublicInstance } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import {
+  computed,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 
 import ExampleSchema from '@/features/example-responses/ExampleSchema.vue'
 import { useLocalization } from '@/features/localization'
@@ -99,18 +108,54 @@ const currentResponse = computed(() =>
   getResolvedRef(responses?.[selectedResponseCode.value ?? '']),
 )
 
+const responseFooter = useTemplateRef('response-footer')
+const responseDescription = useTemplateRef('response-description')
+const footerElement = computed<HTMLElement | undefined>(
+  () => responseFooter.value?.$el,
+)
+const isDescriptionScrollable = ref<boolean>(false)
+
+const checkDescriptionOverflow = (): void => {
+  const footer = footerElement.value
+  isDescriptionScrollable.value = Boolean(
+    footer &&
+    responseDescription.value &&
+    footer.scrollHeight > footer.clientHeight,
+  )
+}
+
+useResizeObserver(
+  () => [footerElement.value, responseDescription.value],
+  checkDescriptionOverflow,
+)
+watch(footerElement, checkDescriptionOverflow, { flush: 'post' })
+watch(
+  selectedResponseCode,
+  () => {
+    if (footerElement.value) {
+      footerElement.value.scrollTop = 0
+    }
+  },
+  { flush: 'post' },
+)
+
 /**
- * What a status code means, for screen reader users.
+ * Response tabs with plain-text status meanings for screen readers.
  *
  * The tabs show bare numbers, so their meaning is only available to someone
  * who already knows the code. The 3.2 `summary` is preferred because it is
  * meant to be short; `description` is the fallback older documents carry.
  */
-const getResponseMeaning = (statusCode: string): string | undefined => {
-  const response = getResolvedRef(responses?.[statusCode])
-
-  return response?.summary || response?.description || undefined
-}
+const responseTabs = computed<{ statusCode: string; meaning: string }[]>(() =>
+  statusCodesWithContent.value.map((statusCode) => {
+    const response = getResolvedRef(responses?.[statusCode])
+    return {
+      statusCode,
+      meaning:
+        response?.summary || plainTextFromMarkdown(response?.description ?? ''),
+    }
+  }),
+)
 
 const currentContentType = computed<string>(
   () =>
@@ -275,13 +320,13 @@ const exampleContent = computed(() => exampleResult.value.content)
       :selectedIndex="selectedResponseIndex"
       @change="changeTab">
       <ExampleResponseTab
-        v-for="statusCode in statusCodesWithContent"
+        v-for="{ statusCode, meaning } in responseTabs"
         :key="statusCode"
         :aria-controls="id">
         <ScreenReader>{{ translate('response.status') }}:</ScreenReader>
         {{ statusCode }}
-        <ScreenReader v-if="getResponseMeaning(statusCode)">
-          {{ getResponseMeaning(statusCode) }}
+        <ScreenReader v-if="meaning">
+          {{ meaning }}
         </ScreenReader>
       </ExampleResponseTab>
 
@@ -301,7 +346,7 @@ const exampleContent = computed(() => exampleResult.value.content)
         </label>
       </template>
     </ExampleResponseTabList>
-    <ScalarCardSection class="grid flex-1">
+    <ScalarCardSection class="grid">
       <!-- Schema -->
       <template
         v-if="
@@ -347,7 +392,13 @@ const exampleContent = computed(() => exampleResult.value.content)
         hasMultipleExamples ||
         responseVariants
       "
-      class="response-card-footer">
+      ref="response-footer"
+      :aria-label="
+        isDescriptionScrollable ? translate('common.description') : undefined
+      "
+      class="response-card-footer"
+      :role="isDescriptionScrollable ? 'group' : undefined"
+      :tabindex="isDescriptionScrollable ? 0 : undefined">
       <ExamplePicker
         v-if="hasMultipleExamples"
         class="response-example-selector px-0"
@@ -363,7 +414,10 @@ const exampleContent = computed(() => exampleResult.value.content)
         :examples="responseVariants.examples"
         :modelValue="currentVariantKey"
         @update:modelValue="selectedVariantKey = $event" />
-      <div class="response-description">
+      <div
+        v-if="currentResponse?.summary || currentResponse?.description"
+        ref="response-description"
+        class="response-description">
         <!-- Short summary of the response (OpenAPI 3.2) -->
         <div
           v-if="currentResponse?.summary"
@@ -381,6 +435,9 @@ const exampleContent = computed(() => exampleResult.value.content)
 
 <style scoped>
 .response-card {
+  display: grid;
+  /* When the classic layout stretches the card, only the example should grow. */
+  grid-template-rows: max-content minmax(0, auto) minmax(0, max-content);
   font-size: var(--scalar-font-size-3);
 }
 
@@ -389,9 +446,12 @@ const exampleContent = computed(() => exampleResult.value.content)
   flex-direction: row-reverse;
   flex-wrap: wrap;
   justify-content: start;
-  flex-shrink: 0;
+  min-height: 0;
   padding: 7px 12px;
   column-gap: 8px;
+}
+.response-card-footer:focus-visible {
+  outline-color: var(--scalar-focus-color);
 }
 .response-example-selector {
   flex-shrink: 0;
@@ -404,10 +464,9 @@ const exampleContent = computed(() => exampleResult.value.content)
 
   box-sizing: border-box;
 
-  flex-grow: 1;
-}
-.response-description-markdown {
-  max-height: 3lh;
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .response-description-markdown :deep(*) {
