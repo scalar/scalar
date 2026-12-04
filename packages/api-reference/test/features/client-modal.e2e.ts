@@ -224,6 +224,10 @@ test.describe('client modal', () => {
       test.afterEach(() => shutdown())
 
       test('closes on Escape and returns focus to the opener', async ({ page }) => {
+        const dismissals: (string | null)[] = []
+        await page.exposeFunction('recordClientDismissal', (key: string | null) => {
+          dismissals.push(key)
+        })
         const { opener, dialog } = await openClient(page, url)
         await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
 
@@ -231,6 +235,22 @@ test.describe('client modal', () => {
         await expect(dialog).toBeHidden()
         await expect(opener).toBeFocused()
         await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+        await expect.poll(() => dismissals).toStrictEqual(['Escape'])
+      })
+
+      test('updates the backdrop when the color scheme changes', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'dark' })
+        const { dialog } = await openClient(page, url)
+        await dialog.evaluate((element) => {
+          element.closest<HTMLElement>('.scalar-api-reference')?.style.setProperty('--scalar-background-1', '#20364c')
+        })
+        const backdropColor = (): Promise<string> =>
+          dialog.evaluate((element) => getComputedStyle(element, '::backdrop').backgroundColor)
+
+        await expect.poll(backdropColor).toBe('rgba(0, 0, 0, 0.45)')
+        await expect(dialog).toHaveCSS('background-color', 'rgb(32, 54, 76)')
+        await page.emulateMedia({ colorScheme: 'light' })
+        await expect.poll(backdropColor).toBe('rgba(0, 0, 0, 0.22)')
       })
 
       test('leaves Escape in the request body to the editor', async ({ page }) => {
@@ -248,14 +268,21 @@ test.describe('client modal', () => {
         await expect(dialog).toBeHidden()
       })
 
-      test('closes on a backdrop click but not on a click inside', async ({ page }) => {
-        const { dialog } = await openClient(page, url)
+      test('announces one dismissal on a backdrop click', async ({ page }) => {
+        const dismissals: (string | null)[] = []
+        await page.exposeFunction('recordClientDismissal', (key: string | null) => {
+          dismissals.push(key)
+        })
+        const { opener, dialog } = await openClient(page, url)
 
         await dialog.click({ position: { x: 5, y: 5 } })
         await expect(dialog).toBeVisible()
 
+        expect(dismissals).toStrictEqual([])
         await page.mouse.click(20, 20)
         await expect(dialog).toBeHidden()
+        await expect(opener).toBeFocused()
+        await expect.poll(() => dismissals).toStrictEqual([null])
       })
 
       test('closes only the nested modal on the first Escape', async ({ page }) => {

@@ -37,7 +37,9 @@ export default {}
 <script setup lang="ts">
 import type { ScalarListboxOption } from '@scalar/components/listbox'
 import type { ModalState } from '@scalar/components/modal'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
+import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import { ScalarToasts } from '@scalar/use-toasts'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -79,6 +81,14 @@ const { translate, locale, direction } = provideLocalization(
   () => options.value.localization,
 )
 
+const documentRoot = useDocumentRoot()
+/** The dialog's dark variant cannot see the host page's class across a shadow boundary. */
+const darkBackdrop = computed<boolean>(
+  () =>
+    isShadowRoot(documentRoot) &&
+    workspaceStore.workspace['x-scalar-color-mode'] === 'dark',
+)
+
 const activeWorkspace: ScalarListboxOption = {
   label: 'default',
   id: 'default',
@@ -101,6 +111,13 @@ initializeModalEvents({
 
 /** Register global hotkeys for the app, passing the workspace event bus and layout state */
 useGlobalHotKeys(eventBus, 'modal', () => !modalState.open)
+
+/** Preserve the keyboard event for subscribers that distinguish Escape from other dismissals. */
+const handleDismiss = (event?: KeyboardEvent): void => {
+  eventBus.emit('ui:close:client-modal', event ? { event } : undefined, {
+    skipUnpackProxy: true,
+  })
+}
 
 /** Clean up on close */
 const cleanUp = () => {
@@ -149,10 +166,11 @@ defineExpose({
 
 <template>
   <ModalClientContainer
+    :class="{ 'backdrop:bg-backdrop-dark': darkBackdrop }"
     :dir="direction"
     :lang="locale"
     :modalState
-    @dismiss="eventBus.emit('ui:close:client-modal')">
+    @dismiss="handleDismiss">
     <!-- Toasts -->
     <ScalarToasts />
 

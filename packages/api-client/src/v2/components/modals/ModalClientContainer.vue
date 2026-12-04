@@ -8,8 +8,8 @@ import { useLocalization } from '@/v2/features/localization'
 const { modalState } = defineProps<{ modalState: ModalState }>()
 
 const emit = defineEmits<{
-  /** Emitted when the user dismisses the dialog. The parent is expected to hide the modal. */
-  (e: 'dismiss'): void
+  /** Emitted when the dialog is dismissed, with the original keydown event for Escape. */
+  (e: 'dismiss', event?: KeyboardEvent): void
 }>()
 
 defineSlots<{
@@ -35,13 +35,6 @@ defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 
 const { translate } = useLocalization()
-
-/** Only `false` comes through here, since the dialog never opens itself. */
-const handleOpenChange = (open: boolean): void => {
-  if (!open) {
-    emit('dismiss')
-  }
-}
 </script>
 
 <template>
@@ -51,7 +44,7 @@ const handleOpenChange = (open: boolean): void => {
       v-bind="cx(client({ open: modalState.open }))"
       :open="modalState.open"
       persist
-      @update:open="handleOpenChange">
+      @dismiss="emit('dismiss', $event)">
       <slot />
     </ScalarDialog>
   </div>

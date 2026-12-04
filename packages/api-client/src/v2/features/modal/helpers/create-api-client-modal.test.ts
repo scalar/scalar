@@ -143,9 +143,12 @@ describe('createApiClientModal', () => {
     modal.open()
     await nextTick()
 
-    await new DOMWrapper(mountElement).get('dialog').trigger('keydown', { key: 'Escape' })
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    new DOMWrapper(mountElement).get('dialog').element.dispatchEvent(event)
+    await nextTick()
 
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose.mock.calls).toStrictEqual([[{ event }]])
+    expect(onClose.mock.calls[0]?.[0].event).toBe(event)
     expect(modal.modalState.open).toBe(false)
   })
 

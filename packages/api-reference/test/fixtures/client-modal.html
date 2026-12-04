@@ -21,6 +21,20 @@
 
       Scalar.createApiReference(mount, {
         showDeveloperTools: 'never',
+        plugins: [
+          () => ({
+            name: 'client-modal-test',
+            apiClientPlugins: [
+              {
+                on: ({ event, payload }) => {
+                  if (event === 'ui:close:client-modal') {
+                    window.recordClientDismissal?.(payload?.event?.key ?? null)
+                  }
+                },
+              },
+            ],
+          }),
+        ],
         content: {
           openapi: '3.1.1',
           info: { title: 'Widgets API', version: '1.0.0' },

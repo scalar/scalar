@@ -57,16 +57,19 @@ describe('ModalClientContainer', () => {
 
   it('keeps the client mounted across closing and reopening', async () => {
     const { modalState, wrapper } = render()
+    modalState.show()
+    await nextTick()
     const input = wrapper.get('input')
     await input.setValue('Kept')
 
-    modalState.show()
-    await nextTick()
     modalState.hide()
     await nextTick()
+    modalState.show()
+    await nextTick()
 
-    expect(wrapper.get('input').element).toBe(input.element)
-    expect(input.element.value).toBe('Kept')
+    const reopenedInput = wrapper.get('input')
+    expect(reopenedInput.element).toBe(input.element)
+    expect(reopenedInput.element.value).toBe('Kept')
   })
 
   it('emits dismiss on Escape', async () => {
@@ -74,9 +77,10 @@ describe('ModalClientContainer', () => {
     modalState.show()
     await nextTick()
 
-    await wrapper.get('input').trigger('keydown', { key: 'Escape' })
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    wrapper.get('input').element.dispatchEvent(event)
 
-    expect(wrapper.emitted('dismiss')).toStrictEqual([[]])
+    expect(wrapper.emitted('dismiss')).toStrictEqual([[event]])
   })
 
   it('stays open when something inside already handled Escape', async () => {
