@@ -7,7 +7,8 @@
     "./tailwind-shadow-root-defaults.test.ts",
     "./vitest.config.ts",
     "./vite.config.ts",
-    "./vite.standalone.config.ts"
+    "./vite.standalone.config.ts",
+    "./vite.component.config.ts"
   ],
   "compilerOptions": {
     "allowImportingTsExtensions": true,

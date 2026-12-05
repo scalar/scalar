@@ -5,7 +5,7 @@ import { type MaybeRefOrGetter, computed, onMounted, onUnmounted, ref, toValue, 
 
 import { useDocumentRoot } from '../useDocumentRoot'
 
-const colorMode = ref<ColorMode>('dark')
+const sharedColorMode = ref<ColorMode>('dark')
 
 /**
  * Reactive snapshot of the system preference, shared across every `useColorMode` instance.
@@ -14,7 +14,7 @@ const colorMode = ref<ColorMode>('dark')
  * `window`/`matchMedia` do not exist. We resolve the real value in `onMounted` to avoid a
  * hydration mismatch in anything bound to the color mode (for example the dark-mode toggle).
  *
- * It lives at module scope (like `colorMode`) so all instances agree on a single value instead
+ * It lives at module scope (like `sharedColorMode`) so all instances agree on a single value instead
  * of each holding its own copy that resolves at a different mount time.
  */
 const systemPreference = ref<DarkLightMode>('light')
@@ -41,31 +41,26 @@ export function useColorMode(
     overrideColorMode?: ColorMode
     /** Follow a host's current color mode while it supplies one. */
     hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
+    /** Keep this instance's preference separate from the page's saved color mode. */
+    isolated?: boolean
   } = {},
 ) {
-  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
+  const { initialColorMode = 'system', overrideColorMode, hostColorMode, isolated = false } = opts
   const hostMode = computed(() => toValue(hostColorMode))
   const documentRoot = useDocumentRoot()
+  const colorMode = isolated ? ref<ColorMode>(overrideColorMode ?? initialColorMode) : sharedColorMode
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
-    // Update state
-    colorMode.value = darkLightMode.value === 'dark' ? 'light' : 'dark'
-
-    // Store in local storage
-    if (typeof window === 'undefined') {
-      return
-    }
-    window?.localStorage?.setItem('colorMode', colorMode.value)
+    setColorMode(darkLightMode.value === 'dark' ? 'light' : 'dark')
   }
 
   /** Sets the color mode to the specified value. */
   function setColorMode(value: ColorMode) {
     colorMode.value = value
-    if (typeof window === 'undefined') {
-      return
+    if (!isolated && typeof window !== 'undefined') {
+      window.localStorage?.setItem('colorMode', value)
     }
-    window?.localStorage?.setItem('colorMode', colorMode.value)
   }
 
   /** Gets the system mode preference. */
@@ -102,17 +97,14 @@ export function useColorMode(
     applyColorMode(appliedColorMode.value)
   }
 
-  // Preserve the saved preference underneath the reactive host mode.
-  // Without `window` (SSR/SSG), there is no storage — treat preference as `system` so we do not
-  // fall through to `initialColorMode` and diverge from client hydration (see useColorMode tests).
-  const storedValue = typeof window === 'undefined' ? 'system' : window?.localStorage?.getItem('colorMode')
-  const savedColorMode = validate(colorModeSchema, storedValue) ? (storedValue as ColorMode) : null
-
-  colorMode.value = overrideColorMode ?? savedColorMode ?? initialColorMode
-
-  // Watch for color mode or system preference changes and update the body class. Watching
-  // `systemPreference` means resolving it in `onMounted` (or an OS theme change) re-applies the class.
-  watch([colorMode, systemPreference, hostMode], applyBodyColorMode, { immediate: true })
+  // The host and the embed can have different themes. The reference applies its own theme to its layout.
+  if (!isolated) {
+    // Let SSR initialize in system mode in the absence of an explicit override to match hydration.
+    const storedValue = typeof window === 'undefined' ? 'system' : window.localStorage?.getItem('colorMode')
+    const savedColorMode = validate(colorModeSchema, storedValue) ? (storedValue as ColorMode) : null
+    colorMode.value = overrideColorMode ?? savedColorMode ?? initialColorMode
+    watch([colorMode, systemPreference, hostMode], applyBodyColorMode, { immediate: true })
+  }
 
   const handleChange = () => {
     systemPreference.value = getSystemModePreference()
