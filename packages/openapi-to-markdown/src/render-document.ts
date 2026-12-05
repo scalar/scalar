@@ -175,12 +175,13 @@ export const createDocumentRenderer = (): ((
         }
       }
       if (info.license) {
-        metadata.push(
-          field(
-            'License',
-            info.license.url ? link(info.license.url, info.license.name ?? '') : text(info.license.name),
-          ),
-        )
+        const { name, url, identifier } = info.license
+        const license: PhrasingContent[] = [url ? link(url, name ?? '') : text(name)]
+        // OpenAPI 3.1 can name the license by SPDX expression instead of a URL.
+        if (identifier && identifier !== name) {
+          license.push(text(' ('), inlineCode(identifier), text(')'))
+        }
+        metadata.push(item(paragraph(strong(text('License:')), text('\u00a0'), ...license)))
       }
       nodes.push(
         heading(1, text(info.title)),

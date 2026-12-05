@@ -796,6 +796,27 @@ Test description`
     expect(markdown).toContain('"message": ""')
   })
 
+  it('renders the SPDX identifier of a license', async () => {
+    const render = async (license: Record<string, string>) =>
+      (
+        await createMarkdownFromOpenApi({
+          openapi: '3.1.1',
+          info: { title: 'Test API', version: '1.0.0', license },
+          paths: {},
+        })
+      )
+        .split('\n')
+        .find((line) => line.includes('License:'))
+
+    expect(await render({ name: 'Apache 2.0', identifier: 'Apache-2.0' })).toMatch(
+      /License:\*\*\sApache 2\.0 \(`Apache-2\.0`\)$/,
+    )
+    expect(await render({ name: 'MIT', identifier: 'MIT' })).toMatch(/License:\*\*\sMIT$/)
+    expect(await render({ name: 'MIT', url: 'https://opensource.org/license/mit' })).toMatch(
+      /License:\*\*\s\[MIT\]\(https:\/\/opensource\.org\/license\/mit\)$/,
+    )
+  })
+
   it('renders only one operation by path and method', async () => {
     const content = {
       openapi: '3.1.1',
