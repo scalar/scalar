@@ -164,6 +164,8 @@ describe('galaxy-scalar-com', () => {
       vi.resetModules()
 
       try {
+        const cdnImport =
+          "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'"
         const { configureApiReference: configureProduction } = await import('./galaxy-scalar-com')
         const { Scalar: renderScalar } =
           await vi.importActual<typeof import('@scalar/hono-api-reference')>('@scalar/hono-api-reference')
@@ -182,14 +184,12 @@ describe('galaxy-scalar-com', () => {
         expect(response.status).toBe(200)
         expect(html).toContain('"showDefaultClientsWithSdkInstallation": true')
         expect(html).toContain('<script type="module">')
-        expect(html).toContain(
-          "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'",
-        )
+        expect(html).toContain(cdnImport)
 
         vi.setSystemTime(new Date('2026-10-15T12:00:00Z'))
         const themedHtml = await (await app.request('/')).text()
 
-        expect(themedHtml).toContain("import { createApiReference } from '/scalar/standalone.esm.js'")
+        expect(themedHtml).toContain(cdnImport)
         expect(themedHtml).toContain('"theme": "halloween"')
         expect(themedHtml).toContain('/scalar/themes/halloween.js')
       } finally {

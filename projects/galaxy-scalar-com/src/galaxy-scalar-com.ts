@@ -136,8 +136,7 @@ export const configureApiReference = (app: Hono): void => {
         // replace the built-in HTTP clients in the introduction. Galaxy is a playground for
         // both, so list the built-in clients after the SDKs.
         showDefaultClientsWithSdkInstallation: true,
-        // Until the Halloween plugin is published, pair it with the reference built in this deployment.
-        bundle: isProductionBuild && !showHalloween ? true : LOCAL_BUNDLE_PATH,
+        bundle: isProductionBuild ? true : LOCAL_BUNDLE_PATH,
       }
     }),
   )
