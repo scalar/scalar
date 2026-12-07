@@ -1,6 +1,6 @@
 # API Reference for Angular
 
-Use the standalone `ScalarApiReference` component to render an OpenAPI description in an Angular 22 application.
+Use the standalone `ScalarApiReference` component to render an OpenAPI description in an Angular 22 application. The minimum supported version is Angular 22.0.2.
 
 ## Install Scalar
 
