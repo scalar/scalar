@@ -16,7 +16,13 @@ import type { DocumentExamples } from './document-examples'
 import { describe, field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
 import { renderExamples } from './render-examples'
-import { renderEncoding, renderHeaders, renderMediaSchemas, renderResponseLinks } from './render-operation-details'
+import {
+  renderEncoding,
+  renderHeaders,
+  renderMediaSchemas,
+  renderResponseLinks,
+  resolveMediaType,
+} from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
 
@@ -55,7 +61,11 @@ const contentType = (mediaType: string): RootContent =>
  * Responses that only differ in status and description, such as a list of error statuses that all
  * return the same error schema, share one key. Anything else a response declares keeps it separate.
  */
-const getResponseKey = (response: ResponseObject, ids: Map<object, number>): string | undefined => {
+const getResponseKey = (
+  response: ResponseObject,
+  ids: Map<object, number>,
+  openapiVersion: string,
+): string | undefined => {
   if (Object.keys(response.headers ?? {}).length || Object.keys(response.links ?? {}).length) {
     return undefined
   }
@@ -64,7 +74,8 @@ const getResponseKey = (response: ResponseObject, ids: Map<object, number>): str
     return undefined
   }
   const parts: unknown[] = []
-  for (const [mediaType, media] of content) {
+  for (const [mediaType, reference] of content) {
+    const media = resolveMediaType(reference, openapiVersion)
     const schema = getResolvedRef(media.schema)
     if (
       !isObject(schema) ||
@@ -231,7 +242,8 @@ export const renderOperation = async (
     if (typeof body.required === 'boolean') {
       nodes.push(paragraph(strong(text('Required:')), text(' '), inlineCode(body.required)))
     }
-    for (const [mediaType, content] of Object.entries(body.content ?? {})) {
+    for (const [mediaType, reference] of Object.entries(body.content ?? {})) {
+      const content = resolveMediaType(reference, openapiVersion)
       nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
@@ -260,7 +272,7 @@ export const renderOperation = async (
   const ids = new Map<object, number>()
   const groups = new Map<string, { status: string; response: ResponseObject }[]>()
   for (const entry of responses) {
-    const key = getResponseKey(entry.response, ids) ?? `status:${entry.status}`
+    const key = getResponseKey(entry.response, ids, openapiVersion) ?? `status:${entry.status}`
     groups.set(key, [...(groups.get(key) ?? []), entry])
   }
   if (responses.length) {
@@ -285,7 +297,8 @@ export const renderOperation = async (
       ...(await renderHeaders(response.headers, description, schemas, openapiVersion, document.openapi, examples)),
       ...(await renderResponseLinks(response.links, description)),
     )
-    for (const [mediaType, content] of Object.entries(response.content ?? {})) {
+    for (const [mediaType, reference] of Object.entries(response.content ?? {})) {
+      const content = resolveMediaType(reference, openapiVersion)
       nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'read', openapiVersion, document.openapi, {
@@ -366,7 +379,8 @@ const renderParameter = async (
       )) as ListItem['children']),
     )
   }
-  for (const [mediaType, content] of Object.entries('content' in parameter ? (parameter.content ?? {}) : {})) {
+  for (const [mediaType, reference] of Object.entries('content' in parameter ? (parameter.content ?? {}) : {})) {
+    const content = resolveMediaType(reference, openapiVersion)
     blocks.push(contentType(mediaType) as ListItem['children'][number])
     blocks.push(...(renderMediaSchemas(content, schemas) as ListItem['children']))
     blocks.push(

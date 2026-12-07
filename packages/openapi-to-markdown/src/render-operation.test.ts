@@ -49,7 +49,8 @@ const page = async (options: OpenApiRenderOptions = { operation: { path: '/tunne
   await createMarkdownFromOpenApi(document, options)
 
 describe('render-operation', () => {
-  it('renders the schema for each item in a streaming request', async () => {
+  it.each(['inline', 'reference'])('renders the schema for each item in a streaming request (%s)', async (source) => {
+    const stream = { itemSchema: { type: 'object', properties: { eventId: { type: 'string' } } } }
     const markdown = await createMarkdownFromOpenApi({
       openapi: '3.2.0',
       info: { title: 'Events', version: '1' },
@@ -58,13 +59,17 @@ describe('render-operation', () => {
           post: {
             requestBody: {
               content: {
-                'application/x-ndjson': {
-                  itemSchema: { type: 'object', properties: { eventId: { type: 'string' } } },
-                },
+                'application/x-ndjson': source === 'inline' ? stream : { $ref: '#/components/mediaTypes/EventStream' },
               },
             },
             responses: { 204: { description: 'Accepted' } },
           },
+        },
+      },
+      components: {
+        mediaTypes: {
+          EventStream: { $ref: '#/components/mediaTypes/Events', description: 'Incoming events' },
+          Events: stream,
         },
       },
     })
@@ -73,37 +78,45 @@ describe('render-operation', () => {
     expect(markdown).toContain('`eventId`')
   })
 
-  it('keeps streaming responses with different item schemas separate', async () => {
-    const stream = (property: string) => ({
-      content: {
-        'text/event-stream': {
-          schema: { $ref: '#/components/schemas/EventStream' },
-          itemSchema: { type: 'object', properties: { [property]: { type: 'string' } } },
+  it.each(['inline', 'reference'])(
+    'keeps streaming responses with different item schemas separate (%s)',
+    async (source) => {
+      const stream = (property: string) => ({
+        schema: { $ref: '#/components/schemas/EventStream' },
+        itemSchema: { type: 'object', properties: { [property]: { type: 'string' } } },
+      })
+      const mediaTypes = { Updates: stream('message'), Unavailable: stream('errorCode') }
+      const response = (name: keyof typeof mediaTypes) => ({
+        content: {
+          'text/event-stream': source === 'inline' ? mediaTypes[name] : { $ref: `#/components/mediaTypes/${name}` },
         },
-      },
-    })
-    const markdown = await createMarkdownFromOpenApi(
-      {
-        openapi: '3.2.0',
-        info: { title: 'Events', version: '1' },
-        paths: {
-          '/events': {
-            get: {
-              responses: {
-                200: { description: 'Updates', ...stream('message') },
-                503: { description: 'Service unavailable', ...stream('errorCode') },
+      })
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.2.0',
+          info: { title: 'Events', version: '1' },
+          paths: {
+            '/events': {
+              get: {
+                responses: {
+                  200: { description: 'Updates', ...response('Updates') },
+                  503: { description: 'Service unavailable', ...response('Unavailable') },
+                },
               },
             },
           },
+          components: { mediaTypes, schemas: { EventStream: { type: 'array', items: { type: 'object' } } } },
         },
-        components: { schemas: { EventStream: { type: 'array', items: { type: 'object' } } } },
-      },
-      { operation: { path: '/events', method: 'get' } },
-    )
+        { operation: { path: '/events', method: 'get' } },
+      )
 
-    expect(markdown).toMatch(/### 200 Updates[\s\S]*`array of object`[\s\S]*\*\*Item schema:\*\*[\s\S]*`message`/)
-    expect(markdown).toMatch(/### 503 Service unavailable[\s\S]*\*\*Item schema:\*\*[\s\S]*`errorCode`/)
-  })
+      const [, updates, unavailable] = markdown.split(/^### /m)
+      expect(updates).toMatch(/^200 Updates\n[\s\S]*`array of object`[\s\S]*\*\*Item schema:\*\*[\s\S]*`message`/)
+      expect(updates).not.toContain('`errorCode`')
+      expect(unavailable).toMatch(/^503 Service unavailable\n[\s\S]*\*\*Item schema:\*\*[\s\S]*`errorCode`/)
+      expect(unavailable).not.toContain('`message`')
+    },
+  )
 
   it.each(['3.0.4', '3.1.2', '3.2.1'])('retains empty server overrides on selected pages in %s', async (openapi) => {
     const input = {

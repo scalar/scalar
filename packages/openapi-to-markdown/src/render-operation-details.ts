@@ -1,8 +1,14 @@
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isObject } from '@scalar/helpers/object/is-object'
+import {
+  followReferenceChain,
+  getResolvedRef,
+  mergeSiblingReferences,
+} from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
   EncodingObject,
   MediaTypeObject,
+  ReferenceType,
   ResponseObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { ListItem, RootContent } from 'mdast'
@@ -13,6 +19,16 @@ import type { DescriptionParser } from './parse-description'
 import { renderExamples } from './render-examples'
 import type { SchemaRenderer } from './render-schema'
 
+/** Follow reusable media types in OpenAPI 3.2, keeping unresolved entries available as content type labels. */
+export const resolveMediaType = (media: ReferenceType<MediaTypeObject>, openapiVersion: string): MediaTypeObject => {
+  if (!('$ref' in media) || !/^3\.2\./.test(openapiVersion)) {
+    return media
+  }
+  const { value } = followReferenceChain(media)
+  return isObject(value) && !('$ref' in value) ? value : {}
+}
+
+/** Label the per-item schema separately from the schema for the complete content. */
 export const renderMediaSchemas = (media: MediaTypeObject, schemas: SchemaRenderer): RootContent[] => {
   const blocks = media.schema === undefined ? [] : schemas.render(media.schema)
   if (media.itemSchema !== undefined) {
@@ -60,7 +76,8 @@ export const renderHeaders = async (
         )) as ListItem['children']),
       )
     }
-    for (const [mediaType, content] of Object.entries('content' in header ? (header.content ?? {}) : {})) {
+    for (const [mediaType, reference] of Object.entries('content' in header ? (header.content ?? {}) : {})) {
+      const content = resolveMediaType(reference, openapiVersion)
       blocks.push(paragraph(strong(text('Content-Type:')), text(` ${mediaType}`)))
       blocks.push(...(renderMediaSchemas(content, schemas) as ListItem['children']))
       blocks.push(
