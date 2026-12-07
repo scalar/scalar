@@ -3,7 +3,7 @@
   "name": "Scalar Node",
   "image": "mcr.microsoft.com/devcontainers/base:debian",
   "features": {
-    "ghcr.io/devcontainers/features/node:1": {
+    "ghcr.io/devcontainers/features/node:2": {
       "version": "24.23.0",
       "pnpmVersion": "10.16.1"
     }
