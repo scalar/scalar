@@ -17,6 +17,7 @@ export default {}
   lang="ts"
   generic="O extends Option = Option, G extends OptionGroup<O> = OptionGroup<O>">
 import { ScalarIconMagnifyingGlass, ScalarIconPlus } from '@scalar/icons'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 
@@ -155,12 +156,11 @@ const scrollToActiveOption = (behavior: ScrollBehavior = 'auto'): void => {
     return
   }
 
-  // Search the list rather than the document, which cannot see into a shadow root
-  const optionId = getOptionId(active)
-  const option = Array.from(list.querySelectorAll('[role="option"]')).find(
-    ({ id }) => id === optionId,
-  )
-  if (!option) {
+  const root = list.getRootNode()
+  const option = (
+    isShadowRoot(root) ? root : list.ownerDocument
+  ).getElementById(getOptionId(active))
+  if (!option || !list.contains(option)) {
     return
   }
 

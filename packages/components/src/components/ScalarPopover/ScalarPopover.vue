@@ -16,17 +16,21 @@ export default {}
 <script setup lang="ts">
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
-import { nextTick, ref, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import {
+  type ComponentPublicInstance,
+  computed,
+  nextTick,
+  shallowRef,
+  watch,
+} from 'vue'
 
 import { ScalarFloating, type ScalarFloatingOptions } from '../ScalarFloating'
 import {
   handlePopoverEscape,
   handlePopoverPanelKeydown,
 } from './handle-popover-escape'
-import {
-  focusButtonBeforeOpening,
-  focusFirstInShadowRoot,
-} from './popover-focus'
+import { focusButtonBeforeOpening, focusFirstInPanel } from './popover-focus'
 import type { Slots } from './types'
 
 const { focus } = defineProps<
@@ -41,19 +45,54 @@ defineSlots<Slots>()
 defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 
-const panelRef = ref<InstanceType<typeof PopoverPanel> | null>(null)
+const openPanel = shallowRef<{
+  component: ComponentPublicInstance
+  close: (target: HTMLElement) => void
+} | null>(null)
 
+const setOpenPanel = (
+  component: Element | ComponentPublicInstance | null,
+  open: boolean,
+  close: (target: HTMLElement) => void,
+): void => {
+  openPanel.value =
+    open && component && '$el' in component ? { component, close } : null
+}
+
+const panelWithFocus = computed<HTMLElement | null>(() => {
+  if (!focus || !openPanel.value) {
+    return null
+  }
+  const element: unknown = openPanel.value.component.$el
+  return element instanceof HTMLElement ? element : null
+})
+
+// Headless UI compares against document.activeElement and can focus every control
+// in a shadow root. Handle initial focus once the open panel is in the DOM.
 watch(
-  () => panelRef.value?.$el,
-  async (panel) => {
-    if (!focus || !(panel instanceof HTMLElement)) {
-      return
+  panelWithFocus,
+  (panel) => {
+    if (panel) {
+      focusFirstInPanel(panel)
     }
-    // Headless UI moves focus in the same flush, so wait for all of it to finish
-    await nextTick()
-    focusFirstInShadowRoot(panel)
   },
+  { flush: 'post' },
 )
+
+// Close on focusout as Headless UI does when its autofocus behavior is enabled.
+useEventListener(panelWithFocus, 'focusout', async (event) => {
+  const panel = panelWithFocus.value
+  const target = event.relatedTarget
+  if (!panel || !(target instanceof HTMLElement) || panel.contains(target)) {
+    return
+  }
+
+  // Let the browser finish moving focus before close restores it to the destination.
+  await nextTick()
+  if (panelWithFocus.value === panel) {
+    openPanel.value?.close(target)
+  }
+})
 </script>
 <template>
   <Popover
@@ -68,8 +107,7 @@ watch(
       </PopoverButton>
       <template #floating="{ width, height }">
         <PopoverPanel
-          ref="panelRef"
-          :focus="focus"
+          :ref="(panel) => setOpenPanel(panel, open, close)"
           :style="{ width, height }"
           v-bind="{
             ...cx(

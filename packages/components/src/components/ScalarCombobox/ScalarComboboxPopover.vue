@@ -42,7 +42,7 @@ const handleButtonKeydown = (
   e: KeyboardEvent,
   open: boolean,
   close: () => void,
-) => {
+): void => {
   handlePopoverEscape(e, open, close)
 
   if (!['ArrowUp', 'ArrowDown'].includes(e.key)) {

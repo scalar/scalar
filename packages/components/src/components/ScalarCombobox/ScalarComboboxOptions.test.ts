@@ -70,7 +70,7 @@ describe('ScalarComboboxOptions', () => {
     })
     wrapper.unmount()
 
-    const lookup = vi.spyOn(Element.prototype, 'querySelectorAll')
+    const lookup = vi.spyOn(document, 'getElementById')
     onTestFinished(() => lookup.mockRestore())
     await nextTick()
     expect(lookup).not.toHaveBeenCalled()

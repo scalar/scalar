@@ -1,8 +1,18 @@
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 
 /** Elements that can take focus, without the hidden guards Headless UI adds around the panel */
-const FOCUSABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]', '[contenteditable="true"]']
-  .map((selector) => `${selector}:not([tabindex="-1"], :disabled, [data-headlessui-focus-guard])`)
+const FOCUSABLE = [
+  'a[href]',
+  'area[href]',
+  'button',
+  'iframe',
+  'input',
+  'select',
+  'textarea',
+  '[tabindex]',
+  '[contenteditable="true"]',
+]
+  .map((selector) => `${selector}:not(:disabled, [data-headlessui-focus-guard])`)
   .join(',')
 
 /**
@@ -22,18 +32,21 @@ export const focusButtonBeforeOpening = (event: MouseEvent, open: boolean): void
 }
 
 /**
- * Moves focus to the first focusable element of a panel in a shadow root
- *
- * Headless UI focuses one element after the other until `document.activeElement` matches. In a shadow
- * root that is always the shadow host, so it ends up on the last element. Call this after it has run.
+ * Moves focus to the first tabbable control unless focus is already inside the panel.
  */
-export const focusFirstInShadowRoot = (panel: HTMLElement): void => {
-  const root = panel.getRootNode()
-  if (!isShadowRoot(root)) {
+export const focusFirstInPanel = (panel: HTMLElement): void => {
+  const node = panel.getRootNode()
+  const root = isShadowRoot(node) ? node : panel.ownerDocument
+  if (panel.contains(root.activeElement)) {
     return
   }
 
-  for (const element of panel.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+  // Positive tabindex values take precedence over controls in the default tab order.
+  const tabOrder = (element: HTMLElement): number => (element.tabIndex > 0 ? element.tabIndex : Number.MAX_SAFE_INTEGER)
+  const candidates = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
+    .filter((element) => !element.hasAttribute('tabindex') || element.tabIndex >= 0)
+    .sort((first, second) => tabOrder(first) - tabOrder(second))
+  for (const element of candidates) {
     element.focus()
     // Hidden elements ignore focus, so continue until one takes it
     if (root.activeElement === element) {
