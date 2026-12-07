@@ -38,6 +38,23 @@ describe('get-response-schema', () => {
     expect(getResponseSchema(responses, 200, undefined)).toBeUndefined()
   })
 
+  it('ignores charset case while matching profile case exactly', () => {
+    const responses: ResponsesObject = {
+      '200': {
+        content: {
+          'application/json; charset=utf-8; profile=full': { schema: { type: 'object' } },
+          'application/*': { schema: { type: 'string' } },
+        },
+      },
+    }
+    expect(getResponseSchema(responses, 200, 'application/json; charset=UTF-8; profile=full')).toStrictEqual({
+      type: 'object',
+    })
+    expect(getResponseSchema(responses, 200, 'application/json; charset=UTF-8; profile=FULL')).toStrictEqual({
+      type: 'string',
+    })
+  })
+
   it('uses the default for undeclared OpenAPI 2.0 statuses', () => {
     expect(getResponseSchema(responses, 201, 'application/json', '2.0')).toStrictEqual({
       type: 'string',

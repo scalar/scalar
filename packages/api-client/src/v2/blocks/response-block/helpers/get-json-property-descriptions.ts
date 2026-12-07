@@ -1,13 +1,10 @@
-import type { CodeAnnotation } from '@scalar/components/code-block'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
-import {
-  type NodeInput,
-  getResolvedRef,
-  mergeSiblingReferences,
-} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { followReferenceChain } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { type Node, type ParseError, findNodeAtLocation, parseTree } from 'jsonc-parser'
+
+type JsonPropertyDescription = { offset: number; text: string }
 
 /** Only use union descriptions when the response's discriminator identifies a branch. */
 const getAlternative = (schema: SchemaObject, node: Node): MaybeRefSchemaObject | undefined => {
@@ -16,34 +13,27 @@ const getAlternative = (schema: SchemaObject, node: Node): MaybeRefSchemaObject 
     return undefined
   }
   const tag: unknown = findNodeAtLocation(node, [discriminator.propertyName])?.value
-  const mapping =
-    typeof tag === 'string'
-      ? Object.hasOwn(discriminator.mapping ?? {}, tag)
-        ? discriminator.mapping?.[tag]
-        : tag
-      : undefined
-  if (mapping === undefined) {
+  if (typeof tag !== 'string') {
     return undefined
   }
-  const component = `#/components/schemas/${escapeJsonPointer(mapping)}`
-  return (schema.oneOf ?? schema.anyOf)?.find(
-    (item) => isObject(item) && '$ref' in item && (item.$ref === mapping || item.$ref === component),
-  )
+  const mapped = Object.hasOwn(discriminator.mapping ?? {}, tag) ? discriminator.mapping?.[tag] : undefined
+  const variants = schema.oneOf ?? schema.anyOf
+  const findReference = (reference: string): MaybeRefSchemaObject | undefined =>
+    variants?.find((item) => isObject(item) && '$ref' in item && item.$ref === reference)
+  const component = findReference(`#/components/schemas/${escapeJsonPointer(mapped ?? tag)}`)
+  return component ?? (mapped === undefined ? undefined : findReference(mapped))
 }
 
 const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Node): SchemaObject[] => {
-  const seen = new Set<MaybeRefSchemaObject>()
+  const seen = new Set<unknown>()
   const result: SchemaObject[] = []
   const pending = [...inputs]
-  for (const input of pending) {
-    if (seen.has(input) || !isObject(input)) {
-      continue
+  const add = (input: unknown): void => {
+    if (!isObject(input) || seen.has(input)) {
+      return
     }
     seen.add(input)
-    const schema = getResolvedRef(input as NodeInput<SchemaObject>, mergeSiblingReferences)
-    if (!isObject(schema)) {
-      continue
-    }
+    const schema = input as SchemaObject
     result.push(schema)
     const alternative = getAlternative(schema, node)
     pending.push(...(schema.allOf ?? []))
@@ -51,13 +41,21 @@ const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Nod
       pending.push(alternative)
     }
   }
+  for (const input of pending) {
+    if (isObject(input) && '$ref' in input) {
+      // Schema siblings and referenced properties can both describe the same response.
+      add(followReferenceChain(input, add).value)
+    } else {
+      add(input)
+    }
+  }
   return result
 }
 
 /** Match documented descriptions against actual JSON properties and keep offsets in the displayed text. */
-export const getJsonPropertyDescriptions = (code: string, schema: MaybeRefSchemaObject): CodeAnnotation[] => {
+export const getJsonPropertyDescriptions = (code: string, schema: MaybeRefSchemaObject): JsonPropertyDescription[] => {
   const errors: ParseError[] = []
-  const annotations: CodeAnnotation[] = []
+  const annotations: JsonPropertyDescription[] = []
 
   /** Each descent consumes a level of JSON, even when the schema itself is recursive. */
   const visit = (node: Node, schemas: SchemaObject[], depth: number): void => {

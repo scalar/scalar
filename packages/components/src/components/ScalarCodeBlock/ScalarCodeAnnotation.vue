@@ -3,14 +3,22 @@ import { computed, ref, useId } from 'vue'
 
 import { useTooltip } from '@/components/ScalarTooltip'
 
-const { description } = defineProps<{ description: string }>()
+const { description } = defineProps<{
+  /** Plain text to show when the property name is inspected. */
+  description: string
+}>()
+
+defineSlots<{
+  /** The property name, including any code delimiters. */
+  default: () => unknown
+}>()
 
 defineOptions({ inheritAttrs: false })
 
-const target = ref<HTMLElement>()
+const target = ref<HTMLButtonElement>()
 const descriptionId = useId()
 
-useTooltip({
+const showTooltip = useTooltip({
   content: computed(() => description),
   targetRef: target,
   delay: 200,
@@ -18,16 +26,22 @@ useTooltip({
   describeTarget: false,
   placement: 'top',
 })
+
+const showDescription = (): void => {
+  target.value?.focus()
+  showTooltip()
+}
 </script>
 <template>
-  <!-- prettier-ignore -->
-  <span
+  <button
     ref="target"
     v-bind="$attrs"
     :aria-describedby="descriptionId"
-    class="cursor-help rounded-xs underline decoration-dotted underline-offset-3 focus-visible:outline"
-    tabindex="0"
-    @click="target?.focus()"><slot /></span>
+    class="inline cursor-help rounded-xs border-0 bg-transparent p-0 text-left underline decoration-dotted underline-offset-3 select-text [font:inherit] focus-visible:outline"
+    type="button"
+    @click="showDescription">
+    <slot />
+  </button>
   <span
     :id="descriptionId"
     hidden

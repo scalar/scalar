@@ -59,6 +59,7 @@ import type { CodeAnnotation, StandardLanguageKey } from './types'
 type BaseProps = {
   content?: string | object
   prettyPrintedContent?: string
+  /** Tooltip descriptions attached to property-name tokens in the displayed code. */
   annotations?: readonly CodeAnnotation[]
   lang?: StandardLanguageKey | string
   lineNumbers?: boolean

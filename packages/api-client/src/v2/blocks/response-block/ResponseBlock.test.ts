@@ -117,7 +117,7 @@ describe('ResponseBlock', () => {
     try {
       await flushPromises()
       const preview = wrapper.get('[role="group"][aria-label="Response body"]')
-      const fields = preview.findAll<HTMLElement>('[tabindex="0"][aria-describedby]')
+      const fields = preview.findAll<HTMLButtonElement>('button[aria-describedby]')
       expect(
         fields.map((field) => field.text()),
         preview.html(),
@@ -136,12 +136,15 @@ describe('ResponseBlock', () => {
       expect(description?.textContent).toBe('The newly created resource state.')
       expect(document.activeElement).toBe(field)
 
+      await fields[0]!.trigger('click')
+      expect(tooltip?.textContent).toBe('The newly created resource state.')
+
       const raw = wrapper.findAll('button').find((button) => button.text() === 'Raw')
       assert(raw)
       await raw.trigger('click')
-      expect(
-        wrapper.get('[role="group"][aria-label="Response body"]').find('[tabindex="0"][aria-describedby]').exists(),
-      ).toBe(false)
+      expect(wrapper.get('[role="group"][aria-label="Response body"]').find('button[aria-describedby]').exists()).toBe(
+        false,
+      )
     } finally {
       wrapper.unmount()
     }

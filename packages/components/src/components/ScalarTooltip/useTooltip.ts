@@ -344,8 +344,9 @@ function isMovingOffElements(e: Event): boolean {
  * Create a tooltip
  *
  * If there isn't a tooltip element it will be created
+ * Returns a function that opens the tooltip from a trigger action.
  */
-export function useTooltip(opts: TooltipConfiguration) {
+export function useTooltip(opts: TooltipConfiguration): () => void {
   initializeTooltipElement()
 
   const tooltip: ActiveTooltip = {
@@ -359,23 +360,23 @@ export function useTooltip(opts: TooltipConfiguration) {
   /**
    * Show the tooltip after the delay if configured
    */
-  function showTooltipAfterDelay(_e: Event) {
+  function showTooltipAfterDelay() {
     const delay = unref(opts.delay) ?? DEFAULT_DELAY
     clearTimer()
 
     // Show the tooltip after the delay
     if (delay > 0) {
-      ownTimer = setTimeout(() => showTooltip(_e), delay)
+      ownTimer = setTimeout(showTooltip, delay)
       timer = ownTimer
     } else {
-      showTooltip(_e)
+      showTooltip()
     }
   }
 
   /**
    * Show the tooltip
    */
-  function showTooltip(_e: Event) {
+  function showTooltip() {
     clearTimer()
 
     // Handle the escape key until the tooltip is hidden
@@ -441,4 +442,5 @@ export function useTooltip(opts: TooltipConfiguration) {
       clearTooltip()
     }
   })
+  return showTooltip
 }

@@ -15,17 +15,14 @@ export const getResponseSchema = (
   const range = openapiVersion?.startsWith('2.') ? undefined : responses[`${Math.floor(status / 100)}XX`]
   const response = getResolvedRef(responses[status] ?? range ?? responses.default)
   const actual = parseMimeType(contentType)
+  const mediaRanges = ['*/*', `${actual.type}/*`, actual.essence]
   const candidates = Object.entries(response?.content ?? {}).flatMap(([key, mediaType]) => {
     const declared = parseMimeType(key)
-    const specificity =
-      declared.essence === actual.essence
-        ? 2
-        : declared.essence === `${actual.type}/*`
-          ? 1
-          : declared.essence === '*/*'
-            ? 0
-            : -1
-    const matchesParameters = [...declared.parameters].every(([name, value]) => actual.parameters.get(name) === value)
+    const specificity = mediaRanges.lastIndexOf(declared.essence)
+    const matchesParameters = [...declared.parameters].every(([name, value]) => {
+      const received = actual.parameters.get(name)
+      return name === 'charset' ? received?.toLowerCase() === value.toLowerCase() : received === value
+    })
     return specificity >= 0 && matchesParameters
       ? [{ mediaType, specificity, parameters: declared.parameters.size }]
       : []

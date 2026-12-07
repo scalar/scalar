@@ -51,6 +51,24 @@ describe('get-json-property-descriptions', () => {
       { offset: code.indexOf('"issuer"'), text: 'Card issuer' },
     ])
     expect(getJsonPropertyDescriptions(code.replace('card', 'unknown'), schema)).toStrictEqual([])
+    expect(getJsonPropertyDescriptions(code.replace('card', '#/components/schemas/Card'), schema)).toStrictEqual([])
+  })
+
+  it('keeps properties from reference siblings and an annotated reference chain', () => {
+    const code = '{"label":"test","state":"ready"}'
+    const schema = {
+      $ref: '#/components/schemas/Alias',
+      properties: { label: state('Local label') },
+      '$ref-value': {
+        $ref: '#/components/schemas/Record',
+        description: 'Alias for the record schema',
+        '$ref-value': { type: 'object', properties: { state: state('Referenced state') } },
+      },
+    }
+    expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
+      { offset: code.indexOf('"label"'), text: 'Local label' },
+      { offset: code.indexOf('"state"'), text: 'Referenced state' },
+    ])
   })
 
   it('skips ambiguous descriptions in composed schemas and malformed JSON', () => {
