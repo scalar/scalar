@@ -98,7 +98,7 @@ jobs:
             "repos/$GITHUB_REPOSITORY/contents/packages/api-reference/package.json?ref=$VERSION_REF" | \
             jq -er '.version | strings | select(test("^[0-9A-Za-z.+-]+$")) | "version=\(.)"' >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: '.nvmrc'
           package-manager-cache: false

@@ -20,7 +20,7 @@ runs:
       run: echo "version=$(tr -d 'v' < .nvmrc)" >> "$GITHUB_OUTPUT"
 
     - name: Setup Node.js
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: ${{ steps.node-version.outputs.version }}
         cache: 'pnpm'
