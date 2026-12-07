@@ -34,8 +34,9 @@ const {
   layout,
   isSelected,
   isExpanded,
-  isDraggable,
-  isDroppable,
+  // Let the drag-and-drop hook apply its defaults when these props are omitted.
+  isDraggable = undefined,
+  isDroppable = undefined,
   options,
   getHref,
 } = defineProps<{
