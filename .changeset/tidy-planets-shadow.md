@@ -1,10 +1,11 @@
 ---
 "@scalar/api-reference": minor
+"@scalar/components": patch
 "@scalar/use-hooks": patch
 ---
 
 Add a `component.js` bundle registering `<scalar-api-reference>` with shadow-root styles and navigation, plus CSS-isolation playground examples.
 
-Keep the embedded reference’s color mode independent of the host page’s theme preference.
+Share the embedded reference’s saved color mode with its host and support a reactive forced theme.
 
-Restore focus to Test Request after closing the embedded API Client, including when a pointer click did not focus the button.
+Scope the Search shortcut to the embedded reference. Move focus into the embedded API Client when it opens and restore focus to Test Request when it closes.

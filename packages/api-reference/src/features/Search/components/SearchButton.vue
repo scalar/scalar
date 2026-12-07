@@ -3,6 +3,7 @@ import { ScalarIconButton } from '@scalar/components/icon-button'
 import { useModal } from '@scalar/components/modal'
 import { ScalarSidebarSearchButton } from '@scalar/components/sidebar'
 import { ScalarTeleport } from '@scalar/components/teleport'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { isMacOS } from '@scalar/helpers/general/is-mac-os'
 import { ScalarIconMagnifyingGlass } from '@scalar/icons'
 import {
@@ -10,8 +11,10 @@ import {
   type ModelsSectionLabel,
 } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
+import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { defaultWindow } from '@vueuse/core'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useLocalization } from '@/features/localization'
@@ -43,6 +46,7 @@ const {
 const button = ref<InstanceType<typeof ScalarSidebarSearchButton>>()
 const modalState = useModal()
 const { translate } = useLocalization()
+const documentRoot = useDocumentRoot()
 
 /**
  * Whether the user is on macOS, used to show the correct shortcut symbol.
@@ -57,10 +61,14 @@ onMounted(() => {
   isMac.value = isMacOS()
 })
 
-const handleHotKey = (e: KeyboardEvent) => {
-  if ((isMacOS() ? e.metaKey : e.ctrlKey) && e.key === searchHotKey) {
-    e.preventDefault()
-    e.stopPropagation()
+const handleHotKey = (event: Event): void => {
+  if (
+    event instanceof KeyboardEvent &&
+    (isMacOS() ? event.metaKey : event.ctrlKey) &&
+    event.key === searchHotKey
+  ) {
+    event.preventDefault()
+    event.stopPropagation()
 
     if (modalState.open) {
       modalState.hide()
@@ -81,11 +89,12 @@ watch(
   },
 )
 
-// Handle keyboard shortcuts
-// TODO: we can move this to the hotkey event bus but we would need to set up a custom key from the searchHotKey config
-// and make sure it works correctly inside the references first
-onMounted(() => window.addEventListener('keydown', handleHotKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', handleHotKey))
+// Keep the shortcut inside the embed so the host page can use the same key combination.
+const keyboardTarget = isShadowRoot(documentRoot) ? documentRoot : defaultWindow
+onMounted(() => keyboardTarget?.addEventListener('keydown', handleHotKey))
+onBeforeUnmount(() =>
+  keyboardTarget?.removeEventListener('keydown', handleHotKey),
+)
 
 function handleClick() {
   modalState.show()

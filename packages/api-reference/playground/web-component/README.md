@@ -26,11 +26,11 @@ Load the `@scalar/api-reference/component.js` package export (or `dist/webCompon
 
 Set `configuration` as a JavaScript property, including before the element is registered. Reassign the property to update the configuration. No separate stylesheet is required. Custom CSS belongs in `configuration.customCss`; use `:host` instead of `:root` to style the shadow host. CSS custom properties and inherited properties can still cross the shadow boundary.
 
-The custom element keeps its color preference separate from the host page’s saved preference and body classes. Mount only one API reference per page; lazy-rendering and navigation state remain shared.
+The custom element uses Scalar’s saved color preference on the host page. Changes persist across reloads, and Scalar instances using the updated bundles on the same page stay in sync. Use `forceDarkModeState` to fix the embed’s theme. Removing that option returns to the saved preference. Mount one custom element per page because lazy-rendering and navigation state remain shared.
 
 Search and Scalar modals stay inside the shadow root using native browser dialogs, including focus management, Escape dismissal, and scroll-lock cleanup. Search keyboard shortcuts apply only to the focused custom element. Tooltips remain in the owning shadow root, including inside native dialogs, and are removed when the embed unmounts.
 
-This revives PR #3966. The request-client dialog also stays inside the shadow root, preserves editor state while closed, and restores focus and scroll locks on dismissal. Keyboard shortcuts stay within their owning root, and Escape dismisses only the topmost native dialog. Toasts use a local notification queue and stylesheet, including inside the request client. They support dismissal and pause their timeout while hovered or focused; unmounting clears pending timers. Navigation resolves operation and schema anchors inside the shadow root.
+This revives PR #3966. The request-client dialog stays inside the shadow root, focuses Close Client on open, preserves editor state while closed, and restores focus and scroll settings on dismissal. Escape dismisses the topmost native dialog. Toasts use a local notification queue and stylesheet, including inside the request client. They support dismissal and pause their timeout while hovered or focused; unmounting clears pending timers. Navigation resolves operation and schema anchors inside the shadow root.
 
 ## Host application compatibility
 

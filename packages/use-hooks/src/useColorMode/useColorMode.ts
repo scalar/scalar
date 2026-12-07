@@ -5,6 +5,8 @@ import { type MaybeRefOrGetter, computed, onMounted, onUnmounted, ref, toValue, 
 
 import { useDocumentRoot } from '../useDocumentRoot'
 
+const storageKey = 'colorMode'
+const preferenceChangeEvent = 'scalar:color-mode-change'
 const sharedColorMode = ref<ColorMode>('dark')
 
 /**
@@ -20,6 +22,17 @@ const sharedColorMode = ref<ColorMode>('dark')
 const systemPreference = ref<DarkLightMode>('light')
 
 const colorModeSchema = union([literal('system'), literal('dark'), literal('light')])
+
+const readSavedColorMode = (): ColorMode | undefined => {
+  try {
+    // Initialize SSR in system mode so the first render matches the client during hydration.
+    const value = typeof window === 'undefined' ? 'system' : window.localStorage.getItem(storageKey)
+    return validate(colorModeSchema, value) ? (value as ColorMode) : undefined
+  } catch {
+    // An embedded page can block storage, for example in a sandboxed iframe.
+    return undefined
+  }
+}
 
 /** Possible color modes */
 export type ColorMode = 'light' | 'dark' | 'system'
@@ -41,14 +54,15 @@ export function useColorMode(
     overrideColorMode?: ColorMode
     /** Follow a host's current color mode while it supplies one. */
     hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
-    /** Keep this instance's preference separate from the page's saved color mode. */
-    isolated?: boolean
   } = {},
 ) {
-  const { initialColorMode = 'system', overrideColorMode, hostColorMode, isolated = false } = opts
+  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
   const hostMode = computed(() => toValue(hostColorMode))
-  const documentRoot = useDocumentRoot()
-  const colorMode = isolated ? ref<ColorMode>(overrideColorMode ?? initialColorMode) : sharedColorMode
+  const isEmbedded = isShadowRoot(useDocumentRoot())
+  const initialMode = overrideColorMode ?? readSavedColorMode() ?? initialColorMode
+  // Embeds share saved choices with the host without resetting the host's current fallback.
+  const colorMode = isEmbedded ? ref<ColorMode>(initialMode) : sharedColorMode
+  colorMode.value = initialMode
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {
@@ -58,8 +72,15 @@ export function useColorMode(
   /** Sets the color mode to the specified value. */
   function setColorMode(value: ColorMode) {
     colorMode.value = value
-    if (!isolated && typeof window !== 'undefined') {
-      window.localStorage?.setItem('colorMode', value)
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(storageKey, value)
+        // The native storage event only reaches other documents. The host and the embed
+        // can load separate bundles in this document, each with its own reactive state.
+        window.dispatchEvent(new Event(preferenceChangeEvent))
+      } catch {
+        // Keep the current mode usable when the browser blocks storage.
+      }
     }
   }
 
@@ -90,20 +111,22 @@ export function useColorMode(
 
   /** Applies the appropriate color mode class to the body. */
   function applyBodyColorMode(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined' || isShadowRoot(documentRoot)) {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
       return
     }
 
     applyColorMode(appliedColorMode.value)
   }
 
-  // The host and the embed can have different themes. The reference applies its own theme to its layout.
-  if (!isolated) {
-    // Let SSR initialize in system mode in the absence of an explicit override to match hydration.
-    const storedValue = typeof window === 'undefined' ? 'system' : window.localStorage?.getItem('colorMode')
-    const savedColorMode = validate(colorModeSchema, storedValue) ? (storedValue as ColorMode) : null
-    colorMode.value = overrideColorMode ?? savedColorMode ?? initialColorMode
+  if (!isEmbedded) {
     watch([colorMode, systemPreference, hostMode], applyBodyColorMode, { immediate: true })
+  }
+
+  const syncSavedColorMode = (): void => {
+    const saved = readSavedColorMode()
+    if (saved !== undefined) {
+      colorMode.value = saved
+    }
   }
 
   const handleChange = () => {
@@ -116,6 +139,9 @@ export function useColorMode(
     // Now that we are on the client, resolve the real system preference so the
     // color mode updates after hydration instead of mismatching the server.
     systemPreference.value = getSystemModePreference()
+    if (typeof window !== 'undefined') {
+      window.addEventListener(preferenceChangeEvent, syncSavedColorMode)
+    }
 
     if (typeof window !== 'undefined' && typeof window?.matchMedia === 'function') {
       mediaQuery.value = window.matchMedia('(prefers-color-scheme: dark)')
@@ -124,6 +150,9 @@ export function useColorMode(
   })
 
   onUnmounted(() => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(preferenceChangeEvent, syncSavedColorMode)
+    }
     mediaQuery.value?.removeEventListener('change', handleChange)
   })
 

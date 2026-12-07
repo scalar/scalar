@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, nextTick, onMounted, ref } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, onMounted, onUnmounted, ref } from 'vue'
 
 import { DOCUMENT_ROOT_SYMBOL } from '../useDocumentRoot'
 import { useColorMode } from './useColorMode'
 
-// Mock only onMounted, keep real nextTick
+// Run lifecycle hooks without mounting a component in each test.
 vi.mock(import('vue'), async (importOriginal) => ({
   ...(await importOriginal()),
   onMounted: vi.fn((fn) => fn()),
@@ -20,7 +20,20 @@ const createMatchMediaMock = (mode: 'light' | 'dark' = 'dark'): (() => MediaQuer
   return () => mediaQueryListMock as MediaQueryList
 }
 
+const unmountHooks = (): void => {
+  const unmount = vi.mocked(onUnmounted)
+  for (const [cleanup] of unmount.mock.calls) {
+    cleanup()
+  }
+  unmount.mockClear()
+}
+
 describe('useColorMode', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    unmountHooks()
+  })
+
   beforeEach(() => {
     vi.restoreAllMocks()
 
@@ -36,6 +49,7 @@ describe('useColorMode', () => {
     // `systemPreference` is shared module state, so reset it to a fresh `'light'` baseline before
     // each test. A throwaway hook resolves it via the immediate (mocked) `onMounted` above.
     useColorMode()
+    unmountHooks()
   })
 
   it('defaults to system mode preference', () => {
@@ -222,7 +236,7 @@ describe('useColorMode', () => {
   })
 
   it('saves the mode but leaves the body alone inside a shadow root', async () => {
-    // The hooks from the other tests share their state and still follow it on the body, so start without them
+    // The other tests leave body watchers on their shared ref, so start with a fresh module.
     vi.resetModules()
     const { useColorMode } = await import('./useColorMode')
     const { DOCUMENT_ROOT_SYMBOL } = await import('../useDocumentRoot')
