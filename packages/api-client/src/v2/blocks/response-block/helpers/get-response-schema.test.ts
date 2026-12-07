@@ -15,7 +15,7 @@ const responses: ResponsesObject = {
       },
     },
   },
-  '2XX': { content: { 'application/json': { schema: { type: 'string', description: 'Success range' } } } },
+  '2xX': { content: { 'application/json': { schema: { type: 'string', description: 'Success range' } } } },
   '204': {},
   default: { content: { 'application/json': { schema: { type: 'string', description: 'Default response' } } } },
 }
@@ -53,6 +53,19 @@ describe('get-response-schema', () => {
     expect(getResponseSchema(responses, 200, 'application/json; charset=UTF-8; profile=FULL')).toStrictEqual({
       type: 'string',
     })
+  })
+
+  it('uses a parameterized schema when the response omits the declared parameter', () => {
+    const responses: ResponsesObject = {
+      '200': {
+        content: {
+          'application/json; charset=utf-8': { schema: { type: 'object' } },
+          'application/*': { schema: { type: 'string' } },
+        },
+      },
+    }
+    expect(getResponseSchema(responses, 200, 'application/json')).toStrictEqual({ type: 'object' })
+    expect(getResponseSchema(responses, 200, 'application/json; charset=iso-8859-1')).toStrictEqual({ type: 'string' })
   })
 
   it('uses the default for undeclared OpenAPI 2.0 statuses', () => {

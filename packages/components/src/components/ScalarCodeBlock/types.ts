@@ -7,6 +7,6 @@ export type StandardLanguageKey = keyof typeof standardLanguages
 export type CodeAnnotation = {
   /** UTF-16 offset of the property-name token in the displayed code. */
   offset: number
-  /** Text that describes the property. */
+  /** Markdown description presented as plain text in the tooltip. */
   text: string
 }

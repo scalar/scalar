@@ -71,6 +71,81 @@ describe('get-json-property-descriptions', () => {
     ])
   })
 
+  it('uses the property description before descriptions from references or allOf', () => {
+    const code = '{"buyer":{"state":"active"},"seller":{"state":"pending"},"agent":{"state":"ready"}}'
+    const customer = {
+      $ref: '#/components/schemas/Customer',
+      '$ref-value': {
+        type: 'object',
+        description: 'A customer',
+        properties: { state: state('Customer state') },
+      },
+    }
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: {
+        buyer: { ...customer, description: 'The buyer' },
+        seller: { __scalar_: '', allOf: [customer], description: 'The seller' },
+        agent: { __scalar_: '', allOf: [customer, { __scalar_: '', description: 'A customer' }] },
+      },
+    }
+    const [buyer, seller, agent] = [...code.matchAll(/"state"/g)]
+    expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
+      { offset: code.indexOf('"buyer"'), text: 'The buyer' },
+      { offset: buyer!.index, text: 'Customer state' },
+      { offset: code.indexOf('"seller"'), text: 'The seller' },
+      { offset: seller!.index, text: 'Customer state' },
+      { offset: code.indexOf('"agent"'), text: 'A customer' },
+      { offset: agent!.index, text: 'Customer state' },
+    ])
+  })
+
+  it('skips conflicting descriptions among allOf members of a property', () => {
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: { state: { __scalar_: '', allOf: [state('First meaning'), state('Second meaning')] } },
+    }
+    expect(getJsonPropertyDescriptions('{"state":"ok"}', schema)).toStrictEqual([])
+  })
+
+  it('descends into a single compatible union branch and into map values', () => {
+    const code = '{"addresses":{"home":{"city":"Berlin"},"unknown":null,"label":"Postal addresses"}}'
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: {
+        addresses: {
+          type: 'object',
+          properties: { label: state('Map label') },
+          additionalProperties: {
+            __scalar_: '',
+            anyOf: [
+              {
+                $ref: '#/components/schemas/Address',
+                '$ref-value': { type: 'object', properties: { city: state('Address city') } },
+              },
+              { type: 'null' },
+            ],
+          },
+        },
+      },
+    }
+    expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
+      { offset: code.indexOf('"city"'), text: 'Address city' },
+      { offset: code.indexOf('"label"'), text: 'Map label' },
+    ])
+  })
+
+  it('skips a type-based union when another branch could also match', () => {
+    const schema: SchemaObject = {
+      __scalar_: '',
+      oneOf: [
+        { type: 'object', properties: { state: state('Response state') } },
+        { $ref: '#/components/schemas/Unknown' },
+      ],
+    }
+    expect(getJsonPropertyDescriptions('{"state":"ok"}', schema)).toStrictEqual([])
+  })
+
   it('skips ambiguous descriptions in composed schemas and malformed JSON', () => {
     const schema: SchemaObject = {
       type: 'object',

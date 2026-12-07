@@ -126,6 +126,83 @@ describe('ScalarCodeBlock', () => {
     }
   })
 
+  it('gives annotations on the same row one tab stop and presents Markdown as text', async () => {
+    const content = '{"first":1,"second":2}'
+    const wrapper = mount(ScalarCodeBlock, {
+      attachTo: document.body,
+      props: {
+        prettyPrintedContent: content,
+        lang: 'json',
+        annotations: [
+          { offset: content.indexOf('"first"'), text: 'The **first** result. See [the guide](https://example.com).' },
+          { offset: content.indexOf('"second"'), text: 'The `second` result.' },
+        ],
+      },
+    })
+    try {
+      const group = wrapper.get('[role="group"][aria-label="Code sample"]')
+      const [first, second] = group.findAll<HTMLButtonElement>('button[aria-describedby]')
+      expect(first!.text()).toBe('"first"')
+      expect(second!.text()).toBe('"second"')
+      expect(group.attributes('tabindex')).toBe('0')
+      expect(first!.attributes('tabindex')).toBe('0')
+      expect(second!.attributes('tabindex')).toBe('-1')
+      expect(document.getElementById(first!.attributes('aria-describedby') ?? '')?.textContent).toBe(
+        'The first result. See the guide.',
+      )
+
+      first!.element.focus()
+      await first!.trigger('keydown', { key: 'ArrowDown' })
+      expect(document.activeElement).toBe(second!.element)
+      expect(first!.attributes('tabindex')).toBe('-1')
+      expect(second!.attributes('tabindex')).toBe('0')
+
+      await second!.trigger('keydown', { key: 'ArrowUp' })
+      expect(document.activeElement).toBe(first!.element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('navigates to a virtual annotation and restores focus when its row unmounts', async () => {
+    const content = `{\n  "first": 1,\n${Array.from({ length: 140 }, (_, i) => `  "item${i}": ${i},\n`).join('')}  "last": 2\n}`
+    const wrapper = mount(ScalarCodeBlock, {
+      attachTo: document.body,
+      props: {
+        prettyPrintedContent: content,
+        lang: 'json',
+        maxHeight: '240px',
+        annotations: [
+          { offset: content.indexOf('"first"'), text: 'First field' },
+          { offset: content.indexOf('"last"'), text: 'Last field' },
+        ],
+      },
+    })
+    try {
+      const group = wrapper.get<HTMLElement>('[role="group"][aria-label="Code sample"]')
+      const first = group.get<HTMLButtonElement>('button[aria-describedby]')
+      expect(first.text()).toBe('"first"')
+      expect(group.text()).not.toContain('"last"')
+      first.element.focus()
+      await first.trigger('keydown', { key: 'ArrowDown' })
+      await flushPromises()
+
+      const last = group.get<HTMLButtonElement>('button[aria-describedby]')
+      expect(last.text()).toBe('"last"')
+      expect(last.attributes('tabindex')).toBe('0')
+      expect(document.getElementById(last.attributes('aria-describedby') ?? '')?.textContent).toBe('Last field')
+      expect(document.activeElement).toBe(last.element)
+
+      group.element.scrollTop = 0
+      await group.trigger('scroll')
+      expect(group.text()).not.toContain('"last"')
+      expect(document.activeElement).toBe(group.element)
+      expect(group.get('button[aria-describedby]').attributes('tabindex')).toBe('0')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('keeps a long minified response readable without mounting its tokens', async () => {
     const content = '<p>one</p>'.repeat(1024)
     const wrapper = mount(ScalarCodeBlock, {

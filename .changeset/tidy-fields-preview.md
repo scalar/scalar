@@ -3,4 +3,4 @@
 '@scalar/components': patch
 ---
 
-Show OpenAPI field descriptions when users hover or focus documented JSON property names in Test Request’s response preview. Choose the schema by the response status and media type, and keep the JSON copyable as before.
+Show OpenAPI field descriptions in the API Client and Test Request response previews. Hover a documented JSON property or Tab to it and use the arrow keys to move between fields. Tooltips use the schema for the returned status and media type, and copying still gives you the JSON response.

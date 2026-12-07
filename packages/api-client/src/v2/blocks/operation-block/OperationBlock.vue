@@ -872,11 +872,7 @@ onBeforeUnmount(() => {
         <!-- Response Section -->
         <ResponseBlock
           :appVersion
-          :documentedResponses="
-            layout === 'modal'
-              ? (sourceOperation ?? operation).responses
-              : undefined
-          "
+          :documentedResponses="(sourceOperation ?? operation).responses"
           :eventBus
           :executionDisabled="externalExamplesPending"
           :layout

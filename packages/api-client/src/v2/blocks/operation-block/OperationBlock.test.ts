@@ -80,6 +80,7 @@ vi.mock('@/v2/blocks/response-block', () => ({
     name: 'ResponseBlock',
     props: [
       'appVersion',
+      'documentedResponses',
       'eventBus',
       'layout',
       'plugins',
@@ -250,6 +251,21 @@ describe('OperationBlock', () => {
   afterEach(() => {
     responseCache.clear()
   })
+
+  it.each<ClientLayout>(['modal', 'web', 'desktop'])(
+    'supplies the documented responses to the %s preview',
+    (layout) => {
+      const responses = { '200': { description: 'Documented response' } }
+      const wrapper = mount(OperationBlock, {
+        props: { ...createDefaultProps(), layout, operation: createMockOperation({ responses }) },
+      })
+      try {
+        expect(wrapper.findComponent({ name: 'ResponseBlock' }).props('documentedResponses')).toStrictEqual(responses)
+      } finally {
+        wrapper.unmount()
+      }
+    },
+  )
 
   it('opens the resolved GET destination without sending a request through the proxy', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)

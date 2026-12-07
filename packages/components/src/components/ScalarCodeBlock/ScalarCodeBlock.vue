@@ -41,6 +41,7 @@ import {
   syntaxHighlightLines,
 } from '@scalar/highlight/compat'
 import { ScalarIconCaretDown, ScalarIconCaretRight } from '@scalar/icons'
+import { plainTextFromMarkdown } from '@scalar/markdown'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
@@ -180,30 +181,68 @@ const annotatedLineOffsets = computed(() => {
   return offsets
 })
 
-/** Render the same syntax scopes as the HTML highlighter on lines with a tooltip. */
-const annotateLine = (line: string, index: number) => {
-  const descriptions = annotationsByOffset.value
-  const lineOffset = annotatedLineOffsets.value.get(index)
-  if (
-    !descriptions ||
-    lineOffset === undefined ||
-    line.length > MAX_HIGHLIGHTED_LINE_LENGTH
-  ) {
-    return undefined
-  }
-  const parts = tokenize(line, language.value).map(
-    ({ scope, text, start }) => ({
-      className: scope === null ? undefined : hljsClass(scope),
-      text,
-      description:
-        scope === 'property' ? descriptions.get(start + lineOffset) : undefined,
-      start,
-    }),
-  )
-  return parts.some(({ description }) => description !== undefined)
-    ? parts
-    : undefined
+type AnnotatedPart = {
+  className: string | undefined
+  text: string
+  start: number
+  annotation?: CodeAnnotation
 }
+
+/** Tokenize annotated lines on demand and reuse their parts as rows enter and leave the viewport. */
+const annotateLine = computed(() => {
+  const descriptions = annotationsByOffset.value
+  if (!descriptions) return undefined
+
+  const offsets = annotatedLineOffsets.value
+  const lines = sourceLines.value
+  const lang = language.value
+  const partsByLine = new Map<number, AnnotatedPart[] | undefined>()
+  const plainDescriptions = new Map<string, string>()
+
+  return (index: number): AnnotatedPart[] | undefined => {
+    const lineOffset = offsets.get(index)
+    const line = lines[index]
+    if (
+      lineOffset === undefined ||
+      !line ||
+      line.length > MAX_HIGHLIGHTED_LINE_LENGTH
+    ) {
+      return undefined
+    }
+    if (partsByLine.has(index)) {
+      return partsByLine.get(index)
+    }
+
+    const parts = tokenize(line, lang).map(
+      ({ scope, text, start }): AnnotatedPart => {
+        const part = {
+          className:
+            scope === null ? undefined : (hljsClass(scope) ?? undefined),
+          text,
+          start,
+        }
+        const offset = start + lineOffset
+        const markdown =
+          scope === 'property' ? descriptions.get(offset) : undefined
+        if (!markdown) {
+          return part
+        }
+        const description =
+          plainDescriptions.get(markdown) ?? plainTextFromMarkdown(markdown)
+        plainDescriptions.set(markdown, description)
+        return description
+          ? { ...part, annotation: { offset, text: description } }
+          : part
+      },
+    )
+    const result = parts.some(({ annotation }) => annotation)
+      ? parts
+      : undefined
+    partsByLine.set(index, result)
+    return result
+  }
+})
+
 // Credentials must never be exposed on plain lines while highlighting catches up.
 const isVirtual = computed(
   () =>
@@ -228,12 +267,18 @@ const foldRanges = computed(() =>
 )
 const folded = ref(new Map<number, number>())
 const activeFold = ref<number>()
+const activeAnnotation = ref<number>()
 const scroll = ref<HTMLElement | null>(null)
 const rowSizeProbe = ref<HTMLElement | null>(null)
 
 watch([prettyContent, language, () => foldable], () => {
   folded.value.clear()
   activeFold.value = undefined
+  activeAnnotation.value = undefined
+})
+
+watch(annotationsByOffset, () => {
+  activeAnnotation.value = undefined
 })
 
 const highlightedLines = computed(() =>
@@ -276,7 +321,7 @@ const visibleLines = computed(() => {
   const { start, end } = lineWindow.value
   const lines: {
     html: string | undefined
-    parts: ReturnType<typeof annotateLine>
+    parts: AnnotatedPart[] | undefined
     text: string
     index: number
     canFold: boolean
@@ -296,7 +341,7 @@ const visibleLines = computed(() => {
           ? undefined
           : highlights[index],
       text,
-      parts: annotateLine(text, index),
+      parts: annotateLine.value?.(index),
       index,
       canFold: ranges?.has(index) ?? false,
       collapsed: folded.value.has(index),
@@ -315,6 +360,28 @@ const tabbableFold = computed(() => {
   )
 })
 
+// Keep one annotation in the Tab order and retain native scrolling on the code group.
+const tabbableAnnotation = computed(() => {
+  if (!annotationsByOffset.value) return undefined
+  const offsets = visibleLines.value.flatMap(
+    ({ parts }) =>
+      parts?.flatMap(({ annotation }) =>
+        annotation ? [annotation.offset] : [],
+      ) ?? [],
+  )
+  return (
+    offsets.find((offset) => offset === activeAnnotation.value) ?? offsets[0]
+  )
+})
+
+const codeHelp = computed(() => {
+  const descriptions = []
+  if (tabbableFold.value !== undefined) descriptions.push(`${id}-fold-help`)
+  if (tabbableAnnotation.value !== undefined)
+    descriptions.push(`${id}-annotation-help`)
+  return descriptions.join(' ') || undefined
+})
+
 watch(
   () => (renderedAsRows.value ? visibleLines.value : []),
   (lines) => {
@@ -328,10 +395,9 @@ watch(
           (active?.hasAttribute('data-code-fold')
             ? canFold
             : parts?.some(
-                ({ start, description }) =>
-                  description !== undefined &&
-                  start ===
-                    Number(active?.getAttribute('data-code-annotation')),
+                ({ annotation }) =>
+                  annotation?.offset ===
+                  Number(active?.getAttribute('data-code-annotation')),
               )),
       )
     ) {
@@ -369,6 +435,41 @@ const moveFoldFocus = async (
     scroll.value
       ?.querySelector<HTMLButtonElement>(
         `[data-code-line="${target}"] [data-code-fold]`,
+      )
+      ?.focus()
+    return
+  }
+}
+
+/** Find the next documented field, including another field on the same row or a virtual row. */
+const moveAnnotationFocus = async (
+  event: KeyboardEvent,
+  index: number,
+  offset: number,
+): Promise<void> => {
+  event.preventDefault()
+  const direction = event.key === 'ArrowDown' ? 1 : -1
+  const expanded = expandedLines.value
+  const currentRow = expanded?.indexOf(index) ?? index
+  const rowCount = expanded?.length ?? sourceLines.value.length
+
+  for (let row = currentRow; row >= 0 && row < rowCount; row += direction) {
+    const parts = annotateLine.value?.(sourceLine(row))
+    const ordered = direction === 1 ? parts : parts?.slice().reverse()
+    const target = ordered?.find(
+      ({ annotation }) =>
+        annotation && (annotation.offset - offset) * direction > 0,
+    )?.annotation
+    if (!target) continue
+
+    const { start, end } = lineWindow.value
+    if (row < start || row >= end) {
+      scrollToRow(row)
+      await nextTick()
+    }
+    scroll.value
+      ?.querySelector<HTMLButtonElement>(
+        `[data-code-annotation="${target.offset}"]`,
       )
       ?.focus()
     return
@@ -424,9 +525,7 @@ const { cx } = useBindCx()
     -->
     <div
       ref="scroll"
-      :aria-describedby="
-        tabbableFold === undefined ? undefined : `${id}-fold-help`
-      "
+      :aria-describedby="codeHelp"
       :aria-label="label"
       class="custom-scroll min-h-0 min-w-0 flex-1 overflow-x-auto rounded-[inherit] p-2 -outline-offset-2"
       :class="{ 'scalar-code-viewport': isVirtual }"
@@ -495,10 +594,14 @@ const { cx } = useBindCx()
                   v-for="part in line.parts"
                   :key="part.start">
                   <ScalarCodeAnnotation
-                    v-if="part.description"
+                    v-if="part.annotation"
+                    aria-keyshortcuts="ArrowUp ArrowDown"
                     :class="part.className"
-                    :data-code-annotation="part.start"
-                    :description="part.description">{{ part.text }}</ScalarCodeAnnotation>
+                    :data-code-annotation="part.annotation.offset"
+                    :description="part.annotation.text"
+                    :tabindex="part.annotation.offset === tabbableAnnotation ? 0 : -1"
+                    @focus="activeAnnotation = part.annotation?.offset"
+                    @keydown.up.down="moveAnnotationFocus($event, line.index, part.annotation.offset)">{{ part.text }}</ScalarCodeAnnotation>
                   <span
                     v-else
                     :class="part.className">{{ part.text }}</span>
@@ -530,6 +633,12 @@ const { cx } = useBindCx()
       :id="`${id}-fold-help`"
       class="sr-only select-none">
       Use the Up and Down arrow keys to move between code fold buttons.
+    </span>
+    <span
+      v-if="tabbableAnnotation !== undefined"
+      :id="`${id}-annotation-help`"
+      class="sr-only select-none">
+      Use the Up and Down arrow keys to move between documented fields.
     </span>
     <ScalarCodeBlockCopy
       v-if="showCopy"
