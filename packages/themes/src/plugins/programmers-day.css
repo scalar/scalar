@@ -1,3 +1,5 @@
+@import "./base.css";
+
 /* basic theme */
 .light-mode {
   /* Tractor-feed printout paper, fresh off the line printer */
@@ -29,20 +31,6 @@
 }
 
 /* Sidebar */
-:where(.light-mode *):where(.scalar-api-reference *).t-doc__sidebar,
-:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
-  --scalar-sidebar-background-1: var(--scalar-background-1);
-  --scalar-sidebar-item-hover-color: currentColor;
-  --scalar-sidebar-item-hover-background: var(--scalar-background-2);
-  --scalar-sidebar-item-active-background: var(--scalar-background-accent);
-  --scalar-sidebar-border-color: var(--scalar-border-color);
-  --scalar-sidebar-color-1: var(--scalar-color-1);
-  --scalar-sidebar-color-2: var(--scalar-color-2);
-  --scalar-sidebar-color-active: var(--scalar-color-accent);
-  --scalar-sidebar-search-background: var(--scalar-background-2);
-  --scalar-sidebar-search-border-color: var(--scalar-border-color);
-  --scalar-sidebar-search-color: var(--scalar-color-3);
-}
 :where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
   --scalar-sidebar-background-1: #070b08;
 }
@@ -101,24 +89,7 @@
   text-shadow: 0 0 16px #39ff6a40;
 }
 
-/*
- * Hero section flare: a terminal that has just worked out which day it is, and a 0x100 badge.
- * The flare, the paper and the falling bits sit behind the content, so their parent needs its
- * own stacking context or the page background would paint over them.
- */
-:where(.scalar-api-reference) .references-rendered {
-  isolation: isolate;
-}
-:where(.scalar-api-reference) .section-flare {
-  position: absolute !important;
-  top: 0;
-  right: 0;
-  width: 100%;
-  height: 560px;
-  overflow: hidden;
-  /* Above the falling bits, so the terminal in the hero hides the ones that drift behind it */
-  z-index: -1;
-}
+/* Hero section flare: a terminal that has worked out which day it is, and a 0x100 badge. */
 :where(.dark-mode *):where(.scalar-api-reference *).section-flare {
   background:
     radial-gradient(ellipse 60% 55% at 85% 0%, #39ff6a1f, transparent 70%), linear-gradient(#0d1f12, transparent);
@@ -129,19 +100,10 @@
 }
 
 /*
- * Bits and bytes drift down behind the content across the whole page. The layer is one tile taller
- * than the viewport and slides down by exactly one tile, so the loop is seamless, and it moves with
- * a transform so the browser never repaints the glyphs. The sidebar and header sit above this
- * stacking context, so the bits pass behind them.
+ * Bits and bytes fall behind the content. Both background tiles repeat after 320px.
  */
 :where(.scalar-api-reference) .references-rendered::before {
   content: "";
-  position: fixed;
-  top: -320px;
-  left: 0;
-  right: 0;
-  height: calc(100vh + 320px);
-  pointer-events: none;
   z-index: -2;
   /* Two tiles of different widths, so the glyphs do not line up into an obvious grid */
   background:
@@ -165,9 +127,6 @@
  */
 :where(.scalar-api-reference) .references-rendered::after {
   content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
   z-index: -3;
 }
 :where(.dark-mode *):where(.scalar-api-reference *).references-rendered::after {
@@ -180,10 +139,6 @@
     linear-gradient(#d5d3bf 50%, transparent 0) left 24px top 0 / 1px 6px repeat-y,
     linear-gradient(#d5d3bf 50%, transparent 0) right 24px top 0 / 1px 6px repeat-y,
     repeating-linear-gradient(transparent 0 72px, #d7ebc866 72px 144px);
-}
-
-:where(.scalar-api-reference) .section-flare-item {
-  position: absolute;
 }
 
 /* The terminal, with the answer to "which day is it?" */
@@ -240,11 +195,10 @@
 }
 
 @keyframes scalar-programmers-bitfall {
-  from {
-    transform: translateY(0);
-  }
   to {
-    transform: translateY(320px);
+    background-position:
+      0 320px,
+      90px 320px;
   }
 }
 @keyframes scalar-programmers-blink {
@@ -358,9 +312,6 @@
  * beside (or behind) the title. Only the slim badge fits above the title, so it stays on its own.
  */
 @media (max-width: 1000px) {
-  :where(.scalar-api-reference) .section-flare {
-    top: var(--scalar-header-height, 50px) !important;
-  }
   :where(.scalar-api-reference) .section-flare-item:nth-of-type(1) {
     display: none;
   }
@@ -372,39 +323,5 @@
   /* The narrow margins have no room for the sprocket holes, so the paper keeps only its green bars */
   :where(.light-mode *):where(.scalar-api-reference *).references-rendered::after {
     background: repeating-linear-gradient(transparent 0 72px, #d7ebc866 72px 144px);
-  }
-}
-
-/*
- * On short, narrow screens (about 200% zoom) the modal grows to fill the screen, so there is no
- * room around it for the API client decorations and they would cover its header. Keep this query
- * in step with the `zoomed` variant in packages/themes/src/tailwind/variants.css.
- */
-@media (max-width: 720px) and (max-height: 480px) {
-  :where(.scalar-api-reference) .scalar-client--open::before,
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    content: none;
-  }
-}
-
-/* Keep everything still when motion is unwelcome: the bits hang in place, the cursor stays lit, and the client simply opens */
-@media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
-  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n)::after,
-  :where(.scalar-api-reference) .references-rendered::before,
-  :where(.scalar-api-reference) .scalar-client--open {
-    animation: none;
-  }
-  :where(.scalar-api-reference) .scalar-client--open::before,
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    display: none;
-  }
-}
-
-/* Paper and phosphor are for the screen only */
-@media print {
-  :where(.scalar-api-reference) .references-rendered::before,
-  :where(.scalar-api-reference) .references-rendered::after {
-    display: none;
   }
 }

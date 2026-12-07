@@ -1,3 +1,5 @@
+@import "./base.css";
+
 /* basic theme */
 .light-mode {
   /* A sunny picnic: warm napkins and a ketchup accent */
@@ -29,20 +31,6 @@
 }
 
 /* Sidebar */
-:where(.light-mode *):where(.scalar-api-reference *).t-doc__sidebar,
-:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
-  --scalar-sidebar-background-1: var(--scalar-background-1);
-  --scalar-sidebar-item-hover-color: currentColor;
-  --scalar-sidebar-item-hover-background: var(--scalar-background-2);
-  --scalar-sidebar-item-active-background: var(--scalar-background-accent);
-  --scalar-sidebar-border-color: var(--scalar-border-color);
-  --scalar-sidebar-color-1: var(--scalar-color-1);
-  --scalar-sidebar-color-2: var(--scalar-color-2);
-  --scalar-sidebar-color-active: var(--scalar-color-accent);
-  --scalar-sidebar-search-background: var(--scalar-background-2);
-  --scalar-sidebar-search-border-color: var(--scalar-border-color);
-  --scalar-sidebar-search-color: var(--scalar-color-3);
-}
 :where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
   --scalar-sidebar-background-1: #130f0c;
 }
@@ -109,21 +97,7 @@
 /*
  * Hero section flare: a ketchup and mustard squiggle across the top, two hot dogs bobbing on a
  * picnic blanket (by day) or over the embers (by night), and a few drifting sparks or sesame seeds.
- * The flare sits behind the content, so its parent needs its own stacking context or the page
- * background would paint over it.
  */
-:where(.scalar-api-reference) .references-rendered {
-  isolation: isolate;
-}
-:where(.scalar-api-reference) .section-flare {
-  position: absolute !important;
-  top: 0;
-  right: 0;
-  width: 100%;
-  height: 560px;
-  overflow: hidden;
-  z-index: -1;
-}
 :where(.dark-mode *):where(.scalar-api-reference *).section-flare {
   background:
     radial-gradient(ellipse 55% 60% at 88% 0%, #ff5a2a2e, transparent 70%),
@@ -132,10 +106,6 @@
 :where(.light-mode *):where(.scalar-api-reference *).section-flare {
   background:
     radial-gradient(ellipse 60% 60% at 88% 0%, #ffd56a33, transparent 70%), linear-gradient(#fff1dc, transparent);
-}
-
-:where(.scalar-api-reference) .section-flare-item {
-  position: absolute;
 }
 
 /*
@@ -394,9 +364,6 @@
  * squiggle, so the second hot dog and the picnic blanket would crowd it.
  */
 @media (max-width: 1000px) {
-  :where(.scalar-api-reference) .section-flare {
-    top: var(--scalar-header-height, 50px) !important;
-  }
   :where(.scalar-api-reference) .section-flare-item:nth-of-type(4),
   :where(.scalar-api-reference) .section-flare-item:nth-of-type(6) {
     display: none;
@@ -407,29 +374,5 @@
     right: 16px;
     width: 72px;
     height: 33px;
-  }
-}
-
-/*
- * On short, narrow screens (about 200% zoom) the modal grows to fill the screen, so there is no
- * room around it for the API client decorations and they would cover its header. Keep this query
- * in step with the `zoomed` variant in packages/themes/src/tailwind/variants.css.
- */
-@media (max-width: 720px) and (max-height: 480px) {
-  :where(.scalar-api-reference) .scalar-client--open::before,
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    content: none;
-  }
-}
-
-/* Keep everything still when motion is unwelcome: the squiggle is simply there, and the client simply opens */
-@media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
-  :where(.scalar-api-reference) .scalar-client--open {
-    animation: none;
-  }
-  :where(.scalar-api-reference) .scalar-client--open::before,
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    display: none;
   }
 }

@@ -5,7 +5,7 @@ import theme from './valentines-day.css?inline'
 const plugin: ThemePlugin = () => ({
   name: 'valentines-day',
   extensions: [],
-  themes: [{ slug: 'valentines-day', name: "Valentine's Day", theme }],
+  themes: [{ slug: 'valentines-day', name: 'Valentine’s Day', theme }],
 })
 
 export default plugin

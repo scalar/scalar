@@ -5,7 +5,7 @@ import type { ThemePlugin } from './theme-plugin.js'
 const plugin: ThemePlugin = () => ({
   name: 'programmers-day',
   extensions: [],
-  themes: [{ slug: 'programmers-day', name: "Programmer's Day", theme }],
+  themes: [{ slug: 'programmers-day', name: 'Programmer’s Day', theme }],
 })
 
 export default plugin

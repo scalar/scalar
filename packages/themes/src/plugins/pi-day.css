@@ -1,3 +1,5 @@
+@import "./base.css";
+
 /* basic theme */
 .light-mode {
   /* Cream graph paper and a golden crust */
@@ -29,20 +31,6 @@
 }
 
 /* Sidebar */
-:where(.light-mode *):where(.scalar-api-reference *).t-doc__sidebar,
-:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
-  --scalar-sidebar-background-1: var(--scalar-background-1);
-  --scalar-sidebar-item-hover-color: currentColor;
-  --scalar-sidebar-item-hover-background: var(--scalar-background-2);
-  --scalar-sidebar-item-active-background: var(--scalar-background-accent);
-  --scalar-sidebar-border-color: var(--scalar-border-color);
-  --scalar-sidebar-color-1: var(--scalar-color-1);
-  --scalar-sidebar-color-2: var(--scalar-color-2);
-  --scalar-sidebar-color-active: var(--scalar-color-accent);
-  --scalar-sidebar-search-background: var(--scalar-background-2);
-  --scalar-sidebar-search-border-color: var(--scalar-border-color);
-  --scalar-sidebar-search-color: var(--scalar-color-3);
-}
 :where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
   /* The wooden frame around the board */
   --scalar-sidebar-background-1: #111915;
@@ -101,22 +89,11 @@
   text-shadow: 0 0 14px #f1eee426;
 }
 
-/*
- * The page itself: graph paper by day, a dusty chalkboard by night, with digits of pi drifting
- * down over it. Everything sits behind the content, so the parent needs its own stacking context
- * or the page background would paint over it. The sidebar and header sit above this stacking
- * context, so the digits pass behind them.
- */
-:where(.scalar-api-reference) .references-rendered {
-  isolation: isolate;
-}
+/* Graph paper by day, a dusty chalkboard by night. */
 
 /* The paper (or board) scrolls with the content, like a real sheet would */
 :where(.scalar-api-reference) .references-rendered::before {
   content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
   z-index: -3;
 }
 :where(.light-mode *):where(.scalar-api-reference *).references-rendered::before {
@@ -141,22 +118,11 @@
 }
 
 /*
- * The digits fall behind the content across the whole page. The layer is one tile taller than the
- * viewport and slides down by exactly one tile, so the loop is seamless, and it moves with a
- * transform so the browser never repaints the digits. They are painted through a mask, so one
- * drawing serves both colour modes.
- *
- * Here and below, each mask drawing sits in a custom property so `-webkit-mask` and `mask` share
- * one copy of it rather than repeating several kilobytes of SVG.
+ * The digits fall behind the content by moving the repeating mask one tile per cycle.
+ * The mask lets both colour modes share the same drawing.
  */
 :where(.scalar-api-reference) .references-rendered::after {
   content: "";
-  position: fixed;
-  top: -360px;
-  left: 0;
-  right: 0;
-  height: calc(100vh + 360px);
-  pointer-events: none;
   z-index: -1;
   background-color: var(--scalar-piday-digits, #f1eee4);
   --scalar-piday-digits-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 360' font-family='ui-monospace,Menlo,Consolas,monospace' font-weight='600'%3E%3Ctext x='36.52' y='43.42' font-size='18' opacity='0.79' transform='rotate(-19 41.92 37.12)'%3E3%3C/text%3E%3Ctext x='93.22' y='67.54' font-size='25' opacity='0.55' transform='rotate(-18 100.72 58.79)'%3E1%3C/text%3E%3Ctext x='160.5' y='47.37' font-size='20' opacity='0.7' transform='rotate(-16 166.5 40.37)'%3E4%3C/text%3E%3Ctext x='244.15' y='60.54' font-size='13' opacity='0.5' transform='rotate(-1 248.05 55.99)'%3E1%3C/text%3E%3Ctext x='312.37' y='56.49' font-size='25' opacity='0.97' transform='rotate(22 319.87 47.74)'%3E5%3C/text%3E%3Ctext x='380.93' y='68.76' font-size='17' opacity='0.63' transform='rotate(19 386.03 62.81)'%3E9%3C/text%3E%3Ctext x='22.71' y='225.54' font-size='18' opacity='0.86' transform='rotate(-4 28.11 219.24)'%3E2%3C/text%3E%3Ctext x='83' y='162.62' font-size='22' opacity='0.69' transform='rotate(-8 89.6 154.92)'%3E6%3C/text%3E%3Ctext x='150.52' y='168.05' font-size='18' opacity='0.68' transform='rotate(1 155.92 161.75)'%3E5%3C/text%3E%3Ctext x='240.48' y='205.72' font-size='24' opacity='0.76' transform='rotate(-9 247.68 197.32)'%3E3%3C/text%3E%3Ctext x='317.14' y='226.16' font-size='15' opacity='0.63' transform='rotate(-2 321.64 220.91)'%3E5%3C/text%3E%3Ctext x='384.44' y='212.5' font-size='22' opacity='0.91' transform='rotate(18 391.04 204.8)'%3E8%3C/text%3E%3Ctext x='21.43' y='330.29' font-size='24' opacity='0.72' transform='rotate(-19 28.63 321.89)'%3E9%3C/text%3E%3Ctext x='105.61' y='310.22' font-size='15' opacity='0.96' transform='rotate(7 110.11 304.97)'%3E7%3C/text%3E%3Ctext x='172.82' y='327.3' font-size='20' opacity='0.95' transform='rotate(21 178.82 320.3)'%3E9%3C/text%3E%3Ctext x='229.32' y='296.74' font-size='23' opacity='0.83' transform='rotate(3 236.22 288.69)'%3E3%3C/text%3E%3Ctext x='314.46' y='346.4' font-size='15' opacity='0.81' transform='rotate(-3 318.96 341.15)'%3E2%3C/text%3E%3Ctext x='377.27' y='324.93' font-size='21' opacity='0.98' transform='rotate(8 383.57 317.58)'%3E3%3C/text%3E%3C/svg%3E");
@@ -173,12 +139,6 @@
 
 /* Hero section flare: a pie on a plate, chalked up with its radius, circumference and area */
 :where(.scalar-api-reference) .section-flare {
-  position: absolute !important;
-  top: 0;
-  right: 0;
-  width: 100%;
-  height: 560px;
-  overflow: hidden;
   /* Below the digits, so they keep drifting in front of the hero */
   z-index: -2;
 }
@@ -188,10 +148,6 @@
 }
 :where(.light-mode *):where(.scalar-api-reference *).section-flare {
   background: radial-gradient(ellipse 55% 60% at 86% 0%, #f2a54e26, transparent 70%);
-}
-
-:where(.scalar-api-reference) .section-flare-item {
-  position: absolute;
 }
 
 /*
@@ -245,11 +201,8 @@
 }
 
 @keyframes scalar-piday-drift {
-  from {
-    transform: translateY(0);
-  }
   to {
-    transform: translateY(360px);
+    mask-position: 0 360px;
   }
 }
 @keyframes scalar-piday-turn {
@@ -316,9 +269,6 @@
 
 /* On small screens the sticky header covers the top of the hero, and the notes would crowd the title */
 @media (max-width: 1000px) {
-  :where(.scalar-api-reference) .section-flare {
-    top: var(--scalar-header-height, 50px) !important;
-  }
   :where(.scalar-api-reference) .section-flare-item:nth-of-type(2),
   :where(.scalar-api-reference) .section-flare-item:nth-of-type(3) {
     display: none;
@@ -329,37 +279,5 @@
     right: 14px;
     width: 44px;
     height: 44px;
-  }
-}
-
-/*
- * On short, narrow screens (about 200% zoom) the modal grows to fill the screen, so there is no
- * room around it for the API client decorations and they would cover its header. Keep this query
- * in step with the `zoomed` variant in packages/themes/src/tailwind/variants.css.
- */
-@media (max-width: 720px) and (max-height: 480px) {
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    content: none;
-  }
-}
-
-/* Keep everything still when motion is unwelcome: the digits hang in the air and the modal simply opens */
-@media (prefers-reduced-motion: reduce) {
-  :where(.scalar-api-reference) .section-flare-item:nth-of-type(n),
-  :where(.scalar-api-reference) .references-rendered::after,
-  :where(.scalar-api-reference) .scalar-client--open {
-    animation: none;
-  }
-  :where(.scalar-api-reference) .scalar-client--open::after {
-    display: none;
-  }
-}
-
-/* Print only the content: the graph paper, falling digits, pie and chalk notes stay on screen */
-@media print {
-  :where(.scalar-api-reference) .references-rendered::before,
-  :where(.scalar-api-reference) .references-rendered::after,
-  :where(.scalar-api-reference) .section-flare {
-    display: none !important;
   }
 }

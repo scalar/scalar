@@ -1,0 +1,85 @@
+/* Keep the sidebar palette in sync with the active theme. */
+:where(.light-mode *):where(.scalar-api-reference *).t-doc__sidebar,
+:where(.dark-mode *):where(.scalar-api-reference *).t-doc__sidebar {
+  --scalar-sidebar-background-1: var(--scalar-background-1);
+  --scalar-sidebar-item-hover-color: currentColor;
+  --scalar-sidebar-item-hover-background: var(--scalar-background-2);
+  --scalar-sidebar-item-active-background: var(--scalar-background-accent);
+  --scalar-sidebar-border-color: var(--scalar-border-color);
+  --scalar-sidebar-color-1: var(--scalar-color-1);
+  --scalar-sidebar-color-2: var(--scalar-color-2);
+  --scalar-sidebar-color-active: var(--scalar-color-accent);
+  --scalar-sidebar-search-background: var(--scalar-background-2);
+  --scalar-sidebar-search-border-color: var(--scalar-border-color);
+  --scalar-sidebar-search-color: var(--scalar-color-3);
+}
+
+/* The decorations sit behind the content and above the reference background. */
+:where(.scalar-api-reference) .references-rendered {
+  isolation: isolate;
+}
+
+/* The artwork tracks the reference's content box inside a host page. */
+:where(.scalar-api-reference) .references-rendered::before,
+:where(.scalar-api-reference) .references-rendered::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:where(.scalar-api-reference) .section-flare {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 560px;
+  overflow: hidden;
+  z-index: -1;
+}
+
+:where(.scalar-api-reference) .section-flare-item {
+  position: absolute;
+}
+
+@media (max-width: 1000px) {
+  :where(.scalar-api-reference) .section-flare {
+    top: var(--scalar-header-height, 50px) !important;
+  }
+}
+
+/*
+ * Match the zoomed Tailwind variant. When the client fills a short, narrow
+ * viewport, its decorations would overlap the header.
+ */
+@media (max-width: 720px) and (max-height: 480px) {
+  .scalar-api-reference .scalar-client--open::before,
+  .scalar-api-reference .scalar-client--open::after {
+    content: none;
+  }
+}
+
+/* The extra specificity lets this override the individual themes. */
+@media (prefers-reduced-motion: reduce) {
+  .scalar-api-reference .section-flare-item:nth-of-type(n),
+  .scalar-api-reference .section-flare-item:nth-of-type(n)::after,
+  .scalar-api-reference .references-rendered::before,
+  .scalar-api-reference .references-rendered::after,
+  .scalar-api-reference .scalar-client--open {
+    animation: none;
+  }
+
+  .scalar-api-reference .scalar-client--open::before,
+  .scalar-api-reference .scalar-client--open::after {
+    display: none;
+  }
+}
+
+@media print {
+  .scalar-api-reference .section-flare,
+  .scalar-api-reference .references-rendered::before,
+  .scalar-api-reference .references-rendered::after,
+  .scalar-api-reference .scalar-client--open::before,
+  .scalar-api-reference .scalar-client--open::after {
+    display: none !important;
+  }
+}
