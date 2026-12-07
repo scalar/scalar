@@ -15,7 +15,7 @@ catalogs:
   '*':
     '@ai-sdk/vue': 4.0.191
     mermaid: 12.4.1
-    '@astrojs/starlight': 0.43.1
+    '@astrojs/starlight': 0.43.2
     '@fastify/basic-auth': ^6.3.1
     '@fastify/http-proxy': ^11.7.2
     '@fastify/swagger': ^9.9.5
