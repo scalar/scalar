@@ -63,14 +63,6 @@
       "semanticCommitScope": "deps"
     },
     {
-      "description": "One weekly GitHub Actions PR across all workflows",
-      "matchManagers": ["github-actions"],
-      "matchDepTypes": ["action"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
-      "groupName": "GitHub Actions",
-      "semanticCommitScope": "actions"
-    },
-    {
       "description": "One weekly Docker PR, including container images used by GitHub Actions",
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
@@ -85,10 +77,24 @@
       "semanticCommitScope": "deps"
     },
     {
-      "description": "Keep updates Renovate flags as breaking out of the weekly groups",
+      "description": "Keep updates Renovate flags as breaking out of the weekly groups by default",
       "matchIsBreaking": true,
       "groupName": null,
       "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Allow major and non-major action updates in the same GitHub Actions group",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "separateMajorMinor": false
+    },
+    {
+      "description": "One weekly GitHub Actions PR across all workflows, including breaking updates",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["major", "minor", "patch", "pin", "digest", "pinDigest"],
+      "groupName": "GitHub Actions",
+      "semanticCommitScope": "actions"
     },
     {
       "description": "Retain review warnings for secret-consuming actions in the weekly GitHub Actions group",
