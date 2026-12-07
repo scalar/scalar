@@ -169,6 +169,20 @@ app.MapScalarApiReference(options =>
 });
 ```
 
+### Theme and Initial Tag
+
+Select the Elysia.js theme and keep the first tag collapsed when the URL has no specific target:
+
+```csharp
+app.MapScalarApiReference(options =>
+{
+    options.Theme = ScalarTheme.Elysiajs;
+    options.DefaultOpenFirstTag = false;
+});
+```
+
+Use `ScalarTheme.Fastify` for the Fastify theme. The first tag opens by default if `DefaultOpenFirstTag` is unset. `ExpandAllTags()` still opens every tag when enabled.
+
 ### OpenAPI Document Route
 
 Customize where Scalar looks for your OpenAPI document:

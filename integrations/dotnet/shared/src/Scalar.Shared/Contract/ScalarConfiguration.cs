@@ -80,6 +80,8 @@ internal sealed class ScalarConfiguration
 
     public required bool? DefaultOpenAllTags { get; init; }
 
+    public required bool? DefaultOpenFirstTag { get; init; }
+
     public required bool? ExpandAllModelSections { get; init; }
 
     public required bool? ExpandAllResponses { get; init; }

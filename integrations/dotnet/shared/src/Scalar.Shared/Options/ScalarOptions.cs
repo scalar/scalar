@@ -163,6 +163,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public bool? DefaultOpenAllTags { get; set; }
 
     /// <summary>
+    /// Controls whether the first tag opens when the URL has no specific target (default: enabled).
+    /// </summary>
+    public bool? DefaultOpenFirstTag { get; set; }
+
+    /// <summary>
     /// Controls whether all model sections are expanded by default (default: collapsed).
     /// </summary>
     public bool? ExpandAllModelSections { get; set; }
