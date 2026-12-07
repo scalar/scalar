@@ -2,9 +2,15 @@
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarIconEye, ScalarIconEyeSlash, ScalarIconX } from '@scalar/icons'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import {
+  type HTMLAttributes,
+  computed,
+  nextTick,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
-import type { VueClassProp } from '@/types/vue'
 import { CodeInputLite } from '@/v2/components/code-input'
 import { useLocalization } from '@/v2/features/localization'
 
@@ -16,7 +22,7 @@ const props = withDefaults(
     id?: string
     type?: string | undefined
     /** Class for the wrapping cell because attrs is bound to the input */
-    containerClass?: VueClassProp | undefined
+    containerClass?: HTMLAttributes['class']
     required?: boolean
     modelValue: string
     /** Allows adding a custom value to the enum dropdown, defaults to true */

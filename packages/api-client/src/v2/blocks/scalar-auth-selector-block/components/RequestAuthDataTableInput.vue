@@ -4,7 +4,6 @@ import { ScalarIconArrowCounterClockwise } from '@scalar/icons'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import { useId, useTemplateRef } from 'vue'
 
-import type { VueClassProp } from '@/types/vue'
 import { DataTableInput } from '@/v2/components/data-table'
 import { useLocalization } from '@/v2/features/localization'
 
@@ -18,7 +17,7 @@ const {
 } = defineProps<{
   /** Restore this credential's current document or configured default. */
   canReset?: boolean
-  containerClass?: VueClassProp
+  containerClass?: string
   environment: XScalarEnvironment
   readOnly?: boolean
   required?: boolean
