@@ -268,8 +268,8 @@ catalogs:
       specifier: ^4.3.5
       version: 4.3.5
     '@tanstack/vue-query':
-      specifier: 5.108.5
-      version: 5.108.5
+      specifier: 5.108.6
+      version: 5.108.6
     '@types/express':
       specifier: 5.0.6
       version: 5.0.6
@@ -3523,7 +3523,7 @@ importers:
         version: link:../../packages/workspace-store
       '@tanstack/vue-query':
         specifier: catalog:*
-        version: 5.108.5(vue@3.5.47(typescript@6.0.3))
+        version: 5.108.6(vue@3.5.47(typescript@6.0.3))
       '@todesktop/runtime':
         specifier: 2.1.4
         version: 2.1.4(supports-color@10.2.2)
@@ -10609,14 +10609,14 @@ packages:
     resolution: {integrity: sha512-DIpUSOhPfQ7u/qfUi/Wgm0wBO56MyBYXGvnlI0NcauDRPqdBUlAZZjW2Dxm92m+k1UWVhKw8YJ4f47+75Aujyw==}
     engines: {node: '>=20'}
 
-  '@tanstack/query-core@5.108.5':
-    resolution: {integrity: sha512-jdRxvdXnM+BnmwRtKUjeSeML/Tqi/Nwe4tzMe9OtnQAZNGDe3fi2W2OeC3Tj1v77o5BtOEJQgjMKXVz+OOxKFQ==}
+  '@tanstack/query-core@5.108.6':
+    resolution: {integrity: sha512-HvF8gQzWHTd3rSQcY/0wa11qeeCXSd5AOiqzJGiE6tSnA81Y61/aEgt9j94FcBPscMNof+ViDnWPBCOOrxW2fw==}
 
   '@tanstack/virtual-core@3.8.4':
     resolution: {integrity: sha512-iO5Ujgw3O1yIxWDe9FgUPNkGjyT657b1WNX52u+Wv1DyBFEpdCdGkuVaky0M3hHFqNWjAmHWTn4wgj9rTr7ZQg==}
 
-  '@tanstack/vue-query@5.108.5':
-    resolution: {integrity: sha512-tojyyTAu7wK60rXlnn+il1/p/a6XEdbVUNDm9Y2XMsejQVmqo3kLVx3TwgW4k1J9HPU7h0V5eQGiJoBdzN1O0A==}
+  '@tanstack/vue-query@5.108.6':
+    resolution: {integrity: sha512-hRQPZgy+moH+FxzKPsFB8Vijak41grGoUZqGf49bzb7LZ7cNEEttDmYEu7XVSdei9DEttKOwnfXVbe65JYFIEg==}
     peerDependencies:
       '@vue/composition-api': ^1.1.2
       vue: ^2.6.0 || ^3.3.0
@@ -30809,14 +30809,14 @@ snapshots:
     dependencies:
       remove-accents: 0.5.0
 
-  '@tanstack/query-core@5.108.5': {}
+  '@tanstack/query-core@5.108.6': {}
 
   '@tanstack/virtual-core@3.8.4': {}
 
-  '@tanstack/vue-query@5.108.5(vue@3.5.47(typescript@6.0.3))':
+  '@tanstack/vue-query@5.108.6(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@tanstack/match-sorter-utils': 9.2.6
-      '@tanstack/query-core': 5.108.5
+      '@tanstack/query-core': 5.108.6
       '@vue/devtools-api': 6.6.4
       vue: 3.5.47(typescript@6.0.3)
       vue-demi: 0.14.10(vue@3.5.47(typescript@6.0.3))
