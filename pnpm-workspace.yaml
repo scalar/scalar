@@ -14,6 +14,10 @@ packages:
 catalogs:
   '*':
     '@ai-sdk/vue': 4.0.191
+    '@angular/compiler': 22.0.0
+    '@angular/compiler-cli': 22.0.0
+    '@angular/core': 22.0.0
+    '@angular/platform-browser': 22.0.0
     mermaid: 12.4.1
     '@astrojs/starlight': 0.43.2
     '@fastify/basic-auth': ^6.3.1
