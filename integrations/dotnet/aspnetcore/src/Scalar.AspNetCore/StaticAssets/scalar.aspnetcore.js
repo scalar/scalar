@@ -29,9 +29,16 @@ export const getBasePath = (suffix) => {
  * @param {Object} configuration - Scalar configuration object
  * @param {Array<Object>} [configuration.sources=[]] - Array of OpenAPI source configurations
  * @param {string} [modulePath] - Optional path to the custom configuration script
+ * @param {string} [applicationPath] - ASP.NET Core's path base for resolving document URLs on deep links
  */
-export const initialize = async (path, useDynamicBaseServerUrl, configuration = { sources: [] }, modulePath) => {
-  const basePath = getBasePath(path)
+export const initialize = async (
+  path,
+  useDynamicBaseServerUrl,
+  configuration = { sources: [] },
+  modulePath,
+  applicationPath,
+) => {
+  const basePath = applicationPath ?? getBasePath(path)
   const httpUrlPattern = /^https?:\/\//i
 
   const normalizedConfig = {

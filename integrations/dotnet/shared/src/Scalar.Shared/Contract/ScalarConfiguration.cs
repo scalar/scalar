@@ -20,13 +20,22 @@ internal sealed class ScalarConfiguration
 
     public required string[]? TrustedLocalOrigins { get; init; }
 
+    public required ScalarExternalUrlsOptions? ExternalUrls { get; init; }
+
+    [JsonPropertyName("oauth2RedirectUri")]
+    public required string? OAuth2RedirectUri { get; init; }
+
     public required ScalarLocalizationOptions? Localization { get; init; }
 
     public required string[]? ShowExtensions { get; init; }
 
     public required ScalarMultipartNaming? MultipartNaming { get; init; }
 
+    public required ScalarRequestBodyView? DefaultRequestBodyView { get; init; }
+
     public required bool? HideModelNames { get; init; }
+
+    public required string? ModelsSectionLabel { get; init; }
 
     public required int? MaxVisibleRequestBodyProperties { get; init; }
 
@@ -34,13 +43,21 @@ internal sealed class ScalarConfiguration
 
     public required bool? ExpandAllSchemaProperties { get; init; }
 
+    public required bool? SchemaKeyboardNav { get; init; }
+
     public required bool? ShowSidebar { get; init; }
+
+    public required bool? UrlRouting { get; init; }
+
+    public required ScalarPathRoutingOptions? PathRouting { get; init; }
 
     public required bool? ShowBadgesInSidebar { get; init; }
 
     public required OperationTitleSource? OperationTitleSource { get; init; }
 
     public required bool? HideModels { get; init; }
+
+    public required bool? IsEditable { get; init; }
 
     public required bool? HideTestRequestButton { get; init; }
 
@@ -97,7 +114,7 @@ internal sealed class ScalarConfiguration
 
     public required ScalarLayout? Layout { get; init; }
 
-    public required string? Favicon { get; init; }
+    public required string? Favicon { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     [JsonPropertyName("_integration")]

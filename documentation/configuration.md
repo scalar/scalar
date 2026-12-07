@@ -1183,6 +1183,8 @@ const configuration = {
 
 Configuration for path-based routing instead of hash-based routing. Your server must support this routing method.
 
+In ASP.NET Core, set `ScalarOptions.PathRouting` to the [public path of the mapped reference](integrations/aspnetcore/integration.md#section-urls).
+
 ```javascript
 {
   pathRouting: {

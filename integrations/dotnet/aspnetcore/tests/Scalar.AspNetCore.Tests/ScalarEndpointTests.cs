@@ -78,6 +78,49 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
         content.Should().Contain($"\"defaultOpenFirstTag\":{expectedOpenFirstTag}");
     }
 
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.NotFound)]
+    public async Task MapScalarApiReference_HandlesSectionLinksWhenPathRoutingIsEnabled(bool urlRouting, HttpStatusCode expectedStatus)
+    {
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.Configure(app =>
+        {
+            app.UsePathBase("/host");
+            app.UseRouting();
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapScalarApiReference("/docs/reference", options =>
+                {
+                    options.UrlRouting = urlRouting;
+                    options.PathRouting = new ScalarPathRoutingOptions { BasePath = "/host/docs/reference" };
+                    options.AddDocument("v1").AddDocument("v2");
+                });
+                endpoints.MapGet("/docs/reference/health/check", () => "healthy");
+            });
+        }));
+        using var client = localFactory.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        using var response = await client.GetAsync("/host/docs/reference/v2/tag/pets", cancellationToken);
+
+        response.StatusCode.Should().Be(expectedStatus);
+        var health = await client.GetStringAsync("/host/docs/reference/health/check", cancellationToken);
+        health.Should().Be("healthy");
+
+        if (urlRouting)
+        {
+            var content = await response.Content.ReadAsStringAsync(cancellationToken);
+            content.Should().Contain("\"pathRouting\":{\"basePath\":\"/host/docs/reference\"}");
+            content.Should().Contain("openapi/v1.json").And.Contain("openapi/v2.json");
+            content.Should().Contain("src=\"/host/docs/reference/scalar.js\"");
+            content.Should().Contain("from '/host/docs/reference/scalar.aspnetcore.js'");
+            content.Should().Contain("'', '/host')");
+            content.Should().Contain("\"favicon\":\"/host/docs/reference/favicon.svg\"");
+            using var script = await client.GetAsync("/host/docs/reference/scalar.aspnetcore.js", cancellationToken);
+            script.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+    }
+
     [Fact]
     public async Task MapScalarApiReference_ShouldRedirectToTrailingSlash_WhenRequestedWithoutTrailingSlash()
     {

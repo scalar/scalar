@@ -182,9 +182,16 @@ public static class ScalarEndpointRouteBuilderExtensions
         // Handle static assets
         scalarEndpointGroup.MapStaticAssetsEndpoints();
 
-        scalarEndpointGroup.MapGet("/{documentName?}", async (HttpContext httpContext, IOptionsSnapshot<ScalarOptions> optionsSnapshot, string? documentName) =>
+        scalarEndpointGroup.MapGet("/{documentName?}", (HttpContext context, IOptionsSnapshot<ScalarOptions> options, string? documentName) =>
+            RenderReference(context, options, documentName, isSectionPath: false));
+        scalarEndpointGroup.MapGet("/{**documentName}", (HttpContext context, IOptionsSnapshot<ScalarOptions> options) =>
+            RenderReference(context, options, documentName: null, isSectionPath: true)).WithOrder(int.MaxValue);
+
+        return scalarEndpointGroup;
+
+        async Task<IResult> RenderReference(HttpContext httpContext, IOptionsSnapshot<ScalarOptions> optionsSnapshot, string? documentName, bool isSectionPath)
         {
-            if (ShouldRedirectToTrailingSlash(httpContext, documentName, out var redirectUrl))
+            if (!isSectionPath && ShouldRedirectToTrailingSlash(httpContext, documentName, out var redirectUrl))
             {
                 return Results.Redirect(redirectUrl);
             }
@@ -192,8 +199,17 @@ public static class ScalarEndpointRouteBuilderExtensions
             var options = optionsSnapshot.Value;
             await configureOptions(options, httpContext);
 
-            // If a document name is provided as route parameter, clear the document names and add the provided document name
-            if (!string.IsNullOrEmpty(documentName))
+            var pathRouting = options.UrlRouting != false && options.PathRouting?.BasePath is { } basePath && !basePath.StartsWith('#')
+                ? basePath
+                : null;
+
+            if (isSectionPath && pathRouting is null)
+            {
+                return Results.NotFound();
+            }
+
+            // With path routing, the browser resolves the document and section using the complete URL.
+            if (pathRouting is null && !string.IsNullOrEmpty(documentName))
             {
                 options.Documents.Clear();
                 options.AddDocument(documentName);
@@ -216,12 +232,14 @@ public static class ScalarEndpointRouteBuilderExtensions
                 httpContext.Response.Headers.CacheControl = "no-store";
             }
 
-            var html = ScalarHtmlBuilder.BuildIndexHtml(options, httpContext.Request.Path, effectiveNonce, ScalarJavaScriptHelperFile, ScalarJavaScriptFile);
+            var applicationPath = pathRouting is not null && httpContext.Request.PathBase.HasValue
+                ? httpContext.Request.PathBase.ToUriComponent()
+                : null;
+            var html = ScalarHtmlBuilder.BuildIndexHtml(
+                options, httpContext.Request.Path, effectiveNonce, ScalarJavaScriptHelperFile, ScalarJavaScriptFile, pathRouting, applicationPath);
 
             return Results.Content(html, "text/html");
-        });
-
-        return scalarEndpointGroup;
+        }
     }
 
     /// <summary>

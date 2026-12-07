@@ -183,6 +183,48 @@ app.MapScalarApiReference(options =>
 
 Use `ScalarTheme.Fastify` for the Fastify theme. The first tag opens by default if `DefaultOpenFirstTag` is unset. `ExpandAllTags()` still opens every tag when enabled.
 
+### Display and Editor Options
+
+```csharp
+app.MapScalarApiReference(options =>
+{
+    options.ModelsSectionLabel = "Schemas";
+    options.SchemaKeyboardNav = true;
+    options.DefaultRequestBodyView = ScalarRequestBodyView.Form;
+    options.IsEditable = true;
+});
+```
+
+`SchemaKeyboardNav` enables arrow-key navigation between schema disclosure controls. The request editor opens in the form view for supported bodies and falls back to the raw editor for other bodies. `IsEditable` selects the layout for an injected editor.
+
+### Section URLs
+
+Set `options.UrlRouting = false` to keep navigation inside the reference without updating the browser URL. To use URL paths for sections, configure `PathRouting` with the public path of the mapped reference, including any application path base.
+
+```csharp
+app.MapScalarApiReference("/docs", options =>
+{
+    options.PathRouting = new ScalarPathRoutingOptions { BasePath = "/docs" };
+});
+```
+
+This supports opening or refreshing section URLs such as `/docs/tag/pets` directly. `UrlRouting = false` disables path-based navigation.
+
+### Scalar Services and OAuth Redirect URI
+
+```csharp
+app.MapScalarApiReference(options =>
+{
+    options.ExternalUrls = new ScalarExternalUrlsOptions
+    {
+        RegistryUrl = "https://registry.example.com"
+    };
+    options.OAuth2RedirectUri = "myapp://oauth/callback";
+});
+```
+
+`ExternalUrls` also supports `DashboardUrl`, `ProxyUrl`, and `ApiBaseUrl`. Unset service URLs keep their defaults. The default OAuth redirect URI applies when the individual OAuth flow has no redirect URI configured.
+
 ### OpenAPI Document Route
 
 Customize where Scalar looks for your OpenAPI document:

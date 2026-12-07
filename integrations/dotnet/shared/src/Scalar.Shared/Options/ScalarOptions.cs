@@ -34,9 +34,19 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public ScalarMultipartNaming? MultipartNaming { get; set; }
 
     /// <summary>
+    /// Controls the initial editor view for structured request bodies (default: raw).
+    /// </summary>
+    public ScalarRequestBodyView? DefaultRequestBodyView { get; set; }
+
+    /// <summary>
     /// Shows structural types instead of model names in schema labels and operation headings (default: false).
     /// </summary>
     public bool? HideModelNames { get; set; }
+
+    /// <summary>
+    /// Controls the label of the models section in the API Reference.
+    /// </summary>
+    public string? ModelsSectionLabel { get; set; }
 
     /// <summary>
     /// Limits initially visible top-level request body properties (default: 12). Zero shows all; invalid values fall back to 12.
@@ -52,6 +62,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// Controls whether nested schema properties are expanded initially (default: false). Large API descriptions may render more slowly when enabled.
     /// </summary>
     public bool? ExpandAllSchemaProperties { get; set; }
+
+    /// <summary>
+    /// Enables arrow-key navigation between schema disclosure controls.
+    /// </summary>
+    public bool? SchemaKeyboardNav { get; set; }
 
     /// <summary>
     /// Controls the path or URL to a favicon for the documentation.
@@ -84,9 +99,29 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public string[]? TrustedLocalOrigins { get; set; }
 
     /// <summary>
+    /// Overrides the URLs of Scalar services used by the API Reference.
+    /// </summary>
+    public ScalarExternalUrlsOptions? ExternalUrls { get; set; }
+
+    /// <summary>
+    /// Sets the default OAuth 2.0 redirect URI for the API client.
+    /// </summary>
+    public string? OAuth2RedirectUri { get; set; }
+
+    /// <summary>
     /// Controls whether the sidebar is shown (default: shown).
     /// </summary>
     public bool? ShowSidebar { get; set; }
+
+    /// <summary>
+    /// Controls whether navigation updates the browser URL and history (default: enabled).
+    /// </summary>
+    public bool? UrlRouting { get; set; }
+
+    /// <summary>
+    /// Configures section links that use URL paths instead of hashes.
+    /// </summary>
+    public ScalarPathRoutingOptions? PathRouting { get; set; }
 
     /// <summary>
     /// Controls whether x-badges are shown in the sidebar (default: hidden).
@@ -102,6 +137,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// Hides schema models and reusable AsyncAPI messages from the sidebar, search, and content.
     /// </summary>
     public bool? HideModels { get; set; }
+
+    /// <summary>
+    /// Enables the API Reference layout used by injected editors.
+    /// </summary>
+    public bool? IsEditable { get; set; }
 
     /// <summary>
     /// Controls whether the "Download OpenAPI Specification" button is hidden.
