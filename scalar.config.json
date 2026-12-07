@@ -3673,6 +3673,12 @@
                         "description": "Add a Scalar API reference to your AdonisJS application for interactive OpenAPI documentation.",
                         "type": "page"
                       },
+                      "angular": {
+                        "title": "Angular",
+                        "filepath": "documentation/integrations/angular.md",
+                        "description": "Add a lazy-loaded Scalar API reference to an Angular application, including apps with server-side rendering.",
+                        "type": "page"
+                      },
                       "astro": {
                         "title": "Astro",
                         "filepath": "documentation/integrations/astro.md",

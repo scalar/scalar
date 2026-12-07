@@ -164,6 +164,7 @@ And there's an ever-growing list of plugins and integrations:
 - [.NET ASP.NET Core](https://scalar.com/products/api-references/integrations/aspnetcore/integration)
 - [Aspire](https://scalar.com/products/api-references/integrations/aspire)
 - [AdonisJS](https://scalar.com/products/api-references/integrations/adonisjs)
+- [Angular](https://scalar.com/products/api-references/integrations/angular)
 - [Astro](https://scalar.com/products/api-references/integrations/astro)
 - [Django Ninja](https://scalar.com/products/api-references/integrations/django-ninja)
 - [Django](https://scalar.com/products/api-references/integrations/django)
