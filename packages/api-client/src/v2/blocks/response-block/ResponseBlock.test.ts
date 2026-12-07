@@ -62,6 +62,91 @@ describe('ResponseBlock', () => {
     return result.response
   }
 
+  it('shows a focusable description from the returned status and media type in Preview only', async () => {
+    const [error, result] = await sendRequest({
+      isUsingProxy: false,
+      requestPayload: ['https://example.test/response', { method: 'GET' }],
+      customFetch: () =>
+        Promise.resolve(
+          new Response('{"state":"created","undocumented":true}', {
+            status: 201,
+            headers: { 'Content-Type': 'application/vnd.scalar+json; charset=UTF-8' },
+          }),
+        ),
+    })
+    expect(error).toBeNull()
+    assert(result)
+    const wrapper = mount(ResponseBlock, {
+      attachTo: document.body,
+      props: {
+        ...defaultProps,
+        layout: 'modal',
+        response: result.response,
+        documentedResponses: {
+          '200': {
+            content: {
+              'application/vnd.scalar+json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    state: { type: 'string', description: 'The existing resource state.' },
+                  },
+                },
+              },
+            },
+          },
+          '201': {
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: { state: { type: 'string', description: 'Generic JSON state.' } },
+                },
+              },
+              'application/vnd.scalar+json': {
+                schema: {
+                  type: 'object',
+                  properties: { state: { type: 'string', description: 'The newly created resource state.' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      const preview = wrapper.get('[role="group"][aria-label="Response body"]')
+      const fields = preview.findAll<HTMLElement>('[tabindex="0"][aria-describedby]')
+      expect(
+        fields.map((field) => field.text()),
+        preview.html(),
+      ).toStrictEqual(['"state"'])
+      const field = fields[0]!.element
+      field.focus()
+      expect(document.activeElement).toBe(field)
+      await flushPromises()
+      const description = document.getElementById(field.getAttribute('aria-describedby') ?? '')
+      expect(description?.textContent).toBe('The newly created resource state.')
+      const tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+      expect(tooltip?.textContent).toBe('The newly created resource state.')
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+      expect(tooltip?.style.display).toBe('none')
+      expect(description?.textContent).toBe('The newly created resource state.')
+      expect(document.activeElement).toBe(field)
+
+      const raw = wrapper.findAll('button').find((button) => button.text() === 'Raw')
+      assert(raw)
+      await raw.trigger('click')
+      expect(
+        wrapper.get('[role="group"][aria-label="Response body"]').find('[tabindex="0"][aria-describedby]').exists(),
+      ).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it.each([199_999, 200_000, 200_001])('preserves %i bytes of JSON-shaped plain text verbatim', async (size) => {
     // The UTF-8 byte count determines the viewer, even though the decoded string is much shorter.
     const body = JSON.stringify({ x: 'é'.repeat(99_995) + 'x'.repeat(size - 199_998) })

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { MaybeRefSchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { computed, ref, watch } from 'vue'
 
 import { type MediaPreview } from '@/v2/blocks/response-block/helpers/media-types'
@@ -14,6 +15,7 @@ const {
   mode,
   alpha = false,
   content,
+  schema,
 } = defineProps<{
   src: string
   type: string
@@ -21,6 +23,7 @@ const {
   alpha?: boolean | undefined
   /** Decoded body; used when `mode` is `json` for pretty-printed preview (no JSON.parse round-trip). */
   content?: unknown
+  schema?: MaybeRefSchemaObject
 }>()
 
 const { translate } = useLocalization()
@@ -119,7 +122,8 @@ watch(
     v-if="mode === 'json'"
     :content="jsonPreviewContent"
     language="json"
-    prettyPrintJson />
+    prettyPrintJson
+    :schema />
   <ResponseBodyRaw
     v-else-if="mode === 'ndjson'"
     :content="ndjsonPreviewContent"

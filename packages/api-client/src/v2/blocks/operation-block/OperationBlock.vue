@@ -872,9 +872,15 @@ onBeforeUnmount(() => {
         <!-- Response Section -->
         <ResponseBlock
           :appVersion
+          :documentedResponses="
+            layout === 'modal'
+              ? (sourceOperation ?? operation).responses
+              : undefined
+          "
           :eventBus
           :executionDisabled="externalExamplesPending"
           :layout
+          :openapiVersion
           :plugins
           :requestError
           :requestPayload

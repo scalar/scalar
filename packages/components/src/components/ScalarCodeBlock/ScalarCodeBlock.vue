@@ -33,8 +33,10 @@ export default {}
 </script>
 <script lang="ts" setup>
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
+import { tokenize } from '@scalar/highlight'
 import {
   canonicalName,
+  hljsClass,
   syntaxHighlight,
   syntaxHighlightLines,
 } from '@scalar/highlight/compat'
@@ -43,6 +45,7 @@ import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 import ScalarCopyBackdrop from '@/components/ScalarCopy/ScalarCopyBackdrop.vue'
+import ScalarCodeAnnotation from './ScalarCodeAnnotation.vue'
 
 import { ScalarCodeBlockCopy } from '../ScalarCodeBlock'
 import { getCodeFoldRanges } from './get-code-fold-ranges'
@@ -51,11 +54,12 @@ import {
   useCodeHighlighting,
 } from './use-code-highlighting'
 import { useCodeViewport } from './use-code-viewport'
-import type { StandardLanguageKey } from './types'
+import type { CodeAnnotation, StandardLanguageKey } from './types'
 
 type BaseProps = {
   content?: string | object
   prettyPrintedContent?: string
+  annotations?: readonly CodeAnnotation[]
   lang?: StandardLanguageKey | string
   lineNumbers?: boolean
   /** Wrap long lines at the edge of the code scroller. */
@@ -105,6 +109,7 @@ const {
   content,
   prettyPrintedContent,
   hideCredentials,
+  annotations,
 } = defineProps<
   BaseProps &
     (
@@ -147,6 +152,57 @@ const highlightedCode = computed(() => {
 })
 
 const sourceLines = computed(() => prettyContent.value.split('\n'))
+const annotationsByOffset = computed(() =>
+  hideCredentials?.length || !annotations?.length
+    ? undefined
+    : new Map(annotations.map(({ offset, text }) => [offset, text])),
+)
+const annotatedLineOffsets = computed(() => {
+  const descriptions = annotationsByOffset.value
+  const offsets = new Map<number, number>()
+  if (!descriptions) {
+    return offsets
+  }
+  const starts = [...descriptions.keys()].sort((a, b) => a - b)
+  let offset = 0
+  let annotation = 0
+  for (const [index, line] of sourceLines.value.entries()) {
+    const end = offset + line.length
+    if (starts[annotation] !== undefined && starts[annotation]! < end) {
+      offsets.set(index, offset)
+      while (starts[annotation] !== undefined && starts[annotation]! < end) {
+        annotation++
+      }
+    }
+    offset = end + 1
+  }
+  return offsets
+})
+
+/** Render the same syntax scopes as the HTML highlighter on lines with a tooltip. */
+const annotateLine = (line: string, index: number) => {
+  const descriptions = annotationsByOffset.value
+  const lineOffset = annotatedLineOffsets.value.get(index)
+  if (
+    !descriptions ||
+    lineOffset === undefined ||
+    line.length > MAX_HIGHLIGHTED_LINE_LENGTH
+  ) {
+    return undefined
+  }
+  const parts = tokenize(line, language.value).map(
+    ({ scope, text, start }) => ({
+      className: scope === null ? undefined : hljsClass(scope),
+      text,
+      description:
+        scope === 'property' ? descriptions.get(start + lineOffset) : undefined,
+      start,
+    }),
+  )
+  return parts.some(({ description }) => description !== undefined)
+    ? parts
+    : undefined
+}
 // Credentials must never be exposed on plain lines while highlighting catches up.
 const isVirtual = computed(
   () =>
@@ -180,7 +236,7 @@ watch([prettyContent, language, () => foldable], () => {
 })
 
 const highlightedLines = computed(() =>
-  !isVirtual.value && foldRanges.value?.size
+  !isVirtual.value && renderedAsRows.value
     ? syntaxHighlightLines(prettyContent.value, {
         lang: language.value,
         maskCredentials: hideCredentials,
@@ -199,7 +255,8 @@ const expandedLines = computed(() => {
 })
 
 const renderedAsRows = computed(
-  () => isVirtual.value || !!foldRanges.value?.size,
+  () =>
+    isVirtual.value || !!foldRanges.value?.size || !!annotationsByOffset.value,
 )
 
 const { lineWindow, maxColumns, onScroll, scrollToRow, sourceLine } =
@@ -218,6 +275,7 @@ const visibleLines = computed(() => {
   const { start, end } = lineWindow.value
   const lines: {
     html: string | undefined
+    parts: ReturnType<typeof annotateLine>
     text: string
     index: number
     canFold: boolean
@@ -237,6 +295,7 @@ const visibleLines = computed(() => {
           ? undefined
           : highlights[index],
       text,
+      parts: annotateLine(text, index),
       index,
       canFold: ranges?.has(index) ?? false,
       collapsed: folded.value.has(index),
@@ -263,8 +322,16 @@ watch(
     if (
       scroll.value?.contains(row ?? null) &&
       !lines.some(
-        ({ index, canFold }) =>
-          canFold && index === Number(row?.dataset.codeLine),
+        ({ index, canFold, parts }) =>
+          index === Number(row?.dataset.codeLine) &&
+          (active?.hasAttribute('data-code-fold')
+            ? canFold
+            : parts?.some(
+                ({ start, description }) =>
+                  description !== undefined &&
+                  start ===
+                    Number(active?.getAttribute('data-code-annotation')),
+              )),
       )
     ) {
       scroll.value.focus({ preventScroll: true })
@@ -422,8 +489,21 @@ const { cx } = useBindCx()
               </button>
             </span>
             <span class="scalar-code-fold-text">
-              <span
-                v-if="line.html !== undefined"
+              <template v-if="line.parts">
+                <template
+                  v-for="part in line.parts"
+                  :key="part.start">
+                  <ScalarCodeAnnotation
+                    v-if="part.description"
+                    :class="part.className"
+                    :data-code-annotation="part.start"
+                    :description="part.description">{{ part.text }}</ScalarCodeAnnotation>
+                  <span
+                    v-else
+                    :class="part.className">{{ part.text }}</span>
+                </template>
+              </template><span
+                v-else-if="line.html !== undefined"
                 v-html="line.html" /><span v-else>{{ line.text }}</span><span
                 v-if="line.collapsed"
                 aria-hidden="true"

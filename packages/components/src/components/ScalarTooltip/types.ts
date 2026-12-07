@@ -42,6 +42,8 @@ export type TooltipConfiguration = {
    * @default 4
    */
   offset?: MaybeRef<number>
+  /** Use the shared tooltip as the accessible description unless the trigger has its own. */
+  describeTarget?: boolean
   /** The target element ref */
   targetRef: MaybeRef<MaybeElement>
 }

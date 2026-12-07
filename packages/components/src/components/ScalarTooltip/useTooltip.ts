@@ -400,7 +400,9 @@ export function useTooltip(opts: TooltipConfiguration) {
         oldRef.removeEventListener('focus', showTooltip)
         oldRef.removeEventListener('blur', hideTooltip)
 
-        oldRef.removeAttribute('aria-describedby')
+        if (opts.describeTarget !== false) {
+          oldRef.removeAttribute('aria-describedby')
+        }
       }
       if (newRef) {
         newRef.addEventListener('mouseenter', showTooltipAfterDelay)
@@ -408,7 +410,9 @@ export function useTooltip(opts: TooltipConfiguration) {
         newRef.addEventListener('focus', showTooltip)
         newRef.addEventListener('blur', hideTooltip)
 
-        newRef.setAttribute('aria-describedby', ELEMENT_ID)
+        if (opts.describeTarget !== false) {
+          newRef.setAttribute('aria-describedby', ELEMENT_ID)
+        }
       }
     },
     { immediate: true },
@@ -427,7 +431,9 @@ export function useTooltip(opts: TooltipConfiguration) {
       target.removeEventListener('mouseleave', hideTooltip)
       target.removeEventListener('focus', showTooltip)
       target.removeEventListener('blur', hideTooltip)
-      target.removeAttribute('aria-describedby')
+      if (opts.describeTarget !== false) {
+        target.removeAttribute('aria-describedby')
+      }
     }
 
     // If the tooltip is showing on this target hide it
