@@ -520,7 +520,7 @@ overrides:
   serialize-javascript@<7.1.3: 7.1.5
   glob@>=9.0.0 <14.0.2: 15.0.0
   minimatch@>=7.0.0 <11.0.1: 11.0.9
-  uuid@<11.1.1: 11.1.1
+  uuid@<11.1.1: 14.0.3
   zod@>=4.0.0 <4.6.6: ^4.6.7
   fast-uri@3.1.2: 4.2.4
   lodash: 4.18.1
@@ -20369,8 +20369,8 @@ packages:
     resolution: {integrity: sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA==}
     engines: {node: '>= 0.4.0'}
 
-  uuid@11.1.1:
-    resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
   uvm@4.0.2:
@@ -33603,7 +33603,7 @@ snapshots:
       lodash: 4.18.1
       msgpackr: 1.12.1
       semver: 7.8.6
-      uuid: 11.1.1
+      uuid: 14.0.3
     transitivePeerDependencies:
       - supports-color
     optional: true
@@ -41418,7 +41418,7 @@ snapshots:
       mime-format: 2.0.2
       postman-url-encoder: 3.0.8
       semver: 7.7.1
-      uuid: 11.1.1
+      uuid: 14.0.3
 
   postman-sandbox@6.9.0:
     dependencies:
@@ -42964,7 +42964,7 @@ snapshots:
   sockjs@0.3.24:
     dependencies:
       faye-websocket: 0.11.4
-      uuid: 11.1.1
+      uuid: 14.0.3
       websocket-driver: 0.7.5
 
   sonic-boom@4.0.1:
@@ -44784,7 +44784,7 @@ snapshots:
 
   utils-merge@1.0.1: {}
 
-  uuid@11.1.1: {}
+  uuid@14.0.3: {}
 
   uvm@4.0.2:
     dependencies:
