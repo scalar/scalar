@@ -494,12 +494,13 @@ public class ScalarResourceConfiguratorTests
     // Invokes all EnvironmentCallbackAnnotation instances on the resource and resolves IValueProvider
     // values (such as EndpointReference) to strings. Replicates what Aspire's internal
     // EnvironmentVariableEvaluator does, without the dependency on Aspire's test infrastructure.
-    private static async Task<Dictionary<string, string>> GetServiceDiscoveryEnvVarsAsync(ScalarResource resource)
+    private static async Task<Dictionary<string, string>> GetEnvironmentVariablesAsync(ScalarResource resource)
     {
+        using var services = new ServiceCollection().AddOptions().BuildServiceProvider();
         var executionContext = new DistributedApplicationExecutionContext(
             new DistributedApplicationExecutionContextOptions(DistributedApplicationOperation.Run)
             {
-                Services = new ServiceCollection().BuildServiceProvider()
+                Services = services
             });
 
         var envVars = new Dictionary<string, object>();
@@ -547,7 +548,7 @@ public class ScalarResourceConfiguratorTests
 
         scalarBuilder.WithApiReference(apiBuilder);
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         // Both endpoints are injected when no endpointName is specified.
         envVars.Should().ContainKey("services__my-api__https__0")
@@ -566,7 +567,7 @@ public class ScalarResourceConfiguratorTests
         // endpointName: "https" filters service-discovery to only the https endpoint.
         scalarBuilder.WithApiReference(apiBuilder, endpointName: "https");
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         envVars.Should().ContainKey("services__my-api__https__0")
             .WhoseValue.Should().Be("https://localhost:5001");
@@ -584,7 +585,7 @@ public class ScalarResourceConfiguratorTests
         // FileInfo path does not need to exist — no disk I/O occurs during env var resolution.
         scalarBuilder.WithApiReference(apiBuilder, new FileInfo("openapi.json"), endpointName: "https");
 
-        var envVars = await GetServiceDiscoveryEnvVarsAsync(scalarResource);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         envVars.Should().ContainKey("services__my-api__https__0")
             .WhoseValue.Should().Be("https://localhost:5001");
@@ -592,17 +593,73 @@ public class ScalarResourceConfiguratorTests
     }
 
     [Fact]
-    public void RemoveOtlpExporterAnnotations_RemovesOnlyOtlpAnnotations()
+    public async Task AddScalarApiReference_DoesNotSetAspireOtlpEndpointAtStartup()
     {
-        var scalarResource = new ScalarResource(ScalarResourceName);
-        var callbackAnnotation = new EnvironmentCallbackAnnotation(_ => Task.CompletedTask);
-        scalarResource.Annotations.Add(new OtlpExporterAnnotation());
-        scalarResource.Annotations.Add(new OtlpExporterAnnotation { RequiredProtocol = OtlpProtocol.Grpc });
-        scalarResource.Annotations.Add(callbackAnnotation);
+        var builder = DistributedApplication.CreateBuilder([]);
+        var scalarResource = builder.AddScalarApiReference().WithOtlpExporter().Resource;
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().ContainSingle();
 
-        DistributedApplicationBuilderExtensions.RemoveOtlpExporterAnnotations(scalarResource);
+        await PublishBeforeStartAsync(builder);
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
         scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
-        scalarResource.Annotations.Should().Contain(callbackAnnotation);
+        envVars.Should().NotContainKey("OTEL_EXPORTER_OTLP_ENDPOINT");
+    }
+
+    [Fact]
+    public async Task WithScalarOtlpExporter_ConfiguresDirectExportAfterAspireExporterAnnotationsAreRemoved()
+    {
+        var builder = DistributedApplication.CreateBuilder([]);
+        const string endpoint = "http://otel-collector:4318";
+        const string resourceName = "api-docs";
+        var scalar = builder.AddScalarApiReference(resourceName)
+            .WithScalarOtlpExporter(new Uri(endpoint), OtlpProtocol.HttpProtobuf);
+        var scalarResource = scalar.Resource;
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
+        scalar.WithOtlpExporter(OtlpProtocol.Grpc);
+
+        await PublishBeforeStartAsync(builder);
+
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_ENDPOINT").WhoseValue.Should().Be(endpoint + "/");
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_PROTOCOL").WhoseValue.Should().Be("http/protobuf");
+        envVars.Should().ContainKey("OTEL_SERVICE_NAME").WhoseValue.Should().Be(resourceName);
+    }
+
+    [Fact]
+    public async Task WithScalarOtlpExporter_ResolvesCollectorEndpointReference()
+    {
+        var builder = DistributedApplication.CreateBuilder([]);
+        var collector = BuildTestApiResource();
+        var scalarResource = builder.AddScalarApiReference()
+            .WithScalarOtlpExporter(collector.GetEndpoint("http"))
+            .Resource;
+
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
+
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_ENDPOINT").WhoseValue.Should().Be("http://localhost:5000");
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_PROTOCOL").WhoseValue.Should().Be("grpc");
+    }
+
+    [Fact]
+    public void WithScalarOtlpExporter_RejectsHttpJson()
+    {
+        var scalar = DistributedApplication.CreateBuilder([]).AddScalarApiReference();
+
+        var configureExporter = () => scalar.WithScalarOtlpExporter(new Uri("http://otel-collector:4318"), OtlpProtocol.HttpJson);
+
+        configureExporter.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("protocol");
+    }
+
+    private static async Task PublishBeforeStartAsync(IDistributedApplicationBuilder builder)
+    {
+        // Aspire validates these paths when it names resources. Publishing the event does not launch either executable.
+        builder.Configuration["DcpPublisher:CliPath"] = "unused-dcp";
+        builder.Configuration["DcpPublisher:DashboardPath"] = "unused-dashboard";
+
+        await using var services = builder.Services.BuildServiceProvider();
+        var model = services.GetRequiredService<DistributedApplicationModel>();
+        await builder.Eventing.PublishAsync(new BeforeStartEvent(services, model), TestContext.Current.CancellationToken);
     }
 }

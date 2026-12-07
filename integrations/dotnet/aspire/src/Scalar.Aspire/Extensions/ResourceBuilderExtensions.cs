@@ -1,4 +1,4 @@
-﻿using Aspire.Hosting;
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 
 namespace Scalar.Aspire;
@@ -8,6 +8,67 @@ namespace Scalar.Aspire;
 /// </summary>
 public static class ResourceBuilderExtensions
 {
+    /// <summary>
+    /// Exports the Scalar container's OpenTelemetry traces, metrics, and logs to an OTLP endpoint.
+    /// </summary>
+    /// <param name="builder">The Scalar resource builder.</param>
+    /// <param name="endpoint">An absolute HTTP or HTTPS OTLP base URL reachable from inside the container.</param>
+    /// <param name="protocol">The receiver protocol, either gRPC or HTTP/protobuf.</param>
+    /// <returns>The resource builder for the <see cref="ScalarResource"/>.</returns>
+    public static IResourceBuilder<ScalarResource> WithScalarOtlpExporter(
+        this IResourceBuilder<ScalarResource> builder,
+        Uri endpoint,
+        OtlpProtocol protocol = OtlpProtocol.Grpc)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        if (!endpoint.IsAbsoluteUri || endpoint.Scheme is not ("http" or "https"))
+        {
+            throw new ArgumentException("The OTLP endpoint must be an absolute HTTP or HTTPS URL.", nameof(endpoint));
+        }
+
+        return ConfigureScalarOtlpExporter(builder, protocol)
+            .WithEnvironment(EnvironmentVariables.OtlpEndpoint, endpoint.AbsoluteUri);
+    }
+
+    /// <summary>
+    /// Exports the Scalar container's telemetry to an OTLP receiver managed by the AppHost.
+    /// </summary>
+    /// <param name="builder">The Scalar resource builder.</param>
+    /// <param name="endpoint">The receiver's HTTP or HTTPS endpoint reference.</param>
+    /// <param name="protocol">The receiver protocol, either gRPC or HTTP/protobuf.</param>
+    /// <returns>The resource builder for the <see cref="ScalarResource"/>.</returns>
+    public static IResourceBuilder<ScalarResource> WithScalarOtlpExporter(
+        this IResourceBuilder<ScalarResource> builder,
+        EndpointReference endpoint,
+        OtlpProtocol protocol = OtlpProtocol.Grpc)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        if (endpoint.Exists && !endpoint.IsHttp && !endpoint.IsHttps)
+        {
+            throw new ArgumentException("The OTLP endpoint must use HTTP or HTTPS.", nameof(endpoint));
+        }
+
+        return ConfigureScalarOtlpExporter(builder, protocol)
+            .WithEnvironment(EnvironmentVariables.OtlpEndpoint, endpoint);
+    }
+
+    private static IResourceBuilder<ScalarResource> ConfigureScalarOtlpExporter(
+        IResourceBuilder<ScalarResource> builder,
+        OtlpProtocol protocol)
+    {
+        var protocolValue = protocol switch
+        {
+            OtlpProtocol.Grpc => "grpc",
+            OtlpProtocol.HttpProtobuf => "http/protobuf",
+            _ => throw new ArgumentOutOfRangeException(nameof(protocol), protocol, "The OTLP protocol must be gRPC or HTTP/protobuf.")
+        };
+
+        // Supply exporter settings without registering Aspire's automatic dashboard exporter.
+        return builder
+            .WithEnvironment(EnvironmentVariables.OtlpExporterProtocol, protocolValue)
+            .WithEnvironment(EnvironmentVariables.OpenTelemetryServiceName, builder.Resource.Name);
+    }
+
     /// <summary>
     /// Adds an OpenAPI reference to the Scalar resource from another resource with service discovery.
     /// </summary>
@@ -82,7 +143,7 @@ public static class ResourceBuilderExtensions
 
             // Configure after the user's callback so DefaultProxy and PreferHttpsEndpoint are final.
             endpointExpression.Configure(
-                ((ScalarAspireOptions)options).DefaultProxy,
+                ((ScalarAspireOptions) options).DefaultProxy,
                 options.PreferHttpsEndpoint);
         }, BaseDocumentUrl: baseDocumentUrl));
     }
@@ -204,7 +265,7 @@ public static class ResourceBuilderExtensions
 
                 // Configure after the user's callback so DefaultProxy and PreferHttpsEndpoint are final.
                 endpointExpression.Configure(
-                    ((ScalarAspireOptions)options).DefaultProxy,
+                    ((ScalarAspireOptions) options).DefaultProxy,
                     options.PreferHttpsEndpoint);
             }, BaseDocumentUrl: ReferenceExpression.Empty));
     }
