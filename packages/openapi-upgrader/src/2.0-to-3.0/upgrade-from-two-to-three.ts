@@ -992,7 +992,6 @@ export function migrateFormDataParameter(
         schema: {
           type: 'object',
           properties: {},
-          required: [], // Initialize required array
         },
       }
 
@@ -1020,8 +1019,9 @@ export function migrateFormDataParameter(
               formContent.encoding[param.name] = encoding
             }
 
-            // Add to required array if param is required
-            if (param.required && Array.isArray(formContent.schema.required)) {
+            // Only add `required` when a parameter is required: OpenAPI 3.0 does not allow an empty array.
+            if (param.required) {
+              formContent.schema.required ??= []
               formContent.schema.required.push(param.name)
             }
           }
