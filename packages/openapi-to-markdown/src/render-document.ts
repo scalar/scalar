@@ -162,7 +162,8 @@ export const createDocumentRenderer = (): ((
         metadata.push(field('Terms of service', link(info.termsOfService, info.termsOfService)))
       }
       if (info.contact) {
-        const { name, url, email } = info.contact
+        const { url, email } = info.contact
+        const name = info.contact.name?.trim()
         // Separate only the parts that exist, so a contact without a name has no doubled space.
         const contact = [
           ...(name ? [text(name)] : []),

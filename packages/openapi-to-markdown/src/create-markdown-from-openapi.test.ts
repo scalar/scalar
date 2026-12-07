@@ -655,7 +655,7 @@ Test description`
   })
 
   it('renders only the contact details that are set', async () => {
-    const render = async (contact: Record<string, string>) =>
+    const render = async (contact: Record<string, string>): Promise<string | undefined> =>
       (
         await createMarkdownFromOpenApi({
           openapi: '3.1.1',
@@ -666,11 +666,13 @@ Test description`
         .split('\n')
         .find((line) => line.includes('Contact:'))
 
-    expect(await render({ email: 'api@example.com' })).toMatch(/Contact:\*\*\s<api@example\.com>$/)
-    expect(await render({ name: 'API team', url: 'https://example.com' })).toMatch(
-      /Contact:\*\*\sAPI team <https:\/\/example\.com>$/,
+    expect(await render({ email: 'api@example.com' })).toBe('- **Contact:** <api@example.com>')
+    expect(await render({ name: '   ', email: 'api@example.com' })).toBe('- **Contact:** <api@example.com>')
+    expect(await render({ name: '  API team  ', url: 'https://example.com' })).toBe(
+      '- **Contact:** API team <https://example.com>',
     )
     expect(await render({})).toBeUndefined()
+    expect(await render({ name: '   ' })).toBeUndefined()
   })
 
   it('expands a default response schema like any other status', async () => {
