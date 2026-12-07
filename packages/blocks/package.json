@@ -100,7 +100,7 @@
     "@vitejs/plugin-vue": "catalog:*",
     "@vue/test-utils": "catalog:*",
     "jsdom": "catalog:*",
-    "storybook": "10.6.10",
+    "storybook": "11.0.2",
     "tailwindcss": "catalog:*",
     "vite": "catalog:*",
     "vitest": "catalog:*",

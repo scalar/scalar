@@ -161,7 +161,7 @@
     "jsdom": "catalog:*",
     "pbkit": "catalog:*",
     "posthog-js": "catalog:*",
-    "storybook": "10.6.10",
+    "storybook": "11.0.2",
     "tailwindcss": "catalog:*",
     "vite": "catalog:*",
     "vite-plugin-css-injected-by-js": "catalog:*",
