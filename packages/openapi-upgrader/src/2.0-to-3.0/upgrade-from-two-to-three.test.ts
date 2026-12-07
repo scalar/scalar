@@ -1818,6 +1818,96 @@ describe('upgradeFromTwoToThree', () => {
     ])
   })
 
+  it('removes collectionFormat from response headers', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/planets': {
+          get: {
+            responses: {
+              '200': {
+                description: 'A list of planets.',
+                headers: {
+                  'X-Planet-Ids': {
+                    type: 'array',
+                    collectionFormat: 'csv',
+                    items: {
+                      type: 'integer',
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/planets']?.get?.responses?.['200']).toStrictEqual({
+      description: 'A list of planets.',
+      headers: {
+        'X-Planet-Ids': {
+          schema: {
+            type: 'array',
+            items: {
+              type: 'integer',
+            },
+          },
+        },
+      },
+    })
+  })
+
+  it('removes collectionFormat from nested items', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/planets': {
+          get: {
+            parameters: [
+              {
+                name: 'coordinates',
+                in: 'query',
+                type: 'array',
+                collectionFormat: 'pipes',
+                items: {
+                  type: 'array',
+                  collectionFormat: 'csv',
+                  items: {
+                    type: 'number',
+                  },
+                },
+              },
+            ],
+            responses: {
+              '200': {
+                description: 'A list of planets.',
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/planets']?.get?.parameters).toStrictEqual([
+      {
+        name: 'coordinates',
+        in: 'query',
+        style: 'pipeDelimited',
+        explode: false,
+        schema: {
+          type: 'array',
+          items: {
+            type: 'array',
+            items: {
+              type: 'number',
+            },
+          },
+        },
+      },
+    ])
+  })
+
   it('upgrades parameters defined globally and path wide - without body and formData', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

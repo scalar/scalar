@@ -451,6 +451,41 @@ describe('upgrade-fragment', () => {
       explode,
     })
   })
+
+  it('preserves extension data that shares nested parameter items', async () => {
+    const items = {
+      type: 'array',
+      collectionFormat: 'csv',
+      items: { type: 'array', collectionFormat: 'ssv', items: { type: 'number' } },
+    }
+    const result = await upgradeFragment(
+      { name: 'coordinates', in: 'query', type: 'array', collectionFormat: 'pipes', items, 'x-fixture': items },
+      { from: '2.0', to: '3.1', kind: 'parameter' },
+    )
+
+    expect(result.value).toStrictEqual({
+      name: 'coordinates',
+      in: 'query',
+      style: 'pipeDelimited',
+      explode: false,
+      schema: { type: 'array', items: { type: 'array', items: { type: 'array', items: { type: 'number' } } } },
+      'x-fixture': {
+        type: 'array',
+        collectionFormat: 'csv',
+        items: { type: 'array', collectionFormat: 'ssv', items: { type: 'number' } },
+      },
+    })
+  })
+
+  it('rejects cyclic items in an OpenAPI 2.0 header fragment', async () => {
+    const items: { type: 'array'; items?: unknown } = { type: 'array' }
+    items.items = items
+
+    await expect(upgradeFragment({ type: 'array', items }, { from: '2.0', to: '3.1', kind: 'header' })).rejects.toThrow(
+      'Cannot upgrade OpenAPI 2.0 items with a cyclic reference.',
+    )
+  })
+
   it('omits location records for unchanged schema paths', async () => {
     const schema = {
       type: 'object',
