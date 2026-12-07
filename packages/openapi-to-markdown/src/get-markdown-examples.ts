@@ -19,7 +19,7 @@ type MarkdownExample = {
   /** Authored examples stay local; only synthesized fallbacks can be deduplicated. */
   generated?: boolean
 } & (
-  | { value: unknown }
+  | { value: unknown; schemaExample?: true }
   | { externalValue: string }
   | { serializedValue: string }
   | { omitted: true }
@@ -154,10 +154,10 @@ export const getMarkdownExamples = (
     return []
   }
   if (schema.example !== undefined) {
-    return [{ value: schema.example }]
+    return [{ value: schema.example, schemaExample: true }]
   }
   if (Array.isArray(schema.examples) && schema.examples.length) {
-    return schema.examples.map((value) => ({ value }))
+    return schema.examples.map((value) => ({ value, schemaExample: true }))
   }
   if (linked) {
     return []
