@@ -681,6 +681,11 @@ function transformItemsObject<T extends Record<PropertyKey, unknown>>(obj: T): O
     return acc
   }, {})
 
+  // Nested Items Objects can carry their own collectionFormat, which has no schema equivalent.
+  for (let items: unknown = schema.items; isObjectLike(items); items = items.items) {
+    delete items.collectionFormat
+  }
+
   migrateSchema(schema)
   return schema
 }
@@ -770,6 +775,8 @@ export function transformResponseHeader(
 
   const schema = transformItemsObject(header)
   const { xExample, xExamples } = extractXExampleExtensions(header)
+  // OpenAPI 3.x headers always use the `simple` style, so there is no field to carry this over to.
+  delete header.collectionFormat
   const examples = isNonEmptyObject(xExamples)
     ? Object.fromEntries(Object.entries(xExamples).map(([name, value]) => [name, wrapAsExampleObject(value)]))
     : undefined
