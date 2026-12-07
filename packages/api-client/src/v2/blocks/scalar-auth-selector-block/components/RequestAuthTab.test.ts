@@ -1,4 +1,5 @@
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { consoleWarnSpy } from '@test/vitest.setup'
 import { type VueWrapper, mount } from '@vue/test-utils'
 import { assert, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -88,6 +89,36 @@ describe('RequestAuthTab', () => {
       },
     })
   }
+
+  it.each([
+    {
+      auth: 'bearer token',
+      scheme: { type: 'http', scheme: 'bearer', 'x-scalar-secret-token': '' },
+      cellCount: 1,
+    },
+    {
+      auth: 'API key',
+      scheme: { type: 'apiKey', in: 'header', name: 'X-API-Key', 'x-scalar-secret-token': '' },
+      cellCount: 2,
+    },
+  ])('renders static $auth fields with top borders and no class prop warning', ({ scheme, cellCount }) => {
+    const wrapper = mountWithProps({
+      isStatic: true,
+      selectedSecuritySchemas: { auth: [] },
+      securitySchemes: { auth: scheme },
+    })
+
+    const fieldClasses = wrapper.findAllComponents(RequestAuthDataTableInput).map((field) => field.classes())
+    wrapper.unmount()
+
+    expect(fieldClasses).toHaveLength(cellCount)
+    for (const classes of fieldClasses) {
+      expect(classes).toContain('border-t')
+    }
+    expect(consoleWarnSpy.mock.calls.filter(([message]) => String(message).includes('prop "containerClass"'))).toEqual(
+      [],
+    )
+  })
 
   it('edits only the raw credential for a header API key with a prefix', async () => {
     const wrapper = mountWithProps({
