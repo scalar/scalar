@@ -256,8 +256,8 @@ catalogs:
       specifier: 1.65.1
       version: 1.65.1
     '@scalar/sdk':
-      specifier: 0.8.0
-      version: 0.8.0
+      specifier: 0.9.0
+      version: 0.9.0
     '@scalar/typebox':
       specifier: 0.1.4
       version: 0.1.4
@@ -3499,7 +3499,7 @@ importers:
         version: link:../../packages/pre-post-request-scripts
       '@scalar/sdk':
         specifier: catalog:*
-        version: 0.8.0
+        version: 0.9.0
       '@scalar/sidebar':
         specifier: workspace:*
         version: link:../../packages/sidebar
@@ -9710,8 +9710,8 @@ packages:
     resolution: {integrity: sha512-qPniAxmwWkdxC814p3hDA8yn10z0Oi2IDKC66VzYP/4a+YWu4cSs/+1MUdzb+fgvpoK9LLdugqSahxSQpwVY2w==}
     engines: {node: '>=20.9.0'}
 
-  '@scalar/sdk@0.8.0':
-    resolution: {integrity: sha512-zKMecvUssgeXpFP2H04NPh0dz++z2uEwleFPT7ni5oqyzJHedpWmVGtHHCwpGhnfgj+G7D4YOGBQTpoq2P/JQw==}
+  '@scalar/sdk@0.9.0':
+    resolution: {integrity: sha512-wUVZ6/oBtehfd3pdItAU2nsYBRvfnIeA6ZOPEpw1hgcLsYfzVvVAB5NpFjcwn5yttRYZVDFZ3ypb+c7mKHHJtw==}
 
   '@scalar/typebox@0.1.4':
     resolution: {integrity: sha512-HIneHpbcBnB7aSHQQjb88gh41ZVECjRvS6oDkq24atjjJkO+Gzc6zFrMeuypLyFEq/DHMikBgFnNnT2T3rdbaA==}
@@ -29064,7 +29064,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@scalar/sdk@0.8.0': {}
+  '@scalar/sdk@0.9.0': {}
 
   '@scalar/typebox@0.1.4': {}
 
