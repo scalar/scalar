@@ -526,7 +526,7 @@ overrides:
   lodash: 4.18.1
   lodash-es: 4.18.1
   property-information: 7.2.0
-  undici@<8: 7.30.5
+  undici@<8: 8.14.1
   undici@>=8: ^8.14.1
 
 patchedDependencies:
@@ -20046,10 +20046,6 @@ packages:
   undici-types@8.12.3:
     resolution: {integrity: sha512-EXE4ydL3S76dFb27UFjNVZHTyv/TLdATj/KUe29ptdcg6qXL48J2tZ3126E5kICj5jn781OR+XlVH1N6Mz8jbA==}
 
-  undici@7.30.5:
-    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
-    engines: {node: '>=20.18.1'}
-
   undici@8.14.1:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
@@ -23153,7 +23149,7 @@ snapshots:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
-      undici: 7.30.5
+      undici: 8.14.1
     optionalDependencies:
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(jsdom@31.0.1(@noble/hashes@1.8.0))(srvx@1.0.8)(terser@5.51.2)(vite@8.4.1)
 
@@ -25273,7 +25269,7 @@ snapshots:
       semver: 7.8.6
       sumchecker: 3.0.1(supports-color@10.2.2)
     optionalDependencies:
-      undici: 7.30.5
+      undici: 8.14.1
     transitivePeerDependencies:
       - supports-color
 
@@ -25689,7 +25685,7 @@ snapshots:
       fast-querystring: 1.1.2
       fastify-plugin: 6.0.1
       toad-cache: 3.7.0
-      undici: 7.30.5
+      undici: 8.14.1
 
   '@fastify/swagger@9.9.5(supports-color@10.2.2)':
     dependencies:
@@ -33811,7 +33807,7 @@ snapshots:
       parse5: 7.3.0
       parse5-htmlparser2-tree-adapter: 7.1.0
       parse5-parser-stream: 7.1.2
-      undici: 7.30.5
+      undici: 8.14.1
       whatwg-mimetype: 4.0.0
 
   chevrotain@13.2.0:
@@ -37630,7 +37626,7 @@ snapshots:
       saxes: 6.0.0
       symbol-tree: 3.2.4
       tough-cookie: 6.0.1
-      undici: 7.30.5
+      undici: 8.14.1
       w3c-xmlserializer: 5.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
@@ -38818,7 +38814,7 @@ snapshots:
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       sharp: 0.35.5(@types/node@24.19.4)
-      undici: 7.30.5
+      undici: 8.14.1
       workerd: 1.20261201.1
       ws: 8.23.1
       youch: 4.1.0-beta.10
@@ -43952,8 +43948,6 @@ snapshots:
 
   undici-types@8.12.3: {}
 
-  undici@7.30.5: {}
-
   undici@8.14.1: {}
 
   unenv@2.0.0-rc.24:
@@ -46377,7 +46371,7 @@ snapshots:
       esbuild: 0.28.2
       miniflare: 5.20261201.0-beta(@types/node@24.19.4)
       path-to-regexp: 6.3.0
-      undici: 7.30.5
+      undici: 8.14.1
       unenv: 2.0.0-rc.24
       workerd: 1.20261201.1
     optionalDependencies:
