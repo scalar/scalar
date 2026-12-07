@@ -14,6 +14,8 @@ internal static class EnvironmentVariables
 
     public const string OtlpEndpoint = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
+    public const string OtlpExporterProtocol = "OTEL_EXPORTER_OTLP_PROTOCOL";
+
     public const string OpenTelemetryServiceName = "OTEL_SERVICE_NAME";
 
     /// <summary>

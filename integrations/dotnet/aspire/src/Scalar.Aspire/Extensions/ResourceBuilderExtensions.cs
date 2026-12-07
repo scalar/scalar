@@ -13,8 +13,12 @@ public static class ResourceBuilderExtensions
     /// </summary>
     /// <param name="builder">The Scalar resource builder.</param>
     /// <param name="endpoint">An absolute HTTP or HTTPS OTLP base URL reachable from inside the container.</param>
+    /// <param name="protocol">The receiver protocol, either gRPC or HTTP/protobuf.</param>
     /// <returns>The resource builder for the <see cref="ScalarResource"/>.</returns>
-    public static IResourceBuilder<ScalarResource> WithScalarOtlpExporter(this IResourceBuilder<ScalarResource> builder, Uri endpoint)
+    public static IResourceBuilder<ScalarResource> WithScalarOtlpExporter(
+        this IResourceBuilder<ScalarResource> builder,
+        Uri endpoint,
+        OtlpProtocol protocol = OtlpProtocol.Grpc)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         if (!endpoint.IsAbsoluteUri || endpoint.Scheme is not ("http" or "https"))
@@ -22,9 +26,46 @@ public static class ResourceBuilderExtensions
             throw new ArgumentException("The OTLP endpoint must be an absolute HTTP or HTTPS URL.", nameof(endpoint));
         }
 
-        // A literal endpoint lets the container export directly without Aspire allocating a tunnel for OTLP.
+        return ConfigureScalarOtlpExporter(builder, protocol)
+            .WithEnvironment(EnvironmentVariables.OtlpEndpoint, endpoint.AbsoluteUri);
+    }
+
+    /// <summary>
+    /// Exports the Scalar container's telemetry to an OTLP receiver managed by the AppHost.
+    /// </summary>
+    /// <param name="builder">The Scalar resource builder.</param>
+    /// <param name="endpoint">The receiver's HTTP or HTTPS endpoint reference.</param>
+    /// <param name="protocol">The receiver protocol, either gRPC or HTTP/protobuf.</param>
+    /// <returns>The resource builder for the <see cref="ScalarResource"/>.</returns>
+    public static IResourceBuilder<ScalarResource> WithScalarOtlpExporter(
+        this IResourceBuilder<ScalarResource> builder,
+        EndpointReference endpoint,
+        OtlpProtocol protocol = OtlpProtocol.Grpc)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        if (endpoint.Exists && !endpoint.IsHttp && !endpoint.IsHttps)
+        {
+            throw new ArgumentException("The OTLP endpoint must use HTTP or HTTPS.", nameof(endpoint));
+        }
+
+        return ConfigureScalarOtlpExporter(builder, protocol)
+            .WithEnvironment(EnvironmentVariables.OtlpEndpoint, endpoint);
+    }
+
+    private static IResourceBuilder<ScalarResource> ConfigureScalarOtlpExporter(
+        IResourceBuilder<ScalarResource> builder,
+        OtlpProtocol protocol)
+    {
+        var protocolValue = protocol switch
+        {
+            OtlpProtocol.Grpc => "grpc",
+            OtlpProtocol.HttpProtobuf => "http/protobuf",
+            _ => throw new ArgumentOutOfRangeException(nameof(protocol), protocol, "The OTLP protocol must be gRPC or HTTP/protobuf.")
+        };
+
+        // Supply exporter settings without registering Aspire's automatic dashboard exporter.
         return builder
-            .WithEnvironment(EnvironmentVariables.OtlpEndpoint, endpoint.AbsoluteUri)
+            .WithEnvironment(EnvironmentVariables.OtlpExporterProtocol, protocolValue)
             .WithEnvironment(EnvironmentVariables.OpenTelemetryServiceName, builder.Resource.Name);
     }
 

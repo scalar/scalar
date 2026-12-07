@@ -278,15 +278,24 @@ The Scalar API Reference container can export traces, metrics, and logs over OTL
 
 ```csharp
 var scalar = builder.AddScalarApiReference()
-    .WithScalarOtlpExporter(new Uri("http://otel-collector:4318"))
-    .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+    .WithScalarOtlpExporter(new Uri("http://otel-collector:4318"), OtlpProtocol.HttpProtobuf);
 ```
 
-Use the base URL of a receiver reachable from inside the Scalar container, such as an OpenTelemetry Collector or an Aspire dashboard with a reachable OTLP endpoint. For OTLP over gRPC, use the gRPC receiver URL and set `OTEL_EXPORTER_OTLP_PROTOCOL` to `grpc`. You can supply authentication through `OTEL_EXPORTER_OTLP_HEADERS` when required.
+Use the base URL of a receiver reachable from inside the Scalar container, such as an OpenTelemetry Collector or an Aspire dashboard with a reachable OTLP endpoint. For OTLP over gRPC, use the gRPC receiver URL and `OtlpProtocol.Grpc`, the default.
 
-Telemetry uses the Scalar resource name as its service name. Scalar sends it directly to the configured endpoint and bypasses Aspire's automatic OTLP tunnel setup.
+If your AppHost manages the collector, pass its endpoint reference so Aspire can resolve the receiver address. For a receiver that requires authentication, store the complete OTLP headers value in a secret parameter.
 
-Proxy diagnostic messages stay in the container logs because they can include full request and redirect URLs.
+```csharp
+var otlpHeaders = builder.AddParameter("otlp-headers", secret: true);
+
+var scalar = builder.AddScalarApiReference()
+    .WithScalarOtlpExporter(collector.GetEndpoint("otlp-http"), OtlpProtocol.HttpProtobuf)
+    .WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders);
+```
+
+Telemetry uses the Scalar resource name as its service name and includes an instance ID for each container process. Scalar sends it to the configured endpoint and bypasses Aspire's automatic OTLP exporter setup.
+
+Proxy diagnostic messages stay in the container logs because they can include full request and redirect URLs. Scalar exports aggregate HTTP server metrics for proxy requests and omits their request traces.
 
 ## Authentication
 

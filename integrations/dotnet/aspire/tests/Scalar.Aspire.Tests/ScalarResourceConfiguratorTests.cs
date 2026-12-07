@@ -593,13 +593,16 @@ public class ScalarResourceConfiguratorTests
     }
 
     [Fact]
-    public async Task AddScalarApiReference_DoesNotSetOtlpEndpointByDefault()
+    public async Task AddScalarApiReference_DoesNotSetAspireOtlpEndpointAtStartup()
     {
         var builder = DistributedApplication.CreateBuilder([]);
-        var scalarResource = builder.AddScalarApiReference().Resource;
+        var scalarResource = builder.AddScalarApiReference().WithOtlpExporter().Resource;
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().ContainSingle();
 
+        await PublishBeforeStartAsync(builder);
         var envVars = await GetEnvironmentVariablesAsync(scalarResource);
 
+        scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
         envVars.Should().NotContainKey("OTEL_EXPORTER_OTLP_ENDPOINT");
     }
 
@@ -609,18 +612,50 @@ public class ScalarResourceConfiguratorTests
         var builder = DistributedApplication.CreateBuilder([]);
         const string endpoint = "http://otel-collector:4318";
         const string resourceName = "api-docs";
-        var scalarResource = builder.AddScalarApiReference(resourceName)
-            .WithScalarOtlpExporter(new Uri(endpoint))
-            .Resource;
+        var scalar = builder.AddScalarApiReference(resourceName)
+            .WithScalarOtlpExporter(new Uri(endpoint), OtlpProtocol.HttpProtobuf);
+        var scalarResource = scalar.Resource;
         scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
+        scalar.WithOtlpExporter(OtlpProtocol.Grpc);
 
-        scalarResource.Annotations.Add(new OtlpExporterAnnotation());
-        scalarResource.Annotations.Add(new OtlpExporterAnnotation { RequiredProtocol = OtlpProtocol.Grpc });
-        DistributedApplicationBuilderExtensions.RemoveOtlpExporterAnnotations(scalarResource);
+        await PublishBeforeStartAsync(builder);
 
         scalarResource.Annotations.OfType<OtlpExporterAnnotation>().Should().BeEmpty();
         var envVars = await GetEnvironmentVariablesAsync(scalarResource);
         envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_ENDPOINT").WhoseValue.Should().Be(endpoint + "/");
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_PROTOCOL").WhoseValue.Should().Be("http/protobuf");
         envVars.Should().ContainKey("OTEL_SERVICE_NAME").WhoseValue.Should().Be(resourceName);
+    }
+
+    [Fact]
+    public async Task WithScalarOtlpExporter_ResolvesCollectorEndpointReference()
+    {
+        var builder = DistributedApplication.CreateBuilder([]);
+        var collector = BuildTestApiResource();
+        var scalarResource = builder.AddScalarApiReference()
+            .WithScalarOtlpExporter(collector.GetEndpoint("http"))
+            .Resource;
+
+        var envVars = await GetEnvironmentVariablesAsync(scalarResource);
+
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_ENDPOINT").WhoseValue.Should().Be("http://localhost:5000");
+        envVars.Should().ContainKey("OTEL_EXPORTER_OTLP_PROTOCOL").WhoseValue.Should().Be("grpc");
+    }
+
+    [Fact]
+    public void WithScalarOtlpExporter_RejectsHttpJson()
+    {
+        var scalar = DistributedApplication.CreateBuilder([]).AddScalarApiReference();
+
+        var configureExporter = () => scalar.WithScalarOtlpExporter(new Uri("http://otel-collector:4318"), OtlpProtocol.HttpJson);
+
+        configureExporter.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("protocol");
+    }
+
+    private static async Task PublishBeforeStartAsync(IDistributedApplicationBuilder builder)
+    {
+        await using var services = builder.Services.BuildServiceProvider();
+        var model = services.GetRequiredService<DistributedApplicationModel>();
+        await builder.Eventing.PublishAsync(new BeforeStartEvent(services, model), TestContext.Current.CancellationToken);
     }
 }
