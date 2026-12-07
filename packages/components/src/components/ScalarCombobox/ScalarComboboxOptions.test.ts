@@ -76,6 +76,34 @@ describe('ScalarComboboxOptions', () => {
     expect(lookup).not.toHaveBeenCalled()
   })
 
+  it('scrolls to the active option in a shadow root', async ({ onTestFinished }) => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    onTestFinished(() => host.remove())
+    const shadowRoot = host.attachShadow({ mode: 'open' })
+    const container = document.createElement('div')
+    shadowRoot.append(container)
+
+    const wrapper = mount(ScalarComboboxOptions, {
+      attachTo: container,
+      props: { options: singleOptions, modelValue: [singleOptions[1]] },
+    })
+
+    // jsdom has no layout, so place each option 100px below the previous one
+    const list = wrapper.find('[role="listbox"]').element
+    const scrollBy = vi.fn()
+    list.scrollBy = scrollBy
+    wrapper.findAll('[role="option"]').forEach(({ element }, index) => {
+      element.getBoundingClientRect = () => new DOMRect(0, index * 100, 100, 30)
+    })
+
+    await nextTick()
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 130, behavior: 'auto' })
+
+    await wrapper.find('input').trigger('keydown', { key: 'ArrowDown' })
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 230, behavior: 'smooth' })
+  })
+
   describe('with single options', () => {
     it('filters options based on search query', async () => {
       const wrapper = mount(ScalarComboboxOptions, {

@@ -17,6 +17,7 @@ export default {}
   lang="ts"
   generic="O extends Option = Option, G extends OptionGroup<O> = OptionGroup<O>">
 import { ScalarIconMagnifyingGlass, ScalarIconPlus } from '@scalar/icons'
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 
@@ -151,9 +152,15 @@ const listbox = ref<HTMLUListElement | null>(null)
 const scrollToActiveOption = (behavior: ScrollBehavior = 'auto'): void => {
   const list = listbox.value
   const active = activeRef.value
-  const option =
-    active && list?.ownerDocument.getElementById(getOptionId(active))
-  if (!list || !option) {
+  if (!list || !active) {
+    return
+  }
+
+  const root = list.getRootNode()
+  const option = (
+    isShadowRoot(root) ? root : list.ownerDocument
+  ).getElementById(getOptionId(active))
+  if (!option || !list.contains(option)) {
     return
   }
 

@@ -1,21 +1,35 @@
-import { mount } from '@vue/test-utils'
+import {
+  assertClick,
+  assertConsumerListeners,
+  assertEscape,
+  escapeCases,
+  mountPopover,
+  popoverRoots,
+} from '@test/popover-fixture'
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
 import ScalarComboboxPopover from './ScalarComboboxPopover.vue'
 
 describe('ScalarComboboxPopover', () => {
-  it('handles keyboard events correctly', async () => {
-    const wrapper = mount(ScalarComboboxPopover, {
-      slots: {
-        default: '<button>Toggle</button>',
-        popover: '<div test-id="popover-content">Popover Content</div>',
-      },
-    })
+  it.each(escapeCases)('handles Escape from $from in a $root', async ({ root, from }) => {
+    await assertEscape(ScalarComboboxPopover, root, from)
+  })
 
-    const button = wrapper.find('button')
-    await button.trigger('keydown', { key: 'ArrowDown' })
+  it.each(popoverRoots)('opens and closes on click in a %s', async (root) => {
+    await assertClick(ScalarComboboxPopover, root)
+  })
 
-    // Check that the popover content exists instead of the wrapper
-    expect(wrapper.find('[test-id="popover-content"]').exists()).toBeTruthy()
+  it.each([1, 2])('calls %i keydown listener(s) passed by the consumer', async (count) => {
+    await assertConsumerListeners(ScalarComboboxPopover, count)
+  })
+
+  it('opens on ArrowDown', async () => {
+    const { trigger } = mountPopover(ScalarComboboxPopover, 'document')
+    trigger.focus()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }))
+    await nextTick()
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
   })
 })
