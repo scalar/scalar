@@ -31,7 +31,7 @@ jobs:
       version: ${{ steps.changes.outputs.version || steps.release.outputs.version }}
       tag: ${{ steps.tag.outputs.value }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Read selected image tag
@@ -123,7 +123,7 @@ jobs:
       PLAYWRIGHT_VERSION: ${{ needs.prepare.outputs.version }}
       IMAGE_TAG: ${{ inputs.publish && needs.prepare.outputs.tag || needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Build both images
@@ -179,7 +179,7 @@ jobs:
     env:
       IMAGE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Download tested images
