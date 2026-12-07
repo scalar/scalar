@@ -16,6 +16,9 @@ const {
   items,
   indent = 20,
   getHref,
+  // Preserve omitted values so the layout and drag-and-drop defaults can apply.
+  isDraggable = undefined,
+  isDroppable = undefined,
 } = defineProps<{
   /**
    * Layout type for the sidebar.
@@ -51,9 +54,9 @@ const {
    */
   getHref?: (item: Item) => string | undefined
   /**
-   * Prevents this item from being dragged.
+   * Enables dragging. Defaults to enabled in the client layout.
    *
-   * @default true
+   * @default layout === 'client'
    */
   isDraggable?: UseDraggableOptions['isDraggable']
   /**
