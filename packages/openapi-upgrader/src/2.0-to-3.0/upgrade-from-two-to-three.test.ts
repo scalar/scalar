@@ -741,10 +741,56 @@ describe('upgradeFromTwoToThree', () => {
                     },
                     file: { type: 'string', description: 'file to upload', format: 'binary' },
                   },
-                  required: [],
                 },
               },
             },
+          },
+        },
+      },
+    })
+  })
+
+  it('leaves out required on a form schema when no formData parameter is required', () => {
+    // OpenAPI 3.0 requires a `required` array to have at least one item, so `required: []` makes
+    // the upgraded document invalid.
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      info: { title: 'Form', version: '1' },
+      paths: {
+        '/optional': {
+          post: {
+            consumes: ['application/x-www-form-urlencoded'],
+            parameters: [{ name: 'nick', in: 'formData', type: 'string' }],
+            responses: { '204': { description: 'No Content' } },
+          },
+        },
+        '/mixed': {
+          post: {
+            consumes: ['application/x-www-form-urlencoded'],
+            parameters: [
+              { name: 'name', in: 'formData', type: 'string', required: true },
+              { name: 'nick', in: 'formData', type: 'string' },
+            ],
+            responses: { '204': { description: 'No Content' } },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/optional']?.post?.requestBody).toStrictEqual({
+      content: {
+        'application/x-www-form-urlencoded': {
+          schema: { type: 'object', properties: { nick: { type: 'string' } } },
+        },
+      },
+    })
+    expect(result.paths?.['/mixed']?.post?.requestBody).toStrictEqual({
+      content: {
+        'application/x-www-form-urlencoded': {
+          schema: {
+            type: 'object',
+            properties: { name: { type: 'string' }, nick: { type: 'string' } },
+            required: ['name'],
           },
         },
       },
@@ -992,7 +1038,6 @@ describe('upgradeFromTwoToThree', () => {
         'multipart/form-data': {
           schema: {
             type: 'object',
-            required: [],
             properties: {
               tags: {
                 type: 'array',
@@ -1491,7 +1536,7 @@ describe('upgradeFromTwoToThree', () => {
       expect(result.components?.requestBodies?.[name]).toStrictEqual({
         content: {
           'multipart/form-data': {
-            schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } }, required: [] },
+            schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } },
           },
         },
       })
@@ -2191,9 +2236,7 @@ describe('upgradeFromTwoToThree', () => {
         },
       })
       const schema =
-        location === 'body'
-          ? { type: 'string' }
-          : { type: 'object', properties: { caption: { type: 'string' } }, required: [] }
+        location === 'body' ? { type: 'string' } : { type: 'object', properties: { caption: { type: 'string' } } }
       expect(result.paths?.['/pets']).toStrictEqual({
         post: { responses, requestBody: { $ref: '#/components/requestBodies/A' } },
         put: { responses, requestBody: { content: { [overrideMediaType]: { schema } } } },
@@ -2245,7 +2288,7 @@ describe('upgradeFromTwoToThree', () => {
       const schema =
         operationLocation === 'body'
           ? { type: 'integer' }
-          : { type: 'object', properties: { count: { type: 'integer' } }, required: [] }
+          : { type: 'object', properties: { count: { type: 'integer' } } }
       expect(result.paths?.['/pets']).toStrictEqual({
         post: { responses, requestBody: { content: { [mediaType]: { schema } } } },
         put: { responses, requestBody: { $ref: '#/components/requestBodies/Operation' } },
