@@ -250,7 +250,7 @@
     "@playwright/test": "catalog:*",
     "@scalar/use-toasts": "workspace:*",
     "@storybook/addon-docs": "10.6.10",
-    "@storybook/addon-links": "10.6.10",
+    "@storybook/addon-links": "11.0.2",
     "@storybook/vue3-vite": "10.6.10",
     "@tailwindcss/cli": "catalog:*",
     "@tailwindcss/vite": "catalog:*",

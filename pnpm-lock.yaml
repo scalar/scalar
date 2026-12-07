@@ -1771,8 +1771,8 @@ importers:
         specifier: 10.6.10
         version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/addon-links':
-        specifier: 10.6.10
-        version: 10.6.10(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/vue3-vite':
         specifier: 10.6.10
         version: 10.6.10(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.1)(vue@3.5.47(typescript@6.0.3))
@@ -2040,8 +2040,8 @@ importers:
         specifier: 10.6.10
         version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/addon-links':
-        specifier: 10.6.10
-        version: 10.6.10(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/vue3-vite':
         specifier: 10.6.10
         version: 10.6.10(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.1)(vue@3.5.47(typescript@6.0.3))
@@ -2205,8 +2205,8 @@ importers:
         specifier: 10.6.10
         version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/addon-links':
-        specifier: 10.6.10
-        version: 10.6.10(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/vue3-vite':
         specifier: 10.6.10
         version: 10.6.10(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.1)(vue@3.5.47(typescript@6.0.3))
@@ -10205,12 +10205,12 @@ packages:
       '@types/react':
         optional: true
 
-  '@storybook/addon-links@10.6.10':
-    resolution: {integrity: sha512-2klfcLQ5GcHJTLz501INxFOmY4JXvE5DhvBWBaWGVHnU2QcgqvhvanesEpfrL1fthOAyqi33sOjkqFnnAQNOoA==}
+  '@storybook/addon-links@11.0.2':
+    resolution: {integrity: sha512-BEeaG07wZKri05ETaC9bpLMXTspmwU+Kl78TOHA1D3dXGsOvIOYEAfDdaFQtEyOUdyFiIpW1+sFNhEDenrtXEg==}
     peerDependencies:
-      '@types/react': ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-      storybook: ^10.6.10
+      '@types/react': ^18.0.0 || ^19.0.0
+      react: ^18.0.0 || ^19.0.0
+      storybook: ^11.0.2
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -30376,9 +30376,8 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react-dom'
 
-  '@storybook/addon-links@10.6.10(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
+  '@storybook/addon-links@11.0.2(@types/react@19.3.3)(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
     dependencies:
-      '@storybook/global': 5.0.0
       storybook: 10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
