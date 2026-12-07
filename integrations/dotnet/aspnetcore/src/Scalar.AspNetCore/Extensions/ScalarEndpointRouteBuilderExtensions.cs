@@ -169,7 +169,33 @@ public static class ScalarEndpointRouteBuilderExtensions
     /// <br />
     /// You can also provide a document name as a route parameter in the browser (e.g., <c>"/scalar/v1"</c>).
     /// </remarks>
-    public static IEndpointConventionBuilder MapScalarApiReference(this IEndpointRouteBuilder endpoints, [StringSyntax("Route")] string endpointPrefix, Func<ScalarOptions, HttpContext, Task> configureOptions)
+    public static IEndpointConventionBuilder MapScalarApiReference(this IEndpointRouteBuilder endpoints, [StringSyntax("Route")] string endpointPrefix, Func<ScalarOptions, HttpContext, Task> configureOptions) =>
+        MapReference(endpoints, endpointPrefix, configureOptions, mapSectionRoutes: false);
+
+    /// <summary>
+    /// Maps the Scalar API Reference and enables direct requests to paths generated for its sections.
+    /// </summary>
+    /// <param name="endpoints">The endpoint builder on which to map the API Reference.</param>
+    /// <param name="endpointPrefix">The route prefix for the API Reference.</param>
+    /// <param name="pathRouting">Section routing options with the public base path of the API Reference.</param>
+    /// <param name="configureOptions">An optional action to configure the reference for each request.</param>
+    /// <returns>The convention builder for the API Reference endpoints.</returns>
+    public static IEndpointConventionBuilder MapScalarApiReference(
+        this IEndpointRouteBuilder endpoints, [StringSyntax("Route")] string endpointPrefix, ScalarPathRoutingOptions pathRouting, Action<ScalarOptions>? configureOptions = null)
+    {
+        ArgumentNullException.ThrowIfNull(pathRouting);
+        var basePath = pathRouting.BasePath;
+
+        return MapReference(endpoints, endpointPrefix, (options, _) =>
+        {
+            options.PathRouting = new ScalarPathRoutingOptions { BasePath = basePath };
+            configureOptions?.Invoke(options);
+            return Task.CompletedTask;
+        }, mapSectionRoutes: true);
+    }
+
+    private static RouteGroupBuilder MapReference(
+        IEndpointRouteBuilder endpoints, string endpointPrefix, Func<ScalarOptions, HttpContext, Task> configureOptions, bool mapSectionRoutes)
     {
         // Validate the endpoint prefix. The {documentName} placeholder is reserved for the '{documentName?}' route parameter.
         if (endpointPrefix.Contains(DocumentName))
@@ -184,8 +210,12 @@ public static class ScalarEndpointRouteBuilderExtensions
 
         scalarEndpointGroup.MapGet("/{documentName?}", (HttpContext context, IOptionsSnapshot<ScalarOptions> options, string? documentName) =>
             RenderReference(context, options, documentName, isSectionPath: false));
-        scalarEndpointGroup.MapGet("/{**documentName}", (HttpContext context, IOptionsSnapshot<ScalarOptions> options) =>
-            RenderReference(context, options, documentName: null, isSectionPath: true)).WithOrder(int.MaxValue);
+        // Register the fallback only when requested so existing host fallbacks remain eligible.
+        if (mapSectionRoutes)
+        {
+            scalarEndpointGroup.MapGet("/{**documentName}", (HttpContext context, IOptionsSnapshot<ScalarOptions> options) =>
+                RenderReference(context, options, documentName: null, isSectionPath: true)).WithOrder(int.MaxValue);
+        }
 
         return scalarEndpointGroup;
 

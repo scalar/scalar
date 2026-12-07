@@ -1,12 +1,5 @@
-#if SCALAR_ASPIRE
-namespace Scalar.Aspire;
-#elif SCALAR_AZURE_FUNCTIONS
-namespace Scalar.Azure.Functions;
-#elif SCALAR_AWS_LAMBDA
-namespace Scalar.Aws.Lambda;
-#else
+#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
 namespace Scalar.AspNetCore;
-#endif
 
 /// <summary>
 /// Configures the base path for section links in the API Reference.
@@ -18,3 +11,4 @@ public sealed class ScalarPathRoutingOptions
     /// </summary>
     public required string BasePath { get; set; }
 }
+#endif

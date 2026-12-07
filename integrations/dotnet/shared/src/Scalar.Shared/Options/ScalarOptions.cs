@@ -118,10 +118,12 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// </summary>
     public bool? UrlRouting { get; set; }
 
+#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
     /// <summary>
     /// Configures section links that use URL paths instead of hashes.
     /// </summary>
     public ScalarPathRoutingOptions? PathRouting { get; set; }
+#endif
 
     /// <summary>
     /// Controls whether x-badges are shown in the sidebar (default: hidden).

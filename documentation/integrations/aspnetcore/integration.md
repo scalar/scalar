@@ -199,16 +199,13 @@ app.MapScalarApiReference(options =>
 
 ### Section URLs
 
-Set `options.UrlRouting = false` to keep navigation inside the reference without updating the browser URL. To use URL paths for sections, configure `PathRouting` with the public path of the mapped reference, including any application path base.
+Set `options.UrlRouting = false` to keep navigation inside the reference without updating the browser URL. To serve section URLs directly, pass `ScalarPathRoutingOptions` when mapping the reference. Set `BasePath` to its public path, including any application path base.
 
 ```csharp
-app.MapScalarApiReference("/docs", options =>
-{
-    options.PathRouting = new ScalarPathRoutingOptions { BasePath = "/docs" };
-});
+app.MapScalarApiReference("/docs", new ScalarPathRoutingOptions { BasePath = "/docs" });
 ```
 
-This supports opening or refreshing section URLs such as `/docs/tag/pets` directly. `UrlRouting = false` disables path-based navigation.
+This supports opening or refreshing section URLs such as `/docs/tag/pets` directly. `UrlRouting = false` disables path-based navigation. The typed `PathRouting` option is specific to ASP.NET Core. The Aspire, Azure Functions, and AWS Lambda endpoints serve hash-based section links.
 
 ### Scalar Services and OAuth Redirect URI
 

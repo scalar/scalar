@@ -89,10 +89,9 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
             app.UseRouting();
             app.UseEndpoints(endpoints =>
             {
-                endpoints.MapScalarApiReference("/docs/reference", options =>
+                endpoints.MapScalarApiReference("/docs/reference", new ScalarPathRoutingOptions { BasePath = "/host/docs/reference" }, options =>
                 {
                     options.UrlRouting = urlRouting;
-                    options.PathRouting = new ScalarPathRoutingOptions { BasePath = "/host/docs/reference" };
                     options.AddDocument("v1").AddDocument("v2");
                 });
                 endpoints.MapGet("/docs/reference/health/check", () => "healthy");
@@ -119,6 +118,26 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
             using var script = await client.GetAsync("/host/docs/reference/scalar.aspnetcore.js", cancellationToken);
             script.StatusCode.Should().Be(HttpStatusCode.OK);
         }
+    }
+
+    [Fact]
+    public async Task MapScalarApiReference_PreservesHostFallback_WhenSectionRoutesAreNotMapped()
+    {
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.Configure(app =>
+        {
+            app.UseRouting();
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapScalarApiReference();
+                endpoints.MapFallback(() => "host fallback");
+            });
+        }));
+        using var client = localFactory.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var content = await client.GetStringAsync("/scalar/account/missing", cancellationToken);
+
+        content.Should().Be("host fallback");
     }
 
     [Fact]

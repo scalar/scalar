@@ -53,7 +53,9 @@ internal static partial class ScalarOptionsMapper
             ForceDarkModeState = options.ForceThemeMode,
             ShowSidebar = options.ShowSidebar,
             UrlRouting = options.UrlRouting,
+#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
             PathRouting = options.PathRouting,
+#endif
             ShowBadgesInSidebar = options.ShowBadgesInSidebar,
             OperationTitleSource = options.OperationTitleSource,
             WithDefaultFonts = options.DefaultFonts,

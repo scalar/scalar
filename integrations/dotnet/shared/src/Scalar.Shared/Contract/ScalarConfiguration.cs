@@ -49,7 +49,9 @@ internal sealed class ScalarConfiguration
 
     public required bool? UrlRouting { get; init; }
 
+#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
     public required ScalarPathRoutingOptions? PathRouting { get; init; }
+#endif
 
     public required bool? ShowBadgesInSidebar { get; init; }
 
