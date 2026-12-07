@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ScalarIconButton } from '@scalar/components/icon-button'
-import { useModal } from '@scalar/components/modal'
+import { type ModalState, useModal } from '@scalar/components/modal'
 import { ScalarSidebarSearchButton } from '@scalar/components/sidebar'
 import { ScalarTeleport } from '@scalar/components/teleport'
-import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { isMacOS } from '@scalar/helpers/general/is-mac-os'
 import { ScalarIconMagnifyingGlass } from '@scalar/icons'
 import {
@@ -11,19 +10,23 @@ import {
   type ModelsSectionLabel,
 } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
-import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { defaultWindow } from '@vueuse/core'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 
 import { useLocalization } from '@/features/localization'
+import {
+  DEFAULT_SEARCH_HOT_KEY,
+  useSearchShortcut,
+} from '@/features/Search/hooks/useSearchShortcut'
 
 import SearchModal from './SearchModal.vue'
 
 const {
-  searchHotKey = 'k',
+  searchHotKey = DEFAULT_SEARCH_HOT_KEY,
   modelsSectionLabel = DEFAULT_MODELS_SECTION_LABEL,
+  sharedModalState,
 } = defineProps<{
   forceIcon?: boolean
   searchHotKey?: string
@@ -41,12 +44,13 @@ const {
    * header, so the search hotkey still shows the modal.
    */
   teleportModal?: boolean
+  /** The embed owns one dialog so the mobile and desktop buttons share the same Search. */
+  sharedModalState?: ModalState
 }>()
 
 const button = ref<InstanceType<typeof ScalarSidebarSearchButton>>()
-const modalState = useModal()
+const modalState = sharedModalState ?? useModal()
 const { translate } = useLocalization()
-const documentRoot = useDocumentRoot()
 
 /**
  * Whether the user is on macOS, used to show the correct shortcut symbol.
@@ -61,42 +65,25 @@ onMounted(() => {
   isMac.value = isMacOS()
 })
 
-const handleHotKey = (event: Event): void => {
-  if (
-    event instanceof KeyboardEvent &&
-    (isMacOS() ? event.metaKey : event.ctrlKey) &&
-    event.key === searchHotKey
-  ) {
-    event.preventDefault()
-    event.stopPropagation()
+if (!sharedModalState) {
+  useSearchShortcut(defaultWindow, () => searchHotKey, modalState)
 
-    if (modalState.open) {
-      modalState.hide()
-    } else {
-      modalState.show()
-    }
-  }
+  watch(
+    () => modalState.open,
+    async (next, prev) => {
+      if (!next && prev) {
+        await nextTick()
+        button.value?.$el.focus()
+      }
+    },
+  )
 }
 
-watch(
-  () => modalState.open,
-  async (next, prev) => {
-    // Return focus to the button when the modal is closed
-    if (!next && prev) {
-      await nextTick()
-      button.value?.$el.focus()
-    }
-  },
-)
-
-// Keep the shortcut inside the embed so the host page can use the same key combination.
-const keyboardTarget = isShadowRoot(documentRoot) ? documentRoot : defaultWindow
-onMounted(() => keyboardTarget?.addEventListener('keydown', handleHotKey))
-onBeforeUnmount(() =>
-  keyboardTarget?.removeEventListener('keydown', handleHotKey),
-)
-
-function handleClick() {
+const handleClick = (event: MouseEvent): void => {
+  // Give the shared native dialog the clicked button as a focus return target in Safari.
+  if (sharedModalState && event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus({ preventScroll: true })
+  }
   modalState.show()
 }
 </script>
@@ -132,7 +119,7 @@ function handleClick() {
     </template>
   </ScalarSidebarSearchButton>
 
-  <ScalarTeleport v-if="teleportModal">
+  <ScalarTeleport v-if="!sharedModalState && teleportModal">
     <SearchModal
       :document
       :eventBus="eventBus"
@@ -140,7 +127,7 @@ function handleClick() {
       :modelsSectionLabel="modelsSectionLabel" />
   </ScalarTeleport>
   <SearchModal
-    v-else
+    v-else-if="!sharedModalState"
     :document
     :eventBus="eventBus"
     :modalState="modalState"

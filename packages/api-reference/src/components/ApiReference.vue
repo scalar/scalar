@@ -33,6 +33,7 @@ import {
 } from '@scalar/components/color-mode-toggle'
 import { addScalarClassesToHeadless } from '@scalar/components/helpers'
 import { MARKDOWN_RENDER_HOOKS } from '@scalar/components/markdown'
+import { useModal } from '@scalar/components/modal'
 import {
   ScalarSidebarFooter,
   ScalarSidebarSection,
@@ -149,6 +150,11 @@ import {
 } from '@/features/localization'
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
+import SearchModal from '@/features/Search/components/SearchModal.vue'
+import {
+  DEFAULT_SEARCH_HOT_KEY,
+  useSearchShortcut,
+} from '@/features/Search/hooks/useSearchShortcut'
 import { createClientLauncher } from '@/features/test-request-button/client-launcher'
 import { buildModelsIndex } from '@/helpers/build-models-index'
 import { getSystemModePreference } from '@/helpers/color-mode'
@@ -898,6 +904,27 @@ const activeSearchableDocument = computed(() => {
   const document = workspaceStore.workspace.activeDocument
   return isPluginDocument(document) ? undefined : document
 })
+
+// Keep Search available when the responsive sidebar is hidden or the request client is open.
+const embeddedSearchModal = isEmbedded ? useModal() : undefined
+if (isEmbedded && embeddedSearchModal) {
+  useSearchShortcut(
+    documentRoot,
+    () =>
+      mergedConfig.value.hideSearch
+        ? undefined
+        : (mergedConfig.value.searchHotKey ?? DEFAULT_SEARCH_HOT_KEY),
+    embeddedSearchModal,
+  )
+  watch(
+    () => mergedConfig.value.hideSearch,
+    (hidden) => {
+      if (hidden) {
+        embeddedSearchModal.hide()
+      }
+    },
+  )
+}
 
 /**
  * Sidebar entries contributed by plugin views (content.start / content.end).
@@ -2823,6 +2850,13 @@ const sidebarCta = computed((): SidebarCta => {
       ]"
       :dir="apiReferenceLocalization.direction.value"
       :lang="documentLang">
+      <SearchModal
+        v-if="embeddedSearchModal && !mergedConfig.hideSearch"
+        :document="activeSearchableDocument"
+        :eventBus
+        :modalState="embeddedSearchModal"
+        :modelsSectionLabel="mergedConfig.modelsSectionLabel" />
+
       <!-- The Explore Scalar dialog Generate SDK opens where the side panel has no room -->
       <GenerateSdkDialog
         v-if="generateSdk.enabled.value"
@@ -2857,6 +2891,7 @@ const sidebarCta = computed((): SidebarCta => {
             :hideModels="mergedConfig.hideModels"
             :modelsSectionLabel="mergedConfig.modelsSectionLabel"
             :searchHotKey="mergedConfig.searchHotKey"
+            :sharedModalState="embeddedSearchModal"
             :showSidebar="mergedConfig.showSidebar"
             teleportModal />
         </template>
@@ -2901,7 +2936,8 @@ const sidebarCta = computed((): SidebarCta => {
                     :eventBus="eventBus"
                     :hideModels="mergedConfig.hideModels"
                     :modelsSectionLabel="mergedConfig.modelsSectionLabel"
-                    :searchHotKey="mergedConfig.searchHotKey" />
+                    :searchHotKey="mergedConfig.searchHotKey"
+                    :sharedModalState="embeddedSearchModal" />
 
                   <AgentScalarButton v-if="agent.agentEnabled.value" />
                 </template>
@@ -3050,7 +3086,8 @@ const sidebarCta = computed((): SidebarCta => {
                 :eventBus="eventBus"
                 :hideModels="mergedConfig.hideModels"
                 :modelsSectionLabel="mergedConfig.modelsSectionLabel"
-                :searchHotKey="mergedConfig.searchHotKey" />
+                :searchHotKey="mergedConfig.searchHotKey"
+                :sharedModalState="embeddedSearchModal" />
               <template #dark-mode-toggle>
                 <ScalarColorModeToggleIcon
                   v-if="

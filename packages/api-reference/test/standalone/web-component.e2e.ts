@@ -6,8 +6,8 @@ const bundle = join(import.meta.dirname, '../../dist/webComponent/component.js')
 const standaloneBundle = join(import.meta.dirname, '../../dist/browser/standalone.js')
 
 // Linux WebKit reports a Mac user agent, so use the modifier the page uses for Search.
-const searchShortcut = (page: Page): Promise<string> =>
-  page.evaluate(() => (/Mac/.test(navigator.userAgent) ? 'Meta+k' : 'Control+k'))
+const searchShortcut = (page: Page, key = 'k'): Promise<string> =>
+  page.evaluate((shortcutKey) => `${/Mac/.test(navigator.userAgent) ? 'Meta' : 'Control'}+${shortcutKey}`, key)
 
 // Test the shipped bundle without depending on a CDN or an API server.
 test('web component isolates CSS, updates configuration, and survives reconnection', async ({ page }) => {
@@ -194,6 +194,63 @@ test('embedded search stays styled, traps focus, dismisses, and cleans up', asyn
   await page.locator('#host').focus()
   await expect(page.locator('#host')).toBeFocused()
   expect(errors).toEqual([])
+})
+
+test('mobile embed uses one Search dialog from the sidebar and Test Request', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.route('https://component.example.test/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><scalar-api-reference></scalar-api-reference>',
+    }),
+  )
+  await page.goto('https://component.example.test/')
+  await page.evaluate(() => {
+    Object.assign(document.querySelector('scalar-api-reference')!, {
+      configuration: {
+        content: {
+          openapi: '3.1.0',
+          info: { title: 'Mobile Search API', version: '1.0.0' },
+          paths: { '/ping': { get: { summary: 'Ping', responses: { '200': { description: 'OK' } } } } },
+        },
+        searchHotKey: 'f',
+        showDeveloperTools: 'never',
+      },
+    })
+  })
+  await page.addScriptTag({ path: bundle })
+  const element = page.locator('scalar-api-reference')
+  const shortcut = await searchShortcut(page, 'f')
+  const search = element.getByRole('dialog', { name: 'Search', exact: true })
+  const openDialogs = element.locator('dialog[open]')
+
+  await element.getByRole('button', { name: 'Open Menu', exact: true }).click()
+  const searchButton = element.getByRole('button', { name: 'Open Search', exact: false })
+  await searchButton.press(await searchShortcut(page))
+  await expect(openDialogs).toHaveCount(0)
+  await searchButton.press(shortcut)
+  await expect(search.getByRole('combobox')).toBeFocused()
+  await expect(openDialogs).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(openDialogs).toHaveCount(0)
+  await expect(searchButton).toBeFocused()
+  await element.getByRole('button', { name: 'Close Menu', exact: true }).click()
+
+  const trigger = element.getByRole('button', { name: 'Test Request (get /ping)', exact: true }).first()
+  await trigger.press('Enter')
+  const client = element.getByRole('dialog', { name: 'API Client', exact: true })
+  const close = client.getByRole('button', { name: 'Close Client', exact: true })
+  await expect(close).toBeInViewport()
+  await expect(close).toBeFocused()
+  await page.keyboard.press(shortcut)
+  await expect(search.getByRole('combobox')).toBeFocused()
+  await expect(openDialogs).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await expect(openDialogs).toHaveCount(1)
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(openDialogs).toHaveCount(0)
+  await expect(trigger).toBeFocused()
 })
 
 test('tooltips stay inside embedded dialogs and disappear when the embed unmounts', async ({ page }, testInfo) => {
