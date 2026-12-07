@@ -49,6 +49,7 @@
   <!-- Framework-aligned packages and their compatible OpenAPI dependency lines. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <!-- ASP.NET Core 10 requires OpenAPI 2.x; keep its Swashbuckle adapter on the matching supported line. -->
+    <!-- The Renovate rule for the 2.x pin mirrors the upper bound in Microsoft.AspNetCore.OpenApi 10. -->
     <PackageVersion Update="Microsoft.OpenApi" Version="2.13.1" />
     <PackageVersion Update="Swashbuckle.AspNetCore.SwaggerGen" Version="10.3.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
