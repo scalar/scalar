@@ -3,6 +3,7 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Scalar.Aspire.Service;
 using Scalar.Aspire.Service.Endpoints;
 using Scalar.Aspire.Service.Extensions;
 

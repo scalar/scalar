@@ -654,6 +654,10 @@ public class ScalarResourceConfiguratorTests
 
     private static async Task PublishBeforeStartAsync(IDistributedApplicationBuilder builder)
     {
+        // Aspire validates these paths when it names resources. Publishing the event does not launch either executable.
+        builder.Configuration["DcpPublisher:CliPath"] = "unused-dcp";
+        builder.Configuration["DcpPublisher:DashboardPath"] = "unused-dashboard";
+
         await using var services = builder.Services.BuildServiceProvider();
         var model = services.GetRequiredService<DistributedApplicationModel>();
         await builder.Eventing.PublishAsync(new BeforeStartEvent(services, model), TestContext.Current.CancellationToken);
