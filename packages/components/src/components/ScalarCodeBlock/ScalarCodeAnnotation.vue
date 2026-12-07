@@ -37,7 +37,7 @@ const showDescription = (): void => {
     ref="target"
     v-bind="$attrs"
     :aria-describedby="descriptionId"
-    class="inline cursor-help rounded-xs border-0 bg-transparent p-0 text-left underline decoration-dotted underline-offset-3 select-text [font:inherit] focus-visible:outline"
+    class="inline cursor-help rounded border-0 bg-transparent p-0 text-left underline decoration-dotted underline-offset-3 select-text [font:inherit] focus-visible:outline"
     type="button"
     @click="showDescription">
     <slot />
