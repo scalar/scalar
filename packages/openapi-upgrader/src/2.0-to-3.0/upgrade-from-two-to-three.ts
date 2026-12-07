@@ -2,7 +2,7 @@ import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
 import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
-import { isObjectLike } from '@scalar/helpers/object/is-object'
+import { isObject, isObjectLike } from '@scalar/helpers/object/is-object'
 import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { OpenAPIV2, OpenAPIV3 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
@@ -671,20 +671,28 @@ export const parameterSchemaFields = [
   'x-nullable',
 ] as const
 
+/** Copy nested Items Objects so removing collectionFormat preserves data shared through YAML aliases. */
+const copyItemsWithoutCollectionFormat = (value: unknown): unknown => {
+  if (!isObject(value)) {
+    return value
+  }
+
+  const { collectionFormat: _collectionFormat, ...items } = value
+  if (Object.hasOwn(items, 'items')) {
+    items.items = copyItemsWithoutCollectionFormat(items.items)
+  }
+  return items
+}
+
 function transformItemsObject<T extends Record<PropertyKey, unknown>>(obj: T): OpenAPIV3.SchemaObject {
   const schema = parameterSchemaFields.reduce<OpenAPIV3.SchemaObject>((acc, property) => {
     if (Object.hasOwn(obj, property)) {
-      acc[property] = obj[property]
+      acc[property] = property === 'items' ? copyItemsWithoutCollectionFormat(obj[property]) : obj[property]
       delete obj[property]
     }
 
     return acc
   }, {})
-
-  // Nested Items Objects can carry their own collectionFormat, which has no schema equivalent.
-  for (let items: unknown = schema.items; isObjectLike(items); items = items.items) {
-    delete items.collectionFormat
-  }
 
   migrateSchema(schema)
   return schema
