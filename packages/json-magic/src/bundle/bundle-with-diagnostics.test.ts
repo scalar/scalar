@@ -1204,6 +1204,29 @@ describe('bundle-with-diagnostics', () => {
     expect(loader.calls).toStrictEqual(['/external.json'])
   })
 
+  it('reports the authored pointer inside an external fragment exposed as a schema', async () => {
+    const loader = sources({
+      '/schemas.json': { 'x-schemas': { 'a/b~c': { oneOf: [{ type: 'string' }, { $ref: '#/absent' }] } } },
+    })
+    const result = await bundleWithDiagnostics(
+      {
+        openapi: '3.2.1',
+        info: { title: 'Fragments', version: '1' },
+        components: { schemas: { Example: { $ref: '/schemas.json#/x-schemas/a~1b~0c' } } },
+      },
+      { plugins: [loader.plugin], traversal: 'document', treeShake: false },
+    )
+
+    expect(result.diagnostics).toStrictEqual([
+      {
+        kind: 'missing-target',
+        reference: '#/absent',
+        source: '/schemas.json',
+        pointer: '#/x-schemas/a~1b~0c/oneOf/1/$ref',
+      },
+    ])
+  })
+
   it('preserves external AsyncAPI message-trait examples and checks their headers', async () => {
     const loader = sources({
       '/traits.json': {
