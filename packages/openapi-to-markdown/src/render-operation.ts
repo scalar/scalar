@@ -252,15 +252,7 @@ export const renderOperation = async (
         })),
       )
       nodes.push(
-        ...(await renderEncoding(
-          content.encoding,
-          mediaType,
-          description,
-          schemas,
-          openapiVersion,
-          document.openapi,
-          examples,
-        )),
+        ...(await renderEncoding(content, mediaType, description, schemas, openapiVersion, document.openapi, examples)),
       )
     }
   }
