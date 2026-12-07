@@ -3,7 +3,7 @@ WORKDIR /src
 COPY . .
 RUN dotnet publish "playground/Scalar.AspNetCore.Playground/Scalar.AspNetCore.Playground.csproj" -c Release -o /app /p:PublishAot=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
