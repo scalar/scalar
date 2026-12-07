@@ -62,7 +62,9 @@ export function useColorMode(
   const initialMode = overrideColorMode ?? readSavedColorMode() ?? initialColorMode
   // Embeds share saved choices with the host without resetting the host's current fallback.
   const colorMode = isEmbedded ? ref<ColorMode>(initialMode) : sharedColorMode
-  colorMode.value = initialMode
+  if (!isEmbedded) {
+    sharedColorMode.value = initialMode
+  }
 
   /** Toggles the color mode between light and dark. */
   function toggleColorMode() {

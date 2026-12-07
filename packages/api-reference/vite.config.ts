@@ -17,7 +17,7 @@ const { version } = packageJson
 
 const external = createExternalsFromPackageJson()
 const preserveModulesOutput = createPreserveModulesOutput()
-const entryPaths = await findEntryPoints()
+const entryPaths = findEntryPoints([packageJson.exports['./component.js']])
 const entry = createLibEntry(entryPaths, import.meta.dirname)
 
 export default defineConfig({

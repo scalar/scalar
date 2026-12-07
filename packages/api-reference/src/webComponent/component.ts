@@ -3,7 +3,7 @@ import { defineCustomElement } from 'vue'
 import ApiReference from '../components/ApiReferenceElement.vue'
 import styles from '../style.css?inline'
 
-/** Register the API reference with its styles isolated inside a shadow root. */
+/** This entry has no exports. Loading it registers the API reference with shadow-root styles. */
 const ApiReferenceElement = defineCustomElement(ApiReference, {
   styles: [styles],
 })

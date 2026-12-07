@@ -10,6 +10,7 @@ import standalone from './vite.standalone.config.ts'
 /** Reuse the standalone bundle settings, keeping all CSS inside the custom element. */
 export default defineConfig({
   ...standalone,
+  publicDir: false,
   plugins: [
     vue({ customElement: true }),
     tailwindcss(),
@@ -18,6 +19,9 @@ export default defineConfig({
   build: {
     ...standalone.build,
     outDir: 'dist/webComponent',
+    // Keep stale artifacts out of this bundle's dedicated output directory.
+    emptyOutDir: true,
+    sourcemap: false,
     lib: {
       entry: 'src/webComponent/component.ts',
       name: 'ScalarApiReferenceElement',

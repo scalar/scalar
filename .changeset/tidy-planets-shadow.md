@@ -4,7 +4,7 @@
 "@scalar/use-hooks": patch
 ---
 
-Add a `component.js` bundle registering `<scalar-api-reference>` with shadow-root styles and navigation, plus CSS-isolation playground examples.
+Add a `component.js` bundle registering `<scalar-api-reference>` with shadow-root styles and navigation.
 
 Share the embedded reference’s saved color mode with its host and support a reactive forced theme.
 
