@@ -477,6 +477,15 @@ describe('upgrade-fragment', () => {
     })
   })
 
+  it('rejects cyclic items in an OpenAPI 2.0 header fragment', async () => {
+    const items: { type: 'array'; items?: unknown } = { type: 'array' }
+    items.items = items
+
+    await expect(upgradeFragment({ type: 'array', items }, { from: '2.0', to: '3.1', kind: 'header' })).rejects.toThrow(
+      'Cannot upgrade OpenAPI 2.0 items with a cyclic reference.',
+    )
+  })
+
   it('omits location records for unchanged schema paths', async () => {
     const schema = {
       type: 'object',

@@ -672,14 +672,19 @@ export const parameterSchemaFields = [
 ] as const
 
 /** Copy nested Items Objects so removing collectionFormat preserves data shared through YAML aliases. */
-const copyItemsWithoutCollectionFormat = (value: unknown): unknown => {
+const copyItemsWithoutCollectionFormat = (value: unknown, visited = new WeakSet<object>()): unknown => {
   if (!isObject(value)) {
     return value
   }
 
+  if (visited.has(value)) {
+    throw new Error('Cannot upgrade OpenAPI 2.0 items with a cyclic reference.')
+  }
+  visited.add(value)
+
   const { collectionFormat: _collectionFormat, ...items } = value
   if (Object.hasOwn(items, 'items')) {
-    items.items = copyItemsWithoutCollectionFormat(items.items)
+    items.items = copyItemsWithoutCollectionFormat(items.items, visited)
   }
   return items
 }
