@@ -14,6 +14,26 @@ describe('traverseDocument', () => {
     tagsSorter: 'alpha',
   }
 
+  it('uses the first saved position for shared IDs and keeps unlisted entries in document order', () => {
+    const document: OpenApiDocument = {
+      openapi: '3.2.0',
+      info: {
+        title: 'Users API',
+        version: '1.0.0',
+        description: '# Overview\n# Users v1\n# Errors\n# Users v2\n# Limits',
+      },
+      'x-scalar-original-document-hash': '',
+      'x-scalar-order': ['removed', 'users', 'errors', 'users'],
+    }
+
+    const { children } = traverseDocument('doc', document, {
+      generateHeadingSlug: ({ slug = '' }) => (slug.startsWith('users-') ? 'users' : slug),
+    })
+
+    expect(children.map((entry) => entry.title)).toEqual(['Users v1', 'Users v2', 'Errors', 'Overview', 'Limits'])
+    expect(document['x-scalar-order']).toEqual(['users', 'users', 'errors', 'overview', 'limits'])
+  })
+
   it('uses the tag names when custom tag slugs are empty', () => {
     const document: OpenApiDocument = {
       openapi: '3.2.0',
