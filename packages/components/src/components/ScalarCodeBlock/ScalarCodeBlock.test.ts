@@ -42,6 +42,204 @@ beforeEach(() => {
 })
 
 describe('ScalarCodeBlock', () => {
+  it('keeps bounded small blocks fully rendered and highlighted', () => {
+    const content = 'const first = 1\nconst second = 2'
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: 'javascript', maxHeight: '240px' },
+    })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      expect(wrapper.findAll('.hljs-keyword').map((token) => token.text())).toEqual(['const', 'const'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('uses the same language highlighting in plain, foldable, and virtualized blocks', async () => {
+    const content = 'const response = {\n  answer: 42,\n}'
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: ' js ', maxHeight: '240px' },
+    })
+    try {
+      const readNumber = (): string => wrapper.get('code.hljs.language-javascript .hljs-number').text()
+      expect(readNumber()).toBe('42')
+
+      await wrapper.setProps({ foldable: true })
+      expect(wrapper.get('button[aria-label="Toggle code fold at line 1"]').attributes('aria-expanded')).toBe('true')
+      expect(readNumber()).toBe('42')
+
+      await wrapper.setProps({ prettyPrintedContent: `${content}${'\n'.repeat(100)}` })
+      expect(readNumber()).toBe('42')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('only windows large content when a height limit is supplied', async () => {
+    const content = `first line\n${'example row\n'.repeat(150)}last line`
+    const wrapper = mount(ScalarCodeBlock, { props: { prettyPrintedContent: content } })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      await wrapper.setProps({ maxHeight: '240px' })
+      expect(wrapper.get('code').text()).toContain('first line')
+      expect(wrapper.get('code').text()).not.toContain('last line')
+      await wrapper.setProps({ maxHeight: undefined })
+      expect(wrapper.get('code').text()).toBe(content)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('masks credentials throughout large bounded blocks', () => {
+    const credential = 'sample-private-value'
+    const content = `token=${credential}\n${'example row\n'.repeat(150)}token=${credential}\nlast line`
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, hideCredentials: [credential], maxHeight: '240px' },
+    })
+    try {
+      expect(wrapper.get('code').text()).toBe(content)
+      expect(wrapper.findAll('.credential-value').map((token) => token.text())).toEqual([credential, credential])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('mounts a window of source lines and copies the complete document after scrolling', async () => {
+    const content = Array.from({ length: 250 }, (_, index) => `value ${index + 1}`).join('\n')
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, maxHeight: '240px', lineNumbers: true },
+    })
+    try {
+      const region = wrapper.get<HTMLElement>('[role="group"]')
+      expect(region.text()).toContain('value 1')
+      expect(region.text()).not.toContain('value 250')
+
+      region.element.scrollTop = 249 * 24
+      await region.trigger('scroll')
+      expect(region.text()).toContain('value 250')
+      expect(region.text()).not.toContain('value 1')
+
+      await wrapper.get('button[aria-label="Copy Plain Text code"]').trigger('click')
+      expect(mockCopy).toHaveBeenLastCalledWith(content)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps a long minified response readable without mounting its tokens', async () => {
+    const content = '<p>one</p>'.repeat(1024)
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: 'html', maxHeight: '240px', lineNumbers: true },
+    })
+    try {
+      expect(wrapper.get('code').text()).toBe(`1${content}`)
+      expect(wrapper.findAll('code span').length).toBeLessThan(10)
+      await wrapper.get('button[aria-label="Copy code"]').trigger('click')
+      expect(mockCopy).toHaveBeenLastCalledWith(content)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('returns focus to the scroller when a virtual fold button leaves the viewport', async () => {
+    const wrapper = mount(ScalarCodeBlock, {
+      attachTo: document.body,
+      props: {
+        prettyPrintedContent: 'a {\n  color: red;\n}\n'.repeat(100),
+        lang: 'css',
+        foldable: true,
+        maxHeight: '240px',
+      },
+    })
+    try {
+      const selector = 'button[aria-label="Toggle code fold at line 1"]'
+      const region = wrapper.get<HTMLElement>('[role="group"]')
+      wrapper.get<HTMLElement>(selector).element.focus()
+      expect(document.activeElement).toBe(wrapper.get(selector).element)
+
+      region.element.scrollTop = 290 * 24
+      await region.trigger('scroll')
+      expect(wrapper.find(selector).exists()).toBe(false)
+      expect(document.activeElement).toBe(region.element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('gives the fold buttons one tab stop and navigates past an offscreen gap', async () => {
+    const wrapper = mount(ScalarCodeBlock, {
+      attachTo: document.body,
+      props: {
+        prettyPrintedContent: `a {\n  color: red;\n}\n${'\n'.repeat(20)}b {\n  color: blue;\n}${'\n'.repeat(100)}`,
+        lang: 'css',
+        foldable: true,
+        maxHeight: '240px',
+      },
+    })
+    try {
+      await flushPromises()
+      const firstSelector = 'button[aria-label="Toggle code fold at line 1"]'
+      const lastSelector = 'button[aria-label="Toggle code fold at line 24"]'
+      const first = wrapper.get<HTMLButtonElement>(firstSelector)
+      expect(first.attributes('tabindex')).toBe('0')
+      expect(wrapper.find(lastSelector).exists()).toBe(false)
+
+      first.element.focus()
+      await first.trigger('keydown', { key: 'ArrowDown' })
+      const last = wrapper.get(lastSelector)
+      expect(document.activeElement).toBe(last.element)
+      expect(last.attributes('tabindex')).toBe('0')
+
+      await last.trigger('keydown', { key: 'ArrowUp' })
+      expect(document.activeElement).toBe(wrapper.get(firstSelector).element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('reveals collapsed rows when folding is disabled', async () => {
+    const content = 'a {\n  color: red;\n}\n'.repeat(100)
+    const wrapper = mount(ScalarCodeBlock, {
+      props: { prettyPrintedContent: content, lang: 'css', foldable: true, maxHeight: '240px' },
+    })
+    try {
+      const code = wrapper.get('code')
+      await wrapper.get('button[aria-label="Toggle code fold at line 1"]').trigger('click')
+      expect(code.find('[data-code-line="1"]').exists()).toBe(false)
+      await wrapper.setProps({ foldable: false })
+      expect(code.get('[data-code-line="1"]').text()).toBe('color: red;')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('toggles a nested fold and copies the full source while collapsed', async () => {
+    const content = '{\n  "items": [\n    123\n  ]\n}'
+    const wrapper = mount(ScalarCodeBlock, {
+      attachTo: document.body,
+      props: { prettyPrintedContent: content, lang: 'json', lineNumbers: true, foldable: true },
+    })
+    try {
+      const toggle = wrapper.get<HTMLButtonElement>('button[aria-label="Toggle code fold at line 2"]')
+      toggle.element.focus()
+      expect(wrapper.get('code').text()).toContain('123')
+
+      await toggle.trigger('click')
+      expect(document.activeElement).toBe(toggle.element)
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.get('code').text()).not.toContain('123')
+
+      await wrapper.get('button[aria-label="Copy JSON code"]').trigger('click')
+      expect(mockCopy).toHaveBeenLastCalledWith(content)
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(wrapper.get('code').text()).toContain('123')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('copies an explicit original value while displaying masked content', async () => {
     const wrapper = mount(ScalarCodeBlock, { props: { content: 'token = "••••••••"', copyContent: 'token = "ab"' } })
     expect(wrapper.get('[role="group"]').text()).toBe('token = "••••••••"')

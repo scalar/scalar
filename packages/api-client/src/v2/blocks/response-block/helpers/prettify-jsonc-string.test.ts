@@ -22,4 +22,11 @@ describe('prettifyJsoncString', () => {
 
     expect(prettifyJsoncString(minified)).toBe(`[\n${'  0,\n'.repeat(100_000)}  0\n]`)
   })
+
+  it('keeps JSONC comments and orders multiple edits against the original text', () => {
+    const source = '{  "items":[9007199254740993,  2], // comment\r\n"enabled":true }'
+    expect(prettifyJsoncString(source)).toBe(
+      '{\r\n  "items": [\r\n    9007199254740993,\r\n    2\r\n  ], // comment\r\n  "enabled": true\r\n}',
+    )
+  })
 })

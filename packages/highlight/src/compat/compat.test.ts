@@ -23,7 +23,7 @@
  * would mean reimplementing its grammars. Colour differences are reported by
  * `pnpm compat:report` and held to a floor rather than asserted exactly.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import '../all'
 
@@ -38,7 +38,7 @@ import {
 import { samples } from '../../test/samples'
 import { STYLED_CLASSES } from '../../test/styled'
 import { hljsClass } from './hljs'
-import { syntaxHighlight } from './index'
+import { createLineHighlighter, syntaxHighlight, syntaxHighlightLines } from './index'
 import { standardLanguages, unsupportedLanguages } from './languages'
 
 // --- helpers ---------------------------------------------------------------
@@ -57,6 +57,58 @@ const lineTexts = (html: string): string[] => {
 const classesOf = (html: string): Set<string> => {
   return new Set([...html.matchAll(/<span class="(hljs-[^"]*)">/g)].map((m) => m[1]!))
 }
+
+describe('createLineHighlighter', () => {
+  it.each(['*/\na { color: red }', ''])('renders a long CSS comment a slice at a time with ending %j', (ending) => {
+    const options = { lang: 'css' }
+    const code = `/*\n${'comment line\n'.repeat(15_000)}${ending}`
+    const highlighter = createLineHighlighter(code, options)
+    const expected = syntaxHighlightLines(code, options)
+    const limit = 4096
+
+    expect(highlighter.advance(limit)).toBe(limit)
+    const completedLines = code.slice(0, limit).split('\n').length - 1
+    expect(highlighter.lines).toEqual(expected.slice(0, completedLines))
+
+    expect(highlighter.advance(2 * limit)).toBe(2 * limit)
+    expect(highlighter.advance(code.length)).toBe(code.length)
+    expect(highlighter.lines).toEqual(expected)
+  })
+
+  it('resumes a large embedded stylesheet without changing its highlighting', () => {
+    const options = { lang: 'html' }
+    const code = `<style>\n${'a { color: red }\n'.repeat(1000)}</style>\n<p>Done</p>`
+    const highlighter = createLineHighlighter(code, options)
+    const first = highlighter.advance(4096)
+    expect(first).toBeGreaterThanOrEqual(4096)
+    expect(first).toBeLessThan(4200)
+    expect(highlighter.lines.length).toBeLessThan(500)
+    expect(highlighter.advance(code.length)).toBe(code.length)
+    expect(highlighter.lines).toEqual(syntaxHighlightLines(code, options))
+  })
+
+  it.each([
+    ['html', '<style>\n/* comment\ncontinues */\na { color: red }\n</style>\n<p>&amp;</p>\n'],
+    ['javascript', 'const a = `key=secret\nmultiline ${name}`;\nconst b = 42\n'],
+    ['unknown', 'a < b\nkey=secret\n\n'],
+    ['unknown', ''],
+  ])('matches a single %s scan when advancing one character at a time', (lang, code) => {
+    const options = { lang, maskCredentials: 'key=secret' }
+    const onToken = vi.fn()
+    const onWholeToken = vi.fn()
+    const highlighter = createLineHighlighter(code, options, onToken)
+    const second = createLineHighlighter(code, options)
+    for (let offset = 1; offset <= code.length; offset++) {
+      highlighter.advance(offset)
+      second.advance(offset)
+    }
+    expect(highlighter.advance(code.length)).toBe(code.length)
+    expect(highlighter.lines).toEqual(syntaxHighlightLines(code, options))
+    expect(second.lines).toEqual(highlighter.lines)
+    createLineHighlighter(code, options, onWholeToken).advance(code.length)
+    expect(onToken.mock.calls).toEqual(onWholeToken.mock.calls)
+  })
+})
 
 // --- the tests @scalar/code-highlight ships today --------------------------
 

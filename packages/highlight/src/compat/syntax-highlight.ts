@@ -1,6 +1,6 @@
 import { escapeAttribute, escapeHtml } from '../core/render'
-import { tokenize } from '../core/tokenize'
-import type { CompiledGrammar } from '../core/types'
+import { createTokenizer, tokenize } from '../core/tokenize'
+import type { CompiledGrammar, Emit } from '../core/types'
 import { hljsClass } from './hljs'
 import { canonicalName, grammarFor } from './languages'
 
@@ -95,12 +95,12 @@ const MASK_CLOSE = '</span></span>'
  * length, so it always lands inside a single span, the way a credential inside
  * a string literal did with lowlight.
  */
-const render = (
+const createLineRenderer = (
   code: string,
-  grammar: CompiledGrammar | undefined,
   lineMode: boolean,
   masked: Masked[],
-): { html: string; count: number } => {
+  maxLineLength = Number.POSITIVE_INFINITY,
+): { lines: string[]; emit: Emit; endLine: () => void } => {
   const lines: string[] = []
   let line = ''
 
@@ -116,6 +116,8 @@ const render = (
   // Flushes move forward through the source, and the masked ranges are
   // sorted and disjoint, so a cursor keeps each flush from rescanning them all.
   let textIndex = 0
+  let newline = lineMode ? code.indexOf('\n') : -1
+  let skipLine = lineMode && (newline === -1 ? code.length : newline) > maxLineLength
 
   /** Escaped text of `[from, to)`, with masked ranges wrapped. */
   const text = (from: number, to: number): string => {
@@ -156,10 +158,9 @@ const render = (
     let at = s
 
     while (at < e) {
-      const nl = lineMode ? code.indexOf('\n', at) : -1
-      const stop = nl === -1 || nl >= e ? e : nl
+      const stop = newline === -1 || newline >= e ? e : newline
 
-      if (stop > at) {
+      if (!skipLine && stop > at) {
         if (next !== cls || at !== end) {
           flush()
           cls = next
@@ -176,6 +177,8 @@ const render = (
       // itself is written by the wrapper, not carried as token text.
       endLine()
       at = stop + 1
+      newline = code.indexOf('\n', at)
+      skipLine = (newline === -1 ? code.length : newline) - at > maxLineLength
       cls = null
       start = at
       end = at
@@ -209,6 +212,16 @@ const render = (
     }
   }
 
+  return { lines, emit, endLine }
+}
+
+const renderLines = (
+  code: string,
+  grammar: CompiledGrammar | undefined,
+  lineMode: boolean,
+  masked: Masked[],
+): string[] => {
+  const { lines, emit, endLine } = createLineRenderer(code, lineMode, masked)
   if (grammar) {
     tokenize(code, grammar, emit)
   } else {
@@ -218,15 +231,82 @@ const render = (
   }
   endLine()
 
-  if (!lineMode) {
-    return { html: lines.join(''), count: lines.length }
+  return lines
+}
+
+/** Highlight each line in context, with HTML-escaped text and no line wrappers. */
+export const syntaxHighlightLines = (code: string, options: SyntaxHighlightOptions): string[] =>
+  renderLines(code, grammarFor(canonicalName(options.lang)), true, findCredentials(code, options.maskCredentials))
+
+/**
+ * Highlights successive slices of one document, keeping grammar state between
+ * calls. Completed lines are appended to `lines` as the scanner advances.
+ * Lines longer than `maxLineLength` emit no HTML. Their tokens still reach
+ * `onToken` so later lines keep the same highlighting and folding context.
+ */
+export const createLineHighlighter = (
+  code: string,
+  options: SyntaxHighlightOptions & { maxLineLength?: number },
+  onToken?: Emit,
+): { lines: string[]; advance: (through: number) => number } => {
+  const grammar = grammarFor(canonicalName(options.lang))
+  const { lines, emit, endLine } = createLineRenderer(
+    code,
+    true,
+    findCredentials(code, options.maskCredentials),
+    options.maxLineLength,
+  )
+  let renderedThrough = 0
+  let sliceEnd = 0
+  let pending: { scope: string | null; start: number; end: number }[] = []
+
+  // The grammar can match past a slice boundary to preserve its context.
+  // Defer the extra HTML and keep tokens whole for consumers such as folding.
+  const renderToken: Emit = (scope, start, end) => {
+    if (end > sliceEnd) {
+      pending.push({ scope, start, end })
+    } else {
+      onToken?.(scope, start, end)
+    }
+    const from = Math.max(start, renderedThrough)
+    const to = Math.min(end, sliceEnd)
+    if (from < to) {
+      emit(scope, from, to)
+      renderedThrough = to
+    }
+  }
+  const scan = grammar && createTokenizer(code, grammar, renderToken)
+
+  const advance = (through: number): number => {
+    sliceEnd = Math.min(through, code.length)
+    if (sliceEnd <= renderedThrough) {
+      return renderedThrough
+    }
+    if (scan) {
+      if (pending.length > 0) {
+        const deferred = pending
+        pending = []
+        for (const { scope, start, end } of deferred) {
+          renderToken(scope, start, end)
+        }
+      }
+      if (renderedThrough < sliceEnd) {
+        scan(sliceEnd)
+      }
+    } else {
+      emit(null, renderedThrough, sliceEnd)
+      renderedThrough = sliceEnd
+    }
+    if (renderedThrough === code.length) {
+      endLine()
+    }
+    return renderedThrough
   }
 
-  let html = ''
-  for (const content of lines) {
-    html += `<span class="line">${content}\n</span>`
+  if (!code.length) {
+    endLine()
   }
-  return { html, count: lines.length }
+  return { lines, advance }
 }
 
 /**
@@ -254,7 +334,9 @@ export const syntaxHighlight = (codeString: string, options: SyntaxHighlightOpti
 
   const lineMode = options.lineNumbers === true
   const masked = findCredentials(codeString, options.maskCredentials)
-  const { html, count } = render(codeString, grammar, lineMode, masked)
+  const lines = renderLines(codeString, grammar, lineMode, masked)
+  const count = lines.length
+  const html = lineMode ? lines.map((line) => `<span class="line">${line}\n</span>`).join('') : lines.join('')
   const style = lineMode ? ` style="--line-count: ${count}; --line-digits: ${count.toString().length};"` : ''
 
   return `<pre><code class="hljs language-${escapeAttribute(name)}"${style}>${html}</code></pre>`

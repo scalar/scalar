@@ -24,6 +24,7 @@ registerLanguage(...languages)
  * Renders syntax-highlighted code using @scalar/highlight.
  * Supports line numbers, credential masking, and an optional copy button.
  * Set --scalar-code-line-height on the component or an ancestor to override its 1.4 line height.
+ * Foldable rows use a 24px line height to fit the fold controls.
  *
  * @example
  * <ScalarCodeBlock content="const x = 1" lang="javascript" />
@@ -32,13 +33,24 @@ export default {}
 </script>
 <script lang="ts" setup>
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
-import { syntaxHighlight } from '@scalar/highlight/compat'
+import {
+  canonicalName,
+  syntaxHighlight,
+  syntaxHighlightLines,
+} from '@scalar/highlight/compat'
+import { ScalarIconCaretDown, ScalarIconCaretRight } from '@scalar/icons'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
-import { computed, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 
 import ScalarCopyBackdrop from '@/components/ScalarCopy/ScalarCopyBackdrop.vue'
 
 import { ScalarCodeBlockCopy } from '../ScalarCodeBlock'
+import { getCodeFoldRanges } from './get-code-fold-ranges'
+import {
+  MAX_HIGHLIGHTED_LINE_LENGTH,
+  useCodeHighlighting,
+} from './use-code-highlighting'
+import { useCodeViewport } from './use-code-viewport'
 import type { StandardLanguageKey } from './types'
 
 type BaseProps = {
@@ -46,6 +58,15 @@ type BaseProps = {
   prettyPrintedContent?: string
   lang?: StandardLanguageKey | string
   lineNumbers?: boolean
+  /** Wrap long lines at the edge of the code scroller. */
+  wrap?: boolean
+  /** Show disclosure buttons for multi-line blocks in supported languages. */
+  foldable?: boolean
+  /**
+   * Maximum height as a CSS length. Large blocks can virtualize within this scroll area.
+   * Browser Find and native selection are limited to mounted lines. Copy uses the full source.
+   */
+  maxHeight?: string
   hideCredentials?: string | string[]
   copy?: 'always' | 'hover' | false
   /** Show the language in the copy button for multiline code. */
@@ -73,6 +94,9 @@ type BaseProps = {
 const {
   lang = 'plaintext',
   lineNumbers = false,
+  wrap = false,
+  foldable = false,
+  maxHeight,
   copy = 'hover',
   showCopyLanguage = true,
   label = 'Code sample',
@@ -104,12 +128,16 @@ const id = useId()
 
 /** Formatted the content into an indented json string */
 const prettyContent = computed(
-  () => prettyPrintedContent || prettyPrintJson(content ?? ''),
+  () => prettyPrintedContent ?? prettyPrintJson(content ?? ''),
+)
+const language = computed(() => lang.trim())
+const languageClass = computed(
+  () => `language-${canonicalName(language.value)}`,
 )
 
 const highlightedCode = computed(() => {
   const html = syntaxHighlight(prettyContent.value, {
-    lang: lang.trim(),
+    lang: language.value,
     lineNumbers: lineNumbers,
     maskCredentials: hideCredentials,
   })
@@ -117,6 +145,176 @@ const highlightedCode = computed(() => {
   // Need to remove the wrapping <pre> element so we can use v-html without another wrapper
   return html.slice(5, -6)
 })
+
+const sourceLines = computed(() => prettyContent.value.split('\n'))
+// Credentials must never be exposed on plain lines while highlighting catches up.
+const isVirtual = computed(
+  () =>
+    !!maxHeight &&
+    !hideCredentials?.length &&
+    (prettyContent.value.length > MAX_HIGHLIGHTED_LINE_LENGTH ||
+      sourceLines.value.length > 100),
+)
+const { highlightedDocument, revision } = useCodeHighlighting({
+  enabled: () => isVirtual.value,
+  code: () => prettyContent.value,
+  lang: () => language.value,
+  foldable: () => foldable,
+  sourceLines: () => sourceLines.value,
+})
+const foldRanges = computed(() =>
+  isVirtual.value
+    ? highlightedDocument.value?.ranges
+    : foldable
+      ? getCodeFoldRanges(prettyContent.value, language.value)
+      : undefined,
+)
+const folded = ref(new Map<number, number>())
+const activeFold = ref<number>()
+const scroll = ref<HTMLElement | null>(null)
+const rowSizeProbe = ref<HTMLElement | null>(null)
+
+watch([prettyContent, language, () => foldable], () => {
+  folded.value.clear()
+  activeFold.value = undefined
+})
+
+const highlightedLines = computed(() =>
+  !isVirtual.value && foldRanges.value?.size
+    ? syntaxHighlightLines(prettyContent.value, {
+        lang: language.value,
+        maskCredentials: hideCredentials,
+      })
+    : [],
+)
+
+const expandedLines = computed(() => {
+  if (!folded.value.size) return undefined
+  const lines: number[] = []
+  for (let index = 0; index < sourceLines.value.length; index++) {
+    lines.push(index)
+    index = folded.value.get(index) ?? index
+  }
+  return lines
+})
+
+const renderedAsRows = computed(
+  () => isVirtual.value || !!foldRanges.value?.size,
+)
+
+const { lineWindow, maxColumns, onScroll, scrollToRow, sourceLine } =
+  useCodeViewport({
+    enabled: () => isVirtual.value,
+    lines: () => sourceLines.value,
+    expandedLines: () => expandedLines.value,
+    wrap: () => wrap,
+    lineNumbers: () => lineNumbers,
+    foldable: () => foldable,
+    scroll,
+    rowSizeProbe,
+  })
+
+const visibleLines = computed(() => {
+  const { start, end } = lineWindow.value
+  const lines: {
+    html: string | undefined
+    text: string
+    index: number
+    canFold: boolean
+    collapsed: boolean
+  }[] = []
+  void revision.value
+  const highlights =
+    highlightedDocument.value?.highlighter.lines ?? highlightedLines.value
+  const ranges = foldRanges.value
+
+  for (let row = start; row < end; row++) {
+    const index = sourceLine(row)
+    const text = sourceLines.value[index] ?? ''
+    lines.push({
+      html:
+        isVirtual.value && text.length > MAX_HIGHLIGHTED_LINE_LENGTH
+          ? undefined
+          : highlights[index],
+      text,
+      index,
+      canFold: ranges?.has(index) ?? false,
+      collapsed: folded.value.has(index),
+    })
+  }
+  return lines
+})
+
+// Only a mounted fold button can be the tab stop, including after scrolling.
+const tabbableFold = computed(() => {
+  if (!renderedAsRows.value || !foldable) return undefined
+  const lines = visibleLines.value
+  return (
+    lines.find(({ canFold, index }) => canFold && index === activeFold.value)
+      ?.index ?? lines.find(({ canFold }) => canFold)?.index
+  )
+})
+
+watch(
+  () => (renderedAsRows.value ? visibleLines.value : []),
+  (lines) => {
+    const active = scroll.value?.ownerDocument.activeElement
+    const row = active?.closest<HTMLElement>('[data-code-line]')
+    if (
+      scroll.value?.contains(row ?? null) &&
+      !lines.some(
+        ({ index, canFold }) =>
+          canFold && index === Number(row?.dataset.codeLine),
+      )
+    ) {
+      scroll.value.focus({ preventScroll: true })
+    }
+  },
+)
+
+/** Move between fold buttons, mounting the destination first if it is offscreen. */
+const moveFoldFocus = async (
+  event: KeyboardEvent,
+  index: number,
+): Promise<void> => {
+  event.preventDefault()
+  const direction = event.key === 'ArrowDown' ? 1 : -1
+  const expanded = expandedLines.value
+  const currentRow = expanded?.indexOf(index) ?? index
+  const rowCount = expanded?.length ?? sourceLines.value.length
+  const ranges = foldRanges.value
+
+  for (
+    let row = currentRow + direction;
+    row >= 0 && row < rowCount;
+    row += direction
+  ) {
+    const target = sourceLine(row)
+    if (!ranges?.has(target)) continue
+
+    const { start, end } = lineWindow.value
+    if (row < start || row >= end) {
+      scrollToRow(row)
+      await nextTick()
+    }
+
+    scroll.value
+      ?.querySelector<HTMLButtonElement>(
+        `[data-code-line="${target}"] [data-code-fold]`,
+      )
+      ?.focus()
+    return
+  }
+}
+
+const toggleFold = (index: number): void => {
+  if (folded.value.has(index)) {
+    folded.value.delete(index)
+  } else {
+    const end = foldRanges.value?.get(index)
+    if (end !== undefined) folded.value.set(index, end)
+  }
+}
 
 /** Determine if the content is a single line */
 const isOneLine = computed(() => !prettyContent.value.includes('\n'))
@@ -134,7 +332,7 @@ const showCopy = computed(() => copy && isContentValid.value)
 
 /**
  * A one-liner has the copy button floating over the end of the line, so the line needs room to
- * scroll clear of the button. The padding goes on the `w-fit` <pre> because browsers disagree about
+ * scroll clear of the button. The padding goes on the code content because browsers disagree about
  * whether trailing padding on an `overflow-x` container is scrollable.
  */
 const reserveCopySpace = computed(() => isOneLine.value && showCopy.value)
@@ -149,23 +347,109 @@ const { cx } = useBindCx()
         'scalar-code-block group/code-block flex flex-col',
         'relative bg-b-1 min-h-0 min-w-0 focus-visible:outline',
       )
-    ">
+    "
+    :style="maxHeight ? { maxHeight } : undefined">
     <!--
       Inherits the corners so the inset focus ring follows a rounded code block.
       Always a tab stop so code that scrolls stays reachable by keyboard (WCAG 2.1.1). A named
       group rather than a region, so every code sample does not add a landmark.
     -->
     <div
+      ref="scroll"
+      :aria-describedby="
+        tabbableFold === undefined ? undefined : `${id}-fold-help`
+      "
       :aria-label="label"
       class="custom-scroll min-h-0 min-w-0 flex-1 overflow-x-auto rounded-[inherit] p-2 -outline-offset-2"
+      :class="{ 'scalar-code-viewport': isVirtual }"
       role="group"
-      tabindex="0">
-      <pre
+      tabindex="0"
+      @scroll.passive="isVirtual && onScroll()">
+      <!-- prettier-ignore -->
+      <div
+        v-if="renderedAsRows"
         :id="id"
-        class="scalar-code-block-pre m-0 w-fit border-0 bg-transparent p-0 text-nowrap whitespace-pre"
-        :class="{ 'pr-6': reserveCopySpace }"
+        class="scalar-code-block-pre scalar-code-block-folded"
+        :class="[
+          wrap ? 'scalar-code-block-wrap w-full' : 'w-max min-w-full',
+          { 'pr-6': reserveCopySpace },
+        ]"
+        :data-foldable="foldable || undefined"
+        :data-line-numbers="lineNumbers || undefined"
+        :style="{
+          '--line-digits': sourceLines.length.toString().length,
+          '--code-columns': isVirtual && !wrap ? maxColumns : undefined,
+          paddingBlockStart: isVirtual ? `${lineWindow.top}px` : undefined,
+          paddingBlockEnd: isVirtual ? `${lineWindow.bottom}px` : undefined,
+        }">
+        <span
+          v-if="isVirtual"
+          ref="rowSizeProbe"
+          aria-hidden="true"
+          class="pointer-events-none absolute invisible h-[1lh]"
+          :class="wrap ? 'w-[32ch]' : 'w-0'" />
+        <code
+          class="hljs"
+          :class="languageClass">
+          <span
+            v-for="line in visibleLines"
+            :key="line.index"
+            class="scalar-code-fold-line grid min-h-[1lh] items-start gap-x-1"
+            :data-code-line="line.index">
+            <span
+              v-if="lineNumbers"
+              aria-hidden="true"
+              class="text-c-2 self-start text-right select-none">{{ line.index + 1 }}</span>
+            <span
+              v-if="foldable"
+              class="select-none">
+              <button
+                v-if="line.canFold"
+                :aria-expanded="!line.collapsed"
+                aria-keyshortcuts="ArrowUp ArrowDown"
+                :aria-label="`Toggle code fold at line ${line.index + 1}`"
+                class="text-c-2 hocus:text-c-1 flex size-6 cursor-pointer items-center justify-center rounded focus-visible:outline"
+                data-code-fold
+                :tabindex="line.index === tabbableFold ? 0 : -1"
+                type="button"
+                @click="toggleFold(line.index)"
+                @focus="activeFold = line.index"
+                @keydown.up.down.exact="moveFoldFocus($event, line.index)">
+                <component
+                  :is="line.collapsed ? ScalarIconCaretRight : ScalarIconCaretDown"
+                  aria-hidden="true"
+                  class="size-3" />
+              </button>
+            </span>
+            <span class="scalar-code-fold-text">
+              <span
+                v-if="line.html !== undefined"
+                v-html="line.html" /><span v-else>{{ line.text }}</span><span
+                v-if="line.collapsed"
+                aria-hidden="true"
+                class="text-c-2 select-none"> …</span>
+            </span>
+          </span>
+        </code>
+      </div>
+      <pre
+        v-else
+        :id="id"
+        class="scalar-code-block-pre m-0 border-0 bg-transparent p-0"
+        :class="[
+          wrap
+            ? 'scalar-code-block-wrap w-full'
+            : 'w-fit text-nowrap whitespace-pre',
+          { 'pr-6': reserveCopySpace },
+        ]"
         v-html="highlightedCode" />
     </div>
+    <span
+      v-if="tabbableFold !== undefined"
+      :id="`${id}-fold-help`"
+      class="sr-only select-none">
+      Use the Up and Down arrow keys to move between code fold buttons.
+    </span>
     <ScalarCodeBlockCopy
       v-if="showCopy"
       :aria-controls="id"
@@ -201,6 +485,58 @@ const { cx } = useBindCx()
   font-family: var(--scalar-font-code);
   /* Disable ligatures so code characters remain distinct. */
   font-variant-ligatures: none;
+}
+
+.scalar-code-viewport {
+  overflow-anchor: none;
+}
+
+.scalar-code-viewport .scalar-code-block-folded:not(.scalar-code-block-wrap) {
+  min-width: max(
+    100%,
+    calc(
+      var(--code-columns) * 1ch + var(--code-number-gutter, 0px) +
+        var(--code-fold-gutter, 0px)
+    )
+  );
+}
+
+.scalar-code-block-folded :where(code.hljs) * {
+  white-space: normal;
+}
+
+.scalar-code-block-folded {
+  line-height: var(--scalar-code-line-height, 1.4);
+}
+
+.scalar-code-block-folded[data-foldable] {
+  --code-fold-column: 24px;
+  --code-fold-gutter: calc(var(--code-fold-column) + 4px);
+  line-height: 24px;
+}
+
+.scalar-code-block-folded[data-line-numbers] {
+  --code-number-column: calc(var(--line-digits) * 1ch);
+  --code-number-gutter: calc(var(--code-number-column) + 4px);
+}
+
+.scalar-code-fold-line {
+  grid-template-columns:
+    var(--code-number-column,) var(--code-fold-column,)
+    minmax(0, 1fr);
+}
+
+.scalar-code-block-folded .scalar-code-fold-text,
+.scalar-code-block-folded .scalar-code-fold-text * {
+  white-space: pre;
+}
+
+.scalar-code-block-wrap code.hljs,
+.scalar-code-block-wrap code.hljs *,
+.scalar-code-block-folded.scalar-code-block-wrap .scalar-code-fold-text,
+.scalar-code-block-folded.scalar-code-block-wrap .scalar-code-fold-text * {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /** Make the copy button label backdrop match the background */
