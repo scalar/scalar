@@ -1,8 +1,13 @@
 import { join } from 'node:path'
 
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 
 const bundle = join(import.meta.dirname, '../../dist/webComponent/component.js')
+const standaloneBundle = join(import.meta.dirname, '../../dist/browser/standalone.js')
+
+// Linux WebKit reports a Mac user agent, so use the modifier the page uses for Search.
+const searchShortcut = (page: Page): Promise<string> =>
+  page.evaluate(() => (/Mac/.test(navigator.userAgent) ? 'Meta+k' : 'Control+k'))
 
 // Test the shipped bundle without depending on a CDN or an API server.
 test('web component isolates CSS, updates configuration, and survives reconnection', async ({ page }) => {
@@ -58,30 +63,53 @@ test('web component isolates CSS, updates configuration, and survives reconnecti
   expect(errors).toEqual([])
 })
 
-test('web component theme changes preserve the host preference', async ({ page }) => {
+test('web component and Scalar host share their saved theme across bundles and reloads', async ({ page }) => {
   await page.route('https://component.example.test/', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<body class="light-mode"><scalar-api-reference></scalar-api-reference></body>',
+      body: '<!doctype html><div id="host-reference"></div><scalar-api-reference></scalar-api-reference>',
     }),
   )
   await page.goto('https://component.example.test/')
-  await page.evaluate(() => {
-    localStorage.setItem('colorMode', 'light')
-    Object.assign(document.querySelector('scalar-api-reference')!, {
-      configuration: {
+  await page.evaluate(() => localStorage.setItem('colorMode', 'light'))
+
+  const mountReferences = async (): Promise<void> => {
+    await page.addScriptTag({ path: standaloneBundle })
+    await page.evaluate(() => {
+      const configuration = {
         content: { openapi: '3.1.0', info: { title: 'Theme API', version: '1.0.0' }, paths: {} },
         showDeveloperTools: 'never',
         darkMode: true,
-      },
+        withDefaultFonts: false,
+        telemetry: false,
+      } as const
+      window.Scalar.createApiReference('#host-reference', configuration)
+      Object.assign(document.querySelector('scalar-api-reference')!, { configuration })
     })
-  })
-  await page.addScriptTag({ path: bundle })
+    await page.addScriptTag({ path: bundle })
+  }
+
+  await mountReferences()
+  const host = page.locator('#host-reference')
   const element = page.locator('scalar-api-reference')
-  await element.getByRole('button', { name: 'Set light mode', exact: true }).click()
-  await expect(element.getByRole('button', { name: 'Set dark mode', exact: true })).toBeVisible()
-  await expect(page.locator('body')).toHaveAttribute('class', 'light-mode')
+  const useDark = { name: 'Set dark mode', exact: true }
+  const useLight = { name: 'Set light mode', exact: true }
+  await expect(element.getByRole('button', useDark)).toBeVisible()
+
+  await host.getByRole('button', useDark).click()
+  await expect(element.getByRole('button', useLight)).toBeVisible()
+  await expect(page.locator('body')).toHaveClass(/\bdark-mode\b/)
+  expect(await page.evaluate(() => localStorage.getItem('colorMode'))).toBe('dark')
+
+  await element.getByRole('button', useLight).click()
+  await expect(host.getByRole('button', useDark)).toBeVisible()
+  await expect(page.locator('body')).toHaveClass(/\blight-mode\b/)
   expect(await page.evaluate(() => localStorage.getItem('colorMode'))).toBe('light')
+
+  await page.reload()
+  await mountReferences()
+  await expect(host.getByRole('button', useDark)).toBeVisible()
+  await expect(element.getByRole('button', useDark)).toBeVisible()
 })
 
 test('embedded search stays styled, traps focus, dismisses, and cleans up', async ({ page }, testInfo) => {
@@ -109,9 +137,16 @@ test('embedded search stays styled, traps focus, dismisses, and cleans up', asyn
   await page.addScriptTag({ path: bundle })
   const first = page.locator('scalar-api-reference#first')
   const trigger = first.getByRole('button', { name: 'Open Search', exact: false })
-  await trigger.click()
   const dialog = first.getByRole('dialog')
   const input = dialog.getByRole('combobox')
+  const shortcut = await searchShortcut(page)
+  const host = page.getByRole('button', { name: 'Host', exact: true })
+  await expect(trigger).toBeVisible()
+  await host.press(shortcut)
+  await expect(host).toBeFocused()
+  await expect(dialog).toBeHidden()
+
+  await trigger.click()
   await expect(dialog).toBeVisible()
   await expect(input).toBeFocused()
   await expect(input).not.toHaveCSS('background-color', 'rgb(255, 0, 0)')
@@ -138,7 +173,7 @@ test('embedded search stays styled, traps focus, dismisses, and cleans up', asyn
   await expect(page.locator('html')).toHaveCSS('overflow', 'scroll')
   expect(await page.locator('html').evaluate((el) => el.style.getPropertyPriority('overflow'))).toBe('important')
 
-  await trigger.press('ControlOrMeta+k')
+  await trigger.press(shortcut)
   await expect(dialog).toBeVisible()
   const inputBounds = await input.boundingBox()
   expect(inputBounds).not.toBeNull()
@@ -249,7 +284,7 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   const screenshot = testInfo.outputPath('embedded-request-client.png')
   await page.screenshot({ path: screenshot, animations: 'disabled' })
   await testInfo.attach('Embedded Test Request dialog', { path: screenshot, contentType: 'image/png' })
-  await close.press('ControlOrMeta+k')
+  await page.keyboard.press(await searchShortcut(page))
   const search = element.getByRole('dialog', { name: 'Search', exact: true })
   await expect(search.getByRole('combobox')).toBeFocused()
   await page.keyboard.press('Escape')
@@ -263,8 +298,9 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   await expect(page.locator('html')).toHaveCSS('overflow', 'scroll')
   expect(await page.locator('html').evaluate((el) => el.style.getPropertyPriority('overflow'))).toBe('important')
   await expect(page.locator('body')).toHaveCSS('overflow', 'auto')
-  await trigger.click()
+  await trigger.press('Enter')
   await expect(dialog).toBeVisible()
+  await expect(close).toBeFocused()
   await close.click()
   await expect(dialog).not.toBeVisible()
   await trigger.click()
