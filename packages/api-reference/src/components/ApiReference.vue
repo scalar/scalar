@@ -906,10 +906,11 @@ const activeSearchableDocument = computed(() => {
 })
 
 // Keep Search available when the responsive sidebar is hidden or the request client is open.
-const embeddedSearchModal = isEmbedded ? useModal() : undefined
-if (isEmbedded && embeddedSearchModal) {
+const embeddedSearchRoot = isEmbedded ? documentRoot : undefined
+const embeddedSearchModal = embeddedSearchRoot && useModal()
+if (embeddedSearchModal) {
   useSearchShortcut(
-    documentRoot,
+    embeddedSearchRoot,
     () =>
       mergedConfig.value.hideSearch
         ? undefined

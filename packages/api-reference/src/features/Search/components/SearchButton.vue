@@ -20,6 +20,7 @@ import {
   DEFAULT_SEARCH_HOT_KEY,
   useSearchShortcut,
 } from '@/features/Search/hooks/useSearchShortcut'
+import { focusDialogOpener } from '@/helpers/focus-dialog-opener'
 
 import SearchModal from './SearchModal.vue'
 
@@ -80,10 +81,7 @@ if (!sharedModalState) {
 }
 
 const handleClick = (event: MouseEvent): void => {
-  // Give the shared native dialog the clicked button as a focus return target in Safari.
-  if (sharedModalState && event.currentTarget instanceof HTMLElement) {
-    event.currentTarget.focus({ preventScroll: true })
-  }
+  focusDialogOpener(event.currentTarget)
   modalState.show()
 }
 </script>

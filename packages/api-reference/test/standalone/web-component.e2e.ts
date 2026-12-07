@@ -146,6 +146,10 @@ test('embedded search stays styled, traps focus, dismisses, and cleans up', asyn
   await expect(host).toBeFocused()
   await expect(dialog).toBeHidden()
 
+  // Reproduce browsers that leave a clicked button unfocused.
+  await trigger.evaluate((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true })
+  })
   await trigger.click()
   await expect(dialog).toBeVisible()
   await expect(input).toBeFocused()
