@@ -165,7 +165,7 @@ overrides:
   'serialize-javascript@<7.1.3': 7.1.5
   # Upgrade the matching engine and walker together; old glob uses removed minimatch APIs.
   # Preserve glob 6/7 and minimatch 3/5, which are outside these advisory ranges.
-  'glob@>=9.0.0 <14.0.2': 14.0.7
+  'glob@>=9.0.0 <14.0.2': 15.0.0
   'minimatch@>=7.0.0 <11.0.1': 11.0.9
   # UUID 11 retains the CommonJS and browser exports used by Postman and SockJS.
   'uuid@<11.1.1': 11.1.1
