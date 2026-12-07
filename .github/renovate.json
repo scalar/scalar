@@ -204,6 +204,13 @@
       "enabled": false
     },
     {
+      "description": "Keep Microsoft.OpenApi 2.x compatible with ASP.NET Core 10",
+      "matchFileNames": ["integrations/dotnet/Directory.Packages.props"],
+      "matchPackageNames": ["Microsoft.OpenApi"],
+      "matchCurrentValue": "/^2\\./",
+      "allowedVersions": "[2.0.0,3.0.0)"
+    },
+    {
       "description": "Disable patch updates for Aspire.Hosting for best compatibility",
       "matchFileNames": ["integrations/dotnet/Directory.Packages.props"],
       "matchPackageNames": ["Aspire.Hosting"],
