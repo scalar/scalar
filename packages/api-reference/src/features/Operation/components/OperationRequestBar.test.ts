@@ -1,3 +1,10 @@
+import {
+  CLIENT_LAUNCHER_SYMBOL,
+  type ClientLauncher,
+  type ClientLoadingStatus,
+  type ClientOpenPayload,
+  OperationRequestBar,
+} from '@scalar/blocks/operation/reference'
 import { ScalarCopy } from '@scalar/components/copy'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
@@ -8,15 +15,7 @@ import { type MaybeRefOrGetter, defineComponent, h, nextTick, provide, ref } fro
 
 import { provideLocalization } from '@/features/localization'
 import { localeTranslations } from '@/features/localization/translations'
-import {
-  CLIENT_LAUNCHER_SYMBOL,
-  type ClientLauncher,
-  type ClientLoadingStatus,
-  type ClientOpenPayload,
-  createClientLauncher,
-} from '@/features/test-request-button/client-launcher'
-
-import OperationRequestBar from './OperationRequestBar.vue'
+import { createClientLauncher } from '@/features/test-request-button/client-launcher'
 
 // The bar is attached to the page in every test, so it has to leave again
 enableAutoUnmount(afterEach)

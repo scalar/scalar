@@ -1,4 +1,10 @@
 import { mockEventBus } from '@scalar/api-client/v2/helpers/test-utils'
+import {
+  CLIENT_LAUNCHER_SYMBOL,
+  type ClientLauncher,
+  type ClientLoadingStatus,
+  TestRequestButton,
+} from '@scalar/blocks/operation/reference'
 import { ScalarLoading } from '@scalar/components/loading'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type VueWrapper, mount } from '@vue/test-utils'
@@ -8,13 +14,7 @@ import { type Ref, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import { provideLocalization } from '@/features/localization'
 import { localeTranslations } from '@/features/localization/translations'
 
-import {
-  CLIENT_LAUNCHER_SYMBOL,
-  type ClientLauncher,
-  type ClientLoadingStatus,
-  createClientLauncher,
-} from './client-launcher'
-import TestRequestButton from './TestRequestButton.vue'
+import { createClientLauncher } from './client-launcher'
 
 type ButtonProps = InstanceType<typeof TestRequestButton>['$props']
 

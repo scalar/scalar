@@ -52,6 +52,29 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         content.Should().Match(expected);
+        content.Should().NotContain("\"defaultOpenFirstTag\"");
+    }
+
+    [Theory]
+    [InlineData(ScalarTheme.Elysiajs, "elysiajs", false, "false")]
+    [InlineData(ScalarTheme.Fastify, "fastify", true, "true")]
+    [InlineData(ScalarTheme.Halloween, "halloween", false, "false")]
+    public async Task MapScalarApiReference_SerializesThemeAndFirstTagSetting(
+        ScalarTheme theme, string expectedTheme, bool openFirstTag, string expectedOpenFirstTag)
+    {
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.Configure<ScalarOptions>(options => options
+                .WithTheme(theme)
+                .WithDefaultOpenFirstTag(openFirstTag))));
+        using var client = localFactory.CreateClient();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        using var response = await client.GetAsync("/scalar/", cancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        content.Should().Contain($"\"theme\":\"{expectedTheme}\"");
+        content.Should().Contain($"\"defaultOpenFirstTag\":{expectedOpenFirstTag}");
     }
 
     [Fact]

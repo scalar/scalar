@@ -35,7 +35,7 @@ import { useDocumentOutline } from '@/features/document-outline'
 import { SpecificationExtension } from '@/features/specification-extension'
 import { useSpecificationExtensions } from '@/features/specification-extension/use-specification-extensions'
 import { createAsyncApiSchemaAdapter } from '@/helpers/create-async-api-schema-adapter'
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 
 import AsyncApiDocumentation from './AsyncApiDocumentation.vue'
 import Bindings from './Bindings.vue'

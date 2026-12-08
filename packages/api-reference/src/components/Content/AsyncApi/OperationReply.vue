@@ -5,7 +5,7 @@ import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 
-import OperationPath from '@/components/OperationPath.vue'
+import { OperationPath } from '@scalar/blocks/shared'
 import { SpecificationExtension } from '@/features/specification-extension'
 import { SectionHeaderTag } from '@/components/Section'
 import type { HeadingLevel } from '@/features/document-outline'

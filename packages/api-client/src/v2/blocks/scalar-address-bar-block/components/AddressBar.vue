@@ -782,7 +782,7 @@ defineExpose({
  * an operation's title grows into this address bar. It marks the root element with
  * `data-scalar-request-morph`, which reads `to` while the browser captures the opened client, and
  * these names pair each part with its counterpart on the bar (see OperationRequestBar.vue in
- * @scalar/api-reference). Nothing is named outside that capture or outside the modal, and only
+ * @scalar/blocks). Nothing is named outside that capture or outside the modal, and only
  * one of the two send buttons is rendered at a time.
  */
 :root[data-scalar-request-morph='to']

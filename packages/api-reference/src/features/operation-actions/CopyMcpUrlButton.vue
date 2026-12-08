@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTooltipWithoutDescription } from '@scalar/blocks/shared'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarIconCheck } from '@scalar/icons'
 import { useToasts } from '@scalar/use-toasts'
@@ -11,7 +12,6 @@ import {
 
 import { useLocalization } from '@/features/localization'
 import McpIcon from '@/features/operation-actions/icons/McpIcon.vue'
-import { useTooltipWithoutDescription } from '@/hooks/use-tooltip-without-description'
 
 const { url } = defineProps<{
   /** The URL of the MCP server. It is what the button copies. */
@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
     <ScalarIconButton
       ref="button"
       :aria-label="translate('mcp.copyUrl')"
-      class="operation-action hover:bg-b-2 m-0"
+      class="operation-action hocus:bg-b-2 m-0"
       :icon="copied ? ScalarIconCheck : McpIcon"
       :label="copied ? translate('actions.copied') : translate('mcp.copyUrl')"
       size="md"

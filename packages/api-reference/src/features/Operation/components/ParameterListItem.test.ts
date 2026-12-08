@@ -1,3 +1,4 @@
+import { ParameterListItem, RESPONSE_PROPERTY_TARGET } from '@scalar/blocks/operation/reference'
 import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -12,14 +13,11 @@ import {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, shallowRef } from 'vue'
+import { shallowRef } from 'vue'
 
 import { SpecificationExtension } from '@/features/specification-extension'
 import type { ResponsePropertyLink } from '@/helpers/id-routing'
 import { scrollTargetId } from '@/helpers/lazy-bus'
-import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
-
-import ParameterListItem from './ParameterListItem.vue'
 
 const baseOptions = {
   hideModels: false,
@@ -116,7 +114,10 @@ describe('ParameterListItem', () => {
     try {
       target.value = { mediaType: 'application/xml', operationId }
       scrollTargetId.value = `${operationId}.responses.200.xmlOnlyField`
-      await nextTick()
+      await Promise.all([
+        first.setProps({ scrollTargetId: scrollTargetId.value }),
+        second.setProps({ scrollTargetId: scrollTargetId.value }),
+      ])
 
       expect(first.emitted('update:selectedContentType')).toStrictEqual([['application/xml']])
       expect(second.emitted('update:selectedContentType')).toBeUndefined()
@@ -157,22 +158,17 @@ describe('ParameterListItem', () => {
       await firstField.get('button[aria-expanded]').trigger('click')
       expect(firstField.get('button[aria-expanded]').attributes('aria-expanded')).toBe('true')
 
-      scrollTargetId.value = 'operation.query.filters[second]'
-      await nextTick()
-      scrollTargetId.value = ''
-      await nextTick()
-      scrollTargetId.value = 'operation.query.filters[second]'
-      await nextTick()
+      await wrapper.setProps({ scrollTargetId: 'operation.query.filters[second]' })
+      await wrapper.setProps({ scrollTargetId: '' })
+      await wrapper.setProps({ scrollTargetId: 'operation.query.filters[second]' })
 
       expect(
         wrapper.findAllComponents(ParameterListItem)[0]!.get('button[aria-expanded]').attributes('aria-expanded'),
       ).toBe('true')
 
       await wrapper.get('button[aria-expanded]').trigger('click')
-      scrollTargetId.value = ''
-      await nextTick()
-      scrollTargetId.value = 'operation.query.filters[second]'
-      await nextTick()
+      await wrapper.setProps({ scrollTargetId: '' })
+      await wrapper.setProps({ scrollTargetId: 'operation.query.filters[second]' })
       expect(wrapper.get('button[aria-expanded]').attributes('aria-expanded')).toBe('true')
     } finally {
       scrollTargetId.value = ''
@@ -432,6 +428,7 @@ describe('ParameterListItem', () => {
         props: {
           collapsableItems: true,
           breadcrumb: ['operation', 'query'],
+          scrollTargetId: scrollTargetId.value,
           eventBus: null,
           name: 'limit',
           options: baseOptions,

@@ -49,6 +49,17 @@ public static partial class ScalarOptionsExtensions
     }
 
     /// <summary>
+    /// Controls the initial editor view for structured request bodies (default: raw).
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    /// <param name="defaultRequestBodyView">The editor view to open initially.</param>
+    public static TOptions WithDefaultRequestBodyView<TOptions>(this TOptions options, ScalarRequestBodyView defaultRequestBodyView) where TOptions : ScalarOptions
+    {
+        options.DefaultRequestBodyView = defaultRequestBodyView;
+        return options;
+    }
+
+    /// <summary>
     /// Shows structural types instead of model names in schema labels and operation headings (default: false).
     /// </summary>
     /// <param name="options">The options to configure.</param>
@@ -56,6 +67,17 @@ public static partial class ScalarOptionsExtensions
     public static TOptions WithHideModelNames<TOptions>(this TOptions options, bool hideModelNames = true) where TOptions : ScalarOptions
     {
         options.HideModelNames = hideModelNames;
+        return options;
+    }
+
+    /// <summary>
+    /// Controls the label of the models section in the sidebar, content, and search (default: Models).
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    /// <param name="modelsSectionLabel">The label to display.</param>
+    public static TOptions WithModelsSectionLabel<TOptions>(this TOptions options, string modelsSectionLabel) where TOptions : ScalarOptions
+    {
+        options.ModelsSectionLabel = modelsSectionLabel;
         return options;
     }
 
@@ -89,6 +111,17 @@ public static partial class ScalarOptionsExtensions
     public static TOptions WithExpandAllSchemaProperties<TOptions>(this TOptions options, bool expandAllSchemaProperties = true) where TOptions : ScalarOptions
     {
         options.ExpandAllSchemaProperties = expandAllSchemaProperties;
+        return options;
+    }
+
+    /// <summary>
+    /// Controls arrow-key navigation between schema disclosure controls (default: false).
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    /// <param name="schemaKeyboardNav">Whether to enable arrow-key navigation.</param>
+    public static TOptions WithSchemaKeyboardNav<TOptions>(this TOptions options, bool schemaKeyboardNav = true) where TOptions : ScalarOptions
+    {
+        options.SchemaKeyboardNav = schemaKeyboardNav;
         return options;
     }
 

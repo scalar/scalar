@@ -160,8 +160,9 @@ const dismissTooltip = (): void => {
 /*
  * The field takes the whole row: as wide as the request example under it and as tall as a line of
  * the row, which is the request bar beside it, so it is drawn like that bar (see
- * OperationRequestBar.vue). The row says how tall its lines are, and which of them holds the actions
- * on a row that wraps (see `.operation-auth` in ModernLayout.vue). On its own it takes the last line.
+ * OperationRequestBar.vue in @scalar/blocks). The row says how tall its lines are, and which of them
+ * holds the actions on a row that wraps (see `.operation-auth` in ModernLayout.vue, also in
+ * @scalar/blocks). On its own it takes the last line.
  */
 .agent-button-container:focus-within .ask-agent-field {
   position: absolute;

@@ -1,6 +1,5 @@
+import { getXKeysFromObject } from '@scalar/blocks/shared'
 import { describe, expect, it } from 'vitest'
-
-import { getXKeysFromObject } from '@/features/specification-extension/helpers'
 
 describe('helpers', () => {
   describe('getXKeysFromObject', () => {

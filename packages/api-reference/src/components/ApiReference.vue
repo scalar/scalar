@@ -148,13 +148,8 @@ import {
   toLanguageTag,
 } from '@/features/localization'
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
-import { REQUEST_BAR_THEME } from '@/features/Operation/request-bar-context'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
-import {
-  CLIENT_LAUNCHER_SYMBOL,
-  createClientLauncher,
-  type ClientLoadingStatus,
-} from '@/features/test-request-button/client-launcher'
+import { createClientLauncher } from '@/features/test-request-button/client-launcher'
 import { buildModelsIndex } from '@/helpers/build-models-index'
 import { getSystemModePreference } from '@/helpers/color-mode'
 import { downloadDocument } from '@/helpers/download'
@@ -202,13 +197,18 @@ import {
   type NormalizedConfiguration,
 } from '@/helpers/normalize-configurations'
 import { resolveIntersectingEntry } from '@/helpers/resolve-intersecting-entry'
-import { RESPONSE_PROPERTY_TARGET } from '@/helpers/response-property-target'
+import {
+  CLIENT_LAUNCHER_SYMBOL,
+  type ClientLoadingStatus,
+  REQUEST_BAR_THEME,
+  RESPONSE_PROPERTY_TARGET,
+} from '@scalar/blocks/operation/reference'
 import { safeDeepClone } from '@/helpers/safe-deep-clone'
 import { toStoreDocumentTypes } from '@/helpers/to-store-document-types'
 import { useDocumentEnvironment } from '@/helpers/use-document-environment'
 import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
 import { useRegisteredHeaderOffset } from '@/hooks/use-registered-header-offset'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
@@ -3393,7 +3393,7 @@ const sidebarCta = computed((): SidebarCta => {
    * content needs it: the sidebar scrolls on its own, below the toolbar.
    *
    * Inside an operation the request bar is stuck below the toolbar and takes room of its own
-   * (see ModernLayout.vue).
+   * (see ModernLayout.vue in @scalar/blocks).
    */
   .references-shell-card
     .references-rendered

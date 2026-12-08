@@ -1,30 +1,13 @@
+import type { ClientLauncher, ClientLoadingStatus, ClientOpenPayload } from '@scalar/blocks/operation/reference'
 import { startViewTransition, supportsViewTransitions } from '@scalar/helpers/dom/start-view-transition'
-import type { AnyEvent, WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { type InjectionKey, type Ref, type ShallowRef, inject, nextTick, shallowRef, watch } from 'vue'
+import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
+import { type Ref, nextTick, shallowRef, watch } from 'vue'
 
-/** What `ui:open:client-modal` carries: the request to show, with its example and body selection */
-export type ClientOpenPayload = Extract<AnyEvent, { event: 'ui:open:client-modal' }>['payload']
-
-/** Download state of the API client, which only loads the first time it is asked for */
-export type ClientLoadingStatus = 'idle' | 'loading' | 'error'
-
-/** Opens the API client for a request and tells the control that asked how the download is going */
-export type ClientLauncher = {
-  /** Download state of the API client */
-  status: Readonly<Ref<ClientLoadingStatus>>
-  /** The control whose press the client is being downloaded for, so only that one shows the wait */
-  origin: Readonly<ShallowRef<HTMLElement | null>>
-  /**
-   * Opens the client on a request. When `origin` sits in a request bar, the client's address bar
-   * grows out of that bar.
-   */
-  open: (payload: ClientOpenPayload, origin?: HTMLElement | null) => void
-}
-
-export const CLIENT_LAUNCHER_SYMBOL: InjectionKey<ClientLauncher> = Symbol('scalar-client-launcher')
-
-/** The launcher of the surrounding API reference, or null for a button rendered on its own */
-export const useClientLauncher = (): ClientLauncher | null => inject(CLIENT_LAUNCHER_SYMBOL, null)
+/*
+ * The Test Request buttons and the request bar they sit in belong to the operation renderer in
+ * @scalar/blocks, which defines what a launcher is (see `client-launcher.ts` there). This file is the
+ * launcher the API reference provides to them.
+ */
 
 /**
  * Set on the root element while a request bar grows into the client.
@@ -42,13 +25,13 @@ export const REQUEST_MORPH_ORIGIN_ATTRIBUTE = 'data-scalar-request-morph-origin'
 /** Marks a request bar, the only control the client grows out of */
 const REQUEST_BAR_SELECTOR = '[data-scalar-request-bar]'
 
-/** The path on a request bar (see OperationRequestBar.vue) */
+/** The path on a request bar (see OperationRequestBar.vue in @scalar/blocks) */
 const BAR_PATH_SELECTOR = '.operation-request-bar-path'
 
 /**
  * Where the two pictures of the path meet. The client shows the path on one line. A path of one
  * line is centered on it, and a path that wraps keeps its first line on it instead, which is the
- * line that reads the same on both sides (see OperationRequestBar.vue).
+ * line that reads the same on both sides (see OperationRequestBar.vue in @scalar/blocks).
  */
 const PATH_ALIGN_PROPERTY = '--scalar-request-morph-path-align'
 
@@ -76,8 +59,8 @@ const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
 /** Marks `bar` as the one the transition starts from */
 const claimOrigin = (bar: HTMLElement): void => {
   // The styles for the picture take the copy button and the focus ring out (see
-  // OperationRequestBar.vue). Holding the height keeps the page around the bar still whatever they
-  // change inside it.
+  // OperationRequestBar.vue in @scalar/blocks). Holding the height keeps the page around the bar
+  // still whatever they change inside it.
   bar.style.height = getComputedStyle(bar).height
   bar.setAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE, '')
 }

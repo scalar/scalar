@@ -1,11 +1,11 @@
+import { operationTranslations } from '@scalar/blocks/operation/reference'
 import { schemaTranslations } from '@scalar/blocks/schema'
 import { externalExampleTranslations } from '@scalar/blocks/shared'
 import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
 
 export const en = {
   common: {
-    streamItem: 'Stream item',
-    description: 'Description',
+    ...operationTranslations.common,
     httpMethod: 'HTTP Method',
     path: 'Path',
     copyDefault: 'Copy default value',
@@ -64,41 +64,18 @@ export const en = {
     protocols: 'Protocols',
   },
   clientLibraries: {
+    ...operationTranslations.clientLibraries,
     heading: 'Client Libraries',
     more: 'More',
     selectAll: 'Select from all clients',
-    searchLabel: 'Search clients',
-    changeClient: 'Change code sample language',
   },
   operation: {
-    codeSampleUnavailable: 'No code sample available for this example.',
-    codeSample: 'Code sample',
-    body: 'Body',
-    cookies: 'Cookies',
-    headers: 'Headers',
-    pathParameters: 'Path Parameters',
-    queryParameters: 'Query Parameters',
-    request: 'Request',
-    requestExample: 'Request example',
-    requestBody: 'Request Body',
-    responses: 'Responses',
-    test: 'Test',
-    testRequest: 'Test Request',
+    ...operationTranslations.operation,
     testRequestLoading: 'Loading request editor…',
     testRequestLoadFailed: 'Could not load the request editor. Refresh the page and try again.',
-    webhook: 'Webhook',
-    audience: 'Audience',
-    selectedContentType: 'Selected Content Type',
-    callbacks: 'Callbacks',
   },
   response: {
-    xmlGenerationLimit:
-      'The XML example exceeds the generation limit. Supply a serialized XML example to display the complete payload.',
-    xmlGenerationFailed: 'Unable to generate an XML example: {message}',
-    exampleResponses: 'Example Responses',
-    noBody: 'No Body',
-    showSchema: 'Show Schema',
-    status: 'Status',
+    ...operationTranslations.response,
   },
   schema: schemaTranslations['en'].schema,
   externalExample: externalExampleTranslations['en'].externalExample,
@@ -111,16 +88,11 @@ export const en = {
     label: 'Models',
   },
   actions: {
-    copyAsMarkdown: 'Copy as Markdown',
-    copied: 'Copied',
-    copyMarkdownFailed: 'Failed to copy Markdown',
+    ...operationTranslations.actions,
     openIn: 'Open in',
     openInApp: 'Open in {app}',
-
-    copyLink: 'Copy link',
     copyLinkTo: 'Copy link to {name}',
     copyToClipboard: 'Copy link to clipboard',
-    copyEndpointUrl: 'Copy endpoint URL',
     showMore: 'Show More',
   },
   agent: {
@@ -266,21 +238,9 @@ export const en = {
     poweredByScalar: 'Powered by Scalar',
   },
   authentication: {
-    detailsRequired: 'Authentication required',
-    detailsOptional: 'Authentication optional',
-    apiKey: 'API key',
-    mutualTLS: 'Mutual TLS',
-    apiKeyCookie: 'Send the API key in the “{name}” cookie.',
-    apiKeyHeader: 'Send the API key in the “{name}” header.',
-    apiKeyQuery: 'Send the API key in the “{name}” query parameter.',
+    ...operationTranslations.authentication,
     title: 'Authentication',
-    accepts: 'Accepts',
-    allOf: 'all of:',
     authentication: 'authentication',
-    optional: 'Auth Optional',
-    oneOf: 'one of:',
-    required: 'Auth Required',
-    requires: 'Requires',
     scopes: 'OAuth scopes',
   },
 } satisfies ApiReferenceTranslations

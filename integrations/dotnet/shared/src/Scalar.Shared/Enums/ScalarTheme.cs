@@ -89,5 +89,23 @@ public enum ScalarTheme
     /// Laserwave theme.
     /// </summary>
     [Description("laserwave")]
-    Laserwave
+    Laserwave,
+
+    /// <summary>
+    /// Elysia.js theme.
+    /// </summary>
+    [Description("elysiajs")]
+    Elysiajs,
+
+    /// <summary>
+    /// Fastify theme.
+    /// </summary>
+    [Description("fastify")]
+    Fastify,
+
+    /// <summary>
+    /// Halloween theme.
+    /// </summary>
+    [Description("halloween")]
+    Halloween
 }

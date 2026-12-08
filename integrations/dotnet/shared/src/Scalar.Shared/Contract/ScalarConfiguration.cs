@@ -26,13 +26,19 @@ internal sealed class ScalarConfiguration
 
     public required ScalarMultipartNaming? MultipartNaming { get; init; }
 
+    public required ScalarRequestBodyView? DefaultRequestBodyView { get; init; }
+
     public required bool? HideModelNames { get; init; }
+
+    public required string? ModelsSectionLabel { get; init; }
 
     public required int? MaxVisibleRequestBodyProperties { get; init; }
 
     public required bool? ExpandAllParameters { get; init; }
 
     public required bool? ExpandAllSchemaProperties { get; init; }
+
+    public required bool? SchemaKeyboardNav { get; init; }
 
     public required bool? ShowSidebar { get; init; }
 
@@ -79,6 +85,8 @@ internal sealed class ScalarConfiguration
     public required bool? WithDefaultFonts { get; init; }
 
     public required bool? DefaultOpenAllTags { get; init; }
+
+    public required bool? DefaultOpenFirstTag { get; init; }
 
     public required bool? ExpandAllModelSections { get; init; }
 

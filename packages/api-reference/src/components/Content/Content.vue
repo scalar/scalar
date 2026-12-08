@@ -2,6 +2,7 @@
 import { filterHttpClients } from '@scalar/api-client/modal/filter-http-clients'
 import { mapHiddenClientsConfig } from '@scalar/api-client/modal/map-hidden-clients-config'
 import { generateClientOptions } from '@scalar/blocks/code-example'
+import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@scalar/blocks/operation/reference'
 import type { SchemaRenderingProps } from '@scalar/blocks/schema'
 import { ScalarErrorBoundary } from '@scalar/components/error-boundary'
 import type { ApiReferenceConfigurationRaw } from '@scalar/types/api-reference'
@@ -57,7 +58,6 @@ import TraversedEntry from '@/components/Content/Operations/TraversedEntry.vue'
 import { RenderPluginDocument, RenderPlugins } from '@/components/RenderPlugins'
 import { SectionFlare } from '@/components/SectionFlare'
 import { provideDocumentOutline } from '@/features/document-outline'
-import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@/features/Operation/request-bar-context'
 import {
   getXKeysFromObject,
   SpecificationExtension,

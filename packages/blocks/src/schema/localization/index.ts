@@ -4,7 +4,7 @@ import type { ApiReferenceTranslationKey } from '@scalar/types/api-reference'
 import { schemaTranslations } from './translations'
 
 /** Schema translations inherit the host locale and custom overrides through the shared context. */
-export const { useLocalization } = createLocalization<
+export const { useLocalization, provideLocalization } = createLocalization<
   typeof schemaTranslations.en,
   Extract<
     ApiReferenceTranslationKey,

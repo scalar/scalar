@@ -8,10 +8,12 @@ import {
   OpenAPIDocumentSchema,
   type OpenApiDocument,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { type Component, defineComponent, h, markRaw, nextTick } from 'vue'
+import { type Component, computed, defineComponent, h, markRaw, nextTick, ref } from 'vue'
 
+import OpenInButton from '@/features/operation-actions/OpenInButton.vue'
+import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
 import { PLUGIN_MANAGER_SYMBOL } from '@/plugins/hooks/usePluginManager'
 import { createPluginManager } from '@/plugins/plugin-manager'
 
@@ -24,24 +26,9 @@ type ExtractComponentProps<TComponent> = TComponent extends new () => { $props: 
 const eventBus = createWorkspaceEventBus()
 const workspaceStore = createWorkspaceStore()
 
-/**
- * Helper function to mount the Operation component with default configuration.
- * Allows overriding specific props for testing different scenarios.
- */
-const mountOperationWithConfig = (
-  overrides: {
-    specificationExtension?: Component
-    plugins?: Parameters<typeof createPluginManager>[0]['plugins']
-    slots?: { actions?: string }
-    path?: string
-    method?: string
-    pathValue?: any
-    server?: any
-    options?: Partial<ExtractComponentProps<typeof Operation>['options']>
-    document?: any
-  } = {},
-) => {
-  const defaultDocument = coerceValue(OpenAPIDocumentSchema, {
+/** The document every test mounts the operation from, unless it brings its own */
+const createDefaultDocument = (): OpenApiDocument =>
+  coerceValue(OpenAPIDocumentSchema, {
     openapi: '3.1.0',
     info: {
       title: 'Test API',
@@ -60,6 +47,28 @@ const mountOperationWithConfig = (
       schemas: {},
     },
   })
+
+/**
+ * Helper function to mount the Operation component with default configuration.
+ * Allows overriding specific props for testing different scenarios.
+ */
+const mountOperationWithConfig = (
+  overrides: {
+    specificationExtension?: Component
+    plugins?: Parameters<typeof createPluginManager>[0]['plugins']
+    slots?: { actions?: string }
+    path?: string
+    method?: string
+    pathValue?: any
+    server?: any
+    options?: Partial<ExtractComponentProps<typeof Operation>['options']>
+    document?: any
+    clientOptions?: ExtractComponentProps<typeof Operation>['clientOptions']
+    /** Values the API reference provides to its operations */
+    provide?: Record<symbol, unknown>
+  } = {},
+) => {
+  const defaultDocument = createDefaultDocument()
 
   const defaultConfig = coerce(apiReferenceConfigurationSchema, {
     layout: 'modern',
@@ -84,7 +93,7 @@ const mountOperationWithConfig = (
     path: overrides.path || '/users/{userId}',
     pathValue: overrides.pathValue !== undefined ? overrides.pathValue : defaultDocument.paths?.['/users/{userId}'],
     server: overrides.server !== undefined ? overrides.server : null,
-    clientOptions: [],
+    clientOptions: overrides.clientOptions ?? [],
     isCollapsed: false,
     authStore: workspaceStore.auth,
     isWebhook: false,
@@ -97,7 +106,10 @@ const mountOperationWithConfig = (
     props: props,
     slots: overrides.slots,
     global: {
-      provide: { [PLUGIN_MANAGER_SYMBOL]: createPluginManager({ plugins: overrides.plugins ?? [] }) },
+      provide: {
+        [PLUGIN_MANAGER_SYMBOL]: createPluginManager({ plugins: overrides.plugins ?? [] }),
+        ...overrides.provide,
+      },
       stubs: {
         RouterLink: {
           name: 'RouterLink',
@@ -596,7 +608,8 @@ describe('Operation', () => {
     })
 
     // Should not render anything when operation is not available
-    expect(wrapper.html()).toBe('<!--v-if-->')
+    expect(wrapper.find('[data-scalar-operation]').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
   })
 
   it('passes expandAllResponses config to OperationResponses component', () => {
@@ -820,6 +833,139 @@ describe('Operation', () => {
       expect(row.text()).toContain('write:planets')
       expect(row.find('.security-requirement-badge').exists()).toBe(false)
       expect(row.find('.operation-badges-divider').exists()).toBe(false)
+    })
+  })
+
+  describe('the row of actions in the modern layout', () => {
+    /** The document of the other tests, loaded from a public address the apps of Open in can fetch */
+    const documentWithSource = (): OpenApiDocument => ({
+      ...createDefaultDocument(),
+      'x-scalar-original-source-url': 'https://example.com/openapi.json',
+    })
+
+    /**
+     * What the API reference provides once Ask AI is enabled. It is written out here because `useAgent`
+     * also keeps its state in a module variable, which would turn Ask AI on for every later test.
+     */
+    const agent: ReturnType<typeof useAgent> = {
+      showAgent: ref(false),
+      agentEnabled: computed(() => true),
+      prefilledMessage: ref(''),
+      openAgent: () => undefined,
+      closeAgent: () => undefined,
+      toggleAgent: () => undefined,
+    }
+
+    /**
+     * The name assistive technology announces for a control: its `aria-label`, or else its text without
+     * the parts that are hidden from it. jsdom builds no accessibility tree, so this stands in for a
+     * query by role and name.
+     */
+    const accessibleName = (element: Element): string => {
+      const label = element.getAttribute('aria-label')
+      if (label) {
+        return label
+      }
+
+      const announced = element.cloneNode(true) as Element
+      announced.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+
+      return (announced.textContent ?? '').replace(/\s+/g, ' ').trim()
+    }
+
+    /** The controls in the row of actions beside the request bar, by name and in keyboard order */
+    const actionNames = (root: Element): string[] =>
+      Array.from(root.querySelectorAll('.operation-auth button, .operation-auth input')).map(accessibleName)
+
+    it('offers to open the operation in another app when the document has a public address', async () => {
+      const wrapper = mountOperationWithConfig({ document: documentWithSource() })
+      // The address of the page is only known in the browser, so the button comes after the first render
+      await flushPromises()
+
+      expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy as Markdown'])
+    })
+
+    it('offers to copy the URL of a configured MCP server, and to install it from the menu', async () => {
+      const wrapper = mountOperationWithConfig({
+        options: { mcp: { name: 'Widgets', url: 'https://mcp.example.com' } },
+      })
+      await flushPromises()
+
+      expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy MCP URL', 'Copy as Markdown'])
+    })
+
+    it('creates Open in only when there is a source or an MCP server to offer', () => {
+      // Every operation of a document passed in inline: nothing to open, so nothing is created
+      expect(mountOperationWithConfig().findComponent(OpenInButton).exists()).toBe(false)
+
+      expect(mountOperationWithConfig({ document: documentWithSource() }).findComponent(OpenInButton).exists()).toBe(
+        true,
+      )
+      expect(
+        mountOperationWithConfig({ options: { mcp: { url: 'https://mcp.example.com' } } })
+          .findComponent(OpenInButton)
+          .exists(),
+      ).toBe(true)
+
+      // The actions of a caller replace it
+      expect(
+        mountOperationWithConfig({
+          document: documentWithSource(),
+          options: { mcp: { url: 'https://mcp.example.com' } },
+          slots: { actions: '<button>Copy Page</button>' },
+        })
+          .findComponent(OpenInButton)
+          .exists(),
+      ).toBe(false)
+    })
+
+    it('leaves the MCP server out of the row when it is disabled', async () => {
+      const wrapper = mountOperationWithConfig({
+        options: { mcp: { url: 'https://mcp.example.com', disabled: true } },
+      })
+      await flushPromises()
+
+      expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+    })
+
+    it('leaves opening in another app and the MCP server to the actions of the caller', async () => {
+      const wrapper = mountOperationWithConfig({
+        document: documentWithSource(),
+        options: { mcp: { url: 'https://mcp.example.com' } },
+        slots: { actions: '<button>Copy Page</button>' },
+      })
+      await flushPromises()
+
+      // A caller that replaces the copy control brings a menu of its own
+      expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
+    })
+
+    it('puts Ask AI in the row of actions, and no longer in the request example card', () => {
+      const wrapper = mountOperationWithConfig({
+        // A client to show, so there is a request example card that Ask AI could be in
+        clientOptions: [
+          {
+            label: 'Shell',
+            key: 'shell',
+            options: [
+              {
+                clientKey: 'curl',
+                id: 'shell/curl',
+                label: 'cURL',
+                lang: 'curl',
+                targetKey: 'shell',
+                targetTitle: 'Shell',
+                title: 'Shell cURL',
+              },
+            ],
+          },
+        ],
+        provide: { [AGENT_CONTEXT_SYMBOL as symbol]: agent },
+      })
+
+      // The field and its send button, then Copy as Markdown
+      expect(actionNames(wrapper.element)).toStrictEqual(['Ask AI Agent', 'Send', 'Copy as Markdown'])
+      expect(wrapper.getComponent({ name: 'CodeExample' }).find('input').exists()).toBe(false)
     })
   })
 

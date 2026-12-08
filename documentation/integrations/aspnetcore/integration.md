@@ -169,6 +169,16 @@ app.MapScalarApiReference(options =>
 });
 ```
 
+### Initial Tag
+
+Keep the first tag collapsed when the URL has no specific target:
+
+```csharp
+app.MapScalarApiReference(options => options.WithDefaultOpenFirstTag(false));
+```
+
+The first tag opens by default if `DefaultOpenFirstTag` is unset. `ExpandAllTags()` still opens every tag when enabled.
+
 ### OpenAPI Document Route
 
 Customize where Scalar looks for your OpenAPI document:
@@ -683,17 +693,22 @@ Keys must start with `x-`. They appear in configuration order and missing keys a
 
 ### Schema Display
 
-Configure schema labels, request body truncation, and initial expansion:
+Configure schema display, keyboard navigation, and the request body editor:
 
 ```csharp
 app.MapScalarApiReference(options => options
     .WithHideModelNames()
+    .WithModelsSectionLabel("Schemas")
     .WithMaxVisibleRequestBodyProperties(0)
     .WithExpandAllParameters(false)
-    .WithExpandAllSchemaProperties());
+    .WithExpandAllSchemaProperties()
+    .WithSchemaKeyboardNav()
+    .WithDefaultRequestBodyView(ScalarRequestBodyView.Form));
 ```
 
 Unset options retain the API Reference defaults: model names are visible, up to 12 top-level request body properties are shown, parameter details are expanded, and nested schema properties are collapsed. A property limit of `0` shows all top-level properties; negative values fall back to `12`. Expanding nested properties can slow rendering for large API descriptions. Hiding model names keeps the Models section and composition selector names visible.
+
+The models section is labeled “Models” by default in the sidebar, content, and search. Arrow-key navigation between schema disclosure controls is off by default. Structured request bodies open in the raw editor by default. `ScalarRequestBodyView.Form` opens the form editor where supported.
 
 ### Assets
 

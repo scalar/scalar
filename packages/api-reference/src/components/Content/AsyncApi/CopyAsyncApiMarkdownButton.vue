@@ -2,7 +2,7 @@
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { computed } from 'vue'
 
-import CopyMarkdownButton from '@/components/CopyMarkdownButton.vue'
+import { CopyMarkdownButton } from '@scalar/blocks/shared'
 
 const { document, selection } = defineProps<{
   document: AsyncApiDocument

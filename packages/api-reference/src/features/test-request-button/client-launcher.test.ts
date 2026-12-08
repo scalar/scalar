@@ -1,23 +1,20 @@
 import type { ApiClientModal } from '@scalar/api-client/modal'
 import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
+import {
+  CLIENT_LAUNCHER_SYMBOL,
+  type ClientLauncher,
+  type ClientLoadingStatus,
+  type ClientOpenPayload,
+  OperationRequestBar,
+  useClientLauncher,
+} from '@scalar/blocks/operation/reference'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type WorkspaceEventBus, createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ref, defineComponent, h, provide, ref, shallowRef } from 'vue'
 
-import OperationRequestBar from '@/features/Operation/components/OperationRequestBar.vue'
-
-import {
-  CLIENT_LAUNCHER_SYMBOL,
-  type ClientLauncher,
-  type ClientLoadingStatus,
-  type ClientOpenPayload,
-  REQUEST_MORPH_ATTRIBUTE,
-  REQUEST_MORPH_ORIGIN_ATTRIBUTE,
-  createClientLauncher,
-  useClientLauncher,
-} from './client-launcher'
+import { REQUEST_MORPH_ATTRIBUTE, REQUEST_MORPH_ORIGIN_ATTRIBUTE, createClientLauncher } from './client-launcher'
 
 /**
  * The custom property the style sheet of the request bar reads (see OperationRequestBar.vue). It is spelled out here

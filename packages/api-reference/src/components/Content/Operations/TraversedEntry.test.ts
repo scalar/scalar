@@ -1,3 +1,4 @@
+import { getExampleContent } from '@scalar/blocks/operation/reference'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -26,8 +27,6 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 
-import { getExampleContent } from '@/features/example-responses/helpers/get-example-content'
-
 vi.mock('@/plugins/hooks/usePluginManager', () => ({
   usePluginManager: () => ({
     getSpecificationExtensions: vi.fn(),
@@ -39,10 +38,6 @@ vi.mock('@/helpers/lazy-bus', () => ({
   requestLazyRender: () => undefined,
   setLazyPlaceholderHeight: () => undefined,
   scrollTargetId: ref(''),
-  // Matches the empty `scrollTargetId` above: with no live target, nothing is
-  // on the path. Schema and ParameterListItem read this rather than comparing
-  // against `scrollTargetId` themselves, so the mock has to carry it.
-  isOnScrollTargetPath: () => false,
   useLazyBus: () => ({
     isReady: computed(() => true),
   }),

@@ -1,5 +1,6 @@
 ---
 '@scalar/api-reference': minor
+'@scalar/blocks': minor
 '@scalar/types': patch
 ---
 
@@ -12,6 +13,6 @@ Move an operation's row of actions beside its request bar in the modern layout, 
 
 The request example starts a little higher, so the title of its card lines up with the first line of the description beside it. Content that scrolls under the bar and the row fades out on an eased curve, and the bar writes its path with the spacing of the API Client's address bar, so the path no longer shifts as the bar grows into the client. The authentication details open in full from a row that wraps or sits above the title, over the title and the bar.
 
-The `actions` slot of an operation still replaces the copy control, and with it Open in and the MCP button. New optional translation keys: `actions.openIn`, `actions.openInApp`, `mcp.copyUrl`, `mcp.copyUrlFailed` and `mcp.installIn`.
+The `actions` slot of an operation still replaces the copy control, and with it Open in and the MCP button. The shared renderer in `@scalar/blocks` takes Open in, Ask AI and the MCP button from its host through the `openIn`, `askAgent` and `copyMcpUrl` slots, so the Operation block on its own offers Copy as Markdown. New optional translation keys: `actions.openIn`, `actions.openInApp`, `mcp.copyUrl`, `mcp.copyUrlFailed` and `mcp.installIn`.
 
 Selecting an operation under a bar registered by the host page no longer leaves a sliver of its heading under that bar when the page falls between two pixels.
