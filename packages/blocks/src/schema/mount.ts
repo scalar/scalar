@@ -1,12 +1,14 @@
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
+import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
-import { isObject } from '@scalar/helpers/object/is-object'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { resolve } from '@scalar/workspace-store/resolve'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type App, computed, createApp, h } from 'vue'
 
+import { getWrapperClass, resolveMountElement } from '../shared/mount'
+import { isDisplaySchemaObject } from './helpers/is-display-schema-object'
 import Schema from './Schema.vue'
 import type { SchemaOptions } from './types'
 
@@ -27,19 +29,12 @@ type SchemaContext = {
   schema: SchemaObject | boolean
 }
 
-/** Keep resolved reference wrappers so the schema tree can read their dynamic scope. */
-const isDisplaySchema = (value: unknown): value is SchemaContext['schema'] =>
-  typeof value === 'boolean' || (isObject(value) && (!('$ref' in value) || value['$ref-value'] !== undefined))
-
 /** Mount the Schema block into a DOM element from a caller-owned workspace store. */
 export const createSchema = (
   el: HTMLElement | string,
   { store, schemaName, schemaOptions, darkMode }: CreateSchemaOptions,
 ): { app: App; destroy: () => void } => {
-  const element = typeof el === 'string' ? document.querySelector(el) : el
-  if (!element) {
-    throw new Error(`Element not found: ${el}`)
-  }
+  const element = resolveMountElement(el)
 
   const resolveContext = (): SchemaContext | undefined => {
     const activeDocument = store.workspace.activeDocument
@@ -48,7 +43,10 @@ export const createSchema = (
     }
 
     const schema = getOwnEntry(activeDocument.components?.schemas, schemaName)
-    return isDisplaySchema(schema) ? { document: activeDocument, schema } : undefined
+    if (typeof schema === 'boolean' || isDisplaySchemaObject(schema)) {
+      return { document: activeDocument, schema }
+    }
+    return undefined
   }
 
   const initialContext = resolveContext()
@@ -67,7 +65,7 @@ export const createSchema = (
   })
 
   const app = createApp(() =>
-    h('div', { class: ['scalar-app', { 'dark-mode': darkMode === true, 'light-mode': darkMode === false }] }, [
+    h('div', { class: getWrapperClass(darkMode) }, [
       h(ScalarTeleportRoot, null, {
         default: () => {
           const { key, document, schema } = context.value
@@ -75,7 +73,7 @@ export const createSchema = (
             key,
             name: schemaName,
             schema: typeof schema === 'boolean' ? resolve.schema(schema) : schema,
-            cycleKey: `#/components/schemas/${schemaName}`,
+            cycleKey: `#/components/schemas/${escapeJsonPointer(schemaName)}`,
             eventBus: null,
             options: { ...schemaOptions, document, hideModels: true },
           })

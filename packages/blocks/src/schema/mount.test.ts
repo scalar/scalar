@@ -61,6 +61,29 @@ describe('mount', () => {
     expect(element.childNodes.length).toBe(0)
   })
 
+  it('stops expansion at the first recursive property when the schema name needs JSON Pointer escaping', async () => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'default',
+      document: openApiDocument({
+        'a/b~c': {
+          type: 'object',
+          properties: { child: { $ref: '#/components/schemas/a~1b~0c' } },
+        },
+      }),
+    })
+
+    const element = document.createElement('div')
+    mounted.push(
+      createSchema(element, { store, schemaName: 'a/b~c', schemaOptions: { expandAllSchemaProperties: true } }),
+    )
+    await nextTick()
+
+    expect(element.textContent).toContain('child')
+    expect(element.textContent).toContain('recursive')
+    expect(element.querySelector('button[aria-expanded]')).toBeNull()
+  })
+
   it('follows the active OpenAPI document and keeps the last schema across other document types', async () => {
     const store = createWorkspaceStore({
       documentTypes: [{ type: 'custom', detect: (document) => document.format === 'custom', traverse: () => [] }],

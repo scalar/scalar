@@ -4,7 +4,7 @@ Embed individual pieces of API documentation in your own application.
 
 - [Getting Started](https://scalar.com/products/api-references/blocks/getting-started)
 - [Code Example](https://scalar.com/products/api-references/blocks/code-example): request snippets with a JavaScript mounting helper or Vue component.
-- [Schema](https://scalar.com/products/api-references/blocks/schema) shows how to render schema properties and compositions with `createSchema` or the Vue component.
+- [Schema](https://scalar.com/products/api-references/blocks/schema): schema properties and compositions with a JavaScript mounting helper or Vue component.
 - [Specification Extensions](https://scalar.com/products/api-references/blocks/specification-extensions): selected extension values for Vue.
 
 ---

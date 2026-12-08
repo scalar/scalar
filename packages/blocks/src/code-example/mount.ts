@@ -21,6 +21,7 @@ import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type App, createApp, h, reactive } from 'vue'
 
+import { getWrapperClass, resolveMountElement } from '../shared/mount'
 import CodeExample, { type CodeExampleProps } from './components/CodeExample.vue'
 import { generateClientOptions } from './helpers/generate-client-options'
 import { type CreateAsyncApiCodeExampleOptions, createAsyncApiCodeExample } from './mount-asyncapi'
@@ -66,22 +67,6 @@ export type CreateCodeExampleOptions = {
 }
 
 /**
- * Builds the wrapper classes for the mounted block.
- *
- * The `.scalar-app` class scopes the Tailwind utilities, and the optional
- * color-mode class lets consumers pin the block to dark or light.
- */
-const getWrapperClass = (darkMode: boolean | undefined): string => {
-  if (darkMode === true) {
-    return 'scalar-app dark-mode'
-  }
-  if (darkMode === false) {
-    return 'scalar-app light-mode'
-  }
-  return 'scalar-app'
-}
-
-/**
  * Mount the CodeExample block to a DOM element without Vue.
  *
  * The consumer creates and controls their own workspace store,
@@ -93,10 +78,7 @@ export const createCodeExample = (
 ): { app: App; destroy: () => void } => {
   if ('operationName' in options) return createAsyncApiCodeExample(el, options)
 
-  const element = typeof el === 'string' ? document.querySelector(el) : el
-  if (!element) {
-    throw new Error(`Element not found: ${el}`)
-  }
+  const element = resolveMountElement(el)
 
   const eventBus = createWorkspaceEventBus()
   const clientOptions = generateClientOptions()
