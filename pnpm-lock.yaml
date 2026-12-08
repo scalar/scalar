@@ -1504,6 +1504,28 @@ importers:
         specifier: catalog:*
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(jsdom@31.0.1(@noble/hashes@1.8.0))(srvx@1.0.8)(terser@5.31.2)(vite@8.4.2)
 
+  packages/angular:
+    dependencies:
+      '@scalar/api-reference':
+        specifier: workspace:*
+        version: link:../api-reference
+      '@scalar/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@angular/compiler':
+        specifier: catalog:*
+        version: 22.0.2
+      '@angular/compiler-cli':
+        specifier: catalog:*
+        version: 22.0.2(@angular/compiler@22.0.2)(supports-color@11.0.0)(typescript@6.0.3)
+      '@angular/core':
+        specifier: catalog:*
+        version: 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)
+      '@angular/platform-browser':
+        specifier: catalog:*
+        version: 22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))
+
   packages/api-client:
     dependencies:
       '@headlessui/tailwindcss':
@@ -1827,28 +1849,6 @@ importers:
       vitest:
         specifier: catalog:*
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(jsdom@31.0.1(@noble/hashes@1.8.0))(srvx@1.0.8)(terser@5.31.2)(vite@8.4.2)
-
-  packages/api-reference-angular:
-    dependencies:
-      '@scalar/api-reference':
-        specifier: workspace:*
-        version: link:../api-reference
-      '@scalar/types':
-        specifier: workspace:*
-        version: link:../types
-    devDependencies:
-      '@angular/compiler':
-        specifier: catalog:*
-        version: 22.0.2
-      '@angular/compiler-cli':
-        specifier: catalog:*
-        version: 22.0.2(@angular/compiler@22.0.2)(supports-color@11.0.0)(typescript@6.0.3)
-      '@angular/core':
-        specifier: catalog:*
-        version: 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)
-      '@angular/platform-browser':
-        specifier: catalog:*
-        version: 22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))
 
   packages/api-reference-react:
     dependencies:

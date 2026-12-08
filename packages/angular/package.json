@@ -1,5 +1,5 @@
 {
-  "name": "@scalar/api-reference-angular",
+  "name": "@scalar/angular",
   "description": "Scalar API Reference for Angular applications",
   "license": "MIT",
   "author": "Scalar (https://github.com/scalar)",
@@ -8,7 +8,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/scalar/scalar.git",
-    "directory": "packages/api-reference-angular"
+    "directory": "packages/angular"
   },
   "keywords": [
     "angular",

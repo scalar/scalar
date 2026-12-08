@@ -5,13 +5,13 @@ Use the standalone `ScalarApiReference` component to render an OpenAPI descripti
 ## Install Scalar
 
 ```bash
-npm install @scalar/api-reference-angular
+npm install @scalar/angular
 ```
 
 Add the stylesheet to your application's global CSS, such as `src/styles.css`.
 
 ```css
-@import '@scalar/api-reference-angular/style.css';
+@import '@scalar/angular/style.css';
 ```
 
 ## Add a reference page
@@ -21,7 +21,7 @@ Put your OpenAPI description in `public/openapi.json` or change the URL below to
 ```typescript
 // src/app/reference.ts
 import { Component } from '@angular/core'
-import { ScalarApiReference } from '@scalar/api-reference-angular'
+import { ScalarApiReference } from '@scalar/angular'
 
 @Component({
   imports: [ScalarApiReference],
