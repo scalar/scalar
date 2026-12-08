@@ -72,7 +72,7 @@ export type OperationProps = {
   method: string
   /** Anchor ID for the block. When omitted, Vue generates a unique ID. */
   id?: string
-  /** Heading level in the host page. Defaults to 1. */
+  /** Heading level in the host page at mount time. Defaults to 1. */
   headingLevel?: HeadingLevel
   /** Force light or dark mode. When omitted, inherit the host's color mode. */
   darkMode?: boolean

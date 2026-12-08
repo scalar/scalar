@@ -1,4 +1,5 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
@@ -102,7 +103,36 @@ describe('mount', () => {
     )
   })
 
-  it('only renders the operation when the active document is OpenAPI', async () => {
+  it('announces whether copying the heading link succeeded', async () => {
+    const { element, ...options } = await setup()
+    const { destroy } = createOperation(element, { ...options, id: 'create-user' })
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Denied'))
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    try {
+      const copyLink = Array.from(element.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Copy link',
+      )
+      const status = element.querySelector('h1')?.closest('.operation-title')?.querySelector('[role="status"]')
+      expect(status?.textContent?.trim()).toBe('')
+
+      copyLink?.click()
+      await flushPromises()
+      expect(writeText).toHaveBeenCalledWith(new URL('#create-user', window.location.href).href)
+      expect(status?.textContent?.trim()).toBe('Copied to the clipboard')
+
+      copyLink?.click()
+      await flushPromises()
+      expect(status?.textContent?.trim()).toBe('Failed to copy to clipboard')
+    } finally {
+      destroy()
+      consoleError.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps the previous OpenAPI operation until another document matches', async () => {
     const store = createWorkspaceStore({
       documentTypes: [{ type: 'workflows', detect: (document) => document.format === 'workflows', traverse: () => [] }],
     })
@@ -122,12 +152,23 @@ describe('mount', () => {
       store.update('x-scalar-active-document', 'workflows')
       await nextTick()
 
-      expect(element.textContent).toBe('')
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Create a user')
+      expect(element.textContent).toContain('https://api.example.com')
       expect(() => createOperation(element, options)).toThrow('Operation not found: POST /users/{group}')
 
-      store.update('x-scalar-active-document', 'users')
+      await store.addDocument({
+        name: 'other-users',
+        document: {
+          openapi: '3.1.0',
+          info: { title: 'Other Users', version: '1.0.0' },
+          servers: [{ url: 'https://other.example.com' }],
+          paths: { [options.path]: { post: { summary: 'Create another user', responses: {} } } },
+        },
+      })
+      store.update('x-scalar-active-document', 'other-users')
       await nextTick()
-      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Create a user')
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Create another user')
+      expect(element.textContent).toContain('https://other.example.com')
     } finally {
       destroy()
     }

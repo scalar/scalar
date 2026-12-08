@@ -5,17 +5,18 @@ import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { EXTERNAL_EXAMPLES } from '@scalar/workspace-store/helpers/use-external-examples'
-import { generateClientMutators } from '@scalar/workspace-store/mutators'
 import {
   mergeSecurity,
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
+import { useTimeoutFn } from '@vueuse/core'
 import { computed, onScopeDispose, provide, ref, useId } from 'vue'
 
 import { generateClientOptions } from '../code-example/helpers/generate-client-options'
 import { useSchemaExpansion } from '../schema/expansion'
+import { getOperationPath } from '../shared/get-operation-path'
+import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
-import { getOperationPath } from './helpers/get-operation-path'
 import OperationRenderer from './OperationRenderer.vue'
 import type { OperationProps, OperationRendererProps } from './types'
 
@@ -25,15 +26,36 @@ const {
   method,
   id,
   headingLevel,
+  // An absent Boolean prop would otherwise force light mode.
   darkMode = undefined,
   onTestRequest,
 } = defineProps<OperationProps>()
 
 const generatedId = useId()
 const operationId = computed(() => id ?? `operation-${generatedId}`)
-const context = computed(() =>
-  getOperationPath(store.workspace.activeDocument, path, method),
-)
+type OperationContext = NonNullable<ReturnType<typeof getOperationPath>> &
+  Pick<OperationProps, 'store' | 'path' | 'method'>
+
+const context = computed<OperationContext | undefined>((previous) => {
+  const activeDocument = store.workspace.activeDocument
+  const current = getOperationPath(activeDocument, path, method)
+  if (current) {
+    return { ...current, store, path, method }
+  }
+
+  // Keep the operation paired with its source document on a document switch.
+  if (
+    previous &&
+    previous.document !== activeDocument &&
+    previous.store === store &&
+    previous.path === path &&
+    previous.method === method
+  ) {
+    return previous
+  }
+
+  return undefined
+})
 const server = computed(() => {
   const document = context.value?.document
   return document
@@ -67,7 +89,18 @@ const options = computed<OperationRendererProps['options']>(() => ({
 
 const clientOptions = generateClientOptions()
 const eventBus = createWorkspaceEventBus()
-const { copyToClipboard } = useClipboard()
+const anchorCopyStatus = ref('')
+const { start: clearAnchorCopyStatus } = useTimeoutFn(
+  () => (anchorCopyStatus.value = ''),
+  3000,
+  { immediate: false },
+)
+const { copyToClipboard } = useClipboard({
+  notify: (message) => {
+    anchorCopyStatus.value = message
+    clearAnchorCopyStatus()
+  },
+})
 const expansion = useSchemaExpansion(ref(''))
 
 if (headingLevel !== undefined) {
@@ -76,16 +109,7 @@ if (headingLevel !== undefined) {
 provide(EXTERNAL_EXAMPLES, () => store.externalExamples())
 
 const subscriptions = [
-  eventBus.on('workspace:update:selected-client', (selection) =>
-    generateClientMutators(store)
-      .workspace()
-      .workspace.updateSelectedClient(selection),
-  ),
-  eventBus.on('workspace:update:selected-example', (selection) =>
-    generateClientMutators(store)
-      .workspace()
-      .workspace.updateSelectedExample(selection),
-  ),
+  subscribeSelections(eventBus, () => store),
   eventBus.on('ui:open:client-modal', (request) => {
     if (request && onTestRequest) {
       onTestRequest({
@@ -100,6 +124,7 @@ const subscriptions = [
   eventBus.on('copy-url:nav-item', ({ id: targetId }) => {
     const url = new URL(window.location.href)
     url.hash = targetId
+    anchorCopyStatus.value = ''
     void copyToClipboard(url.href)
   }),
 ]
@@ -124,6 +149,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
             method,
           ])
         "
+        :anchorCopyStatus
         :authStore="store.auth"
         :clientOptions
         :document="context.document"

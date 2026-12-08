@@ -2,16 +2,11 @@ import { createLocalization } from '@scalar/localization'
 import type { ApiReferenceTranslationKey } from '@scalar/types/api-reference'
 
 import { schemaTranslations } from '../schema/localization/translations'
+import { actionTranslations } from '../shared/action-localization'
 
 /** English labels shared with API Reference, whose provider can supply localized values. */
 export const operationTranslations = {
-  actions: {
-    copyAsMarkdown: 'Copy as Markdown',
-    copied: 'Copied',
-    copyMarkdownFailed: 'Failed to copy Markdown',
-
-    copyLink: 'Copy link',
-  },
+  actions: actionTranslations,
   authentication: {
     detailsRequired: 'Authentication required',
     detailsOptional: 'Authentication optional',

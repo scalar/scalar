@@ -5,14 +5,14 @@ import { ScalarIconHash } from '@scalar/icons'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
 import { useId } from 'vue'
 
-import { useLocalization } from '../operation/localization'
+import { useActionLocalization } from './action-localization'
 
 const emit = defineEmits<{
   (e: 'copyAnchorUrl'): void
 }>()
 
 const labelId = useId()
-const { translate } = useLocalization()
+const { translate } = useActionLocalization()
 
 const { cx } = useBindCx()
 </script>

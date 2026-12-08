@@ -1,3 +1,4 @@
+/** @internal Renderer integration for Scalar API Reference. */
 export { default as OperationCopyMarkdownButton } from '../components/CopyMarkdownButton.vue'
 export { default as Callbacks } from '../components/callbacks/Callbacks.vue'
 export { default as OperationParameters } from '../components/OperationParameters.vue'

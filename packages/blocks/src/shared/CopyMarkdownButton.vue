@@ -5,7 +5,7 @@ import { useToasts } from '@scalar/use-toasts'
 import { useTimeoutFn } from '@vueuse/core'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
-import { useLocalization } from '../operation/localization'
+import { useActionLocalization } from './action-localization'
 
 const { getMarkdown, inlineError = false } = defineProps<{
   /** Generate the selected page on demand, preserving the clipboard user gesture. */
@@ -14,7 +14,7 @@ const { getMarkdown, inlineError = false } = defineProps<{
   inlineError?: boolean
 }>()
 
-const { translate } = useLocalization()
+const { translate } = useActionLocalization()
 const { toast } = useToasts()
 const failed = ref(false)
 const copied = ref<boolean>(false)

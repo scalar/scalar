@@ -52,6 +52,7 @@ import { filterXBadges } from '../../shared/filter-x-badges'
 import XBadges from '../../shared/XBadges.vue'
 
 const {
+  anchorCopyStatus,
   clientOptions,
   embedded = false,
   specificationExtension = OperationSpecificationExtension,
@@ -85,6 +86,8 @@ const {
     document?: OpenApiDocument
     /** Whether the layout sits in its own embedding container. */
     embedded?: boolean
+    /** Inline clipboard result for the standalone block. */
+    anchorCopyStatus?: string
   } & SchemaRenderingProps
 >()
 defineSlots<{
@@ -244,6 +247,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
               {{ operationTitle }}
             </SectionHeaderTag>
           </Anchor>
+          <div
+            v-if="anchorCopyStatus !== undefined"
+            class="text-c-2 text-sm"
+            :class="{ 'sr-only': !anchorCopyStatus }"
+            role="status">
+            {{ anchorCopyStatus }}
+          </div>
         </div>
 
         <!-- Operation actions -->

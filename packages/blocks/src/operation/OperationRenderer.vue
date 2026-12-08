@@ -28,6 +28,7 @@ const {
   specificationExtension = OperationSpecificationExtension,
   id,
   authStore,
+  anchorCopyStatus,
   clientOptions,
   document,
   eventBus,
@@ -44,7 +45,8 @@ const {
   selectedClient,
   selectedExample,
 } = defineProps<
-  OperationRendererProps & SchemaRenderingProps & { embedded?: boolean }
+  OperationRendererProps &
+    SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
 >()
 
 defineSlots<{
@@ -151,6 +153,7 @@ const layoutProps = computed(
     v-bind="layoutProps">
     <ModernLayout
       v-bind="layoutProps"
+      :anchorCopyStatus
       :embedded>
       <template
         v-if="$slots.actions"

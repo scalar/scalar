@@ -29,7 +29,7 @@ await store.addDocument({
 const block = createOperation('#operation', { store, path: '/user/signup', method: 'post' })
 ```
 
-To use your own API description, replace the URL, path, and method. Await `store.addDocument()` before mounting.
+To use your own API description, replace the URL, path, and method. Await `store.addDocument()` before mounting. The Operation block supports operations under `paths`. Top-level webhooks and callbacks cannot be mounted as standalone operations.
 
 ## JavaScript API
 
@@ -45,13 +45,13 @@ The helper returns the Vue `app` and a `destroy()` method. Call `block.destroy()
 | `path`          | `string`                              | **Required.** The path template as written in the API description, such as `/users/{id}`. |
 | `method`        | `string`                              | **Required.** The operation key. Use lowercase for standard methods such as `post`, and the exact key for additional methods. |
 | `id`            | `string`                              | The section's anchor ID. The block generates one when omitted. |
-| `headingLevel`  | Integer from `1` through `6`          | The operation heading level. It defaults to `1` for a standalone block. Set it to fit the surrounding page outline. |
+| `headingLevel`  | Integer from `1` through `6`          | The operation heading level at mount time. It defaults to `1` for a standalone block. Set it to fit the surrounding page outline. |
 | `darkMode`      | `boolean`                             | Pass `true` for dark mode or `false` for light mode. Omit it to inherit the host's color mode. |
 | `onTestRequest` | `OperationProps['onTestRequest']` | Shows **Test Request** and hands off the selected request to your application. See [Test Request](#test-request) for the callback payload. |
 
 ### Active document and shared selections
 
-The block follows the store's active OpenAPI document. The block is empty while the selected operation is unavailable and renders again when a matching operation becomes available.
+The block follows the store's active OpenAPI document. If you switch to a document without a matching operation, the block keeps displaying the last match with its original document and server. When a matching document becomes active, the block updates. In Vue, the block is empty until it finds a match for the requested path and method.
 
 The request example uses the selected server from the most specific scope available, in this order.
 

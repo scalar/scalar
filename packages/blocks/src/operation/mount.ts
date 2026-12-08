@@ -1,6 +1,7 @@
 import { type App, createApp, h } from 'vue'
 
-import { getOperationPath } from './helpers/get-operation-path'
+import { getOperationPath } from '../shared/get-operation-path'
+import { resolveMountElement } from '../shared/mount'
 import Operation from './Operation.vue'
 import type { OperationProps } from './types'
 
@@ -11,10 +12,7 @@ export const createOperation = (
   el: HTMLElement | string,
   options: OperationProps,
 ): { app: App; destroy: () => void } => {
-  const element = typeof el === 'string' ? document.querySelector(el) : el
-  if (!element) {
-    throw new Error(`Element not found: ${el}`)
-  }
+  const element = resolveMountElement(el)
   if (!getOperationPath(options.store.workspace.activeDocument, options.path, options.method)) {
     throw new Error(`Operation not found: ${options.method.toUpperCase()} ${options.path}`)
   }
