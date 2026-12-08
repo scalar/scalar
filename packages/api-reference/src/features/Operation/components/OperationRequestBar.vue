@@ -309,21 +309,6 @@ const copied = ref<boolean>(false)
 .operation-request-bar :deep(.operation-request-bar-copy-backdrop) {
   background: var(--operation-request-bar-background);
 }
-
-/*
- * Test Request is the send button of this bar: sized to it and lettered like Send in the client.
- * Its corner is the bar's less the room around the button, so the two curves stay concentric.
- */
-.operation-request-bar :deep(.show-api-client-button) {
-  height: var(--operation-request-bar-control);
-  padding-block: 0;
-  padding-inline: 8px 10px;
-  border-radius: var(--scalar-radius-lg);
-
-  font-size: var(--scalar-font-size-6);
-  font-weight: var(--scalar-bold);
-  line-height: 16px;
-}
 </style>
 
 <style>
@@ -545,12 +530,16 @@ const copied = ref<boolean>(false)
   object-position: center center;
 }
 
-/* The script never starts a transition under reduced motion; if one ever starts, keep it still */
+/*
+ * The script never starts a transition under reduced motion; if one ever starts, keep it still.
+ * A `*` argument adds nothing to specificity, so the second `:root` is what puts these above the
+ * named rules.
+ */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-scalar-request-morph]::view-transition-group(*),
-  :root[data-scalar-request-morph]::view-transition-old(*),
-  :root[data-scalar-request-morph]::view-transition-new(*) {
-    animation: none !important;
+  :root:root[data-scalar-request-morph]::view-transition-group(*),
+  :root:root[data-scalar-request-morph]::view-transition-old(*),
+  :root:root[data-scalar-request-morph]::view-transition-new(*) {
+    animation: none;
   }
 }
 /*

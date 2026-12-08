@@ -104,6 +104,7 @@ const handleClick = () => {
     ref="button"
     :aria-busy="isLoading || undefined"
     class="show-api-client-button"
+    :class="{ 'show-api-client-button--short': short }"
     :method="method"
     type="button"
     @click.stop="handleClick">
@@ -165,6 +166,21 @@ const handleClick = () => {
 }
 .show-api-client-button:hover {
   background: var(--scalar-button-1-hover);
+}
+/*
+ * The short button is the send button of the request bar: as tall as the bar's controls and
+ * lettered like Send in the client. Its corner is the bar's less the room around the button, so
+ * the two curves stay concentric (see OperationRequestBar.vue).
+ */
+.show-api-client-button--short {
+  height: var(--operation-request-bar-control, 28px);
+  padding-block: 0;
+  padding-inline: 8px 10px;
+  border-radius: var(--scalar-radius-lg);
+
+  font-size: var(--scalar-font-size-6);
+  font-weight: var(--scalar-bold);
+  line-height: 16px;
 }
 .show-api-client-button-content {
   display: flex;
