@@ -58,15 +58,14 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
     [Theory]
     [InlineData(ScalarTheme.Elysiajs, "elysiajs", false, "false")]
     [InlineData(ScalarTheme.Fastify, "fastify", true, "true")]
+    [InlineData(ScalarTheme.Halloween, "halloween", false, "false")]
     public async Task MapScalarApiReference_SerializesThemeAndFirstTagSetting(
         ScalarTheme theme, string expectedTheme, bool openFirstTag, string expectedOpenFirstTag)
     {
         using var localFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.Configure<ScalarOptions>(options =>
-            {
-                options.Theme = theme;
-                options.DefaultOpenFirstTag = openFirstTag;
-            })));
+            services.Configure<ScalarOptions>(options => options
+                .WithTheme(theme)
+                .WithDefaultOpenFirstTag(openFirstTag))));
         using var client = localFactory.CreateClient();
         var cancellationToken = TestContext.Current.CancellationToken;
 

@@ -44,7 +44,7 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public bool? HideModelNames { get; set; }
 
     /// <summary>
-    /// Controls the label of the models section in the API Reference.
+    /// Controls the label of the models section in the sidebar, content, and search (default: Models).
     /// </summary>
     public string? ModelsSectionLabel { get; set; }
 
@@ -64,7 +64,7 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public bool? ExpandAllSchemaProperties { get; set; }
 
     /// <summary>
-    /// Enables arrow-key navigation between schema disclosure controls.
+    /// Controls arrow-key navigation between schema disclosure controls (default: false).
     /// </summary>
     public bool? SchemaKeyboardNav { get; set; }
 

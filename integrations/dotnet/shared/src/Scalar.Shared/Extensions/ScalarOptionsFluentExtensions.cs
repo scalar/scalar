@@ -117,6 +117,17 @@ public static partial class ScalarOptionsExtensions
     }
 
     /// <summary>
+    /// Controls whether the first tag opens when the URL has no specific target (default: enabled).
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    /// <param name="defaultOpenFirstTag">Whether to open the first tag by default.</param>
+    public static TOptions WithDefaultOpenFirstTag<TOptions>(this TOptions options, bool defaultOpenFirstTag) where TOptions : ScalarOptions
+    {
+        options.DefaultOpenFirstTag = defaultOpenFirstTag;
+        return options;
+    }
+
+    /// <summary>
     /// Expands all model sections by default instead of keeping them closed.
     /// </summary>
     /// <param name="options">The options to configure.</param>

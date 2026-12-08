@@ -101,5 +101,11 @@ public enum ScalarTheme
     /// Fastify theme.
     /// </summary>
     [Description("fastify")]
-    Fastify
+    Fastify,
+
+    /// <summary>
+    /// Halloween theme.
+    /// </summary>
+    [Description("halloween")]
+    Halloween
 }
