@@ -1,5 +1,23 @@
 # @scalar/components
 
+## 0.38.1
+
+### Patch Changes
+
+- [#11278](https://github.com/scalar/scalar/pull/11278): Render read-only API Client responses with ScalarCodeBlock and keep the CodeMirror CSS and HTML modes out of the API Reference bundles.
+
+  Render long responses in a viewport and progressively highlight their source, including long multiline tokens. Use the same language highlighting in short and virtualized code blocks. Apply JSON Preview formatting edits in one pass.
+
+  Use one Tab stop for code folds and move between them with the Up and Down arrow keys. Fold buttons use the shared keyboard focus color.
+
+  Use ScalarCodeBlock with `maxHeight` for bounded API Reference examples and API Client Raw and JSON Preview. Replace imports of ScalarVirtualCodeBlock with ScalarCodeBlock and pass a CSS height limit such as `100vh`.
+
+  Use the same code inset and themed line spacing for short and virtualized API Reference examples.
+
+  Browser Find and native selection are limited to mounted lines in virtualized code blocks. Use Copy for the complete source.
+- [#11409](https://github.com/scalar/scalar/pull/11409): Fix popovers and comboboxes in a shadow root: they open on the first click, Escape closes the popover instead of the dialog around it, focus starts on the first element, and comboboxes scroll to the active option.
+- [#11443](https://github.com/scalar/scalar/pull/11443): Show OpenAPI field descriptions in the API Client and Test Request response previews. Hover a documented JSON property or Tab to it and use the arrow keys to move between fields. Tooltips use the schema for the returned status and media type, and copying still gives you the JSON response. Status ranges carried over from OpenAPI 2.0 API descriptions can also match in the preview.
+
 ## 0.38.0
 
 ### Minor Changes

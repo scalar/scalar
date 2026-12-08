@@ -1,5 +1,11 @@
 # @scalar/json-magic
 
+## 0.24.3
+
+### Patch Changes
+
+- [#11453](https://github.com/scalar/scalar/pull/11453): Speed up document-aware bundling by reusing parent JSON Pointers when indexing nested objects.
+
 ## 0.24.2
 
 ### Patch Changes

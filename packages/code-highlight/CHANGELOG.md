@@ -1,5 +1,9 @@
 # @scalar/code-highlight
 
+## 0.4.20
+
+No changes in this release.
+
 ## 0.4.19
 
 No changes in this release.

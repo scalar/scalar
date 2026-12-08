@@ -1,5 +1,12 @@
 # @scalar/blocks
 
+## 0.12.0
+
+### Minor Changes
+
+- [#11459](https://github.com/scalar/scalar/pull/11459): Add an Operation block for embedding an OpenAPI operation with its parameters, request body, responses, and interactive examples. API Reference shares the block's renderer so both views stay in sync.
+- [#11457](https://github.com/scalar/scalar/pull/11457): Add a `createSchema` JavaScript mounting helper for named OpenAPI schemas in a workspace store.
+
 ## 0.11.4
 
 ### Patch Changes

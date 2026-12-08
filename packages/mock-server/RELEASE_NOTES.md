@@ -9,6 +9,12 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.21.14 (2026-12-08)
+
+### Polish and bug fixes shipped
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/mock-server/CHANGELOG.md#02114)
+
 ## 0.21.13 (2026-12-04)
 
 ### Polish and bug fixes shipped

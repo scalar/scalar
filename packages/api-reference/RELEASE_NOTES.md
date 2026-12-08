@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.87.1 (2026-12-08)
+
+### Operation block and faster large response rendering
+
+This release adds a new Operation block for embedding a complete OpenAPI endpoint and improves how large API responses are displayed, making the viewer faster and keeping CodeMirror language modes out of the API Reference bundle.
+
+- New Operation block lets you embed a full OpenAPI endpoint — description, parameters, request body, responses, and interactive examples — anywhere in your page.
+- Large API responses now render progressively using ScalarCodeBlock, with virtualized line mounting that keeps first-frame times consistent regardless of payload size.
+- CodeMirror CSS and HTML language modes are no longer bundled with API Reference, reducing bundle size for documentation-only use cases.
+- Fold controls in code blocks now use a single Tab stop, with Up and Down arrow keys to move between folds, keeping keyboard navigation predictable.
+- Copy on virtualized code blocks captures the complete source including folded lines, working around browser Find and native selection being limited to mounted lines.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1871)
+
 ## 1.87.0 (2026-12-04)
 
 ### Plugin themes, anchor collision fixes, and a round of rendering improvements

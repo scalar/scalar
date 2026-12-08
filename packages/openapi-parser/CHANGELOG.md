@@ -1,5 +1,9 @@
 # @scalar/openapi-parser
 
+## 0.29.34
+
+No changes in this release.
+
 ## 0.29.33
 
 No changes in this release.

@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.62 (2026-12-08)
+
+### Response field descriptions, faster large responses, and auth field fixes
+
+This release improves how API responses are displayed, adds inline documentation to JSON Preview, and fixes a handful of issues in the API Client's auth and modal handling.
+
+- Hover or Tab to an underlined property name in JSON Preview to read its OpenAPI description without switching back to the docs.
+- Large API responses now render faster using a virtualized code block that highlights content progressively in the background.
+- Raw and JSON Preview responses support line numbers, line wrapping, folding, and copying the full source.
+- Fixed Vue prop warnings in bearer, API key, OpenID Connect, and OAuth 2.0 auth fields while keeping their borders intact.
+- The API Client modal no longer syncs the proxy URL or holds onto plugin subscriptions after it is discarded.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1162)
+
 ## 1.1.61 (2026-12-04)
 
 ### Native dialog for the API client modal and smarter Watch Mode tab handling

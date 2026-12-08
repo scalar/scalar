@@ -1,5 +1,11 @@
 # @scalar/sidebar
 
+## 0.13.9
+
+### Patch Changes
+
+- [#11417](https://github.com/scalar/scalar/pull/11417): Restore the default sidebar drag-and-drop behavior with Vue 3.5.47.
+
 ## 0.13.8
 
 No changes in this release.

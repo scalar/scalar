@@ -1,5 +1,11 @@
 # @scalar/dotnet-shared
 
+## 1.3.1
+
+### Patch Changes
+
+- [#11447](https://github.com/scalar/scalar/pull/11447): Expose the Elysia.js, Fastify, and Halloween themes and add properties and fluent methods for the `DefaultOpenFirstTag`, `ModelsSectionLabel`, `SchemaKeyboardNav`, and `DefaultRequestBodyView` options in the .NET integrations.
+
 ## 1.3.0
 
 ### Minor Changes

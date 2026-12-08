@@ -1,5 +1,12 @@
 # @scalar/openapi-upgrader
 
+## 0.5.7
+
+### Patch Changes
+
+- [#11449](https://github.com/scalar/scalar/pull/11449): Leave out `required` on the form request body schema when no OpenAPI 2.0 `formData` parameter is required, so the upgraded OpenAPI 3.0 document stays valid.
+- [#11420](https://github.com/scalar/scalar/pull/11420): Remove `collectionFormat` from response headers and nested items when upgrading OpenAPI 2.0, so the result is a valid OpenAPI 3.x document.
+
 ## 0.5.6
 
 No changes in this release.
