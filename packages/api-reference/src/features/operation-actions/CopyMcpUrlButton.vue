@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
     <ScalarIconButton
       ref="button"
       :aria-label="translate('mcp.copyUrl')"
-      class="operation-action hocus:bg-b-2 m-0"
+      class="operation-action hocus:bg-b-2 m-0 rounded"
       :icon="copied ? ScalarIconCheck : McpIcon"
       :label="copied ? translate('actions.copied') : translate('mcp.copyUrl')"
       size="md"

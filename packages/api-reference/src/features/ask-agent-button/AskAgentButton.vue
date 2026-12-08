@@ -110,8 +110,8 @@ const dismissTooltip = (): void => {
 /**
  * Container
  *
- * At rest it is one more icon in the row of actions of an operation, so it borrows the look of a
- * ghost ScalarIconButton at the size those have there.
+ * At rest it is one more icon in the row of actions of an operation, so it borrows the look of the
+ * ghost ScalarIconButtons there: their size, and the small corner they are given in the row.
  */
 .agent-button-container {
   position: relative;
@@ -120,7 +120,8 @@ const dismissTooltip = (): void => {
 
   width: 32px;
   height: 32px;
-  border-radius: var(--scalar-radius-lg);
+  /* What `rounded` resolves to, so the corner matches the buttons beside it in every theme */
+  border-radius: var(--scalar-radius-md);
 
   color: var(--scalar-color-2);
   cursor: pointer;

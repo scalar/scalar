@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { ScalarCopy, ScalarCopyBackdrop } from '@scalar/components/copy'
+import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
+import { ScalarIconCheck, ScalarIconCopy } from '@scalar/icons'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { useEventListener } from '@vueuse/core'
-import { computed, inject, ref, useTemplateRef, watchPostEffect } from 'vue'
+import { useClipboard, useEventListener } from '@vueuse/core'
+import {
+  computed,
+  inject,
+  useTemplateRef,
+  watchPostEffect,
+  type ComponentPublicInstance,
+} from 'vue'
 
 import HttpMethod from '../../code-example/components/HttpMethod.vue'
+import { useTooltipWithoutDescription } from '../../shared/use-tooltip-without-description'
 import { getPathSegments, type PathSegment } from '../helpers/get-path-segments'
 import { getReadableMethodColor } from '../helpers/get-readable-method-color'
 import { useLocalization } from '../localization'
@@ -45,20 +53,20 @@ const {
   hideTestRequestButton?: boolean
 }>()
 
-const { translate, direction } = useLocalization()
-
-/**
- * The label of the copy button opens over the end of the path, which is on the other side in a
- * right-to-left language.
- */
-const copyLabelPlacement = computed<'left' | 'right'>(() =>
-  direction.value === 'rtl' ? 'right' : 'left',
-)
+const { translate } = useLocalization()
 
 const segments = computed<PathSegment[]>(() => getPathSegments(path))
 
-/** The copy button only shows with the pointer or focus on the bar, but stays to say "Copied" */
-const copied = ref<boolean>(false)
+/**
+ * The copy button only shows with the pointer or focus on the bar, but stays to say "Copied".
+ * `legacy` falls back to a hidden field where the Clipboard API is missing, on an insecure origin.
+ */
+const { copy, copied } = useClipboard({ legacy: true, copiedDuring: 1500 })
+
+// The tooltip says "Copy endpoint URL", which is the name of the button already
+useTooltipWithoutDescription(
+  useTemplateRef<ComponentPublicInstance>('copyButton'),
+)
 
 const bar = useTemplateRef<HTMLElement>('bar')
 const theme = inject(REQUEST_BAR_THEME, undefined)
@@ -140,18 +148,33 @@ useEventListener('resize', updateMethodColor, { passive: true })
       </span>
     </div>
     <div class="operation-request-bar-actions">
-      <ScalarCopy
-        v-model:copied="copied"
-        class="operation-request-bar-copy"
-        :class="{ 'operation-request-bar-copy--copied': copied }"
-        :content="path"
-        :placement="copyLabelPlacement">
-        <template #copy>{{ translate('actions.copyEndpointUrl') }}</template>
-        <template #copied>{{ translate('actions.copied') }}</template>
-        <template #backdrop>
-          <ScalarCopyBackdrop class="operation-request-bar-copy-backdrop" />
-        </template>
-      </ScalarCopy>
+      <!--
+        The words go in a tooltip, so they never cover the end of the path. The name of the button
+        stays "Copy endpoint URL" whatever it just did; the tooltip says "Copied" to the pointer,
+        and the status beside the button says it to a screen reader, once.
+
+        ScalarIconButton leaves its hidden label out when it has a tooltip, so the name is set here.
+      -->
+      <ScalarIconButton
+        ref="copyButton"
+        :aria-label="translate('actions.copyEndpointUrl')"
+        class="operation-request-bar-copy bg-b-2 -m-1 p-1.25"
+        :class="{ 'operation-request-bar-copy--copied text-c-1': copied }"
+        :icon="copied ? ScalarIconCheck : ScalarIconCopy"
+        :label="
+          copied
+            ? translate('actions.copied')
+            : translate('actions.copyEndpointUrl')
+        "
+        size="sm"
+        tooltip="bottom"
+        variant="ghost"
+        @click="copy(path)" />
+      <span
+        aria-live="polite"
+        class="sr-only"
+        >{{ copied ? translate('actions.copied') : '' }}</span
+      >
       <TestRequestButton
         v-if="!hideTestRequestButton"
         :id
@@ -343,7 +366,6 @@ useEventListener('resize', updateMethodColor, { passive: true })
  */
 .operation-request-bar-copy {
   flex-shrink: 0;
-  background: var(--operation-request-bar-background);
   opacity: 0;
   transition: opacity 0.15s ease-in-out;
 }
@@ -362,10 +384,6 @@ useEventListener('resize', updateMethodColor, { passive: true })
   .operation-request-bar-copy {
     transition: none;
   }
-}
-/* The label opens over the end of the path and needs the bar behind it to stay readable */
-.operation-request-bar :deep(.operation-request-bar-copy-backdrop) {
-  background: var(--operation-request-bar-background);
 }
 </style>
 

@@ -357,6 +357,9 @@ const createDropdown = async (
   background: var(--scalar-background-1);
   box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
   color: var(--scalar-color-1);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
 }
 
 /* A logical margin, so the circles also overlap the right way round in right-to-left. */
@@ -388,21 +391,11 @@ const createDropdown = async (
 
 /*
  * On a phone the row of actions would not fit on one line beside the label of the authentication,
- * so the marks and the caret stand for the button there. The words stay its name: they are taken
- * out of sight, not out of the button.
+ * so Open in leaves the row there, for the pointer and for assistive technology alike.
  */
 @container references-container (max-width: 420px) {
-  .operation-open-in-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .operation-open-in-stack {
-    margin-inline-end: 0;
+  .operation-action.operation-open-in-button {
+    display: none;
   }
 }
 

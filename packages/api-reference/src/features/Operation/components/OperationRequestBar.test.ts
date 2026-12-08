@@ -5,7 +5,6 @@ import {
   type ClientOpenPayload,
   OperationRequestBar,
 } from '@scalar/blocks/operation/reference'
-import { ScalarCopy } from '@scalar/components/copy'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { type AnyEvent, createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -91,11 +90,15 @@ const getTextWithout = (element: Element, hidden: string): string => {
 
 /**
  * jsdom has no accessibility tree and applies no styles, so these two read a button the way its two
- * audiences do. `aria-hidden` keeps text from assistive technology. The `screenreader-only` and
- * `sr-only` classes keep text from the eye.
+ * audiences do. An `aria-label` names a button in place of its text, and `aria-hidden` keeps text
+ * from assistive technology. The `screenreader-only` and `sr-only` classes keep text from the eye.
  */
-const getAccessibleName = (button: Element): string => getTextWithout(button, '[aria-hidden="true"]')
+const getAccessibleName = (button: Element): string =>
+  button.getAttribute('aria-label') ?? getTextWithout(button, '[aria-hidden="true"]')
 const getVisibleLabel = (button: Element): string => getTextWithout(button, '.screenreader-only, .sr-only')
+
+/** The text of the tooltip, which every tooltip on the page shares */
+const getTooltipText = (): string => document.getElementById('scalar-tooltip')?.textContent ?? ''
 
 /** The accessible names of the buttons in the bar, in the order the keyboard reaches them */
 const getButtonNames = (wrapper: VueWrapper): string[] =>
@@ -293,44 +296,71 @@ describe('OperationRequestBar', () => {
     expect(copy.classes(COPIED)).toBe(false)
   })
 
-  it('opens the label of the copy button the other way in a right-to-left language', async () => {
-    const localization = ref<ApiReferenceLocalization>({ locale: 'en' })
-    const wrapper = mountBar({ localization })
+  it('shows the words of the copy button in a tooltip, never over the path', async () => {
+    const wrapper = mountBar()
+    await flushPromises()
+    const copy = getButton(wrapper, 'Copy endpoint URL')
 
-    // The buttons sit at the end of the bar, so the label has to open back into it
-    expect(wrapper.getComponent(ScalarCopy).props('placement')).toBe('left')
+    // The button itself is the icon alone, so nothing it says can cover the end of a long path
+    expect(getVisibleLabel(copy.element)).toBe('')
 
-    localization.value = { locale: 'ar' }
-    await nextTick()
-
-    expect(wrapper.getComponent(ScalarCopy).props('placement')).toBe('right')
+    // Keyboard focus shows the tooltip right away
+    copy.element.dispatchEvent(new FocusEvent('focus'))
+    await flushPromises()
+    expect(getTooltipText()).toBe('Copy endpoint URL')
   })
 
-  it.each<{ given: string; localization: ApiReferenceLocalization; placement: 'left' | 'right' }>([
-    { given: 'English set right to left', localization: { locale: 'en', direction: 'rtl' }, placement: 'right' },
-    { given: 'Arabic set left to right', localization: { locale: 'ar', direction: 'ltr' }, placement: 'left' },
-  ])('goes by the direction of the reference, not by its language, given $given', ({ localization, placement }) => {
-    const wrapper = mountBar({ localization })
-    const directions = [METHOD, PATH].map((part) => wrapper.get(part).element.closest('[dir]')?.getAttribute('dir'))
+  it('is not described by its tooltip, which only repeats the name of the copy button', async () => {
+    const wrapper = mountBar()
+    await flushPromises()
+    const copy = getButton(wrapper, 'Copy endpoint URL')
 
-    // A reference may set its direction apart from its language (see `direction` in localization.md)
-    expect(wrapper.getComponent(ScalarCopy).props('placement')).toBe(placement)
-    expect(directions).toStrictEqual(['ltr', 'ltr'])
+    copy.element.dispatchEvent(new FocusEvent('focus'))
+    await flushPromises()
+
+    expect(getTooltipText()).toBe('Copy endpoint URL')
+    expect(copy.attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('says "Copied" in the tooltip of the copy button, and keeps its name', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = mountBar()
+    await flushPromises()
+    const copy = getButton(wrapper, 'Copy endpoint URL')
+
+    copy.element.dispatchEvent(new FocusEvent('focus'))
+    await flushPromises()
+    await copy.trigger('click')
+    await flushPromises()
+
+    // A screen reader never finds a button called "Copied" in the bar
+    expect(getTooltipText()).toBe('Copied')
+    expect(getAccessibleName(copy.element)).toBe('Copy endpoint URL')
+
+    await vi.advanceTimersByTimeAsync(1500)
+    await flushPromises()
+    expect(getTooltipText()).toBe('Copy endpoint URL')
   })
 
   it('names its controls in the language of the reference', async () => {
     const wrapper = mountBar({ localization: { locale: 'de' } })
+    await flushPromises()
 
-    // What each button shows: the copy button on hover or focus, Test Request at all times
-    expect(wrapper.findAll('button').map((button) => getVisibleLabel(button.element))).toStrictEqual([
-      'Endpoint-URL kopieren',
-      'Testen',
-    ])
+    // The copy button says what it does in its tooltip, Test Request on the button at all times
+    const [copyName, testRequest] = wrapper.findAll('button')
+    expect(copyName && getAccessibleName(copyName.element)).toBe('Endpoint-URL kopieren')
+    expect(testRequest && getVisibleLabel(testRequest.element)).toBe('Testen')
 
-    await getButton(wrapper, 'Endpoint-URL kopieren').trigger('click')
+    const copy = getButton(wrapper, 'Endpoint-URL kopieren')
+    copy.element.dispatchEvent(new FocusEvent('focus'))
+    await flushPromises()
+    expect(getTooltipText()).toBe('Endpoint-URL kopieren')
+
+    await copy.trigger('click')
     await flushPromises()
 
     expect(getAnnouncements(wrapper)).toStrictEqual(['Kopiert'])
+    expect(getTooltipText()).toBe('Kopiert')
   })
 
   it('keeps both buttons within reach of the keyboard, the copy button first', () => {
@@ -340,13 +370,13 @@ describe('OperationRequestBar', () => {
     // stop for the Tab key all the same, or the keyboard could never make it show.
     expect(
       wrapper.findAll('button').map((button) => ({
-        label: getVisibleLabel(button.element),
+        name: getAccessibleName(button.element),
         tabIndex: button.element.tabIndex,
         disabled: button.element.disabled,
       })),
     ).toStrictEqual([
-      { label: 'Copy endpoint URL', tabIndex: 0, disabled: false },
-      { label: 'Test', tabIndex: 0, disabled: false },
+      { name: 'Copy endpoint URL', tabIndex: 0, disabled: false },
+      { name: 'Test Request (get /planets/{planetId})', tabIndex: 0, disabled: false },
     ])
   })
 

@@ -409,12 +409,19 @@ test.describe('request bar', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const { bar, copy } = await openReadProject(page)
 
+    // The button names itself in a tooltip, so the words never cover the path
+    const tooltip = page.locator('#scalar-tooltip')
     await copy.focus()
+    await expect(tooltip).toHaveText('Copy endpoint URL')
     await page.keyboard.press('Enter')
 
-    await expect(bar.getByRole('alert')).toHaveText('Copied')
+    // A live region beside the button, like the copy buttons of the row of actions. No role: the
+    // reference keeps `status` for the regions it announces the page with.
+    await expect(bar.locator('[aria-live="polite"]')).toHaveText('Copied')
+    await expect(tooltip).toHaveText('Copied')
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('/projects/{projectId}')
-    // The announcement makes way for the label again, and focus never left the button
+    // The button keeps its name while it says "Copied", and focus never left it
+    await expect(copy).toHaveAccessibleName('Copy endpoint URL')
     await expect(copy).toBeFocused()
   })
 

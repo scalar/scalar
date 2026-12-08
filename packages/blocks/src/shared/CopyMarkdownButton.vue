@@ -126,7 +126,7 @@ const copyMarkdown = async (): Promise<void> => {
       ref="iconButton"
       :aria-disabled="copying || undefined"
       :aria-label="translate('actions.copyAsMarkdown')"
-      class="hocus:bg-b-2 m-0"
+      class="hocus:bg-b-2 m-0 rounded"
       :icon
       :label
       size="md"

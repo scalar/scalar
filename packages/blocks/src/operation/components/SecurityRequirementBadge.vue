@@ -133,11 +133,7 @@ const isOrAlternatives = computed(
       aria-haspopup="dialog"
       :aria-label="label"
       class="security-requirement-badge inline-flex w-fit shrink-0 items-center justify-center gap-1 text-sm"
-      :class="
-        requiredSecurity.state === 'optional'
-          ? 'text-c-2'
-          : 'text-c-1 font-medium'
-      "
+      :class="requiredSecurity.state === 'optional' ? 'text-c-2' : 'text-c-1'"
       type="button"
       @click.stop="toggleOnClick"
       @mouseenter="openOnHover"

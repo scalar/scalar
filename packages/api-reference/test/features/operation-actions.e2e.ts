@@ -298,21 +298,21 @@ test.describe('operation actions', () => {
     const width = 390
     await page.setViewportSize({ width, height: 800 })
     const { operation, row } = await openUpdatePlanet(page)
-    const openIn = row.getByRole('button', { name: 'Open in', exact: true })
+    const copyMcpUrl = row.getByRole('button', { name: 'Copy MCP URL', exact: true })
 
-    // The marks stand for the button here. Its words are still its name.
-    await expect(openIn).toBeVisible()
-    await expect(row.getByRole('button', { name: 'Copy MCP URL', exact: true })).toBeVisible()
+    // Open in leaves the row here, so the rest of it keeps to one line beside the authentication
+    await expect(row.getByRole('button', { name: 'Open in', exact: true })).toBeHidden()
+    await expect(copyMcpUrl).toBeVisible()
 
     const boxes = await readBoxes(page, {
       row,
       title: operation.getByRole('heading', { name: 'Update a planet' }),
-      openIn,
+      copyMcpUrl,
       auth: row.getByRole('button', { name: 'Auth Required', exact: true }),
     })
     expect(boxes.row.height).toBeLessThanOrEqual(40)
     expect(boxes.row.y + boxes.row.height).toBeLessThanOrEqual(boxes.title.y)
-    expect(centerY(boxes.openIn)).toBeCloseTo(centerY(boxes.auth), 0)
+    expect(centerY(boxes.copyMcpUrl)).toBeCloseTo(centerY(boxes.auth), 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   })
 

@@ -5,7 +5,7 @@
 '@scalar/types': patch
 ---
 
-Show an operation's method, path and Test Request button in a request bar under its title in the modern layout. The bar stays in view while the operation scrolls, its path can be copied, and it grows into the address bar of the API Client when the client opens. Its button reads "Test" and keeps "Test Request" as the start of its accessible name. A translation that changes `operation.testRequest` but not `operation.test` keeps showing its own label, so the visible label stays part of the accessible name.
+Show an operation's method, path and Test Request button in a request bar under its title in the modern layout. The bar stays in view while the operation scrolls, its path can be copied with a button that names itself in a tooltip, and it grows into the address bar of the API Client when the client opens. Its button reads "Test" and keeps "Test Request" as the start of its accessible name. A translation that changes `operation.testRequest` but not `operation.test` keeps showing its own label, so the visible label stays part of the accessible name.
 
 The request example card is titled "Request" with the example picker beside the title, Ask AI sits beside Copy as Markdown, and the Test Request button shows the download of the API Client in place of the toast. An operation's external docs link moves below its examples.
 
