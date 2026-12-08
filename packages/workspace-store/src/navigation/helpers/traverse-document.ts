@@ -132,16 +132,17 @@ export const traverseDocument = (documentName: string, document: OpenApiDocument
 
   const sortOrder = document['x-scalar-order']
 
-  // Try to sort the entries using the x-scalar-order
-  if (sortOrder) {
-    entries.sort((a, b) => {
-      const indexA = sortOrder.indexOf(a.id)
-      const indexB = sortOrder.indexOf(b.id)
-      // If an id is not found, treat it as "infinity" so those items go last.
-      const safeIndexA = indexA === -1 ? Number.POSITIVE_INFINITY : indexA
-      const safeIndexB = indexB === -1 ? Number.POSITIVE_INFINITY : indexB
-      return safeIndexA - safeIndexB
-    })
+  if (sortOrder?.length && entries.length > 1) {
+    // The first occurrence sets the rank, even when multiple entries share a custom slug.
+    const rank = new Map<string, number>()
+    for (const id of sortOrder) {
+      if (!rank.has(id)) {
+        rank.set(id, rank.size)
+      }
+    }
+
+    const unlisted = rank.size
+    entries.sort((a, b) => (rank.get(a.id) ?? unlisted) - (rank.get(b.id) ?? unlisted))
   }
 
   // Now update the sort order of the entries
