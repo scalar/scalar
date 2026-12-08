@@ -31,10 +31,17 @@ const {
   eventBus: WorkspaceEventBus
   /** Strikes the path through */
   deprecated?: boolean
-  /** The request example the code sample shows, so Test Request opens the same one */
-  exampleName?: string
-  /** The request body variants picked in the schema, so Test Request opens the same ones */
-  requestBodyCompositionSelection?: Record<string, number>
+  /**
+   * The request example the code sample shows, so Test Request opens the same one. A getter is
+   * only read when Test Request is pressed.
+   */
+  exampleName?: string | (() => string | undefined)
+  /**
+   * The request body variants picked in the schema, so Test Request opens the same ones. A getter
+   * is only read when Test Request is pressed.
+   */
+  requestBodyCompositionSelection?:
+    Record<string, number> | (() => Record<string, number> | undefined)
   hideTestRequestButton?: boolean
 }>()
 

@@ -3,7 +3,7 @@ import { ScreenReader } from '@scalar/blocks/shared'
 import { ScalarLoading, useLoadingState } from '@scalar/components/loading'
 import { ScalarIconPlay } from '@scalar/icons'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { computed, useTemplateRef } from 'vue'
+import { computed, toValue, useTemplateRef } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 
@@ -22,8 +22,14 @@ const {
   method: string
   path: string
   eventBus: WorkspaceEventBus
-  exampleName?: string
-  requestBodyCompositionSelection?: Record<string, number>
+  /**
+   * The request example to open. A getter is only read when the button is pressed, so a layout
+   * can hand over an example that changes without rendering anything again.
+   */
+  exampleName?: string | (() => string | undefined)
+  /** The request body variants to open, or a getter that is only read when the button is pressed */
+  requestBodyCompositionSelection?:
+    Record<string, number> | (() => Record<string, number> | undefined)
   /**
    * Shows the one-word label, for a button that sits right beside the request it tests. Its
    * accessible name stays the full one.
@@ -80,13 +86,15 @@ loader.start()
 
 /** Route via ID and optionally with example name */
 const handleClick = () => {
+  const example = toValue(exampleName)
+  const selection = toValue(requestBodyCompositionSelection)
   // Include exampleName in payload if provided
   const payload = {
     id,
-    ...(exampleName && { exampleName }),
-    ...(requestBodyCompositionSelection &&
-      Object.keys(requestBodyCompositionSelection).length > 0 && {
-        requestBodyCompositionSelection,
+    ...(example && { exampleName: example }),
+    ...(selection &&
+      Object.keys(selection).length > 0 && {
+        requestBodyCompositionSelection: selection,
       }),
   }
 

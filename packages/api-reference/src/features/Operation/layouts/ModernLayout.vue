@@ -166,16 +166,20 @@ const REQUEST_FOLLOW_SHARE = 0.2
  */
 const REQUEST_RELEASE_SHARE = 0.25
 
+const layoutRef = useTemplateRef<HTMLElement>('layout')
 const requestRef = useTemplateRef<HTMLElement>('request')
 
-/** Height of the request strip, which grows with every line the path wraps to */
-const requestHeight = ref<number | null>(null)
-
-/** Whether the request bar follows the visitor down the operation */
-const requestFollows = ref<boolean>(true)
-
-/** Whether the path wraps onto more than one line, which makes the strip taller than the stylesheet assumes */
-const requestWraps = ref<boolean>(false)
+/**
+ * Whether the request bar follows the visitor down the operation, as of the
+ * last measurement, or undefined before the first.
+ *
+ * It is plain state on purpose, and so is what it decides: the layout writes
+ * it to the page itself. Everything inside the operation renders in the slot
+ * of `SectionContent`, so a reactive value read there would render the whole
+ * operation again, parameters and schemas included, each time a long path is
+ * measured.
+ */
+let requestFollows: boolean | undefined
 
 /** Whether `element` holds more than one line of its own text */
 const isWrapped = (element: HTMLElement | null | undefined): boolean => {
@@ -188,23 +192,6 @@ const isWrapped = (element: HTMLElement | null | undefined): boolean => {
   return Number.isFinite(lineHeight) && element.offsetHeight > lineHeight * 1.5
 }
 
-const measureRequest = (): void => {
-  const strip = requestRef.value
-  const height = strip?.offsetHeight
-  // Until the first measurement it follows by default, which is no decision yet
-  const isFollowing = requestFollows.value && requestHeight.value !== null
-  const share = isFollowing ? REQUEST_RELEASE_SHARE : REQUEST_FOLLOW_SHARE
-
-  requestHeight.value = height ?? null
-  requestFollows.value = !height || height <= window.innerHeight * share
-  requestWraps.value = isWrapped(
-    strip?.querySelector<HTMLElement>('.operation-request-bar-path'),
-  )
-}
-
-useResizeObserver(requestRef, measureRequest)
-useEventListener('resize', measureRequest, { passive: true })
-
 /**
  * The room the bar takes at the top while it follows. A deep link or the
  * keyboard must bring its target into view below it, so the styles need the
@@ -214,19 +201,48 @@ useEventListener('resize', measureRequest, { passive: true })
  * inherited, so writing it restyles the whole operation a second time, and
  * operations mount one after another while the visitor scrolls.
  */
-const requestStyle = computed<Record<string, string> | undefined>(() => {
-  if (requestHeight.value === null) {
-    return undefined
+const getStuckHeight = (
+  strip: HTMLElement,
+  height: number,
+  follows: boolean,
+): string | undefined => {
+  if (!follows) {
+    return '0px'
   }
 
-  if (!requestFollows.value) {
-    return { '--operation-request-stuck-height': '0px' }
+  const pathElement = strip.querySelector<HTMLElement>(
+    '.operation-request-bar-path',
+  )
+
+  return isWrapped(pathElement) ? `${height}px` : undefined
+}
+
+const measureRequest = (): void => {
+  const layout = layoutRef.value
+  const strip = requestRef.value
+
+  if (!layout || !strip) {
+    return
   }
 
-  return requestWraps.value
-    ? { '--operation-request-stuck-height': `${requestHeight.value}px` }
-    : undefined
-})
+  const height = strip.offsetHeight
+  // A strip that already follows lets go later than one that does not yet
+  const share = requestFollows ? REQUEST_RELEASE_SHARE : REQUEST_FOLLOW_SHARE
+  const follows = !height || height <= window.innerHeight * share
+  const stuckHeight = getStuckHeight(strip, height, follows)
+
+  requestFollows = follows
+  strip.classList.toggle('operation-request--static', !follows)
+
+  if (stuckHeight === undefined) {
+    layout.style.removeProperty('--operation-request-stuck-height')
+  } else {
+    layout.style.setProperty('--operation-request-stuck-height', stuckHeight)
+  }
+}
+
+useResizeObserver(requestRef, measureRequest)
+useEventListener('resize', measureRequest, { passive: true })
 
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
@@ -252,6 +268,18 @@ const requestBodyCompositionSelectionForCodeSample = computed(
     ...requestBodyCompositionSelection.value,
   }),
 )
+
+/*
+ * What Test Request opens: the example the code sample shows and the request body variants picked
+ * in the schema. Both settle while the operation mounts: the code sample reports its example and
+ * each variant picker its default. So the bar gets getters, which it reads when it is pressed. The
+ * values themselves, read here, would render the whole operation again each time (see
+ * `requestFollows`).
+ */
+const getExampleName = (): string => resolvedExampleKey.value
+const getRequestBodyCompositionSelection =
+  (): RequestBodyCompositionSelection =>
+    requestBodyCompositionSelectionForCodeSample.value
 
 const requestBodyCompositionSelectionKey = computed(() =>
   JSON.stringify(requestBodyCompositionSelectionForCodeSample.value),
@@ -301,9 +329,10 @@ const { level: headingLevel } = useDocumentOutline('operation')
             position="before" />
         </div>
       </div>
+      <!-- The measured room for the request bar is written here (see `measureRequest`) -->
       <div
-        class="operation-layout"
-        :style="requestStyle">
+        ref="layout"
+        class="operation-layout">
         <!-- Title -->
         <div
           class="operation-title"
@@ -366,21 +395,20 @@ const { level: headingLevel } = useDocumentOutline('operation')
           element only travels within its own container.
         -->
         <div class="operation-main">
-          <!-- Method, path and Test Request -->
+          <!-- Method, path and Test Request. `measureRequest` marks it when it stays in place. -->
           <div
             ref="request"
-            class="operation-request"
-            :class="{ 'operation-request--static': !requestFollows }">
+            class="operation-request">
             <OperationRequestBar
               :id
               :deprecated="isOperationDeprecated(operation)"
               :eventBus
-              :exampleName="resolvedExampleKey"
+              :exampleName="getExampleName"
               :hideTestRequestButton="options.hideTestRequestButton"
               :method
               :path
               :requestBodyCompositionSelection="
-                requestBodyCompositionSelectionForCodeSample
+                getRequestBodyCompositionSelection
               " />
           </div>
 
@@ -542,7 +570,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
   /*
    * The room the bar takes while it follows with a path of one line: the inset,
    * the 39.5px bar and its 16px fade, rounded up as a measured height is. A path
-   * that wraps is measured instead (see `requestStyle`).
+   * that wraps is measured instead (see `getStuckHeight`).
    */
   --operation-request-stuck-height: calc(var(--operation-request-inset) + 56px);
 
@@ -624,7 +652,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
  *
  * `position` is set further down: the bar only follows on a screen tall enough
  * to spare the room, like the examples, and only while its path is not too long
- * (see `requestFollows`).
+ * (see `measureRequest`).
  */
 .operation-request {
   position: relative;

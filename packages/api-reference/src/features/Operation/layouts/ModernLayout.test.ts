@@ -627,6 +627,36 @@ describe('ModernLayout', () => {
     expect(stuckHeight(wrapper)).toBe('0px')
   })
 
+  it.each([
+    { given: 'an example in the code sample', operation: operationWithExamples },
+    { given: 'request body variants in the schema', operation: operationWithVariants },
+  ])('renders the operation only once while it settles, given $given and a path that wraps', async ({ operation }) => {
+    // Everything in an operation renders in one slot, so the responses rendering again would mean
+    // the parameters, the schemas and the rest of the operation rendered again with them
+    let responsesRendered = 0
+    const ResponsesCounter = defineComponent({
+      name: 'OperationResponses',
+      inheritAttrs: false,
+      setup: () => () => {
+        responsesRendered++
+        return h('div')
+      },
+    })
+    const wrapper = mount(ModernLayout, {
+      attachTo: document.body,
+      props: { ...props, operation },
+      global: { stubs: { OperationResponses: ResponsesCounter } },
+    })
+
+    // The code sample reports the example it shows, and a variant picker the variant it starts on
+    await flushPromises()
+    // The path wraps onto three lines, so the room the bar takes is measured and written
+    await layOut(wrapper, { strip: 136, window: 900, lines: 3 })
+
+    expect(stuckHeight(wrapper)).toBe('136px')
+    expect(responsesRendered).toBe(1)
+  })
+
   it('renders the same markup on the server as the browser does before it measures', async () => {
     const createApp = (): App =>
       createSSRApp({
