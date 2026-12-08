@@ -38,6 +38,11 @@ test.describe('setPageTitle', () => {
           '/moons': {
             get: { summary: 'Get all moons', tags: ['Moons'] },
           },
+          // A section counts as in view once it reaches the middle of the window. Content after the
+          // operation lets the page scroll it there, however short the operation renders.
+          '/stars': {
+            get: { summary: 'Get all stars', tags: ['Stars'] },
+          },
         },
       },
     })
