@@ -1,2 +1,1 @@
-export { filterXBadges } from './filter-x-badges'
-export { default as XBadges } from './XBadges.vue'
+export { XBadges, filterXBadges } from '@scalar/blocks/shared'

@@ -1,3 +1,4 @@
+import { getExampleContent } from '@scalar/blocks/operation/reference'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -25,8 +26,6 @@ import type { ComponentProps } from '@test/utils/types'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-
-import { getExampleContent } from '@/features/example-responses/helpers/get-example-content'
 
 vi.mock('@/plugins/hooks/usePluginManager', () => ({
   usePluginManager: () => ({

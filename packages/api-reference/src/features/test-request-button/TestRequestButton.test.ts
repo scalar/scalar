@@ -1,8 +1,7 @@
 import { mockEventBus } from '@scalar/api-client/v2/helpers/test-utils'
+import { TestRequestButton } from '@scalar/blocks/operation/reference'
 import { mount } from '@vue/test-utils'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import TestRequestButton from './TestRequestButton.vue'
 
 describe('TestRequestButton', () => {
   beforeEach(() => {

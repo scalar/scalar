@@ -1,3 +1,5 @@
+import type { RequiredSecurity } from '@scalar/blocks/operation/reference'
+import { ModernOperationLayout as ModernLayout } from '@scalar/blocks/operation/reference'
 import { REQUEST_BODY_COMPOSITION_INDEX_SYMBOL } from '@scalar/blocks/schema'
 import { ScalarListbox } from '@scalar/components/listbox'
 import { useModal } from '@scalar/components/modal'
@@ -20,10 +22,8 @@ import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 import { GENERATE_SDK_CONTEXT_SYMBOL, type GenerateSdkContext } from '@/features/generate-sdk/use-generate-sdk'
 import { provideLocalization } from '@/features/localization'
-import type { RequiredSecurity } from '@/features/Operation/helpers/get-required-security'
 
 import ClassicLayout from './ClassicLayout.vue'
-import ModernLayout from './ModernLayout.vue'
 
 const requiredSecurity: RequiredSecurity = { state: 'none', requirements: [] }
 
@@ -206,18 +206,18 @@ describe('ClassicLayout', () => {
       defineComponent({
         setup() {
           provideLocalization(localization)
-          return () =>
-            h(Layout, {
-              ...props,
-              selectedClient: 'custom/python',
-              selectedExample: 'missing',
-              operation: {
-                'x-codeSamples': [{ lang: 'python', example: 'first', source: 'create()' }],
-                requestBody: {
-                  content: { 'application/json': { examples: { first: { value: {} }, missing: { value: {} } } } },
-                },
+          const localizedProps = {
+            ...props,
+            selectedClient: 'custom/python',
+            selectedExample: 'missing',
+            operation: {
+              'x-codeSamples': [{ lang: 'python', example: 'first', source: 'create()' }],
+              requestBody: {
+                content: { 'application/json': { examples: { first: { value: {} }, missing: { value: {} } } } },
               },
-            })
+            },
+          } satisfies typeof props
+          return () => (Layout === ClassicLayout ? h(ClassicLayout, localizedProps) : h(ModernLayout, localizedProps))
         },
       }),
     )

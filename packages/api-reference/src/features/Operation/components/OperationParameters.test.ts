@@ -1,3 +1,4 @@
+import { OperationParameters } from '@scalar/blocks/operation/reference'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   type ParameterWithSchemaObject,
@@ -9,8 +10,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
 import { scrollTargetId } from '@/helpers/lazy-bus'
-
-import OperationParameters from './OperationParameters.vue'
 
 describe('OperationParameters', () => {
   const defaultSchemaOptions = {
@@ -142,6 +141,7 @@ describe('OperationParameters', () => {
       props: {
         eventBus: null,
         breadcrumb: ['operation'],
+        scrollTargetId: scrollTargetId.value,
         options: defaultSchemaOptions,
         parameters: [
           {
@@ -167,16 +167,15 @@ describe('OperationParameters', () => {
       props: {
         eventBus: null,
         breadcrumb: ['operation'],
+        scrollTargetId: scrollTargetId.value,
         options: defaultSchemaOptions,
         parameters: [filterParameter(6)],
       },
     })
     expect(wrapper.get('button[aria-expanded]').attributes('aria-expanded')).toBe('false')
-    scrollTargetId.value = 'operation.query.filters[field5]'
-    await nextTick()
+    await wrapper.setProps({ scrollTargetId: 'operation.query.filters[field5]' })
     expect(wrapper.text()).toContain('filters[field5]')
-    scrollTargetId.value = ''
-    await nextTick()
+    await wrapper.setProps({ scrollTargetId: '' })
     expect(wrapper.get('button[aria-expanded]').attributes('aria-expanded')).toBe('true')
     await wrapper.get('button[aria-expanded]').trigger('click')
     expect(wrapper.text()).not.toContain('filters[field5]')

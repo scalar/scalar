@@ -588,7 +588,8 @@ describe('Operation', () => {
     })
 
     // Should not render anything when operation is not available
-    expect(wrapper.html()).toBe('<!--v-if-->')
+    expect(wrapper.find('[data-scalar-operation]').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
   })
 
   it('passes expandAllResponses config to OperationResponses component', () => {

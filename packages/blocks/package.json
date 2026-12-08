@@ -39,6 +39,16 @@
     "./style.css": "./dist/style.css",
     "./tailwind.config.css": "./dist/styles/tailwind.config.css",
     "./vue-styles.css": "./dist/vue-styles.css",
+    "./operation": {
+      "import": "./dist/operation/index.js",
+      "types": "./dist/operation/index.d.ts",
+      "default": "./dist/operation/index.js"
+    },
+    "./operation/reference": {
+      "import": "./dist/operation/reference/index.js",
+      "types": "./dist/operation/reference/index.d.ts",
+      "default": "./dist/operation/reference/index.js"
+    },
     "./code-example": {
       "import": "./dist/code-example/index.js",
       "types": "./dist/code-example/index.d.ts",
@@ -75,14 +85,18 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
+    "@headlessui/vue": "catalog:*",
     "@scalar/components": "workspace:*",
     "@scalar/helpers": "workspace:*",
     "@scalar/icons": "workspace:*",
     "@scalar/localization": "workspace:*",
+    "@scalar/markdown": "workspace:*",
+    "@scalar/openapi-to-markdown": "workspace:*",
     "@scalar/snippetz": "workspace:*",
     "@scalar/themes": "workspace:*",
     "@scalar/types": "workspace:*",
     "@scalar/use-hooks": "workspace:*",
+    "@scalar/use-toasts": "workspace:*",
     "@scalar/workspace-store": "workspace:*",
     "@types/har-format": "^1.2.16",
     "@vueuse/core": "catalog:*",

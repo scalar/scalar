@@ -27,32 +27,31 @@ import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
 import { HttpMethod } from '@/components/HttpMethod'
 import { LinkList } from '@/components/LinkList'
-import OperationPath from '@/components/OperationPath.vue'
+import { OperationPath, usePathsExtensions } from '@scalar/blocks/shared'
 import { SectionAccordion } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
-import { ExampleResponses } from '@/features/example-responses'
-import { ExternalDocs } from '@/features/external-docs'
-import { useLocalization } from '@/features/localization'
-import Callbacks from '@/features/Operation/components/callbacks/Callbacks.vue'
-import CopyMarkdownButton from '@/features/Operation/components/CopyMarkdownButton.vue'
-import OperationParameters from '@/features/Operation/components/OperationParameters.vue'
-import OperationResponses from '@/features/Operation/components/OperationResponses.vue'
-import OperationTags from '@/features/Operation/components/OperationTags.vue'
-import SecurityRequirementBadge from '@/features/Operation/components/SecurityRequirementBadge.vue'
-import type { RequiredSecurity } from '@/features/Operation/helpers/get-required-security'
 import {
+  ExampleResponses,
+  Callbacks,
+  OperationCopyMarkdownButton as CopyMarkdownButton,
+  OperationParameters,
+  OperationResponses,
+  OperationTags,
+  SecurityRequirementBadge,
+  type RequiredSecurity,
   getOperationStability,
   getOperationStabilityColor,
   isOperationDeprecated,
-} from '@/features/Operation/helpers/operation-stability'
-import type { OperationProps } from '@/features/Operation/Operation.vue'
-import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
-import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
+  useOperationMediaTypes,
+  useOperationResponseExample,
+} from '@scalar/blocks/operation/reference'
+import { ExternalDocs } from '@/features/external-docs'
+import { useLocalization } from '@/features/localization'
+import type { OperationProps } from '../types'
 import {
   getXKeysFromObject,
   SpecificationExtension,
 } from '@/features/specification-extension'
-import { usePathsExtensions } from '@/features/specification-extension/use-paths-extensions'
 import { useSpecificationExtensions } from '@/features/specification-extension/use-specification-extensions'
 import { TestRequestButton } from '@/features/test-request-button'
 import { XBadges } from '@/features/x-badges'

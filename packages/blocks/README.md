@@ -4,6 +4,7 @@ Embed individual pieces of API documentation in your own application.
 
 - [Getting Started](https://scalar.com/products/api-references/blocks/getting-started)
 - [Code Example](https://scalar.com/products/api-references/blocks/code-example): request snippets with a JavaScript mounting helper or Vue component.
+- [Operation](#operation): a full OpenAPI operation with request and response examples.
 - [Schema](https://scalar.com/products/api-references/blocks/schema): schema properties and compositions with a JavaScript mounting helper or Vue component.
 - [Specification Extensions](https://scalar.com/products/api-references/blocks/specification-extensions): selected extension values for Vue.
 
@@ -23,6 +24,35 @@ Scalar is an open-source API platform for teams who want beautiful developer int
 ## Usage
 
 See [Getting Started](https://scalar.com/products/api-references/blocks/getting-started) for installation, styles, and a complete runnable example.
+
+## Operation
+
+Render an operation from the active OpenAPI document in your workspace store. The block shows the operation description, authentication requirements, parameters, request body, responses, and interactive request and response examples.
+
+```ts
+import { createOperation } from '@scalar/blocks/operation'
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import '@scalar/blocks/style.css'
+
+const store = createWorkspaceStore()
+await store.addDocument({ name: 'api', url: '/openapi.json' })
+
+const operation = createOperation('#operation', {
+  store,
+  path: '/users',
+  method: 'post',
+})
+
+// Call operation.destroy() when removing the block.
+```
+
+In Vue, import `Operation` from `@scalar/blocks/operation` and pass the same `store`, `path`, and `method` as props.
+
+```vue
+<Operation :store="store" path="/users" method="post" :headingLevel="2" />
+```
+
+Use `headingLevel` to fit the surrounding page outline and `darkMode` to set the color mode explicitly. Provide `onTestRequest` to show the Test Request button and pass the path, method, and selected request example to your application.
 
 ## Schema tree
 

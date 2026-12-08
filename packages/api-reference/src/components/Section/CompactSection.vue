@@ -4,7 +4,7 @@ import { computed, useId } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 
-import Section from './Section.vue'
+import { Section } from '@scalar/blocks/operation/reference'
 
 const { id } = defineProps<{
   id: string

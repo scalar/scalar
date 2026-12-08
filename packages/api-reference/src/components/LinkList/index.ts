@@ -1,1 +1,1 @@
-export { default as LinkList } from './LinkList.vue'
+export { LinkList } from '@scalar/blocks/shared'

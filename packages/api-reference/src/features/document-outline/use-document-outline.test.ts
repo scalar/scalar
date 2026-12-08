@@ -1,8 +1,7 @@
+import { type OutlineRole, provideDocumentOutline, useDocumentOutline } from '@scalar/blocks/shared'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
-
-import { type OutlineRole, provideDocumentOutline, useDocumentOutline } from './use-document-outline'
 
 /** A block that renders the level it resolves, so a mount can assert on it. */
 const Block = defineComponent({

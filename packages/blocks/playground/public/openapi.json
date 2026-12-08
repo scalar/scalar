@@ -29,6 +29,7 @@
       "post": {
         "summary": "Create user",
         "operationId": "createUser",
+        "description": "Create a user account with a name and email address.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -45,7 +46,29 @@
           }
         },
         "responses": {
-          "201": { "description": "The created user" }
+          "201": {
+            "description": "The created user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "integer" },
+                    "name": { "type": "string" }
+                  }
+                },
+                "example": { "id": 1, "name": "Marc Laventure" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user details",
+            "content": {
+              "application/json": {
+                "example": { "message": "Enter a valid email address." }
+              }
+            }
+          }
         }
       }
     },

@@ -4,7 +4,7 @@ import type { Node } from '@scalar/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { useTemplateRef } from 'vue'
 
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 
 const { eventBus, id } = defineProps<{
   id?: string
