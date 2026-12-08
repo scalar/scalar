@@ -337,7 +337,7 @@ The interface is still the product. It has moved to your API, where its newest u
     /* How far the meadow's canvas reaches below the words. headless-hero.js lays the land up from the canvas's foot:
        its meadow's deepest foot is 1.3 rooms of 256px under its top line and stands 19px above the canvas's foot.
        The top line sat 14px under the buttons when the land was first drawn; it rises 40px from there, so the land
-       sits a little above where it was and the logo cards start on a 1512 by 820 screen. */
+       sits a little above where it was and the logo grid starts on a 1512 by 820 screen. */
     --hl-land: calc(1.3 * 256px + 19px + 14px - 40px);
     /* the room under the logos, as under the home page's: 24px, and 40px from 1100px down, where its sections'
        padding takes over */
@@ -552,7 +552,7 @@ The interface is still the product. It has moved to your API, where its newest u
   /* The home page's customer logo row, as wide as it is there: the home page's 960px column and up to 76px past
      it, kept 32px clear of the window's edge (its .lp), its column alone from 1100px down, and 30px in from each
      edge once the sidebar goes at 1000px. Here it is centred under the copy, so it runs past this page's narrower
-     column on both sides, and it is never narrower than that column. The cards in it size themselves by its width. */
+     column on both sides, and it is never narrower than that column. The cells in it size themselves by its width. */
   .hl-trusted {
     --hl-trusted-page: calc(100dvw - var(--scalar-sidebar-width, 0px));
     --hl-trusted-column: min(960px, var(--hl-trusted-page) - 100px);
