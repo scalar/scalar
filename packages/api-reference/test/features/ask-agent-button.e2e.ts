@@ -85,7 +85,7 @@ test.describe('ask agent button', () => {
     // Without any client there is no request example, and the row of actions stays as it is
     const operation = await getOperation(page, { hiddenClients: true })
     const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
-    await expect(operation.getByRole('group', { name: /^Request Example/ })).toHaveCount(0)
+    await expect(operation.getByRole('group', { name: /^Request \(/ })).toHaveCount(0)
 
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')

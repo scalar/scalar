@@ -342,7 +342,7 @@ describe('ModernLayout', () => {
     // the method, the path and Test Request anyway, and they must not go away with it.
     const wrapper = mountLayout({ clientOptions: [] })
 
-    expect(wrapper.find('[role="group"][aria-label^="Request Example"]').exists()).toBe(false)
+    expect(wrapper.find('[role="group"][aria-label^="Request ("]').exists()).toBe(false)
     expect(addressOf(wrapper.get('[data-scalar-request-bar]').element)).toMatch(/^put\s*\/widgets\/\{widgetId\}$/i)
     expect(testRequestButtons(wrapper.element).length).toBe(1)
   })

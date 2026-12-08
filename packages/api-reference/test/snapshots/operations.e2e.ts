@@ -69,7 +69,8 @@ toTest.forEach((source) => {
     await expect(requestCallbacks).toHaveScreenshot(`${slug}-request-callbacks.png`)
 
     // Snapshot the request example
-    const requestExample = await createAPlanet.getByRole('group', { name: 'Request Example' })
+    const requestExampleName = isClassic(source) ? /^Request Example for/ : 'Request (post /planets)'
+    const requestExample = createAPlanet.getByRole('group', { name: requestExampleName })
     await expect(requestExample).toHaveScreenshot(`${slug}-request-example.png`)
   })
 })
@@ -128,7 +129,7 @@ test(longStringsSource.title, async ({ page }) => {
   }
   await expect(requestResponses).toHaveScreenshot(`${longStringsSource.slug}-request-responses-open.png`)
 
-  await expect(postOperation.getByRole('group', { name: 'Request Example' })).toHaveScreenshot(
+  await expect(postOperation.getByRole('group', { name: /^Request \(post / })).toHaveScreenshot(
     `${longStringsSource.slug}-request-example.png`,
   )
 })
