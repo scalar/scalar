@@ -265,26 +265,16 @@ const choose = async (wrapper: Pick<VueWrapper, 'get'>, picker: string, name: st
   await flushPromises()
 }
 
-/** Height of one line of the path in the request bar (see OperationRequestBar.vue) */
-const PATH_LINE = 20
-
-/**
- * Stands in for the layout jsdom does not do: gives the request strip a height and its path a
- * number of lines, the way a browser lays them out. The layout reads the line height of the path
- * from its computed style, which jsdom only gives an element in the document: mount it attached.
- */
-const setStrip = (wrapper: Pick<VueWrapper, 'get'>, { strip, lines = 1 }: { strip: number; lines?: number }): void => {
-  Object.defineProperty(wrapper.get('.operation-request').element, 'offsetHeight', { configurable: true, value: strip })
-  const path = wrapper.get<HTMLElement>('.operation-request-bar-path').element
-  path.style.lineHeight = `${PATH_LINE}px`
-  Object.defineProperty(path, 'offsetHeight', { configurable: true, value: lines * PATH_LINE })
+/** Supply the strip dimensions that jsdom cannot measure from the stylesheet. */
+const setStrip = (wrapper: Pick<VueWrapper, 'get'>, { strip }: { strip: number }): void => {
+  const element = wrapper.get<HTMLElement>('.operation-request').element
+  element.style.paddingTop = '24px'
+  element.style.setProperty('--operation-request-single-line-height', '56px')
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: strip })
 }
 
 /** Lays the strip out in a window of a given height, then tells the page the way a browser does when the window is resized */
-const layOut = async (
-  wrapper: Pick<VueWrapper, 'get'>,
-  heights: { strip: number; window: number; lines?: number },
-): Promise<void> => {
+const layOut = async (wrapper: Pick<VueWrapper, 'get'>, heights: { strip: number; window: number }): Promise<void> => {
   vi.stubGlobal('innerHeight', heights.window)
   setStrip(wrapper, heights)
   window.dispatchEvent(new Event('resize'))
@@ -510,12 +500,12 @@ describe('ModernLayout', () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
     // A path that wraps onto two lines
-    await layOut(wrapper, { strip: 100, window: 1000, lines: 2 })
+    await layOut(wrapper, { strip: 100, window: 1000 })
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('100px')
 
     // Exactly a fifth of the window still follows
-    await layOut(wrapper, { strip: 200, window: 1000, lines: 7 })
+    await layOut(wrapper, { strip: 200, window: 1000 })
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('200px')
   })
@@ -530,7 +520,7 @@ describe('ModernLayout', () => {
     expect(wrapper.get('.operation-layout').attributes('style')).toBeUndefined()
 
     // The path wraps once the column narrows, and back
-    await layOut(wrapper, { strip: 100, window: 1000, lines: 2 })
+    await layOut(wrapper, { strip: 100, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('100px')
     await layOut(wrapper, { strip: 80, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('')
@@ -539,7 +529,7 @@ describe('ModernLayout', () => {
   it('keeps the request strip in place once it is taller than a fifth of the window', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
-    await layOut(wrapper, { strip: 201, window: 1000, lines: 8 })
+    await layOut(wrapper, { strip: 201, window: 1000 })
 
     expect(staysInPlace(wrapper)).toBe(true)
     // Nothing rests at the top then, so nothing has to be kept clear of it
@@ -550,12 +540,12 @@ describe('ModernLayout', () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
     // A long path that wraps to three lines takes too much of a short window
-    await layOut(wrapper, { strip: 136, window: 600, lines: 3 })
+    await layOut(wrapper, { strip: 136, window: 600 })
     expect(staysInPlace(wrapper)).toBe(true)
     expect(stuckHeight(wrapper)).toBe('0px')
 
     // The same strip in a taller window
-    await layOut(wrapper, { strip: 136, window: 900, lines: 3 })
+    await layOut(wrapper, { strip: 136, window: 900 })
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('136px')
   })
@@ -564,21 +554,21 @@ describe('ModernLayout', () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
     // A path of five lines on a phone that has hidden its toolbar during the scroll
-    await layOut(wrapper, { strip: 148, window: 750, lines: 5 })
+    await layOut(wrapper, { strip: 148, window: 750 })
     expect(staysInPlace(wrapper)).toBe(false)
 
     // The toolbar slides back in, and the strip is now more than a fifth of the window
-    await layOut(wrapper, { strip: 148, window: 660, lines: 5 })
+    await layOut(wrapper, { strip: 148, window: 660 })
     expect(staysInPlace(wrapper)).toBe(false)
 
     // It lets go once it takes a quarter
-    await layOut(wrapper, { strip: 148, window: 580, lines: 5 })
+    await layOut(wrapper, { strip: 148, window: 580 })
     expect(staysInPlace(wrapper)).toBe(true)
 
     // And follows again only under a fifth
-    await layOut(wrapper, { strip: 148, window: 660, lines: 5 })
+    await layOut(wrapper, { strip: 148, window: 660 })
     expect(staysInPlace(wrapper)).toBe(true)
-    await layOut(wrapper, { strip: 148, window: 750, lines: 5 })
+    await layOut(wrapper, { strip: 148, window: 750 })
     expect(staysInPlace(wrapper)).toBe(false)
   })
 
@@ -611,7 +601,7 @@ describe('ModernLayout', () => {
       .map(([callback]) => callback)
     expect(callbacks.length).toBe(1)
 
-    setStrip(wrapper, { strip: 108, lines: 2 })
+    setStrip(wrapper, { strip: 108 })
     callbacks.forEach((callback) => callback([], {} as ResizeObserver))
     await nextTick()
 
@@ -619,7 +609,7 @@ describe('ModernLayout', () => {
     expect(stuckHeight(wrapper)).toBe('108px')
 
     // The column narrows, the path wraps onto more lines and the strip outgrows a quarter of the window
-    setStrip(wrapper, { strip: 260, lines: 9 })
+    setStrip(wrapper, { strip: 260 })
     callbacks.forEach((callback) => callback([], {} as ResizeObserver))
     await nextTick()
 
@@ -651,7 +641,7 @@ describe('ModernLayout', () => {
     // The code sample reports the example it shows, and a variant picker the variant it starts on
     await flushPromises()
     // The path wraps onto three lines, so the room the bar takes is measured and written
-    await layOut(wrapper, { strip: 136, window: 900, lines: 3 })
+    await layOut(wrapper, { strip: 136, window: 900 })
 
     expect(stuckHeight(wrapper)).toBe('136px')
     expect(responsesRendered).toBe(1)

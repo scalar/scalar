@@ -2,7 +2,8 @@
 import { ScalarCopy, ScalarCopyBackdrop } from '@scalar/components/copy'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { computed, ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { computed, inject, ref, useTemplateRef, watchPostEffect } from 'vue'
 
 import { HttpMethod } from '@/components/HttpMethod'
 import { useLocalization } from '@/features/localization'
@@ -10,6 +11,8 @@ import {
   getPathSegments,
   type PathSegment,
 } from '@/features/Operation/helpers/get-path-segments'
+import { getReadableMethodColor } from '@/features/Operation/helpers/get-readable-method-color'
+import { REQUEST_BAR_THEME } from '@/features/Operation/request-bar-context'
 import { TestRequestButton } from '@/features/test-request-button'
 
 const {
@@ -59,6 +62,42 @@ const segments = computed<PathSegment[]>(() => getPathSegments(path))
 
 /** The copy button only shows with the pointer or focus on the bar, but stays to say "Copied" */
 const copied = ref<boolean>(false)
+
+const bar = useTemplateRef<HTMLElement>('bar')
+const theme = inject(REQUEST_BAR_THEME, undefined)
+
+const updateMethodColor = (): void => {
+  const methodLabel = bar.value?.querySelector<HTMLElement>(
+    '.operation-request-bar-method',
+  )
+  if (!bar.value || !methodLabel) {
+    return
+  }
+
+  const barStyle = getComputedStyle(bar.value)
+  const methodStyle = getComputedStyle(methodLabel)
+  const color = getReadableMethodColor(
+    methodStyle
+      .getPropertyValue('--operation-request-bar-method-preferred')
+      .trim(),
+    barStyle.backgroundColor,
+    barStyle.getPropertyValue('--scalar-background-1').trim(),
+  )
+  if (color) {
+    methodLabel.style.setProperty(
+      '--operation-request-bar-method-readable',
+      color,
+    )
+  }
+}
+
+watchPostEffect(() => {
+  // The stylesheet and mode class must reach the DOM before we read the palette.
+  void theme?.value
+  void method
+  updateMethodColor()
+})
+useEventListener('resize', updateMethodColor, { passive: true })
 </script>
 
 <template>
@@ -68,6 +107,7 @@ const copied = ref<boolean>(false)
     Test Request opens it (see `client-launcher.ts`).
   -->
   <div
+    ref="bar"
     class="operation-request-bar"
     data-scalar-request-bar>
     <!-- A method and a path read left to right in every language, as they do in the client -->
@@ -130,11 +170,7 @@ const copied = ref<boolean>(false)
 <style scoped>
 .operation-request-bar {
   /* One step off the page, like the address bar of the API client */
-  --operation-request-bar-background: color-mix(
-    in srgb,
-    var(--scalar-background-1),
-    var(--scalar-background-2)
-  );
+  --operation-request-bar-background: var(--scalar-background-1);
   /* The height of the controls, which a single line of the path centers on */
   --operation-request-bar-control: 28px;
   /* The height of a line of the path */
@@ -148,8 +184,9 @@ const copied = ref<boolean>(false)
   --operation-request-bar-inset: 5.75px;
 
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 12px;
+  gap: 4px 12px;
 
   min-width: 0;
   padding-block: var(--operation-request-bar-inset);
@@ -174,11 +211,11 @@ const copied = ref<boolean>(false)
  */
 .operation-request-bar-address {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 0;
   align-items: flex-start;
   gap: 10px;
 
-  min-width: 0;
+  min-width: min(100%, 6rem);
   padding-block: calc(
     (var(--operation-request-bar-control) - var(--operation-request-bar-line)) /
       2
@@ -198,25 +235,38 @@ const copied = ref<boolean>(false)
 
   height: var(--operation-request-bar-line);
 
-  color: var(--operation-request-bar-method-color);
+  --operation-request-bar-method-preferred: var(
+    --operation-request-bar-method-color
+  );
+  color: var(--operation-request-bar-method-readable, var(--scalar-color-1));
   font-size: var(--scalar-font-size-7);
   font-weight: var(--scalar-bold);
   line-height: normal;
 }
-/*
- * Lettering this small needs 4.5:1 against the bar, and the method colours of a theme are made for
- * badges and dark cards: on a light bar yellow, orange, green and red fall short. So the colour
- * darkens toward black until its lightness is low enough, and on a dark bar it lightens toward
- * white, keeping its hue either way. Colours that already read well stay as they are, and so do
- * all of them outside a light or dark mode (the bounds are at the end of this file).
- *
- * The test is not just for a browser without relative colours. With a `var()` inside, such a
- * browser would accept the declaration and only drop it later, which leaves the text without the
- * method colour at all instead of with the plain one above.
- */
+/* Give server-rendered bars a readable method while the client resolves the theme shade. */
+@supports (color: contrast-color(white)) {
+  .operation-request-bar-method {
+    color: var(
+      --operation-request-bar-method-readable,
+      contrast-color(var(--operation-request-bar-background))
+    );
+  }
+}
+
+@supports (color: color-mix(in srgb, black, white)) {
+  .operation-request-bar {
+    --operation-request-bar-background: color-mix(
+      in srgb,
+      var(--scalar-background-1),
+      var(--scalar-background-2)
+    );
+  }
+}
+
+/* Preserve the palette's usual shades. The runtime check also handles custom backgrounds. */
 @supports (color: oklab(from white l a b)) {
   .operation-request-bar-method {
-    color: oklab(
+    --operation-request-bar-method-preferred: oklab(
       from var(--operation-request-bar-method-color)
         clamp(
           var(--operation-request-bar-method-min-lightness, 0),
@@ -283,7 +333,8 @@ const copied = ref<boolean>(false)
   align-items: center;
   gap: 10px;
 
-  height: var(--operation-request-bar-control);
+  max-width: 100%;
+  min-height: var(--operation-request-bar-control);
   margin-inline-start: auto;
 }
 
@@ -292,6 +343,7 @@ const copied = ref<boolean>(false)
  * the tab order while hidden, and it stays while it says "Copied".
  */
 .operation-request-bar-copy {
+  flex-shrink: 0;
   background: var(--operation-request-bar-background);
   opacity: 0;
   transition: opacity 0.15s ease-in-out;
@@ -550,9 +602,8 @@ const copied = ref<boolean>(false)
   }
 }
 /*
- * How light the method in the bar may be in each mode, for 4.5:1 on its surface (see
- * `.operation-request-bar-method`). They sit on the mode classes so the nearest one wins, the way
- * the colours of a theme do.
+ * The preferred range for the built-in palettes. The method is adjusted further if its actual
+ * background needs more contrast.
  */
 .light-mode {
   --operation-request-bar-method-min-lightness: 0;

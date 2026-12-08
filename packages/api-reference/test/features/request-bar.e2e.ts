@@ -233,6 +233,101 @@ test.describe('request bar', () => {
     await expect.poll(() => isUncovered(testRequest)).toBe(true)
   })
 
+  test('keeps a long translated Test label and the path inside the page at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const label = 'Try this endpoint in the interactive API client'
+    const example = await serveExample({
+      content: createContent(),
+      localization: { translations: { operation: { testRequest: label } } },
+    })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const bar = page.getByRole('region', { name: 'Create project', exact: true }).locator('.operation-request-bar')
+    const path = bar.getByText('/projects', { exact: true })
+    const button = bar.getByRole('button', { name: `${label} (post /projects)`, exact: true })
+    await expect(button.getByText(label, { exact: true })).toBeVisible()
+
+    const barBox = (await bar.boundingBox())!
+    const buttonBox = (await button.boundingBox())!
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect((await path.boundingBox())!.width).toBeGreaterThan(0)
+    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
+  })
+
+  test('stops following when a registered header leaves too little room', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 510 })
+    const example = await serveExample({
+      content: createContent(),
+      customCss: '.review-header { position: fixed; inset: 0 0 auto; height: 40px; }',
+    })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const operation = page.getByRole('region', { name: 'Create project', exact: true })
+    const bar = operation.locator('.operation-request-bar')
+    await expect(bar).toBeInViewport()
+    await page.evaluate(() => {
+      const header = document.createElement('header')
+      header.className = 'review-header'
+      header.setAttribute('data-scalar-scroll-header', '')
+      document.body.prepend(header)
+    })
+
+    await scrollPastTop(operation, 400)
+    await expect.poll(() => topOf(bar)).toBe(64)
+    await page.locator('header.review-header').evaluate((header) => {
+      header.style.height = '340px'
+    })
+    await expect(bar).not.toBeInViewport()
+    await page.locator('header.review-header').evaluate((header) => {
+      header.style.height = '40px'
+    })
+    await expect.poll(() => topOf(bar)).toBe(64)
+  })
+
+  test('keeps the method legible against the rendered bar background', async ({ page }) => {
+    const example = await serveExample({
+      content: createContent(),
+      darkMode: false,
+      customCss: '.light-mode { --scalar-background-1: #ccc; --scalar-background-2: #ccc; }',
+    })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const method = page
+      .getByRole('region', { name: 'Create project', exact: true })
+      .locator('.operation-request-bar')
+      .getByText('post', { exact: true })
+    const measureContrast = (): Promise<number> =>
+      method.evaluate((label) => {
+        const canvas = document.createElement('canvas').getContext('2d')!
+        const luminance = (color: string): number => {
+          canvas.fillStyle = color
+          canvas.fillRect(0, 0, 1, 1)
+          const [red, green, blue] = Array.from(canvas.getImageData(0, 0, 1, 1).data, (channel) => {
+            const value = channel / 255
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+        }
+
+        const bar = label.closest('.operation-request-bar')!
+        const background = luminance(getComputedStyle(bar).backgroundColor)
+        const foreground = luminance(getComputedStyle(label).color)
+        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
+      })
+    await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
+
+    const relativeColor = await method.evaluate((label) => getComputedStyle(label).color)
+
+    // Exercise the non-relative CSS color used by browsers without relative OKLab.
+    await page.addStyleTag({
+      content:
+        '.operation-request-bar-method { --operation-request-bar-method-preferred: var(--operation-request-bar-method-color) !important; }',
+    })
+    await page.setViewportSize({ width: 1180, height: 900 })
+    await expect(method).not.toHaveCSS('color', relativeColor)
+    await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
+  })
+
   test('shows the copy button on hover and for keyboard focus only', async ({ page }) => {
     const { operation, bar, copy, testRequest } = await openReadProject(page)
 

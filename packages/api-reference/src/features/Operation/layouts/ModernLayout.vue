@@ -16,7 +16,15 @@ import type {
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
-import { computed, provide, ref, useId, useTemplateRef } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
@@ -42,6 +50,7 @@ import {
   isOperationDeprecated,
 } from '@/features/Operation/helpers/operation-stability'
 import type { OperationProps } from '@/features/Operation/Operation.vue'
+import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@/features/Operation/request-bar-context'
 import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
 import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
 import {
@@ -152,14 +161,14 @@ useResizeObserver(
 )
 
 /**
- * How much of the window the request strip may take along. A long path wraps
+ * How much of the visible content area the request strip may take along. A long path wraps
  * rather than being cut off, and a strip taller than this stays in place
  * instead of following the visitor down the operation.
  */
 const REQUEST_FOLLOW_SHARE = 0.2
 
 /**
- * A strip that follows lets go only once it takes this much of the window.
+ * A strip that follows lets go only once it takes this much of the visible content area.
  * Phone browsers change the height of the window as their toolbar slides in and
  * out during a scroll, and with one threshold a strip near it would jump
  * between following and staying put on every change.
@@ -168,6 +177,7 @@ const REQUEST_RELEASE_SHARE = 0.25
 
 const layoutRef = useTemplateRef<HTMLElement>('layout')
 const requestRef = useTemplateRef<HTMLElement>('request')
+const viewportHeight = inject(REQUEST_BAR_VIEWPORT_HEIGHT, undefined)
 
 /**
  * Whether the request bar follows the visitor down the operation, as of the
@@ -180,17 +190,6 @@ const requestRef = useTemplateRef<HTMLElement>('request')
  * measured.
  */
 let requestFollows: boolean | undefined
-
-/** Whether `element` holds more than one line of its own text */
-const isWrapped = (element: HTMLElement | null | undefined): boolean => {
-  if (!element) {
-    return false
-  }
-
-  const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
-
-  return Number.isFinite(lineHeight) && element.offsetHeight > lineHeight * 1.5
-}
 
 /**
  * The room the bar takes at the top while it follows. A deep link or the
@@ -210,11 +209,14 @@ const getStuckHeight = (
     return '0px'
   }
 
-  const pathElement = strip.querySelector<HTMLElement>(
-    '.operation-request-bar-path',
-  )
+  const style = getComputedStyle(strip)
+  const defaultHeight =
+    Number.parseFloat(style.paddingTop) +
+    Number.parseFloat(
+      style.getPropertyValue('--operation-request-single-line-height'),
+    )
 
-  return isWrapped(pathElement) ? `${height}px` : undefined
+  return height > defaultHeight ? `${height}px` : undefined
 }
 
 const measureRequest = (): void => {
@@ -228,7 +230,8 @@ const measureRequest = (): void => {
   const height = strip.offsetHeight
   // A strip that already follows lets go later than one that does not yet
   const share = requestFollows ? REQUEST_RELEASE_SHARE : REQUEST_FOLLOW_SHARE
-  const follows = !height || height <= window.innerHeight * share
+  const availableHeight = viewportHeight?.value ?? window.innerHeight
+  const follows = !height || height <= availableHeight * share
   const stuckHeight = getStuckHeight(strip, height, follows)
 
   requestFollows = follows
@@ -242,7 +245,11 @@ const measureRequest = (): void => {
 }
 
 useResizeObserver(requestRef, measureRequest)
-useEventListener('resize', measureRequest, { passive: true })
+if (viewportHeight) {
+  watch(viewportHeight, measureRequest)
+} else {
+  useEventListener('resize', measureRequest, { passive: true })
+}
 
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
@@ -570,9 +577,12 @@ const { level: headingLevel } = useDocumentOutline('operation')
   /*
    * The room the bar takes while it follows with a path of one line: the inset,
    * the 39.5px bar and its 16px fade, rounded up as a measured height is. A path
-   * that wraps is measured instead (see `getStuckHeight`).
+   * or a translated button that wraps uses the measured height (see `getStuckHeight`).
    */
-  --operation-request-stuck-height: calc(var(--operation-request-inset) + 56px);
+  --operation-request-single-line-height: 56px;
+  --operation-request-stuck-height: calc(
+    var(--operation-request-inset) + var(--operation-request-single-line-height)
+  );
 
   display: grid;
   grid-template-columns: 1fr 1fr;

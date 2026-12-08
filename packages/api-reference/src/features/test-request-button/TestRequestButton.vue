@@ -181,8 +181,11 @@ const handleClick = () => {
  * the two curves stay concentric (see OperationRequestBar.vue).
  */
 .show-api-client-button--short {
-  height: var(--operation-request-bar-control, 28px);
-  padding-block: 0;
+  min-width: 0;
+  min-height: var(--operation-request-bar-control, 28px);
+  padding-block: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding-inline: 8px 10px;
   border-radius: var(--scalar-radius-lg);
 
@@ -193,6 +196,9 @@ const handleClick = () => {
 .show-api-client-button-content {
   display: flex;
   align-items: center;
+}
+.show-api-client-button--short .show-api-client-button-content {
+  min-width: 0;
 }
 .show-api-client-button-icon {
   position: relative;

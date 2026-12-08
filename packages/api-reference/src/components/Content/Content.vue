@@ -34,7 +34,8 @@ import type {
   Workspace,
   WorkspaceDocument,
 } from '@scalar/workspace-store/schemas/workspace'
-import { computed, onMounted, ref } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
 
 import { AsyncApiServerSelector } from '@/blocks/scalar-asyncapi-server-selector-block'
 import { ClientSelector } from '@/blocks/scalar-client-selector-block'
@@ -56,6 +57,7 @@ import TraversedEntry from '@/components/Content/Operations/TraversedEntry.vue'
 import { RenderPluginDocument, RenderPlugins } from '@/components/RenderPlugins'
 import { SectionFlare } from '@/components/SectionFlare'
 import { provideDocumentOutline } from '@/features/document-outline'
+import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@/features/Operation/request-bar-context'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -147,6 +149,16 @@ const clientOptions = computed(() => {
 const showContextBar = computed(() =>
   hasRenderableTagHierarchy(items, options.layout),
 )
+
+const requestViewport = useTemplateRef<HTMLElement>('requestViewport')
+const requestViewportHeight = ref<number>()
+provide(REQUEST_BAR_VIEWPORT_HEIGHT, requestViewportHeight)
+
+// The CSS also accounts for offsets set by the host and the developer toolbar. Observe it
+// once so every mounted operation reacts when a header resizes, even without a window resize.
+useResizeObserver(requestViewport, ([entry]) => {
+  requestViewportHeight.value = entry?.contentRect.height
+})
 
 /** Show useful context during the Introduction before scrolling selects a tag. */
 const contextBarChain = computed(() =>
@@ -339,6 +351,10 @@ provideDocumentOutline('document')
   <div
     class="references-container"
     :class="{ 'references-container--context-bar': showContextBar }">
+    <div
+      ref="requestViewport"
+      aria-hidden="true"
+      class="references-request-viewport" />
     <slot name="start" />
 
     <!-- Render plugins at content.start view -->
@@ -520,5 +536,19 @@ provideDocumentOutline('document')
  */
 .references-container--context-bar {
   --refs-context-bar-height: 48px;
+}
+
+.references-request-viewport {
+  position: fixed;
+  inset-block-start: 0;
+  inline-size: 0;
+  block-size: max(
+    0px,
+    calc(
+      var(--refs-viewport-height, 100dvh) - var(--refs-context-bar-height, 0px)
+    )
+  );
+  visibility: hidden;
+  pointer-events: none;
 }
 </style>

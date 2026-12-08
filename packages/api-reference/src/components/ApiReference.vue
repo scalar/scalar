@@ -148,6 +148,7 @@ import {
   toLanguageTag,
 } from '@/features/localization'
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
+import { REQUEST_BAR_THEME } from '@/features/Operation/request-bar-context'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
 import {
   CLIENT_LAUNCHER_SYMBOL,
@@ -850,6 +851,15 @@ const isDarkMode = computed(() =>
 /** The color mode class for an embed, which cannot use the one on the host page's body */
 const embeddedColorModeClass = computed<string | undefined>(() =>
   isEmbedded ? getColorModeClass(appliedColorMode.value) : undefined,
+)
+
+provide(
+  REQUEST_BAR_THEME,
+  computed(() => [
+    appliedColorMode.value,
+    styleContent.value,
+    toolbarStyleContent.value,
+  ]),
 )
 
 /**
