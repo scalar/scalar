@@ -17,13 +17,16 @@ export const createAsyncApiSchemaAdapter = (
 ): ((input: unknown, name?: string) => SchemaObject | undefined) => {
   const components = getResolvedRef(document.components)
   const entries = Object.entries(components?.schemas ?? {})
-  const byRef = new Map(entries.map(([name, schema]) => [`#/components/schemas/${escapeJsonPointer(name)}`, schema]))
+  const byRef = new Map(
+    entries.map(([name, schema]) => [`#/components/schemas/${escapeJsonPointer(name)}`, { name, schema }]),
+  )
 
   const resolveInput = (input: unknown, seen = new Set<unknown>()): unknown => {
     const value = getResolvedRef(input) ?? input
     if (!isObject(value) || seen.has(unpackProxyShallow(value))) return value
     seen.add(unpackProxyShallow(value))
-    return typeof value.$ref === 'string' && byRef.has(value.$ref) ? resolveInput(byRef.get(value.$ref), seen) : value
+    const entry = typeof value.$ref === 'string' ? byRef.get(value.$ref) : undefined
+    return entry ? resolveInput(entry.schema, seen) : value
   }
   const unwrap = (input: unknown): unknown => {
     const value = resolveInput(input)
@@ -35,10 +38,19 @@ export const createAsyncApiSchemaAdapter = (
     const mediaType = value.schemaFormat.split(';')[0]?.trim().toLowerCase()
     return mediaType !== 'application/vnd.aai.asyncapi+json' && mediaType !== 'application/vnd.aai.asyncapi+yaml'
   }
-  const named = entries.flatMap(([name, input]) => {
+  const named: { name: string; schema: Record<string, unknown> }[] = []
+  const firstNameBySchema = new WeakMap<object, string>()
+  for (const [name, input] of entries) {
     const schema = unwrap(input)
-    return isObject(schema) && !isForeignSchema(input) ? [{ name, schema }] : []
-  })
+    if (!isObject(schema) || isForeignSchema(input)) {
+      continue
+    }
+    named.push({ name, schema })
+    const raw = unpackProxyShallow(schema)
+    if (!firstNameBySchema.has(raw)) {
+      firstNameBySchema.set(raw, name)
+    }
+  }
 
   const parents = (schema: Record<string, unknown>): Record<string, unknown>[] =>
     Array.isArray(schema.allOf) ? schema.allOf.map(unwrap).filter(isObject) : []
@@ -95,21 +107,18 @@ export const createAsyncApiSchemaAdapter = (
     // Other schema formats have their own discriminator semantics.
     if (isForeignSchema(input)) return source as SchemaObject
     const cache = suppressSelector ? concrete : selectable
-    const referenceName =
-      isObject(input) && typeof input.$ref === 'string'
-        ? entries.find(([entryName]) => `#/components/schemas/${escapeJsonPointer(entryName)}` === input.$ref)?.[0]
-        : undefined
+    const raw = unpackProxyShallow(source)
     const schemaName =
       name ??
-      referenceName ??
-      named.find((entry) => unpackProxyShallow(entry.schema) === unpackProxyShallow(source))?.name
-    const views = cache.get(unpackProxyShallow(source)) ?? new Map<string | undefined, DiscriminatorSchema>()
+      (isObject(input) && typeof input.$ref === 'string' ? byRef.get(input.$ref)?.name : undefined) ??
+      firstNameBySchema.get(raw)
+    const views = cache.get(raw) ?? new Map<string | undefined, DiscriminatorSchema>()
     const cached = views.get(schemaName)
     if (cached) return cached
     // AsyncAPI and OpenAPI share schema fields; the discriminator is normalized below.
     const result = { ...source } as DiscriminatorSchema
     views.set(schemaName, result)
-    cache.set(unpackProxyShallow(source), views)
+    cache.set(raw, views)
     const propertyName = discriminatorName(source)
     if (typeof source.discriminator === 'string') delete result.discriminator
     if (propertyName) result.discriminator = { propertyName }

@@ -53,7 +53,7 @@ describe('create-async-api-schema-adapter', () => {
     wrapper.unmount()
   })
 
-  it('keeps component alias values distinct in selectors and direct references', () => {
+  it('uses the first component name for a schema object and preserves explicitly referenced aliases', () => {
     const document = createDocument()
     document.components = {
       schemas: {
@@ -81,6 +81,7 @@ describe('create-async-api-schema-adapter', () => {
     ])
     expect(value(adapt({ $ref: '#/components/schemas/Alias' }))).toBe('Alias')
     expect(value(adapt({ $ref: '#/components/schemas/Cat' }))).toBe('Cat')
+    expect(value(adapt(getResolvedRef(document.components)?.schemas?.Cat))).toBe('Cat')
   })
 
   it('keeps all descendants when their explicit discriminator values overlap', async () => {
