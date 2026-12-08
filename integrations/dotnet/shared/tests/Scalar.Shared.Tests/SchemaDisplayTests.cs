@@ -12,24 +12,39 @@ public class SchemaDisplayTests
     {
         var json = SerializeConfiguration(new ScalarOptions());
 
-        foreach (var key in new[] { "hideModelNames", "maxVisibleRequestBodyProperties", "expandAllParameters", "expandAllSchemaProperties" })
+        string[] keys =
+        [
+            "hideModelNames",
+            "modelsSectionLabel",
+            "maxVisibleRequestBodyProperties",
+            "expandAllParameters",
+            "expandAllSchemaProperties",
+            "schemaKeyboardNav",
+            "defaultRequestBodyView"
+        ];
+
+        foreach (var key in keys)
         {
             json.TryGetProperty(key, out _).Should().BeFalse();
         }
     }
 
     [Theory]
-    [InlineData(true, 0)]
-    [InlineData(false, 3)]
-    [InlineData(false, -1)]
-    public void FluentOptions_SerializeExplicitValues(bool enabled, int limit)
+    [InlineData(true, 0, "Schemas", ScalarRequestBodyView.Form, "form")]
+    [InlineData(false, 3, "Data Models", ScalarRequestBodyView.Raw, "raw")]
+    [InlineData(false, -1, "Models", ScalarRequestBodyView.Form, "form")]
+    public void FluentOptions_SerializeExplicitValues(
+        bool enabled, int limit, string modelsSectionLabel, ScalarRequestBodyView requestBodyView, string expectedView)
     {
         var options = new ScalarOptions();
 
         var result = options.WithHideModelNames(enabled)
             .WithMaxVisibleRequestBodyProperties(limit)
             .WithExpandAllParameters(enabled)
-            .WithExpandAllSchemaProperties(enabled);
+            .WithExpandAllSchemaProperties(enabled)
+            .WithModelsSectionLabel(modelsSectionLabel)
+            .WithSchemaKeyboardNav(enabled)
+            .WithDefaultRequestBodyView(requestBodyView);
         var json = SerializeConfiguration(options);
 
         result.Should().BeSameAs(options);
@@ -37,5 +52,16 @@ public class SchemaDisplayTests
         json.GetProperty("maxVisibleRequestBodyProperties").GetInt32().Should().Be(limit);
         json.GetProperty("expandAllParameters").GetBoolean().Should().Be(enabled);
         json.GetProperty("expandAllSchemaProperties").GetBoolean().Should().Be(enabled);
+        json.GetProperty("modelsSectionLabel").GetString().Should().Be(modelsSectionLabel);
+        json.GetProperty("schemaKeyboardNav").GetBoolean().Should().Be(enabled);
+        json.GetProperty("defaultRequestBodyView").GetString().Should().Be(expectedView);
+    }
+
+    [Fact]
+    public void WithSchemaKeyboardNav_EnablesNavigationWhenCalledWithoutAnArgument()
+    {
+        var options = new ScalarOptions().WithSchemaKeyboardNav();
+
+        SerializeConfiguration(options).GetProperty("schemaKeyboardNav").GetBoolean().Should().BeTrue();
     }
 }

@@ -34,9 +34,19 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public ScalarMultipartNaming? MultipartNaming { get; set; }
 
     /// <summary>
+    /// Controls the initial editor view for structured request bodies (default: raw).
+    /// </summary>
+    public ScalarRequestBodyView? DefaultRequestBodyView { get; set; }
+
+    /// <summary>
     /// Shows structural types instead of model names in schema labels and operation headings (default: false).
     /// </summary>
     public bool? HideModelNames { get; set; }
+
+    /// <summary>
+    /// Controls the label of the models section in the sidebar, content, and search (default: Models).
+    /// </summary>
+    public string? ModelsSectionLabel { get; set; }
 
     /// <summary>
     /// Limits initially visible top-level request body properties (default: 12). Zero shows all; invalid values fall back to 12.
@@ -52,6 +62,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// Controls whether nested schema properties are expanded initially (default: false). Large API descriptions may render more slowly when enabled.
     /// </summary>
     public bool? ExpandAllSchemaProperties { get; set; }
+
+    /// <summary>
+    /// Controls arrow-key navigation between schema disclosure controls (default: false).
+    /// </summary>
+    public bool? SchemaKeyboardNav { get; set; }
 
     /// <summary>
     /// Controls the path or URL to a favicon for the documentation.
@@ -161,6 +176,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// Controls whether all tags are opened by default (default: only relevant tag opened).
     /// </summary>
     public bool? DefaultOpenAllTags { get; set; }
+
+    /// <summary>
+    /// Controls whether the first tag opens when the URL has no specific target (default: enabled).
+    /// </summary>
+    public bool? DefaultOpenFirstTag { get; set; }
 
     /// <summary>
     /// Controls whether all model sections are expanded by default (default: collapsed).
