@@ -12,7 +12,7 @@ Add a target element to your page.
 <div id="operation"></div>
 ```
 
-Run the following code in the browser after the target element exists. It loads a complete example API description and renders `POST /users`.
+Run the following code in the browser after the target element exists. It loads Scalar Galaxy’s OpenAPI description and renders `POST /user/signup`.
 
 ```ts
 import { createOperation } from '@scalar/blocks/operation'
@@ -22,53 +22,14 @@ import '@scalar/blocks/style.css'
 const store = createWorkspaceStore()
 
 await store.addDocument({
-  name: 'users',
-  document: {
-    openapi: '3.1.0',
-    info: { title: 'Users API', version: '1.0.0' },
-    servers: [{ url: 'https://api.example.com' }],
-    paths: {
-      '/users': {
-        post: {
-          summary: 'Create user',
-          description: 'Create an account with the supplied name.',
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['name'],
-                  properties: { name: { type: 'string' } },
-                },
-                example: { name: 'Ada' },
-              },
-            },
-          },
-          responses: {
-            '201': {
-              description: 'The created user',
-              content: {
-                'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: { id: { type: 'integer' }, name: { type: 'string' } },
-                  },
-                  example: { id: 1, name: 'Ada' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
+  name: 'galaxy',
+  url: 'https://registry.scalar.com/@scalar/apis/galaxy?format=json',
 })
 
-const block = createOperation('#operation', { store, path: '/users', method: 'post' })
+const block = createOperation('#operation', { store, path: '/user/signup', method: 'post' })
 ```
 
-To load an existing API description, pass `url: '/openapi.json'` in place of `document`. Await `store.addDocument()` before mounting.
+To use your own API description, replace the URL, path, and method. Await `store.addDocument()` before mounting.
 
 ## JavaScript API
 
@@ -116,7 +77,7 @@ const { store } = defineProps<{ store: WorkspaceStore }>()
 <template>
   <Operation
     :store="store"
-    path="/users"
+    path="/user/signup"
     method="post"
     :heading-level="2"
   />
@@ -132,7 +93,7 @@ Provide `onTestRequest` when mounting to show the button. The handler receives `
 ```ts
 createOperation('#operation', {
   store,
-  path: '/users',
+  path: '/user/signup',
   method: 'post',
   onTestRequest: (request) => {
     console.log('Selected request', request)
