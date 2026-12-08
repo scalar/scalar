@@ -803,6 +803,12 @@ const { level: headingLevel } = useDocumentOutline('operation')
       max-height: var(--operation-examples-height);
     }
 
+    /* Let the request give back room for the docs link, even when there is no response card. */
+    .examples:has(> .operation-external-docs) .operation-request-example {
+      flex-shrink: 1;
+      min-height: 0;
+    }
+
     /* A short request leaves room for the response. A long request still
        leaves at least half the viewport budget for it. The response card
        renders nothing without an example, so this asks for the card itself. */

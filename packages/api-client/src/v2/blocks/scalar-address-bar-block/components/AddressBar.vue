@@ -806,13 +806,13 @@ defineExpose({
 :root[data-scalar-request-morph='to']
   .scalar-client[open]
   [data-addressbar-part='url']
-  :deep([data-testid='code-input-disabled']) {
+  :deep([data-code-input-part='readonly']) {
   min-width: 0;
 }
 :root[data-scalar-request-morph='to']
   .scalar-client[open]
   [data-addressbar-part='url']
-  :deep([data-testid='code-input-disabled'] > span) {
+  :deep([data-code-input-part='readonly-value']) {
   view-transition-name: scalar-request-path;
   min-width: 0;
   overflow: hidden;

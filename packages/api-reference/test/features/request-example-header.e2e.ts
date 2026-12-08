@@ -20,7 +20,7 @@ const createContent = (path: string) => ({
 
 /** Header of the request example card. The card is named after its operation, the path itself is not shown in it. */
 const getHeader = (page: Page, path: string): Locator =>
-  page.getByRole('group', { name: `Request Example for get ${path}`, exact: true }).locator('.scalar-card-header')
+  page.getByRole('group', { name: `Request (get ${path})`, exact: true }).locator('.scalar-card-header')
 
 /** Vertical offset between the title and the client picker in the request example header */
 const getPickerOffset = async (header: Locator): Promise<number> => {
@@ -49,6 +49,29 @@ test.describe('request example header', () => {
 
     // Same row, give or take the difference in line height
     expect(Math.abs(await getPickerOffset(header))).toBeLessThan(10)
+  })
+
+  test('wraps a long translated request title clear of the client picker at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const title = 'Anfragebeispiel für diese Operation in der API-Dokumentation'
+    const example = await serveExample({
+      content: createContent(SHORT_PATH),
+      localization: { locale: 'de', translations: { operation: { request: title } } },
+    })
+    await page.goto(example)
+
+    const card = page.getByRole('group', { name: `${title} (get ${SHORT_PATH})`, exact: true })
+    const heading = card.getByText(title, { exact: true })
+    const picker = card.getByTestId('client-picker')
+    await expect(heading).toBeVisible()
+    await expect(picker).toBeVisible()
+    const headingBox = (await heading.boundingBox())!
+    const pickerBox = (await picker.boundingBox())!
+    expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(pickerBox.x)
+    expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(320)
+    expect(
+      await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
+    ).toBe(0)
   })
 
   test('wraps a long path in the request bar instead of cutting it off at 390px', async ({ page }) => {

@@ -425,7 +425,7 @@ describe('ModernLayout', () => {
 
   it('names the request example card after the method and the path', () => {
     // Every card on the page is titled "Request", so the name has to say which request it is
-    const card = mountLayout().get('[role="group"][aria-label="Request Example for put /widgets/{widgetId}"]')
+    const card = mountLayout().get('[role="group"][aria-label="Request (put /widgets/{widgetId})"]')
 
     expect(card.find('[role="group"][aria-label="Code sample: Shell cURL"]').exists()).toBe(true)
   })

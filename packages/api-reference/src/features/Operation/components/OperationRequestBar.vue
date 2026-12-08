@@ -125,11 +125,12 @@ useEventListener('resize', updateMethodColor, { passive: true })
         <template
           v-for="(segment, index) in segments"
           :key="index">
-          <template v-if="segment.type === 'separator'">
-            <template v-if="index !== 0"
-              ><span class="operation-request-bar-gap"></span><wbr /></template
-            ><span class="operation-request-bar-separator">/</span>
-          </template>
+          <template v-if="segment.type === 'separator'"
+            ><wbr v-if="index !== 0" /><span
+              class="operation-request-bar-separator"
+              >/</span
+            ></template
+          >
           <span
             v-else-if="segment.type === 'variable'"
             class="operation-request-bar-variable"
@@ -303,17 +304,8 @@ useEventListener('resize', updateMethodColor, { passive: true })
   text-decoration: line-through;
 }
 
-/*
- * The slashes are set apart with margins, not spaces, so selecting the path still copies the real
- * one. The room before a slash belongs to the segment before it: a long path wraps in front of a
- * slash, and every line then starts flush with its slash.
- */
-.operation-request-bar-gap {
-  margin-inline-start: 0.4ch;
-}
-/* Dimmer than the segments, and still text: the third text color is too faint on this surface */
+/* The secondary text color distinguishes separators without adding space to the path. */
 .operation-request-bar-separator {
-  margin-inline-end: 0.4ch;
   color: var(--scalar-color-2);
 }
 
@@ -420,16 +412,9 @@ useEventListener('resize', updateMethodColor, { passive: true })
   visibility: hidden;
 }
 /*
- * The client writes the path plainly, without the room around the slashes or inside a variable.
- * The path closes up for the picture, which puts every letter where the client has it, and one
- * fades into the other without a double image. The script holds the height of the bar meanwhile,
- * in case the path wraps differently without that room (see `client-launcher.ts`).
+ * Remove variable padding for the capture so the path lines up with the plain text in the client.
+ * The script holds the height of the bar in case the path wraps differently (see `client-launcher.ts`).
  */
-:root[data-scalar-request-morph='from']
-  [data-scalar-request-morph-origin]
-  :is(.operation-request-bar-gap, .operation-request-bar-separator) {
-  margin-inline: 0;
-}
 :root[data-scalar-request-morph='from']
   [data-scalar-request-morph-origin]
   .operation-request-bar-variable {

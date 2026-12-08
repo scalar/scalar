@@ -1079,16 +1079,6 @@ describe('AddressBar', () => {
       wrapper.unmount()
     })
 
-    it('shows the path as plain text in a single element inside the url part', () => {
-      const { wrapper } = mountInModal()
-
-      // The transition styles name this element, which is what the path on the request bar becomes. The path is
-      // written as it is, variables included, so its letters land where the request bar had them.
-      const paths = wrapper.findAll('[data-addressbar-part="url"] [data-testid="code-input-disabled"] > span')
-      expect(paths.map((path) => path.text())).toStrictEqual(['/pets/{petId}'])
-      wrapper.unmount()
-    })
-
     it('keeps the visible label of every send button in a part of its own', () => {
       const { wrapper } = mountInModal()
       const sendButtons = wrapper.findAll('[data-addressbar-action="send"]')

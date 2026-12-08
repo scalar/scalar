@@ -96,7 +96,7 @@ const unbrokenTitleContent = {
 }
 
 /** An operation with two request body examples, so its request example header shows the example picker. */
-const requestExamplesContent = {
+const requestExamplesContent = (earthSummary = 'Earth') => ({
   openapi: '3.1.1',
   info: { title: 'Request examples', version: '1.0.0' },
   paths: {
@@ -108,7 +108,7 @@ const requestExamplesContent = {
             'application/json': {
               schema: { type: 'object', properties: { name: { type: 'string' } } },
               examples: {
-                earth: { summary: 'Earth', value: { name: 'Earth' } },
+                earth: { summary: earthSummary, value: { name: 'Earth' } },
                 mars: { summary: 'Mars', value: { name: 'Mars' } },
               },
             },
@@ -118,7 +118,7 @@ const requestExamplesContent = {
       },
     },
   },
-}
+})
 
 const taggedContent = {
   openapi: '3.1.1',
@@ -362,13 +362,34 @@ test.describe('reference controls', () => {
     })
   }
 
+  test('keeps a short request title on one line beside a long example name at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const exampleName = 'Earth from the extended planetary catalog used for this long example'
+    const example = await serveExample({ content: requestExamplesContent(exampleName) })
+    await page.goto(example)
+
+    const card = page.getByRole('group', { name: 'Request (post /planets)', exact: true })
+    const title = card.getByText('Request', { exact: true })
+    const picker = card.getByRole('button', { name: `Request example: ${exampleName}`, exact: true })
+    await expect(title).toBeVisible()
+    await expect(picker).toBeVisible()
+    expect(
+      await title.evaluate(
+        (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    ).toBe(1)
+    expect(
+      await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
+    ).toBe(0)
+  })
+
   for (const width of [320, 390, 1440]) {
     test(`keeps the request example name visible in the header at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      const example = await serveExample({ content: requestExamplesContent })
+      const example = await serveExample({ content: requestExamplesContent() })
       await page.goto(example)
 
-      const card = page.getByRole('group', { name: 'Request Example for post /planets', exact: true })
+      const card = page.getByRole('group', { name: 'Request (post /planets)', exact: true })
       const header = card.locator('.scalar-card-header')
       const title = header.getByText('Request', { exact: true })
       const picker = header.getByRole('button', { name: 'Request example: Earth', exact: true })

@@ -114,7 +114,7 @@ export type CodeExampleProps = {
    */
   operation: OperationObject
   /**
-   * If true and there's no example, we will display a small card with the method and path only
+   * Show a compact card with its heading and any footer actions when there is no code sample.
    */
   fallback?: boolean
   /**
@@ -472,11 +472,10 @@ const showFooterExamplePicker = computed(
 /**
  * Accessible name of a titled card.
  *
- * The header of an untitled card names it through its method and path. A titled header only says
- * "Request", which every operation on the page shares, so the method and path are named here.
+ * Include the endpoint so cards with the same localized title are distinguishable.
  */
-const cardLabel = computed(() =>
-  title ? `Request Example for ${method} ${path}` : undefined,
+const cardLabel = computed<string | undefined>(() =>
+  title ? `${title} (${method} ${path})` : undefined,
 )
 
 /** Generate HAR data for webhook requests */
@@ -777,18 +776,25 @@ const id = useId()
     </ScalarCardFooter>
   </ScalarCard>
 
-  <!-- Fallback card with just method and path in the case of no examples -->
+  <!-- Without a code sample, keep the heading and any caller-provided actions. -->
   <ScalarCard
     v-else-if="fallback"
-    class="request-card dark-mode">
-    <!-- A single row of method, path and actions reads as a header, so it stays on the card -->
+    class="request-card dark-mode"
+    :label="cardLabel">
     <ScalarCardSection class="request-card-simple bg-transparent shadow-none">
       <div class="request-header">
-        <HttpMethod
-          as="span"
-          class="request-method"
-          :method="method" />
-        <slot name="header" />
+        <span
+          v-if="title"
+          class="request-card-title"
+          >{{ title }}</span
+        >
+        <template v-else>
+          <HttpMethod
+            as="span"
+            class="request-method"
+            :method="method" />
+          <slot name="header" />
+        </template>
       </div>
       <div
         v-if="$slots.footer"
@@ -810,15 +816,8 @@ const id = useId()
   margin-right: 6px;
 }
 /*
- * A titled header is one row: the title, a dot, and the example picker. The title keeps its
- * width and the picker gives way, so a long example name is cut short beside the client picker
- * instead of pushing it out of the header.
- *
- * The header wraps by default, and it breaks lines on the full width of each part, which here
- * includes the whole example name. So it does not wrap here: the title part starts from no width
- * and takes what the client picker leaves, and the client picker keeps its own. A second row
- * would also leave the header taller than the request bar beside it. The card's class makes this
- * outrank the header's own `flex-wrap` utility.
+ * The title and example picker share the room left by the client picker. A long translated
+ * title wraps inside that room, and a long example name truncates inside its button.
  */
 .request-card .request-card-header--titled {
   flex-wrap: nowrap;
@@ -832,7 +831,8 @@ const id = useId()
   flex-shrink: 0;
 }
 .request-card-title {
-  flex-shrink: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .request-card-title-separator {
   flex-shrink: 0;
@@ -841,7 +841,10 @@ const id = useId()
 }
 /* The picker's own padding would make the header taller than one without a picker */
 .request-card-header--titled :deep(.request-card-title-picker) {
-  flex-shrink: 1;
+  /* Start with room for a short label and caret so a long example name cannot squeeze the title. */
+  flex: 1 1 0%;
+  min-width: min(100%, 3rem);
+  max-width: max-content;
   margin-block: -3px;
   padding-inline: 6px;
 }

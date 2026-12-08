@@ -33,7 +33,7 @@ const isUncovered = (locator: Locator): Promise<boolean> =>
 test.describe('ask agent button', () => {
   test('sits in the row of actions, between the authentication badge and Copy as Markdown', async ({ page }) => {
     const operation = await getOperation(page)
-    const requestExample = operation.getByRole('group', { name: 'Request Example for get /me', exact: true })
+    const requestExample = operation.getByRole('group', { name: 'Request (get /me)', exact: true })
 
     await expect(operation.getByText('Ask AI Agent', { exact: true })).toBeVisible()
     // One field for the operation. It used to live in the footer of the request example.

@@ -471,7 +471,7 @@ defineExpose({
 </script>
 
 <template>
-  <!-- Disabled mode: read-only text display -->
+  <!-- The address bar uses the read-only parts to capture the path in its view transition. -->
   <div
     v-if="disabled"
     class="text-c-2 flex cursor-default items-center justify-center"
@@ -480,8 +480,13 @@ defineExpose({
       'px-2': layout !== 'modal',
       'line-through': linethrough,
     }"
+    data-code-input-part="readonly"
     data-testid="code-input-disabled">
-    <span class="whitespace-nowrap">{{ modelValue }}</span>
+    <span
+      class="whitespace-nowrap"
+      data-code-input-part="readonly-value"
+      >{{ modelValue }}</span
+    >
   </div>
 
   <!-- Enum mode: select dropdown with predefined values -->

@@ -223,9 +223,32 @@ describe('use-lazy-api-client', () => {
     open()
     await flushPromises()
     expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
-    // The replay belongs to the client alone, and must not start over as another mount or presentation.
+    // A presentation can only replay its request once.
+    open()
+    expect(opened).toHaveBeenCalledOnce()
     expect(createClient).toHaveBeenCalledOnce()
     expect(present).toHaveBeenCalledOnce()
+  })
+
+  it.each(['a newer open', 'close', 'disposal'] as const)('cancels the deferred opening after %s', async (event) => {
+    const present = vi.fn<Present>()
+    const { eventBus, opened, deferred, createClient, scope } = setup({ present })
+    eventBus.emit('ui:open:client-modal', { id: 'original' })
+    deferred.resolve(createClient)
+    await flushPromises()
+
+    const [open] = present.mock.calls[0]!
+    const newer = { id: 'newer' }
+    if (event === 'a newer open') {
+      eventBus.emit('ui:open:client-modal', newer)
+    } else if (event === 'close') {
+      eventBus.emit('ui:close:client-modal')
+    } else {
+      scope.stop()
+    }
+
+    open()
+    expect(opened.mock.calls).toStrictEqual(event === 'a newer open' ? [[newer]] : [])
   })
 
   it('reaches the mounted client when present opens right away', async () => {

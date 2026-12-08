@@ -95,7 +95,7 @@ describe('CodeExample.ssr', () => {
 
     // The sample belongs to the selected example, and the card is named before any script runs
     expect(container.querySelector('code')?.textContent).toContain('"name": "Venus"')
-    expect(container.firstElementChild?.getAttribute('aria-label')).toBe('Request Example for post /planets')
+    expect(container.firstElementChild?.getAttribute('aria-label')).toBe('Request (post /planets)')
   })
 
   it('hydrates a titled card without a mismatch', async () => {

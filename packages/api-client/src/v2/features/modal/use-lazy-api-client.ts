@@ -20,8 +20,8 @@ export const useLazyApiClient = ({
    * Optional hook around the delayed opening.
    *
    * It receives the function that opens the freshly mounted client and the payload it opens with,
-   * and must call that function. A caller can use it to animate the opening, for example inside a
-   * view transition, which it could not do from the click that only started the download.
+   * and can defer calling it, for example until a view transition captures its starting state.
+   * The function does nothing after another open, a close, or disposal.
    */
   present?: (open: () => void, payload: OpenPayload) => void
 }): ShallowRef<ApiClientModal | null> => {
@@ -31,7 +31,18 @@ export const useLazyApiClient = ({
   let loading = false
   let pending: { payload: OpenPayload } | null = null
 
+  const stopListening = (): void => {
+    pending = null
+    unsubscribeOpen()
+    unsubscribeClose()
+  }
+
   const unsubscribeOpen = eventBus.on('ui:open:client-modal', (payload) => {
+    if (client.value) {
+      // The mounted client handles this newer request. The delayed opening is obsolete.
+      stopListening()
+      return
+    }
     pending = { payload }
     status.value = 'loading'
     if (loading) {
@@ -47,11 +58,21 @@ export const useLazyApiClient = ({
         if (!client.value) {
           return
         }
-        unsubscribeOpen()
-        unsubscribeClose()
-        // Replay the full event after the modal subscribes, including example and composition selection.
-        const { payload } = pending
-        const open = (): void => eventBus.emit('ui:open:client-modal', payload)
+        const request = pending
+        if (!request) {
+          stopListening()
+          return
+        }
+
+        const { payload } = request
+        const open = (): void => {
+          if (pending !== request) {
+            return
+          }
+          stopListening()
+          // Replay the full event, including example and composition selection.
+          eventBus.emit('ui:open:client-modal', payload)
+        }
         if (present) {
           present(open, payload)
         } else {
@@ -62,10 +83,15 @@ export const useLazyApiClient = ({
         if (!disposed && pending) {
           status.value = 'error'
         }
+        if (client.value) {
+          stopListening()
+        }
         console.error('[@scalar/api-client] Could not load the API client modal.', error)
       })
       .finally(() => {
-        pending = null
+        if (!client.value) {
+          pending = null
+        }
         loading = false
         if (status.value === 'loading') {
           status.value = 'idle'
@@ -74,15 +100,16 @@ export const useLazyApiClient = ({
   })
   const unsubscribeClose = eventBus.on('ui:close:client-modal', () => {
     pending = null
+    if (client.value) {
+      stopListening()
+    }
     status.value = 'idle'
   })
 
   onScopeDispose(() => {
     disposed = true
     status.value = 'idle'
-    pending = null
-    unsubscribeOpen()
-    unsubscribeClose()
+    stopListening()
     client.value?.app.unmount()
   }, true)
   return client

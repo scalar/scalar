@@ -69,13 +69,15 @@ const scrollPastTop = (operation: Locator, offset: number): Promise<void> =>
 /**
  * Records every value `data-scalar-request-morph` takes on the root element, with `null` for its
  * removal. The client opens in a view transition that needs the attribute for a moment: `from`
- * while the browser captures the bar, `to` while the client grows out of it.
+ * while the browser captures the bar, `to` while the client grows out of it. Record the
+ * path carrying the actual transition name on the client side.
  */
-const recordMorphStates = (page: Page): Promise<JSHandle<(string | null)[]>> =>
+const recordMorph = (page: Page): Promise<JSHandle<{ states: (string | null)[]; paths: (string | null)[] }>> =>
   page.evaluateHandle(() => {
     const name = 'data-scalar-request-morph'
     const root = document.documentElement
     const states: (string | null)[] = []
+    const paths: (string | null)[] = []
 
     new MutationObserver((records) => {
       // A record holds the value before its change, so the value after it is the next record's old value
@@ -83,9 +85,16 @@ const recordMorphStates = (page: Page): Promise<JSHandle<(string | null)[]>> =>
         const next = records[index + 1]
         states.push(next ? next.oldValue : root.getAttribute(name))
       })
+      if (root.getAttribute(name) === 'to') {
+        for (const element of document.querySelectorAll('dialog[open] [data-addressbar-part="url"] *')) {
+          if (getComputedStyle(element).viewTransitionName === 'scalar-request-path') {
+            paths.push(element.textContent)
+          }
+        }
+      }
     }).observe(root, { attributes: true, attributeFilter: [name], attributeOldValue: true })
 
-    return states
+    return { states, paths }
   })
 
 type RequestBar = {
@@ -160,6 +169,33 @@ test.describe('request bar', () => {
     await expect(
       page.getByRole('region', { name: 'Read project', exact: true }).locator('.operation-request-bar'),
     ).toBeInViewport()
+  })
+
+  test('keeps external docs visible below a tall request example while it sticks', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 640 })
+    const content = createContent()
+    const operation = {
+      summary: 'Create project',
+      description: longDescription,
+      tags: ['Projects'],
+      externalDocs: { url: 'https://example.com/docs', description: 'Read the project docs' },
+      'x-codeSamples': [
+        { lang: 'shell', label: 'cURL', source: Array(80).fill('curl https://example.com').join('\n') },
+      ],
+    }
+    const example = await serveExample({
+      content: { ...content, paths: { ...content.paths, '/projects': { post: operation } } },
+      showSidebar: false,
+    })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const region = page.getByRole('region', { name: 'Create project', exact: true })
+    const card = region.getByRole('group', { name: 'Request (post /projects)', exact: true })
+    const docs = region.getByRole('link', { name: 'Read the project docs', exact: true })
+    await expect(card).toBeVisible()
+    await scrollPastTop(region, 500)
+    await expect.poll(() => topOf(card)).toBe(24)
+    await expect(docs).toBeInViewport({ ratio: 1 })
   })
 
   test('rests below the breadcrumb of a nested tag', async ({ page }) => {
@@ -367,15 +403,19 @@ test.describe('request bar', () => {
 
   test('grows the client out of the bar and returns focus to Test Request on Escape', async ({ page }) => {
     const { testRequest } = await openReadProject(page)
-    const states = await recordMorphStates(page)
+    const morph = await recordMorph(page)
 
     await testRequest.click()
 
     const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Close Client', exact: true })).toBeFocused()
-    // The attribute is only there for the transition, and gone once the client is open
-    await expect.poll(() => states.jsonValue()).toStrictEqual(['from', 'to', null])
+    await expect
+      .poll(() => morph.jsonValue())
+      .toStrictEqual({
+        states: ['from', 'to', null],
+        paths: ['/projects/{projectId}'],
+      })
     await expect(page.locator('html')).not.toHaveAttribute('data-scalar-request-morph')
 
     await page.keyboard.press('Escape')
@@ -389,7 +429,7 @@ test.describe('request bar', () => {
   test('opens the client without the transition under reduced motion, and moves focus into it', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { testRequest } = await openReadProject(page)
-    const states = await recordMorphStates(page)
+    const morph = await recordMorph(page)
 
     await testRequest.focus()
     await page.keyboard.press('Enter')
@@ -402,6 +442,6 @@ test.describe('request bar', () => {
     await expect(dialog).toBeHidden()
     await expect(testRequest).toBeFocused()
     // From opening to closing the root element never carried the attribute
-    expect(await states.jsonValue()).toStrictEqual([])
+    expect(await morph.jsonValue()).toStrictEqual({ states: [], paths: [] })
   })
 })

@@ -2098,13 +2098,13 @@ describe('RequestExample', () => {
       expect(header.text()).toMatch(/^Anfrage\s*Shell cURL$/)
     })
 
-    it('names the card after the method and path', async () => {
+    it('names the card with the localized title and endpoint', async () => {
       const wrapper = mount(RequestExample, {
         props: { ...titledProps, method: 'post', path: '/planets/{planetId}' },
       })
 
       expect(wrapper.attributes('role')).toBe('group')
-      expect(wrapper.attributes('aria-label')).toBe('Request Example for post /planets/{planetId}')
+      expect(wrapper.attributes('aria-label')).toBe('Request (post /planets/{planetId})')
 
       // A card without a label points at its header a tick after it is mounted. Such a reference
       // would win over the label, and the header only says "Request", so there must not be one.
@@ -2112,8 +2112,19 @@ describe('RequestExample', () => {
       expect(wrapper.attributes('aria-labelledby')).toBeUndefined()
 
       // The card is reused when the visitor moves on to another operation
-      await wrapper.setProps({ method: 'delete', path: '/moons/{moonId}' })
-      expect(wrapper.attributes('aria-label')).toBe('Request Example for delete /moons/{moonId}')
+      await wrapper.setProps({ method: 'delete', path: '/moons/{moonId}', title: 'Anfrage' })
+      expect(wrapper.attributes('aria-label')).toBe('Anfrage (delete /moons/{moonId})')
+    })
+
+    it('uses the localized title and endpoint when the code sample falls back', () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...titledProps, clientOptions: [], fallback: true, method: 'get', path: '/planets', title: 'Anfrage' },
+        slots: { header: 'Original header', footer: 'Original action' },
+      })
+
+      const card = wrapper.get('[role="group"]')
+      expect(card.attributes('aria-label')).toBe('Anfrage (get /planets)')
+      expect(card.text()).toMatch(/^Anfrage\s*Original action$/)
     })
 
     it('leaves an untitled card to be named by its header', async () => {
