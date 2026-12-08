@@ -101,9 +101,6 @@ export const documentTraversal = (
       inheritedSiblings: boolean,
       customReferences = false,
     ): void => {
-      if (visited.has(value)) {
-        return
-      }
       visited.add(value)
       const inheritedContext = !aware ? 'generic' : (exposures.get(value) ?? inherited)
       const position = referencePosition(value, inheritedContext, inheritedSiblings, customReferences)
@@ -124,7 +121,7 @@ export const documentTraversal = (
         const next = ignoredSiblings
           ? { context: 'data' as const, customReferences }
           : childReferencePosition(value, key, position, { swagger, openapi30, asyncapi }, includeCustomReferences)
-        if (typeof child === 'object' && child !== null) {
+        if (typeof child === 'object' && child !== null && !visited.has(child)) {
           const childPointer = appendPointerSegment(pointer, key)
           visit(child, childPointer, next.context, position.childSchemaSiblings, next.customReferences)
         }
