@@ -268,15 +268,22 @@ onKeyStroke('Escape', () => {
   font-size: var(--scalar-mini);
   position: relative;
 }
-.property-example:hover:before {
-  pointer-events: none;
+/*
+ * Invisible bridge across the gap between the label and the popup, so the
+ * pointer keeps the popup open on its way down to the copy button. It starts
+ * under the label rather than over it, so a press on the label still reaches
+ * the label and pins the popup open.
+ */
+.property-example:hover::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 20px;
-  border-radius: var(--scalar-radius);
+  top: 100%;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  /* At least as wide as the narrowest popup, which is centered on the label */
+  width: max(100%, 200px);
+  /* Down to the popup, which opens 18px below the top of the label */
+  height: max(0px, calc(18px - 100%));
 }
 .property-example-value {
   font-family: var(--scalar-font-code);
