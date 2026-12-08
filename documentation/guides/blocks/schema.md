@@ -1,10 +1,93 @@
 # Schema
 
-The Schema block renders a schema's properties, descriptions, constraints, enums, and composition choices. Use it to document a model or a request or response shape in your own Vue 3 application.
+The Schema block renders a schema's properties, descriptions, constraints, enums, and composition choices. Use it to document a model or a request or response shape in your application.
 
-Import `Schema` from `@scalar/blocks/schema`. There is no `createSchema` mounting helper.
+The block mounts into a DOM element, so you can use it from plain JavaScript.
 
-## Inline schema
+## JavaScript usage
+
+```ts
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { createSchema } from '@scalar/blocks/schema'
+import '@scalar/blocks/style.css'
+
+// See Getting Started for installation.
+const store = createWorkspaceStore()
+
+await store.addDocument({
+  name: 'default',
+  url: '/openapi.json',
+})
+
+const block = createSchema('#user-schema', {
+  store,
+  schemaName: 'User',
+})
+
+// Call block.destroy() when you remove the block from your page.
+```
+
+`createSchema` accepts a CSS selector or an `HTMLElement` as its first argument. It throws if the target element or named schema is missing when you mount it.
+
+For installation and shared styles, see [Getting Started](getting-started.md). For this example, serve an API description containing `components.schemas.User` at `/openapi.json` and add a target element before mounting. The padding leaves room for the disclosure controls in the gutter.
+
+```html
+<div id="user-schema" style="padding-inline: 24px"></div>
+```
+
+## Mounting helper options
+
+| Option          | Type                                   | Description                                                                                                 |
+| --------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `store`         | `WorkspaceStore`                       | **Required.** The workspace store that holds the loaded API description.                                    |
+| `schemaName`    | `string`                               | **Required.** The key of the schema in `components.schemas`, for example `User`.                            |
+| `schemaOptions` | `CreateSchemaOptions['schemaOptions']` | Display settings such as `expandAllSchemaProperties` or `hideReadOnly`. [Display options](#display-options) |
+| `darkMode`      | `boolean`                              | Pass `true` for dark mode or `false` for light mode. Omit to inherit the host page's color mode.            |
+
+## Active document
+
+The helper looks up `schemaName` in the store's active OpenAPI document. When the active document changes, the block renders the schema with the same name from the newly active document if it is available. If the schema is unavailable, the block keeps displaying the last schema it resolved.
+
+## Cleaning up
+
+`createSchema` returns the underlying Vue `app` and a `destroy` function. Call `destroy()` to unmount the block.
+
+```ts
+block.destroy()
+```
+
+## Vue usage
+
+In Vue, pass an already loaded store to the mounting helper. Mount after the target exists, and call `destroy()` before the host component unmounts.
+
+```vue
+<script setup lang="ts">
+import { createSchema } from '@scalar/blocks/schema'
+import type { WorkspaceStore } from '@scalar/workspace-store/client'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import '@scalar/blocks/style.css'
+
+const { store } = defineProps<{ store: WorkspaceStore }>()
+const target = ref<HTMLElement | null>(null)
+let block: ReturnType<typeof createSchema> | undefined
+
+onMounted(() => {
+  if (target.value) {
+    block = createSchema(target.value, { store, schemaName: 'User' })
+  }
+})
+
+onBeforeUnmount(() => block?.destroy())
+</script>
+
+<template>
+  <div ref="target" style="padding-inline: 24px" />
+</template>
+```
+
+The same entry point exports the `Schema` Vue component for direct rendering from a schema object.
+
+### Inline schema
 
 Install the packages used by this example:
 
@@ -52,7 +135,7 @@ Leave space around the schema for its expand/collapse controls, which extend int
 
 `eventBus` and `options` are required props. Use `null` when your host does not handle navigation events. `hideModels: true` keeps model names as text when there is no models section to navigate to.
 
-## Load a schema from an API description
+### Load a schema from an API description
 
 For schemas containing references, load the complete API description into a workspace store first. Retrieve the schema from that store so nested references retain their resolution context. Passing `options.document` alone does not load references.
 
@@ -101,9 +184,9 @@ Inside `ScalarTeleportRoot`, render the loaded schema or its status:
 <p v-else>Loading schema…</p>
 ```
 
-## Display options
+### Display options
 
-Pass these settings in the `options` prop. The package exports the `SchemaOptions` type.
+The Vue component takes these settings in its `options` prop, typed as `SchemaOptions`. With `createSchema`, pass filtering, ordering, expansion, model-name display, and keyboard navigation settings through `schemaOptions`. The helper supplies the document context and renders model names as plain text.
 
 | Option                         | Purpose                                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,7 +203,7 @@ Pass these settings in the `options` prop. The package exports the `SchemaOption
 
 The component also accepts top-level props: `name`, `compact`, `hideHeading`, `hideDescription`, and `noncollapsible`. Set `noncollapsible` to keep the current schema panel open. Use `compact` for a tighter presentation.
 
-## Expansion and host navigation
+### Expansion and host navigation
 
 For host-level expand/collapse controls, create a store with `createSchemaExpansionStore()` from `@scalar/blocks/schema/expansion` and pass it as the `expansion` prop. Its `expandAll()` and `collapseAll()` methods control the trees sharing that store. Give each tree a distinct `breadcrumb` array so their expansion keys do not overlap.
 

@@ -4,7 +4,7 @@ Embed individual pieces of API documentation in your own application.
 
 - [Getting Started](https://scalar.com/products/api-references/blocks/getting-started)
 - [Code Example](https://scalar.com/products/api-references/blocks/code-example): request snippets with a JavaScript mounting helper or Vue component.
-- [Schema](https://scalar.com/products/api-references/blocks/schema): schema properties and compositions for Vue.
+- [Schema](https://scalar.com/products/api-references/blocks/schema) shows how to render schema properties and compositions with `createSchema` or the Vue component.
 - [Specification Extensions](https://scalar.com/products/api-references/blocks/specification-extensions): selected extension values for Vue.
 
 ---
@@ -26,7 +26,7 @@ See [Getting Started](https://scalar.com/products/api-references/blocks/getting-
 
 ## Schema tree
 
-Render an OpenAPI schema in a Vue application using the same tree as API Reference:
+Use `createSchema` from `@scalar/blocks/schema` to mount a named schema from a workspace store. In Vue, use the same schema tree as API Reference.
 
 ```vue
 <script setup lang="ts">
@@ -61,7 +61,7 @@ Hosts pass `scrollTargetId`, `specificationExtension`, and `expansion` as props.
 
 ### Entry points
 
-- `@scalar/blocks/schema` exposes the schema renderers, rail controls, `SchemaOptions`, translations, `SchemaRenderingProps`, and the composition-selection key.
+- `@scalar/blocks/schema` exposes `createSchema`, the schema renderers, rail controls, `SchemaOptions`, translations, `SchemaRenderingProps`, and the composition-selection key.
 - `@scalar/blocks/schema/expansion` exposes `useSchemaExpansion`, the expansion store and its controls, and breadcrumb node keys for hosts that render their own schema rows.
 - `@scalar/blocks/schema/helpers` exposes the schema classification, composition, naming, ordering, and keyboard helpers shared with those host rows.
 - `@scalar/blocks/shared` exposes the general-purpose `Badge` and `ScreenReader` components.
