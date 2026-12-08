@@ -169,58 +169,18 @@ app.MapScalarApiReference(options =>
 });
 ```
 
-### Theme and Initial Tag
+### Initial Tag
 
-Select the Elysia.js theme and keep the first tag collapsed when the URL has no specific target:
+Keep the first tag collapsed when the URL has no specific target:
 
 ```csharp
 app.MapScalarApiReference(options =>
 {
-    options.Theme = ScalarTheme.Elysiajs;
     options.DefaultOpenFirstTag = false;
 });
 ```
 
-Use `ScalarTheme.Fastify` for the Fastify theme. The first tag opens by default if `DefaultOpenFirstTag` is unset. `ExpandAllTags()` still opens every tag when enabled.
-
-### Display and Editor Options
-
-```csharp
-app.MapScalarApiReference(options =>
-{
-    options.ModelsSectionLabel = "Schemas";
-    options.SchemaKeyboardNav = true;
-    options.DefaultRequestBodyView = ScalarRequestBodyView.Form;
-    options.IsEditable = true;
-});
-```
-
-`SchemaKeyboardNav` enables arrow-key navigation between schema disclosure controls. The request editor opens in the form view for supported bodies and falls back to the raw editor for other bodies. `IsEditable` selects the layout for an injected editor.
-
-### Section URLs
-
-Set `options.UrlRouting = false` to keep navigation inside the reference without updating the browser URL. To serve section URLs directly, pass `ScalarPathRoutingOptions` when mapping the reference. Set `BasePath` to its public path, including any application path base.
-
-```csharp
-app.MapScalarApiReference("/docs", new ScalarPathRoutingOptions { BasePath = "/docs" });
-```
-
-This supports opening or refreshing section URLs such as `/docs/tag/pets` directly. `UrlRouting = false` disables path-based navigation. The typed `PathRouting` option is specific to ASP.NET Core. The Aspire, Azure Functions, and AWS Lambda endpoints serve hash-based section links.
-
-### Scalar Services and OAuth Redirect URI
-
-```csharp
-app.MapScalarApiReference(options =>
-{
-    options.ExternalUrls = new ScalarExternalUrlsOptions
-    {
-        RegistryUrl = "https://registry.example.com"
-    };
-    options.OAuth2RedirectUri = "myapp://oauth/callback";
-});
-```
-
-`ExternalUrls` also supports `DashboardUrl`, `ProxyUrl`, and `ApiBaseUrl`. Unset service URLs keep their defaults. The default OAuth redirect URI applies when the individual OAuth flow has no redirect URI configured.
+The first tag opens by default if `DefaultOpenFirstTag` is unset. `ExpandAllTags()` still opens every tag when enabled.
 
 ### OpenAPI Document Route
 
@@ -747,6 +707,8 @@ app.MapScalarApiReference(options => options
 ```
 
 Unset options retain the API Reference defaults: model names are visible, up to 12 top-level request body properties are shown, parameter details are expanded, and nested schema properties are collapsed. A property limit of `0` shows all top-level properties; negative values fall back to `12`. Expanding nested properties can slow rendering for large API descriptions. Hiding model names keeps the Models section and composition selector names visible.
+
+Set `ModelsSectionLabel` to rename the models section in the sidebar, content, and search. Enable `SchemaKeyboardNav` for arrow-key navigation between schema disclosure controls. Set `DefaultRequestBodyView` to `ScalarRequestBodyView.Form` to open structured request bodies in the form view where supported, or to `ScalarRequestBodyView.Raw` to start in the raw editor.
 
 ### Assets
 

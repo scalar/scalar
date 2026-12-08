@@ -20,11 +20,6 @@ internal sealed class ScalarConfiguration
 
     public required string[]? TrustedLocalOrigins { get; init; }
 
-    public required ScalarExternalUrlsOptions? ExternalUrls { get; init; }
-
-    [JsonPropertyName("oauth2RedirectUri")]
-    public required string? OAuth2RedirectUri { get; init; }
-
     public required ScalarLocalizationOptions? Localization { get; init; }
 
     public required string[]? ShowExtensions { get; init; }
@@ -47,19 +42,11 @@ internal sealed class ScalarConfiguration
 
     public required bool? ShowSidebar { get; init; }
 
-    public required bool? UrlRouting { get; init; }
-
-#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
-    public required ScalarPathRoutingOptions? PathRouting { get; init; }
-#endif
-
     public required bool? ShowBadgesInSidebar { get; init; }
 
     public required OperationTitleSource? OperationTitleSource { get; init; }
 
     public required bool? HideModels { get; init; }
-
-    public required bool? IsEditable { get; init; }
 
     public required bool? HideTestRequestButton { get; init; }
 
@@ -116,7 +103,7 @@ internal sealed class ScalarConfiguration
 
     public required ScalarLayout? Layout { get; init; }
 
-    public required string? Favicon { get; set; }
+    public required string? Favicon { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     [JsonPropertyName("_integration")]

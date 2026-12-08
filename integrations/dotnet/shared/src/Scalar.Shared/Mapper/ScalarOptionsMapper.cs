@@ -25,8 +25,6 @@ internal static partial class ScalarOptionsMapper
         {
             ProxyUrl = options.ProxyUrl,
             TrustedLocalOrigins = options.TrustedLocalOrigins,
-            ExternalUrls = options.ExternalUrls,
-            OAuth2RedirectUri = options.OAuth2RedirectUri,
             Localization = options.Localization,
             ShowExtensions = options.ShowExtensions,
             MultipartNaming = options.MultipartNaming,
@@ -42,7 +40,6 @@ internal static partial class ScalarOptionsMapper
             Favicon = options.Favicon,
             DarkMode = options.DarkMode,
             HideModels = options.HideModels,
-            IsEditable = options.IsEditable,
             HideDarkModeToggle = options.HideDarkModeToggle,
             HideTestRequestButton = options.HideTestRequestButton,
             DefaultOpenAllTags = options.DefaultOpenAllTags,
@@ -52,10 +49,6 @@ internal static partial class ScalarOptionsMapper
             HideSearch = options.HideSearch,
             ForceDarkModeState = options.ForceThemeMode,
             ShowSidebar = options.ShowSidebar,
-            UrlRouting = options.UrlRouting,
-#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
-            PathRouting = options.PathRouting,
-#endif
             ShowBadgesInSidebar = options.ShowBadgesInSidebar,
             OperationTitleSource = options.OperationTitleSource,
             WithDefaultFonts = options.DefaultFonts,

@@ -566,7 +566,7 @@ Whether to open the first tag if the URL doesn't contain a specific target.
 }
 ```
 
-For ASP.NET Core, set `ScalarOptions.DefaultOpenFirstTag` in [the endpoint configuration](integrations/aspnetcore/integration.md#theme-and-initial-tag).
+For ASP.NET Core, set `ScalarOptions.DefaultOpenFirstTag` in [the endpoint configuration](integrations/aspnetcore/integration.md#initial-tag).
 
 ### defaultOpenAllTags
 
@@ -1182,8 +1182,6 @@ const configuration = {
 **Type:** `{ basePath: string }`
 
 Configuration for path-based routing instead of hash-based routing. Your server must support this routing method.
-
-In ASP.NET Core, [pass `ScalarPathRoutingOptions` when mapping the reference](integrations/aspnetcore/integration.md#section-urls) to register routes that serve section URLs directly.
 
 ```javascript
 {

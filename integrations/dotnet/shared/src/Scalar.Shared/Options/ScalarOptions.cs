@@ -99,31 +99,9 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public string[]? TrustedLocalOrigins { get; set; }
 
     /// <summary>
-    /// Overrides the URLs of Scalar services used by the API Reference.
-    /// </summary>
-    public ScalarExternalUrlsOptions? ExternalUrls { get; set; }
-
-    /// <summary>
-    /// Sets the default OAuth 2.0 redirect URI for the API client.
-    /// </summary>
-    public string? OAuth2RedirectUri { get; set; }
-
-    /// <summary>
     /// Controls whether the sidebar is shown (default: shown).
     /// </summary>
     public bool? ShowSidebar { get; set; }
-
-    /// <summary>
-    /// Controls whether navigation updates the browser URL and history (default: enabled).
-    /// </summary>
-    public bool? UrlRouting { get; set; }
-
-#if !SCALAR_ASPIRE && !SCALAR_SERVERLESS
-    /// <summary>
-    /// Configures section links that use URL paths instead of hashes.
-    /// </summary>
-    public ScalarPathRoutingOptions? PathRouting { get; set; }
-#endif
 
     /// <summary>
     /// Controls whether x-badges are shown in the sidebar (default: hidden).
@@ -139,11 +117,6 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     /// Hides schema models and reusable AsyncAPI messages from the sidebar, search, and content.
     /// </summary>
     public bool? HideModels { get; set; }
-
-    /// <summary>
-    /// Enables the API Reference layout used by injected editors.
-    /// </summary>
-    public bool? IsEditable { get; set; }
 
     /// <summary>
     /// Controls whether the "Download OpenAPI Specification" button is hidden.

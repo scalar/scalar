@@ -26,27 +26,15 @@ internal static class ScalarHtmlBuilder
     /// <param name="nonce">The effective nonce to emit on script tags, or <c>null</c>/empty to omit it.</param>
     /// <param name="helperFileName">The file name of the integration helper script (e.g. <c>scalar.aspnetcore.js</c>).</param>
     /// <param name="standaloneFileName">The fallback file name of the standalone bundle when no bundle URL is set.</param>
-    /// <param name="assetBasePath">The public path to the reference assets when serving a section deep link.</param>
-    /// <param name="applicationPath">The hosting application's path prefix when known.</param>
-    internal static string BuildIndexHtml(
-        ScalarOptions options, string requestPath, string? nonce, string helperFileName, string standaloneFileName, string? assetBasePath = null, string? applicationPath = null)
+    internal static string BuildIndexHtml(ScalarOptions options, string requestPath, string? nonce, string helperFileName, string standaloneFileName)
     {
-        var assetDirectory = assetBasePath is null ? null : $"/{assetBasePath.Trim('/')}".TrimEnd('/') + "/";
         var configuration = options.ToScalarConfiguration();
-        if (configuration.Favicon is { Length: > 0 } favicon)
-        {
-            configuration.Favicon = ResolveAssetUrl(favicon);
-        }
-
         var serializedConfiguration = JsonSerializer.Serialize(configuration, typeof(ScalarConfiguration), ScalarConfigurationSerializerContext.Default);
 
         var title = options.Documents.Count == 1 ? options.Title?.Replace(DocumentName, options.Documents[0].Name) : options.Title;
-        var standaloneResourceUrl = ResolveAssetUrl(string.IsNullOrEmpty(options.BundleUrl) ? standaloneFileName : options.BundleUrl);
-        var helperUrl = ResolveAssetUrl(helperFileName);
-        var helperImport = assetDirectory is null ? $"./{helperFileName}" : helperUrl;
+        var standaloneResourceUrl = string.IsNullOrEmpty(options.BundleUrl) ? standaloneFileName : options.BundleUrl;
 
         var escapedRequestPath = Uri.EscapeDataString(requestPath);
-        var applicationPathArgument = applicationPath is null ? string.Empty : $", '{JavaScriptEncoder.Default.Encode(applicationPath)}'";
 
         var nonceAttribute = string.IsNullOrWhiteSpace(nonce)
             ? string.Empty
@@ -65,24 +53,19 @@ internal static class ScalarHtmlBuilder
               <body>
                   {{options.HeaderContent}}
                   <div id="app"></div>
-                  <script src="{{HtmlEncoder.Default.Encode(standaloneResourceUrl)}}"{{nonceAttribute}}></script>
-                  <script type="module" src="{{HtmlEncoder.Default.Encode(helperUrl)}}"{{nonceAttribute}}></script>
+                  <script src="{{standaloneResourceUrl}}"{{nonceAttribute}}></script>
+                  <script type="module" src="{{helperFileName}}"{{nonceAttribute}}></script>
                   <script type="module"{{nonceAttribute}}>
-                      import { initialize } from '{{JavaScriptEncoder.Default.Encode(helperImport)}}'
+                      import { initialize } from './{{helperFileName}}'
                       initialize(
                       '{{escapedRequestPath}}',
                       {{options.DynamicBaseServerUrl.ToString().ToLowerInvariant()}},
                       {{serializedConfiguration}},
-                      '{{options.JavaScriptConfiguration}}'{{applicationPathArgument}})
+                      '{{options.JavaScriptConfiguration}}')
                   </script>
               </body>
               </html>
               """;
-
-        string ResolveAssetUrl(string url) =>
-            assetDirectory is null || url.StartsWith('/') || Uri.TryCreate(url, UriKind.Absolute, out _)
-                ? url
-                : assetDirectory + url;
     }
 }
 #endif

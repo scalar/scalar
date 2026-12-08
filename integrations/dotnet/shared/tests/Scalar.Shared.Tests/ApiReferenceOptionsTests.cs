@@ -13,12 +13,7 @@ public class ApiReferenceOptionsTests
         {
             ModelsSectionLabel = "Schemas",
             SchemaKeyboardNav = true,
-            DefaultRequestBodyView = requestBodyView,
-            IsEditable = true,
-            UrlRouting = false,
-            PathRouting = new ScalarPathRoutingOptions { BasePath = "/docs" },
-            ExternalUrls = new ScalarExternalUrlsOptions { RegistryUrl = "https://registry.example.com" },
-            OAuth2RedirectUri = "myapp://oauth/callback"
+            DefaultRequestBodyView = requestBodyView
         };
 
         var json = SerializeConfiguration(options);
@@ -26,13 +21,6 @@ public class ApiReferenceOptionsTests
         json.GetProperty("modelsSectionLabel").GetString().Should().Be("Schemas");
         json.GetProperty("schemaKeyboardNav").GetBoolean().Should().BeTrue();
         json.GetProperty("defaultRequestBodyView").GetString().Should().Be(expectedView);
-        json.GetProperty("isEditable").GetBoolean().Should().BeTrue();
-        json.GetProperty("urlRouting").GetBoolean().Should().BeFalse();
-        json.GetProperty("pathRouting").GetProperty("basePath").GetString().Should().Be("/docs");
-        var externalUrls = json.GetProperty("externalUrls");
-        externalUrls.GetProperty("registryUrl").GetString().Should().Be("https://registry.example.com");
-        externalUrls.TryGetProperty("dashboardUrl", out _).Should().BeFalse();
-        json.GetProperty("oauth2RedirectUri").GetString().Should().Be("myapp://oauth/callback");
     }
 
     [Fact]
@@ -40,7 +28,7 @@ public class ApiReferenceOptionsTests
     {
         var json = SerializeConfiguration(new ScalarOptions());
 
-        foreach (var key in new[] { "modelsSectionLabel", "schemaKeyboardNav", "defaultRequestBodyView", "isEditable", "urlRouting", "pathRouting", "externalUrls", "oauth2RedirectUri" })
+        foreach (var key in new[] { "modelsSectionLabel", "schemaKeyboardNav", "defaultRequestBodyView" })
         {
             json.TryGetProperty(key, out _).Should().BeFalse();
         }

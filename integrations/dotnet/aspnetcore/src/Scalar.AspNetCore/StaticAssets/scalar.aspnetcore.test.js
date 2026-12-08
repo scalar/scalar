@@ -96,17 +96,6 @@ describe('scalar.aspnetcore', () => {
       expect(mockScalar.createApiReference).toHaveBeenCalledWith('#app', normalizedConfig)
     })
 
-    it('resolves documents and servers against the application path on an encoded section URL', async () => {
-      global.window.location = new URL('https://example.com/api/docs/tag/pets/GET/pets/%7BpetId%7D')
-      const configuration = { sources: [{ url: 'openapi.json' }] }
-
-      await initialize('%2Fdocs%2Ftag%2Fpets%2FGET%2Fpets%2F%7BpetId%7D', true, configuration, undefined, '/api')
-
-      const normalizedConfig = mockScalar.createApiReference.mock.calls[0][1]
-      expect(normalizedConfig.sources[0].url).toBe('https://example.com/api/openapi.json')
-      expect(normalizedConfig.baseServerURL).toBe('https://example.com/api')
-    })
-
     it('preserves URLs when using absolute paths', async () => {
       const configuration = {
         sources: [{ url: 'https://foo.bar/swagger.json' }, { url: 'htTP://foo.bar/openapi.json' }],
