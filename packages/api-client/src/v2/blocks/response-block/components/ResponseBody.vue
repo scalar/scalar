@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
+import type { MaybeRefSchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { computed, ref } from 'vue'
 
 import type { ResponseBodyState } from '@/v2/blocks/operation-block/helpers/send-request'
@@ -20,6 +21,7 @@ const {
   data,
   headers,
   plugins = [],
+  previewSchema,
   rawBody,
 } = defineProps<{
   title: string
@@ -28,6 +30,7 @@ const {
   data: unknown
   headers: { name: string; value: string }[]
   plugins?: ClientPlugin[]
+  previewSchema?: MaybeRefSchemaObject
   rawBody?: ArrayBuffer
 }>()
 
@@ -126,6 +129,7 @@ const rawLanguage = computed(
         :alpha="mediaConfig.alpha"
         :content="data"
         :mode="mediaConfig.preview"
+        :schema="previewSchema"
         :src="responseBody.dataUrl"
         :type="mimeEssence" />
 

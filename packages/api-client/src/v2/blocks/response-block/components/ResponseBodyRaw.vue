@@ -5,7 +5,10 @@ import {
 } from '@scalar/components/code-block'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarIconArrowElbowDownLeft } from '@scalar/icons'
+import type { MaybeRefSchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { computed, ref } from 'vue'
+
+import { getJsonPropertyDescriptions } from '@/v2/blocks/response-block/helpers/get-json-property-descriptions'
 
 import { prettifyJsoncString } from '@/v2/blocks/response-block/helpers/prettify-jsonc-string'
 
@@ -13,11 +16,13 @@ const {
   content,
   language,
   prettyPrintJson = false,
+  schema,
 } = defineProps<{
   content: unknown
   language?: string
   /** Format JSON Preview while preserving the source text in Raw. */
   prettyPrintJson?: boolean
+  schema?: MaybeRefSchemaObject
 }>()
 
 const isLineWrapping = ref(false)
@@ -31,6 +36,11 @@ const displayContent = computed((): string => {
 
 // Render legacy CR-only responses with the same line breaks as CRLF and LF.
 const codeContent = computed(() => displayContent.value.replace(/\r\n?/g, '\n'))
+const annotations = computed(() =>
+  prettyPrintJson && language === 'json' && schema
+    ? getJsonPropertyDescriptions(codeContent.value, schema)
+    : undefined,
+)
 </script>
 
 <template>
@@ -55,6 +65,7 @@ const codeContent = computed(() => displayContent.value.replace(/\r\n?/g, '\n'))
         copyLabel="Copy response body" />
     </div>
     <ScalarCodeBlock
+      :annotations
       class="text-base"
       :copy="false"
       foldable

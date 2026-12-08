@@ -5,6 +5,7 @@ import { isElectron } from '@scalar/helpers/general/is-electron'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { RequestPayload } from '@scalar/workspace-store/request-example'
+import type { ResponsesObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed, ref, useId } from 'vue'
 
 import SectionFilter from '@/components/SectionFilter.vue'
@@ -20,6 +21,7 @@ import ResponseLoadingOverlay from '@/v2/blocks/response-block/components/Respon
 import ResponseMetaInformation from '@/v2/blocks/response-block/components/ResponseMetaInformation.vue'
 import { getMediaTypeConfig } from '@/v2/blocks/response-block/helpers/media-types'
 import { parseSetCookie } from '@/v2/blocks/response-block/helpers/parse-set-cookie'
+import { getResponseSchema } from '@/v2/blocks/response-block/helpers/get-response-schema'
 import { resolveResponseBodyHandler } from '@/v2/blocks/response-block/helpers/resolve-response-body-handler'
 import { resolveResponseMimeType } from '@/v2/blocks/response-block/helpers/resolve-response-content-type'
 import { useLocalization } from '@/v2/features/localization'
@@ -29,6 +31,7 @@ const {
   layout,
   totalPerformedRequests,
   response,
+  documentedResponses,
   plugins,
   requestPayload,
   requestError,
@@ -39,6 +42,7 @@ const {
   requestError?: Error | null
   /** Preprocessed response */
   response: ResponseInstance | null
+  documentedResponses?: ResponsesObject
   /** Original request as a [url, RequestInit] tuple */
   requestPayload: RequestPayload | null
   /** Client layout */
@@ -84,6 +88,16 @@ const responseContentType = computed(
     responseHeaders.value.find(
       ({ name }) => name.toLowerCase() === 'content-type',
     )?.value,
+)
+
+const responseSchema = computed(() =>
+  response && documentedResponses
+    ? getResponseSchema(
+        documentedResponses,
+        response.status,
+        responseContentType.value,
+      )
+    : undefined,
 )
 
 // Cookies
@@ -307,6 +321,7 @@ const filterLabels = computed(() => ({
             :headers="responseHeaders"
             layout="client"
             :plugins="plugins"
+            :previewSchema="responseSchema"
             :rawBody="response.rawBody"
             :role="activeFilter === 'All' ? 'none' : 'tabpanel'"
             :title="translate('apiClient.responseBlock.body')" />

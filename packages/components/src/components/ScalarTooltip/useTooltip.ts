@@ -344,8 +344,9 @@ function isMovingOffElements(e: Event): boolean {
  * Create a tooltip
  *
  * If there isn't a tooltip element it will be created
+ * Returns a function that opens the tooltip from a trigger action.
  */
-export function useTooltip(opts: TooltipConfiguration) {
+export function useTooltip(opts: TooltipConfiguration): () => void {
   initializeTooltipElement()
 
   const tooltip: ActiveTooltip = {
@@ -359,23 +360,23 @@ export function useTooltip(opts: TooltipConfiguration) {
   /**
    * Show the tooltip after the delay if configured
    */
-  function showTooltipAfterDelay(_e: Event) {
+  function showTooltipAfterDelay() {
     const delay = unref(opts.delay) ?? DEFAULT_DELAY
     clearTimer()
 
     // Show the tooltip after the delay
     if (delay > 0) {
-      ownTimer = setTimeout(() => showTooltip(_e), delay)
+      ownTimer = setTimeout(showTooltip, delay)
       timer = ownTimer
     } else {
-      showTooltip(_e)
+      showTooltip()
     }
   }
 
   /**
    * Show the tooltip
    */
-  function showTooltip(_e: Event) {
+  function showTooltip() {
     clearTimer()
 
     // Handle the escape key until the tooltip is hidden
@@ -400,7 +401,9 @@ export function useTooltip(opts: TooltipConfiguration) {
         oldRef.removeEventListener('focus', showTooltip)
         oldRef.removeEventListener('blur', hideTooltip)
 
-        oldRef.removeAttribute('aria-describedby')
+        if (opts.describeTarget !== false) {
+          oldRef.removeAttribute('aria-describedby')
+        }
       }
       if (newRef) {
         newRef.addEventListener('mouseenter', showTooltipAfterDelay)
@@ -408,7 +411,9 @@ export function useTooltip(opts: TooltipConfiguration) {
         newRef.addEventListener('focus', showTooltip)
         newRef.addEventListener('blur', hideTooltip)
 
-        newRef.setAttribute('aria-describedby', ELEMENT_ID)
+        if (opts.describeTarget !== false) {
+          newRef.setAttribute('aria-describedby', ELEMENT_ID)
+        }
       }
     },
     { immediate: true },
@@ -427,7 +432,9 @@ export function useTooltip(opts: TooltipConfiguration) {
       target.removeEventListener('mouseleave', hideTooltip)
       target.removeEventListener('focus', showTooltip)
       target.removeEventListener('blur', hideTooltip)
-      target.removeAttribute('aria-describedby')
+      if (opts.describeTarget !== false) {
+        target.removeAttribute('aria-describedby')
+      }
     }
 
     // If the tooltip is showing on this target hide it
@@ -435,4 +442,5 @@ export function useTooltip(opts: TooltipConfiguration) {
       clearTooltip()
     }
   })
+  return showTooltip
 }

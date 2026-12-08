@@ -872,6 +872,7 @@ onBeforeUnmount(() => {
         <!-- Response Section -->
         <ResponseBlock
           :appVersion
+          :documentedResponses="(sourceOperation ?? operation).responses"
           :eventBus
           :executionDisabled="externalExamplesPending"
           :layout
