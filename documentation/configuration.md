@@ -566,8 +566,6 @@ Whether to open the first tag if the URL doesn't contain a specific target.
 }
 ```
 
-For ASP.NET Core, set `ScalarOptions.DefaultOpenFirstTag` in [the endpoint configuration](integrations/aspnetcore/integration.md#initial-tag).
-
 ### defaultOpenAllTags
 
 **Type:** `boolean`
