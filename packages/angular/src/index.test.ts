@@ -5,7 +5,7 @@ import { TestBed, getTestBed } from '@angular/core/testing'
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { ScalarApiReference } from '../dist/index.js'
+import { Scalar } from '../dist/index.js'
 
 const renderer = vi.hoisted(() => ({
   create: vi.fn<typeof import('@scalar/api-reference').createApiReference>(),
@@ -43,11 +43,11 @@ describe('index', () => {
       destroy,
     })
 
-    const fixture = TestBed.createComponent(ScalarApiReference)
+    const fixture = TestBed.createComponent(Scalar)
     fixture.componentRef.setInput('configuration', initial)
     fixture.detectChanges()
 
-    const abandoned = TestBed.createComponent(ScalarApiReference)
+    const abandoned = TestBed.createComponent(Scalar)
     abandoned.componentRef.setInput('configuration', initial)
     abandoned.detectChanges()
     await renderer.started.promise

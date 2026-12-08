@@ -1,6 +1,6 @@
 # API Reference for Angular
 
-Use the standalone `ScalarApiReference` component to render an OpenAPI description in an Angular 22 application. The minimum supported version is Angular 22.0.2.
+Use the standalone `Scalar` component to render an OpenAPI description in an Angular 22 application. The minimum supported version is Angular 22.0.2.
 
 ## Install Scalar
 
@@ -21,11 +21,11 @@ Put your OpenAPI description in `public/openapi.json` or change the URL below to
 ```typescript
 // src/app/reference.ts
 import { Component } from '@angular/core'
-import { ScalarApiReference } from '@scalar/angular'
+import { Scalar } from '@scalar/angular'
 
 @Component({
-  imports: [ScalarApiReference],
-  template: '<scalar-api-reference [configuration]="configuration" />',
+  imports: [Scalar],
+  template: '<scalar [configuration]="configuration"></scalar>',
 })
 export class Reference {
   protected readonly configuration = { url: '/openapi.json' }

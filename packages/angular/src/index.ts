@@ -20,11 +20,11 @@ export type {
 
 /** Renders Scalar API Reference in a standalone Angular component. */
 @Component({
-  selector: 'scalar-api-reference',
+  selector: 'scalar',
   template: '<div #mount></div>',
   styles: [':host { display: block; }'],
 })
-export class ScalarApiReference {
+export class Scalar {
   /** The API description and renderer options. Replace this value to update the reference. */
   readonly configuration = input.required<AnyApiReferenceConfiguration>()
 
