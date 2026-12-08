@@ -37,7 +37,9 @@ const waitForUpdates = async () => {
  * The mock event bus records the handlers that are registered, so a test can call them the same way
  * the workspace event bus would when the event is emitted.
  */
-const createTestSetup = async () => {
+const createTestSetup = async ({ dismiss }: { dismiss?: (close: () => void) => void } = {}) => {
+  /** Stands for `open()` of the modal, which counts its opens here instead of on the event bus */
+  const openRequests = ref(0)
   const store = createWorkspaceStore()
 
   await store.addDocument({
@@ -94,6 +96,8 @@ const createTestSetup = async () => {
     sidebarState,
     modalState,
     store,
+    dismiss,
+    openRequests,
   })
 
   const getEntryId = (location: { path?: string; method?: string; isWebhook?: boolean }) =>
@@ -104,7 +108,7 @@ const createTestSetup = async () => {
     await waitForUpdates()
   }
 
-  return { getEntryId, handlers, modalState, openClientModal, requestBodyCompositionSelection, route }
+  return { getEntryId, handlers, modalState, openClientModal, openRequests, requestBodyCompositionSelection, route }
 }
 
 describe('modal-events', () => {
@@ -190,5 +194,156 @@ describe('modal-events', () => {
     await openClientModal({ id, requestBodyCompositionSelection: { 'requestBody.oneOf': 1 } })
 
     expect(requestBodyCompositionSelection.value).toEqual({ 'requestBody.oneOf': 1 })
+  })
+
+  describe('closing', () => {
+    it('closes at once without a hook', async () => {
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup()
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+
+      expect(modalState.open).toBe(false)
+    })
+
+    it('hands the close to the hook, and stays open until the hook uses it', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+
+      expect(dismiss).toHaveBeenCalledOnce()
+      expect(modalState.open).toBe(true)
+
+      dismiss.mock.calls[0]?.[0]()
+
+      expect(modalState.open).toBe(false)
+    })
+
+    it('does not ask the hook to close a modal that is closed already', async () => {
+      const dismiss = vi.fn()
+      const { handlers, modalState } = await createTestSetup({ dismiss })
+
+      handlers['ui:close:client-modal']?.()
+
+      expect(dismiss).not.toHaveBeenCalled()
+      expect(modalState.open).toBe(false)
+    })
+
+    it('asks the hook once while it holds a close', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+      handlers['ui:close:client-modal']?.()
+
+      expect(dismiss).toHaveBeenCalledOnce()
+
+      dismiss.mock.calls[0]?.[0]()
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+      handlers['ui:close:client-modal']?.()
+
+      // Once the close is used, the next request is a close of its own
+      expect(dismiss).toHaveBeenCalledTimes(2)
+      expect(modalState.open).toBe(true)
+    })
+
+    it('keeps the modal open when it is opened again before the hook closes it', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+      await openClientModal({ id: getEntryId({ path: '/users' }) })
+      dismiss.mock.calls[0]?.[0]()
+
+      expect(modalState.open).toBe(true)
+    })
+
+    it('closes once, however often the close is used', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+      const close = dismiss.mock.calls[0]?.[0]
+      close()
+      modalState.show()
+      close()
+
+      expect(modalState.open).toBe(true)
+    })
+
+    it('closes the modal when the hook throws', async () => {
+      const error = new Error('The hook failed')
+      const dismiss = vi.fn(() => {
+        throw error
+      })
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      expect(() => handlers['ui:close:client-modal']?.()).toThrow(error)
+      expect(modalState.open).toBe(false)
+    })
+
+    it('keeps holding the newer close when the hook uses one an open has called off', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+
+      handlers['ui:close:client-modal']?.()
+      await openClientModal({ id: getEntryId({ path: '/users' }) })
+      handlers['ui:close:client-modal']?.()
+      const calledOff = dismiss.mock.calls[0]?.[0]
+      const held = dismiss.mock.calls[1]?.[0]
+      calledOff()
+      handlers['ui:close:client-modal']?.()
+
+      // The hook still holds the second close, so the third request is part of it
+      expect(dismiss).toHaveBeenCalledTimes(2)
+      expect(modalState.open).toBe(true)
+
+      held()
+
+      expect(modalState.open).toBe(false)
+    })
+
+    it('lets go of a held close when the modal state closes the modal', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+      handlers['ui:close:client-modal']?.()
+
+      modalState.hide()
+      modalState.show()
+      handlers['ui:close:client-modal']?.()
+
+      // The modal that opened again is asked about on its own, and the close from before leaves it open
+      expect(dismiss).toHaveBeenCalledTimes(2)
+      dismiss.mock.calls[0]?.[0]()
+      expect(modalState.open).toBe(true)
+
+      dismiss.mock.calls[1]?.[0]()
+      expect(modalState.open).toBe(false)
+    })
+
+    it('keeps the modal open when open() opens it again before the hook closes it', async () => {
+      const dismiss = vi.fn()
+      const { getEntryId, handlers, modalState, openClientModal, openRequests } = await createTestSetup({ dismiss })
+      await openClientModal({ id: getEntryId({ path: '/pets' }) })
+      handlers['ui:close:client-modal']?.()
+
+      // The modal is still open, so only the count tells this open apart
+      openRequests.value += 1
+      dismiss.mock.calls[0]?.[0]()
+
+      expect(modalState.open).toBe(true)
+
+      handlers['ui:close:client-modal']?.()
+
+      expect(dismiss).toHaveBeenCalledTimes(2)
+    })
   })
 })

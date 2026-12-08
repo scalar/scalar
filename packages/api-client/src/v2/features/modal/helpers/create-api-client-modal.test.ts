@@ -203,6 +203,53 @@ describe('createApiClientModal', () => {
     expect(modal.modalState.open).toBe(false)
   })
 
+  it('leaves closing to the dismiss hook and tells it which request it closes on', async () => {
+    const dismiss = vi.fn()
+    const modal = createApiClientModal({
+      el: mountElement,
+      workspaceStore: await setupWorkspaceStore(),
+      eventBus: createTestEventBus(),
+      dismiss,
+    })
+    createdApps.push(modal.app)
+    modal.open({ path: '/users', method: 'post' })
+    await nextTick()
+
+    new DOMWrapper(mountElement)
+      .get('dialog')
+      .element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith(expect.any(Function), { method: 'post', path: '/users' })
+    expect(modal.modalState.open).toBe(true)
+
+    dismiss.mock.calls[0]?.[0]()
+
+    expect(modal.modalState.open).toBe(false)
+  })
+
+  it('keeps the modal open when open() opens it again while the dismiss hook holds a close', async () => {
+    const dismiss = vi.fn()
+    const modal = createApiClientModal({
+      el: mountElement,
+      workspaceStore: await setupWorkspaceStore(),
+      eventBus: createTestEventBus(),
+      dismiss,
+    })
+    createdApps.push(modal.app)
+    modal.open({ path: '/users', method: 'post' })
+    await nextTick()
+    new DOMWrapper(mountElement)
+      .get('dialog')
+      .element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+
+    modal.open({ path: '/pets', method: 'get' })
+    dismiss.mock.calls[0]?.[0]()
+
+    expect(modal.modalState.open).toBe(true)
+  })
+
   it('creates modal and mounts automatically when mountOnInitialize is true', async () => {
     const workspaceStore = await setupWorkspaceStore()
 

@@ -143,6 +143,7 @@ modal.updateOptions({
 | `eventBus` | Pass an existing workspace event bus, or let the modal create one. |
 | `plugins` | Client plugins to include in the modal. |
 | `options` | Partial API client configuration for modal behavior (see below). |
+| `dismiss` | A hook around closing, for a page that animates the modal away itself. It runs when the open modal is asked to close and receives the function that closes it, and the `method` and `path` the modal shows. The modal stays open until the hook calls that function, which does nothing once the modal has closed or opened again in another way. `modalState.hide()` closes the modal without the hook. |
 
 `options` supports these keys:
 

@@ -14,6 +14,7 @@ import {
 } from '@/v2/features/modal/helpers/resolve-route-parameters'
 import { useModalSidebar } from '@/v2/features/modal/hooks/use-modal-sidebar'
 import Modal, { type ModalProps } from '@/v2/features/modal/Modal.vue'
+import type { ModalDismissHook } from '@/v2/features/modal/modal-events'
 import type { ApiClientOptions, ApiClientOptionsRef } from '@/v2/types/options'
 
 type CreateApiClientOptions = {
@@ -32,6 +33,12 @@ type CreateApiClientOptions = {
   plugins?: ClientPlugin[]
   /** Subset of the configuration options for the modal, if you want it to be reactive ensure its a ref */
   options?: MaybeRefOrGetter<ApiClientOptions>
+  /**
+   * Optional hook around closing, for a page that animates the modal away itself. It receives the
+   * function that closes the open modal, and the request the modal shows. See `ModalDismissHook`
+   * for when it runs and what the function does.
+   */
+  dismiss?: ModalDismissHook
 }
 
 export type ApiClientModal = {
@@ -70,6 +77,7 @@ export const createApiClientModal = ({
   plugins = [],
   workspaceStore,
   options = {},
+  dismiss,
 }: CreateApiClientOptions): ApiClientModal => {
   const requestBodyCompositionSelection = ref<Record<string, number>>({})
 
@@ -116,14 +124,18 @@ export const createApiClientModal = ({
   })
 
   const modalState = useModal()
+  /** Counts the opens through `open`, which do not come over the event bus (see modal-events.ts) */
+  const openRequests = ref(0)
 
   const app = createApp(Modal, {
+    dismiss,
     document,
     eventBus,
     exampleName,
     isWebhook,
     method,
     modalState,
+    openRequests,
     path,
     plugins,
     requestBodyCompositionSelection,
@@ -209,6 +221,7 @@ export const createApiClientModal = ({
       // This path does not carry a composition selection, so clear any selection left over from a
       // previously opened operation. (The event-driven open path re-establishes it from its payload.)
       requestBodyCompositionSelection.value = {}
+      openRequests.value += 1
       modalState.open = true
       if (payload) {
         route(payload)
