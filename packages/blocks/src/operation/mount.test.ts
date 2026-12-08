@@ -4,8 +4,7 @@ import { nextTick } from 'vue'
 
 import { createOperation } from './mount'
 
-const setup = async () => {
-  const store = createWorkspaceStore()
+const setup = async (store = createWorkspaceStore()) => {
   await store.addDocument({
     name: 'users',
     document: {
@@ -49,7 +48,7 @@ const setup = async () => {
   return { store, path: '/users/{group}', method: 'post', element: document.createElement('div') }
 }
 
-describe('createOperation', () => {
+describe('mount', () => {
   it('renders the operation, inherited parameters, request schema, and selectable response examples', async () => {
     const { element, ...options } = await setup()
     const { destroy } = createOperation(element, { ...options, headingLevel: 2 })
@@ -101,5 +100,36 @@ describe('createOperation', () => {
     expect(() => createOperation(document.createElement('div'), { store, path: '/users', method: 'post' })).toThrow(
       'Operation not found: POST /users',
     )
+  })
+
+  it('only renders the operation when the active document is OpenAPI', async () => {
+    const store = createWorkspaceStore({
+      documentTypes: [{ type: 'workflows', detect: (document) => document.format === 'workflows', traverse: () => [] }],
+    })
+    const { element, ...options } = await setup(store)
+    const { destroy } = createOperation(element, options)
+    try {
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Create a user')
+      await store.addDocument({
+        name: 'workflows',
+        document: {
+          format: 'workflows',
+          openapi: '3.1.0',
+          info: { title: 'Workflows', version: '1.0.0' },
+          paths: { [options.path]: { post: { summary: 'Plugin-specific item' } } },
+        },
+      })
+      store.update('x-scalar-active-document', 'workflows')
+      await nextTick()
+
+      expect(element.textContent).toBe('')
+      expect(() => createOperation(element, options)).toThrow('Operation not found: POST /users/{group}')
+
+      store.update('x-scalar-active-document', 'users')
+      await nextTick()
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Create a user')
+    } finally {
+      destroy()
+    }
   })
 })

@@ -4,8 +4,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
-import SecurityRequirementBadge from '../components/SecurityRequirementBadge.vue'
-import type { RequiredSecurity } from './get-required-security'
+import type { RequiredSecurity } from '../helpers/get-required-security'
+import SecurityRequirementBadge from './SecurityRequirementBadge.vue'
 
 /** Single group, two AND-combined schemes */
 const requiredAndGroup: RequiredSecurity = {

@@ -460,6 +460,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
   padding: 0 24px;
 }
 
+/* Only API Reference can restore the disclosure and media type for a schema link. */
+.operation-embedded :deep(.copy-link-trailing) {
+  display: none;
+}
+
 /*
  * The operation is a single grid so the request example can sit beside the
  * details on wide screens, then be lifted directly under the description when

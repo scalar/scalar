@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import SecurityRequirementBadgeScheme from '../components/SecurityRequirementBadgeScheme.vue'
-import type { RequiredSecurityScheme } from './get-required-security'
+import type { RequiredSecurityScheme } from '../helpers/get-required-security'
+import SecurityRequirementBadgeScheme from './SecurityRequirementBadgeScheme.vue'
 
 describe('SecurityRequirementBadgeScheme', () => {
   it.each([

@@ -68,8 +68,7 @@ const options = computed<OperationRendererProps['options']>(() => ({
 const clientOptions = generateClientOptions()
 const eventBus = createWorkspaceEventBus()
 const { copyToClipboard } = useClipboard()
-const scrollTargetId = ref('')
-const expansion = useSchemaExpansion(scrollTargetId)
+const expansion = useSchemaExpansion(ref(''))
 
 if (headingLevel !== undefined) {
   provideDocumentOutline('operation', headingLevel)
