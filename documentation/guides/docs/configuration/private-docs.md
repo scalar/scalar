@@ -51,15 +51,27 @@ Open your [Docs](../getting-started.md) project in the editor and go to **Settin
 
 Save and publish your changes for them to take effect. If you delete an access group later, its members lose access immediately.
 
+## Choose how long visitors stay signed in
+
+Visitors stay signed in for 30 days from when they sign in. Visiting the site doesn't extend that, so once the 30 days are up they sign in again.
+
+On the Business and Enterprise plans, you can keep visitors signed in for longer. In **Settings → Privacy**, set **Sign-in expiry** to a whole number of days from 30 to 180, then publish.
+
+- A new value applies from each visitor's next sign-in. Lowering it doesn't sign anyone out early.
+- Members of your team always stay signed in for 30 days, whatever the setting.
+- When several private projects share a domain through subpaths, visitors sign in once for all of them and stay signed in for the longest value among them.
+- On other plans, the setting is ignored and visitors stay signed in for 30 days.
+
 ## Configure in scalar.config.json
 
-The Private Docs toggle, access groups and login portal are also stored in your `scalar.config.json`, so you can set them in your repository:
+The Private Docs toggle, access groups, login portal and sign-in expiry are also stored in your `scalar.config.json`, so you can set them in your repository:
 
 ```json
 {
   "siteConfig": {
     "isPrivate": true,
-    "accessGroups": ["partners"]
+    "accessGroups": ["partners"],
+    "signInExpiryDays": 90
   }
 }
 ```
