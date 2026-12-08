@@ -1,1 +1,1 @@
-export { XBadges, filterXBadges } from '@scalar/blocks/shared'
+export { XBadges } from '@scalar/blocks/shared'

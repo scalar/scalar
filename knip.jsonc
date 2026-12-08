@@ -153,6 +153,8 @@
     "packages/blocks": {
       "entry": [
         "src/code-example/index.ts",
+        "src/operation/index.ts",
+        "src/operation/reference/index.ts",
         "src/shared/index.ts",
         "src/schema/index.ts",
         "src/schema/helpers/index.ts",

@@ -44,24 +44,6 @@ export const firstLazyLoadComplete = ref(false)
 export const scrollTargetId = ref<string>('')
 
 /**
- * Whether the live scroll target is `path` itself or something inside it.
- *
- * Shared rather than re-spelled per surface, because every caller has to agree
- * on the same rule: a literal `.` separates segments, and the prefix must end
- * on a segment boundary or `user` would claim a deep link to `username`.
- * Returns false for an empty path, so a node with no breadcrumb never matches.
- */
-export const isOnScrollTargetPath = (path: string | undefined): boolean => {
-  const target = scrollTargetId.value
-
-  if (!path || !target) {
-    return false
-  }
-
-  return target === path || target.startsWith(`${path}.`)
-}
-
-/**
  * Clears the scroll target once we are done with it, so a stale target cannot
  * re-open a disclosure the user later collapsed (or that remounts). Guarded by
  * the id so a newer navigation that started during the scroll retry is kept.
