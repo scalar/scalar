@@ -10,11 +10,20 @@ export const useLazyApiClient = ({
   eventBus,
   load,
   status = shallowRef('idle'),
+  present,
 }: {
   eventBus: WorkspaceEventBus
   load: () => Promise<() => ApiClientModal | null>
   /** Optional visitor-facing state for the initial download. */
   status?: ShallowRef<'idle' | 'loading' | 'error'>
+  /**
+   * Optional hook around the delayed opening.
+   *
+   * It receives the function that opens the freshly mounted client and the payload it opens with,
+   * and must call that function. A caller can use it to animate the opening, for example inside a
+   * view transition, which it could not do from the click that only started the download.
+   */
+  present?: (open: () => void, payload: OpenPayload) => void
 }): ShallowRef<ApiClientModal | null> => {
   const scope = getCurrentScope()
   const client = shallowRef<ApiClientModal | null>(null)
@@ -41,7 +50,13 @@ export const useLazyApiClient = ({
         unsubscribeOpen()
         unsubscribeClose()
         // Replay the full event after the modal subscribes, including example and composition selection.
-        eventBus.emit('ui:open:client-modal', pending.payload)
+        const { payload } = pending
+        const open = (): void => eventBus.emit('ui:open:client-modal', payload)
+        if (present) {
+          present(open, payload)
+        } else {
+          open()
+        }
       })
       .catch((error: unknown) => {
         if (!disposed && pending) {

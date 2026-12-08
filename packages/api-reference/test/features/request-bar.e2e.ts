@@ -1,0 +1,312 @@
+import { type JSHandle, type Locator, type Page, expect, test } from '@playwright/test'
+import { serveExample } from '@test/utils/serve-example'
+
+const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
+
+/** Makes an operation several windows tall, so its request bar has room to follow the scroll */
+const longDescription = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1} of the description.`).join(
+  '\n\n',
+)
+
+/** Two tall operations under one tag. With `nested` that tag has a parent, which adds the breadcrumb. */
+const createContent = ({ nested = false }: { nested?: boolean } = {}) => ({
+  // A tag names its parent since OpenAPI 3.2
+  openapi: '3.2.1',
+  info: { title: 'Projects API', version: '1.0.0' },
+  tags: nested ? [{ name: 'Projects' }, { name: 'Internal', parent: 'Projects' }] : [{ name: 'Projects' }],
+  paths: {
+    '/projects': {
+      post: {
+        summary: 'Create project',
+        description: longDescription,
+        tags: [nested ? 'Internal' : 'Projects'],
+        responses: { '201': { description: 'The project was created.' } },
+      },
+    },
+    '/projects/{projectId}': {
+      get: {
+        summary: 'Read project',
+        description: longDescription,
+        tags: [nested ? 'Internal' : 'Projects'],
+        parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'The project was found.' } },
+      },
+    },
+  },
+})
+
+/** A single operation whose path is far too long for one line of a phone screen */
+const longPathContent = {
+  openapi: '3.1.1',
+  info: { title: 'Inventory API', version: '1.0.0' },
+  paths: {
+    [LONG_PATH]: {
+      get: { summary: 'List movements', responses: { '200': { description: 'The movements of the item.' } } },
+    },
+  },
+}
+
+const topOf = (locator: Locator): Promise<number> =>
+  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+
+/** Whether a pointer reaches the element itself from its top edge to its bottom edge, with nothing drawn over it */
+const isUncovered = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const x = left + width / 2
+
+    return [top + 1, top + height / 2, top + height - 1].every((y) =>
+      element.contains(element.ownerDocument.elementFromPoint(x, y)),
+    )
+  })
+
+/** Scrolls the page until the top of the operation is `offset` pixels above the top of the window */
+const scrollPastTop = (operation: Locator, offset: number): Promise<void> =>
+  operation.evaluate((element, offset) => {
+    window.scrollBy({ top: element.getBoundingClientRect().top + offset, behavior: 'instant' })
+  }, offset)
+
+/**
+ * Records every value `data-scalar-request-morph` takes on the root element, with `null` for its
+ * removal. The client opens in a view transition that needs the attribute for a moment: `from`
+ * while the browser captures the bar, `to` while the client grows out of it.
+ */
+const recordMorphStates = (page: Page): Promise<JSHandle<(string | null)[]>> =>
+  page.evaluateHandle(() => {
+    const name = 'data-scalar-request-morph'
+    const root = document.documentElement
+    const states: (string | null)[] = []
+
+    new MutationObserver((records) => {
+      // A record holds the value before its change, so the value after it is the next record's old value
+      records.forEach((_, index) => {
+        const next = records[index + 1]
+        states.push(next ? next.oldValue : root.getAttribute(name))
+      })
+    }).observe(root, { attributes: true, attributeFilter: [name], attributeOldValue: true })
+
+    return states
+  })
+
+type RequestBar = {
+  operation: Locator
+  bar: Locator
+  copy: Locator
+  testRequest: Locator
+}
+
+/** Opens the reference on GET /projects/{projectId} and returns its request bar with the controls in it */
+const openReadProject = async (page: Page): Promise<RequestBar> => {
+  const example = await serveExample({ content: createContent() })
+  await page.goto(`${example}#tag/projects/GET/projects/{projectId}`)
+
+  const operation = page.getByRole('region', { name: 'Read project', exact: true })
+  const bar = operation.locator('.operation-request-bar')
+  await expect(bar).toBeInViewport()
+
+  return {
+    operation,
+    bar,
+    copy: bar.getByRole('button', { name: 'Copy endpoint URL', exact: true }),
+    testRequest: bar.getByRole('button', { name: 'Test Request (get /projects/{projectId})', exact: true }),
+  }
+}
+
+test.describe('request bar', () => {
+  test('shows the method and the path under the operation title', async ({ page }) => {
+    const { operation, bar, testRequest } = await openReadProject(page)
+    const heading = operation.getByRole('heading', { name: 'Read project', exact: true })
+
+    await expect(bar.locator('.operation-request-bar-method')).toHaveText('get')
+    await expect(bar.locator('.operation-request-bar-path')).toHaveText('/projects/{projectId}')
+    // A path variable is set apart from the fixed parts of the path
+    await expect(bar.locator('.operation-request-bar-variable')).toHaveText('{projectId}')
+    // The button reads "Test", and its name still says which request it sends
+    await expect(testRequest.getByText('Test', { exact: true })).toBeVisible()
+
+    const headingBox = (await heading.boundingBox())!
+    const barBox = (await bar.boundingBox())!
+    const gap = barBox.y - (headingBox.y + headingBox.height)
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(gap).toBeLessThan(24)
+    expect(barBox.x).toBeCloseTo(headingBox.x, 0)
+
+    // The request example beside the bar starts on the same line
+    expect(await topOf(operation.locator('.examples'))).toBe(await topOf(bar))
+  })
+
+  test('stays in view while its operation scrolls, and leaves with it', async ({ page }) => {
+    const example = await serveExample({ content: createContent() })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const operation = page.getByRole('region', { name: 'Create project', exact: true })
+    const heading = operation.getByRole('heading', { name: 'Create project', exact: true })
+    const bar = operation.locator('.operation-request-bar')
+    await expect(heading).toBeInViewport()
+
+    // The title scrolls away, the bar comes to rest 24px below the top of the window
+    await scrollPastTop(operation, 900)
+    await expect(heading).not.toBeInViewport()
+    await expect.poll(() => topOf(bar)).toBe(24)
+    await expect.poll(() => isUncovered(bar)).toBe(true)
+    await scrollPastTop(operation, 1500)
+    await expect.poll(() => topOf(bar)).toBe(24)
+
+    // Past the end of the operation its bar is gone, and the next operation shows its own
+    await operation.evaluate((element) => {
+      window.scrollBy({ top: element.getBoundingClientRect().bottom + 10, behavior: 'instant' })
+    })
+    await expect(bar).not.toBeInViewport()
+    await expect(
+      page.getByRole('region', { name: 'Read project', exact: true }).locator('.operation-request-bar'),
+    ).toBeInViewport()
+  })
+
+  test('rests below the breadcrumb of a nested tag', async ({ page }) => {
+    const example = await serveExample({ content: createContent({ nested: true }) })
+    await page.goto(`${example}#tag/internal/POST/projects`)
+
+    const operation = page.getByRole('region', { name: 'Create project', exact: true })
+    const bar = operation.locator('.operation-request-bar')
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect(operation.getByRole('heading', { name: 'Create project', exact: true })).toBeInViewport()
+
+    await scrollPastTop(operation, 400)
+
+    // The breadcrumb takes the first 48px, and the bar keeps its 24px from there
+    await expect.poll(() => topOf(breadcrumb)).toBe(0)
+    await expect.poll(() => topOf(bar)).toBe(72)
+    await expect.poll(() => topOf(operation.locator('.examples'))).toBe(72)
+    // Neither is drawn over the other
+    await expect.poll(() => isUncovered(bar)).toBe(true)
+    await expect.poll(() => isUncovered(breadcrumb.getByRole('button', { name: 'Projects', exact: true }))).toBe(true)
+  })
+
+  test('follows below the mobile header at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const example = await serveExample({ content: createContent() })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const operation = page.getByRole('region', { name: 'Create project', exact: true })
+    const bar = operation.locator('.operation-request-bar')
+    await expect(operation.getByRole('heading', { name: 'Create project', exact: true })).toBeInViewport()
+
+    await scrollPastTop(operation, 700)
+
+    // 50px of header, and the 12px the bar keeps from it in a single column
+    await expect.poll(() => topOf(bar)).toBe(62)
+    await expect.poll(() => isUncovered(bar)).toBe(true)
+  })
+
+  test('wraps a long path inside the page at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({ content: longPathContent })
+    await page.goto(example)
+
+    const bar = page.getByRole('region', { name: 'List movements', exact: true }).locator('.operation-request-bar')
+    const path = bar.locator('.operation-request-bar-path')
+    const testRequest = bar.getByRole('button', { name: `Test Request (get ${LONG_PATH})`, exact: true })
+    await bar.scrollIntoViewIfNeeded()
+    await expect(path).toHaveText(LONG_PATH)
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    // The whole path is there, on as many lines as it needs
+    const lines = await path.evaluate(
+      (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+    )
+    expect(lines).toBeGreaterThanOrEqual(2)
+
+    // The bar stays inside the page, and the button inside the bar, clear of every path variable
+    const barBox = (await bar.boundingBox())!
+    const buttonBox = (await testRequest.boundingBox())!
+    expect(barBox.x).toBeGreaterThanOrEqual(0)
+    expect(barBox.x + barBox.width).toBeLessThanOrEqual(320)
+    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
+    const variables = bar.locator('.operation-request-bar-variable')
+    await expect(variables).toHaveText(['{organizationId}', '{warehouseId}', '{itemId}'])
+    for (const variable of await variables.all()) {
+      const box = (await variable.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(barBox.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(buttonBox.x)
+    }
+    await expect.poll(() => isUncovered(testRequest)).toBe(true)
+  })
+
+  test('shows the copy button on hover and for keyboard focus only', async ({ page }) => {
+    const { operation, bar, copy, testRequest } = await openReadProject(page)
+
+    await expect(copy).toHaveCSS('opacity', '0')
+    await bar.hover()
+    await expect(copy).toHaveCSS('opacity', '1')
+    await page.mouse.move(0, 0)
+    await expect(copy).toHaveCSS('opacity', '0')
+
+    // Copy as Markdown is the control before the bar
+    await operation.getByRole('button', { name: 'Copy as Markdown', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(copy).toBeFocused()
+    await expect(copy).toHaveCSS('opacity', '1')
+
+    // It stays for as long as focus is in the bar, so it does not flicker on the way to Test Request
+    await page.keyboard.press('Tab')
+    await expect(testRequest).toBeFocused()
+    await expect(copy).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Tab')
+    await expect(testRequest).not.toBeFocused()
+    await expect(copy).toHaveCSS('opacity', '0')
+  })
+
+  test('copies the path and announces it', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const { bar, copy } = await openReadProject(page)
+
+    await copy.focus()
+    await page.keyboard.press('Enter')
+
+    await expect(bar.getByRole('alert')).toHaveText('Copied')
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('/projects/{projectId}')
+    // The announcement makes way for the label again, and focus never left the button
+    await expect(copy).toBeFocused()
+  })
+
+  test('grows the client out of the bar and returns focus to Test Request on Escape', async ({ page }) => {
+    const { testRequest } = await openReadProject(page)
+    const states = await recordMorphStates(page)
+
+    await testRequest.click()
+
+    const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close Client', exact: true })).toBeFocused()
+    // The attribute is only there for the transition, and gone once the client is open
+    await expect.poll(() => states.jsonValue()).toStrictEqual(['from', 'to', null])
+    await expect(page.locator('html')).not.toHaveAttribute('data-scalar-request-morph')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(testRequest).toBeFocused()
+  })
+
+  // The motion that is left runs for a hundredth of a millisecond. A switch of visibility used to
+  // become such a transition too, so the dialog was still hidden while it looked for something to
+  // focus, and focus stayed on the page.
+  test('opens the client without the transition under reduced motion, and moves focus into it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { testRequest } = await openReadProject(page)
+    const states = await recordMorphStates(page)
+
+    await testRequest.focus()
+    await page.keyboard.press('Enter')
+
+    const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close Client', exact: true })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(testRequest).toBeFocused()
+    // From opening to closing the root element never carried the attribute
+    expect(await states.jsonValue()).toStrictEqual([])
+  })
+})

@@ -15,13 +15,12 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { useResizeObserver } from '@vueuse/core'
+import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { computed, provide, ref, useId, useTemplateRef } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
 import { LinkList } from '@/components/LinkList'
-import OperationPath from '@/components/OperationPath.vue'
 import { Section, SectionContent, SectionHeaderTag } from '@/components/Section'
 import AskAgentButton from '@/features/ask-agent-button/AskAgentButton.vue'
 import { useDocumentOutline } from '@/features/document-outline'
@@ -31,6 +30,7 @@ import { useLocalization } from '@/features/localization'
 import Callbacks from '@/features/Operation/components/callbacks/Callbacks.vue'
 import CopyMarkdownButton from '@/features/Operation/components/CopyMarkdownButton.vue'
 import OperationParameters from '@/features/Operation/components/OperationParameters.vue'
+import OperationRequestBar from '@/features/Operation/components/OperationRequestBar.vue'
 import OperationResponses from '@/features/Operation/components/OperationResponses.vue'
 import OperationTags from '@/features/Operation/components/OperationTags.vue'
 import SecurityRequirementBadge from '@/features/Operation/components/SecurityRequirementBadge.vue'
@@ -49,7 +49,6 @@ import {
   SpecificationExtension,
 } from '@/features/specification-extension'
 import { usePathsExtensions } from '@/features/specification-extension/use-paths-extensions'
-import { TestRequestButton } from '@/features/test-request-button'
 import { filterXBadges, XBadges } from '@/features/x-badges'
 
 const {
@@ -152,6 +151,83 @@ useResizeObserver(
   },
 )
 
+/**
+ * How much of the window the request strip may take along. A long path wraps
+ * rather than being cut off, and a strip taller than this stays in place
+ * instead of following the visitor down the operation.
+ */
+const REQUEST_FOLLOW_SHARE = 0.2
+
+/**
+ * A strip that follows lets go only once it takes this much of the window.
+ * Phone browsers change the height of the window as their toolbar slides in and
+ * out during a scroll, and with one threshold a strip near it would jump
+ * between following and staying put on every change.
+ */
+const REQUEST_RELEASE_SHARE = 0.25
+
+const requestRef = useTemplateRef<HTMLElement>('request')
+
+/** Height of the request strip, which grows with every line the path wraps to */
+const requestHeight = ref<number | null>(null)
+
+/** Whether the request bar follows the visitor down the operation */
+const requestFollows = ref<boolean>(true)
+
+/** Whether the path wraps onto more than one line, which makes the strip taller than the stylesheet assumes */
+const requestWraps = ref<boolean>(false)
+
+/** Whether `element` holds more than one line of its own text */
+const isWrapped = (element: HTMLElement | null | undefined): boolean => {
+  if (!element) {
+    return false
+  }
+
+  const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
+
+  return Number.isFinite(lineHeight) && element.offsetHeight > lineHeight * 1.5
+}
+
+const measureRequest = (): void => {
+  const strip = requestRef.value
+  const height = strip?.offsetHeight
+  // Until the first measurement it follows by default, which is no decision yet
+  const isFollowing = requestFollows.value && requestHeight.value !== null
+  const share = isFollowing ? REQUEST_RELEASE_SHARE : REQUEST_FOLLOW_SHARE
+
+  requestHeight.value = height ?? null
+  requestFollows.value = !height || height <= window.innerHeight * share
+  requestWraps.value = isWrapped(
+    strip?.querySelector<HTMLElement>('.operation-request-bar-path'),
+  )
+}
+
+useResizeObserver(requestRef, measureRequest)
+useEventListener('resize', measureRequest, { passive: true })
+
+/**
+ * The room the bar takes at the top while it follows. A deep link or the
+ * keyboard must bring its target into view below it, so the styles need the
+ * measured height when it differs from the one they assume: a path of one line.
+ *
+ * Most paths fit on one line, and then nothing is written. The property is
+ * inherited, so writing it restyles the whole operation a second time, and
+ * operations mount one after another while the visitor scrolls.
+ */
+const requestStyle = computed<Record<string, string> | undefined>(() => {
+  if (requestHeight.value === null) {
+    return undefined
+  }
+
+  if (!requestFollows.value) {
+    return { '--operation-request-stuck-height': '0px' }
+  }
+
+  return requestWraps.value
+    ? { '--operation-request-stuck-height': `${requestHeight.value}px` }
+    : undefined
+})
+
 const { selectedRequestBodyContentType, selectedResponseContentTypes } =
   useOperationMediaTypes(() => operation)
 
@@ -225,7 +301,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
             position="before" />
         </div>
       </div>
-      <div class="operation-layout">
+      <div
+        class="operation-layout"
+        :style="requestStyle">
         <!-- Title -->
         <div
           class="operation-title"
@@ -269,6 +347,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
               class="operation-badges-divider bg-border absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px" />
             <SecurityRequirementBadge :requiredSecurity />
           </div>
+          <!-- Ask AI sits beside Copy as Markdown, or whatever replaces it -->
+          <AskAgentButton />
           <slot
             v-if="$slots.actions"
             name="actions" />
@@ -280,31 +360,55 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :path />
         </div>
 
-        <!-- Description -->
-        <div class="operation-description">
-          <SpecificationExtension
-            v-if="!isWebhook"
-            :showExtensions="options.showExtensions"
-            :value="pathsExtensions" />
-          <SpecificationExtension
-            v-if="!isWebhook"
-            :showExtensions="options.showExtensions"
-            :value="pathExtensions" />
-
-          <SpecificationExtension
-            :showExtensions="options.showExtensions"
-            :value="operationExtensions" />
-          <ScalarMarkdown
-            :anchorPrefix="id"
-            :aria-label="translate('common.description')"
-            role="group"
-            transformType="heading"
-            :value="operation.description"
-            withAnchors
-            withImages />
-        </div>
-
         <!--
+          The request bar, description and details share one column, so the bar
+          can stay in view for as long as any of them is on screen. A sticky
+          element only travels within its own container.
+        -->
+        <div class="operation-main">
+          <!-- Method, path and Test Request -->
+          <div
+            ref="request"
+            class="operation-request"
+            :class="{ 'operation-request--static': !requestFollows }">
+            <OperationRequestBar
+              :id
+              :deprecated="isOperationDeprecated(operation)"
+              :eventBus
+              :exampleName="resolvedExampleKey"
+              :hideTestRequestButton="options.hideTestRequestButton"
+              :method
+              :path
+              :requestBodyCompositionSelection="
+                requestBodyCompositionSelectionForCodeSample
+              " />
+          </div>
+
+          <!-- Description -->
+          <div class="operation-description">
+            <SpecificationExtension
+              v-if="!isWebhook"
+              :showExtensions="options.showExtensions"
+              :value="pathsExtensions" />
+            <SpecificationExtension
+              v-if="!isWebhook"
+              :showExtensions="options.showExtensions"
+              :value="pathExtensions" />
+
+            <SpecificationExtension
+              :showExtensions="options.showExtensions"
+              :value="operationExtensions" />
+            <ScalarMarkdown
+              :anchorPrefix="id"
+              :aria-label="translate('common.description')"
+              role="group"
+              transformType="heading"
+              :value="operation.description"
+              withAnchors
+              withImages />
+          </div>
+
+          <!--
           Parameters, request body, responses and callbacks.
 
           This block is kept before the examples in source order on purpose: the
@@ -316,54 +420,50 @@ const { level: headingLevel } = useDocumentOutline('operation')
           picker. The grid (see grid-template-areas below) still paints the
           examples on the right, independent of this source order.
         -->
-        <div class="operation-details">
-          <OperationParameters
-            v-model:selectedContentType="selectedRequestBodyContentType"
-            :breadcrumb="[id]"
-            :document
-            :eventBus
-            :expansion="expansion"
-            :options
-            :parameters="operation.parameters"
-            :requestBody="getResolvedRef(operation.requestBody)"
-            :scrollTargetId="scrollTargetId"
-            :specificationExtension="specificationExtension" />
-          <OperationResponses
-            v-model:selectedContentTypes="selectedResponseContentTypes"
-            :breadcrumb="[id]"
-            :collapsableItems="!options.expandAllResponses"
-            :document
-            :eventBus
-            :expansion="expansion"
-            :options
-            :responses="operation.responses"
-            :scrollTargetId="scrollTargetId"
-            :specificationExtension="specificationExtension" />
-
-          <!-- Callbacks -->
-          <ScalarErrorBoundary>
-            <Callbacks
-              v-if="operation.callbacks"
+          <div class="operation-details">
+            <OperationParameters
+              v-model:selectedContentType="selectedRequestBodyContentType"
               :breadcrumb="[id]"
-              :callbacks="operation.callbacks"
-              class="mt-6"
               :document
               :eventBus
               :expansion="expansion"
               :options
-              :path
+              :parameters="operation.parameters"
+              :requestBody="getResolvedRef(operation.requestBody)"
               :scrollTargetId="scrollTargetId"
               :specificationExtension="specificationExtension" />
-          </ScalarErrorBoundary>
+            <OperationResponses
+              v-model:selectedContentTypes="selectedResponseContentTypes"
+              :breadcrumb="[id]"
+              :collapsableItems="!options.expandAllResponses"
+              :document
+              :eventBus
+              :expansion="expansion"
+              :options
+              :responses="operation.responses"
+              :scrollTargetId="scrollTargetId"
+              :specificationExtension="specificationExtension" />
+
+            <!-- Callbacks -->
+            <ScalarErrorBoundary>
+              <Callbacks
+                v-if="operation.callbacks"
+                :breadcrumb="[id]"
+                :callbacks="operation.callbacks"
+                class="mt-6"
+                :document
+                :eventBus
+                :expansion="expansion"
+                :options
+                :path
+                :scrollTargetId="scrollTargetId"
+                :specificationExtension="specificationExtension" />
+            </ScalarErrorBoundary>
+          </div>
         </div>
 
         <!-- Example request and responses -->
         <div class="examples">
-          <!-- External Docs -->
-          <LinkList v-if="operation.externalDocs">
-            <ExternalDocs :value="operation.externalDocs" />
-          </LinkList>
-
           <!-- New Example Request -->
           <ScalarErrorBoundary>
             <CodeExample
@@ -379,7 +479,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :defaultResponseExample
               :eventBus
               :examplePickerLabel="translate('operation.requestExample')"
-              fallback
               :isWebhook
               :jsonSchemaDialect="document?.jsonSchemaDialect"
               :method
@@ -396,31 +495,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :selectedContentType="selectedRequestBodyContentType"
               :selectedExample
               :selectedServer
+              :title="translate('operation.request')"
               @selectExample="selectRequestExample"
-              @update:exampleKey="resolvedExampleKey = $event">
-              <template #header>
-                <OperationPath
-                  class="font-code text-c-2 [&_em]:text-c-1 min-w-0 [&_em]:not-italic"
-                  :deprecated="operation?.deprecated"
-                  :path="path" />
-              </template>
-              <template #footer="{ exampleName }">
-                <div
-                  class="operation-request-actions grid auto-cols-fr grid-flow-col gap-1 whitespace-nowrap">
-                  <AskAgentButton class="h-auto!" />
-                  <TestRequestButton
-                    v-if="!options.hideTestRequestButton"
-                    :id
-                    :eventBus
-                    :exampleName
-                    :method
-                    :path
-                    :requestBodyCompositionSelection="
-                      requestBodyCompositionSelectionForCodeSample
-                    " />
-                </div>
-              </template>
-            </CodeExample>
+              @update:exampleKey="resolvedExampleKey = $event" />
           </ScalarErrorBoundary>
 
           <ScalarErrorBoundary>
@@ -437,6 +514,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
               style="margin-top: 12px"
               @selectExample="selectResponseExample" />
           </ScalarErrorBoundary>
+
+          <!-- After the examples, so the request card starts level with the request bar beside it -->
+          <LinkList
+            v-if="operation.externalDocs"
+            class="operation-external-docs">
+            <ExternalDocs :value="operation.externalDocs" />
+          </LinkList>
         </div>
       </div>
     </SectionContent>
@@ -453,13 +537,21 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * it — a row-gap would double that gap.
  */
 .operation-layout {
+  /* How far below the reference's header the request bar comes to rest */
+  --operation-request-inset: 24px;
+  /*
+   * The room the bar takes while it follows with a path of one line: the inset,
+   * the 39.5px bar and its 16px fade, rounded up as a measured height is. A path
+   * that wraps is measured instead (see `requestStyle`).
+   */
+  --operation-request-stuck-height: calc(var(--operation-request-inset) + 56px);
+
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
-    'heading     badge'
-    'description examples'
-    'details     examples';
+    'heading badge'
+    'main    examples';
   column-gap: 48px;
   row-gap: 0;
 }
@@ -469,6 +561,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
   min-width: 0;
   margin-bottom: 12px;
 
+  /*
+   * The request bar's backdrop reaches up behind the last line of the title
+   * (see `.operation-request`), so the title is drawn in front of it.
+   */
+  position: relative;
+  z-index: 4;
+
   /* Mirror the shared section header typography (see SectionHeader.vue) */
   font-size: var(--font-size, var(--scalar-heading-1));
   font-weight: var(--font-weight, var(--scalar-bold));
@@ -477,15 +576,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
   overflow-wrap: break-word;
 }
 
-.operation-request-actions :deep(.agent-button-container) {
-  margin-right: 0;
-  justify-content: center;
-}
-
 /*
  * Author badges share this row, so it can wrap. Wrapped lines stay against
  * the end edge like the row itself, and a long badge name must not widen the
  * whole grid.
+ *
+ * The Ask AI field opens across the row, from its end edge (see
+ * AskAgentButton.vue), and may be wider than it.
  */
 .operation-auth {
   grid-area: badge;
@@ -493,6 +590,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
   align-self: start;
   justify-content: flex-end;
   min-width: 0;
+  position: relative;
 }
 
 /* Badges that wrap among themselves line up with the row around them */
@@ -500,13 +598,60 @@ const { level: headingLevel } = useDocumentOutline('operation')
   justify-content: inherit;
 }
 
+/*
+ * A column of its own rather than three grid rows: the request bar is sticky,
+ * and a sticky grid item could only travel within its own row. Flex items keep
+ * their margins apart the way grid items did.
+ */
+.operation-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/*
+ * The request bar follows the visitor down the operation, so the address and
+ * Test Request stay at hand while they read the parameters and responses.
+ *
+ * It comes to rest level with the request example beside it, which leaves a
+ * gap above the bar. The backdrop fills that gap and the bar's own row with
+ * the page color, so the content scrolling underneath is hidden rather than
+ * showing through around the bar. Below the bar it thins out, so the content
+ * fades away under it instead of being cut off along a line that is not
+ * there. It reaches a little past the column at the start, where the controls
+ * that expand a schema hang into the margin.
+ *
+ * `position` is set further down: the bar only follows on a screen tall enough
+ * to spare the room, like the examples, and only while its path is not too long
+ * (see `requestFollows`).
+ */
+.operation-request {
+  position: relative;
+  z-index: 3;
+
+  /* Take the gap from the space above, so the bar starts level with the examples */
+  margin-top: calc(var(--operation-request-inset) * -1);
+  padding-top: var(--operation-request-inset);
+  padding-bottom: 16px;
+}
+.operation-request::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  inset-inline-start: -28px;
+  z-index: -1;
+  background: linear-gradient(
+    var(--scalar-background-1) calc(100% - 16px),
+    transparent
+  );
+}
+
 .operation-description {
-  grid-area: description;
   min-width: 0;
 }
 
 .operation-details {
-  grid-area: details;
   min-width: 0;
 }
 
@@ -521,18 +666,94 @@ const { level: headingLevel } = useDocumentOutline('operation')
 }
 
 @media screen and (min-height: 480px) {
+  /* The breadcrumb of a nested tag is one more bar to rest below */
+  .operation-request:not(.operation-request--static) {
+    position: sticky;
+    top: calc(
+      var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px)
+    );
+  }
+
+  /*
+   * Whatever a deep link or the keyboard brings into view has to land below
+   * the bar, which is in the way once it is stuck. This is the room it takes
+   * below the reference's own header, for the scroll margins here and for the
+   * one the localhost shell gives its controls (see ApiReference.vue).
+   */
+  .operation-description,
+  .operation-details {
+    --refs-operation-bar-clearance: calc(
+      var(--refs-context-bar-height, 0px) +
+        var(--operation-request-stuck-height)
+    );
+  }
+  /*
+   * The viewport offset is written out at the point of use on purpose: the
+   * scroll helper overrides it on the target itself to measure the margin (see
+   * `scrollInContainers` in lazy-bus.ts). With no header and a path of one
+   * line a parameter or property lands where it always did, 96px down.
+   */
+  .operation-description :deep(.markdown :is(h1, h2, h3, h4, h5, h6)),
+  .operation-details :deep(.scroll-mt-24) {
+    scroll-margin-top: calc(
+      var(--refs-viewport-offset) + var(--refs-operation-bar-clearance) + 16px
+    );
+  }
+  /*
+   * Moving up the page with the keyboard scrolls a control to the top edge, under the bar. A
+   * control the browser thinks is in view is not scrolled at all, even when the bar covers it, so
+   * every control needs the room. Only the deep-link targets above keep their own, larger margin:
+   * an id says nothing here, because Headless UI gives its pickers and tabs one of their own.
+   */
+  .operation-description
+    :deep(
+      :is(
+        a[href],
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]:not([tabindex='-1'])
+      ):not(.scroll-mt-24)
+    ),
+  .operation-details
+    :deep(
+      :is(
+        a[href],
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]:not([tabindex='-1'])
+      ):not(.scroll-mt-24)
+    ) {
+    scroll-margin-top: calc(
+      var(--refs-viewport-offset) + var(--refs-operation-bar-clearance) + 8px
+    );
+  }
+
   @container references-container (width > 900px) {
     .examples {
-      /* Keep the scroll areas readable if an embedding header takes up most of the viewport. */
+      /*
+       * Keep the scroll areas readable if an embedding header takes up most of the viewport.
+       * The breadcrumb of a nested tag is one more bar the examples rest below.
+       */
       --operation-examples-height: max(
         320px,
-        calc(var(--refs-viewport-height) - 48px)
+        calc(
+          var(--refs-viewport-height) - var(--refs-context-bar-height, 0px) -
+            48px
+        )
       );
 
       display: flex;
       flex-direction: column;
       position: sticky;
-      top: calc(var(--refs-viewport-offset) + 24px);
+      top: calc(
+        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) + 24px
+      );
       max-height: var(--operation-examples-height);
     }
 
@@ -545,8 +766,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
     }
 
     /* A short request leaves room for the response. A long request still
-       leaves at least half the viewport budget for it. */
-    .operation-request-example:not(:last-child) {
+       leaves at least half the viewport budget for it. The response card
+       renders nothing without an example, so this asks for the card itself. */
+    .operation-request-example:has(+ .operation-response-example) {
       max-height: calc((var(--operation-examples-height) - 12px) / 2);
     }
 
@@ -554,6 +776,10 @@ const { level: headingLevel } = useDocumentOutline('operation')
       min-height: 0;
     }
   }
+}
+
+.examples .operation-external-docs {
+  margin-block: 12px 0;
 }
 
 .deprecated * {
@@ -564,27 +790,90 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * On narrow containers the layout collapses to a single column: the request
  * example is lifted directly under the description, and the auth badge becomes
  * an eyebrow above the title.
+ *
+ * It is a flex column rather than a one-column grid, so the request bar can
+ * stay in view across the description, the examples and the details: the
+ * column around the bar dissolves, which makes the whole operation the box the
+ * bar travels in. `order` places everything, because the details come before
+ * the examples in the source.
  */
 @container references-container (max-width: 900px) {
   .operation-layout {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'badge'
-      'heading'
-      'description'
-      'examples'
-      'details';
-    column-gap: 0;
+    --operation-request-inset: 12px;
+
+    display: flex;
+    flex-direction: column;
+  }
+
+  .operation-main {
+    display: contents;
   }
 
   .operation-auth {
-    justify-self: start;
+    order: 1;
+    align-self: flex-start;
     justify-content: flex-start;
     margin-bottom: 4px;
   }
+  /* The row starts at the edge here, so the Ask AI field opens from there */
+  .operation-auth :deep(.agent-button-container:focus-within .ask-agent-field) {
+    inset-inline: 0 auto;
+  }
+
+  .operation-title {
+    order: 2;
+  }
+
+  .operation-request {
+    order: 3;
+  }
+  /* The content runs to both edges of the section here */
+  .operation-request::before {
+    inset-inline: -24px;
+  }
 
   .operation-description {
+    order: 4;
     margin-bottom: 24px;
+  }
+
+  /*
+   * `start` was a vertical alignment in the grid. In a column it would shrink
+   * the examples to the width of their content.
+   */
+  .examples {
+    order: 5;
+    align-self: stretch;
+  }
+
+  /* The bar travels over the examples here too */
+  @media screen and (min-height: 480px) {
+    .examples {
+      --refs-operation-bar-clearance: calc(
+        var(--refs-context-bar-height, 0px) +
+          var(--operation-request-stuck-height)
+      );
+    }
+    .examples
+      :deep(
+        :is(
+          a[href],
+          button,
+          input,
+          select,
+          textarea,
+          summary,
+          [tabindex]:not([tabindex='-1'])
+        ):not(.scroll-mt-24)
+      ) {
+      scroll-margin-top: calc(
+        var(--refs-viewport-offset) + var(--refs-operation-bar-clearance) + 8px
+      );
+    }
+  }
+
+  .operation-details {
+    order: 6;
   }
 }
 </style>

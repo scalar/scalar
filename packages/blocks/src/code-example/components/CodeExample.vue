@@ -14,6 +14,14 @@ export type CodeExampleProps = {
   /** Localized accessible purpose of the request example picker. */
   examplePickerLabel?: string
   /**
+   * Localized title for the card header, such as "Request".
+   *
+   * With a title the header shows it in place of the method and the `header` slot, and the request
+   * example picker moves up beside it, so the card needs no footer of its own. Use it where the
+   * method and path are already shown next to the card.
+   */
+  title?: string
+  /**
    * Localized accessible name for the focusable code sample. The selected client's title is
    * appended so the announcement also says which language the sample is in.
    */
@@ -212,6 +220,7 @@ const {
   clientPickerLabel = 'Change code sample language',
   clientSearchLabel = 'Search clients',
   examplePickerLabel = 'Request example',
+  title,
   codeSampleLabel = 'Code sample',
   clientOptions,
   selectedClient,
@@ -455,6 +464,21 @@ const showExamplePicker = computed(
   () => requestExampleOptions.value.pickerKeys.size > 1,
 )
 
+/** A titled card keeps the picker in its header, which leaves the start of the footer free. */
+const showFooterExamplePicker = computed(
+  () => showExamplePicker.value && !title,
+)
+
+/**
+ * Accessible name of a titled card.
+ *
+ * The header of an untitled card names it through its method and path. A titled header only says
+ * "Request", which every operation on the page shares, so the method and path are named here.
+ */
+const cardLabel = computed(() =>
+  title ? `Request Example for ${method} ${path}` : undefined,
+)
+
 /** Generate HAR data for webhook requests */
 const webhookHar = computed(() => {
   if (!isWebhook) return null
@@ -601,18 +625,41 @@ const id = useId()
       generatedCode === null || generatedCode || externalExamples.pending.value
     "
     ref="elem"
-    class="request-card dark-mode">
+    class="request-card dark-mode"
+    :label="cardLabel">
     <!-- Header -->
-    <ScalarCardHeader class="pr-2.5">
-      <span class="sr-only">Request Example for</span>
-      <HttpMethod
-        as="span"
-        class="request-method"
-        :method="method" />
-      <span
-        v-if="generateLabel"
-        v-html="generateLabel()" />
-      <slot name="header" />
+    <ScalarCardHeader
+      class="pr-2.5"
+      :class="{ 'request-card-header--titled': title }">
+      <!-- A title, with the example picker beside it: "Request · Marc" -->
+      <template v-if="title">
+        <span class="request-card-title">{{ title }}</span>
+        <template v-if="showExamplePicker">
+          <span
+            aria-hidden="true"
+            class="request-card-title-separator"
+            >·</span
+          >
+          <ExamplePicker
+            class="request-card-title-picker"
+            :examples="requestPickerExamples"
+            :label="examplePickerLabel"
+            :modelValue="localExampleKey"
+            @update:modelValue="selectExample" />
+        </template>
+      </template>
+      <!-- Otherwise the method, followed by whatever the caller adds, such as the path -->
+      <template v-else>
+        <span class="sr-only">Request Example for</span>
+        <HttpMethod
+          as="span"
+          class="request-method"
+          :method="method" />
+        <span
+          v-if="generateLabel"
+          v-html="generateLabel()" />
+        <slot name="header" />
+      </template>
       <!-- Client picker -->
       <template
         v-if="!isWebhook && clientCount"
@@ -700,15 +747,15 @@ const id = useId()
 
     <!-- Footer -->
     <ScalarCardFooter
-      v-if="showExamplePicker || $slots.footer || $slots['footer-start']"
+      v-if="showFooterExamplePicker || $slots.footer || $slots['footer-start']"
       class="request-card-footer"
       :class="{
         'request-card-footer--wraps':
-          showExamplePicker || $slots['footer-start'],
+          showFooterExamplePicker || $slots['footer-start'],
       }">
       <!-- Example picker -->
       <div
-        v-if="showExamplePicker"
+        v-if="showFooterExamplePicker"
         class="request-card-footer-addon">
         <ExamplePicker
           :examples="requestPickerExamples"
@@ -761,6 +808,42 @@ const id = useId()
 .request-method {
   font-family: var(--scalar-font-code);
   margin-right: 6px;
+}
+/*
+ * A titled header is one row: the title, a dot, and the example picker. The title keeps its
+ * width and the picker gives way, so a long example name is cut short beside the client picker
+ * instead of pushing it out of the header.
+ *
+ * The header wraps by default, and it breaks lines on the full width of each part, which here
+ * includes the whole example name. So it does not wrap here: the title part starts from no width
+ * and takes what the client picker leaves, and the client picker keeps its own. A second row
+ * would also leave the header taller than the request bar beside it. The card's class makes this
+ * outrank the header's own `flex-wrap` utility.
+ */
+.request-card .request-card-header--titled {
+  flex-wrap: nowrap;
+}
+.request-card-header--titled :deep(.scalar-card-header-title) {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+}
+.request-card-header--titled :deep(.scalar-card-header-title + *) {
+  flex-shrink: 0;
+}
+.request-card-title {
+  flex-shrink: 0;
+}
+.request-card-title-separator {
+  flex-shrink: 0;
+  margin-inline-start: 6px;
+  color: var(--scalar-color-3);
+}
+/* The picker's own padding would make the header taller than one without a picker */
+.request-card-header--titled :deep(.request-card-title-picker) {
+  flex-shrink: 1;
+  margin-block: -3px;
+  padding-inline: 6px;
 }
 .request-card-footer {
   display: flex;

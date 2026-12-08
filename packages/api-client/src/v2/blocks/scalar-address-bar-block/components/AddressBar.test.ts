@@ -1059,4 +1059,52 @@ describe('AddressBar', () => {
       expect(wrapper.emitted('execute')).toHaveLength(1)
     })
   })
+
+  /**
+   * Test Request in the API reference opens the client in a view transition, in which the request bar under an
+   * operation's title grows into this address bar. These attributes are the only way the reference and the
+   * transition styles find the pieces that travel, so a renamed or missing one breaks the animation without
+   * breaking a build. That is why the markup itself is pinned here.
+   */
+  describe('parts the API reference grows its request bar into', () => {
+    /** The reference opens the client as a modal, so that is the layout the parts matter in. */
+    const mountInModal = () => mountWithProps({ layout: 'modal', method: 'get', path: '/pets/{petId}' })
+
+    it.each(['bar', 'method', 'url'])('marks exactly one %s part', (part) => {
+      const { wrapper } = mountInModal()
+
+      // The transition names each part, or the text inside it, and a name that is used twice makes the browser
+      // skip the whole transition.
+      expect(wrapper.findAll(`[data-addressbar-part="${part}"]`)).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('shows the path as plain text in a single element inside the url part', () => {
+      const { wrapper } = mountInModal()
+
+      // The transition styles name this element, which is what the path on the request bar becomes. The path is
+      // written as it is, variables included, so its letters land where the request bar had them.
+      const paths = wrapper.findAll('[data-addressbar-part="url"] [data-testid="code-input-disabled"] > span')
+      expect(paths.map((path) => path.text())).toStrictEqual(['/pets/{petId}'])
+      wrapper.unmount()
+    })
+
+    it('keeps the visible label of every send button in a part of its own', () => {
+      const { wrapper } = mountInModal()
+      const sendButtons = wrapper.findAll('[data-addressbar-action="send"]')
+
+      // A wide client and a narrow client each have a send button of their own, and whichever shows has to carry
+      // the part. The label travels on its own, apart from the button around it, and the text that names the
+      // button for a screen reader stays out of it.
+      expect(sendButtons.length).toBeGreaterThan(0)
+      for (const sendButton of sendButtons) {
+        const labels = sendButton.findAll('[data-addressbar-part="send-label"]')
+        expect(labels.map((label) => label.text())).toStrictEqual(['Send'])
+      }
+
+      // A label anywhere else would share the name of a real one, which makes the browser skip the transition.
+      expect(wrapper.findAll('[data-addressbar-part="send-label"]')).toHaveLength(sendButtons.length)
+      wrapper.unmount()
+    })
+  })
 })

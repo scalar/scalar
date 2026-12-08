@@ -547,11 +547,19 @@ export type ApiReferenceTranslations = {
     headers: string
     pathParameters: string
     queryParameters: string
+    /** Title of the card that shows the request example for an operation. */
+    request?: string
     /** Accessible name describing the request example picker. */
     requestExample?: string
     requestBody: string
     responses: string
+    /** One-word form of `testRequest`, for the button beside an operation's method and path. */
+    test?: string
     testRequest: string
+    /** Announced while the API client downloads after Test Request is pressed. */
+    testRequestLoading?: string
+    /** Shown when the API client could not be downloaded. */
+    testRequestLoadFailed?: string
     webhook: string
     audience: string
     selectedContentType: string
@@ -647,6 +655,8 @@ export type ApiReferenceTranslations = {
   agent: {
     askAi: string
     askAiAgent: string
+    /** Accessible name of the button that sends the question typed into the Ask AI field. */
+    send?: string
     close: string
   }
   mcp: {

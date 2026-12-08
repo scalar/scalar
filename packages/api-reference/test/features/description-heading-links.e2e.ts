@@ -1,9 +1,24 @@
-import { expect, test } from '@playwright/test'
+import { type Locator, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
 const spacer = Array.from({ length: 30 }, () => 'Setup instructions.').join('\n\n')
 const description = (label: string): string =>
   `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.`
+
+/**
+ * Whether a pointer reaches the element itself from its top edge to its bottom edge. A jump can
+ * scroll its heading into the viewport and still leave it behind the request bar, which stays at
+ * the top of a modern operation.
+ */
+const isUncovered = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const x = left + width / 2
+
+    return [top + 1, top + height / 2, top + height - 1].every((y) =>
+      element.contains(element.ownerDocument.elementFromPoint(x, y)),
+    )
+  })
 
 const configurations = [
   { layout: 'modern', pathRouting: undefined },
@@ -46,6 +61,13 @@ for (const { layout, pathRouting } of configurations) {
       await jump.focus()
       await jump.press('Enter')
       await expect(target).toBeInViewport()
+
+      if (layout === 'modern') {
+        // The jump scrolls far enough for the request bar to be stuck at the top of the
+        // operation. The heading lands below the bar, not behind it.
+        await expect(operation.locator('.operation-request-bar')).toBeInViewport()
+        await expect.poll(() => isUncovered(target)).toBe(true)
+      }
     }
   })
 }
@@ -79,4 +101,8 @@ test('jumps to a repeated heading from a mixed-case fragment without punctuation
   await expect(secondHeading).not.toBeInViewport()
   await jump.press('Enter')
   await expect(secondHeading).toBeInViewport()
+
+  // The request bar is stuck at the top of the operation by now, and the heading is clear of it
+  await expect(page.locator('.operation-request-bar')).toBeInViewport()
+  await expect.poll(() => isUncovered(secondHeading)).toBe(true)
 })

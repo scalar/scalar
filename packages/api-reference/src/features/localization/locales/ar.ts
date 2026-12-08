@@ -78,10 +78,14 @@ export const ar = {
     headers: 'الرؤوس',
     pathParameters: 'معاملات المسار',
     queryParameters: 'معاملات الاستعلام',
+    request: 'الطلب',
     requestExample: 'مثال الطلب',
     requestBody: 'جسم الطلب',
     responses: 'الاستجابات',
+    test: 'اختبار',
     testRequest: 'اختبار الطلب',
+    testRequestLoading: 'جارٍ تحميل محرر الطلبات…',
+    testRequestLoadFailed: 'تعذّر تحميل محرر الطلبات. يرجى تحديث الصفحة والمحاولة مرة أخرى.',
     webhook: 'خطاف ويب',
     audience: 'الجمهور',
     selectedContentType: 'نوع المحتوى المحدد',
@@ -119,6 +123,7 @@ export const ar = {
   agent: {
     askAi: 'اسأل الذكاء الاصطناعي',
     askAiAgent: 'اسأل وكيل الذكاء الاصطناعي',
+    send: 'إرسال',
     close: 'إغلاق العميل',
   },
   mcp: {

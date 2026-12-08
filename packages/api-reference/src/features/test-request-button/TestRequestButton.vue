@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { ScreenReader } from '@scalar/blocks/shared'
+import { ScalarLoading, useLoadingState } from '@scalar/components/loading'
 import { ScalarIconPlay } from '@scalar/icons'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
+import { computed, useTemplateRef } from 'vue'
 
 import { useLocalization } from '@/features/localization'
+
+import { useClientLauncher } from './client-launcher'
 
 const {
   id,
@@ -12,6 +16,7 @@ const {
   eventBus,
   exampleName,
   requestBodyCompositionSelection,
+  short,
 } = defineProps<{
   id: string
   method: string
@@ -19,8 +24,59 @@ const {
   eventBus: WorkspaceEventBus
   exampleName?: string
   requestBodyCompositionSelection?: Record<string, number>
+  /**
+   * Shows the one-word label, for a button that sits right beside the request it tests. Its
+   * accessible name stays the full one.
+   */
+  short?: boolean
 }>()
 const { translate } = useLocalization()
+
+const launcher = useClientLauncher()
+const button = useTemplateRef<HTMLButtonElement>('button')
+
+/**
+ * The API client is downloaded the first time it is asked for. The button that asked shows the
+ * wait itself, where the visitor is already looking, and every other button stays as it is.
+ */
+const isLoading = computed<boolean>(
+  () =>
+    launcher?.status.value === 'loading' &&
+    launcher.origin.value === button.value,
+)
+
+/**
+ * What assistive technology reads after the visible label: the request the button tests. The short
+ * label is for the eye only, so the full one leads here instead.
+ *
+ * It is put together here, not in the template, where the space between the two would be the
+ * last thing inside an element and the compiler would drop it.
+ */
+const requestName = computed<string>(() => {
+  const request = `(${method} ${path})`
+
+  return short ? `${translate('operation.testRequest')} ${request}` : request
+})
+
+/**
+ * The one word shows only when the full label holds it, because a visitor who speaks to the
+ * browser says what the button shows, and that has to be part of its name. The two labels are
+ * translated apart, so a configuration that changes only `operation.testRequest` would otherwise
+ * show a word its name does not contain. Such a button shows the full label instead, as it did
+ * before the one word existed.
+ */
+const shortLabel = computed<string>(() => {
+  const full = translate('operation.testRequest')
+  const word = translate('operation.test')
+
+  return full.toLocaleLowerCase().includes(word.toLocaleLowerCase())
+    ? word
+    : full
+})
+
+/** The shared spinner draws from a loading state, which here only ever says "loading" */
+const loader = useLoadingState()
+loader.start()
 
 /** Route via ID and optionally with example name */
 const handleClick = () => {
@@ -33,21 +89,49 @@ const handleClick = () => {
         requestBodyCompositionSelection,
       }),
   }
+
+  if (launcher) {
+    launcher.open(payload, button.value)
+    return
+  }
+
   eventBus.emit('ui:open:client-modal', payload)
 }
 </script>
 <template>
   <!-- Render the Test Request Button -->
   <button
+    ref="button"
+    :aria-busy="isLoading || undefined"
     class="show-api-client-button"
     :method="method"
     type="button"
     @click.stop="handleClick">
-    <ScalarIconPlay
-      class="size-3"
-      weight="fill" />
-    <span>{{ translate('operation.testRequest') }}</span>
-    <ScreenReader>({{ method }} {{ path }})</ScreenReader>
+    <!-- Icon and label are one box, which travels as one when the client opens out of the button -->
+    <span class="show-api-client-button-content">
+      <!-- One box for both icons, so the label does not move when the spinner takes over -->
+      <span
+        aria-hidden="true"
+        class="show-api-client-button-icon"
+        :class="{ 'show-api-client-button-icon--loading': isLoading }">
+        <ScalarIconPlay
+          class="show-api-client-button-play size-3"
+          weight="fill" />
+        <ScalarLoading
+          v-if="isLoading"
+          class="show-api-client-button-loader"
+          :loader
+          size="lg" />
+      </span>
+      <!-- The short label is for the eye only: the name below already holds it -->
+      <span
+        v-if="short"
+        aria-hidden="true"
+        >{{ shortLabel }}</span
+      >
+      <span v-else>{{ translate('operation.testRequest') }}</span>
+    </span>
+    <ScreenReader>{{ requestName }}</ScreenReader>
   </button>
 </template>
 <style scoped>
@@ -82,7 +166,38 @@ const handleClick = () => {
 .show-api-client-button:hover {
   background: var(--scalar-button-1-hover);
 }
-.show-api-client-button svg {
-  margin-right: 4px;
+.show-api-client-button-content {
+  display: flex;
+  align-items: center;
+}
+.show-api-client-button-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 4px;
+}
+/* Drawn over the play icon, on its center */
+.show-api-client-button-loader {
+  position: absolute;
+}
+/*
+ * The spinner takes a moment to fade in (see ScalarLoading), and the play icon leaves on the same
+ * beat. A download that is over at once changes nothing on the button.
+ */
+.show-api-client-button-icon--loading .show-api-client-button-play {
+  animation: show-api-client-button-play-out 0.4s both;
+}
+@keyframes show-api-client-button-play-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 </style>

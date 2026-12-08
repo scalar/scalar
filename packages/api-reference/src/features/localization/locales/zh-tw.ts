@@ -79,10 +79,14 @@ export const zhTw = {
     headers: '請求標頭',
     pathParameters: '路徑參數',
     queryParameters: '查詢參數',
+    request: '請求',
     requestExample: '請求範例',
     requestBody: '請求主體',
     responses: '回應',
+    test: '測試',
     testRequest: '測試請求',
+    testRequestLoading: '正在載入請求編輯器…',
+    testRequestLoadFailed: '無法載入請求編輯器。請重新整理頁面後再試一次。',
     webhook: 'Webhook',
     audience: '適用對象',
     selectedContentType: '已選內容類型',
@@ -120,6 +124,7 @@ export const zhTw = {
   agent: {
     askAi: '詢問 AI',
     askAiAgent: '詢問 AI 助手',
+    send: '傳送',
     close: '關閉用戶端',
   },
   mcp: {

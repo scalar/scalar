@@ -17,7 +17,8 @@ toTest.forEach((source) => {
     const example = await serveExample(source)
     await page.goto(`${example}#tag/authentication/POST/user/signup`)
 
-    await page.getByText('Test Request').first().click()
+    // The button reads "Test" in the modern layout, so find it by the name both layouts give it
+    await page.getByRole('button', { name: 'Test Request (post /user/signup)', exact: true }).click()
 
     const dialog = page.getByRole('dialog', { name: 'API Client' })
     await expect(dialog).toBeVisible()

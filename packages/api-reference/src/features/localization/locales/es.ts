@@ -78,10 +78,14 @@ export const es = {
     headers: 'Encabezados',
     pathParameters: 'Parámetros de ruta',
     queryParameters: 'Parámetros de consulta',
+    request: 'Solicitud',
     requestExample: 'Ejemplo de solicitud',
     requestBody: 'Cuerpo de la solicitud',
     responses: 'Respuestas',
+    test: 'Probar',
     testRequest: 'Probar solicitud',
+    testRequestLoading: 'Cargando editor de solicitudes…',
+    testRequestLoadFailed: 'No se pudo cargar el editor de solicitudes. Actualiza la página e inténtalo de nuevo.',
     webhook: 'Webhook',
     audience: 'Audiencia',
     selectedContentType: 'Tipo de contenido seleccionado',
@@ -120,6 +124,7 @@ export const es = {
   agent: {
     askAi: 'Preguntar a IA',
     askAiAgent: 'Preguntar al agente de IA',
+    send: 'Enviar',
     close: 'Cerrar cliente',
   },
   mcp: {

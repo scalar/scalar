@@ -248,9 +248,11 @@ onBeforeUnmount(() => {
  * hierarchy changes and the breadcrumbs appear.
  * The bar lives inside `.references-container`, so it shares the same
  * container query the sections use to drop their inset on narrow layouts.
+ * The container also holds the height (see Content.vue), for whatever else
+ * sticks to the top and has to rest below the bar.
  */
 .context-bar {
-  height: 48px;
+  height: var(--refs-context-bar-height, 48px);
   padding-inline: 60px;
   box-shadow: inset 0 var(--scalar-border-width) 0 var(--scalar-border-color);
 }

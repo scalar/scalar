@@ -79,10 +79,14 @@ export const pt = {
     headers: 'Cabeçalhos',
     pathParameters: 'Parâmetros de Caminho',
     queryParameters: 'Parâmetros de Consulta',
+    request: 'Requisição',
     requestExample: 'Exemplo de requisição',
     requestBody: 'Corpo da Requisição',
     responses: 'Respostas',
+    test: 'Testar',
     testRequest: 'Testar Requisição',
+    testRequestLoading: 'Carregando editor de requisições…',
+    testRequestLoadFailed: 'Não foi possível carregar o editor de requisições. Atualize a página e tente novamente.',
     webhook: 'Webhook',
     audience: 'Público',
     selectedContentType: 'Tipo de Conteúdo Selecionado',
@@ -121,6 +125,7 @@ export const pt = {
   agent: {
     askAi: 'Perguntar à IA',
     askAiAgent: 'Perguntar ao Agente de IA',
+    send: 'Enviar',
     close: 'Fechar Cliente',
   },
   mcp: {

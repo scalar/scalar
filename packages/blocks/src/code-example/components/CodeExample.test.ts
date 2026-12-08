@@ -1,10 +1,11 @@
 import type { HttpMethod as HttpMethodType } from '@scalar/helpers/http/http-methods'
 import type { AvailableClient } from '@scalar/types/snippetz'
+import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { DOMWrapper, type VueWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 
@@ -2029,6 +2030,281 @@ describe('RequestExample', () => {
 
       await wrapper.setProps({ codeSampleLabel: 'Codebeispiel' })
       expect(scroller.attributes('aria-label')).toBe('Codebeispiel: Shell cURL')
+    })
+  })
+
+  /**
+   * With a `title` the card stops repeating the method and path, which the caller already shows next
+   * to it, and the request example picker moves from the footer into the header: "Request · Example 1".
+   */
+  describe('Title', () => {
+    /** A titled card for an operation whose JSON request body has two named examples */
+    const titledProps = {
+      ...defaultProps,
+      selectedClient: 'shell/curl',
+      title: 'Request',
+    }
+
+    const EXAMPLE_PICKER = '[data-testid="example-picker"]'
+    const CLIENT_PICKER = '[data-testid="client-picker"]'
+
+    /** Where each picker of one kind sits in a card: in its header, or anywhere else in the card */
+    const locatePickers = (wrapper: VueWrapper, selector: string): ('header' | 'elsewhere')[] => {
+      const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
+
+      return wrapper
+        .findAll(selector)
+        .map((picker) => (header.element.contains(picker.element) ? 'header' : 'elsewhere'))
+    }
+
+    /** The innermost element that holds both of the given elements */
+    const closestCommonAncestor = (first: Element, second: Element): Element | null => {
+      let ancestor: Element | null = first
+      while (ancestor && !ancestor.contains(second)) {
+        ancestor = ancestor.parentElement
+      }
+
+      return ancestor
+    }
+
+    /**
+     * Opens the example picker and clicks one of its options, the way a visitor does.
+     *
+     * The options are teleported out of the card, so they are looked up on the page. The card has to
+     * be attached to it.
+     */
+    const chooseExample = async (wrapper: VueWrapper, name: string): Promise<void> => {
+      await wrapper.get(EXAMPLE_PICKER).trigger('click')
+
+      const option = new DOMWrapper(document.body).findAll('[role="option"]').find((choice) => choice.text() === name)
+      expect.assert(option)
+      await option.trigger('click')
+    }
+
+    it('shows the title in place of the method and the header slot', async () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...titledProps, method: 'delete', operation: {} },
+        slots: { header: '<em data-testid="operation-path">/api/test</em>' },
+      })
+      const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
+
+      // The title and the selected client are all the header says
+      expect(header.text()).toMatch(/^Request\s*Shell cURL$/)
+      // The slot is skipped altogether, it does not turn up elsewhere in the card
+      expect(wrapper.find('[data-testid="operation-path"]').exists()).toBe(false)
+
+      // The title is localized by the caller, so it follows a change of language
+      await wrapper.setProps({ title: 'Anfrage' })
+      expect(header.text()).toMatch(/^Anfrage\s*Shell cURL$/)
+    })
+
+    it('names the card after the method and path', async () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...titledProps, method: 'post', path: '/planets/{planetId}' },
+      })
+
+      expect(wrapper.attributes('role')).toBe('group')
+      expect(wrapper.attributes('aria-label')).toBe('Request Example for post /planets/{planetId}')
+
+      // A card without a label points at its header a tick after it is mounted. Such a reference
+      // would win over the label, and the header only says "Request", so there must not be one.
+      await nextTick()
+      expect(wrapper.attributes('aria-labelledby')).toBeUndefined()
+
+      // The card is reused when the visitor moves on to another operation
+      await wrapper.setProps({ method: 'delete', path: '/moons/{moonId}' })
+      expect(wrapper.attributes('aria-label')).toBe('Request Example for delete /moons/{moonId}')
+    })
+
+    it('leaves an untitled card to be named by its header', async () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...defaultProps, method: 'post' },
+        slots: { header: '/planets' },
+      })
+      // The header registers itself with the card during setup, so the reference arrives a tick later
+      await nextTick()
+
+      expect(wrapper.attributes('aria-label')).toBeUndefined()
+      const headingId = wrapper.attributes('aria-labelledby')
+      expect.assert(headingId)
+      expect(wrapper.get(`[id="${headingId}"]`).text()).toMatch(/^Request Example for\s*post\s*\/planets$/)
+    })
+
+    it('moves the example picker into the header, beside the title', () => {
+      const wrapper = mount(RequestExample, { props: titledProps })
+      const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
+
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
+      // Reads "Request · Example 1", followed by the client picker
+      expect(header.text()).toMatch(/^Request\s*·\s*Example 1\s*Shell cURL$/)
+      // With the picker gone from it, the card has nothing left to put in a footer
+      expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
+
+      // The picker belongs with the title. The client picker is an action at the other end of the
+      // header, so whatever holds the title and the example picker together has to leave it out.
+      const title = header.findAll('*').find((element) => element.text() === 'Request')
+      expect.assert(title)
+      const titleGroup = closestCommonAncestor(title.element, header.get(EXAMPLE_PICKER).element)
+      expect(titleGroup?.contains(header.get(CLIENT_PICKER).element)).toBe(false)
+    })
+
+    it('hides the separator dot from assistive technology', () => {
+      const wrapper = mount(RequestExample, { props: titledProps })
+      const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
+
+      // The dot is decoration: read aloud it would only come between the title and the picker.
+      // It is also the only text in the header that is kept back, the title and the pickers are not.
+      const hiddenText = header
+        .findAll('[aria-hidden="true"]')
+        .map((element) => element.text())
+        .filter((text) => text !== '')
+      expect(hiddenText).toStrictEqual(['·'])
+    })
+
+    it('keeps the accessible name and the test id of the example picker', async () => {
+      const wrapper = mount(RequestExample, { props: titledProps })
+      // Found by what it is rather than by its test id, so the test id is not taken for granted
+      const picker = wrapper.getComponent({ name: 'ScalarCardHeader' }).get('button[aria-haspopup="listbox"]')
+
+      expect(picker.attributes('data-testid')).toBe('example-picker')
+      // The purpose comes first, and the visible selection stays part of the name
+      expect(picker.text()).toBe('Example 1')
+      expect(picker.attributes('aria-label')).toBe('Request example: Example 1')
+
+      await wrapper.setProps({ examplePickerLabel: 'Anfragebeispiel' })
+      expect(picker.attributes('aria-label')).toBe('Anfragebeispiel: Example 1')
+    })
+
+    it('emits the same events as the footer picker when another example is chosen', async () => {
+      /** Chooses the second example in a card, and returns everything the card announced about it */
+      const chooseSecondExample = async (
+        title?: string,
+      ): Promise<Record<'exampleKey' | 'selectExample' | 'workspace', unknown>> => {
+        const eventBus = createWorkspaceEventBus()
+        const onWorkspaceEvent = vi.fn()
+        eventBus.onAny(onWorkspaceEvent)
+        const wrapper = mount(RequestExample, {
+          attachTo: document.body,
+          props: { ...titledProps, eventBus, title },
+        })
+        // The two cards really are compared through different pickers
+        expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual([title ? 'header' : 'elsewhere'])
+
+        await chooseExample(wrapper, 'Example 2')
+
+        return {
+          exampleKey: wrapper.emitted('update:exampleKey'),
+          selectExample: wrapper.emitted('selectExample'),
+          workspace: onWorkspaceEvent.mock.calls,
+        }
+      }
+
+      const fromHeader = await chooseSecondExample('Request')
+      const fromFooter = await chooseSecondExample()
+
+      expect(fromHeader).toStrictEqual({
+        exampleKey: [['example1'], ['example2']],
+        selectExample: [['example2']],
+        workspace: [[{ event: 'workspace:update:selected-example', payload: 'example2' }]],
+      })
+      expect(fromHeader).toStrictEqual(fromFooter)
+    })
+
+    it('shows the example chosen in the header picker', async () => {
+      const wrapper = mount(RequestExample, { attachTo: document.body, props: titledProps })
+      const sample = wrapper.getComponent({ name: 'ScalarCodeBlock' })
+      expect(sample.props('content')).toContain('"test": "data"')
+
+      await chooseExample(wrapper, 'Example 2')
+
+      const picker = wrapper.get(EXAMPLE_PICKER)
+      expect(picker.text()).toBe('Example 2')
+      expect(picker.attributes('aria-label')).toBe('Request example: Example 2')
+      expect(sample.props('content')).toContain('"another": "data"')
+      // Choosing an example does not bring a second picker or a footer back
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
+      expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
+    })
+
+    const singleExampleOperation: OperationObject = {
+      requestBody: {
+        content: { 'application/json': { examples: { only: { summary: 'Only example', value: { test: 'data' } } } } },
+      },
+    }
+    const noExamplesOperation: OperationObject = { summary: 'No examples' }
+
+    it.each([
+      { examples: 'a single example', operation: singleExampleOperation },
+      { examples: 'no examples', operation: noExamplesOperation },
+    ])('shows neither a picker nor a separator dot for $examples', ({ operation }) => {
+      const wrapper = mount(RequestExample, { props: { ...titledProps, operation } })
+      const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
+
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual([])
+      // Nothing comes between the title and the client picker, so no dot is left dangling
+      expect(header.text()).toMatch(/^Request\s*Shell cURL$/)
+      expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
+    })
+
+    it('renders the footer slot under the sample and keeps the picker in the header', () => {
+      const wrapper = mount(RequestExample, {
+        props: titledProps,
+        slots: { footer: '<button>Test Request</button>' },
+      })
+
+      // The footer holds what the caller put there and nothing else, so the picker is not shown twice
+      expect(wrapper.getComponent({ name: 'ScalarCardFooter' }).text()).toBe('Test Request')
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
+    })
+
+    it('gives the start of the footer to the footer-start slot', () => {
+      const wrapper = mount(RequestExample, {
+        props: titledProps,
+        slots: { 'footer-start': '<button>Generate SDK</button>' },
+      })
+
+      // Without a title the picker takes this place, and the slot is left out
+      expect(wrapper.getComponent({ name: 'ScalarCardFooter' }).text()).toBe('Generate SDK')
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
+    })
+
+    it('renders both footer slots together', () => {
+      const wrapper = mount(RequestExample, {
+        props: titledProps,
+        slots: {
+          'footer-start': '<button>Generate SDK</button>',
+          footer: '<button>Test Request</button>',
+        },
+      })
+
+      const buttons = wrapper.getComponent({ name: 'ScalarCardFooter' }).findAll('button')
+      expect(buttons.map((button) => button.text())).toStrictEqual(['Generate SDK', 'Test Request'])
+      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
+    })
+
+    it('tells the footer slot which example the header picker selected', async () => {
+      const wrapper = mount(RequestExample, {
+        attachTo: document.body,
+        props: titledProps,
+        slots: { footer: '<template #footer="{ exampleName }"><output>{{ exampleName }}</output></template>' },
+      })
+      const footer = wrapper.getComponent({ name: 'ScalarCardFooter' })
+      expect(footer.text()).toBe('example1')
+
+      await chooseExample(wrapper, 'Example 2')
+
+      expect(footer.text()).toBe('example2')
+    })
+
+    it('keeps the client picker in the header', () => {
+      const wrapper = mount(RequestExample, { props: titledProps })
+
+      // The card has one client picker, and the title does not move it out of the header
+      expect(locatePickers(wrapper, CLIENT_PICKER)).toStrictEqual(['header'])
+
+      const picker = wrapper.get(CLIENT_PICKER)
+      expect(picker.text()).toBe('Shell cURL')
+      expect(picker.attributes('aria-label')).toBe('Change code sample language: Shell cURL')
     })
   })
 })

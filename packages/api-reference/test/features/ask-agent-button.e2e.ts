@@ -6,17 +6,21 @@ import { sources } from '../utils/sources'
 
 const galaxy = sources[0]
 
-/** POST /user/signup, whose request example footer holds the example picker, the agent field and Test Request */
+/**
+ * GET /me, whose row of actions holds the authentication badge, the agent field and Copy as
+ * Markdown, in that order. The field has a control on either side of it there.
+ */
 const getOperation = async (page: Page, configuration?: Partial<HtmlRenderingConfiguration>): Promise<Locator> => {
   const example = await serveExample({ ...galaxy, ...configuration })
-  await page.goto(`${example}#tag/authentication/POST/user/signup`)
+  await page.goto(`${example}#tag/authentication/GET/me`)
 
-  return page.getByRole('region', { name: 'Create a user', exact: true })
+  return page.getByRole('region', { name: 'Get authenticated user', exact: true })
 }
 
 /**
  * Whether a pointer at the centre of the element would reach the element itself. The expanded agent
- * field is drawn over the whole footer, so a control underneath it shows no focus ring and takes no clicks.
+ * field is drawn over the row of actions it sits in, so a control underneath it shows no focus ring
+ * and takes no clicks.
  */
 const isUncovered = (locator: Locator): Promise<boolean> =>
   locator.evaluate((element) => {
@@ -27,47 +31,70 @@ const isUncovered = (locator: Locator): Promise<boolean> =>
   })
 
 test.describe('ask agent button', () => {
-  test('uncovers the example picker when focus moves back to it from a typed question', async ({ page }) => {
+  test('sits in the row of actions, between the authentication badge and Copy as Markdown', async ({ page }) => {
     const operation = await getOperation(page)
-    const picker = operation.getByRole('button', { name: 'Marc' })
+    const requestExample = operation.getByRole('group', { name: 'Request Example for get /me', exact: true })
 
-    await picker.focus()
+    await expect(operation.getByText('Ask AI Agent', { exact: true })).toBeVisible()
+    // One field for the operation. It used to live in the footer of the request example.
+    await expect(operation.getByRole('textbox', { name: 'Ask AI Agent' })).toHaveCount(1)
+    await expect(requestExample).toBeVisible()
+    await expect(requestExample.getByRole('textbox')).toHaveCount(0)
+
+    const badge = (await operation.getByRole('button', { name: 'Auth Required', exact: true }).boundingBox())!
+    const field = (await operation.locator('.agent-button-container').boundingBox())!
+    const copyMarkdown = (await operation.getByRole('button', { name: 'Copy as Markdown', exact: true }).boundingBox())!
+
+    // One line, in reading order
+    expect(field.x).toBeGreaterThanOrEqual(badge.x + badge.width)
+    expect(copyMarkdown.x).toBeGreaterThanOrEqual(field.x + field.width)
+    expect(field.y + field.height / 2).toBeCloseTo(badge.y + badge.height / 2, 0)
+    expect(copyMarkdown.y + copyMarkdown.height / 2).toBeCloseTo(field.y + field.height / 2, 0)
+    // At rest it is one more action of the row, as tall as the button beside it
+    expect(field.height).toBeCloseTo(copyMarkdown.height, 0)
+  })
+
+  test('uncovers Copy as Markdown when focus moves on past the send button', async ({ page }) => {
+    const operation = await getOperation(page)
+    const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
+
+    await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
+    await page.keyboard.type('hello')
+    // The send button, then on to Copy as Markdown
     await page.keyboard.press('Tab')
-    await expect(operation.getByRole('textbox', { name: 'Ask AI Agent' })).toBeFocused()
+    await expect(operation.getByRole('button', { name: 'Send', exact: true })).toBeFocused()
+    await page.keyboard.press('Tab')
+
+    await expect(copyMarkdown).toBeFocused()
+    expect(await isUncovered(copyMarkdown)).toBe(true)
+  })
+
+  test('uncovers the authentication badge when focus moves back to it from a typed question', async ({ page }) => {
+    const operation = await getOperation(page)
+    const badge = operation.getByRole('button', { name: 'Auth Required', exact: true })
+
+    await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')
     await page.keyboard.press('Shift+Tab')
 
-    await expect(picker).toBeFocused()
-    expect(await isUncovered(picker)).toBe(true)
+    await expect(badge).toBeFocused()
+    expect(await isUncovered(badge)).toBe(true)
   })
 
-  test('uncovers Test Request when focus moves on past the send button', async ({ page }) => {
-    const operation = await getOperation(page)
-    const testRequest = operation.getByRole('button', { name: 'Test Request (post /user/signup)', exact: true })
-
-    await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
-    await page.keyboard.type('hello')
-    // The send button, then on to Test Request
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
-
-    await expect(testRequest).toBeFocused()
-    expect(await isUncovered(testRequest)).toBe(true)
-  })
-
-  test('uncovers Test Request in the card without a code sample', async ({ page }) => {
-    // Without any client the card falls back to method, path and the same actions
+  test('uncovers Copy as Markdown in an operation without a code sample', async ({ page }) => {
+    // Without any client there is no request example, and the row of actions stays as it is
     const operation = await getOperation(page, { hiddenClients: true })
-    const testRequest = operation.getByRole('button', { name: 'Test Request (post /user/signup)', exact: true })
+    const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
+    await expect(operation.getByRole('group', { name: /^Request Example/ })).toHaveCount(0)
 
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')
-    // The send button, then on to Test Request
+    // The send button, then on to Copy as Markdown
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
 
-    await expect(testRequest).toBeFocused()
-    expect(await isUncovered(testRequest)).toBe(true)
+    await expect(copyMarkdown).toBeFocused()
+    expect(await isUncovered(copyMarkdown)).toBe(true)
   })
 
   test('keeps the typed question for when the field is focused again', async ({ page }) => {
@@ -83,14 +110,40 @@ test.describe('ask agent button', () => {
     await expect(field).toHaveValue('hello')
   })
 
-  test('uncovers Test Request for the pointer when a typed question is left behind', async ({ page }) => {
+  test('uncovers Copy as Markdown for the pointer when a typed question is left behind', async ({ page }) => {
     const operation = await getOperation(page)
-    const testRequest = operation.getByRole('button', { name: 'Test Request (post /user/signup)', exact: true })
+    const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
 
     await operation.getByText('Ask AI Agent', { exact: true }).click()
     await page.keyboard.type('hello')
-    await operation.getByRole('heading', { name: 'Create a user' }).click()
+    // Open, the field is drawn over the button
+    expect(await isUncovered(copyMarkdown)).toBe(false)
+    await operation.getByRole('heading', { name: 'Get authenticated user' }).click()
 
+    expect(await isUncovered(copyMarkdown)).toBe(true)
+  })
+
+  test('leaves Test Request in the request bar clear while a question is typed', async ({ page }) => {
+    const operation = await getOperation(page)
+    const testRequest = operation.getByRole('button', { name: 'Test Request (get /me)', exact: true })
+
+    await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
+    await page.keyboard.type('hello')
+
+    // The button moved out of the field's way, into the request bar below the row
     expect(await isUncovered(testRequest)).toBe(true)
+  })
+
+  test('takes a press on Test Request while a question is open at 390px', async ({ page }) => {
+    // On a phone the row of actions needs two lines, and the request bar follows right below it
+    await page.setViewportSize({ width: 390, height: 800 })
+    const operation = await getOperation(page)
+
+    await operation.getByText('Ask AI Agent', { exact: true }).click()
+    await page.keyboard.type('hello')
+    // The press takes focus from the field, which closes it. The button has to stay under the pointer.
+    await operation.getByRole('button', { name: 'Test Request (get /me)', exact: true }).click()
+
+    await expect(page.getByRole('dialog', { name: 'API Client', exact: true })).toBeVisible()
   })
 })

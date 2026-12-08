@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
 const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
@@ -18,48 +18,64 @@ const createContent = (path: string) => ({
   },
 })
 
-/** Vertical offset between the path and the client picker in the request example header */
-const getPickerOffset = async (page: Page): Promise<number> => {
-  const path = await page.locator('.request-card .operation-path').boundingBox()
-  const picker = await page.locator('.request-card [data-testid="client-picker"]').boundingBox()
-  return (picker?.y ?? 0) - (path?.y ?? 0)
+/** Header of the request example card. The card is named after its operation, the path itself is not shown in it. */
+const getHeader = (page: Page, path: string): Locator =>
+  page.getByRole('group', { name: `Request Example for get ${path}`, exact: true }).locator('.scalar-card-header')
+
+/** Vertical offset between the title and the client picker in the request example header */
+const getPickerOffset = async (header: Locator): Promise<number> => {
+  const title = await header.getByText('Request', { exact: true }).boundingBox()
+  const picker = await header.getByRole('button', { name: /^Change code sample language/ }).boundingBox()
+  expect(title).not.toBeNull()
+  expect(picker).not.toBeNull()
+
+  return picker!.y - title!.y
 }
 
 test.describe('request example header', () => {
-  test('wraps a long path instead of cutting it off at 390px', async ({ page }) => {
+  test('shows a title instead of the path, with the client picker beside it at 390px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 })
     const example = await serveExample({ content: createContent(LONG_PATH) })
     await page.goto(example)
 
-    const path = page.locator('.request-card .operation-path')
-    await expect(path).toHaveText(LONG_PATH)
-    const clipped = await path.evaluate((element) => {
-      const title = element.closest('.scalar-card-header-title')!
-      return title.scrollWidth > title.clientWidth
-    })
+    const header = getHeader(page, LONG_PATH)
+    await expect(header.getByText('Request', { exact: true })).toBeVisible()
+    // The path lives in the request bar now, so even a long one cannot push the client picker around
+    await expect(header.getByText(LONG_PATH)).toHaveCount(0)
+    const clipped = await header
+      .locator('.scalar-card-header-title')
+      .evaluate((title) => title.scrollWidth > title.clientWidth)
     expect(clipped).toBe(false)
+
+    // Same row, give or take the difference in line height
+    expect(Math.abs(await getPickerOffset(header))).toBeLessThan(10)
   })
 
-  test('moves the client picker below a long path', async ({ page }) => {
+  test('wraps a long path in the request bar instead of cutting it off at 390px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 })
     const example = await serveExample({ content: createContent(LONG_PATH) })
     await page.goto(example)
 
-    const path = page.locator('.request-card .operation-path')
+    const path = page.getByRole('region', { name: 'List items', exact: true }).locator('.operation-request-bar-path')
     await expect(path).toHaveText(LONG_PATH)
-    const pathBox = await path.boundingBox()
-
-    expect(await getPickerOffset(page)).toBeGreaterThanOrEqual(pathBox?.height ?? 0)
+    const { clipped, lines } = await path.evaluate((element) => ({
+      clipped: element.scrollWidth > element.clientWidth,
+      lines: element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+    }))
+    expect(clipped).toBe(false)
+    expect(lines).toBeGreaterThanOrEqual(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 
-  test('keeps the client picker beside a short path', async ({ page }) => {
+  test('keeps the client picker beside the title at 1280px', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     const example = await serveExample({ content: createContent(SHORT_PATH) })
     await page.goto(example)
 
-    await expect(page.locator('.request-card .operation-path')).toHaveText(SHORT_PATH)
+    const header = getHeader(page, SHORT_PATH)
+    await expect(header.getByText('Request', { exact: true })).toBeVisible()
 
     // Same row, give or take the difference in line height
-    expect(Math.abs(await getPickerOffset(page))).toBeLessThan(10)
+    expect(Math.abs(await getPickerOffset(header))).toBeLessThan(10)
   })
 })

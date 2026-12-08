@@ -34,58 +34,118 @@ const keepFocusInInput = (event: MouseEvent): void => {
     @click="inputRef?.focus()"
     @mousedown="keepFocusInInput"
     @submit.prevent="handleSubmit()">
+    <!-- The action at rest. It keeps its place in the row while the field is open. -->
     <ScalarIconSparkle
       class="size-3 shrink-0"
       weight="fill" />
     <div class="ask-agent-scalar-input-label">
       {{ translate('agent.askAiAgent') }}
     </div>
-    <input
-      ref="inputRef"
-      v-model="message"
-      class="ask-agent-scalar-input"
-      :class="{ 'ask-agent-scalar-input-not-empty': message.length > 0 }"
-      :placeholder="translate('agent.askAiAgent')" />
-    <button
-      class="ask-agent-scalar-send"
-      type="submit">
-      <ScalarIconArrowUp
-        class="size-3"
-        weight="bold" />
-    </button>
+    <!-- The field, drawn over the row while focus is inside it -->
+    <div class="ask-agent-field">
+      <ScalarIconSparkle
+        class="ask-agent-field-icon size-3 shrink-0"
+        weight="fill" />
+      <input
+        ref="inputRef"
+        v-model="message"
+        :aria-label="translate('agent.askAiAgent')"
+        class="ask-agent-scalar-input"
+        :class="{ 'ask-agent-scalar-input-not-empty': message.length > 0 }"
+        :placeholder="translate('agent.askAiAgent')" />
+      <button
+        :aria-label="translate('agent.send')"
+        class="ask-agent-scalar-send"
+        type="submit">
+        <ScalarIconArrowUp
+          class="size-3"
+          weight="bold" />
+      </button>
+    </div>
   </form>
 </template>
 <style scoped>
-/** Container */
+/**
+ * Container
+ *
+ * At rest it is one more outlined action beside Copy as Markdown, so it borrows the look of
+ * ScalarButton's outlined variant at that button's size.
+ */
 .agent-button-container {
   position: relative;
-  color: var(--scalar-color-1);
-  background: color-mix(in srgb, var(--scalar-background-3), white 15%);
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  cursor: pointer;
-  padding: 1px 6px;
-  margin-right: 4px;
+  gap: 4px;
+
+  height: 24px;
+  padding: 0 8px;
   border-radius: var(--scalar-radius);
+
+  background: var(--scalar-background-1);
+  box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
+
+  color: var(--scalar-color-1);
+  font-size: var(--scalar-mini);
+  white-space: nowrap;
+  cursor: pointer;
   z-index: 2;
-  height: 100%;
 }
 .agent-button-container:hover:not(:focus-within) {
-  background: color-mix(in srgb, var(--scalar-background-3), white 20%);
+  background: var(--scalar-background-2);
 }
 /*
- * Expanded, the field is drawn over the whole footer, so it only stays open while focus is inside it.
- * Focus moving on to the example picker or Test Request collapses it and uncovers them. A typed
+ * Expanded, the field is drawn over the row of actions it sits in, so it only stays open while
+ * focus is inside it. Focus moving on to another action collapses it and uncovers them. A typed
  * question is kept and comes back with the field.
+ *
+ * The action at rest stays in the row, hidden, so the row keeps its lines and nothing below it
+ * moves. Where the row wraps, it would otherwise get shorter as the field opens and taller as it
+ * closes, and a press that closes it (on Test Request, say) would end somewhere else than it began.
+ * It positions nothing then, so the field is placed against the row.
  */
 .agent-button-container:focus-within {
-  position: absolute;
-  inset: 2px;
-  border-radius: var(--scalar-radius-lg);
-  margin-right: 0;
-  height: auto;
+  position: static;
+  visibility: hidden;
 }
-.agent-button-container:has(.ask-agent-scalar-input:focus-visible) {
+/* At rest the parts of the field sit in the action, where only the empty input takes room */
+.ask-agent-field {
+  display: contents;
+}
+.ask-agent-field-icon {
+  display: none;
+}
+/*
+ * The row decides which edge the field opens from (see `.operation-auth` in ModernLayout.vue). It
+ * is at least wide enough for a question, and never wider than the reference has room for.
+ */
+.agent-button-container:focus-within .ask-agent-field {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  width: max(100%, 22rem);
+  max-width: calc(100cqw - 48px);
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--scalar-radius-lg);
+
+  background: var(--scalar-background-1);
+  box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
+
+  font-size: var(--scalar-small);
+  cursor: text;
+  visibility: visible;
+}
+.agent-button-container:focus-within .ask-agent-field-icon {
+  display: block;
+}
+.ask-agent-field:has(.ask-agent-scalar-input:focus-visible) {
   outline-style: solid;
 }
 /** Input */
@@ -107,16 +167,10 @@ const keepFocusInInput = (event: MouseEvent): void => {
   color: var(--scalar-color-2);
   font-family: inherit;
 }
-/** Input label */
+/** Input label, hidden with the rest of the action while the field is open */
 .ask-agent-scalar-input-label {
-  /** Shown by default */
   color: var(--scalar-color-1);
   font-weight: var(--scalar-semibold);
-  margin-left: 4px;
-}
-.agent-button-container:focus-within .ask-agent-scalar-input-label {
-  /** Hidden when input is focused */
-  display: none;
 }
 /** Send button */
 .ask-agent-scalar-send {

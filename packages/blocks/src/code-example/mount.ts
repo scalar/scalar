@@ -215,8 +215,8 @@ export const createCodeExample = (
     },
   })
 
-  // Render the operation path in the header by default. The reference renders
-  // this via the `#header` slot too, so the standalone block matches its look.
+  // Render the operation path in the header by default. A standalone block has
+  // no request bar beside it, so its own header is where the path belongs.
   const renderHeader = () =>
     h('span', { class: 'font-code text-c-2 min-w-0' }, h(ScalarWrappingText, { text: options.path }))
 

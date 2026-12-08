@@ -336,7 +336,9 @@ provideDocumentOutline('document')
 <template>
   <SectionFlare />
 
-  <div class="references-container">
+  <div
+    class="references-container"
+    :class="{ 'references-container--context-bar': showContextBar }">
     <slot name="start" />
 
     <!-- Render plugins at content.start view -->
@@ -510,5 +512,13 @@ provideDocumentOutline('document')
 .references-container {
   container-name: references-container;
   container-type: inline-size;
+}
+/*
+ * The breadcrumb bar stays under the header for the whole of the content. Its
+ * height is set here, where everything else that sticks to the top can read it
+ * and come to rest below the bar instead of under it.
+ */
+.references-container--context-bar {
+  --refs-context-bar-height: 48px;
 }
 </style>

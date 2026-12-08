@@ -68,7 +68,7 @@ import {
 import { useClipboard } from '@scalar/use-hooks/useClipboard'
 import { useColorMode } from '@scalar/use-hooks/useColorMode'
 import { useDocumentRoot } from '@scalar/use-hooks/useDocumentRoot'
-import { ScalarToasts } from '@scalar/use-toasts'
+import { ScalarToasts, useToasts } from '@scalar/use-toasts'
 import { coerce } from '@scalar/validation'
 import { getAsyncApiServers } from '@scalar/workspace-store/channel-example'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -149,6 +149,11 @@ import {
 } from '@/features/localization'
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
+import {
+  CLIENT_LAUNCHER_SYMBOL,
+  createClientLauncher,
+  type ClientLoadingStatus,
+} from '@/features/test-request-button/client-launcher'
 import { buildModelsIndex } from '@/helpers/build-models-index'
 import { getSystemModePreference } from '@/helpers/color-mode'
 import { downloadDocument } from '@/helpers/download'
@@ -1900,10 +1905,32 @@ const stopReferenceClientEvents = initializeWorkspaceEventHandlers({
   hooks: {},
 })
 const modal = useTemplateRef<HTMLElement>('modal')
-const clientLoadingStatus = ref<'idle' | 'loading' | 'error'>('idle')
+const clientLoadingStatus = ref<ClientLoadingStatus>('idle')
+/**
+ * Test Request buttons open the client through the launcher: the button that asked shows the
+ * download, and the client grows out of the request bar around it.
+ */
+const { launcher: clientLauncher, present: presentClient } =
+  createClientLauncher({
+    eventBus,
+    status: clientLoadingStatus,
+    isReady: () => apiClient.value !== null,
+  })
+provide(CLIENT_LAUNCHER_SYMBOL, clientLauncher)
+/** A failed download is rare and has no place of its own on the page, so it is reported as a toast */
+const { toast } = useToasts()
+watch(clientLoadingStatus, (status) => {
+  if (status === 'error') {
+    toast(
+      apiReferenceLocalization.translate('operation.testRequestLoadFailed'),
+      'error',
+    )
+  }
+})
 const apiClient = useLazyApiClient({
   eventBus,
   status: clientLoadingStatus,
+  present: presentClient,
   load: async () => {
     const { createApiClientModal } = await import('@scalar/api-client/modal')
     return () => {
@@ -3011,14 +3038,17 @@ const sidebarCta = computed((): SidebarCta => {
       </div>
       <!-- Client Modal mount point -->
       <div ref="modal" />
+      <!--
+        The Test Request button shows the download itself. This region is always present, so a
+        screen reader announces the wait when the text appears.
+      -->
       <div
-        v-if="clientLoadingStatus !== 'idle'"
-        class="bg-b-1 text-c-1 fixed right-4 bottom-4 z-[10001] rounded-lg border px-4 py-3 text-sm shadow-lg"
-        :role="clientLoadingStatus === 'error' ? 'alert' : 'status'">
+        class="sr-only"
+        role="status">
         {{
           clientLoadingStatus === 'loading'
-            ? 'Loading request editor…'
-            : 'Could not load the request editor. Refresh the page and try again.'
+            ? apiReferenceLocalization.translate('operation.testRequestLoading')
+            : ''
         }}
       </div>
     </div>
@@ -3348,8 +3378,12 @@ const sidebarCta = computed((): SidebarCta => {
   /*
    * Keyboard focus scrolls a control to the top edge when moving up the page, where the toolbar
    * would cover it. Sections already leave that room through their own scroll margin, and so do
-   * deep-link targets (anything with an id), which keep theirs. Only the content needs it: the
-   * sidebar scrolls on its own, below the toolbar.
+   * deep-link targets (anything with an id), which keep theirs. The ids Headless UI generates for
+   * its pickers and tabs do not make them targets, so those controls get the room too. Only the
+   * content needs it: the sidebar scrolls on its own, below the toolbar.
+   *
+   * Inside an operation the request bar is stuck below the toolbar and takes room of its own
+   * (see ModernLayout.vue).
    */
   .references-shell-card
     .references-rendered
@@ -3362,10 +3396,11 @@ const sidebarCta = computed((): SidebarCta => {
         textarea,
         summary,
         [tabindex]:not([tabindex='-1'])
-      ):not([id])
+      ):not([id]:not([id^='headlessui-']))
     ) {
     scroll-margin-top: calc(
-      var(--refs-content-header-height, var(--refs-header-height)) + 8px
+      var(--refs-content-header-height, var(--refs-header-height)) +
+        var(--refs-operation-bar-clearance, 0px) + 8px
     );
   }
 

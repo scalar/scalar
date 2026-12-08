@@ -155,3 +155,16 @@ When using the standalone `CodeExample` component or `createCodeExample`, pass `
 A code sample is a keyboard tab stop so it can be scrolled, and it is exposed as a named group so screen readers announce it when it receives focus. Override `operation.codeSample` for the API Reference in `localization.translations` to change the name (the selected client's title is appended, e.g. "Code sample: Shell cURL"). The API Client reuses `apiClient.requestCodeSnippet.codeSnippet`.
 
 When using the standalone `CodeExample` component or `createCodeExample`, pass `codeSampleLabel` to supply a localized name. It defaults to English.
+
+### Request bar and Test Request
+
+In the modern layout, each operation shows its method and path in a bar under its title. The bar has a button that copies the path and a **Test** button that opens the API Client. Customize the following labels in `localization.translations`.
+
+- `operation.test` sets the visible label of the button in the request bar. It shows only when `operation.testRequest` contains it (capitals aside), so the visible label is always part of the accessible name; otherwise the button shows `operation.testRequest`. Translate both together.
+- `operation.testRequest` sets the start of that button's accessible name, which the method and path follow, and the visible label of the button in the classic layout.
+- `operation.request` sets the title of the request example card.
+- `operation.testRequestLoading` sets the status announced while the API Client downloads.
+- `operation.testRequestLoadFailed` sets the message shown when the download fails.
+- `actions.copyEndpointUrl` sets the label of the button that copies the path.
+
+When using the standalone `CodeExample` component, pass `title` to show a localized title in the card header in place of the method and the `header` slot. The request example picker then sits beside the title.

@@ -78,10 +78,14 @@ export const en = {
     headers: 'Headers',
     pathParameters: 'Path Parameters',
     queryParameters: 'Query Parameters',
+    request: 'Request',
     requestExample: 'Request example',
     requestBody: 'Request Body',
     responses: 'Responses',
+    test: 'Test',
     testRequest: 'Test Request',
+    testRequestLoading: 'Loading request editor…',
+    testRequestLoadFailed: 'Could not load the request editor. Refresh the page and try again.',
     webhook: 'Webhook',
     audience: 'Audience',
     selectedContentType: 'Selected Content Type',
@@ -120,6 +124,7 @@ export const en = {
   agent: {
     askAi: 'Ask AI',
     askAiAgent: 'Ask AI Agent',
+    send: 'Send',
     close: 'Close Client',
   },
   mcp: {

@@ -79,10 +79,14 @@ export const fr = {
     headers: 'En-têtes',
     pathParameters: 'Paramètres de chemin',
     queryParameters: 'Paramètres de requête',
+    request: 'Requête',
     requestExample: 'Exemple de requête',
     requestBody: 'Corps de la requête',
     responses: 'Réponses',
+    test: 'Tester',
     testRequest: 'Tester la requête',
+    testRequestLoading: 'Chargement de l’éditeur de requêtes…',
+    testRequestLoadFailed: 'Impossible de charger l’éditeur de requêtes. Actualisez la page et réessayez.',
     webhook: 'Webhook',
     audience: 'Public',
     selectedContentType: 'Type de contenu sélectionné',
@@ -121,6 +125,7 @@ export const fr = {
   agent: {
     askAi: 'Demander à l’IA',
     askAiAgent: 'Demander à l’agent IA',
+    send: 'Envoyer',
     close: 'Fermer le client',
   },
   mcp: {

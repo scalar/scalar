@@ -48,20 +48,20 @@ const selectSearchOperation = async (search: Locator, name: string): Promise<voi
   await input.press('Enter')
 }
 
+/** Whether a pointer reaches the element itself from its top edge to its bottom edge, with nothing drawn over it */
+const isUncovered = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    const x = left + width / 2
+    return [top + 1, top + height / 2, top + height - 1].every((y) =>
+      element.contains(element.ownerDocument.elementFromPoint(x, y)),
+    )
+  })
+
 const expectHeadingVisible = async (page: Page, name: string): Promise<void> => {
   const heading = page.getByRole('heading', { name, exact: true })
   await expect(heading).toBeInViewport({ ratio: 1 })
-  await expect
-    .poll(() =>
-      heading.evaluate((element) => {
-        const { left, top, width, height } = element.getBoundingClientRect()
-        const x = left + width / 2
-        return [top + 1, top + height / 2, top + height - 1].every((y) =>
-          element.contains(element.ownerDocument.elementFromPoint(x, y)),
-        )
-      }),
-    )
-    .toBe(true)
+  await expect.poll(() => isUncovered(heading)).toBe(true)
 }
 
 const openClippedSearch = async (search: Locator): Promise<void> => {
@@ -1325,7 +1325,7 @@ test.describe('registered host header', () => {
     await openSearch(sidebar.getByRole('button', { name: /Search/ }))
   })
 
-  test('keeps desktop breadcrumbs and examples below registered headers', async ({ page }) => {
+  test('keeps desktop breadcrumbs, the request bar and examples below registered headers', async ({ page }) => {
     await page.setViewportSize({ width: 1480, height: 800 })
     await page.goto(`${server.url}?nested-tags`)
     // Leave room for the example to pin while the operation scrolls.
@@ -1335,15 +1335,19 @@ test.describe('registered host header', () => {
 
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
     const example = operation.locator('.examples')
+    const requestBar = operation.locator('.operation-request-bar')
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(example).toBeVisible()
     await operation.evaluate((element) => {
       window.scrollBy({ top: element.getBoundingClientRect().top + 160, behavior: 'instant' })
     })
 
+    // The request bar rests below the 48px breadcrumb, and the examples keep level with the bar.
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await expect.poll(() => topOf(breadcrumb)).toBe(96)
-    await expect.poll(() => topOf(example)).toBe(120)
+    await expect.poll(() => topOf(requestBar)).toBe(168)
+    await expect.poll(() => topOf(example)).toBe(168)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     // A header over the content column can leave the sidebar at its normal inset.
     const hostHeader = page.getByRole('banner', { name: 'Host navigation' })
@@ -1353,11 +1357,15 @@ test.describe('registered host header', () => {
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await expect.poll(() => topOf(breadcrumb)).toBe(120)
-    await expect.poll(() => topOf(example)).toBe(144)
+    await expect.poll(() => topOf(requestBar)).toBe(192)
+    await expect.poll(() => topOf(example)).toBe(192)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     await page.addStyleTag({ content: '.scalar-api-reference { --scalar-custom-header-height: 160px; }' })
     await expect.poll(() => topOf(breadcrumb)).toBe(160)
-    await expect.poll(() => topOf(example)).toBe(184)
+    await expect.poll(() => topOf(requestBar)).toBe(232)
+    await expect.poll(() => topOf(example)).toBe(232)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
     await breadcrumb.getByRole('button', { name: 'Projects', exact: true }).click()
   })
 

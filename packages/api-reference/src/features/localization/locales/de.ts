@@ -79,10 +79,14 @@ export const de = {
     headers: 'Header',
     pathParameters: 'Pfadparameter',
     queryParameters: 'Query-Parameter',
+    request: 'Anfrage',
     requestExample: 'Anfragebeispiel',
     requestBody: 'Request Body',
     responses: 'Antworten',
+    test: 'Testen',
     testRequest: 'Request testen',
+    testRequestLoading: 'Anfrage-Editor wird geladen…',
+    testRequestLoadFailed: 'Der Anfrage-Editor konnte nicht geladen werden. Lade die Seite neu und versuche es erneut.',
     webhook: 'Webhook',
     audience: 'Zielgruppe',
     selectedContentType: 'Ausgewählter Inhaltstyp',
@@ -121,6 +125,7 @@ export const de = {
   agent: {
     askAi: 'KI fragen',
     askAiAgent: 'KI-Agent fragen',
+    send: 'Senden',
     close: 'Client schließen',
   },
   mcp: {

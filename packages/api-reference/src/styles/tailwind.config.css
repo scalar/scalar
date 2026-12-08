@@ -49,6 +49,14 @@
  * under no-preference and are untouched. Written with Tailwind's own
  * `motion-reduce` variant so this block and any `motion-reduce:` utility can
  * never disagree on the query.
+ *
+ * The `step-start` timing makes each of those tiny transitions jump to its end
+ * value the moment it starts. Without it, a value that is meant to switch at
+ * once (`visibility 0s`) becomes a real transition of its own, so a script that
+ * reads it in the same task still sees the old value. That is how the client
+ * dialog lost its initial focus: `showModal()` looked for something to focus
+ * while the dialog was still `hidden`, found nothing and left focus on the
+ * page. Delays still hold the start value, and `transitionend` still fires.
  */
 .scalar-app {
   @variant motion-reduce {
@@ -58,6 +66,7 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-timing-function: step-start !important;
       scroll-behavior: auto !important;
     }
   }

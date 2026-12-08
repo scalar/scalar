@@ -78,10 +78,14 @@ export const zhCn = {
     headers: '请求头',
     pathParameters: '路径参数',
     queryParameters: '查询参数',
+    request: '请求',
     requestExample: '请求示例',
     requestBody: '请求体',
     responses: '响应',
+    test: '测试',
     testRequest: '测试请求',
+    testRequestLoading: '正在加载请求编辑器…',
+    testRequestLoadFailed: '无法加载请求编辑器。请刷新页面后重试。',
     webhook: 'Webhook',
     audience: '受众',
     selectedContentType: '已选内容类型',
@@ -119,6 +123,7 @@ export const zhCn = {
   agent: {
     askAi: '询问 AI',
     askAiAgent: '询问 AI 助手',
+    send: '发送',
     close: '关闭客户端',
   },
   mcp: {

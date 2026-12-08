@@ -86,4 +86,18 @@ const { translate } = useLocalization()
     opacity: 0;
   }
 }
+
+/*
+ * The API reference can open the client in a view transition that grows its request bar into the
+ * address bar (see `data-scalar-request-morph` in AddressBar.vue). The transition animates the
+ * client in by itself and needs it fully drawn when the browser captures it, so the fade above
+ * stands down for as long as the root element carries the attribute.
+ */
+:root[data-scalar-request-morph] .scalar-client,
+:root[data-scalar-request-morph] .scalar-client::backdrop {
+  transition: none;
+}
+:root[data-scalar-request-morph='to'] .scalar-client[open] {
+  view-transition-name: scalar-request-client;
+}
 </style>

@@ -79,10 +79,14 @@ export const ru = {
     headers: 'Заголовки',
     pathParameters: 'Параметры пути',
     queryParameters: 'Query-параметры',
+    request: 'Запрос',
     requestExample: 'Пример запроса',
     requestBody: 'Тело запроса',
     responses: 'Ответы',
+    test: 'Проверить',
     testRequest: 'Проверить запрос',
+    testRequestLoading: 'Загрузка редактора запросов…',
+    testRequestLoadFailed: 'Не удалось загрузить редактор запросов. Обновите страницу и попробуйте ещё раз.',
     webhook: 'Вебхук',
     audience: 'Аудитория',
     selectedContentType: 'Выбранный тип содержимого',
@@ -121,6 +125,7 @@ export const ru = {
   agent: {
     askAi: 'Спросить AI',
     askAiAgent: 'Спросить AI-агента',
+    send: 'Отправить',
     close: 'Закрыть клиент',
   },
   mcp: {
