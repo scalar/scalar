@@ -44,6 +44,7 @@ Read only the guide for the application's framework. These are routing hints and
 | --- | --- | --- |
 | HTML or vanilla JavaScript | `@scalar/api-reference` | `createApiReference('#app', { url })`; [HTML/JS](https://scalar.com/products/api-references/integrations/html-js) |
 | Vue | `@scalar/api-reference` | `ApiReference` component with a `configuration` prop; [Vue](https://scalar.com/products/api-references/integrations/vue) |
+| Angular | `@scalar/angular` | `Scalar` standalone component with a `configuration` input and `@scalar/angular/style.css`; [Angular](https://scalar.com/products/api-references/integrations/angular) |
 | React | `@scalar/api-reference-react` | `ApiReferenceReact` with a `configuration` prop; [React](https://scalar.com/products/api-references/integrations/react) |
 | Next.js standalone route | `@scalar/nextjs-api-reference` | `ApiReference` returns a route handler; [Next.js](https://scalar.com/products/api-references/integrations/nextjs) |
 | Nuxt | `@scalar/nuxt` | Nuxt module with `scalar` configuration; [Nuxt](https://scalar.com/products/api-references/integrations/nuxt) |

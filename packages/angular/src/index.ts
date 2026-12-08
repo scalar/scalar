@@ -18,6 +18,12 @@ export type {
   ApiReferenceConfigurationWithMultipleSources,
 } from '@scalar/types/api-reference'
 
+/** Set the same default integration metadata for single and multi-document configurations. */
+const withIntegration = (configuration: AnyApiReferenceConfiguration): AnyApiReferenceConfiguration =>
+  Array.isArray(configuration)
+    ? configuration.map((source) => ({ _integration: 'angular', ...source }))
+    : { _integration: 'angular', ...configuration }
+
 /** Renders Scalar API Reference in a standalone Angular component. */
 @Component({
   selector: 'scalar',
@@ -41,12 +47,19 @@ export class Scalar {
 
     effect(() => {
       const configuration = this.configuration()
-      this.reference?.updateConfiguration(configuration)
+      this.reference?.updateConfiguration(withIntegration(configuration))
     })
   }
 
   private async mountReference(): Promise<void> {
     try {
+      // Angular's bundler does not supply these flags for Vue's esm-bundler build.
+      Object.assign(globalThis, {
+        __VUE_OPTIONS_API__: true,
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true,
+        __VUE_PROD_DEVTOOLS__: false,
+      })
+
       const { createApiReference } = await import('@scalar/api-reference')
 
       if (this.destroyRef.destroyed) {
@@ -54,7 +67,7 @@ export class Scalar {
       }
 
       // Read the latest input in case it changed while the renderer was loading.
-      const reference = createApiReference(this.mount().nativeElement, this.configuration())
+      const reference = createApiReference(this.mount().nativeElement, withIntegration(this.configuration()))
       this.reference = reference
       this.destroyRef.onDestroy(() => reference.destroy())
     } catch (error) {

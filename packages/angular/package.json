@@ -24,7 +24,7 @@
   "scripts": {
     "build": "ngc -p tsconfig.json",
     "test": "pnpm build && vitest run",
-    "types:check": "ngc -p tsconfig.json --noEmit"
+    "types:check": "ngc -p tsconfig.test.json --noEmit"
   },
   "type": "module",
   "main": "./dist/index.js",

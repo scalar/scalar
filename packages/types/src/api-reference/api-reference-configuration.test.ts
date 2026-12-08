@@ -291,6 +291,7 @@ describe('api-reference-configuration', () => {
     it('validates integration enum values', () => {
       const validIntegrations = [
         'adonisjs',
+        'angular',
         'astro',
         'docusaurus',
         'dotnet',
@@ -316,7 +317,7 @@ describe('api-reference-configuration', () => {
       ]
 
       validIntegrations.forEach((integration) => {
-        expect(() => apiReferenceConfigurationSchema.parse({ _integration: integration })).not.toThrow()
+        expect(apiReferenceConfigurationSchema.parse({ _integration: integration })._integration).toBe(integration)
       })
 
       expect(() => apiReferenceConfigurationSchema.parse({ _integration: 'invalid-integration' })).toThrow()

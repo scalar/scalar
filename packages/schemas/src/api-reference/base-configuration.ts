@@ -118,6 +118,7 @@ export const baseConfigurationSchema = object({
   _integration: optional(
     union([
       literal('adonisjs'),
+      literal('angular'),
       literal('astro'),
       literal('docusaurus'),
       literal('dotnet'),
