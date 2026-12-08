@@ -7,14 +7,14 @@ Blocks are individual pieces of API documentation that you can embed in your own
 | Block                                                   | Import                                    | Usage                                                                                                |
 | ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [Code Example](code-example.md)                         | `@scalar/blocks/code-example`             | JavaScript mounting helper or Vue component for request snippets, with client and example selection. |
-| [Schema](schema.md)                                     | `@scalar/blocks/schema`                   | Vue component for schema properties, constraints, and compositions.                                  |
+| [Schema](schema.md)                                     | `@scalar/blocks/schema`                   | JavaScript mounting helper or Vue component for schema properties, constraints, and compositions.    |
 | [Specification Extensions](specification-extensions.md) | `@scalar/blocks/specification-extensions` | Vue component for selected extension values, including nested objects and arrays.                    |
 
-These entry points are available in `@scalar/blocks@0.5.2`. The examples below assume a bundler such as Vite that supports package imports and CSS imports.
+The examples below assume a bundler such as Vite that supports package imports and CSS imports.
 
 ## Installation
 
-For the JavaScript Code Example helper, install the block package and the workspace store used to load your API description:
+For the JavaScript Code Example and Schema helpers, install the block package and the workspace store used to load your API description.
 
 ```bash
 npm install @scalar/blocks @scalar/workspace-store
@@ -87,4 +87,4 @@ Import `@scalar/blocks/style.css` once in your application. For direct Vue compo
 
 Components with floating controls also need `ScalarTeleportRoot` from `@scalar/components/teleport` inside that wrapper. The Vue examples show this setup where needed; install `@scalar/components` when importing it directly.
 
-`createCodeExample` supplies both wrappers itself. Its `darkMode` option forces light or dark mode; when omitted, it inherits the host page's theme. Schema and Specification Extensions currently have no equivalent JavaScript mounting helpers: use them in a Vue 3 application.
+`createCodeExample` and `createSchema` supply both wrappers. Pass `darkMode` to choose light or dark mode. By default, both helpers inherit the host page's theme.

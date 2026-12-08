@@ -5,6 +5,7 @@ export { type RenderedExample, getRenderedExample, normalizeRenderedExamples } f
 export { getSchemaType } from './get-schema-type'
 export { getTypeSignatureTokens } from './get-type-signature-tokens'
 export { hasComplexArrayItems } from './has-complex-array-items'
+export { isDisplaySchemaObject } from './is-display-schema-object'
 export { isModelLinkable } from './is-model-linkable'
 export { isTypeObject } from './is-type-object'
 export { optimizeValueForDisplay } from './optimize-value-for-display'
