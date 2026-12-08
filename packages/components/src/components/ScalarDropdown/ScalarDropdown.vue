@@ -189,6 +189,18 @@ onClickOutside(menuRef, handleClose, {
   ignore: [computed(() => floatingRef.value?.targetRef)],
 })
 
+/*
+ * A dropdown that is only created when its target is first used missed that first click or key.
+ * Its parent hands it over through these instead of dispatching the event again, which every
+ * listener on the page (analytics included) would count as a second use.
+ */
+defineExpose({
+  /** Opens or closes the dropdown as a click on the target does, and moves the focus into the menu */
+  handleTargetClick,
+  /** Opens the dropdown as a key pressed on the target does, and picks the first or last item */
+  handleTargetKeydown,
+})
+
 defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 </script>
