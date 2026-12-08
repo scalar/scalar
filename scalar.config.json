@@ -3550,6 +3550,12 @@
                         "filepath": "documentation/guides/blocks/code-example.md",
                         "type": "page"
                       },
+                      "operation": {
+                        "title": "Operation",
+                        "description": "Embed a complete OpenAPI operation with request and response schemas, interactive examples, and code samples.",
+                        "filepath": "documentation/guides/blocks/operation.md",
+                        "type": "page"
+                      },
                       "schema": {
                         "title": "Schema",
                         "description": "Render schema properties, constraints, and compositions in your Vue application.",

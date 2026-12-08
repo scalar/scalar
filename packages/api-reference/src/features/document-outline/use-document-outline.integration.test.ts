@@ -1,3 +1,4 @@
+import { provideDocumentOutline } from '@scalar/blocks/shared'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -9,8 +10,6 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import Operation from '@/features/Operation/Operation.vue'
-
-import { provideDocumentOutline } from './use-document-outline'
 
 const eventBus = createWorkspaceEventBus()
 const workspaceStore = createWorkspaceStore()

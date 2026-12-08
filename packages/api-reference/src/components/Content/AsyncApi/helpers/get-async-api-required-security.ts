@@ -1,7 +1,6 @@
+import { type RequiredSecurity, getRequiredSecurity } from '@scalar/blocks/operation/reference'
 import type { AsyncApiDocument, AsyncApiOperationObject } from '@scalar/types/asyncapi/3.1'
 import { getAsyncApiSecurityRequirements, getAsyncApiSecuritySchemes } from '@scalar/workspace-store/channel-example'
-
-import { type RequiredSecurity, getRequiredSecurity } from '@/features/Operation/helpers/get-required-security'
 
 /**
  * Build the required-security model for an AsyncAPI operation so the shared

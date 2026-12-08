@@ -1,1 +1,1 @@
-export { default as TestRequestButton } from './TestRequestButton.vue'
+export { TestRequestButton } from '@scalar/blocks/operation/reference'

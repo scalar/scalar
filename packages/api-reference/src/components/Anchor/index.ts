@@ -1,1 +1,1 @@
-export { default as Anchor } from './Anchor.vue'
+export { Anchor } from '@scalar/blocks/shared'

@@ -4,6 +4,7 @@ Embed individual pieces of API documentation in your own application.
 
 - [Getting Started](https://scalar.com/products/api-references/blocks/getting-started)
 - [Code Example](https://scalar.com/products/api-references/blocks/code-example): request snippets with a JavaScript mounting helper or Vue component.
+- [Operation](https://scalar.com/products/api-references/blocks/operation): a full OpenAPI operation with request and response examples.
 - [Schema](https://scalar.com/products/api-references/blocks/schema): schema properties and compositions with a JavaScript mounting helper or Vue component.
 - [Specification Extensions](https://scalar.com/products/api-references/blocks/specification-extensions): selected extension values for Vue.
 
@@ -66,7 +67,7 @@ Hosts pass `scrollTargetId`, `specificationExtension`, and `expansion` as props.
 - `@scalar/blocks/schema/helpers` exposes the schema classification, composition, naming, ordering, and keyboard helpers shared with those host rows.
 - `@scalar/blocks/shared` exposes the general-purpose `Badge` and `ScreenReader` components.
 
-These entry points are supported package APIs. Implementation components such as composition selectors, enum lists, breadcrumbs, and copy-link buttons stay private to the schema renderer.
+These entry points are supported package APIs. `@scalar/blocks/operation/reference` and the renderer helpers in `@scalar/blocks/shared` (`Anchor`, `CopyMarkdownButton`, `LinkList`, `OperationPath`, `SectionHeaderTag`, `XBadges`, and the outline, intersection, badge, and extension helpers) are internal to Scalar API Reference. Use `@scalar/blocks/operation` to embed an operation. Implementation components such as composition selectors, enum lists, breadcrumbs, and copy-link buttons stay private to the schema renderer.
 
 ### Schema workbench and snapshots
 

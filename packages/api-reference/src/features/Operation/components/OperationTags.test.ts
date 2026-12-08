@@ -1,11 +1,10 @@
+import { OperationTags } from '@scalar/blocks/operation/reference'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import { provideLocalization } from '@/features/localization'
-
-import OperationTags from './OperationTags.vue'
 
 const document: OpenApiDocument = {
   openapi: '3.2.1',

@@ -11,7 +11,7 @@ import {
   SectionHeaderTag,
 } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 
 const {
   id,

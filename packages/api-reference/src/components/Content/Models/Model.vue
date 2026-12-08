@@ -9,7 +9,7 @@ import type {
 import { useTemplateRef } from 'vue'
 
 import { SpecificationExtension } from '@/features/specification-extension'
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 
 import ClassicLayout from './components/ClassicLayout.vue'
 import ModernLayout from './components/ModernLayout.vue'

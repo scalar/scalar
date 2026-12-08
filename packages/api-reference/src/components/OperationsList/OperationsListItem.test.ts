@@ -10,10 +10,6 @@ import OperationsListItem from './OperationsListItem.vue'
 
 enableAutoUnmount(afterEach)
 
-vi.mock('@/features/Operation/helpers/operation-stability', () => ({
-  isOperationDeprecated: vi.fn(),
-}))
-
 describe('OperationsListItem', () => {
   const createMockOperation = (overrides: Partial<TraversedOperation> = {}): TraversedOperation => ({
     type: 'operation',
@@ -109,10 +105,7 @@ describe('OperationsListItem', () => {
   })
 
   describe('deprecation', () => {
-    it('applies deprecated class when operation is deprecated', async () => {
-      const { isOperationDeprecated } = await import('@/features/Operation/helpers/operation-stability')
-      vi.mocked(isOperationDeprecated).mockReturnValue(true)
-
+    it('applies deprecated class when operation is deprecated', () => {
       const operation = createMockOperation({ isDeprecated: true })
 
       const wrapper = mount(OperationsListItem, {
@@ -122,10 +115,7 @@ describe('OperationsListItem', () => {
       expect(wrapper.find('.deprecated').exists()).toBe(true)
     })
 
-    it('does not apply deprecated class when operation is not deprecated', async () => {
-      const { isOperationDeprecated } = await import('@/features/Operation/helpers/operation-stability')
-      vi.mocked(isOperationDeprecated).mockReturnValue(false)
-
+    it('does not apply deprecated class when operation is not deprecated', () => {
       const operation = createMockOperation()
 
       const wrapper = mount(OperationsListItem, {
@@ -135,10 +125,7 @@ describe('OperationsListItem', () => {
       expect(wrapper.find('.deprecated').exists()).toBe(false)
     })
 
-    it('does not apply deprecated class for webhooks', async () => {
-      const { isOperationDeprecated } = await import('@/features/Operation/helpers/operation-stability')
-      vi.mocked(isOperationDeprecated).mockReturnValue(true)
-
+    it('does not apply deprecated class for webhooks', () => {
       const webhook = createMockWebhook()
 
       const wrapper = mount(OperationsListItem, {
@@ -146,8 +133,6 @@ describe('OperationsListItem', () => {
       })
 
       expect(wrapper.find('.deprecated').exists()).toBe(false)
-      // The component calls isOperationDeprecated for all operations, but webhooks don't get the deprecated class
-      // because they don't have an 'operation' property that can be deprecated
     })
   })
 

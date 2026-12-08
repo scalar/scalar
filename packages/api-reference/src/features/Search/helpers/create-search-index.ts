@@ -1,3 +1,4 @@
+import { isResponseKey } from '@scalar/blocks/operation/reference'
 import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { DEFAULT_MODELS_SECTION_LABEL, type ModelsSectionLabel } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
@@ -17,7 +18,6 @@ import type {
 import type { FuseData } from '@/features/Search/types'
 import { getAsyncApiModelSchema } from '@/helpers/get-async-api-model-schema'
 import { isIntroductionEntry } from '@/helpers/is-introduction-entry'
-import { isResponseKey } from '@/helpers/is-response-key'
 import { createSearchFieldExtractor, extractParameterDescriptions, extractParameterNames } from '@/helpers/openapi'
 
 import { createAsyncApiSearchEntry } from './create-async-api-search-entry'

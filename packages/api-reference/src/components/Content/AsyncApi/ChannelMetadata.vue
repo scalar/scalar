@@ -2,7 +2,7 @@
 import { ScalarCopy } from '@scalar/components/copy'
 import { computed } from 'vue'
 
-import OperationPath from '@/components/OperationPath.vue'
+import { OperationPath } from '@scalar/blocks/shared'
 import { useLocalization } from '@/features/localization'
 
 const { address } = defineProps<{ address?: string | null }>()

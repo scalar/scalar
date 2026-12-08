@@ -22,7 +22,7 @@ import {
   SectionHeaderTag,
 } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
-import ParameterList from '@/features/Operation/components/ParameterList.vue'
+import { ParameterList } from '@scalar/blocks/operation/reference'
 import { SpecificationExtension } from '@/features/specification-extension'
 
 import AsyncApiDocumentation from './AsyncApiDocumentation.vue'

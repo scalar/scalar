@@ -1,12 +1,13 @@
 # Blocks
 
-Blocks are individual pieces of API documentation that you can embed in your own UI. Use a request snippet, a schema, or extension values without rendering a full API reference.
+Blocks are individual pieces of API documentation that you can embed in your own UI. Embed a request snippet, a complete operation, a schema, or extension values.
 
 ## Available blocks
 
 | Block                                                   | Import                                    | Usage                                                                                                |
 | ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [Code Example](code-example.md)                         | `@scalar/blocks/code-example`             | JavaScript mounting helper or Vue component for request snippets, with client and example selection. |
+| [Operation](operation.md)                              | `@scalar/blocks/operation`                | JavaScript mounting helper or Vue component for a full OpenAPI operation, with interactive examples. |
 | [Schema](schema.md)                                     | `@scalar/blocks/schema`                   | JavaScript mounting helper or Vue component for schema properties, constraints, and compositions.    |
 | [Specification Extensions](specification-extensions.md) | `@scalar/blocks/specification-extensions` | Vue component for selected extension values, including nested objects and arrays.                    |
 
@@ -14,7 +15,7 @@ The examples below assume a bundler such as Vite that supports package imports a
 
 ## Installation
 
-For the JavaScript Code Example and Schema helpers, install the block package and the workspace store used to load your API description.
+For the JavaScript Code Example, Operation, and Schema helpers, install the block package and the workspace store used to load your API description.
 
 ```bash
 npm install @scalar/blocks @scalar/workspace-store
@@ -73,11 +74,11 @@ const block = createCodeExample('#code-example', {
 
 To load an existing API description instead, replace `document` with `url: '/openapi.json'`. Await `store.addDocument()` before mounting. The operation must exist in the store's active OpenAPI document.
 
-See [Code Example](code-example.md) for options, shared selections, Vue usage, and cleanup.
+See [Code Example](code-example.md) for options, shared selections, Vue usage, and cleanup. To embed the operation details alongside request and response examples, see [Operation](operation.md).
 
 ## Styles and Vue components
 
-Import `@scalar/blocks/style.css` once in your application. For direct Vue components, put the blocks inside a `scalar-app` wrapper so their scoped utility styles apply. Use `light-mode` or `dark-mode` on that wrapper to choose a color mode:
+Import `@scalar/blocks/style.css` once in your application. When using `CodeExample`, `Schema`, or `SpecificationExtensions` directly in Vue, put the components inside a `scalar-app` wrapper so their scoped utility styles apply. Use `light-mode` or `dark-mode` on that wrapper to choose a color mode:
 
 ```html
 <div class="scalar-app light-mode">
@@ -87,4 +88,4 @@ Import `@scalar/blocks/style.css` once in your application. For direct Vue compo
 
 Components with floating controls also need `ScalarTeleportRoot` from `@scalar/components/teleport` inside that wrapper. The Vue examples show this setup where needed; install `@scalar/components` when importing it directly.
 
-`createCodeExample` and `createSchema` supply both wrappers. Pass `darkMode` to choose light or dark mode. By default, both helpers inherit the host page's theme.
+`createCodeExample`, `createOperation`, `createSchema`, and the `Operation` component supply both wrappers. Pass `darkMode` to choose light or dark mode, or omit it to inherit the host page's color mode.

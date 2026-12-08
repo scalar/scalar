@@ -1,10 +1,9 @@
+import { ParameterListItem } from '@scalar/blocks/operation/reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
 import type { TraversedAsyncApiChannel, TraversedAsyncApiMessage } from '@scalar/workspace-store/schemas/navigation'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-
-import ParameterListItem from '@/features/Operation/components/ParameterListItem.vue'
 
 import Channel from './Channel.vue'
 import Message from './Message.vue'

@@ -1,27 +1,22 @@
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import type { AvailableClients } from '@scalar/snippetz'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
-import {
-  getPathItemOperation,
-  getPathItemServerTarget,
-} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { getPathItemServerTarget } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { EXTERNAL_EXAMPLES } from '@scalar/workspace-store/helpers/use-external-examples'
-import { generateClientMutators } from '@scalar/workspace-store/mutators'
 import {
   type SecuritySchemeObjectSecret,
   getOperationServerScope,
   prepareServer,
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
-import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type App, createApp, h, reactive } from 'vue'
 
+import { getOperationPath } from '../shared/get-operation-path'
 import { getWrapperClass, resolveMountElement } from '../shared/mount'
+import { subscribeSelections } from '../shared/subscribe-selections'
 import CodeExample, { type CodeExampleProps } from './components/CodeExample.vue'
 import { generateClientOptions } from './helpers/generate-client-options'
 import { type CreateAsyncApiCodeExampleOptions, createAsyncApiCodeExample } from './mount-asyncapi'
@@ -83,26 +78,6 @@ export const createCodeExample = (
   const eventBus = createWorkspaceEventBus()
   const clientOptions = generateClientOptions()
 
-  // Persist client changes back to the store. The block emits
-  // `workspace:update:selected-client` on its private bus when the user picks a
-  // client; without this subscription the choice would never reach the store
-  // and `x-scalar-default-client` (the source of truth read below) would stay
-  // stale, so the selection would not survive a re-render or be shared with
-  // other blocks reading from the same store.
-  const mutators = generateClientMutators(options.store)
-  const unsubscribeClient = eventBus.on('workspace:update:selected-client', (payload) =>
-    mutators.workspace().workspace.updateSelectedClient(payload),
-  )
-
-  // Persist example changes back to the store as well, mirroring the client
-  // round-trip above. The block emits `workspace:update:selected-example` when
-  // the user picks an example; without this the choice would never reach
-  // `x-scalar-default-example` (read below) and would neither survive a
-  // re-render nor sync to other blocks reading from the same store.
-  const unsubscribeExample = eventBus.on('workspace:update:selected-example', (payload) =>
-    mutators.workspace().workspace.updateSelectedExample(payload),
-  )
-
   type OperationContext = { operation: OperationObject; server: ServerObject | null }
 
   /**
@@ -113,25 +88,20 @@ export const createCodeExample = (
    * an operation with a server URL from a different spec.
    */
   const resolveContext = (): OperationContext | undefined => {
-    // The active document may be an AsyncAPI or plugin document, which has no `paths`.
-    const activeDocument = options.store.workspace.activeDocument
-    if (!isOpenApiDocument(activeDocument)) {
+    const context = getOperationPath(options.store.workspace.activeDocument, options.path, options.method)
+    if (!context) {
       return undefined
     }
-    const pathItem = getOwnEntry(activeDocument.paths, options.path)
-    const operation = getResolvedRef(getPathItemOperation(pathItem, options.method))
-    if (!operation) {
-      return undefined
-    }
+    const { document, operation, pathValue } = context
     const scope = getOperationServerScope({
       operation,
-      pathItem: getPathItemServerTarget(pathItem),
-      document: activeDocument,
+      pathItem: getPathItemServerTarget(pathValue),
+      document,
     })
-    const documentUrl = activeDocument['x-scalar-original-source-url']
+    const documentUrl = document['x-scalar-original-source-url']
     const server =
       options.selectedServer === undefined
-        ? prepareServerSelection(scope.target ?? activeDocument, { documentUrl })
+        ? prepareServerSelection(scope.target ?? document, { documentUrl })
         : prepareServer(options.selectedServer, { documentUrl, allowSchemelessHost: true })
     return { operation, server }
   }
@@ -212,13 +182,13 @@ export const createCodeExample = (
   )
 
   app.provide(EXTERNAL_EXAMPLES, () => options.store.externalExamples())
+  const unsubscribeSelections = subscribeSelections(eventBus, () => options.store)
   app.mount(element)
 
   return {
     app,
     destroy: () => {
-      unsubscribeClient()
-      unsubscribeExample()
+      unsubscribeSelections()
       app.unmount()
     },
   }

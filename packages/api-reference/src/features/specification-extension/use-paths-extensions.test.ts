@@ -1,7 +1,6 @@
+import { usePathsExtensions } from '@scalar/blocks/shared'
 import { describe, expect, it } from 'vitest'
 import { reactive, ref } from 'vue'
-
-import { usePathsExtensions } from './use-paths-extensions'
 
 describe('use-paths-extensions', () => {
   it('shares extraction between operations and reacts to edits and replacement', () => {

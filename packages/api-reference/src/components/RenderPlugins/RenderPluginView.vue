@@ -3,7 +3,7 @@ import { ScalarErrorBoundary } from '@scalar/components/error-boundary'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { useTemplateRef } from 'vue'
 
-import { useIntersection } from '@/hooks/use-intersection'
+import { useIntersection } from '@scalar/blocks/shared'
 import type { PluginViewComponent } from '@/plugins'
 
 const { item, options, eventBus } = defineProps<{
