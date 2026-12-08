@@ -159,7 +159,10 @@ useEventListener('resize', updateMethodColor, { passive: true })
         ref="copyButton"
         :aria-label="translate('actions.copyEndpointUrl')"
         class="operation-request-bar-copy bg-b-2 -m-1 p-1.25"
-        :class="{ 'operation-request-bar-copy--copied text-c-1': copied }"
+        :class="{
+          'operation-request-bar-copy--copied text-c-1': copied,
+          'operation-request-bar-copy--last': hideTestRequestButton,
+        }"
         :icon="copied ? ScalarIconCheck : ScalarIconCopy"
         :label="
           copied
@@ -193,16 +196,15 @@ useEventListener('resize', updateMethodColor, { passive: true })
   /* One step off the page, like the address bar of the API client */
   --operation-request-bar-background: var(--scalar-background-1);
   /* The height of the controls, which a single line of the path centers on */
-  --operation-request-bar-control: 28px;
+  --operation-request-bar-control: 26px;
   /* The height of a line of the path */
   --operation-request-bar-line: 20px;
   /*
-   * The room around the controls. With it the bar is 39.5px tall, which is how far the header of
-   * the request example beside it reaches (the card's 4px padding and a header of 35.5px, see
-   * ScalarCardHeader.vue). The address then sits on the line of that card's title, and the bar
-   * ends where the card's code begins.
+   * The room around the controls. With it the bar is 32px tall, the height of the address bar of
+   * the API client it turns into, which keeps the same room around its send button (see
+   * AddressBar.vue in @scalar/api-client).
    */
-  --operation-request-bar-inset: 5.75px;
+  --operation-request-bar-inset: 3px;
 
   display: flex;
   flex-wrap: wrap;
@@ -212,8 +214,8 @@ useEventListener('resize', updateMethodColor, { passive: true })
   min-width: 0;
   padding-block: var(--operation-request-bar-inset);
   padding-inline: 12px var(--operation-request-bar-inset);
-  /* The corner of the cards beside it (see ScalarCard.vue) */
-  border-radius: var(--scalar-radius-2xl);
+  /* The corner of the address bar of the client */
+  border-radius: var(--scalar-radius-lg);
 
   background: var(--operation-request-bar-background);
   box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
@@ -385,16 +387,27 @@ useEventListener('resize', updateMethodColor, { passive: true })
     transition: none;
   }
 }
+/*
+ * The button draws 4px past the room it takes on every side, which the gap before Test takes up.
+ * Without Test it ends the bar, and keeps as much room from the end as from the top and bottom.
+ * Both classes, so the rule outweighs the `-m-1` utility, which the app scopes under `.scalar-app`.
+ */
+.operation-request-bar-copy.operation-request-bar-copy--last {
+  margin-inline-end: calc((var(--operation-request-bar-control) - 24px) / 2);
+}
 </style>
 
 <style>
 /*
- * ---- Growing into the API client ----
+ * ---- Growing into the API client, and back ----
  *
  * Test Request opens the client in a view transition, in which this bar becomes the client's
  * address bar. The names only exist on the bar the click came from, and only while the browser
- * captures the page before the client opens. The client side names its address bar the same way
- * once it is open (see AddressBar.vue and ModalClientContainer.vue in @scalar/api-client).
+ * captures the page without the client. The client side names its address bar the same way
+ * while it is captured open (see AddressBar.vue and ModalClientContainer.vue in @scalar/api-client).
+ *
+ * Closing the client runs the same transition the other way round, back into the bar it grew out
+ * of. The rules are shared, and the ones that differ on the way back come after them.
  *
  * This block is not scoped: the transition pseudo-elements belong to the document root.
  */
@@ -430,15 +443,22 @@ useEventListener('resize', updateMethodColor, { passive: true })
   .show-api-client-button {
   outline-color: transparent;
 }
-/* The copy button has no counterpart to travel to, so it leaves before the picture is taken */
+/*
+ * The copy button has no counterpart to travel to, so it leaves before the picture is taken. It is
+ * see-through too, so it fades in once the bar is back, with the focus Test has by then. The extra
+ * class outweighs the rules that show it on focus and on touch screens.
+ */
 :root[data-scalar-request-morph]
-  [data-scalar-request-morph-origin]
+  [data-scalar-request-morph-origin].operation-request-bar
   .operation-request-bar-copy {
   visibility: hidden;
+  opacity: 0;
 }
 /*
  * Once the client is open the bar has left for it. Without this it would be part of the picture
- * of the page again and show through the client while that fades in. It is only made see-through:
+ * of the page again and show through the client while that fades in. On the way back the open
+ * client is captured first, and the bar is not in that picture for the same reason: it would show
+ * through the backdrop in the place the address bar has yet to reach. It is only made see-through:
  * a hidden button could not take the focus back if the client is closed again right away.
  */
 :root[data-scalar-request-morph='to'] [data-scalar-request-morph-origin] {
@@ -589,6 +609,84 @@ useEventListener('resize', updateMethodColor, { passive: true })
 :root[data-scalar-request-morph]::view-transition-old(scalar-request-method),
 :root[data-scalar-request-morph]::view-transition-new(scalar-request-method) {
   object-position: center center;
+}
+
+/*
+ * ---- Going back into the bar ----
+ *
+ * The script marks the root while the client closes into this bar (see `client-launcher.ts` in
+ * @scalar/api-reference). The open client is the old picture then, and the page with this bar the
+ * new one. The boxes and the text travel as they do on the way in, and what differs is when
+ * things show.
+ *
+ * The extra attribute sits in `:where()`, so these rules weigh what the ones above weigh and win
+ * by coming later, and the rule for reduced motion below still outweighs them.
+ */
+
+/* The client has no counterpart on the page: it sinks back and is gone before the bar has landed */
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-old(scalar-request-client) {
+  animation: scalar-request-client-out 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes scalar-request-client-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+/*
+ * On the way in the picture of the address bar shows late, once the box is close to its shape. On
+ * the way back what only the client has (the server, its own buttons) has to leave first, before
+ * the box narrows and squeezes it. So everything that travels sets off slowly, and the picture of
+ * this bar quickly fades in over the address bar while the box still has its shape. The box is
+ * still never see-through.
+ */
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-group(scalar-request-bar),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-group(scalar-request-method),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-group(scalar-request-path),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-group(scalar-request-send),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-group(scalar-request-send-label) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1);
+}
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-new(scalar-request-bar),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-new(scalar-request-send) {
+  animation: scalar-request-fade-in 90ms linear both;
+}
+/* Then the address bar underneath goes, so a see-through bar does not read denser on the way */
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-old(scalar-request-bar),
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-old(scalar-request-send) {
+  animation: scalar-request-fade-out 90ms linear 90ms both;
+}
+
+/*
+ * The name of a webhook stays editable in the client, so it has no counterpart there and does not
+ * travel. It waits until its box has nearly arrived, rather than showing ahead of it.
+ */
+:root[data-scalar-request-morph]:where(
+    [data-scalar-request-morph-closing]
+  )::view-transition-new(scalar-request-path):only-child {
+  animation-delay: 200ms;
 }
 
 /*

@@ -1,4 +1,4 @@
-import type { ApiClientModal } from '@scalar/api-client/modal'
+import type { ApiClientModal, ModalRequest } from '@scalar/api-client/modal'
 import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
 import {
   CLIENT_LAUNCHER_SYMBOL,
@@ -10,11 +10,16 @@ import {
 } from '@scalar/blocks/operation/reference'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type WorkspaceEventBus, createWorkspaceEventBus } from '@scalar/workspace-store/events'
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { type DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ref, defineComponent, h, provide, ref, shallowRef } from 'vue'
 
-import { REQUEST_MORPH_ATTRIBUTE, REQUEST_MORPH_ORIGIN_ATTRIBUTE, createClientLauncher } from './client-launcher'
+import {
+  REQUEST_MORPH_ATTRIBUTE,
+  REQUEST_MORPH_CLOSING_ATTRIBUTE,
+  REQUEST_MORPH_ORIGIN_ATTRIBUTE,
+  createClientLauncher,
+} from './client-launcher'
 
 /**
  * The custom property the style sheet of the request bar reads (see OperationRequestBar.vue). It is spelled out here
@@ -38,6 +43,8 @@ const root = document.documentElement
 type MorphState = {
   /** The root attribute: "from" while the browser captures the page, "to" once the client is open */
   phase: string | null
+  /** Whether the root says the client goes back into a bar, rather than out of one */
+  closing: boolean
   /** How many elements are marked as the bar a transition starts from */
   origins: number
   /** The custom property that places the path, empty when it is not set */
@@ -46,12 +53,13 @@ type MorphState = {
 
 const readMorph = (): MorphState => ({
   phase: root.getAttribute(REQUEST_MORPH_ATTRIBUTE),
+  closing: root.hasAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE),
   origins: document.querySelectorAll(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`).length,
   pathAlign: root.style.getPropertyValue(PATH_ALIGN_PROPERTY),
 })
 
 /** A page without a transition: none has started, or the last one has tidied up after itself */
-const NO_MORPH: MorphState = { phase: null, origins: 0, pathAlign: '' }
+const NO_MORPH: MorphState = { phase: null, closing: false, origins: 0, pathAlign: '' }
 
 type Setup = ReturnType<typeof createClientLauncher> & {
   eventBus: WorkspaceEventBus
@@ -230,11 +238,13 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'startViewTransition')
 
   // The launcher counts its transitions across tests, so a test that stops halfway must not leave one on the page
   root.removeAttribute(REQUEST_MORPH_ATTRIBUTE)
+  root.removeAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE)
   root.removeAttribute('style')
   document.body.replaceChildren()
   layout.remove()
@@ -248,6 +258,8 @@ describe('client-launcher', () => {
     // @scalar/api-client
     expect(REQUEST_MORPH_ATTRIBUTE).toBe('data-scalar-request-morph')
     expect(REQUEST_MORPH_ORIGIN_ATTRIBUTE).toBe('data-scalar-request-morph-origin')
+    // OperationRequestBar.vue tells the way back from the way out by it
+    expect(REQUEST_MORPH_CLOSING_ATTRIBUTE).toBe('data-scalar-request-morph-closing')
   })
 
   describe('createClientLauncher', () => {
@@ -543,7 +555,7 @@ describe('client-launcher', () => {
         await viewTransitions.update()
 
         // Everything a transition can leave is on the page now
-        expect(readMorph()).toEqual({ phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
 
         await viewTransitions.finish()
 
@@ -642,7 +654,7 @@ describe('client-launcher', () => {
 
         launcher.open({ id: 'listPets' }, first.button)
         await viewTransitions.update()
-        expect(readMorph()).toEqual({ phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
 
         launcher.open({ id: 'showPet' }, second.button)
 
@@ -814,10 +826,244 @@ describe('client-launcher', () => {
       })
     })
 
-    describe('with the request bar of an operation', () => {
-      it('grows the client out of the bar around the Test Request button', async () => {
-        const { launcher, eventBus, opened } = setup()
+    describe('dismiss', () => {
+      /**
+       * The request the bars of these tests show, as the client reports it. The bars spell the method in capitals,
+       * so every test here also compares the two methods whatever their case.
+       */
+      const SHOWN: ModalRequest = { method: 'get', path: '/pets/{petId}' }
+
+      type OpenClient = Setup & RequestBar & { viewTransitions: ViewTransitions }
+
+      /** Opens the client out of a request bar and lets that transition finish, which is where a visitor closes it */
+      const openFromBar = async (): Promise<OpenClient> => {
+        const launched = setup()
+        const requestBar = addRequestBar()
         const viewTransitions = holdViewTransitions()
+
+        launched.launcher.open({ id: 'showPet' }, requestBar.button)
+        await viewTransitions.finish()
+
+        return { ...launched, ...requestBar, viewTransitions }
+      }
+
+      it('closes directly when nothing opened the client out of a request bar', () => {
+        const { dismiss } = setup()
+        addRequestBar()
+        const viewTransitions = holdViewTransitions()
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it('closes directly when the client opened from a control outside a request bar', () => {
+        const { launcher, dismiss } = setup()
+        addRequestBar()
+        const viewTransitions = holdViewTransitions()
+        launcher.open({ id: 'showPet' }, addControl())
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it.each<[string, ModalRequest]>([
+        ['another path than the bar it grew out of', { method: 'get', path: '/pets' }],
+        ['another method than the bar it grew out of', { method: 'delete', path: '/pets/{petId}' }],
+        ['no request at all', { method: undefined, path: undefined }],
+      ])('closes directly when the client shows %s', async (_, request) => {
+        const { dismiss, viewTransitions } = await openFromBar()
+        const close = vi.fn()
+
+        dismiss(close, request)
+
+        expect(close).toHaveBeenCalledOnce()
+        // Only the opening asked the browser for a transition
+        expect(viewTransitions.started()).toBe(1)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it.each<[string, (bar: HTMLElement) => void]>([
+        ['has left the page', (bar) => bar.remove()],
+        [
+          'is out of view',
+          (bar) => {
+            bar.getBoundingClientRect = (): DOMRect => new DOMRect(24, -200, 640, 52)
+          },
+        ],
+      ])('closes directly when the bar %s', async (_, change) => {
+        const { dismiss, bar, viewTransitions } = await openFromBar()
+        change(bar)
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(1)
+        expect(readMorph()).toEqual(NO_MORPH)
+        expect(bar.style.height).toBe('')
+      })
+
+      it('closes directly for a visitor who asked for less motion while the client was open', async () => {
+        const { dismiss, viewTransitions } = await openFromBar()
+        preferReducedMotion()
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(1)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it('has the root and the bar marked by the time it asks the browser for the transition', async () => {
+        const { launcher, dismiss } = setup()
+        const { bar, button } = addRequestBar({ pathHeight: 2 * LINE_HEIGHT })
+        // The page as the browser finds it each time it is asked
+        const asked: { morph: MorphState; height: string }[] = []
+        const viewTransitions = holdViewTransitions(() => {
+          asked.push({ morph: readMorph(), height: bar.style.height })
+        })
+        launcher.open({ id: 'showPet' }, button)
+        await viewTransitions.finish()
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(asked).toEqual([
+          { morph: { ...NO_MORPH, phase: 'from', origins: 1, pathAlign: 'top' }, height: BAR_HEIGHT },
+          // The open client carries the names for the first picture, and the bar is measured for the last one
+          { morph: { phase: 'to', closing: true, origins: 1, pathAlign: 'top' }, height: BAR_HEIGHT },
+        ])
+        // The first picture is of the open client, so the client must not have been asked to close yet
+        expect(close).not.toHaveBeenCalled()
+      })
+
+      it('closes the client inside the transition and hands the names back to the bar', async () => {
+        const { dismiss, bar, viewTransitions } = await openFromBar()
+        // What the root reads at the moment the client is asked to close
+        const phases: (string | null)[] = []
+        const close = vi.fn(() => {
+          phases.push(readMorph().phase)
+        })
+
+        dismiss(close, SHOWN)
+        await viewTransitions.update()
+
+        expect(close).toHaveBeenCalledOnce()
+        // The client still holds the names when it is asked to close. The bar has them by the time the browser takes
+        // its picture of the page without the client.
+        expect(phases).toEqual(['to'])
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'from', closing: true, origins: 1 })
+        expect(bar.style.height).toBe(BAR_HEIGHT)
+      })
+
+      it('leaves nothing behind once the transition has finished', async () => {
+        const { dismiss, bar, viewTransitions } = await openFromBar()
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+        await viewTransitions.finish()
+
+        expect(readMorph()).toEqual(NO_MORPH)
+        expect(bar.style.height).toBe('')
+        expect(close).toHaveBeenCalledOnce()
+      })
+
+      it('closes the client when the transition fails to start', async () => {
+        const { dismiss, bar } = await openFromBar()
+        Object.defineProperty(document, 'startViewTransition', {
+          configurable: true,
+          writable: true,
+          value: () => {
+            throw new DOMException('The transition was refused', 'InvalidStateError')
+          },
+        })
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+        await flushPromises()
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(readMorph()).toEqual(NO_MORPH)
+        expect(bar.style.height).toBe('')
+      })
+
+      it('closes the client after a second when the browser never captures it', async () => {
+        const { dismiss, viewTransitions } = await openFromBar()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        // What the page reads at the moment the client is asked to close
+        const closedOn: MorphState[] = []
+        const close = vi.fn(() => {
+          closedOn.push(readMorph())
+        })
+
+        dismiss(close, SHOWN)
+        vi.advanceTimersByTime(999)
+
+        expect(close).not.toHaveBeenCalled()
+
+        vi.advanceTimersByTime(1)
+
+        // The marks go first, so the client leaves with its own fade
+        expect(closedOn).toEqual([NO_MORPH])
+
+        // An update that comes this late leaves the page and the client alone
+        await viewTransitions.update()
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it('leaves the page to an opening that interrupts the way back', async () => {
+        const { launcher, dismiss, bar, button, viewTransitions } = await openFromBar()
+        dismiss(vi.fn(), SHOWN)
+
+        // The visitor opens the client again before the browser has taken its first picture
+        launcher.open({ id: 'showPet' }, button)
+
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'from', origins: 1 })
+
+        // The browser skips the way back: it still runs its update, and then it is over
+        await viewTransitions.finish(1)
+
+        // The opening is still waiting for its picture of the page, which must show the bar as it left it
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'from', origins: 1 })
+        expect(bar.style.height).toBe(BAR_HEIGHT)
+
+        await viewTransitions.update(2)
+
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1 })
+
+        await viewTransitions.finish(2)
+
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it('closes directly the next time, unless the client grew out of a bar again', async () => {
+        const { dismiss, viewTransitions } = await openFromBar()
+        dismiss(vi.fn(), SHOWN)
+        await viewTransitions.finish()
+        // Something else opens the client again, over the event bus, on the same request
+        const close = vi.fn()
+
+        dismiss(close, SHOWN)
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(2)
+      })
+    })
+
+    describe('with the request bar of an operation', () => {
+      /** Renders the request bar of an operation around `launcher` and returns its Test Request button */
+      const mountRequestBar = ({ launcher, eventBus }: Setup): Omit<DOMWrapper<HTMLButtonElement>, 'exists'> => {
         const wrapper = mount(
           defineComponent({
             setup() {
@@ -836,8 +1082,16 @@ describe('client-launcher', () => {
           element.style.lineHeight = `${LINE_HEIGHT}px`
           Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 2 * LINE_HEIGHT })
         }
+
         // The class is the hook themes style Test Request by
-        const button = wrapper.get('button.show-api-client-button')
+        return wrapper.get<HTMLButtonElement>('button.show-api-client-button')
+      }
+
+      it('grows the client out of the bar around the Test Request button', async () => {
+        const launched = setup()
+        const { opened } = launched
+        const viewTransitions = holdViewTransitions()
+        const button = mountRequestBar(launched)
 
         await button.trigger('click')
         await viewTransitions.update()
@@ -846,8 +1100,25 @@ describe('client-launcher', () => {
         const origins = document.querySelectorAll(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)
         expect(origins).toHaveLength(1)
         expect(origins[0]?.contains(button.element)).toBe(true)
-        expect(readMorph()).toEqual({ phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
         expect(opened).toHaveBeenCalledExactlyOnceWith({ id: 'showPet' })
+      })
+
+      it('takes the client back into the bar when the client shows the request of the bar', async () => {
+        const launched = setup()
+        const viewTransitions = holdViewTransitions()
+        const button = mountRequestBar(launched)
+        await button.trigger('click')
+        await viewTransitions.finish()
+        const close = vi.fn()
+
+        // The client reports the request as the workspace store spells it, and the bar has to read the same
+        launched.dismiss(close, { method: 'get', path: '/pets/{petId}' })
+
+        expect(viewTransitions.started()).toBe(2)
+        expect(readMorph()).toEqual({ phase: 'to', closing: true, origins: 1, pathAlign: 'top' })
+        expect(document.querySelector(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)?.contains(button.element)).toBe(true)
+        expect(close).not.toHaveBeenCalled()
       })
     })
   })

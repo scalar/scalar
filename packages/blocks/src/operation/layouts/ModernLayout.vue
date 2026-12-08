@@ -200,7 +200,7 @@ const REQUEST_FOLLOW_SHARE = 0.2
 const REQUEST_RELEASE_SHARE = 0.25
 
 /** The height of the action row on one line, which is the height of the request bar beside it */
-const ACTIONS_LINE_HEIGHT = 39.5
+const ACTIONS_LINE_HEIGHT = 32
 
 const layoutRef = useTemplateRef<HTMLElement>('layout')
 const requestRef = useTemplateRef<HTMLElement>('request')
@@ -485,7 +485,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               v-if="hasDivider"
               v-show="isAuthBesideBadges"
               aria-hidden="true"
-              class="operation-badges-divider bg-border absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px" />
+              class="operation-badges-divider bg-border absolute inset-y-0 my-auto h-4 w-px" />
             <SecurityRequirementBadge :requiredSecurity />
           </div>
           <!--
@@ -710,14 +710,18 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * it — a row-gap would double that gap.
  */
 .operation-layout {
-  /* How far below the reference's header the request bar comes to rest */
-  --operation-request-inset: 24px;
+  /*
+   * How far below the reference's header the request bar comes to rest. The sidebar of the API
+   * reference starts with its search 12px below the header, as tall as the bar, so the two are
+   * level, and the action row beside the bar too.
+   */
+  --operation-request-inset: 12px;
   /*
    * The room the bar takes while it follows with a path of one line: the inset,
-   * the 39.5px bar and its 16px fade, rounded up as a measured height is. A path
-   * or a translated button that wraps uses the measured height (see `getStuckHeight`).
+   * the 32px bar and its 16px fade. A path or a translated button that wraps
+   * uses the measured height (see `getStuckHeight`).
    */
-  --operation-request-single-line-height: 56px;
+  --operation-request-single-line-height: 48px;
   --operation-request-stuck-height: calc(
     var(--operation-request-inset) + var(--operation-request-single-line-height)
   );
@@ -778,10 +782,15 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * long badge name must not widen the grid.
  */
 .operation-auth {
-  /* A line of the row is as tall as the request bar: its 28px controls and the room around them */
-  --operation-actions-line: 39.5px;
-  /* The room between the label and the buttons, which the line between them sits in */
-  --operation-actions-gap: 12px;
+  /* A line of the row is as tall as the request bar, and the label and the icons fill it */
+  --operation-actions-line: 32px;
+  /* The room the label and each icon keep around their content, inside the box that lights up */
+  --operation-actions-inset: 8px;
+  /*
+   * The room between the label and the buttons, which the line between them sits in: 8px from
+   * each of the two boxes to the 1px line, as in the page actions of Scalar Docs.
+   */
+  --operation-actions-gap: 17px;
   /* The line of the buttons, which the Ask AI field covers: the first one from the top here */
   --operation-actions-field-inset: 0 auto;
 
@@ -816,6 +825,28 @@ const { level: headingLevel } = useDocumentOutline('operation')
 /* A line of the row is as tall as its tallest part, so the label fills it like the buttons do */
 .operation-auth-label {
   min-height: 32px;
+}
+/*
+ * The authentication is a button like the icons after the line, so it gets their box: as tall,
+ * with the same room around its content and the same corner. Under the pointer or the keyboard it
+ * lights up as they do, and it stays lit while its panel is open, as Open in does with its menu.
+ * Without the box the text ran up to the line, while the icons kept their distance from it.
+ */
+.operation-auth-label :deep(.security-requirement-badge) {
+  height: 32px;
+  padding-inline: var(--operation-actions-inset);
+  border-radius: var(--scalar-radius-md);
+}
+.operation-auth-label
+  :deep(.security-requirement-badge:is(:hover, :focus-visible)),
+.operation-auth-label :deep(.security-requirement-badge[aria-expanded='true']) {
+  background: var(--scalar-background-2);
+  /* Optional authentication is muted at rest, and reads as the icons do once it is lit */
+  color: var(--scalar-color-1);
+}
+/* The line between the badges and the label, in the middle of the gap before the label */
+.operation-badges-divider {
+  inset-inline-start: calc(var(--operation-actions-gap) / -2 - 0.5px);
 }
 
 /*
@@ -949,7 +980,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
  */
 .examples {
   --operation-actions-room: calc(
-    var(--operation-actions-height, 39.5px) + var(--operation-request-gap) -
+    var(--operation-actions-height, 32px) + var(--operation-request-gap) -
       var(--operation-examples-lift)
   );
 
@@ -990,7 +1021,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
    * The viewport offset is written out at the point of use on purpose: the
    * scroll helper overrides it on the target itself to measure the margin (see
    * `scrollInContainers` in lazy-bus.ts). With no header and a path of one
-   * line a parameter or property lands where it always did, 96px down.
+   * line a parameter or property lands 76px down, 16px below the fade of the bar.
    */
   .operation-description :deep(.markdown :is(h1, h2, h3, h4, h5, h6)),
   .operation-details :deep(.scroll-mt-24) {
@@ -1059,7 +1090,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
     .operation-auth {
       position: sticky;
       top: calc(
-        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) + 24px
+        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) +
+          var(--operation-request-inset)
       );
     }
     /*
@@ -1078,7 +1110,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
       content: '';
       position: absolute;
-      inset-block: -24px calc(var(--operation-fade) * -1);
+      inset-block: calc(var(--operation-request-inset) * -1)
+        calc(var(--operation-fade) * -1);
       inset-inline: 0;
       z-index: -1;
       /* The fade of the request bar (see `.operation-request::before`) */
@@ -1100,7 +1133,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
     .examples {
       /* The room the row takes at the top while it follows, as the bar does beside it */
       --refs-operation-bar-clearance: calc(
-        var(--refs-context-bar-height, 0px) + 24px +
+        var(--refs-context-bar-height, 0px) + var(--operation-request-inset) +
           var(--operation-actions-room)
       );
 
@@ -1112,7 +1145,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
         320px,
         calc(
           var(--refs-viewport-height) - var(--refs-context-bar-height, 0px) -
-            48px - var(--operation-actions-room)
+            var(--operation-request-inset) - 24px -
+            var(--operation-actions-room)
         )
       );
 
@@ -1121,7 +1155,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
       position: sticky;
       top: calc(
         var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) +
-          24px + var(--operation-actions-room)
+          var(--operation-request-inset) + var(--operation-actions-room)
       );
       max-height: var(--operation-examples-height);
     }
@@ -1174,8 +1208,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
  */
 @container references-container (max-width: 900px) {
   .operation-layout {
-    --operation-request-inset: 12px;
-
     display: flex;
     flex-direction: column;
   }
@@ -1194,6 +1226,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
     flex-wrap: wrap;
     justify-content: flex-start;
     margin-bottom: 4px;
+  }
+  /*
+   * The label starts the row here, right above the title. Its text stays on the edge the title
+   * starts from, and the box that lights up reaches into the margin instead.
+   */
+  .operation-auth-label:first-child {
+    margin-inline-start: calc(var(--operation-actions-inset) * -1);
   }
   /*
    * Lines start at the start edge here, so the line before the buttons belongs

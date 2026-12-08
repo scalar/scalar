@@ -1918,14 +1918,18 @@ const modal = useTemplateRef<HTMLElement>('modal')
 const clientLoadingStatus = ref<ClientLoadingStatus>('idle')
 /**
  * Test Request buttons open the client through the launcher: the button that asked shows the
- * download, and the client grows out of the request bar around it.
+ * download, and the client grows out of the request bar around it. When the client closes, the
+ * launcher takes it back into that bar.
  */
-const { launcher: clientLauncher, present: presentClient } =
-  createClientLauncher({
-    eventBus,
-    status: clientLoadingStatus,
-    isReady: () => apiClient.value !== null,
-  })
+const {
+  launcher: clientLauncher,
+  present: presentClient,
+  dismiss: dismissClient,
+} = createClientLauncher({
+  eventBus,
+  status: clientLoadingStatus,
+  isReady: () => apiClient.value !== null,
+})
 provide(CLIENT_LAUNCHER_SYMBOL, clientLauncher)
 /** A failed download is rare and has no place of its own on the page, so it is reported as a toast */
 const { toast } = useToasts()
@@ -1954,6 +1958,7 @@ const apiClient = useLazyApiClient({
         eventBus,
         workspaceStore: clientStore,
         options: runtimeConfig,
+        dismiss: dismissClient,
         plugins: [
           ...pluginManager.getApiClientPlugins(),
           ...mapConfigPlugins(mergedConfig, environment),

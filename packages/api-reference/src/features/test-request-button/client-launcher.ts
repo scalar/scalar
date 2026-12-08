@@ -1,3 +1,4 @@
+import type { ModalDismissHook, ModalRequest } from '@scalar/api-client/modal'
 import type { ClientLauncher, ClientLoadingStatus, ClientOpenPayload } from '@scalar/blocks/operation/reference'
 import { startViewTransition, supportsViewTransitions } from '@scalar/helpers/dom/start-view-transition'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -10,20 +11,32 @@ import { type Ref, nextTick, shallowRef, watch } from 'vue'
  */
 
 /**
- * Set on the root element while a request bar grows into the client.
+ * Set on the root element while a request bar grows into the client, and while the client goes
+ * back into it.
  *
  * It reads `from` while the browser captures the page, where the bar carries the view transition
- * names, and `to` once the client is open, where its address bar carries them (see `AddressBar.vue`
- * and `ModalClientContainer.vue` in @scalar/api-client). A name must be unique at each capture,
- * which is why the two sides never hold them at the same time.
+ * names, and `to` while it captures the open client, where the address bar carries them (see
+ * `AddressBar.vue` and `ModalClientContainer.vue` in @scalar/api-client). A name must be unique at
+ * each capture, which is why the two sides never hold them at the same time. Opening goes from
+ * `from` to `to`, and closing the other way.
  */
 export const REQUEST_MORPH_ATTRIBUTE = 'data-scalar-request-morph'
 
-/** Marks the one request bar the transition starts from */
+/**
+ * Set on the root element next to the attribute above while the client goes back into the bar, so
+ * the style sheet of the bar can tell the two directions apart (see OperationRequestBar.vue in
+ * @scalar/blocks).
+ */
+export const REQUEST_MORPH_CLOSING_ATTRIBUTE = 'data-scalar-request-morph-closing'
+
+/** Marks the one request bar the transition starts from, or ends at */
 export const REQUEST_MORPH_ORIGIN_ATTRIBUTE = 'data-scalar-request-morph-origin'
 
 /** Marks a request bar, the only control the client grows out of */
 const REQUEST_BAR_SELECTOR = '[data-scalar-request-bar]'
+
+/** The method on a request bar (see OperationRequestBar.vue in @scalar/blocks) */
+const BAR_METHOD_SELECTOR = '.operation-request-bar-method'
 
 /** The path on a request bar (see OperationRequestBar.vue in @scalar/blocks) */
 const BAR_PATH_SELECTOR = '.operation-request-bar-path'
@@ -39,8 +52,8 @@ const PATH_ALIGN_PROPERTY = '--scalar-request-morph-path-align'
 let transitionCount = 0
 
 /**
- * The request bar a transition can start from: the one around `origin`, as long as the browser can
- * run the transition and the visitor can see the bar.
+ * The request bar a transition can start from or end at: `origin` itself or the bar around it, as
+ * long as the browser can run the transition and the visitor can see the bar.
  */
 const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
   const bar = origin?.closest<HTMLElement>(REQUEST_BAR_SELECTOR)
@@ -56,7 +69,7 @@ const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
   return isOnScreen ? bar : null
 }
 
-/** Marks `bar` as the one the transition starts from */
+/** Marks `bar` as the one the transition starts from, or ends at */
 const claimOrigin = (bar: HTMLElement): void => {
   // The styles for the picture take the copy button and the focus ring out (see
   // OperationRequestBar.vue in @scalar/blocks). Holding the height keeps the page around the bar
@@ -82,23 +95,32 @@ const isWrapped = (element: HTMLElement | null): boolean => {
   return Number.isFinite(lineHeight) && element.offsetHeight > lineHeight * 1.5
 }
 
-/** Runs `open`, growing the request bar around `origin` into the client when that is possible */
-const openFromRequestBar = (open: () => void, origin: HTMLElement | null): void => {
-  const bar = getMorphSource(origin)
-
-  if (!bar) {
-    open()
-    return
+/** Whether a request bar shows `request`, so the client's address bar and the bar read the same */
+const showsRequest = (bar: HTMLElement, { method, path }: ModalRequest): boolean => {
+  if (!method || !path) {
+    return false
   }
 
+  // The bar spells a method in lower case and only draws it in capitals
+  const barMethod = bar.querySelector(BAR_METHOD_SELECTOR)?.textContent?.trim().toLowerCase()
+  const barPath = bar.querySelector(BAR_PATH_SELECTOR)?.textContent?.trim()
+
+  return barMethod === method.trim().toLowerCase() && barPath === path.trim()
+}
+
+/**
+ * Hands the page to a new transition between `bar` and the client: the bar is the only one marked,
+ * and whatever an interrupted transition left for the style sheets is gone.
+ */
+const prepareMorph = (bar: HTMLElement, phase: 'from' | 'to', closing: boolean): void => {
   const root = document.documentElement
-  const transition = ++transitionCount
 
   for (const previous of document.querySelectorAll<HTMLElement>(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)) {
     releaseOrigin(previous)
   }
   claimOrigin(bar)
-  root.setAttribute(REQUEST_MORPH_ATTRIBUTE, 'from')
+  root.setAttribute(REQUEST_MORPH_ATTRIBUTE, phase)
+  root.toggleAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE, closing)
 
   // An interrupted transition leaves its alignment to its successor, which starts from a clean slate
   root.style.removeProperty(PATH_ALIGN_PROPERTY)
@@ -106,22 +128,132 @@ const openFromRequestBar = (open: () => void, origin: HTMLElement | null): void 
   if (isWrapped(bar.querySelector<HTMLElement>(BAR_PATH_SELECTOR))) {
     root.style.setProperty(PATH_ALIGN_PROPERTY, 'top')
   }
+}
+
+/** Takes everything a transition set for the style sheets off the page again */
+const finishMorph = (bar: HTMLElement): void => {
+  const root = document.documentElement
+
+  root.removeAttribute(REQUEST_MORPH_ATTRIBUTE)
+  root.removeAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE)
+  root.style.removeProperty(PATH_ALIGN_PROPERTY)
+  releaseOrigin(bar)
+}
+
+/**
+ * Runs `open`, growing the request bar around `origin` into the client when that is possible.
+ * Returns the bar the client grew out of, which is where it can go back to when it closes.
+ */
+const openFromRequestBar = (open: () => void, origin: HTMLElement | null): HTMLElement | null => {
+  const bar = getMorphSource(origin)
+
+  if (!bar) {
+    open()
+    return null
+  }
+
+  const root = document.documentElement
+  const transition = ++transitionCount
+  /** Whether the transition is over, so an update that comes late leaves the page alone */
+  let isOver = false
+  let isOpened = false
+  // The client opens whatever becomes of the transition, even one that fails before its update
+  const openOnce = (): void => {
+    if (!isOpened) {
+      isOpened = true
+      open()
+    }
+  }
+
+  prepareMorph(bar, 'from', false)
 
   void startViewTransition(async () => {
-    open()
+    openOnce()
     // The client is its own Vue app on the same scheduler: one tick shows the request and opens it
     await nextTick()
-    if (transition === transitionCount) {
+    if (!isOver && transition === transitionCount) {
       root.setAttribute(REQUEST_MORPH_ATTRIBUTE, 'to')
     }
-  }).finally(() => {
-    if (transition !== transitionCount) {
+  })
+    .catch(() => undefined)
+    .finally(() => {
+      isOver = true
+      openOnce()
+      if (transition === transitionCount) {
+        finishMorph(bar)
+      }
+    })
+
+  return bar
+}
+
+/**
+ * How long a close waits for the browser to capture the open client. A browser runs the update of
+ * every transition, a skipped one included, so this only matters if one never comes.
+ */
+const CLOSE_PATIENCE = 1000
+
+/**
+ * Runs `close`, taking the client's address bar back into `origin`, the request bar it grew out
+ * of, when that is possible. It is the opening the other way round: the open client is captured
+ * first, then the page with the bar.
+ */
+const closeIntoRequestBar = (close: () => void, origin: HTMLElement | null): void => {
+  const bar = getMorphSource(origin)
+
+  if (!bar) {
+    close()
+    return
+  }
+
+  const root = document.documentElement
+  const transition = ++transitionCount
+  /** Whether the transition is over, so an update that comes late leaves the page alone */
+  let isOver = false
+  let isClosed = false
+  const closeOnce = (): void => {
+    if (!isClosed) {
+      isClosed = true
+      close()
+    }
+  }
+  const finish = (): void => {
+    isOver = true
+    if (transition === transitionCount) {
+      finishMorph(bar)
+    }
+  }
+
+  // The open client carries the names for the first picture, and the bar it left is see-through
+  prepareMorph(bar, 'to', true)
+
+  /*
+   * The client holds the page until it closes, so it closes whatever becomes of the transition.
+   * Without an update in time the marks go first, and the client leaves with its own fade.
+   */
+  const patience = setTimeout(() => {
+    finish()
+    closeOnce()
+  }, CLOSE_PATIENCE)
+
+  void startViewTransition(async () => {
+    clearTimeout(patience)
+    if (isOver) {
       return
     }
-    root.removeAttribute(REQUEST_MORPH_ATTRIBUTE)
-    root.style.removeProperty(PATH_ALIGN_PROPERTY)
-    releaseOrigin(bar)
+    closeOnce()
+    // One tick closes the dialog, and a closed client carries no names
+    await nextTick()
+    if (!isOver && transition === transitionCount) {
+      root.setAttribute(REQUEST_MORPH_ATTRIBUTE, 'from')
+    }
   })
+    .catch(() => undefined)
+    .finally(() => {
+      clearTimeout(patience)
+      closeOnce()
+      finish()
+    })
 }
 
 /**
@@ -129,6 +261,9 @@ const openFromRequestBar = (open: () => void, origin: HTMLElement | null): void 
  *
  * `present` belongs to the lazy client loader: the first open only starts the download, and the
  * loader hands the delayed opening back so it still grows out of the bar that asked for it.
+ *
+ * `dismiss` belongs to the client itself (see `createApiClientModal` in @scalar/api-client): it
+ * hands every close back, so the client can go back into the bar it grew out of.
  */
 export const createClientLauncher = ({
   eventBus,
@@ -142,10 +277,18 @@ export const createClientLauncher = ({
 }): {
   launcher: ClientLauncher
   present: (open: () => void, payload: ClientOpenPayload) => void
+  dismiss: ModalDismissHook
 } => {
   const origin = shallowRef<HTMLElement | null>(null)
   /** The latest open that started or joined a download, to recognize it when the loader hands it back */
   let launched: { payload: ClientOpenPayload; element: HTMLElement | null } | undefined
+  /** The request bar the open client grew out of, which is where it goes back to */
+  let grownFrom: HTMLElement | null = null
+
+  /** Opens the client out of the bar around `element` and remembers that bar for the way back */
+  const openFrom = (open: () => void, element: HTMLElement | null): void => {
+    grownFrom = openFromRequestBar(open, element)
+  }
 
   // Once a download is over, nobody is waiting for it. A later one that something else asked for,
   // over the event bus, must not show on the control that asked last time.
@@ -167,7 +310,7 @@ export const createClientLauncher = ({
         const emit = (): void => eventBus.emit('ui:open:client-modal', payload)
 
         if (isReady()) {
-          openFromRequestBar(emit, element)
+          openFrom(emit, element)
           return
         }
 
@@ -182,7 +325,15 @@ export const createClientLauncher = ({
       const element = launched && payload === launched.payload ? launched.element : null
 
       launched = undefined
-      openFromRequestBar(open, element)
+      openFrom(open, element)
+    },
+    // The client asks once for each close, however often the visitor presses Escape meanwhile
+    dismiss: (close, request): void => {
+      // A client that was sent on to another request has no bar to go back into
+      const bar = grownFrom && showsRequest(grownFrom, request) ? grownFrom : null
+
+      grownFrom = null
+      closeIntoRequestBar(close, bar)
     },
   }
 }

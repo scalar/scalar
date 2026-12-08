@@ -175,18 +175,20 @@ const handleClick = () => {
   background: var(--scalar-button-1-hover);
 }
 /*
- * The short button is the send button of the request bar: as tall as the bar's controls and
- * lettered like Send in the client. Its corner is the bar's less the room around the button, so
- * the two curves stay concentric (see OperationRequestBar.vue).
+ * The short button is the send button of the request bar: as tall as the bar's controls, and
+ * lettered and rounded like Send in the client. That corner is the bar's less the room around the
+ * button, so the two curves stay concentric (see OperationRequestBar.vue).
  */
 .show-api-client-button--short {
   min-width: 0;
-  min-height: var(--operation-request-bar-control, 28px);
+  min-height: var(--operation-request-bar-control, 26px);
   padding-block: 2px;
   white-space: normal;
   overflow-wrap: anywhere;
   padding-inline: 8px 10px;
-  border-radius: var(--scalar-radius-lg);
+  border-radius: var(--scalar-radius);
+  /* The bar leaves 3px around the button, and the ring keeps inside its border, as on Ask AI */
+  outline-offset: 1px;
 
   font-size: var(--scalar-font-size-6);
   font-weight: var(--scalar-bold);

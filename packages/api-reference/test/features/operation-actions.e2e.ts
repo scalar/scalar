@@ -169,6 +169,37 @@ test.describe('operation actions', () => {
     expect(boxes.card.y).toBeGreaterThanOrEqual(boxes.row.y + boxes.row.height)
   })
 
+  test('give the authentication the box of the icons, with the line between them in the middle', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { row } = await openUpdatePlanet(page)
+    const auth = row.getByRole('button', { name: 'Auth Required', exact: true })
+    const copy = row.getByRole('button', { name: 'Copy as Markdown', exact: true })
+    const label = row.locator('.operation-auth-label')
+
+    const boxes = await readBoxes(page, { auth, copy, label, buttons: row.locator('.operation-auth-buttons') })
+    // As tall as an icon, and on its line
+    expect(boxes.auth.height).toBeCloseTo(boxes.copy.height, 0)
+    expect(centerY(boxes.auth)).toBeCloseTo(centerY(boxes.copy), 0)
+    // The line is drawn after the label, 8px from it and 8px from the first icon
+    const line = await label.evaluate((element) => {
+      const style = getComputedStyle(element, '::after')
+      const right = element.getBoundingClientRect().right - Number.parseFloat(style.right)
+
+      return { left: right - Number.parseFloat(style.width), right }
+    })
+    expect(line.left - (boxes.label.x + boxes.label.width)).toBeCloseTo(8, 0)
+    expect(boxes.buttons.x - line.right).toBeCloseTo(8, 0)
+
+    // It lights up under the pointer the way the icons do
+    const backgroundOf = (locator: Locator): Promise<string> =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor)
+    await copy.hover()
+    const lit = await backgroundOf(copy)
+    expect(lit).not.toBe('rgba(0, 0, 0, 0)')
+    await auth.hover()
+    await expect.poll(() => backgroundOf(auth)).toBe(lit)
+  })
+
   test('name their icons once, in a tooltip that is not read out as a description as well', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const { row } = await openUpdatePlanet(page)

@@ -163,13 +163,14 @@ test.describe('request bar', () => {
     const bar = operation.locator('.operation-request-bar')
     await expect(heading).toBeInViewport()
 
-    // The title scrolls away, the bar comes to rest 24px below the top of the window
+    // The title scrolls away, the bar comes to rest 12px below the top of the window, level with the search of
+    // the sidebar
     await scrollPastTop(operation, 900)
     await expect(heading).not.toBeInViewport()
-    await expect.poll(() => topOf(bar)).toBe(24)
+    await expect.poll(() => topOf(bar)).toBe(12)
     await expect.poll(() => isUncovered(bar)).toBe(true)
     await scrollPastTop(operation, 1500)
-    await expect.poll(() => topOf(bar)).toBe(24)
+    await expect.poll(() => topOf(bar)).toBe(12)
 
     // Past the end of the operation its bar is gone, and the next operation shows its own
     await operation.evaluate((element) => {
@@ -204,8 +205,8 @@ test.describe('request bar', () => {
     const docs = region.getByRole('link', { name: 'Read the project docs', exact: true })
     await expect(card).toBeVisible()
     await scrollPastTop(region, 500)
-    // It rests under the row of actions, which rests level with the 39.5px bar 24px from the top
-    await expect.poll(() => topOf(card)).toBe(Math.round(24 + 39.5 + EXAMPLES_GAP))
+    // It rests under the row of actions, which rests level with the 32px bar 12px from the top
+    await expect.poll(() => topOf(card)).toBe(Math.round(12 + 32 + EXAMPLES_GAP))
     await expect(docs).toBeInViewport({ ratio: 1 })
   })
 
@@ -220,12 +221,12 @@ test.describe('request bar', () => {
 
     await scrollPastTop(operation, 400)
 
-    // The breadcrumb takes the first 48px, and the bar keeps its 24px from there
+    // The breadcrumb takes the first 48px, and the bar keeps its 12px from there
     await expect.poll(() => topOf(breadcrumb)).toBe(0)
-    await expect.poll(() => topOf(bar)).toBe(72)
+    await expect.poll(() => topOf(bar)).toBe(60)
     // The row of actions rests beside it, with the request example under the row
     const row = operation.locator('.operation-auth')
-    await expect.poll(() => topOf(row)).toBe(72)
+    await expect.poll(() => topOf(row)).toBe(60)
     const rowBox = (await row.boundingBox())!
     await expect
       .poll(() => topOf(operation.locator('.examples')))
@@ -246,7 +247,7 @@ test.describe('request bar', () => {
 
     await scrollPastTop(operation, 700)
 
-    // 50px of header, and the 12px the bar keeps from it in a single column
+    // 50px of header, and the 12px the bar keeps from it
     await expect.poll(() => topOf(bar)).toBe(62)
     await expect.poll(() => isUncovered(bar)).toBe(true)
   })
@@ -326,7 +327,7 @@ test.describe('request bar', () => {
     })
 
     await scrollPastTop(operation, 400)
-    await expect.poll(() => topOf(bar)).toBe(64)
+    await expect.poll(() => topOf(bar)).toBe(52)
     await page.locator('header.review-header').evaluate((header) => {
       header.style.height = '340px'
     })
@@ -334,7 +335,7 @@ test.describe('request bar', () => {
     await page.locator('header.review-header').evaluate((header) => {
       header.style.height = '40px'
     })
-    await expect.poll(() => topOf(bar)).toBe(64)
+    await expect.poll(() => topOf(bar)).toBe(52)
   })
 
   test('keeps the method legible against the rendered bar background', async ({ page }) => {
@@ -425,7 +426,26 @@ test.describe('request bar', () => {
     await expect(copy).toBeFocused()
   })
 
-  test('grows the client out of the bar and returns focus to Test Request on Escape', async ({ page }) => {
+  test('keeps the copy button inside the bar when Test Request is hidden', async ({ page }) => {
+    const example = await serveExample({ content: createContent(), hideTestRequestButton: true })
+    await page.goto(`${example}#tag/projects/POST/projects`)
+
+    const bar = page.getByRole('region', { name: 'Create project', exact: true }).locator('.operation-request-bar')
+    const copy = bar.getByRole('button', { name: 'Copy endpoint URL', exact: true })
+    await expect(bar.getByRole('button', { name: /^Test Request/ })).toHaveCount(0)
+    await bar.hover()
+    await expect(copy).toBeVisible()
+
+    // The copy button ends the bar, with as much room from its end as from its top and bottom
+    const barBox = (await bar.boundingBox())!
+    const copyBox = (await copy.boundingBox())!
+    const above = copyBox.y - barBox.y
+    expect(above).toBeGreaterThan(0)
+    expect(barBox.y + barBox.height - (copyBox.y + copyBox.height)).toBeCloseTo(above, 0)
+    expect(barBox.x + barBox.width - (copyBox.x + copyBox.width)).toBeCloseTo(above, 0)
+  })
+
+  test('grows the client out of the bar, and back into it on Escape', async ({ page }) => {
     const { testRequest } = await openReadProject(page)
     const morph = await recordMorph(page)
 
@@ -445,6 +465,14 @@ test.describe('request bar', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(testRequest).toBeFocused()
+    // The client goes back the way it came: captured open first, then the page with the bar
+    await expect
+      .poll(() => morph.jsonValue())
+      .toStrictEqual({
+        states: ['from', 'to', null, 'to', 'from', null],
+        paths: ['/projects/{projectId}', '/projects/{projectId}'],
+      })
+    await expect(page.locator('html')).not.toHaveAttribute('data-scalar-request-morph-closing')
   })
 
   // The motion that is left runs for a hundredth of a millisecond. A switch of visibility used to

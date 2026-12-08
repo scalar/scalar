@@ -1384,14 +1384,14 @@ test.describe('registered host header', () => {
       window.scrollBy({ top: element.getBoundingClientRect().top + 160, behavior: 'instant' })
     })
 
-    // The request bar rests below the 48px breadcrumb. The actions keep level with the bar, and
-    // the examples sit under the actions: a line of 39.5px lower, and a gap of 16px less the 5.75px
-    // the examples are lifted by to line up with the description.
+    // The request bar rests 12px below the 48px breadcrumb. The actions keep level with the bar,
+    // and the examples sit under the actions: a line of 32px lower, and a gap of 16px less the
+    // 5.75px the examples are lifted by to line up with the description.
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await expect.poll(() => topOf(breadcrumb)).toBe(96)
-    await expect.poll(() => topOf(requestBar)).toBe(168)
-    await expect.poll(() => topOf(actions)).toBe(168)
-    await expect.poll(() => topOf(example)).toBe(218)
+    await expect.poll(() => topOf(requestBar)).toBe(156)
+    await expect.poll(() => topOf(actions)).toBe(156)
+    await expect.poll(() => topOf(example)).toBe(198)
     await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     // A header over the content column can leave the sidebar at its normal inset.
@@ -1402,16 +1402,16 @@ test.describe('registered host header', () => {
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await expect.poll(() => topOf(breadcrumb)).toBe(120)
-    await expect.poll(() => topOf(requestBar)).toBe(192)
-    await expect.poll(() => topOf(actions)).toBe(192)
-    await expect.poll(() => topOf(example)).toBe(242)
+    await expect.poll(() => topOf(requestBar)).toBe(180)
+    await expect.poll(() => topOf(actions)).toBe(180)
+    await expect.poll(() => topOf(example)).toBe(222)
     await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     await page.addStyleTag({ content: '.scalar-api-reference { --scalar-custom-header-height: 160px; }' })
     await expect.poll(() => topOf(breadcrumb)).toBe(160)
-    await expect.poll(() => topOf(requestBar)).toBe(232)
-    await expect.poll(() => topOf(actions)).toBe(232)
-    await expect.poll(() => topOf(example)).toBe(282)
+    await expect.poll(() => topOf(requestBar)).toBe(220)
+    await expect.poll(() => topOf(actions)).toBe(220)
+    await expect.poll(() => topOf(example)).toBe(262)
     await expect.poll(() => isUncovered(requestBar)).toBe(true)
     await breadcrumb.getByRole('button', { name: 'Projects', exact: true }).click()
   })

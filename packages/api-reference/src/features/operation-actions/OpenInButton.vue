@@ -391,9 +391,12 @@ const createDropdown = async (
 
 /*
  * On a phone the row of actions would not fit on one line beside the label of the authentication,
- * so Open in leaves the row there, for the pointer and for assistive technology alike.
+ * so Open in leaves the row there, for the pointer and for assistive technology alike. The row
+ * needs about 425px with it, and the widest phones are 440px to 450px across, where a wider font
+ * or a longer label would still wrap it. So it leaves on every phone, and comes back with room
+ * to spare.
  */
-@container references-container (max-width: 420px) {
+@container references-container (max-width: 480px) {
   .operation-action.operation-open-in-button {
     display: none;
   }

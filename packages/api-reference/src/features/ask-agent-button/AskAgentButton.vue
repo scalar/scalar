@@ -176,8 +176,8 @@ const dismissTooltip = (): void => {
   gap: 6px;
 
   height: var(--operation-actions-line, 32px);
-  padding-inline: 12px 5.75px;
-  border-radius: var(--scalar-radius-2xl);
+  padding-inline: 12px 3px;
+  border-radius: var(--scalar-radius-lg);
 
   background: color-mix(
     in srgb,
@@ -233,16 +233,16 @@ const dismissTooltip = (): void => {
   color: var(--scalar-color-2);
   font-family: inherit;
 }
-/** Send button, the size of the controls in the request bar */
+/** Send button, the size and the corner of Test in the request bar */
 .ask-agent-scalar-send {
   background: var(--scalar-color-blue);
   color: #fff;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
   justify-content: center;
   align-items: center;
-  border-radius: var(--scalar-radius-lg);
+  border-radius: var(--scalar-radius);
   outline-offset: 1px;
   /* Hidden by default */
   display: none;

@@ -254,8 +254,8 @@ const choose = async (wrapper: Pick<VueWrapper, 'get'>, picker: string, name: st
 /** Supply the strip dimensions that jsdom cannot measure from the stylesheet. */
 const setStrip = (wrapper: Pick<VueWrapper, 'get'>, { strip }: { strip: number }): void => {
   const element = wrapper.get<HTMLElement>('.operation-request').element
-  element.style.paddingTop = '24px'
-  element.style.setProperty('--operation-request-single-line-height', '56px')
+  element.style.paddingTop = '12px'
+  element.style.setProperty('--operation-request-single-line-height', '48px')
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: strip })
 }
 
@@ -272,7 +272,7 @@ const staysInPlace = (wrapper: Pick<VueWrapper, 'get'>): boolean =>
   wrapper.get('.operation-request').classes().includes('operation-request--static')
 
 /** Height of one line of the row of actions, which is the height of the request bar beside it */
-const ACTIONS_LINE = 39.5
+const ACTIONS_LINE = 32
 
 /**
  * Stands in for the layout jsdom does not do: the row of actions on a number of lines, beside the
@@ -567,7 +567,7 @@ describe('ModernLayout', () => {
   it('leaves the room for a path of one line to the stylesheet, which already assumes it', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
-    await layOut(wrapper, { strip: 80, window: 1000 })
+    await layOut(wrapper, { strip: 60, window: 1000 })
 
     expect(staysInPlace(wrapper)).toBe(false)
     expect(wrapper.get('.operation-layout').attributes('style')).toBeUndefined()
@@ -575,7 +575,7 @@ describe('ModernLayout', () => {
     // The path wraps once the column narrows, and back
     await layOut(wrapper, { strip: 100, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('100px')
-    await layOut(wrapper, { strip: 80, window: 1000 })
+    await layOut(wrapper, { strip: 60, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('')
   })
 
@@ -704,7 +704,7 @@ describe('ModernLayout', () => {
     // A long label or author badges push the buttons onto a second line
     setActions(wrapper, { lines: 2 })
     await report()
-    expect(actionsHeight(wrapper)).toBe('79px')
+    expect(actionsHeight(wrapper)).toBe('64px')
 
     // In one column the examples are nowhere near the row, however many lines it takes
     setActions(wrapper, { lines: 2, sideBySide: false })
