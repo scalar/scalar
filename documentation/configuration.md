@@ -1093,6 +1093,8 @@ Related: [MCP guide](guides/agent/mcp.md)
 - **url** — URL of the MCP server.
 - **disabled** — Optional. When `true`, disables the MCP integration.
 
+With a `url`, each operation in the modern layout also offers the server in its row of actions: a button copies the URL, and the **Open in** menu installs the server in Cursor or VS Code.
+
 ```javascript
 {
   mcp: {

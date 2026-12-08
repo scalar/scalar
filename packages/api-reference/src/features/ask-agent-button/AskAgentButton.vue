@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useTooltip } from '@scalar/components/tooltip'
 import { ScalarIconArrowUp, ScalarIconSparkle } from '@scalar/icons'
-import { ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 import { useAgentContext } from '@/hooks/use-agent'
@@ -10,6 +11,7 @@ const { translate } = useLocalization()
 
 const message = ref('')
 const inputRef = ref<HTMLInputElement>()
+const formRef = useTemplateRef<HTMLFormElement>('form')
 
 function handleSubmit() {
   agentContext.value?.openAgent(message.value)
@@ -22,30 +24,70 @@ function handleSubmit() {
  * button: focus would fall back to the page and collapse the field before the click could send.
  */
 const keepFocusInInput = (event: MouseEvent): void => {
-  if (event.target !== inputRef.value) {
+  /*
+   * A press in the input is left to the browser. At rest the input lies over the icon, though, and
+   * only a primary press there is meant to open the field, not the one that asks for a context menu.
+   */
+  const isInInput = event.target === inputRef.value
+  const isInOpenField = document.activeElement === inputRef.value
+
+  if (!isInInput || (event.button !== 0 && !isInOpenField)) {
     event.preventDefault()
   }
+}
+
+/**
+ * At rest the action is an icon, so the pointer gets its name in a tooltip. The keyboard never
+ * needs it: focus lands in the field, which opens and shows the same words as its placeholder.
+ *
+ * The tooltip belongs to the whole action, not to the icon: at rest the input lies over the icon
+ * (see the stylesheet), so the pointer is on the input, which only the form contains. The form
+ * cannot take focus, so the tooltip never opens for focus.
+ */
+useTooltip({
+  content: computed(() => translate('agent.askAiAgent')),
+  offset: 0,
+  placement: 'bottom',
+  targetRef: formRef,
+})
+
+/**
+ * The open field is part of the form as well, so a pointer coming back onto it would count as one
+ * on the action and bring the tooltip up under the field, which already says what it is for. This
+ * runs in the capture phase, before the tooltip hears of the pointer, and keeps it from hearing.
+ */
+const ignorePointerOnOpenField = (event: MouseEvent): void => {
+  if (formRef.value?.matches(':focus-within')) {
+    event.stopImmediatePropagation()
+  }
+}
+
+/**
+ * The field opens under the pointer that pressed the icon, so the pointer never leaves the action as
+ * far as the tooltip can tell, and it would stay up over the field or still turn up after its delay.
+ * Opening the field tells it the pointer is gone.
+ */
+const dismissTooltip = (): void => {
+  formRef.value?.dispatchEvent(new MouseEvent('mouseleave'))
 }
 </script>
 <template>
   <form
     v-if="agentContext?.agentEnabled.value"
+    ref="form"
     class="agent-button-container"
     @click="inputRef?.focus()"
+    @focusin="dismissTooltip"
     @mousedown="keepFocusInInput"
+    @mouseenter.capture="ignorePointerOnOpenField"
     @submit.prevent="handleSubmit()">
     <!-- The action at rest. It keeps its place in the row while the field is open. -->
-    <ScalarIconSparkle
-      class="size-3 shrink-0"
-      weight="fill" />
-    <div class="ask-agent-scalar-input-label">
-      {{ translate('agent.askAiAgent') }}
-    </div>
+    <span class="ask-agent-rest">
+      <ScalarIconSparkle class="size-4 shrink-0" />
+    </span>
     <!-- The field, drawn over the row while focus is inside it -->
     <div class="ask-agent-field">
-      <ScalarIconSparkle
-        class="ask-agent-field-icon size-3 shrink-0"
-        weight="fill" />
+      <ScalarIconSparkle class="ask-agent-field-icon size-4 shrink-0" />
       <input
         ref="inputRef"
         v-model="message"
@@ -58,7 +100,7 @@ const keepFocusInInput = (event: MouseEvent): void => {
         class="ask-agent-scalar-send"
         type="submit">
         <ScalarIconArrowUp
-          class="size-3"
+          class="size-3.5"
           weight="bold" />
       </button>
     </div>
@@ -68,31 +110,31 @@ const keepFocusInInput = (event: MouseEvent): void => {
 /**
  * Container
  *
- * At rest it is one more outlined action beside Copy as Markdown, so it borrows the look of
- * ScalarButton's outlined variant at that button's size.
+ * At rest it is one more icon in the row of actions of an operation, so it borrows the look of a
+ * ghost ScalarIconButton at the size those have there.
  */
 .agent-button-container {
   position: relative;
   display: flex;
   flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
 
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--scalar-radius);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--scalar-radius-lg);
 
-  background: var(--scalar-background-1);
-  box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
-
-  color: var(--scalar-color-1);
-  font-size: var(--scalar-mini);
-  white-space: nowrap;
+  color: var(--scalar-color-2);
   cursor: pointer;
   z-index: 2;
 }
 .agent-button-container:hover:not(:focus-within) {
   background: var(--scalar-background-2);
+  color: var(--scalar-color-1);
+}
+/* The icon at rest, in the middle of the action */
+.ask-agent-rest {
+  display: grid;
+  flex: 1;
+  place-items: center;
 }
 /*
  * Expanded, the field is drawn over the row of actions it sits in, so it only stays open while
@@ -108,7 +150,7 @@ const keepFocusInInput = (event: MouseEvent): void => {
   position: static;
   visibility: hidden;
 }
-/* At rest the parts of the field sit in the action, where only the empty input takes room */
+/* At rest the parts of the field sit in the action, where only the input is shown, and unseen */
 .ask-agent-field {
   display: contents;
 }
@@ -116,28 +158,33 @@ const keepFocusInInput = (event: MouseEvent): void => {
   display: none;
 }
 /*
- * The row decides which edge the field opens from (see `.operation-auth` in ModernLayout.vue). It
- * is at least wide enough for a question, and never wider than the reference has room for.
+ * The field takes the whole row: as wide as the request example under it and as tall as a line of
+ * the row, which is the request bar beside it, so it is drawn like that bar (see
+ * OperationRequestBar.vue). The row says how tall its lines are, and which of them holds the actions
+ * on a row that wraps (see `.operation-auth` in ModernLayout.vue). On its own it takes the last line.
  */
 .agent-button-container:focus-within .ask-agent-field {
   position: absolute;
-  inset-block-end: 0;
-  inset-inline-end: 0;
+  inset-block: var(--operation-actions-field-inset, auto 0);
+  inset-inline: 0;
   z-index: 2;
 
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 
-  width: max(100%, 22rem);
-  max-width: calc(100cqw - 48px);
-  height: 32px;
-  padding: 0 4px 0 10px;
-  border-radius: var(--scalar-radius-lg);
+  height: var(--operation-actions-line, 32px);
+  padding-inline: 12px 5.75px;
+  border-radius: var(--scalar-radius-2xl);
 
-  background: var(--scalar-background-1);
+  background: color-mix(
+    in srgb,
+    var(--scalar-background-1),
+    var(--scalar-background-2)
+  );
   box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
 
+  color: var(--scalar-color-1);
   font-size: var(--scalar-small);
   cursor: text;
   visibility: visible;
@@ -155,8 +202,25 @@ const keepFocusInInput = (event: MouseEvent): void => {
   font-size: 0px;
   border: none;
 }
+/*
+ * At rest the input lies over the whole action, unseen, so the one control that carries the name of
+ * the action has its box. A screen reader explored by touch (VoiceOver on iOS, TalkBack) only finds
+ * what is under the finger, and found nothing on the icon while the input had no width. A press on
+ * the icon lands in the input as well, which opens the field.
+ *
+ * Only at rest: open, the field is the box that is placed, and an input laid over all of it would
+ * cover its icon and its send button.
+ */
+.agent-button-container:not(:focus-within) .ask-agent-scalar-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
 .agent-button-container:focus-within .ask-agent-scalar-input {
   width: 100%;
+  min-width: 0;
   font-size: inherit;
   opacity: 1;
   line-height: 20px;
@@ -167,22 +231,16 @@ const keepFocusInInput = (event: MouseEvent): void => {
   color: var(--scalar-color-2);
   font-family: inherit;
 }
-/** Input label, hidden with the rest of the action while the field is open */
-.ask-agent-scalar-input-label {
-  color: var(--scalar-color-1);
-  font-weight: var(--scalar-semibold);
-}
-/** Send button */
+/** Send button, the size of the controls in the request bar */
 .ask-agent-scalar-send {
   background: var(--scalar-color-blue);
   color: #fff;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  display: flex;
   justify-content: center;
   align-items: center;
-  border-radius: var(--scalar-radius);
+  border-radius: var(--scalar-radius-lg);
   outline-offset: 1px;
   /* Hidden by default */
   display: none;

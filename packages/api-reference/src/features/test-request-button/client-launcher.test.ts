@@ -481,7 +481,7 @@ describe('client-launcher', () => {
           {
             morph: { ...NO_MORPH, phase: 'from', origins: 1 },
             marked: true,
-            // The path closes up for the picture, and the bar must not change its height over that
+            // The bar is pictured as it is, and it must not change its height over that
             height: BAR_HEIGHT,
           },
         ])

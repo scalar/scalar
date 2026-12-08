@@ -75,8 +75,9 @@ const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
 
 /** Marks `bar` as the one the transition starts from */
 const claimOrigin = (bar: HTMLElement): void => {
-  // The path closes up for the picture (see OperationRequestBar.vue), which may wrap it onto fewer
-  // lines. Holding the height keeps that from moving the page around the bar.
+  // The styles for the picture take the copy button and the focus ring out (see
+  // OperationRequestBar.vue). Holding the height keeps the page around the bar still whatever they
+  // change inside it.
   bar.style.height = getComputedStyle(bar).height
   bar.setAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE, '')
 }

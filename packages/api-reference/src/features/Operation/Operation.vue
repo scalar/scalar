@@ -26,6 +26,7 @@ export type OperationProps = {
     | 'showOperationId'
     | 'multipartNaming'
     | 'showExtensions'
+    | 'mcp'
   >
   /** Document object */
   document: OpenApiDocument

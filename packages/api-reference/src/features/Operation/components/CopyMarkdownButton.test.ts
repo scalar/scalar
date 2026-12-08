@@ -41,6 +41,42 @@ describe('CopyMarkdownButton', () => {
     wrapper.unmount()
   })
 
+  it('keeps its name and reports the copy beside the icon when it is compact', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const wrapper = mount(CopyMarkdownButton, { props: { ...props, compact: true } })
+    const button = wrapper.get('button')
+    const status = wrapper.get('[aria-live="polite"]')
+
+    // The words are the name of the button, not text in the row
+    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
+    expect(wrapper.text()).toBe('')
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(status.text()).toBe('Copied'))
+    expect(writeText.mock.calls[0]?.[0]).toContain('# List pets')
+    // A screen reader hears "Copied" once and still finds the button by what it does
+    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
+    await vi.waitFor(() => expect(status.text()).toBe(''), { timeout: 2000 })
+    wrapper.unmount()
+  })
+
+  it('is not described by its tooltip when it is compact, as the tooltip only repeats its name', async () => {
+    const wrapper = mount(CopyMarkdownButton, { props: { ...props, compact: true }, attachTo: window.document.body })
+    await flushPromises()
+    const button = wrapper.get('button')
+
+    expect(button.attributes('aria-describedby')).toBeUndefined()
+
+    // The tooltip still opens, for the pointer and for the keyboard
+    await button.trigger('focus')
+    await flushPromises()
+    expect(window.document.getElementById('scalar-tooltip')?.textContent).toBe('Copy as Markdown')
+    expect(button.attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('starts an asynchronous clipboard write during the click', async () => {
     const items: Record<string, Promise<Blob>>[] = []
     class TestClipboardItem {

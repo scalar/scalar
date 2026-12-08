@@ -1,0 +1,459 @@
+<script setup lang="ts">
+import { ScalarButton } from '@scalar/components/button'
+import { ScalarDropdown, ScalarDropdownItem } from '@scalar/components/dropdown'
+import {
+  ScalarIconArrowUpRight,
+  ScalarIconCaretDown,
+  ScalarIconOpenAiLogo,
+} from '@scalar/icons'
+import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  type Component,
+  type ComponentPublicInstance,
+} from 'vue'
+
+import { toLanguageTag, useLocalization } from '@/features/localization'
+import ClaudeIcon from '@/features/operation-actions/icons/ClaudeIcon.vue'
+import CursorIcon from '@/features/operation-actions/icons/CursorIcon.vue'
+import VscodeIcon from '@/features/operation-actions/icons/VscodeIcon.vue'
+import {
+  getMcpInstallLinks,
+  type McpServer,
+} from '@/features/operation-actions/mcp-install'
+import {
+  getPublicDocumentUrl,
+  makeOperationPrompt,
+  OPEN_IN_TARGETS,
+} from '@/features/operation-actions/open-in'
+
+/** One link of the menu. */
+type MenuLink = {
+  id: string
+  /** The name of the app, as it goes into the translated label. */
+  app: string
+  icon: Component
+  href: string
+}
+
+const {
+  document,
+  method,
+  path,
+  isWebhook = false,
+  mcp,
+} = defineProps<{
+  /** The OpenAPI document the operation belongs to. The apps are pointed at where it was loaded from. */
+  document?: OpenApiDocument
+  /** The HTTP method of the operation. */
+  method: string
+  /** The path of the operation, or the name of the webhook. */
+  path: string
+  /** Whether the operation is a webhook. */
+  isWebhook?: boolean
+  /** The MCP server from the configuration of the reference, if it has one. */
+  mcp?: {
+    name?: string
+    url?: string
+    disabled?: boolean
+  }
+}>()
+
+const { translate, locale, direction } = useLocalization()
+
+/** The marks stacked on the button. They hint at what is in the menu and are not read out. */
+const STACK_ICONS: Component[] = [ClaudeIcon, ScalarIconOpenAiLogo, CursorIcon]
+
+/** The keys that open a menu from its button, as ScalarDropdown reads them. */
+const MENU_KEYS = ['ArrowDown', 'ArrowUp', 'Enter', ' ']
+
+/**
+ * The menu is teleported to the body, out of the element that carries the language and direction of
+ * the reference, so it takes them itself. Only the menu reads this, so a button that was never used
+ * does not.
+ */
+const lang = computed<string>(() => toLanguageTag(locale.value))
+
+/**
+ * What a relative source is resolved against: the base URL of the page, which is how the browser
+ * resolved it when it fetched the document.
+ *
+ * A server rendering the reference does not know that address. So it stays empty until the
+ * component is mounted, and the server and the first render in the browser agree.
+ */
+const baseUrl = shallowRef<string>()
+
+onMounted(() => {
+  // The global, spelled out: `document` is the OpenAPI document in here.
+  baseUrl.value = window.document.baseURI
+})
+
+/**
+ * The URL an app outside the visitor's machine can read the document from, if there is one.
+ *
+ * The store records an absolute source for a document it fetched, and that needs no base URL: the
+ * button is there from the first render and never renders a second time. Only a relative source
+ * has to wait for the page.
+ */
+const documentUrl = computed<string | undefined>(() =>
+  getPublicDocumentUrl(
+    document?.['x-scalar-original-source-url'],
+    baseUrl.value,
+  ),
+)
+
+/** The configured MCP server, with a name an editor can list it under. */
+const mcpServer = computed<McpServer | undefined>(() =>
+  mcp?.url && !mcp.disabled
+    ? { name: mcp.name || document?.info?.title || 'API', url: mcp.url }
+    : undefined,
+)
+
+/**
+ * The links of the menu are only read by the menu, and the menu only exists while it is open. A
+ * page can show hundreds of operations, so a closed menu must not build a prompt and five URLs for
+ * each of them.
+ */
+const appLinks = computed<MenuLink[]>(() => {
+  if (!documentUrl.value) {
+    return []
+  }
+
+  const prompt = makeOperationPrompt({
+    documentUrl: documentUrl.value,
+    method,
+    path,
+    isWebhook,
+  })
+
+  return OPEN_IN_TARGETS.map((target) => ({
+    id: target.id,
+    app: target.name,
+    icon: target.icon,
+    href: target.makeUrl(prompt),
+  }))
+})
+
+const mcpLinks = computed<MenuLink[]>(() => {
+  if (!mcpServer.value) {
+    return []
+  }
+
+  const links = getMcpInstallLinks(mcpServer.value)
+
+  return [
+    { id: 'cursor', app: 'Cursor', icon: CursorIcon, href: links.cursor },
+    { id: 'vscode', app: 'VS Code', icon: VscodeIcon, href: links.vscode },
+  ]
+})
+
+/** A page has one menu per operation, so the button and the heading of the MCP group need ids of their own. */
+const buttonId = useId()
+const mcpHeadingId = useId()
+
+const buttonRef = useTemplateRef<ComponentPublicInstance>('button')
+const dropdownRef =
+  useTemplateRef<InstanceType<typeof ScalarDropdown>>('dropdown')
+
+/**
+ * The element the menu is placed against and listens on.
+ *
+ * Not its id: two references on one page can be given the same prefix for their ids, and a lookup by
+ * id would bind the menu of the second one to the button of the first. And not the element that was
+ * clicked either, because the button is created again when the source of the document comes and goes,
+ * and the menu would stay on the old one.
+ */
+const buttonElement = computed<HTMLElement | undefined>(
+  () => buttonRef.value?.$el,
+)
+
+/** Whether the menu is open. ScalarDropdown owns the state once it exists, the button reads it. */
+const isOpen = ref<boolean>(false)
+
+/**
+ * Whether the dropdown has been created.
+ *
+ * A dropdown is not free while it is closed: it positions itself against the button, and it
+ * listens to every click and every press on the page to know when to close. A page can show
+ * hundreds of operations and nearly none of their menus is ever opened, so the dropdown is only
+ * created the first time the button is used. Until then the button says what the dropdown would
+ * have said for it: that it opens a menu, and that the menu is closed.
+ */
+const isDropdownCreated = ref<boolean>(false)
+
+/**
+ * Creates the dropdown, then hands it the event that asked for it, so it opens, takes the focus and
+ * picks its first or last item exactly as it does for every later click and key. Those reach the
+ * dropdown on the button itself and never pass through here again.
+ *
+ * The event is handed over rather than sent again: a second event would reach every listener on the
+ * page, analytics included, which would count the first use twice.
+ */
+const createDropdown = async (
+  event: MouseEvent | KeyboardEvent,
+): Promise<void> => {
+  if (isDropdownCreated.value) {
+    return
+  }
+
+  if (event instanceof KeyboardEvent) {
+    if (!MENU_KEYS.includes(event.key)) {
+      return
+    }
+
+    // Enter and Space would also click the button, which would close the menu they just opened.
+    event.preventDefault()
+  }
+
+  isDropdownCreated.value = true
+  await nextTick()
+
+  // The button may have gone in the meantime, and the dropdown with it.
+  if (event instanceof KeyboardEvent) {
+    await dropdownRef.value?.handleTargetKeydown(event)
+  } else {
+    await dropdownRef.value?.handleTargetClick()
+  }
+}
+</script>
+
+<template>
+  <template v-if="documentUrl || mcpServer">
+    <ScalarButton
+      :id="buttonId"
+      ref="button"
+      :aria-expanded="isOpen"
+      aria-haspopup="menu"
+      class="operation-open-in-button operation-action"
+      size="sm"
+      variant="ghost"
+      @click="createDropdown"
+      @keydown="createDropdown">
+      <span
+        aria-hidden="true"
+        class="operation-open-in-stack">
+        <span
+          v-for="(icon, index) in STACK_ICONS"
+          :key="index"
+          class="operation-open-in-stack-icon">
+          <component
+            :is="icon"
+            class="operation-open-in-stack-mark" />
+        </span>
+      </span>
+      <span class="operation-open-in-label">
+        {{ translate('actions.openIn') }}
+      </span>
+      <ScalarIconCaretDown class="operation-open-in-caret" />
+    </ScalarButton>
+    <ScalarDropdown
+      v-if="isDropdownCreated"
+      ref="dropdown"
+      v-model:open="isOpen"
+      :dir="direction"
+      :lang
+      placement="bottom-end"
+      :target="buttonElement"
+      teleport>
+      <template #items>
+        <div
+          v-if="appLinks.length"
+          :aria-label="translate('actions.openIn')"
+          class="operation-open-in-group"
+          role="group">
+          <ScalarDropdownItem
+            is="a"
+            v-for="link in appLinks"
+            :key="link.id"
+            class="operation-open-in-item"
+            :href="link.href"
+            rel="noopener noreferrer"
+            target="_blank">
+            <component
+              :is="link.icon"
+              aria-hidden="true"
+              class="operation-open-in-item-icon" />
+            <span class="operation-open-in-item-title">
+              {{ translate('actions.openInApp', { app: link.app }) }}
+            </span>
+            <ScalarIconArrowUpRight class="operation-open-in-item-outlink" />
+          </ScalarDropdownItem>
+        </div>
+        <div
+          v-if="mcpLinks.length"
+          :aria-labelledby="mcpHeadingId"
+          class="operation-open-in-group"
+          role="group">
+          <div
+            :id="mcpHeadingId"
+            class="operation-open-in-group-label">
+            MCP
+          </div>
+          <ScalarDropdownItem
+            is="a"
+            v-for="link in mcpLinks"
+            :key="link.id"
+            class="operation-open-in-item"
+            :href="link.href"
+            rel="noopener noreferrer"
+            target="_blank">
+            <component
+              :is="link.icon"
+              aria-hidden="true"
+              class="operation-open-in-item-icon" />
+            <span class="operation-open-in-item-title">
+              {{ translate('mcp.installIn', { app: link.app }) }}
+            </span>
+            <ScalarIconArrowUpRight class="operation-open-in-item-outlink" />
+          </ScalarDropdownItem>
+        </div>
+      </template>
+    </ScalarDropdown>
+  </template>
+</template>
+
+<style scoped>
+/*
+ * The button borrows the look of the page actions in the sticky header of Scalar Docs: no border,
+ * three marks in overlapping circles, then the label and a caret.
+ *
+ * Two classes on purpose. ScalarButton sets its padding and background with utilities, and those
+ * are nested in `.scalar-app`, so a single class would tie with them and the order of the style
+ * sheets would decide.
+ */
+.operation-action.operation-open-in-button {
+  gap: 2px;
+  height: 32px;
+  padding-block: 0;
+  padding-inline-start: 4px;
+  white-space: nowrap;
+}
+
+/* Focused or open, the label reads as it does under the pointer, where the button darkens it. */
+.operation-action.operation-open-in-button:is(:hover, :focus-visible),
+.operation-action.operation-open-in-button[aria-expanded='true'] {
+  background-color: var(--scalar-background-2);
+  color: var(--scalar-color-1);
+}
+
+.operation-open-in-stack {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline-end: 6px;
+}
+
+.operation-open-in-stack-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--scalar-background-1);
+  box-shadow: inset 0 0 0 var(--scalar-border-width) var(--scalar-border-color);
+  color: var(--scalar-color-1);
+}
+
+/* A logical margin, so the circles also overlap the right way round in right-to-left. */
+.operation-open-in-stack-icon + .operation-open-in-stack-icon {
+  margin-inline-start: -8px;
+}
+
+/* The circles follow the button, or they would stay behind as lighter discs on its hover color. */
+.operation-open-in-button:is(:hover, :focus-visible)
+  .operation-open-in-stack-icon,
+.operation-open-in-button[aria-expanded='true'] .operation-open-in-stack-icon {
+  background: var(--scalar-background-2);
+  box-shadow: inset 0 0 0 var(--scalar-border-width)
+    color-mix(in srgb, var(--scalar-border-color), var(--scalar-color-1) 15%);
+}
+
+.operation-open-in-stack-mark {
+  width: 14px;
+  height: 14px;
+}
+
+.operation-open-in-caret {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: 4px;
+  color: var(--scalar-color-3);
+}
+
+/*
+ * On a phone the row of actions would not fit on one line beside the label of the authentication,
+ * so the marks and the caret stand for the button there. The words stay its name: they are taken
+ * out of sight, not out of the button.
+ */
+@container references-container (max-width: 420px) {
+  .operation-open-in-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .operation-open-in-stack {
+    margin-inline-end: 0;
+  }
+}
+
+/*
+ * The menu is teleported out of the operation. These rules still reach it, because everything in
+ * the `#items` slot is written in this template and so carries the scope of this component.
+ */
+.operation-open-in-group + .operation-open-in-group {
+  margin-block-start: 4px;
+}
+
+/*
+ * The heading is small text that names a group, so it takes the second text color: the third one
+ * does not reach a contrast of 4.5 to 1 on the menu in the default theme.
+ */
+.operation-open-in-group-label {
+  padding-block: 8px 4px;
+  padding-inline: 8px;
+  color: var(--scalar-color-2);
+  font-size: var(--scalar-micro);
+  font-weight: var(--scalar-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Two classes again: the item sets `display` and its padding with utilities of its own. */
+.operation-open-in-group .operation-open-in-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+}
+
+.operation-open-in-item-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.operation-open-in-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+}
+
+.operation-open-in-item-outlink {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--scalar-color-3);
+}
+</style>

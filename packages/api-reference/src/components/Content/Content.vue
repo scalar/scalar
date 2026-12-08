@@ -112,6 +112,7 @@ const {
       | 'schemaKeyboardNav'
       | 'hideModelNames'
       | 'showExtensions'
+      | 'mcp'
       | 'maxVisibleRequestBodyProperties'
       | 'persistAuth'
       | 'proxyUrl'

@@ -114,6 +114,8 @@ export const zhTw = {
     copyAsMarkdown: '複製為 Markdown',
     copied: '已複製',
     copyMarkdownFailed: '無法複製 Markdown',
+    openIn: '開啟方式',
+    openInApp: '在 {app} 中開啟',
 
     copyLink: '複製連結',
     copyLinkTo: '複製指向 {name} 的連結',
@@ -130,6 +132,9 @@ export const zhTw = {
   mcp: {
     generate: '產生 MCP',
     connect: '連線 MCP',
+    copyUrl: '複製 MCP URL',
+    copyUrlFailed: '無法複製 MCP URL',
+    installIn: '安裝到 {app}',
   },
   sdk: {
     generate: '產生 SDK',

@@ -80,6 +80,7 @@ const {
       | 'schemaKeyboardNav'
       | 'hideModelNames'
       | 'showExtensions'
+      | 'mcp'
       | 'maxVisibleRequestBodyProperties'
       | 'showOperationId'
       | 'multipartNaming'

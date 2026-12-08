@@ -113,6 +113,8 @@ export const zhCn = {
     copyAsMarkdown: '复制为 Markdown',
     copied: '已复制',
     copyMarkdownFailed: '无法复制 Markdown',
+    openIn: '打开方式',
+    openInApp: '在 {app} 中打开',
 
     copyLink: '复制链接',
     copyLinkTo: '复制指向 {name} 的链接',
@@ -129,6 +131,9 @@ export const zhCn = {
   mcp: {
     generate: '生成 MCP',
     connect: '连接 MCP',
+    copyUrl: '复制 MCP URL',
+    copyUrlFailed: '无法复制 MCP URL',
+    installIn: '安装到 {app}',
   },
   sdk: {
     generate: '生成 SDK',

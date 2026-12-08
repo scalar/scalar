@@ -168,3 +168,13 @@ In the modern layout, each operation shows its method and path in a bar under it
 - `actions.copyEndpointUrl` sets the label of the button that copies the path.
 
 When using the standalone `CodeExample` component, pass `title` to show a localized title in the card header in place of the method and the `header` slot. The request example picker then sits beside the title.
+
+### Operation actions
+
+In the modern layout, a row of actions sits beside the request bar of each operation. Its **Open in** menu opens the operation in another app, and the row offers the URL of the MCP server when [`mcp`](configuration.md#mcp) is configured. Customize the following labels in `localization.translations`.
+
+- `actions.openIn` sets the label of the button that opens the menu, and the name of the group of apps in that menu.
+- `actions.openInApp` sets the label of one entry of that menu. Preserve the `{app}` placeholder, which becomes the name of the app, e.g. "Open in ChatGPT".
+- `mcp.copyUrl` sets the accessible name and tooltip of the button that copies the URL of the MCP server.
+- `mcp.copyUrlFailed` sets the message shown when the URL of the MCP server could not be copied.
+- `mcp.installIn` sets the label of the menu entry that installs the MCP server in an editor. Preserve the `{app}` placeholder, which becomes the name of the editor, e.g. "Install in Cursor".

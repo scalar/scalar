@@ -671,9 +671,20 @@ const scrollInContainers = (element: HTMLElement, containers: HTMLElement[]): vo
     scrollWithMargin(appliedMargin)
   }
   if (Number.isFinite(automaticInset)) {
-    const headingMargin = getVisibleHeadingMargin(element, container, appliedMargin, Math.max(0, minimumOffset))
+    const minimumMargin = Math.max(0, minimumOffset)
+    const headingMargin = getVisibleHeadingMargin(element, container, appliedMargin, minimumMargin)
     if (headingMargin !== appliedMargin) {
       scrollWithMargin(headingMargin)
+
+      // A scroll position is a whole number of pixels, so each scroll above can land up to half a
+      // pixel away from where it was asked to go. The margin of the second one is measured from
+      // where the first one landed, so the two can add up and leave a sliver of the heading under
+      // the bar it was moved clear of. One more pixel of margin moves the heading down by exactly
+      // one pixel, which is more than the sliver.
+      const sliver = getVisibleHeadingMargin(element, container, headingMargin, minimumMargin) - headingMargin
+      if (sliver > 0 && sliver < 1) {
+        scrollWithMargin(headingMargin + 1)
+      }
     }
   }
 }

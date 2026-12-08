@@ -3,6 +3,12 @@ import { serveExample } from '@test/utils/serve-example'
 
 const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
 
+/**
+ * How far under the row of actions the request example starts: 16px, less the 5.75px it is lifted by so
+ * that the title of its card lines up with the first line of the description beside it
+ */
+const EXAMPLES_GAP = 16 - 5.75
+
 /** Makes an operation several windows tall, so its request bar has room to follow the scroll */
 const longDescription = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1} of the description.`).join(
   '\n\n',
@@ -140,8 +146,12 @@ test.describe('request bar', () => {
     expect(gap).toBeLessThan(24)
     expect(barBox.x).toBeCloseTo(headingBox.x, 0)
 
-    // The request example beside the bar starts on the same line
-    expect(await topOf(operation.locator('.examples'))).toBe(await topOf(bar))
+    // The row of actions beside the bar starts on the same line, and the request example under it
+    const row = operation.locator('.operation-auth')
+    expect(await topOf(row)).toBe(await topOf(bar))
+    const rowBox = (await row.boundingBox())!
+    expect(rowBox.height).toBeCloseTo(barBox.height, 0)
+    expect(await topOf(operation.locator('.examples'))).toBe(Math.round(rowBox.y + rowBox.height + EXAMPLES_GAP))
   })
 
   test('stays in view while its operation scrolls, and leaves with it', async ({ page }) => {
@@ -194,7 +204,8 @@ test.describe('request bar', () => {
     const docs = region.getByRole('link', { name: 'Read the project docs', exact: true })
     await expect(card).toBeVisible()
     await scrollPastTop(region, 500)
-    await expect.poll(() => topOf(card)).toBe(24)
+    // It rests under the row of actions, which rests level with the 39.5px bar 24px from the top
+    await expect.poll(() => topOf(card)).toBe(Math.round(24 + 39.5 + EXAMPLES_GAP))
     await expect(docs).toBeInViewport({ ratio: 1 })
   })
 
@@ -212,7 +223,13 @@ test.describe('request bar', () => {
     // The breadcrumb takes the first 48px, and the bar keeps its 24px from there
     await expect.poll(() => topOf(breadcrumb)).toBe(0)
     await expect.poll(() => topOf(bar)).toBe(72)
-    await expect.poll(() => topOf(operation.locator('.examples'))).toBe(72)
+    // The row of actions rests beside it, with the request example under the row
+    const row = operation.locator('.operation-auth')
+    await expect.poll(() => topOf(row)).toBe(72)
+    const rowBox = (await row.boundingBox())!
+    await expect
+      .poll(() => topOf(operation.locator('.examples')))
+      .toBe(Math.round(rowBox.y + rowBox.height + EXAMPLES_GAP))
     // Neither is drawn over the other
     await expect.poll(() => isUncovered(bar)).toBe(true)
     await expect.poll(() => isUncovered(breadcrumb.getByRole('button', { name: 'Projects', exact: true }))).toBe(true)

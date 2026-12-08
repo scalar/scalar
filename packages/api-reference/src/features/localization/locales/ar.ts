@@ -113,6 +113,8 @@ export const ar = {
     copyAsMarkdown: 'نسخ بصيغة Markdown',
     copied: 'تم النسخ',
     copyMarkdownFailed: 'تعذر نسخ Markdown',
+    openIn: 'فتح في',
+    openInApp: 'فتح في {app}',
 
     copyLink: 'نسخ الرابط',
     copyLinkTo: 'نسخ الرابط إلى {name}',
@@ -129,6 +131,9 @@ export const ar = {
   mcp: {
     generate: 'إنشاء MCP',
     connect: 'ربط MCP',
+    copyUrl: 'نسخ رابط MCP',
+    copyUrlFailed: 'تعذر نسخ رابط MCP',
+    installIn: 'تثبيت في {app}',
   },
   sdk: {
     generate: 'إنشاء SDK',

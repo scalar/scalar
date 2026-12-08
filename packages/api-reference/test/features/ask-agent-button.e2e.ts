@@ -8,7 +8,8 @@ const galaxy = sources[0]
 
 /**
  * GET /me, whose row of actions holds the authentication badge, the agent field and Copy as
- * Markdown, in that order. The field has a control on either side of it there.
+ * Markdown, in that order. The field has a control on either side of it there. At rest it is an
+ * icon, named in a tooltip.
  */
 const getOperation = async (page: Page, configuration?: Partial<HtmlRenderingConfiguration>): Promise<Locator> => {
   const example = await serveExample({ ...galaxy, ...configuration })
@@ -35,7 +36,9 @@ test.describe('ask agent button', () => {
     const operation = await getOperation(page)
     const requestExample = operation.getByRole('group', { name: 'Request (get /me)', exact: true })
 
-    await expect(operation.getByText('Ask AI Agent', { exact: true })).toBeVisible()
+    await expect(operation.locator('.agent-button-container')).toBeVisible()
+    // At rest the words take no room in the row. They are the name of the field and its tooltip.
+    await expect(operation.getByText('Ask AI Agent', { exact: true })).toHaveCount(0)
     // One field for the operation. It used to live in the footer of the request example.
     await expect(operation.getByRole('textbox', { name: 'Ask AI Agent' })).toHaveCount(1)
     await expect(requestExample).toBeVisible()
@@ -50,8 +53,39 @@ test.describe('ask agent button', () => {
     expect(copyMarkdown.x).toBeGreaterThanOrEqual(field.x + field.width)
     expect(field.y + field.height / 2).toBeCloseTo(badge.y + badge.height / 2, 0)
     expect(copyMarkdown.y + copyMarkdown.height / 2).toBeCloseTo(field.y + field.height / 2, 0)
-    // At rest it is one more action of the row, as tall as the button beside it
+    // At rest it is one more icon of the row, the size of the button beside it
     expect(field.height).toBeCloseTo(copyMarkdown.height, 0)
+    expect(field.width).toBeCloseTo(copyMarkdown.width, 0)
+  })
+
+  test('names the icon in a tooltip, which goes when the field opens', async ({ page }) => {
+    const operation = await getOperation(page)
+    const tooltip = page.getByRole('tooltip')
+
+    await operation.locator('.agent-button-container').hover()
+    await expect(tooltip).toHaveText('Ask AI Agent')
+
+    // The field opens under the pointer, which never leaves the icon
+    await operation.locator('.agent-button-container').click()
+    await expect(operation.getByRole('textbox', { name: 'Ask AI Agent' })).toBeFocused()
+    await expect(tooltip).toBeHidden()
+  })
+
+  test('opens across the row, as wide as the request example and as tall as the request bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const operation = await getOperation(page)
+    const requestExample = operation.getByRole('group', { name: 'Request (get /me)', exact: true })
+
+    await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
+
+    const field = (await operation.locator('.ask-agent-field').boundingBox())!
+    const card = (await requestExample.boundingBox())!
+    const bar = (await operation.locator('[data-scalar-request-bar]').boundingBox())!
+    expect(field.x).toBeCloseTo(card.x, 0)
+    expect(field.width).toBeCloseTo(card.width, 0)
+    // Level with the request bar across the gap between the columns
+    expect(field.y).toBeCloseTo(bar.y, 0)
+    expect(field.height).toBeCloseTo(bar.height, 0)
   })
 
   test('uncovers Copy as Markdown when focus moves on past the send button', async ({ page }) => {
@@ -114,7 +148,7 @@ test.describe('ask agent button', () => {
     const operation = await getOperation(page)
     const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
 
-    await operation.getByText('Ask AI Agent', { exact: true }).click()
+    await operation.locator('.agent-button-container').click()
     await page.keyboard.type('hello')
     // Open, the field is drawn over the button
     expect(await isUncovered(copyMarkdown)).toBe(false)
@@ -130,16 +164,16 @@ test.describe('ask agent button', () => {
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')
 
-    // The button moved out of the field's way, into the request bar below the row
+    // The button moved out of the field's way, into the request bar beside the row
     expect(await isUncovered(testRequest)).toBe(true)
   })
 
   test('takes a press on Test Request while a question is open at 390px', async ({ page }) => {
-    // On a phone the row of actions needs two lines, and the request bar follows right below it
+    // On a phone the row of actions sits above the title, and the request bar follows right below it
     await page.setViewportSize({ width: 390, height: 800 })
     const operation = await getOperation(page)
 
-    await operation.getByText('Ask AI Agent', { exact: true }).click()
+    await operation.locator('.agent-button-container').click()
     await page.keyboard.type('hello')
     // The press takes focus from the field, which closes it. The button has to stay under the pointer.
     await operation.getByRole('button', { name: 'Test Request (get /me)', exact: true }).click()

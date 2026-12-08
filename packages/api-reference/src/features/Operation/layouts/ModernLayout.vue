@@ -53,6 +53,8 @@ import type { OperationProps } from '@/features/Operation/Operation.vue'
 import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@/features/Operation/request-bar-context'
 import { useOperationMediaTypes } from '@/features/Operation/use-operation-media-types'
 import { useOperationResponseExample } from '@/features/Operation/use-operation-response-example'
+import CopyMcpUrlButton from '@/features/operation-actions/CopyMcpUrlButton.vue'
+import OpenInButton from '@/features/operation-actions/OpenInButton.vue'
 import {
   getXKeysFromObject,
   SpecificationExtension,
@@ -112,7 +114,7 @@ const pathExtensions = computed(() => getXKeysFromObject(pathValue))
 const operationExtensions = computed(() => getXKeysFromObject(operation))
 
 /**
- * Badges placed after the title sit in the action row, left of the auth badge.
+ * Badges placed after the title sit in the action row, before the auth badge.
  * On their own row above the title they floated far from both the title and
  * the operation details they describe, such as a required scope.
  */
@@ -120,14 +122,28 @@ const hasAfterBadges = computed(
   () => filterXBadges(operation['x-badges'], 'after').length > 0,
 )
 
+/** A divider separates the buttons from the label or the badges before them */
+const hasLabelBeforeButtons = computed(
+  () => hasAfterBadges.value || requiredSecurity.state !== 'none',
+)
+
 /** A divider separates the after badges from the auth badge when both show */
 const hasDivider = computed(
   () => hasAfterBadges.value && requiredSecurity.state !== 'none',
 )
 
+/**
+ * The URL of the MCP server from the configuration, which the action row
+ * offers to copy. `mcp.disabled` turns the whole integration off.
+ */
+const mcpUrl = computed<string | undefined>(() =>
+  options.mcp?.disabled ? undefined : options.mcp?.url || undefined,
+)
+
 const actionRowRef = useTemplateRef<HTMLElement>('actionRow')
 const afterBadgesRef = useTemplateRef<HTMLElement>('afterBadges')
 const authRef = useTemplateRef<HTMLElement>('auth')
+const actionButtonsRef = useTemplateRef<HTMLElement>('actionButtons')
 
 /**
  * Whether the auth badge shares a line with the after badges. The action row
@@ -175,8 +191,12 @@ const REQUEST_FOLLOW_SHARE = 0.2
  */
 const REQUEST_RELEASE_SHARE = 0.25
 
+/** The height of the action row on one line, which is the height of the request bar beside it */
+const ACTIONS_LINE_HEIGHT = 39.5
+
 const layoutRef = useTemplateRef<HTMLElement>('layout')
 const requestRef = useTemplateRef<HTMLElement>('request')
+const examplesRef = useTemplateRef<HTMLElement>('examples')
 const viewportHeight = inject(REQUEST_BAR_VIEWPORT_HEIGHT, undefined)
 
 /**
@@ -219,6 +239,55 @@ const getStuckHeight = (
   return height > defaultHeight ? `${height}px` : undefined
 }
 
+/**
+ * Beside the details, the action row and the examples share one cell of the
+ * grid, so each can stay in view on its own (see `.operation-auth` in the
+ * styles). The examples therefore have to know how tall the row above them is.
+ * The styles assume one line, as tall as the request bar, and a row that wraps
+ * is measured.
+ *
+ * The line between the label and the buttons separates nothing once the
+ * buttons wrap onto a line of their own, and CSS cannot tell which line a flex
+ * item landed on, so that is measured here too.
+ *
+ * As with the bar, nothing is written in the common case, and the examples are
+ * the only part that is told: the property is inherited, so it restyles
+ * everything below the element it is written on. In one column the examples
+ * are not under the row, and the height does not matter. The class on the row
+ * only restyles the row.
+ */
+const measureActions = (): void => {
+  const layout = layoutRef.value
+  const row = actionRowRef.value
+  const examples = examplesRef.value
+
+  if (!layout || !row || !examples) {
+    return
+  }
+
+  // Everything is read before anything is written, so the writes cost one layout at most
+  const isSideBySide = getComputedStyle(layout).display === 'grid'
+  const height = isSideBySide ? row.getBoundingClientRect().height : 0
+  const buttons = actionButtonsRef.value
+  const beforeButtons = buttons?.previousElementSibling
+  const areButtonsWrapped =
+    !!buttons &&
+    beforeButtons instanceof HTMLElement &&
+    !isOnSameLine(
+      beforeButtons.getBoundingClientRect(),
+      buttons.getBoundingClientRect(),
+    )
+
+  // Unchanged, the class is not written at all, so most operations write nothing here
+  row.classList.toggle('operation-auth--wrapped', areButtonsWrapped)
+
+  if (height > ACTIONS_LINE_HEIGHT + 1) {
+    examples.style.setProperty('--operation-actions-height', `${height}px`)
+  } else {
+    examples.style.removeProperty('--operation-actions-height')
+  }
+}
+
 const measureRequest = (): void => {
   const layout = layoutRef.value
   const strip = requestRef.value
@@ -244,7 +313,18 @@ const measureRequest = (): void => {
   }
 }
 
-useResizeObserver(requestRef, measureRequest)
+/*
+ * One observer for both: an operation is one of hundreds on the page. Items of
+ * the row can change lines while the row keeps its size, so its parts are
+ * watched as well.
+ */
+useResizeObserver(
+  [requestRef, actionRowRef, afterBadgesRef, authRef, actionButtonsRef],
+  () => {
+    measureRequest()
+    measureActions()
+  },
+)
 if (viewportHeight) {
   watch(viewportHeight, measureRequest)
 } else {
@@ -354,15 +434,23 @@ const { level: headingLevel } = useDocumentOutline('operation')
           </Anchor>
         </div>
 
-        <!-- Operation actions -->
+        <!--
+          Operation actions: what the operation needs, then what the visitor
+          can do with it. The row sits beside the request bar and travels with
+          it. It comes before the bar in the document, so the keyboard reaches
+          it right after the title.
+        -->
         <div
           ref="actionRow"
-          class="operation-auth mb-1.5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+          class="operation-auth">
           <!-- x-badges after -->
           <div
             v-if="hasAfterBadges"
             ref="afterBadges"
-            class="operation-after-badges flex min-w-0 flex-wrap items-center gap-1 wrap-anywhere">
+            class="operation-after-badges flex min-w-0 flex-wrap items-center gap-1 wrap-anywhere"
+            :class="{
+              'operation-auth-divided': requiredSecurity.state === 'none',
+            }">
             <XBadges
               :badges="operation['x-badges']"
               position="after" />
@@ -370,7 +458,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
           <div
             v-if="requiredSecurity.state !== 'none'"
             ref="auth"
-            class="relative flex items-center">
+            class="operation-auth-label operation-auth-divided relative flex items-center">
             <!--
               The auth label is plain text, so a line keeps it from reading as
               one more badge. It sits in the gap, out of the flow, so hiding it
@@ -383,17 +471,50 @@ const { level: headingLevel } = useDocumentOutline('operation')
               class="operation-badges-divider bg-border absolute inset-y-0 -start-[calc(var(--spacing)*1.5+0.5px)] my-auto h-4 w-px" />
             <SecurityRequirementBadge :requiredSecurity />
           </div>
-          <!-- Ask AI sits beside Copy as Markdown, or whatever replaces it -->
-          <AskAgentButton />
-          <slot
-            v-if="$slots.actions"
-            name="actions" />
-          <CopyMarkdownButton
-            v-else-if="document"
-            :document
-            :isWebhook
-            :method
-            :path />
+          <!--
+            The buttons. A line sets them apart from the label or the badges
+            before them (`operation-auth-divided`), drawn by the styles so it
+            can go when the row wraps between the two.
+          -->
+          <div
+            ref="actionButtons"
+            class="operation-auth-buttons"
+            :class="{
+              'operation-auth-buttons--divided': hasLabelBeforeButtons,
+            }">
+            <!--
+              Open in has nothing to offer for a document without a source and
+              a reference without an MCP server, which is every operation of a
+              document that was passed in inline. It is not created for those.
+            -->
+            <OpenInButton
+              v-if="
+                !$slots.actions &&
+                (mcpUrl || document?.['x-scalar-original-source-url'])
+              "
+              :document
+              :isWebhook
+              :mcp="options.mcp"
+              :method
+              :path />
+            <!-- Ask AI opens across the whole row, see AskAgentButton.vue -->
+            <AskAgentButton />
+            <!-- A caller brings its own copy control, and what belongs with it -->
+            <slot
+              v-if="$slots.actions"
+              name="actions" />
+            <template v-else-if="document">
+              <CopyMcpUrlButton
+                v-if="mcpUrl"
+                :url="mcpUrl" />
+              <CopyMarkdownButton
+                compact
+                :document
+                :isWebhook
+                :method
+                :path />
+            </template>
+          </div>
         </div>
 
         <!--
@@ -497,8 +618,10 @@ const { level: headingLevel } = useDocumentOutline('operation')
           </div>
         </div>
 
-        <!-- Example request and responses -->
-        <div class="examples">
+        <!-- Example request and responses. `measureActions` tells them when the row above wraps. -->
+        <div
+          ref="examples"
+          class="examples">
           <!-- New Example Request -->
           <ScalarErrorBoundary>
             <CodeExample
@@ -550,7 +673,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               @selectExample="selectResponseExample" />
           </ScalarErrorBoundary>
 
-          <!-- After the examples, so the request card starts level with the request bar beside it -->
+          <!-- After the examples, so the request card comes right under the action row -->
           <LinkList
             v-if="operation.externalDocs"
             class="operation-external-docs">
@@ -583,13 +706,20 @@ const { level: headingLevel } = useDocumentOutline('operation')
   --operation-request-stuck-height: calc(
     var(--operation-request-inset) + var(--operation-request-single-line-height)
   );
+  /* The room under the request bar, which its backdrop fades out over */
+  --operation-request-gap: 16px;
+  /*
+   * The examples sit this much higher than the description beside them, so the
+   * title of the request example is on the baseline of its first line.
+   */
+  --operation-examples-lift: 5.75px;
 
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr;
   grid-template-areas:
-    'heading badge'
-    'main    examples';
+    'heading .'
+    'main    aside';
   column-gap: 48px;
   row-gap: 0;
 }
@@ -615,25 +745,106 @@ const { level: headingLevel } = useDocumentOutline('operation')
 }
 
 /*
- * Author badges share this row, so it can wrap. Wrapped lines stay against
- * the end edge like the row itself, and a long badge name must not widen the
- * whole grid.
+ * The action row: what the operation needs (author badges, authentication),
+ * a line, then what the visitor can do with it. It is level with the request
+ * bar and as tall, and as wide as the request example under it, which is the
+ * width the Ask AI field opens to (see AskAgentButton.vue).
  *
- * The Ask AI field opens across the row, from its end edge (see
- * AskAgentButton.vue), and may be wider than it.
+ * It shares its cell of the grid with the examples rather than a wrapper: it
+ * comes before the details in the document and the examples after them (see the
+ * template). In one cell each of them can stay in view for the whole operation,
+ * and the examples leave the room for the row themselves (see `.examples`).
+ *
+ * Author badges share the row, so it can wrap. It wraps upwards: the buttons
+ * are the last thing in it, and the line they are on stays where it is, level
+ * with the request bar, with the lines before it under it. So the buttons are
+ * in the same place on every operation, and the Ask AI field opens level with
+ * the bar. Wrapped lines stay against the end edge like the row itself, and a
+ * long badge name must not widen the grid.
  */
 .operation-auth {
-  grid-area: badge;
-  justify-self: end;
+  /* A line of the row is as tall as the request bar: its 28px controls and the room around them */
+  --operation-actions-line: 39.5px;
+  /* The room between the label and the buttons, which the line between them sits in */
+  --operation-actions-gap: 12px;
+  /* The line of the buttons, which the Ask AI field covers: the first one from the top here */
+  --operation-actions-field-inset: 0 auto;
+
+  grid-area: aside;
   align-self: start;
+  z-index: 2;
+
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px var(--operation-actions-gap);
+
   min-width: 0;
+  min-height: var(--operation-actions-line);
   position: relative;
+}
+/*
+ * The auth panel opens inside the row, which is drawn under the title and the
+ * request bar in one column and under the next operation's row beside the
+ * details. While it is open the row comes forward, so nothing covers it.
+ */
+.operation-auth:has([aria-haspopup='dialog'][aria-expanded='true']) {
+  z-index: 5;
 }
 
 /* Badges that wrap among themselves line up with the row around them */
 .operation-after-badges {
   justify-content: inherit;
+}
+
+/* A line of the row is as tall as its tallest part, so the label fills it like the buttons do */
+.operation-auth-label {
+  min-height: 32px;
+}
+
+/*
+ * Not positioned: the Ask AI field is placed against the row, so it opens
+ * across all of it rather than across the buttons (see AskAgentButton.vue).
+ */
+.operation-auth-buttons {
+  --operation-actions-button-gap: 2px;
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--operation-actions-button-gap);
+
+  /* Their line is as tall as the request bar wherever the row wraps */
+  min-height: var(--operation-actions-line);
+}
+/* Nothing to offer, so nothing takes room at the end of the row */
+.operation-auth-buttons:empty {
+  display: none;
+}
+
+/*
+ * The line between the label and the buttons sits in the gap before the
+ * buttons. It belongs to whatever comes before them, drawn in the gap after it.
+ * When the buttons wrap onto a line of their own there is nothing for it to
+ * separate, and the measurement takes it away (`operation-auth--wrapped`, see
+ * `measureActions`).
+ */
+.operation-auth-divided {
+  position: relative;
+}
+.operation-auth-divided::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--operation-actions-gap) / -2 - 0.5px);
+  width: 1px;
+  height: 16px;
+  margin-block: auto;
+  background: var(--scalar-border-color);
+}
+.operation-auth--wrapped .operation-auth-divided::after {
+  content: none;
 }
 
 /*
@@ -674,13 +885,30 @@ const { level: headingLevel } = useDocumentOutline('operation')
   padding-bottom: 16px;
 }
 .operation-request::before {
+  /* The length of the fade at the bottom of the backdrop */
+  --operation-fade: var(--operation-request-gap);
+
   content: '';
   position: absolute;
   inset: 0;
   inset-inline-start: -28px;
   z-index: -1;
-  background: linear-gradient(
-    var(--scalar-background-1) calc(100% - 16px),
+  /*
+   * The fade of the sticky header of the docs: the page color thins out on an
+   * eased curve, quickly at first and with a long, faint tail, so there is no
+   * line where it ends. The stops are that curve, over the length of the fade.
+   */
+  color: var(--scalar-background-1);
+  background-image: linear-gradient(
+    currentcolor calc(100% - var(--operation-fade)),
+    color-mix(in srgb, currentcolor 95%, transparent)
+      calc(100% - var(--operation-fade) * 0.816),
+    color-mix(in srgb, currentcolor 75%, transparent)
+      calc(100% - var(--operation-fade) * 0.633),
+    color-mix(in srgb, currentcolor 22%, transparent)
+      calc(100% - var(--operation-fade) * 0.331),
+    color-mix(in srgb, currentcolor 4%, transparent)
+      calc(100% - var(--operation-fade) * 0.134),
     transparent
   );
 }
@@ -693,10 +921,22 @@ const { level: headingLevel } = useDocumentOutline('operation')
   min-width: 0;
 }
 
+/*
+ * The examples start under the action row, with the title of the request
+ * example on the first line of the description beside them. The row is in the
+ * same cell of the grid, so the room for it is a margin: one line of it, unless
+ * it wraps (see `measureActions`).
+ */
 .examples {
-  grid-area: examples;
+  --operation-actions-room: calc(
+    var(--operation-actions-height, 39.5px) + var(--operation-request-gap) -
+      var(--operation-examples-lift)
+  );
+
+  grid-area: aside;
   align-self: start;
   min-width: 0;
+  margin-top: var(--operation-actions-room);
 }
 
 .examples > * {
@@ -719,7 +959,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
    * one the localhost shell gives its controls (see ApiReference.vue).
    */
   .operation-description,
-  .operation-details {
+  .operation-details,
+  .examples {
     --refs-operation-bar-clearance: calc(
       var(--refs-context-bar-height, 0px) +
         var(--operation-request-stuck-height)
@@ -766,6 +1007,23 @@ const { level: headingLevel } = useDocumentOutline('operation')
         summary,
         [tabindex]:not([tabindex='-1'])
       ):not(.scroll-mt-24)
+    ),
+  /*
+   * The examples too. In one column the request bar travels over them, and
+   * beside the details the action row does: at the end of an operation they
+   * leave under it (see `.operation-auth::before`).
+   */
+  .examples
+    :deep(
+      :is(
+        a[href],
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]:not([tabindex='-1'])
+      ):not(.scroll-mt-24)
     ) {
     scroll-margin-top: calc(
       var(--refs-viewport-offset) + var(--refs-operation-bar-clearance) + 8px
@@ -773,16 +1031,68 @@ const { level: headingLevel } = useDocumentOutline('operation')
   }
 
   @container references-container (width > 900px) {
+    /*
+     * The action row comes to rest level with the request bar, and the examples
+     * under it, so the three stay together down the operation. The breadcrumb of
+     * a nested tag is one more bar they rest below.
+     */
+    .operation-auth {
+      position: sticky;
+      top: calc(
+        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) + 24px
+      );
+    }
+    /*
+     * The examples stop following before the row does: they are the taller of
+     * the two, so the end of the operation reaches them first and takes them
+     * up under the row. The row gets the backdrop of the request bar (see
+     * `.operation-request::before`), from the gap above it to a fade below it,
+     * so they leave behind it like the details leave behind the bar. It takes
+     * the pointer too: a press there must not reach a control it hides.
+     */
+    .operation-auth::before {
+      /* The fade ends where the examples start, so it never lies over them */
+      --operation-fade: calc(
+        var(--operation-request-gap) - var(--operation-examples-lift)
+      );
+
+      content: '';
+      position: absolute;
+      inset-block: -24px calc(var(--operation-fade) * -1);
+      inset-inline: 0;
+      z-index: -1;
+      /* The fade of the request bar (see `.operation-request::before`) */
+      color: var(--scalar-background-1);
+      background-image: linear-gradient(
+        currentcolor calc(100% - var(--operation-fade)),
+        color-mix(in srgb, currentcolor 95%, transparent)
+          calc(100% - var(--operation-fade) * 0.816),
+        color-mix(in srgb, currentcolor 75%, transparent)
+          calc(100% - var(--operation-fade) * 0.633),
+        color-mix(in srgb, currentcolor 22%, transparent)
+          calc(100% - var(--operation-fade) * 0.331),
+        color-mix(in srgb, currentcolor 4%, transparent)
+          calc(100% - var(--operation-fade) * 0.134),
+        transparent
+      );
+    }
+
     .examples {
+      /* The room the row takes at the top while it follows, as the bar does beside it */
+      --refs-operation-bar-clearance: calc(
+        var(--refs-context-bar-height, 0px) + 24px +
+          var(--operation-actions-room)
+      );
+
       /*
        * Keep the scroll areas readable if an embedding header takes up most of the viewport.
-       * The breadcrumb of a nested tag is one more bar the examples rest below.
+       * The room is what the window leaves below the action row, less 24px at the bottom.
        */
       --operation-examples-height: max(
         320px,
         calc(
           var(--refs-viewport-height) - var(--refs-context-bar-height, 0px) -
-            48px
+            48px - var(--operation-actions-room)
         )
       );
 
@@ -790,7 +1100,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
       flex-direction: column;
       position: sticky;
       top: calc(
-        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) + 24px
+        var(--refs-viewport-offset) + var(--refs-context-bar-height, 0px) +
+          24px + var(--operation-actions-room)
       );
       max-height: var(--operation-examples-height);
     }
@@ -853,15 +1164,43 @@ const { level: headingLevel } = useDocumentOutline('operation')
     display: contents;
   }
 
+  /* An eyebrow above the title, from the start edge. It keeps the full width for the Ask AI field. */
   .operation-auth {
+    /* Read from the top here, so the line of the buttons is the last one */
+    --operation-actions-field-inset: auto 0;
+
     order: 1;
-    align-self: flex-start;
+    align-self: stretch;
+    flex-wrap: wrap;
     justify-content: flex-start;
     margin-bottom: 4px;
   }
-  /* The row starts at the edge here, so the Ask AI field opens from there */
-  .operation-auth :deep(.agent-button-container:focus-within .ask-agent-field) {
-    inset-inline: 0 auto;
+  /*
+   * Lines start at the start edge here, so the line before the buttons belongs
+   * to the buttons, and it goes when they wrap onto a line of their own.
+   */
+  .operation-auth-divided::after {
+    content: none;
+  }
+  .operation-auth--wrapped .operation-auth-buttons--divided::before {
+    content: none;
+  }
+  /*
+   * In the flow of the buttons, pulled back into the middle of the gap before
+   * them, and taking no room: its margins and the gap after it add up to its
+   * own width.
+   */
+  .operation-auth-buttons--divided::before {
+    content: '';
+    flex-shrink: 0;
+    width: 1px;
+    height: 16px;
+    margin-inline: calc(var(--operation-actions-gap) / -2 - 0.5px)
+      calc(
+        var(--operation-actions-gap) / 2 - 0.5px -
+          var(--operation-actions-button-gap)
+      );
+    background: var(--scalar-border-color);
   }
 
   .operation-title {
@@ -888,32 +1227,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
   .examples {
     order: 5;
     align-self: stretch;
-  }
-
-  /* The bar travels over the examples here too */
-  @media screen and (min-height: 480px) {
-    .examples {
-      --refs-operation-bar-clearance: calc(
-        var(--refs-context-bar-height, 0px) +
-          var(--operation-request-stuck-height)
-      );
-    }
-    .examples
-      :deep(
-        :is(
-          a[href],
-          button,
-          input,
-          select,
-          textarea,
-          summary,
-          [tabindex]:not([tabindex='-1'])
-        ):not(.scroll-mt-24)
-      ) {
-      scroll-margin-top: calc(
-        var(--refs-viewport-offset) + var(--refs-operation-bar-clearance) + 8px
-      );
-    }
+    margin-top: 0;
   }
 
   .operation-details {

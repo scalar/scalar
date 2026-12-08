@@ -115,6 +115,8 @@ export const de = {
     copyAsMarkdown: 'Als Markdown kopieren',
     copied: 'Kopiert',
     copyMarkdownFailed: 'Markdown konnte nicht kopiert werden',
+    openIn: 'Öffnen in',
+    openInApp: 'In {app} öffnen',
 
     copyLink: 'Link kopieren',
     copyLinkTo: 'Link zu {name} kopieren',
@@ -131,6 +133,9 @@ export const de = {
   mcp: {
     generate: 'MCP generieren',
     connect: 'MCP verbinden',
+    copyUrl: 'MCP-URL kopieren',
+    copyUrlFailed: 'MCP-URL konnte nicht kopiert werden',
+    installIn: 'In {app} installieren',
   },
   sdk: {
     generate: 'SDK generieren',

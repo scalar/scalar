@@ -115,6 +115,8 @@ export const ru = {
     copyAsMarkdown: 'Копировать как Markdown',
     copied: 'Скопировано',
     copyMarkdownFailed: 'Не удалось скопировать Markdown',
+    openIn: 'Открыть в',
+    openInApp: 'Открыть в {app}',
 
     copyLink: 'Скопировать ссылку',
     copyLinkTo: 'Скопировать ссылку на {name}',
@@ -131,6 +133,9 @@ export const ru = {
   mcp: {
     generate: 'Создать MCP',
     connect: 'Подключить MCP',
+    copyUrl: 'Скопировать URL MCP',
+    copyUrlFailed: 'Не удалось скопировать URL MCP',
+    installIn: 'Установить в {app}',
   },
   sdk: {
     generate: 'Создать SDK',

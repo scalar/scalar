@@ -646,6 +646,10 @@ export type ApiReferenceTranslations = {
     copyAsMarkdown: string
     copied: string
     copyMarkdownFailed: string
+    /** Label of the button that opens an operation in another app, and of the group of those apps in its menu. */
+    openIn?: string
+    /** One entry of the "Open in" menu. `{app}` is the name of the app. */
+    openInApp?: string
     copyLink: string
     copyLinkTo: string
     copyToClipboard: string
@@ -662,6 +666,12 @@ export type ApiReferenceTranslations = {
   mcp: {
     generate: string
     connect: string
+    /** Accessible name and tooltip of the button that copies the URL of the configured MCP server. */
+    copyUrl?: string
+    /** Message shown when the URL of the MCP server could not be copied. */
+    copyUrlFailed?: string
+    /** Menu entry that installs the MCP server in an editor. `{app}` is the name of the editor. */
+    installIn?: string
   }
   sdk: {
     /** Label for the button that opens the dashboard to generate an SDK */

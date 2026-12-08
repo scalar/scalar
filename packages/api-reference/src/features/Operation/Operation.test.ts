@@ -236,10 +236,16 @@ describe('Operation', () => {
     wrapper.unmount()
   })
 
-  it.each(['modern', 'classic'] as const)('keeps the default copy action in the %s layout', (layout) => {
-    const wrapper = mountOperationWithConfig({ options: { layout } })
+  it('keeps the default copy action in the classic layout', () => {
+    const wrapper = mountOperationWithConfig({ options: { layout: 'classic' } })
 
     expect(wrapper.text()).toContain('Copy as Markdown')
+  })
+
+  it('keeps the default copy action in the modern layout, as an icon named for what it does', () => {
+    const wrapper = mountOperationWithConfig({ options: { layout: 'modern' } })
+
+    expect(wrapper.find('button[aria-label="Copy as Markdown"]').exists()).toBe(true)
   })
 
   it.each(['modern', 'classic'] as const)('replaces the copy action in the %s layout', (layout) => {
@@ -250,6 +256,7 @@ describe('Operation', () => {
 
     expect(wrapper.text()).toContain('Copy Page')
     expect(wrapper.text()).not.toContain('Copy as Markdown')
+    expect(wrapper.find('button[aria-label="Copy as Markdown"]').exists()).toBe(false)
   })
 
   it.each(['modern', 'classic'] as const)('allows hiding actions in the %s layout', (layout) => {
@@ -259,6 +266,7 @@ describe('Operation', () => {
     })
 
     expect(wrapper.text()).not.toContain('Copy as Markdown')
+    expect(wrapper.find('button[aria-label="Copy as Markdown"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Hidden action')
   })
 

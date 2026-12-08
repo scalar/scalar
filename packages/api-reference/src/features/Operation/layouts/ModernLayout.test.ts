@@ -16,6 +16,7 @@ import { type App, computed, createSSRApp, defineComponent, h, nextTick, ref } f
 
 import { provideLocalization } from '@/features/localization'
 import type { RequiredSecurity } from '@/features/Operation/helpers/get-required-security'
+import OpenInButton from '@/features/operation-actions/OpenInButton.vue'
 import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
 
 import ModernLayout from './ModernLayout.vue'
@@ -233,7 +234,7 @@ const struckThrough = (root: Element): string[] =>
     (element.textContent ?? '').trim(),
   )
 
-/** The controls in the row of actions beside the title, by name and in keyboard order */
+/** The controls in the row of actions beside the request bar, by name and in keyboard order */
 const actionNames = (root: Element): string[] =>
   Array.from(root.querySelectorAll('.operation-auth button, .operation-auth input')).map(accessibleName)
 
@@ -284,6 +285,26 @@ const layOut = async (wrapper: Pick<VueWrapper, 'get'>, heights: { strip: number
 /** Whether the request strip stays where it is instead of following the visitor down the operation */
 const staysInPlace = (wrapper: Pick<VueWrapper, 'get'>): boolean =>
   wrapper.get('.operation-request').classes().includes('operation-request--static')
+
+/** Height of one line of the row of actions, which is the height of the request bar beside it */
+const ACTIONS_LINE = 39.5
+
+/**
+ * Stands in for the layout jsdom does not do: the row of actions on a number of lines, beside the
+ * details (a grid) or above the title in one column, the way the stylesheet lays the operation out.
+ */
+const setActions = (
+  wrapper: Pick<VueWrapper, 'get'>,
+  { lines, sideBySide = true }: { lines: number; sideBySide?: boolean },
+): void => {
+  wrapper.get<HTMLElement>('.operation-layout').element.style.display = sideBySide ? 'grid' : 'flex'
+  const row = wrapper.get('.operation-auth').element
+  row.getBoundingClientRect = () => ({ height: lines * ACTIONS_LINE }) as DOMRect
+}
+
+/** The room the examples leave for the row of actions above them. Empty while the stylesheet's one line holds. */
+const actionsHeight = (wrapper: Pick<VueWrapper, 'get'>): string =>
+  wrapper.get<HTMLElement>('.examples').element.style.getPropertyValue('--operation-actions-height')
 
 /** The room the layout keeps clear at the top for the strip. Empty until the strip is measured. */
 const stuckHeight = (wrapper: Pick<VueWrapper, 'get'>): string =>
@@ -463,9 +484,106 @@ describe('ModernLayout', () => {
     expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
   })
 
+  it('shows Copy as Markdown as an icon that keeps its name', () => {
+    const wrapper = mountLayout({ document: openApiDocument })
+    const root: Element = wrapper.element
+    const copy = root.querySelector('.operation-auth button')
+
+    // The words are the name of the button and its tooltip, and take no room in the row
+    expect(copy?.getAttribute('aria-label')).toBe('Copy as Markdown')
+    expect(wrapper.get('.operation-auth').text()).not.toContain('Copy as Markdown')
+  })
+
+  it('offers to open the operation in another app when the document has a public address', async () => {
+    const wrapper = mountLayout({
+      document: { ...openApiDocument, 'x-scalar-original-source-url': 'https://example.com/openapi.json' },
+    })
+    // The address of the page is only known in the browser, so the button comes after the first render
+    await flushPromises()
+
+    expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy as Markdown'])
+  })
+
+  it('offers to copy the URL of a configured MCP server, and to install it from the menu', async () => {
+    const wrapper = mountLayout({
+      document: openApiDocument,
+      options: { ...props.options, mcp: { name: 'Widgets', url: 'https://mcp.example.com' } },
+    })
+    await flushPromises()
+
+    expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy MCP URL', 'Copy as Markdown'])
+  })
+
+  it('creates Open in only when there is a source or an MCP server to offer', () => {
+    // Every operation of a document passed in inline: nothing to open, so nothing is created
+    expect(mountLayout({ document: openApiDocument }).findComponent(OpenInButton).exists()).toBe(false)
+
+    expect(
+      mountLayout({
+        document: { ...openApiDocument, 'x-scalar-original-source-url': 'https://example.com/openapi.json' },
+      })
+        .findComponent(OpenInButton)
+        .exists(),
+    ).toBe(true)
+    expect(
+      mountLayout({
+        document: openApiDocument,
+        options: { ...props.options, mcp: { url: 'https://mcp.example.com' } },
+      })
+        .findComponent(OpenInButton)
+        .exists(),
+    ).toBe(true)
+
+    // The actions of a caller replace it
+    expect(
+      mountLayout(
+        {
+          document: { ...openApiDocument, 'x-scalar-original-source-url': 'https://example.com/openapi.json' },
+          options: { ...props.options, mcp: { url: 'https://mcp.example.com' } },
+        },
+        { actions: '<button>Copy Page</button>' },
+      )
+        .findComponent(OpenInButton)
+        .exists(),
+    ).toBe(false)
+  })
+
+  it('leaves the MCP server out of the row when it is disabled', async () => {
+    const wrapper = mountLayout({
+      document: openApiDocument,
+      options: { ...props.options, mcp: { url: 'https://mcp.example.com', disabled: true } },
+    })
+    await flushPromises()
+
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('reaches the row of actions before the request bar with the keyboard', () => {
+    const wrapper = mountLayout({ document: openApiDocument })
+    const root: Element = wrapper.element
+    const controls = Array.from(root.querySelectorAll('button')).map(accessibleName)
+
+    // The row is drawn beside the bar, and comes right after the title in the document
+    expect(controls.indexOf('Copy as Markdown')).toBeLessThan(controls.indexOf('Copy endpoint URL'))
+  })
+
   it('shows the actions of the caller in place of Copy as Markdown', () => {
     const wrapper = mountLayout({ document: openApiDocument }, { actions: '<button>Copy Page</button>' })
 
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
+  })
+
+  it('leaves opening in another app and the MCP server to the actions of the caller', async () => {
+    const wrapper = mountLayout(
+      {
+        document: { ...openApiDocument, 'x-scalar-original-source-url': 'https://example.com/openapi.json' },
+        options: { ...props.options, mcp: { url: 'https://mcp.example.com' } },
+      },
+      { actions: '<button>Copy Page</button>' },
+    )
+    await flushPromises()
+
+    // A caller that replaces the copy control brings a menu of its own
     expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
   })
 
@@ -483,7 +601,7 @@ describe('ModernLayout', () => {
     })
     const examples = Array.from(wrapper.get('.examples').element.children)
 
-    // The card starts level with the request bar beside it, which a row of links above it would push down
+    // The card comes right under the row of actions, which a row of links above it would push down
     expect(examples[0]?.classList.contains('operation-request-example')).toBe(true)
     expect(examples.at(-1)?.querySelector('a[href="https://example.com/docs"]')).not.toBeNull()
   })
@@ -615,6 +733,53 @@ describe('ModernLayout', () => {
 
     expect(staysInPlace(wrapper)).toBe(true)
     expect(stuckHeight(wrapper)).toBe('0px')
+  })
+
+  it('tells the examples how tall the row of actions above them is once it wraps', async () => {
+    const observed = new Map<ResizeObserverCallback, Element[]>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly targets: Element[] = []
+        constructor(callback: ResizeObserverCallback) {
+          observed.set(callback, this.targets)
+        }
+        observe(target: Element): void {
+          this.targets.push(target)
+        }
+        unobserve = vi.fn()
+        disconnect = vi.fn()
+      },
+    )
+    const wrapper = mountLayout({ document: openApiDocument }, { attachTo: document.body })
+    await nextTick()
+    const row = wrapper.get('.operation-auth').element
+    const report = async (): Promise<void> => {
+      Array.from(observed)
+        .filter(([, targets]) => targets.includes(row))
+        .forEach(([callback]) => callback([], {} as ResizeObserver))
+      await nextTick()
+    }
+
+    // One line is what the stylesheet assumes, so nothing is written for it
+    setActions(wrapper, { lines: 1 })
+    await report()
+    expect(wrapper.get('.examples').attributes('style')).toBeUndefined()
+
+    // A long label or author badges push the buttons onto a second line
+    setActions(wrapper, { lines: 2 })
+    await report()
+    expect(actionsHeight(wrapper)).toBe('79px')
+
+    // In one column the examples are nowhere near the row, however many lines it takes
+    setActions(wrapper, { lines: 2, sideBySide: false })
+    await report()
+    expect(actionsHeight(wrapper)).toBe('')
+
+    // Back beside the details, on one line again
+    setActions(wrapper, { lines: 1 })
+    await report()
+    expect(actionsHeight(wrapper)).toBe('')
   })
 
   it.each([

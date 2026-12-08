@@ -304,14 +304,24 @@ useEventListener('resize', updateMethodColor, { passive: true })
   text-decoration: line-through;
 }
 
-/* The secondary text color distinguishes separators without adding space to the path. */
+/*
+ * The path is spaced the way the client writes it, with nothing between a slash and its segments,
+ * so it keeps its letters in place when Test Request turns the bar into the address bar of the
+ * client. A long path wraps in front of a slash, and every line then starts with its slash.
+ *
+ * The slash is dimmer than the segments, and still text: the third text color is too faint on this
+ * surface.
+ */
 .operation-request-bar-separator {
   color: var(--scalar-color-2);
 }
 
-/* A variable stays in one piece and moves to the next line whole, unless it is longer than a line */
+/*
+ * A variable stays in one piece and moves to the next line whole, unless it is longer than a line.
+ * Its highlight takes no room across the line, for the same reason as the slashes.
+ */
 .operation-request-bar-variable {
-  padding: 2px 5px;
+  padding-block: 2px;
   border-radius: var(--scalar-radius);
   background: var(--scalar-background-3);
   /* A variable that wraps keeps its padding and corners on both lines */
@@ -410,15 +420,6 @@ useEventListener('resize', updateMethodColor, { passive: true })
   [data-scalar-request-morph-origin]
   .operation-request-bar-copy {
   visibility: hidden;
-}
-/*
- * Remove variable padding for the capture so the path lines up with the plain text in the client.
- * The script holds the height of the bar in case the path wraps differently (see `client-launcher.ts`).
- */
-:root[data-scalar-request-morph='from']
-  [data-scalar-request-morph-origin]
-  .operation-request-bar-variable {
-  padding-inline: 0;
 }
 /*
  * Once the client is open the bar has left for it. Without this it would be part of the picture

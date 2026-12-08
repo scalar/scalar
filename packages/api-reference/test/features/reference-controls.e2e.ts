@@ -340,7 +340,7 @@ test.describe('reference controls', () => {
       expect(buttonBox!.y).toBeGreaterThanOrEqual(barBox!.y)
       expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height)
 
-      // Ask AI and Copy as Markdown share the row of actions
+      // Ask AI and Copy as Markdown are icons, so they share one line of the row of actions at every width
       const agentBox = await operation.locator('.agent-button-container').boundingBox()
       const copyMarkdownBox = await operation
         .getByRole('button', { name: 'Copy as Markdown', exact: true })
@@ -348,13 +348,8 @@ test.describe('reference controls', () => {
       expect(agentBox).not.toBeNull()
       expect(copyMarkdownBox).not.toBeNull()
       expect(agentBox!.height).toBeCloseTo(copyMarkdownBox!.height, 1)
-      if (width === 320) {
-        // Too narrow for both, so Copy as Markdown wraps onto its own line
-        expect(copyMarkdownBox!.y).toBeGreaterThanOrEqual(agentBox!.y + agentBox!.height)
-      } else {
-        expect(copyMarkdownBox!.y).toBeCloseTo(agentBox!.y, 1)
-        expect(copyMarkdownBox!.x).toBeGreaterThanOrEqual(agentBox!.x + agentBox!.width)
-      }
+      expect(copyMarkdownBox!.y).toBeCloseTo(agentBox!.y, 1)
+      expect(copyMarkdownBox!.x).toBeGreaterThanOrEqual(agentBox!.x + agentBox!.width)
       expect(agentBox!.x).toBeGreaterThanOrEqual(0)
       expect(copyMarkdownBox!.x + copyMarkdownBox!.width).toBeLessThanOrEqual(width)
 
