@@ -1,4 +1,4 @@
-import { parseMarkdown } from '@scalar/markdown'
+import { parseMarkdown } from '@scalar/markdown/convert'
 import type { Nodes, Parent, Root, RootContent } from 'mdast'
 
 import { safeUrl } from './markdown-nodes'

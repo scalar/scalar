@@ -1,4 +1,9 @@
-export { type MarkdownSerializerOptions, createMarkdownSerializer, mdastFromHtml, parseMarkdown } from './convert'
+export {
+  type MarkdownSerializerOptions,
+  createMarkdownSerializer,
+  mdastFromHtml,
+  parseMarkdown,
+} from './convert/convert'
 export {
   type HtmlFromMarkdownOptions,
   type Node,
