@@ -1,5 +1,15 @@
 # @scalar/openapi-to-markdown
 
+## 1.7.19
+
+### Patch Changes
+
+- [#11400](https://github.com/scalar/scalar/pull/11400): Show per-part encodings in Markdown exports for positional multipart request bodies.
+- [#11412](https://github.com/scalar/scalar/pull/11412): Show the OpenAPI 3.2 schema for individual streaming items in Markdown exports.
+- [#11399](https://github.com/scalar/scalar/pull/11399): Preserve authored text, YAML, URL-encoded, and JSON stream payloads in exported Markdown, including line breaks. YAML examples supplied as schema data retain their types.
+- [#11413](https://github.com/scalar/scalar/pull/11413): fix: render only the contact details that are set
+- [#11456](https://github.com/scalar/scalar/pull/11456): fix: show the SPDX identifier of a license
+
 ## 1.7.18
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @scalar/aspnetcore
 
+## 3.4.4
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.87.1
+
+### Patch Changes
+
+- [#11447](https://github.com/scalar/scalar/pull/11447): Expose the Elysia.js, Fastify, and Halloween themes and add properties and fluent methods for the `DefaultOpenFirstTag`, `ModelsSectionLabel`, `SchemaKeyboardNav`, and `DefaultRequestBodyView` options in the .NET integrations.
+
 ## 3.4.3
 
 ### Bundled API Reference
