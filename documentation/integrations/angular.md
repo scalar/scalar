@@ -32,20 +32,20 @@ export class Reference {
 }
 ```
 
-Add a lazy route to `src/app/app.routes.ts` before any wildcard route.
+To serve the reference at `/scalar`, add this lazy route to `src/app/app.routes.ts` before any wildcard route.
 
 ```typescript
 import type { Routes } from '@angular/router'
 
 export const routes: Routes = [
   {
-    path: 'reference',
+    path: 'scalar',
     loadComponent: () => import('./reference').then((module) => module.Reference),
   },
 ]
 ```
 
-Run `npx ng serve` and open [the reference at `/reference`](http://localhost:4200/reference). Search for an operation from your OpenAPI description. To send a request, open **Test Request** on an operation your API serves. Scalar sends the request to the selected server in the OpenAPI description.
+Run `npx ng serve` and open [the reference at `/scalar`](http://localhost:4200/scalar). Search for an operation from your OpenAPI description. To send a request, open **Test Request** on an operation your API serves. Scalar sends the request to the selected server in the OpenAPI description.
 
 ## Update configuration
 
