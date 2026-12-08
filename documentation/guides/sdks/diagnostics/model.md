@@ -122,7 +122,7 @@ A target does not give a model its own name, because the target reserves that na
 
 **When it fires**
 
-A target reserves the model's name, so it declares the model under another one: Java and Kotlin rename a model that would shadow an implicit import (`Error` becomes `ErrorModel`), and Ruby leaves out the gem-root alias for a name such as `Error` or `Client`.
+A target reserves the model's name, so it declares the model under another one: Java, Kotlin, Python, Rust, Swift, Go and C++ rename a model that would clash with a built-in, an implicit import, a macro or a runtime type (`Error` becomes `ErrorModel`), TypeScript and Dart number one (`Array` becomes `Array2`, `List` becomes `List2`), C# moves one named after a runtime type or an inherited member to a name its owner picks (`Task` becomes `PetTask`, `SharedTask` or `Task2`), and Ruby leaves out the gem-root alias for a name such as `Error` or `Client`.
 
 **Changing or silencing it**
 
