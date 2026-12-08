@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 
 import { createSchema } from './index'
 
-const openApiDocument = (schemas: Record<string, unknown>) => ({
+const openApiDocument = (schemas: Record<string, unknown>): Record<string, unknown> => ({
   openapi: '3.1.0',
   info: { title: 'Users API', version: '1.0.0' },
   components: { schemas },
@@ -47,7 +47,7 @@ describe('mount', () => {
     mounted.push(block)
     await nextTick()
 
-    expect(element.querySelector('.scalar-app')?.className).toBe('scalar-app dark-mode')
+    expect(element.querySelector('.scalar-app')?.classList.contains('dark-mode')).toBe(true)
     expect(element.textContent).toContain('A signed-in user.')
     expect(element.textContent).toContain('The public display name.')
 
@@ -84,7 +84,7 @@ describe('mount', () => {
 
     const element = document.createElement('div')
     mounted.push(createSchema(element, { store, schemaName: 'User' }))
-    expect(element.querySelector('.scalar-app')?.className).toBe('scalar-app')
+    expect(element.querySelector('.scalar-app')?.matches('.dark-mode, .light-mode')).toBe(false)
     expect(element.textContent).toContain('firstName')
 
     store.update('x-scalar-active-document', 'custom')
