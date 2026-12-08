@@ -385,7 +385,7 @@ A multi-file signed upload is left out of a target that does not render one yet.
 
 **When it fires**
 
-A multi-file signed upload (`signedUpload.files`) is configured for a target that generates single signed uploads but not uploads of several files yet, so that target generates without it. Each such target reports each such method; the message names the targets that generate it (today every SDK but Swift, and not the CLI).
+A multi-file signed upload (`signedUpload.files`) is configured for a target that generates single signed uploads but not uploads of several files yet, so that target generates without it. Each such target reports each such method; the message names the targets that generate it (today every SDK, and not the CLI).
 
 **Changing or silencing it**
 
@@ -416,7 +416,7 @@ A signed upload in parts is generated without its parts for a target that does n
 
 **When it fires**
 
-A signed upload in parts (`signedUpload.parts`) is configured for a target that generates single signed uploads but does not send a file in parts yet, so that target generates the method as a single upload, which sends each file in one request; an upload host may refuse one above its single-upload limit, which is 5 GiB on common object stores (the API's own limit may be lower). Each such target reports each such method; the message names the targets that send files in parts (today every SDK but Swift, and not the CLI).
+A signed upload in parts (`signedUpload.parts`) is configured for a target that generates single signed uploads but does not send a file in parts yet, so that target generates the method as a single upload, which sends each file in one request; an upload host may refuse one above its single-upload limit, which is 5 GiB on common object stores (the API's own limit may be lower). Each such target reports each such method; the message names the targets that send files in parts (today every SDK, and not the CLI).
 
 **Changing or silencing it**
 

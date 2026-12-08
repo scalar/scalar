@@ -34,7 +34,7 @@ Setting up publishing: [Go publishing guide](../publishing/go.md). How releases 
 
 **Type:** `string`
 
-Go package name, and a module-path fallback. It names the `package <name>` clause in every generated file, normalized to a Go identifier (`Acme` becomes `acme`, `pagination-api` becomes `paginationapi`), and it is how users spell every call (`acme.NewClient(...)`), so renaming it on a published SDK breaks their code. The module path normally comes from `destinations.production.repo`, or from `goModulePathOverride`; this is only the fallback for a target that sets neither. Defaults to `clientSettings.defaultClientName`, then the SDK name.
+Go package name, and a module-path fallback. It names the `package <name>` clause in every generated file, normalized to a Go identifier (`Acme` becomes `acme`, `pagination-api` becomes `paginationapi`), and it is how users spell every call (`acme.NewClient(...)`), so renaming it on a published SDK breaks their code. The module path normally comes from `destinations.production.repo`, or from `goModulePathOverride`; this is only the fallback for a target that sets neither, and only when it is a legal Go module path (`/`-separated elements of `A-Za-z0-9._~+-`, each starting with a letter or digit); otherwise the module path falls back to the SDK name. Defaults to `clientSettings.defaultClientName`, then the SDK name.
 
 ## destinations
 
@@ -89,7 +89,9 @@ Go module path for `go.mod` and every generated import, when it must differ from
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 

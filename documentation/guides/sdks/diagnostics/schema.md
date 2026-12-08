@@ -16,6 +16,7 @@ Schemas whose shape gives the generated types less to work with than intended.
 | ---- | ------- | ------- |
 | [`Schema/DeprecatedWithoutMessage`](#schemadeprecatedwithoutmessage) | `info` | A schema is deprecated without any description explaining the replacement. |
 | [`Schema/EnumHasOneMember`](#schemaenumhasonemember) | `info` | An enum schema declares exactly one member. |
+| [`Schema/ExampleOutOfFormat`](#schemaexampleoutofformat) | `warn` | An example does not fit its schema's declared type or format, so samples do not use it. |
 | [`Schema/NonFiniteValue`](#schemanonfinitevalue) | `warn` | A schema lists a non-finite enum or const value, which is dropped. |
 | [`Schema/ObjectHasNoProperties`](#schemaobjecthasnoproperties) | `info` | An object schema declares no properties or other shape. |
 | [`Schema/RecursiveMustBeModel`](#schemarecursivemustbemodel) | `warn` | A recursive schema has no declared model and renders as an opaque type. |
@@ -78,6 +79,37 @@ Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostic
     },
     "ignored": {
       "Schema/EnumHasOneMember": "<suppression key>"
+    }
+  }
+}
+```
+
+## Schema/ExampleOutOfFormat
+
+An example does not fit its schema's declared type or format, so samples do not use it.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
+| --- | --- |
+| `warn` | Your API description (`document`) |
+
+**When it fires**
+
+A scalar schema or a parameter states an example its declared type cannot hold: an integer outside the range of its format (32 bits under `int32`, no negative under `uint32` or `uint64`), a fraction for `type: integer`, a word for `type: number`, a number for `type: string`, and so on. The example is not used in generated code samples, smoke tests or README snippets, which show the value they synthesize when no example exists. The declared type and format still decide the generated type. Only a schema declaring exactly one type is judged, and an integer past 2^53 that its format holds is dropped from samples without a finding.
+
+**Changing or silencing it**
+
+Each finding's suppression key is the schema name, or for a parameter `<verb> <path> <location> <name>`, such as `get /logs query start`.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Schema/ExampleOutOfFormat": "info"
+    },
+    "ignored": {
+      "Schema/ExampleOutOfFormat": "<suppression key>"
     }
   }
 }

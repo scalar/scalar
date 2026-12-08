@@ -47,7 +47,7 @@ Add `cli` under `targets` to generate a command-line client.
 
 Setting up publishing: [CLI publishing guide](../publishing/cli.md). How releases are cut: [Publishing](../publishing/overview.md).
 
-Commands of your own beside the generated ones (experimental): [CLI Commands](../custom-code/cli.md).
+Commands of your own beside the generated ones (experimental): [Code Extensions](../code-extensions/cli.md).
 
 Explanations and examples for every output format: [CLI Output Formats](../cli-output.md).
 
@@ -282,7 +282,7 @@ Default `--format` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `r
 
 **Type:** `string`
 
-Default `--format-error` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`. Defaults to `auto`, which prints indented JSON to stderr, colored red when coloring is enabled. `pretty` prints text for a person instead of the structured body: `[ERROR] <message>` (the prefix red when coloring is enabled), then `Hint: <hint>` when there is one, then the HTTP status and request id on one dim line when the error carries them. Usage errors (exit 2), a refused confirmation and failures raised by custom code (`ctx.fail`, `CliError`) print the same way under `pretty`. A script that parses stderr should pass `--format-error json` when the default is `pretty`. `--format-error` overrides it for one invocation. Any unsupported value falls back to `auto`.
+Default `--format-error` for generated commands: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`. Defaults to `auto`, which prints indented JSON to stderr, colored red when coloring is enabled. `pretty` prints text for a person instead of the structured body: `[ERROR] <message>` (the prefix red when coloring is enabled), then `Hint: <hint>` when there is one, then the HTTP status and request id on one dim line when the error carries them. Usage errors (exit 2), a refused confirmation and failures raised by extension code (`ctx.fail`, `CliError`) print the same way under `pretty`. A script that parses stderr should pass `--format-error json` when the default is `pretty`. `--format-error` overrides it for one invocation. Any unsupported value falls back to `auto`.
 
 ## shellCompletions
 
@@ -408,13 +408,13 @@ OpenID Connect sign-ins verify the issuer from the discovery document even witho
 
 **Constraints:** `pattern: ^(https://[^\s/?#@]+|http://(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?)(/[^\s?#]*)?$`
 
-## customCode
+## codeExtensions
 
 **Type:** `object`
 
-Experimental: may change in a later release. Custom code for the generated CLI: one TypeScript file that adds commands beside the generated ones, plus the npm packages it imports. The file exports `generateCommands(cli, runtime)`, which the CLI calls once its own commands are registered; commands, hooks and their handler files are code, not config.
+Experimental: may change in a later release. Extension code for the generated CLI: one TypeScript file that adds commands beside the generated ones, plus the npm packages it imports. The file exports `generateCommands(cli, runtime)`, which the CLI calls once its own commands are registered; commands, hooks and their handler files are code, not config.
 
-By default the file lives in a `custom/` folder at the root of the CLI repository, beside the generated `src/`, and the generator never writes to that folder. Set `dir` to keep it in a folder beside this config instead, which the generator then copies into the CLI repository.
+By default the file lives in an `extensions/` folder at the root of the CLI repository, beside the generated `src/`, and the generator never writes to that folder. Set `dir` to keep it in a folder beside this config instead, which the generator then copies into the CLI repository.
 
 Example: `{ "implementation": "commands/index.ts", "dependencies": { "@scalar/openapi-validator": "^0.2.0" } }`.
 
@@ -424,7 +424,7 @@ Example: `{ "implementation": "commands/index.ts", "dependencies": { "@scalar/op
 
 **Required**
 
-The one custom-code file, relative to the custom folder (`custom/` at the CLI repository root, or `dir`), with forward slashes. It must end in `.ts`, stay inside the folder, not be a test or declaration file, avoid the folder names `.git`, `node_modules`, `dist`, `src` and `.scalar`, and export `generateCommands`. A file that is missing when the CLI is generated fails generation with `CliCustomCode/MissingFile`, naming the `custom-code add cli` command that writes one. Example: `"commands/index.ts"`.
+The one extension file, relative to the extensions folder (`extensions/` at the CLI repository root, or `dir`), with forward slashes. It must end in `.ts`, stay inside the folder, not be a test or declaration file, avoid the folder names `.git`, `node_modules`, `dist`, `src` and `.scalar`, and export `generateCommands`. A file that is missing when the CLI is generated fails generation with `CliCodeExtensions/MissingFile`, naming the `code-extensions add cli` command that writes one. Example: `"commands/index.ts"`.
 
 **Constraints:** `pattern: ^(?![/\\])(?![A-Za-z]:)(?![\s\S]*\\)(?!(?:[\s\S]*/)?\.\.?(?:/|$))(?![\s\S]*//)(?![\s\S]*/$)(?!(?:[\s\S]*/)?(?:\.git|node_modules|dist|src|\.scalar)(?:/|$))(?!(?:[\s\S]*/)?__tests__/)(?![\s\S]*\.(?:test|spec|d)\.ts$)[^\u0000-\u001f\u007f\u2028\u2029]*\.ts$`, `minLength: 4`, `maxLength: 512`
 
@@ -432,13 +432,13 @@ The one custom-code file, relative to the custom folder (`custom/` at the CLI re
 
 **Type:** `Record<string, string>`
 
-npm packages the custom code imports, by package name, each with a version constraint. They are merged into the generated `package.json`; a package the custom code imports without declaring it here is not installed, so the CLI's type check fails. Names must be valid npm package names, and constraints may use only digits, letters, `.`, `-`, `+`, `^`, `~`, `<`, `>`, `=`, `|`, `*` and spaces, with no space at either end, so a git URL, a path (one starting with `.`) or a tarball (one ending in `.tgz`, `.tar` or `.tar.gz`, or in `.tar` and `gz` around any one character, which package managers read the same way) is refused. A package the generated CLI already depends on (`commander`, `ansis`, `yaml`, `typescript`, `@types/node`, and `ws` and `@types/ws` in a CLI that uses WebSockets) is refused too, because the generator owns its version. Example: `{ "@scalar/openapi-validator": "^0.2.0" }`.
+npm packages the extension code imports, by package name, each with a version constraint. They are merged into the generated `package.json`; a package the extension code imports without declaring it here is not installed, so the CLI's type check fails. Names must be valid npm package names, and constraints may use only digits, letters, `.`, `-`, `+`, `^`, `~`, `<`, `>`, `=`, `|`, `*` and spaces, with no space at either end, so a git URL, a path (one starting with `.`) or a tarball (one ending in `.tgz`, `.tar` or `.tar.gz`, or in `.tar` and `gz` around any one character, which package managers read the same way) is refused. A package the generated CLI already depends on (`commander`, `ansis`, `yaml`, `typescript`, `@types/node`, and `ws` and `@types/ws` in a CLI that uses WebSockets) is refused too, because the generator owns its version. Example: `{ "@scalar/openapi-validator": "^0.2.0" }`.
 
 ### dir
 
 **Type:** `string`
 
-Keeps the custom folder beside this config instead of in the CLI repository: a path relative to the config file's directory, with forward slashes and no `.`, `..`, empty or trailing segment, that stays inside it and is not under `.git` or `node_modules`. The generator copies the folder into the CLI repository's `custom/` file for file, so relative imports resolve the same way in both, and owns that copy: every run replaces it, so an edit made directly to a copy is overwritten and a file this folder no longer holds is deleted. Make changes here. The copy carries a `.scalar-copy` file marking it as the generator's; a CLI repository whose `custom/` folder holds files but no marker is the customer's own, and fails generation with `CliCustomCode/TwoLayouts` without deleting anything, since a target uses one layout. Example: `"cli-custom"`.
+Keeps the extensions folder beside this config instead of in the CLI repository: a path relative to the config file's directory, with forward slashes and no `.`, `..`, empty or trailing segment, that stays inside it and is not under `.git` or `node_modules`. The generator copies the folder into the CLI repository's `extensions/` file for file, so relative imports resolve the same way in both, and owns that copy: every run replaces it, so an edit made directly to a copy is overwritten and a file this folder no longer holds is deleted. Make changes here. The copy carries a `.scalar-copy` file marking it as the generator's; a CLI repository whose `extensions/` folder holds files but no marker is the customer's own, and fails generation with `CliCodeExtensions/TwoLayouts` without deleting anything, since a target uses one layout. Example: `"cli-extensions"`.
 
 **Constraints:** `pattern: ^(?![/\\])(?![A-Za-z]:)(?![\s\S]*\\)(?!(?:[\s\S]*/)?\.\.?(?:/|$))(?![\s\S]*//)(?![\s\S]*/$)(?!(?:[\s\S]*/)?(?:\.git|node_modules)(?:/|$))[^\u0000-\u001f\u007f\u2028\u2029]+$`, `minLength: 1`, `maxLength: 512`
 
@@ -448,7 +448,9 @@ Keeps the custom folder beside this config instead of in the CLI repository: a p
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 

@@ -3110,11 +3110,23 @@
                         "filepath": "documentation/guides/sdks/custom-code/overview.md",
                         "type": "page",
                         "title": "Overview"
+                      }
+                    }
+                  },
+                  "code-extensions": {
+                    "title": "Code Extensions (Experimental)",
+                    "type": "group",
+                    "mode": "nested",
+                    "children": {
+                      "overview": {
+                        "filepath": "documentation/guides/sdks/code-extensions/overview.md",
+                        "type": "page",
+                        "title": "Overview"
                       },
                       "cli": {
-                        "filepath": "documentation/guides/sdks/custom-code/cli.md",
+                        "filepath": "documentation/guides/sdks/code-extensions/cli.md",
                         "type": "page",
-                        "title": "CLI Commands (Experimental)"
+                        "title": "CLI"
                       }
                     }
                   },

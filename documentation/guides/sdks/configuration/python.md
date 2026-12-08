@@ -103,7 +103,9 @@ Release environment name used by generated publishing workflows. It renders as t
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 
@@ -147,7 +149,7 @@ Return the legacy `HttpxBinaryResponseContent` from binary-payload methods inste
 
 **Type:** `object[]`
 
-Extra names bound in generated modules so import paths an already-published Python SDK shipped keep resolving after a type moved, e.g. `PartListResponse = Data` in `<package>.types.widgets`. Each entry appends `<name> = <target>` to `module`, importing the target when it lives elsewhere. Generation fails on an entry that does not resolve, would shadow a name, or would make an import circular.
+Extra names bound in generated modules so import paths an already-published Python SDK shipped keep resolving after a type moved, e.g. `PartListResponse = Data` in `<package>.types.widgets`. Each entry appends `<name> = <target>` to `module`, importing the target when it lives elsewhere. An entry without a `deprecationMessage` also joins the module's `__all__` and is re-exported from every module that re-exports its target with `from .x import <target> as <target>` (a package index, or a params module re-exporting a sibling), except a module that already binds the name, resolves its exports lazily, or would close an import cycle with the alias's module. A deprecated one joins no `__all__` and no re-export, though a module without `__all__` still star-exports it with every other public name. Generation fails on an entry that does not resolve, would shadow a name, or would make an import circular.
 
 ##### module
 
