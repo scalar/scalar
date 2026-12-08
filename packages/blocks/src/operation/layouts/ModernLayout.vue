@@ -249,7 +249,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
         <!-- Operation actions -->
         <div
           ref="actionRow"
-          class="operation-auth mb-1.5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+          class="operation-auth narrow:mb-1 mb-1.5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
           <!-- x-badges after -->
           <div
             v-if="hasAfterBadges"
@@ -601,7 +601,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
   .operation-auth {
     justify-self: start;
     justify-content: flex-start;
-    margin-bottom: 4px;
   }
 
   .operation-description {

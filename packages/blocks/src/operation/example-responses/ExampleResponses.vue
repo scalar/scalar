@@ -314,7 +314,7 @@ const exampleContent = computed(() => exampleResult.value.content)
     v-if="statusCodesWithContent.length"
     ref="card"
     :aria-label="translate('response.exampleResponses')"
-    class="response-card"
+    class="response-card grid"
     role="region">
     <ExampleResponseTabList
       :selectedIndex="selectedResponseIndex"
@@ -435,7 +435,6 @@ const exampleContent = computed(() => exampleResult.value.content)
 
 <style scoped>
 .response-card {
-  display: grid;
   /* When the classic layout stretches the card, only the example should grow. */
   grid-template-rows: max-content minmax(0, auto) minmax(0, max-content);
   font-size: var(--scalar-font-size-3);
