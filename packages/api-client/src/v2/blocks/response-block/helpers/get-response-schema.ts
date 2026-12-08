@@ -7,16 +7,12 @@ export const getResponseSchema = (
   responses: ResponsesObject,
   status: number,
   contentType: string | undefined,
-  openapiVersion?: string,
 ): MediaTypeObject['schema'] => {
   if (!contentType) {
     return undefined
   }
   const range = `${Math.floor(status / 100)}XX`
-  // Upgraded 2.0 descriptions can retain invalid range keys. Only 3.x supports ranges.
-  const rangeKey = openapiVersion?.startsWith('2.')
-    ? undefined
-    : Object.keys(responses).find((key) => key.toUpperCase() === range)
+  const rangeKey = Object.keys(responses).find((key) => key.toUpperCase() === range)
   const response = getResolvedRef(
     responses[status] ?? (rangeKey ? responses[rangeKey] : undefined) ?? responses.default,
   )

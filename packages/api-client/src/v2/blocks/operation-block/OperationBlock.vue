@@ -876,7 +876,6 @@ onBeforeUnmount(() => {
           :eventBus
           :executionDisabled="externalExamplesPending"
           :layout
-          :openapiVersion
           :plugins
           :requestError
           :requestPayload

@@ -1,5 +1,9 @@
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { getPathItemOperation } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { ResponsesObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 
 import { getResponseSchema } from './get-response-schema'
 
@@ -68,10 +72,32 @@ describe('get-response-schema', () => {
     expect(getResponseSchema(responses, 200, 'application/json; charset=iso-8859-1')).toStrictEqual({ type: 'string' })
   })
 
-  it('uses the default for undeclared OpenAPI 2.0 statuses', () => {
-    expect(getResponseSchema(responses, 201, 'application/json', '2.0')).toStrictEqual({
-      type: 'string',
-      description: 'Default response',
+  it('matches response ranges preserved when upgrading an OpenAPI 2.0 document', async () => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'legacy',
+      document: {
+        swagger: '2.0',
+        info: { title: 'Legacy API', version: '1' },
+        produces: ['application/json'],
+        paths: {
+          '/items': {
+            get: {
+              responses: {
+                '2XX': { description: 'Success', schema: { type: 'string', description: 'Success content' } },
+                default: { description: 'Fallback', schema: { type: 'string', description: 'Fallback content' } },
+              },
+            },
+          },
+        },
+      },
     })
+
+    const document = store.workspace.documents.legacy
+    assert(isOpenApiDocument(document))
+    const responses = getResolvedRef(getPathItemOperation(document.paths?.['/items'], 'get'))?.responses
+    assert(responses)
+    expect(getResponseSchema(responses, 201, 'application/json')?.description).toBe('Success content')
+    expect(getResponseSchema(responses, 404, 'application/json')?.description).toBe('Fallback content')
   })
 })

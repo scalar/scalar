@@ -31,7 +31,6 @@ const {
   layout,
   totalPerformedRequests,
   response,
-  openapiVersion,
   documentedResponses,
   plugins,
   requestPayload,
@@ -43,7 +42,6 @@ const {
   requestError?: Error | null
   /** Preprocessed response */
   response: ResponseInstance | null
-  openapiVersion?: string
   documentedResponses?: ResponsesObject
   /** Original request as a [url, RequestInit] tuple */
   requestPayload: RequestPayload | null
@@ -98,7 +96,6 @@ const responseSchema = computed(() =>
         documentedResponses,
         response.status,
         responseContentType.value,
-        openapiVersion,
       )
     : undefined,
 )
