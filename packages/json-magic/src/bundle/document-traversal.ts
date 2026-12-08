@@ -23,6 +23,8 @@ type SourceLocation = {
 
 type TraversalDialect = { swagger: boolean; openapi30: boolean; asyncapi: boolean }
 
+const appendPointerSegment = (pointer: string, key: string): string => `${pointer}/${escapeJsonPointer(key)}`
+
 /** Select the traversal dialect for a complete API description. */
 export const getDocumentTraversalDialect = (document: unknown): TraversalDialect | undefined => {
   if (!isObject(document)) return undefined
@@ -93,19 +95,18 @@ export const documentTraversal = (
     const schemaSiblings = !swagger && !openapi30
     const siblings = api ? schemaSiblings : (referenceSiblings ?? schemaSiblings)
     const visit = (
-      value: unknown,
-      path: string[],
+      value: object,
+      pointer: string,
       inherited: ReferenceContext,
       inheritedSiblings: boolean,
       customReferences = false,
     ): void => {
-      if (value === null || typeof value !== 'object' || visited.has(value)) return
       visited.add(value)
       const inheritedContext = !aware ? 'generic' : (exposures.get(value) ?? inherited)
       const position = referencePosition(value, inheritedContext, inheritedSiblings, customReferences)
       locations.set(value, {
         source,
-        pointer: `#${path.map((key) => `/${escapeJsonPointer(key)}`).join('')}`,
+        pointer,
         context: position.context,
         schemaSiblings: position.schemaSiblings,
         ...(customReferences ? { customReferences: true as const } : {}),
@@ -120,12 +121,15 @@ export const documentTraversal = (
         const next = ignoredSiblings
           ? { context: 'data' as const, customReferences }
           : childReferencePosition(value, key, position, { swagger, openapi30, asyncapi }, includeCustomReferences)
-        visit(child, [...path, key], next.context, position.childSchemaSiblings, next.customReferences)
+        if (typeof child === 'object' && child !== null && !visited.has(child)) {
+          const childPointer = appendPointerSegment(pointer, key)
+          visit(child, childPointer, next.context, position.childSchemaSiblings, next.customReferences)
+        }
       }
     }
     // Index a document once; later references only expose their target subtree.
     if (!registered.has(document)) {
-      visit(document, [], api ? 'object' : targetContext, siblings, includeCustomReferences && !api && customTarget)
+      visit(document, '#', api ? 'object' : targetContext, siblings, includeCustomReferences && !api && customTarget)
       registered.add(document)
     }
     if (context === undefined) {
@@ -174,7 +178,7 @@ export const documentTraversal = (
       return
     // The initial walk may already have visited descendants with a different context.
     visited = new WeakSet<object>()
-    visit(target, [...targetPath], nextContext, targetSiblings, customReferences)
+    visit(target, targetPath.reduce(appendPointerSegment, '#'), nextContext, targetSiblings, customReferences)
   }
   return {
     register,
