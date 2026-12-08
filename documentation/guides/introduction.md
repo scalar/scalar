@@ -13,7 +13,7 @@ From an agent's first read of your docs to its millionth production call, Scalar
 
 </div>
 <div class="hl-trusted" data-md-exclude>
-  <div class="hl-logos" role="img" aria-label="Trusted by Thomson Reuters, Maersk, Tailscale, Supabase, Fly.io, Clerk, Bobcat and PAR Technology">
+  <div class="hl-logos" role="img" aria-label="Trusted by Thomson Reuters, Maersk, Tailscale, Supabase, Fly.io, Clerk, Bobcat, PAR Technology, Lufthansa, Zoom, Warp, Lithic, Dedalus Labs, Airwallex, Profound and Later">
     <div class="hl-logo hl-logo-tr"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-tr.svg"></scalar-icon></div>
     <div class="hl-logo hl-logo-maersk"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-maersk.svg"></scalar-icon></div>
     <div class="hl-logo hl-logo-tailscale"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-tailscale.svg"></scalar-icon></div>
@@ -22,6 +22,14 @@ From an agent's first read of your docs to its millionth production call, Scalar
     <div class="hl-logo hl-logo-clerk"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-clerk.svg"></scalar-icon></div>
     <div class="hl-logo hl-logo-bobcat"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-bobcat.svg"></scalar-icon></div>
     <div class="hl-logo hl-logo-par"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-partech.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lufthansa"><scalar-icon class="hl-logo-mark" src="../assets/logos/lufthansa.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-zoom"><scalar-icon class="hl-logo-mark" src="../assets/logos/zoom.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-warp"><scalar-icon class="hl-logo-mark" src="../assets/logos/warp.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lithic"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-lithic.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-dedalus"><scalar-icon class="hl-logo-mark" src="../assets/logos/dedalus.svg"></scalar-icon><span class="hl-logo-name">Dedalus Labs</span></div>
+    <div class="hl-logo hl-logo-airwallex"><scalar-icon class="hl-logo-mark" src="../assets/logos/airwallex.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-profound"><scalar-icon class="hl-logo-mark" src="../assets/logos/profound.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-later"><scalar-icon class="hl-logo-mark" src="../assets/logos/later.svg"></scalar-icon></div>
   </div>
 </div>
 </section>
@@ -559,18 +567,18 @@ The interface is still the product. It has moved to your API, where its newest u
     margin: 0 calc((100% - var(--hl-trusted-width)) / 2);
     container: hl-trusted / inline-size;
   }
-  /* Customer logos on a wall of mini cards, as cursor.com has its own: eight equal cards in one row, or two rows of
-     four where eight to a row would squeeze the logos. */
+  /* Customer logos in a grid of equal cells, laid out as cursor.com lays out its wall of mini cards but with no card
+     drawn round them, and always in two rows: all sixteen, eight to a row, or the first eight in rows of four where
+     eight to a row would squeeze the logos. */
   .hl-logos {
     --hl-logos-gap: 10px;
-    --hl-logo-card: var(--scalar-background-2);
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--hl-logos-gap);
     padding-top: 28px;
   }
   .hl-logo {
-    /* the logo in it is sized by the card's width */
+    /* the logo in it is sized by the cell's width */
     container-type: inline-size;
     display: flex;
     align-items: center;
@@ -578,18 +586,22 @@ The interface is still the product. It has moved to your API, where its newest u
     /* in rows of four, wider than they are tall: 60px tall on a phone, 94px at most */
     height: clamp(60px, (100cqi - 3 * var(--hl-logos-gap)) / 4 * 0.58, 94px);
     padding-inline: 7.5px;
-    border-radius: 4px;
-    background-color: var(--hl-logo-card);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--scalar-color-1) 3%, transparent);
     color: var(--scalar-color-1);
+  }
+  /* the second eight only come in where there is room for rows of eight */
+  .hl-logo:nth-child(n + 9) {
+    display: none;
   }
   @container hl-trusted (min-width: 830px) {
     .hl-logos {
       grid-template-columns: repeat(8, minmax(0, 1fr));
     }
-    /* in a row of eight, 100px tall on the 119.75px cards of a 1440px window, and shorter as the row narrows */
+    /* in rows of eight, 100px tall in the 119.75px cells of a 1440px window, and shorter as the rows narrow */
     .hl-logo {
       height: min(100px, (100cqi - 7 * var(--hl-logos-gap)) / 8 / 1.1975);
+    }
+    .hl-logo:nth-child(n + 9) {
+      display: flex;
     }
   }
   /* on a phone, a little less room round the logos, so they stay big enough to read */
@@ -601,12 +613,13 @@ The interface is still the product. It has moved to your API, where its newest u
       padding-inline: 5px;
     }
   }
-  /* The logos are not all one height: each is set by eye so that all eight carry about the same weight on the
-     cards of a 1440px window, as cursor.com balances its own wall, where the lettering of each logo comes out at
+  /* The logos are not all one height: each is set by eye so that all sixteen carry about the same weight in the
+     cells of a 1440px window, as cursor.com balances its own wall, where the lettering of each logo comes out at
      about one size. A heavy mark (PAR's solid letters, Maersk's square) is drawn a little smaller, and a light or
-     stacked one (the Thomson Reuters lockup, the Fly.io balloon) a little bigger. On a narrower card every logo
-     scales down by the same amount, so the balance holds: 100.3px is the widest of them (Supabase) at full size,
-     and the scale keeps it inside the card's padding. A wider card leaves them at full size. */
+     stacked one (the Thomson Reuters lockup, the Fly.io balloon, Later's word over its shadow) a little bigger. In
+     a narrower cell every logo scales down by the same amount, so the balance holds: 100.3px is the widest of them
+     (Supabase) at full size, and the scale keeps it inside the cell's padding. A wider cell leaves them at full
+     size. */
   .hl-logo .hl-logo-mark {
     display: block;
     flex: none;
@@ -638,17 +651,51 @@ The interface is still the product. It has moved to your API, where its newest u
   .hl-logo-par {
     --hl-logo-h: 17;
   }
+  .hl-logo-lufthansa {
+    --hl-logo-h: 16;
+  }
+  .hl-logo-zoom {
+    --hl-logo-h: 12.5;
+  }
+  .hl-logo-warp {
+    --hl-logo-h: 19;
+  }
+  .hl-logo-lithic {
+    --hl-logo-h: 11.5;
+  }
+  .hl-logo-dedalus {
+    --hl-logo-h: 18;
+  }
+  .hl-logo-airwallex {
+    --hl-logo-h: 12.5;
+  }
+  .hl-logo-profound {
+    --hl-logo-h: 15;
+  }
+  .hl-logo-later {
+    --hl-logo-h: 19.5;
+  }
   /* Clerk's upper arc fades like it does on the logo wall */
   .hl-logo svg[viewBox="0 0 441 128"] path:last-of-type {
     opacity: 0.4;
   }
+  /* Dedalus Labs has no wordmark of its own, so its mark stands with its name beside it, as on the customers page,
+     and the name scales with the logos. The pair is a little wider than Supabase and runs into its cell's padding,
+     where nothing is drawn. */
+  .hl-logo-name {
+    margin-left: min(5px, 5 * 100cqi / 100.3);
+    font-size: min(14px, 14 * 100cqi / 100.3);
+    font-weight: var(--scalar-bold);
+    line-height: 1;
+    white-space: nowrap;
+  }
   /* Knockouts inside the Maersk and Fly.io marks (the star and the balloon face) are drawn in the colour of the
-     card under them, so they read as holes through the mark */
+     page under them, so they read as holes through the mark */
   .ign-logo__fill {
     fill: var(--scalar-color-1);
   }
   .fill-current-bg {
-    fill: var(--hl-logo-card, var(--scalar-background-1));
+    fill: var(--scalar-background-1);
   }
   @media screen and (max-width: 1100px) {
     .hl-trusted {
