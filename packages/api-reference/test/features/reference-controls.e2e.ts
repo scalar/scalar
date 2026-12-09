@@ -133,6 +133,17 @@ const taggedContent = {
 }
 
 test.describe('reference controls', () => {
+  test('names the Japanese reference landmarks when the document title is empty', async ({ page }) => {
+    const example = await serveExample({
+      content: { openapi: '3.1.0', info: { title: '', version: '1.0.0' }, paths: {} },
+      localization: { locale: 'ja' },
+    })
+    await page.goto(example)
+
+    await expect(page.getByRole('complementary', { name: 'サイドバー', exact: true })).toBeVisible()
+    await expect(page.getByRole('main', { name: 'API ドキュメント', exact: true })).toBeVisible()
+  })
+
   test('keeps operations list endpoint links at least 24px', async ({ page }) => {
     const example = await serveExample({ content: taggedContent })
     await page.goto(example)
