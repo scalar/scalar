@@ -21,6 +21,7 @@ import {
   getEnvironmentVariables,
   getResolvedUrl,
   getSchemaExampleFromBody,
+  isRequestVariableInterpolationEnabled,
   type MergedSecuritySchemes,
   type SecuritySchemeObjectSecret,
 } from '@scalar/workspace-store/request-example'
@@ -129,8 +130,8 @@ const {
 } = defineProps<RequestBlockProps>()
 
 const { translate } = useLocalization()
-const interpolateRequestVariables = computed(
-  () => options?.interpolateRequestVariables !== false,
+const interpolateRequestVariables = computed(() =>
+  isRequestVariableInterpolationEnabled(options),
 )
 provide(REQUEST_VARIABLE_INTERPOLATION, interpolateRequestVariables)
 

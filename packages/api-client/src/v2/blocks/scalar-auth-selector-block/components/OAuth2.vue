@@ -358,10 +358,7 @@ const handleAuthorize = async (): Promise<void> => {
     selectedScopes.value,
     server,
     proxyUrl,
-    getOAuthEnvironmentVariables(
-      environment,
-      options.interpolateRequestVariables,
-    ),
+    getOAuthEnvironmentVariables(environment, options),
     options.customFetch,
     options.captureOAuth2Callback,
     {
@@ -429,10 +426,7 @@ const handleRefresh = async (): Promise<void> => {
     type,
     proxyUrl,
     server,
-    getOAuthEnvironmentVariables(
-      environment,
-      options.interpolateRequestVariables,
-    ),
+    getOAuthEnvironmentVariables(environment, options),
     options.customFetch,
     options.trustedLocalOrigins,
   )

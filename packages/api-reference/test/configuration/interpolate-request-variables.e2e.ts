@@ -9,6 +9,7 @@ for (const interpolateRequestVariables of [undefined, false]) {
   test(`edits and sends request variables with interpolation ${enabled ? 'enabled' : 'disabled'}`, async ({ page }) => {
     const example = await serveExample({
       interpolateRequestVariables,
+      defaultHttpClient: 'shell/curl',
       proxyUrl: '',
       content: {
         openapi: '3.2.0',
@@ -37,6 +38,9 @@ for (const interpolateRequestVariables of [undefined, false]) {
 
     await page.route(/\/echo\/sample\?/, (route) => route.fulfill({ status: 204 }))
     await page.goto(example)
+    const codeSample = page.getByRole('group', { name: /^Code sample.*Curl/i })
+    await expect(codeSample).toContainText(body)
+
     await page.getByRole('button', { name: 'Test Request (post /echo/{id})', exact: true }).press('Enter')
 
     const dialog = page.getByRole('dialog')

@@ -3,6 +3,17 @@ namespace Scalar.Shared.Tests;
 public class ScalarOptionsExtensionsTests
 {
     [Fact]
+    public void DisableRequestVariableInterpolation_UpdatesTheSameOptionsInstance()
+    {
+        var options = new ScalarOptions();
+
+        var result = options.DisableRequestVariableInterpolation();
+
+        result.Should().BeSameAs(options);
+        options.InterpolateRequestVariables.Should().BeFalse();
+    }
+
+    [Fact]
     public void AddDocument_PreservesPositionalNullTitleCalls()
     {
         var options = new ScalarOptions().AddDocument("v1", null);

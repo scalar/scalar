@@ -618,7 +618,7 @@ Scalar.createApiReference('#app', {
 })
 ```
 
-In .NET, set `options.InterpolateRequestVariables = false`. Spring Boot uses `scalar.interpolate-request-variables=false`. FastAPI and Django Ninja expose `interpolate_request_variables=False`. Docker and Rust accept `"interpolateRequestVariables": false` in their JSON configuration.
+In .NET, call `options.DisableRequestVariableInterpolation()` or set `options.InterpolateRequestVariables = false`. Spring Boot uses `scalar.interpolate-request-variables=false`. FastAPI and Django Ninja expose `interpolate_request_variables=False`. Docker and Rust accept `"interpolateRequestVariables": false` in their JSON configuration.
 
 ### defaultRequestBodyView
 

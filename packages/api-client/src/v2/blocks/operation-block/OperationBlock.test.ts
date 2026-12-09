@@ -1218,6 +1218,7 @@ describe('OperationBlock', () => {
       }),
       {
         envVariables: {},
+        interpolateRequestVariables: true,
         allowMissingRequestServerBase: false,
       },
     )

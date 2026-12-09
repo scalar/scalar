@@ -52,9 +52,13 @@ const formatSecurityValue = (
   return formatTokenPrefix(substitutedValue, security.tokenPrefix)
 }
 
+/** Request variables are interpolated unless the caller explicitly disables it. */
+export const isRequestVariableInterpolationEnabled = (options?: { interpolateRequestVariables?: boolean }): boolean =>
+  options?.interpolateRequestVariables !== false
+
 const createEnvReplaceFn = (
   envVariables: Record<string, string>,
-  interpolateRequestVariables = true,
+  interpolateRequestVariables: boolean,
 ): ((value: string) => string | null) => {
   return (value: string): string | null => {
     if (!interpolateRequestVariables) {
@@ -80,7 +84,7 @@ export const resolveExecutableRequestUrl = (
   envVariables: Record<string, string>,
   resolveOptions?: Pick<BuildRequestOptions, 'allowMissingRequestServerBase' | 'interpolateRequestVariables'>,
 ): string => {
-  const replace = createEnvReplaceFn(envVariables, resolveOptions?.interpolateRequestVariables)
+  const replace = createEnvReplaceFn(envVariables, isRequestVariableInterpolationEnabled(resolveOptions))
 
   const securityQueryParams = new URLSearchParams()
   if (!request.options?.disableSecurity) {
@@ -151,7 +155,7 @@ export const buildRequest = (request: RequestFactory, options: BuildRequestOptio
 
 const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions): BuildRequestResult => {
   /** Replace the value with the environment variable or context function */
-  const replace = createEnvReplaceFn(options.envVariables, options.interpolateRequestVariables)
+  const replace = createEnvReplaceFn(options.envVariables, isRequestVariableInterpolationEnabled(options))
 
   /** Create a new abort controller */
   const controller = new AbortController()

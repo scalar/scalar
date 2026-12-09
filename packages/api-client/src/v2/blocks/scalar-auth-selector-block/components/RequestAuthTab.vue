@@ -361,10 +361,7 @@ const handleAcquisitionRefresh = async (bearerName: string): Promise<void> => {
     target.flowType,
     proxyUrl,
     server,
-    getOAuthEnvironmentVariables(
-      environment,
-      options?.interpolateRequestVariables,
-    ),
+    getOAuthEnvironmentVariables(environment, options),
     options?.customFetch,
     options?.trustedLocalOrigins,
   )

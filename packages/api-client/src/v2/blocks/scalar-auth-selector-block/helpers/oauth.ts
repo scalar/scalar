@@ -4,9 +4,11 @@ import { isAllowedOAuthUrl } from '@scalar/helpers/url/is-allowed-oauth-url'
 import { isRelativePath } from '@scalar/helpers/url/is-relative-path'
 import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import { redirectToProxy } from '@scalar/helpers/url/redirect-to-proxy'
+import type { ApiClientConfiguration } from '@scalar/types/api-reference'
 import {
   type OAuthFlowsObjectSecret,
   getEnvironmentVariables,
+  isRequestVariableInterpolationEnabled,
   resolveServerUrlWithEnvironment,
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
@@ -33,8 +35,9 @@ type PKCEState = {
  */
 export const getOAuthEnvironmentVariables = (
   environment: XScalarEnvironment,
-  interpolateRequestVariables = true,
-): Record<string, string> => (interpolateRequestVariables ? getEnvironmentVariables(environment) : Object.create(null))
+  options?: Pick<ApiClientConfiguration, 'interpolateRequestVariables'>,
+): Record<string, string> =>
+  isRequestVariableInterpolationEnabled(options) ? getEnvironmentVariables(environment) : Object.create(null)
 
 type ActiveServerBase = { basePath: string } | { baseUrl: string } | Record<string, never>
 

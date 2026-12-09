@@ -1,7 +1,11 @@
 import { buildSafeBodyRequest } from '@scalar/helpers/http/can-method-have-body'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
-import { buildRequest, getEnvironmentVariables } from '@scalar/workspace-store/request-example'
+import {
+  buildRequest,
+  getEnvironmentVariables,
+  isRequestVariableInterpolationEnabled,
+} from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import { type ComputedRef, watch } from 'vue'
 
@@ -63,7 +67,7 @@ export const mapConfigPlugins = (
         ? async (payload) => {
             const built = buildRequest(payload.requestBuilder, {
               envVariables,
-              interpolateRequestVariables: config.value.interpolateRequestVariables,
+              interpolateRequestVariables: isRequestVariableInterpolationEnabled(config.value),
               allowMissingRequestServerBase: true,
               trustedLocalOrigins: config.value.trustedLocalOrigins,
             })

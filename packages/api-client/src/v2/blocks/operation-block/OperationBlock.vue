@@ -125,6 +125,7 @@ import {
   buildRequest,
   createVariablesStoreForRequest,
   getEnvironmentVariables,
+  isRequestVariableInterpolationEnabled,
   requestFactory,
   resolveExecutableRequestUrl,
   type MergedSecuritySchemes,
@@ -219,10 +220,10 @@ const {
 defineEmits<{ (e: 'retry:externalExamples'): void }>()
 
 const { translate } = useLocalization()
-provide(
-  REQUEST_VARIABLE_INTERPOLATION,
-  computed(() => toValue(options)?.interpolateRequestVariables !== false),
+const interpolateRequestVariables = computed(() =>
+  isRequestVariableInterpolationEnabled(toValue(options)),
 )
+provide(REQUEST_VARIABLE_INTERPOLATION, interpolateRequestVariables)
 
 const openapiVersion = computed<string>(
   () => document['x-original-oas-version'] || document.openapi,
@@ -327,8 +328,7 @@ const getAddressBarUrl = (allowMissingRequestServerBase = true): string => {
     getEnvironmentVariables(environment),
     {
       allowMissingRequestServerBase,
-      interpolateRequestVariables:
-        toValue(options)?.interpolateRequestVariables,
+      interpolateRequestVariables: interpolateRequestVariables.value,
     },
   )
 }
@@ -513,7 +513,7 @@ const handleExecute = async () => {
   // Build the fetch Request after hooks may have mutated the factory
   const built = buildRequest(requestBuilder, {
     envVariables,
-    interpolateRequestVariables: toValue(options)?.interpolateRequestVariables,
+    interpolateRequestVariables: interpolateRequestVariables.value,
     allowMissingRequestServerBase: layout === 'modal',
     trustedLocalOrigins: toValue(options)?.trustedLocalOrigins,
   })

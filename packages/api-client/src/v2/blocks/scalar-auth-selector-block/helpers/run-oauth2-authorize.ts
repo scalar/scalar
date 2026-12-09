@@ -95,7 +95,7 @@ export const runOAuth2Authorize = async (params: {
     scopes,
     server,
     proxyUrl,
-    getOAuthEnvironmentVariables(environment, options?.interpolateRequestVariables),
+    getOAuthEnvironmentVariables(environment, options),
     options?.customFetch,
     options?.captureOAuth2Callback,
     undefined,

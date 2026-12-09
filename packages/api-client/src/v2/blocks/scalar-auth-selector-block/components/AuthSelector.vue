@@ -18,6 +18,7 @@ import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref
 import { unpackProxyObject } from '@scalar/workspace-store/helpers/unpack-proxy'
 import {
   isAuthOptional,
+  isRequestVariableInterpolationEnabled,
   type MergedSecuritySchemes,
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
@@ -102,7 +103,7 @@ const {
 const { translate, translations } = useLocalization()
 provide(
   REQUEST_VARIABLE_INTERPOLATION,
-  computed(() => options?.interpolateRequestVariables !== false),
+  computed(() => isRequestVariableInterpolationEnabled(options)),
 )
 
 const titleId = useId()
