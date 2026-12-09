@@ -48,12 +48,6 @@ import { swiftNsurlsession } from '@/plugins/swift/nsurlsession'
  */
 export const clients: Target[] = [
   {
-    key: 'angular',
-    title: 'Angular',
-    default: 'httpclient',
-    clients: [angularHttpclient],
-  },
-  {
     key: 'c',
     title: 'C',
     default: 'libcurl',
@@ -184,5 +178,11 @@ export const clients: Target[] = [
     title: 'Swift',
     default: 'nsurlsession',
     clients: [swiftNsurlsession],
+  },
+  {
+    key: 'angular',
+    title: 'Angular',
+    default: 'httpclient',
+    clients: [angularHttpclient],
   },
 ]

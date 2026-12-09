@@ -21,7 +21,6 @@ export type HarRequest = Omit<Request, 'postData'> & {
  * This is the source of truth for all supported code generation targets.
  */
 export const GROUPED_CLIENTS = {
-  angular: ['httpclient'],
   c: ['libcurl'],
   clojure: ['clj_http'],
   csharp: ['httpclient', 'restsharp'],
@@ -44,6 +43,7 @@ export const GROUPED_CLIENTS = {
   rust: ['reqwest'],
   shell: ['curl', 'httpie', 'wget'],
   swift: ['nsurlsession'],
+  angular: ['httpclient'],
 } as const
 
 /**

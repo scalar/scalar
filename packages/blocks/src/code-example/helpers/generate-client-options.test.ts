@@ -8,7 +8,6 @@ describe('generateClientOptions', () => {
     it('returns all available clients grouped by target', () => {
       const result = generateClientOptions(AVAILABLE_CLIENTS)
 
-      expect(result).toHaveLength(22)
       expect(result.map((group) => group.label)).toEqual([
         'C',
         'C#',
@@ -32,6 +31,7 @@ describe('generateClientOptions', () => {
         'Rust',
         'Shell',
         'Swift',
+        'Angular',
       ])
     })
 
@@ -55,11 +55,11 @@ describe('generateClientOptions', () => {
       })
     })
 
-    it('returns 42 total client options', () => {
+    it('returns an option for every registered client', () => {
       const result = generateClientOptions(AVAILABLE_CLIENTS)
       const allOptions = result.flatMap((group) => group.options)
 
-      expect(allOptions).toHaveLength(42)
+      expect(allOptions.map(({ id }) => id).sort()).toEqual([...AVAILABLE_CLIENTS].sort())
     })
   })
 
@@ -140,6 +140,28 @@ describe('generateClientOptions', () => {
       expect(httpieOption?.lang).toBe('shell')
       expect(wgetOption?.lang).toBe('shell')
     })
+  })
+
+  it('uses TypeScript highlighting for Angular HttpClient', () => {
+    const result = generateClientOptions(['angular/httpclient'])
+
+    expect(result).toEqual([
+      {
+        key: 'angular',
+        label: 'Angular',
+        options: [
+          {
+            id: 'angular/httpclient',
+            lang: 'typescript',
+            title: 'Angular HttpClient',
+            label: 'HttpClient',
+            clientKey: 'httpclient',
+            targetKey: 'angular',
+            targetTitle: 'Angular',
+          },
+        ],
+      },
+    ])
   })
 
   describe('option structure', () => {

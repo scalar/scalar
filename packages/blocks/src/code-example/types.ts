@@ -9,11 +9,11 @@ import type { AvailableClients, ClientId, TargetId } from '@scalar/snippetz'
 export type ClientOption = ScalarComboboxOption & {
   /** A more specific ID */
   id: AvailableClients[number]
-  /** Programming language or tool for code generation (e.g., 'javascript', 'python', 'curl') */
-  lang: TargetId | 'curl' | 'plaintext'
+  /** Language or tool used to highlight the generated snippet */
+  lang: TargetId | 'curl' | 'plaintext' | 'typescript'
   /** Title shows when the client is selected in the dropdown */
   title: string
-  /** Target key for the client, differs from the lang due to the curl thing */
+  /** Target key used to generate the snippet */
   targetKey: TargetId
   /** Title of the target */
   targetTitle: string

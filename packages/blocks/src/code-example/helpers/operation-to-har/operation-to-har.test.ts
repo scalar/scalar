@@ -478,7 +478,7 @@ describe('operationToHar', () => {
       expect(snippet).toContain(entry)
     }
     expect(snippet).not.toContain('Hello%252C%2520world')
-    if (target === 'js') {
+    if (target === 'js' || target === 'angular') {
       for (const entry of expected.split('; ')) {
         expect(snippet).toContain(`document.cookie = ${JSON.stringify(`${entry}; path=/`)};`)
       }

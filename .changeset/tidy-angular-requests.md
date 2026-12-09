@@ -1,4 +1,5 @@
 ---
+'@scalar/blocks': patch
 '@scalar/snippetz': minor
 '@scalar/types': minor
 ---

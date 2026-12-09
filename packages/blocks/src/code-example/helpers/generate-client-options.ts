@@ -2,7 +2,7 @@ import { AVAILABLE_CLIENTS, type AvailableClients, snippetz } from '@scalar/snip
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
 import { capitalize } from 'vue'
 
-import type { ClientOptionGroup } from '../types'
+import type { ClientOption, ClientOptionGroup } from '../types'
 
 /** Type of custom code sample IDs */
 export type CustomCodeSampleId = `custom/${string}`
@@ -65,7 +65,8 @@ export const generateClientOptions = (allowedClients: AvailableClients = AVAILAB
   const options = snippetz()
     .clients()
     .flatMap((group) => {
-      const options = group.clients.flatMap((plugin) => {
+      const lang = group.key === 'angular' ? 'typescript' : group.key
+      const options = group.clients.flatMap<ClientOption>((plugin) => {
         const id: AvailableClients[number] = `${group.key}/${plugin.client}`
 
         // If the client is not allowed, skip it
@@ -75,7 +76,7 @@ export const generateClientOptions = (allowedClients: AvailableClients = AVAILAB
 
         return {
           id,
-          lang: plugin.client === 'curl' ? ('curl' as const) : group.key,
+          lang: plugin.client === 'curl' ? 'curl' : lang,
           title: `${capitalize(group.title)} ${plugin.title}`,
           label: plugin.title,
           targetKey: group.key,

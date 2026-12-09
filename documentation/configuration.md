@@ -970,6 +970,8 @@ Here's a list of all clients that you can potentially hide:
 ```js
 {
   hiddenClients: {
+    // Angular
+    angular: ['httpclient'],
     // C
     c: ['libcurl'],
     // Clojure
