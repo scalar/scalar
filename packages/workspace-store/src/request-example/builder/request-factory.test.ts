@@ -47,6 +47,51 @@ const createBaseArgs = (overrides: Partial<FactoryArgs> = {}): FactoryArgs => ({
 
 describe('requestFactory', () => {
   it.each([
+    { allowReserved: false, encoded: 'https%3A%2F%2Fexample.test%2Fa%2Cb' },
+    { allowReserved: true, encoded: 'https://example.test/a%2Cb' },
+  ])(
+    'delimits non-exploded query arrays after substitution with allowReserved=$allowReserved',
+    ({ allowReserved, encoded }) => {
+      const { request } = requestFactory(
+        createBaseArgs({
+          path: '/items',
+          server: { url: 'https://api.example.test?color=base&existing=1' },
+          proxyUrl: '',
+          operation: {
+            parameters: [
+              {
+                name: 'color',
+                in: 'query',
+                style: 'form',
+                explode: false,
+                allowReserved,
+                schema: { type: 'array', items: { type: 'string' } },
+                example: '["{{shade}}","green, yellow"]',
+              },
+            ],
+          },
+        }),
+      )
+
+      const variables = { shade: 'https://example.test/a,b' }
+      expect(request.query.get('color')).toBe('{{shade}},green, yellow')
+      expect(resolveExecutableRequestUrl(request, variables)).toBe(
+        `https://api.example.test/items?color=${encoded},green%2C%20yellow&existing=1`,
+      )
+      const built = buildRequest(request, { envVariables: variables })
+      assert(built.ok)
+      expect(built.data.requestPayload[0]).toBe(
+        `https://api.example.test/items?color=${encoded},green%2C%20yellow&existing=1`,
+      )
+
+      request.query.set('color', 'edited/value')
+      expect(resolveExecutableRequestUrl(request, variables)).toBe(
+        `https://api.example.test/items?color=${allowReserved ? 'edited/value' : 'edited%2Fvalue'}&existing=1`,
+      )
+    },
+  )
+
+  it.each([
     { style: 'matrix', expected: ';id=abc' },
     { style: 'label', expected: '.abc' },
     { style: 'simple', expected: 'abc' },

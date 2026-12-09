@@ -57,6 +57,8 @@ export type DisableParametersConfig = {
    * Default headers are automatically injected by the client (like Content-Type).
    */
   'default-headers'?: ExamplesParameterStates
+  /** Optional documented query parameters removed from the request editor. */
+  'hidden-query-parameters'?: ExamplesParameterStates
 }
 
 /**
@@ -119,6 +121,7 @@ export const XScalarDisableParametersSchema = Type.Object({
       'global-cookies': Type.Optional(ExamplesParameterStatesSchema),
       'global-headers': Type.Optional(ExamplesParameterStatesSchema),
       'default-headers': Type.Optional(ExamplesParameterStatesSchema),
+      'hidden-query-parameters': Type.Optional(ExamplesParameterStatesSchema),
     }),
   ),
 })
@@ -140,6 +143,7 @@ const DisableParametersInner = object(
     'global-cookies': optional(ExamplesParameterStates),
     'global-headers': optional(ExamplesParameterStates),
     'default-headers': optional(ExamplesParameterStates),
+    'hidden-query-parameters': optional(ExamplesParameterStates),
   },
   {
     typeName: 'DisableParametersConfig',

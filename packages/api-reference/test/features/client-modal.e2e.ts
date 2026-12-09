@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { type Locator, type Page, expect, test } from '@playwright/test'
+import type { ParameterObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { serveExample, serveHTMLExample } from '@test/utils/serve-example'
 
 const fixture = join(import.meta.dirname, '../fixtures/client-modal.html')
@@ -14,6 +15,56 @@ const openClient = async (page: Page, url: string): Promise<{ opener: Locator; d
   const dialog = page.getByRole('dialog', { name: 'API Client', exact: true })
   await expect(dialog.getByRole('button', { name: 'Close Client' })).toBeFocused()
   return { opener, dialog }
+}
+
+const openQueryClient = async (page: Page, parameters: ParameterObject[], inherited = false) => {
+  const example = await serveExample({
+    proxyUrl: '',
+    content: {
+      openapi: '3.1.1',
+      info: { title: 'Query API', version: '1' },
+      servers: [{ url: '/' }],
+      paths: {
+        '/items': {
+          ...(inherited ? { parameters } : {}),
+          get: {
+            ...(inherited ? {} : { parameters }),
+            responses: { '204': { description: 'OK' } },
+          },
+        },
+      },
+    },
+  })
+  await page.route('**/items*', (route) => route.fulfill({ status: 204 }))
+  await page.goto(example)
+  await page.getByRole('button', { name: 'Test Request (get /items)', exact: true }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'API Client' })
+  const row = (name: string) =>
+    dialog.getByRole('row').filter({
+      has: page.getByRole('checkbox', { name: `Include ${name} in request`, exact: true }),
+    })
+  const send = async (): Promise<URL> => {
+    const [request] = await Promise.all([
+      page.waitForRequest((request) => new URL(request.url()).pathname === '/items'),
+      dialog.getByRole('button', { name: /^Send get request to/ }).click(),
+    ])
+    return new URL(request.url())
+  }
+  return { dialog, row, send }
+}
+
+const statusParameter: ParameterObject = {
+  name: 'status',
+  in: 'query',
+  example: 'active',
+  schema: { type: 'string', enum: ['active', 'archived'] },
+}
+
+const deleteStatus = async (status: Locator, value = 'active'): Promise<void> => {
+  await status.getByRole('button', { name: `status Value: ${value}`, exact: true }).focus()
+  await status.getByRole('button', { name: 'Delete status', exact: true }).press('Enter')
+  await expect(status).toHaveCount(0)
 }
 
 test.describe('client modal', () => {
@@ -106,6 +157,152 @@ test.describe('client modal', () => {
       expect(request.method()).toBe('GET')
     })
   }
+
+  test('restores a removed documented query parameter from the keyboard', async ({ page }) => {
+    const { dialog, row, send } = await openQueryClient(page, [statusParameter], true)
+    const status = row('status')
+    await deleteStatus(status)
+    const picker = dialog.getByRole('button', { name: 'Add parameter', exact: true })
+    await expect(picker).toBeFocused()
+    expect((await send()).search).toBe('')
+
+    await picker.press('Enter')
+    const search = dialog.getByRole('combobox', { name: 'Search parameters', exact: true })
+    await expect(search).toBeFocused()
+    await search.fill('stat')
+    await expect(dialog.getByRole('option', { name: 'status', exact: true })).toBeVisible()
+    await search.press('ArrowDown')
+    await search.press('Enter')
+
+    const value = status.getByRole('button', { name: 'status Value: active', exact: true })
+    await expect(value).toBeFocused()
+    await expect(picker).toHaveCount(0)
+    await value.click()
+    await dialog.getByText('archived', { exact: true }).click()
+    expect((await send()).search).toBe('?status=archived')
+  })
+
+  test('reconciles typed query names with a removed documented parameter', async ({ page }) => {
+    const { dialog, row, send } = await openQueryClient(page, [
+      statusParameter,
+      { name: 'mode', in: 'query', required: true, example: 'all', schema: { type: 'string' } },
+    ])
+    const status = row('status')
+    const queryTable = dialog.getByRole('table').filter({
+      has: page.getByRole('checkbox', { name: 'Include mode in request', exact: true }),
+    })
+    const key = queryTable
+      .getByRole('row')
+      .filter({
+        has: page.getByRole('checkbox', { name: 'Include row in request', exact: true }),
+      })
+      .getByRole('combobox', { name: 'Key', exact: true })
+    await deleteStatus(status)
+
+    await key.pressSequentially('status-extra')
+    await expect(key).toHaveText('status-extra')
+    await expect(status).toHaveCount(0)
+    await key.fill('status')
+    await key.press('Tab')
+    const value = status.getByRole('button', { name: 'status Value: active', exact: true })
+    await expect(value).toBeFocused()
+    await expect(key).toBeEmpty()
+    await value.click()
+    await dialog.getByText('archived', { exact: true }).click()
+    expect((await send()).searchParams.getAll('status')).toStrictEqual(['archived'])
+
+    await deleteStatus(status, 'archived')
+    await key.fill('extra')
+    await key.press('Tab')
+    const extra = row('extra')
+    const extraValue = extra.getByRole('combobox', { name: 'extra Value', exact: true })
+    await extraValue.fill('mine')
+    await extraValue.press('Tab')
+    const extraKey = extra.getByRole('combobox', { name: 'Key', exact: true })
+    await extraKey.fill('status')
+    await extraKey.press('Tab')
+
+    await expect(status.getByRole('button', { name: 'status Value: archived', exact: true })).toBeFocused()
+    await expect(extraKey).toHaveText('extra')
+    const query = (await send()).searchParams
+    expect(query.getAll('status')).toStrictEqual(['archived'])
+    expect(query.getAll('extra')).toStrictEqual(['mine'])
+  })
+
+  test('lists a cleared expanded query parameter as a whole in the picker', async ({ page }) => {
+    const { dialog, row, send } = await openQueryClient(page, [
+      {
+        name: 'filter',
+        in: 'query',
+        style: 'deepObject',
+        explode: true,
+        example: { owner: 'julie', category: 'books' },
+        schema: { type: 'object', properties: { owner: { type: 'string' }, category: { type: 'string' } } },
+      },
+    ])
+    await dialog.getByRole('button', { name: 'Clear All Query Parameters', exact: true }).press('Enter')
+    await expect(row('filter[owner]')).toHaveCount(0)
+    await expect(row('filter[category]')).toHaveCount(0)
+    expect((await send()).search).toBe('')
+
+    await dialog.getByRole('button', { name: 'Add parameter', exact: true }).press('Enter')
+    const option = dialog.getByRole('option')
+    await expect(option).toHaveCount(1)
+    await expect(option).toHaveText('filter')
+    await option.click()
+
+    await expect(row('filter[owner]').getByRole('combobox', { name: 'filter[owner] Value', exact: true })).toBeFocused()
+    expect(Object.fromEntries((await send()).searchParams)).toStrictEqual({
+      'filter[owner]': 'julie',
+      'filter[category]': 'books',
+    })
+  })
+
+  for (const { explode, expected } of [
+    { explode: true, expected: '?color=red&color=green%2C+yellow' },
+    { explode: false, expected: '?color=red,green%2C%20yellow' },
+  ]) {
+    test(`sends a comma-containing enum item as one query value with explode=${explode}`, async ({ page }) => {
+      const { dialog, row, send } = await openQueryClient(page, [
+        {
+          name: 'color',
+          in: 'query',
+          style: 'form',
+          explode,
+          schema: { type: 'array', items: { type: 'string', enum: ['red', 'green, yellow'] } },
+        },
+      ])
+
+      const color = row('color')
+      await color.getByRole('button', { name: 'color Value: Select a value', exact: true }).click()
+      await dialog.getByRole('option', { name: 'red', exact: true }).click()
+      await dialog.getByRole('option', { name: 'green, yellow', exact: true }).click()
+      await page.keyboard.press('Escape')
+
+      expect((await send()).search).toBe(expected)
+      await color.getByRole('button', { name: 'color Value: red, green, yellow', exact: true }).click()
+      await expect(dialog.getByRole('option', { name: 'green, yellow', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    })
+  }
+
+  test('preserves the text wire format of a content-based enum array', async ({ page }) => {
+    const { dialog, row, send } = await openQueryClient(page, [
+      {
+        name: 'color',
+        in: 'query',
+        content: { 'text/plain': { schema: { type: 'array', items: { type: 'string', enum: ['red', 'blue'] } } } },
+      },
+    ])
+    await row('color').getByRole('button', { name: 'color Value: Select a value', exact: true }).click()
+    await dialog.getByRole('option', { name: 'red', exact: true }).click()
+    await dialog.getByRole('option', { name: 'blue', exact: true }).click()
+    await page.keyboard.press('Escape')
+
+    expect((await send()).search).toBe('?color=red%2Cblue')
+  })
 
   test('opens a webhook with an editable request destination', async ({ page }) => {
     const example = await serveExample({

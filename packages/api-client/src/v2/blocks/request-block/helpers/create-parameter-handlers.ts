@@ -1,6 +1,7 @@
 import { setValueAtPath } from '@scalar/helpers/object/set-value-at-path'
 import type { ApiReferenceEvents, OperationExampleMeta, WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { deSerializeSchemaValue } from '@scalar/workspace-store/request-example'
+import type { ParameterObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import type { TableRow } from '@/v2/blocks/request-block/components/RequestTableRow.vue'
 
@@ -149,47 +150,74 @@ export const createParameterHandlers = (
 ) => {
   const offset = defaultParameters + globalParameters
 
+  const setQueryParameterHidden = (name: string, isHidden: boolean): void => {
+    eventBus.emit('operation:update:extra-parameters', {
+      type: 'documented',
+      in: 'query',
+      meta: { ...meta, name },
+      payload: { isDisabled: isHidden },
+    })
+  }
+
+  const deleteParameter = (parameter: ParameterObject): void => {
+    // Removing a documented query parameter affects only this request example. Path-level
+    // and referenced definitions may be shared by other operations.
+    if (
+      parameter.in === 'query' &&
+      (('schema' in parameter && parameter.schema !== undefined) ||
+        ('content' in parameter && parameter.content !== undefined))
+    ) {
+      setQueryParameterHidden(parameter.name, true)
+      return
+    }
+
+    eventBus.emit('operation:delete:parameter', { originalParameter: parameter, meta }, { skipUnpackProxy: true })
+  }
+
   return {
-    delete: (payload: { index: number }) => {
-      const row = context[payload.index]
+    delete: ({ index }: { index: number }): void => {
+      const row = context[index]
       if (!row?.originalParameter) {
         return
       }
-
-      if (row.sourceParameterValuePath) {
-        onDeleteExpandedRow?.(row)
-
-        return eventBus.emit(
-          'operation:upsert:parameter',
-          {
-            type,
-            payload: getExpandedObjectPayload(row, context),
-            originalParameter: row.originalParameter,
-            meta,
-          },
-          {
-            skipUnpackProxy: true,
-          },
-        )
+      if (!row.sourceParameterValuePath) {
+        deleteParameter(row.originalParameter)
+        return
       }
 
+      onDeleteExpandedRow?.(row)
       eventBus.emit(
-        'operation:delete:parameter',
+        'operation:upsert:parameter',
         {
+          type,
+          payload: getExpandedObjectPayload(row, context),
           originalParameter: row.originalParameter,
           meta,
         },
-        {
-          skipUnpackProxy: true,
-        },
+        { skipUnpackProxy: true },
       )
     },
-    deleteAll: () =>
-      eventBus.emit('operation:delete-all:parameters', {
-        type,
-        meta,
-      }),
-    upsert: (index: number, payload: ParameterUpsertPayload) => {
+    deleteAll: (): void => {
+      if (type !== 'query') {
+        eventBus.emit('operation:delete-all:parameters', { type, meta })
+        return
+      }
+
+      eventBus.flushDebouncedEmits?.()
+      const parameters = new Set(
+        context.flatMap(({ originalParameter, isHidden }) =>
+          originalParameter && !originalParameter.required && !isHidden ? [originalParameter] : [],
+        ),
+      )
+      parameters.forEach(deleteParameter)
+    },
+    restore: (index: number): void => {
+      const row = context[index]
+      if (row?.isHidden && row.originalParameter?.in === 'query') {
+        setQueryParameterHidden(row.originalParameter.name, false)
+      }
+    },
+    upsert: (index: number, payload: ParameterUpsertPayload): void => {
       const row = context[index]
       const { shouldRenameExpandedRow, ...parameterPayload } = payload
 

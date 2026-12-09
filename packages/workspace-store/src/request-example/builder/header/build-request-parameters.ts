@@ -61,6 +61,8 @@ export const buildRequestParameters = (
   styledPathParameters?: Record<string, PathParameterSerialization>
   allowReservedQueryParameters: Set<string>
   urlParams: URLSearchParams
+  /** Original items for form query arrays whose comma separators must survive URL encoding. */
+  formQueryArrays?: Map<string, string[]>
   serializedQuery?: string[]
   serializedPathParameters?: Set<string>
 } => {
@@ -199,13 +201,7 @@ export const buildRequestParameters = (
       }
 
       case 'query': {
-        processQueryParameter(
-          param,
-          paramName,
-          deSerializedValue,
-          result.urlParams,
-          result.allowReservedQueryParameters,
-        )
+        processQueryParameter(param, paramName, deSerializedValue, result)
         break
       }
 
@@ -285,9 +281,9 @@ const processQueryParameter = (
   param: ParameterObject,
   paramName: string,
   replacedValue: unknown,
-  urlParams: URLSearchParams,
-  allowReservedQueryParameters: Set<string>,
+  result: ReturnType<typeof buildRequestParameters>,
 ): void => {
+  const { urlParams, allowReservedQueryParameters } = result
   /** If the parameter should be exploded, defaults to true for form style */
   const explodeParam = 'explode' in param && param.explode !== undefined ? param.explode : true
   /** Whether the parameter allows reserved characters (from param or schema). */
@@ -332,6 +328,13 @@ const processQueryParameter = (
     urlParams.set(paramName, existingValue ? `${existingValue}|${serialized}` : serialized)
     trackReservedKeys(allowReservedQueryParameters, allowReserved, paramName)
     return
+  }
+
+  // The public query stays editable as name/value pairs. Keep the original
+  // items alongside it so URL construction can delimit them after encoding.
+  if (!explodeParam && Array.isArray(replacedValue)) {
+    const items = replacedValue.map((value) => String(value ?? ''))
+    ;(result.formQueryArrays ??= new Map()).set(paramName, items)
   }
 
   // Handle form style (default)

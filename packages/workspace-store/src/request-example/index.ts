@@ -56,6 +56,7 @@ export {
   serializeCookieStyle,
   serializeDeepObjectStyle,
   serializeFormPropertyWithEncoding,
+  serializeFormQueryArray,
   serializeFormStyle,
   serializeFormStyleForCookies,
   serializeMultipartArray,

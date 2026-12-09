@@ -1,3 +1,4 @@
+import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
 import { getValueAtPath } from '@scalar/helpers/object/get-value-at-path'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { getParameterExample } from '@scalar/workspace-store/helpers/get-parameter-example'
@@ -6,7 +7,7 @@ import {
   getQuerystringParameter,
   serializeQuerystringParameter,
 } from '@scalar/workspace-store/helpers/querystring-parameter'
-import { deSerializeParameter, isParamDisabled } from '@scalar/workspace-store/request-example'
+import { deSerializeParameter, deSerializeSchemaValue, isParamDisabled } from '@scalar/workspace-store/request-example'
 import type {
   ParameterObject,
   ParameterWithSchemaObject,
@@ -108,17 +109,43 @@ const toTableRow = ({
   isDisabled: boolean
   isDisabledByDefault?: boolean
   sourceParameterValuePath?: string[]
-}): TableRow => ({
-  name,
-  value: toTableValue(value),
-  description,
-  schema,
-  isRequired,
-  isDisabled,
-  ...(isDisabledByDefault ? { isDisabledByDefault: true } : {}),
-  originalParameter: parameter,
-  sourceParameterValuePath,
-})
+}): TableRow => {
+  const itemOptions =
+    parameter.in === 'query' &&
+    (!('content' in parameter && parameter.content) || isJsonMediaType(Object.keys(parameter.content)[0])) &&
+    (!sourceParameterValuePath || ('style' in parameter && parameter.style === 'deepObject')) &&
+    schema &&
+    isArraySchema(schema) &&
+    !schema.enum
+      ? resolveSchema(schema.items)?.enum
+      : undefined
+
+  // Keep the selection boundaries intact while still accepting historical comma-separated edits.
+  const arrayValue = itemOptions?.length ? deSerializeSchemaValue(value, schema) : undefined
+  const selections =
+    Array.isArray(arrayValue) && itemOptions
+      ? arrayValue.map((item) => {
+          if (itemOptions.includes(item)) {
+            return item
+          }
+          const index = itemOptions.findIndex((option) => String(option) === item)
+          return index === -1 ? item : itemOptions[index]
+        })
+      : undefined
+
+  return {
+    name,
+    value: selections?.length ? JSON.stringify(selections) : toTableValue(selections ?? value),
+    description,
+    schema,
+    isRequired,
+    isDisabled,
+    ...(isDisabledByDefault ? { isDisabledByDefault: true } : {}),
+    ...(itemOptions?.length ? { arrayEncoding: 'json' } : {}),
+    originalParameter: parameter,
+    sourceParameterValuePath,
+  }
+}
 
 /**
  * Builds the row name for an expanded property at a given value path. deepObject rows mirror the

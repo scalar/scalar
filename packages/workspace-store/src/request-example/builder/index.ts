@@ -25,6 +25,7 @@ export {
   serializeContentValue,
   serializeCookieStyle,
   serializeDeepObjectStyle,
+  serializeFormQueryArray,
   serializeFormStyle,
   serializeFormStyleForCookies,
   serializePipeDelimitedStyle,

@@ -144,7 +144,7 @@ describe('Operation', () => {
       const eventBus = createWorkspaceEventBus()
       const mutators = generateClientMutators(workspaceStore).doc('test-document').operation
       eventBus.on('operation:upsert:parameter', mutators.upsertOperationParameter)
-      eventBus.on('operation:delete:parameter', mutators.deleteOperationParameter)
+      eventBus.on('operation:update:extra-parameters', mutators.updateOperationExtraParameters)
       const sentRequests: string[] = []
       const wrapper = render(
         {
@@ -238,7 +238,15 @@ describe('Operation', () => {
         querySection().vm.$emit('delete', { index: 0 })
         await nextTick()
         expect(query()).toEqual({ filter: '{"owner":"fourth"}' })
-        expect(getResolvedRef(document.paths?.['/pets'])?.parameters).toEqual([])
+        const inheritedParameter = getResolvedRef(document.paths?.['/pets'])?.parameters?.[0]
+        expect(inheritedParameter && '$ref' in inheritedParameter ? inheritedParameter.$ref : undefined).toBe(
+          '#/components/parameters/Query',
+        )
+
+        // Restoring visibility keeps the edited example and the original parameter reference.
+        querySection().vm.$emit('restore', index)
+        await nextTick()
+        expect(query()).toEqual({ q: 'entered-again', filter: '{"owner":"fourth"}' })
       } finally {
         wrapper.unmount()
       }

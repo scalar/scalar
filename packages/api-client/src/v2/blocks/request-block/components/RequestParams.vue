@@ -8,7 +8,7 @@ import type {
   WorkspaceEventBus,
 } from '@scalar/workspace-store/events'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watchPostEffect } from 'vue'
 
 import { CollapsibleSection } from '@/v2/components/layout'
 import { useLocalization } from '@/v2/features/localization'
@@ -51,16 +51,17 @@ const emit = defineEmits<{
   ): void
   (e: 'delete', payload: { index: number }): void
   (e: 'deleteAll'): void
+  (e: 'restore', index: number): void
   /** Select a value for a grouped global cookie preset at the given row index. */
   (e: 'selectPreset', index: number, value: string): void
 }>()
 
 const { translate } = useLocalization()
 
-const showTooltip = computed(() => rows.length > 1)
 const table = useTemplateRef('table')
 const pickerContainer = useTemplateRef('pickerContainer')
 const selectedFields = ref<Set<string>>(new Set())
+const pendingFocus = ref<{ id: string; target: 'value' | 'picker' }>()
 
 type IndexedRow = { row: TableRow; index: number }
 type AvailableField = {
@@ -103,39 +104,82 @@ const indexedRows = computed<IndexedRow[]>(() =>
 const visibleRows = computed<IndexedRow[]>(() =>
   indexedRows.value.filter(
     ({ row }) =>
-      !isSelectable(row) ||
-      row.isRequired ||
-      (row.value !== '' && row.value !== null) ||
-      selectedFields.value.has(getFieldKey(row)),
+      !row.isHidden &&
+      (!isSelectable(row) ||
+        row.isRequired ||
+        (row.value !== '' && row.value !== null) ||
+        selectedFields.value.has(getFieldKey(row))),
   ),
 )
 const tableRows = computed<TableRow[]>(() =>
   visibleRows.value.map(({ row }) => row),
 )
-const availableFields = computed<AvailableField[]>(() =>
-  indexedRows.value
-    .filter(
-      (entry) => !visibleRows.value.some(({ index }) => index === entry.index),
-    )
-    .map(({ row, index }) => ({
-      id: getFieldKey(row),
-      label: row.name,
-      description: row.description,
-      index,
-    })),
-)
+const showTooltip = computed(() => visibleRows.value.length > 1)
+const availableFields = computed<AvailableField[]>(() => {
+  const visible = new Set(visibleRows.value.map(({ index }) => index))
+  const hiddenGroups = new Set<TableRow['originalParameter']>()
+  return indexedRows.value.flatMap(({ row, index }) => {
+    if (visible.has(index)) {
+      return []
+    }
 
-const selectField = async (
+    // Clear hides the whole object. Offer one option for the group because
+    // choosing it brings back all of the object's saved fields.
+    const group =
+      row.isHidden && row.sourceParameterValuePath
+        ? row.originalParameter
+        : undefined
+    if (group && hiddenGroups.has(group)) {
+      return []
+    }
+    if (group) {
+      hiddenGroups.add(group)
+    }
+    return [
+      {
+        id: getFieldKey(row),
+        label: group?.name ?? row.name,
+        description: group ? group.description : row.description,
+        index,
+      },
+    ]
+  })
+})
+
+// Workspace event hooks may resolve after the first render tick.
+watchPostEffect(() => {
+  const focus = pendingFocus.value
+  if (!focus) {
+    return
+  }
+  if (focus.target === 'value') {
+    const index = visibleRows.value.findIndex(
+      ({ row }) => getFieldKey(row) === focus.id,
+    )
+    if (index === -1) {
+      return
+    }
+    table.value?.focusValue(index)
+  } else {
+    if (!availableFields.value.some(({ id }) => id === focus.id)) {
+      return
+    }
+    pickerContainer.value?.querySelector('button')?.focus()
+  }
+  pendingFocus.value = undefined
+})
+
+const selectField = (
   option: { id: string; index: number } | undefined,
-): Promise<void> => {
+): void => {
   if (!option) {
     return
   }
+  pendingFocus.value = { id: option.id, target: 'value' }
+  if (rows[option.index]?.isHidden) {
+    emit('restore', option.index)
+  }
   selectedFields.value.add(option.id)
-  await nextTick()
-  table.value?.focusValue(
-    visibleRows.value.findIndex(({ index }) => index === option.index),
-  )
 }
 
 /** The appended placeholder belongs after all stored rows, including hidden fields. */
@@ -147,11 +191,11 @@ const deleteRow = (index: number): void => {
   const originalIndex = getOriginalIndex(index)
   const entry = visibleRows.value[index]
   if (entry) {
-    selectedFields.value.delete(getFieldKey(entry.row))
+    const id = getFieldKey(entry.row)
+    selectedFields.value.delete(id)
+    pendingFocus.value = { id, target: 'picker' }
   }
-  emit('delete', {
-    index: originalIndex,
-  })
+  emit('delete', { index: originalIndex })
 }
 
 const deleteAll = (): void => {
@@ -172,6 +216,25 @@ const handleUpserRow = (
   }
 
   const entry = visibleRows.value[index]
+  if (payload.name && payload.name !== entry?.row.name) {
+    const option = availableFields.value.find(
+      ({ index: originalIndex, label }) => {
+        const row = rows[originalIndex]
+        return (
+          row?.isHidden &&
+          !row.sourceParameterValuePath &&
+          label === payload.name
+        )
+      },
+    )
+    if (option) {
+      // The restored row keeps its own value. A rejected rename also keeps the
+      // source row's key and value, including any edits in other examples.
+      table.value?.resetKey(index)
+      selectField(option)
+      return
+    }
+  }
   if (entry && isSelectable(entry.row)) {
     // Editing a populated field keeps it visible even after its value is cleared.
     selectedFields.value.add(
@@ -221,6 +284,7 @@ const handleUpserRow = (
       class="flex-1"
       :columns="['32px', '', '']"
       :data="tableRows"
+      :deferParameterKeyUpdates="selectExpandedParameters"
       :environment="environment"
       :exampleKey="exampleKey"
       :globalRoute="globalRoute"

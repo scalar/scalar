@@ -94,7 +94,7 @@ describe('RequestParams', () => {
         .map((row) => row.name),
     ).toStrictEqual(['filters[empty]', 'filters[required]', 'filters[populated]', 'filters[zero]', 'take'])
     expect(wrapper.emitted('upsert')).toBeUndefined()
-    expect(document.activeElement).toBe(wrapper.findAll('[contenteditable][aria-label=" Value"]')[0]?.element)
+    expect(document.activeElement).toBe(wrapper.get('[contenteditable][aria-label="filters[empty] Value"]').element)
     await wrapper.get('button[aria-label="Delete filters[empty]"]').trigger('click')
     expect(wrapper.emitted('delete')).toStrictEqual([[{ index: 0 }]])
     expect(

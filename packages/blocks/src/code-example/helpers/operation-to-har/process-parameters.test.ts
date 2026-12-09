@@ -756,7 +756,7 @@ describe('parameter styles', () => {
       expect(result.queryString).toEqual([{ name: 'color', value: 'blue' }])
     })
 
-    it('should handle form style with explode=false and array values', () => {
+    it('keeps commas in non-exploded query items distinct from the delimiter in code samples', () => {
       const result = runProcessParameters({
         harRequest: createHarRequest('/api/users'),
         parameters: [
@@ -769,14 +769,15 @@ describe('parameter styles', () => {
             schema: coerceValue(SchemaObjectSchema, {
               type: 'array',
               items: { type: 'string' },
-              example: ['blue', 'black', 'brown'],
+              example: ['blue', 'green, yellow'],
             }),
           },
         ],
       })
 
-      expect(result.url).toBe('/api/users')
-      expect(result.queryString).toEqual([{ name: 'color', value: 'blue,black,brown' }])
+      expect(result.url).toBe('/api/users?color=blue,green%2C%20yellow')
+      expect(result.queryString).toStrictEqual([])
+      expect(result.hasSerializedQuery).toBe(true)
     })
 
     it('should handle form style with explode=false and object values', () => {
@@ -1892,8 +1893,8 @@ describe('parameter styles', () => {
         ],
       })
 
-      // With explicit explode: false, array values should be comma-separated and kept raw in HAR
-      expect(result.queryString).toEqual([{ name: 'tags', value: 'javascript,typescript,vue' }])
+      expect(result.url).toBe('/api/users?tags=javascript,typescript,vue')
+      expect(result.queryString).toStrictEqual([])
     })
 
     it('handles query parameter with array value from named example', () => {

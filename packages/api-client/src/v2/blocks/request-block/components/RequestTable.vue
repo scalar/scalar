@@ -17,6 +17,7 @@ const {
   data,
   hasCheckboxDisabled,
   deferKeyUpdates,
+  deferParameterKeyUpdates,
   showUploadButton,
   allowUnknownFileUploads = true,
   showAddRowPlaceholder = true,
@@ -25,6 +26,8 @@ const {
   data: TableRow[]
   /** Save key edits on blur so changing a body name does not replace the focused row. */
   deferKeyUpdates?: boolean
+  /** Commit parameter names on blur while preserving schema row identity. */
+  deferParameterKeyUpdates?: boolean
   /** Hide the enabled column */
   hasCheckboxDisabled?: boolean
   invalidParams?: Set<string>
@@ -181,6 +184,14 @@ const handleUpsertRow = (
 }
 
 defineExpose({
+  /** Discard a key edit when another row already owns that parameter. */
+  resetKey: (index: number): void => {
+    const row = keyedRows.value[index]
+    if (row) {
+      pendingUpdates.delete(row.key)
+      rowRefs.get(row.key)?.resetKey()
+    }
+  },
   focusValue: (index: number): void => {
     const row = keyedRows.value[index]
     if (row) {
@@ -214,7 +225,7 @@ defineExpose({
       :ref="(el) => setRowRef(row.key, el)"
       :allowUnknownFileUploads="allowUnknownFileUploads"
       :data="row.data"
-      :deferKeyUpdates="deferKeyUpdates"
+      :deferKeyUpdates="deferKeyUpdates || deferParameterKeyUpdates"
       :environment="environment"
       :hasCheckboxDisabled="hasCheckboxDisabled"
       :invalidParams="invalidParams"

@@ -66,9 +66,17 @@ const emit = defineEmits<{
 
 const { translate } = useLocalization()
 
+const keyInput = useTemplateRef('keyInput')
 const valueInput = useTemplateRef('valueInput')
 const fileList = useTemplateRef('fileList')
+/** Restore the saved key after a rejected edit. */
+const resetKey = (): void => {
+  name.value = data.name
+  keyInput.value?.setContent(data.name)
+}
+
 defineExpose({
+  resetKey,
   focusValue: (): void => {
     if (data.files) {
       fileList.value?.focusUpload()
@@ -89,6 +97,8 @@ export type TableRow = {
   description?: string
   /** Optional route for global parameters (e.g., cookies shared across workspace) */
   globalRoute?: ApiReferenceEvents['ui:navigate']
+  /** Whether the documented query parameter has been removed from this example. */
+  isHidden?: boolean
   /** Whether the parameter is disabled/inactive */
   isDisabled?: boolean
   /** Whether an optional parameter is disabled because it has no explicit x-disabled value */
@@ -301,7 +311,14 @@ const handleKeyBlur = (newName: string): void => {
   }
   // Do not emit an update that would blank the parameter name — this can fire
   // when CodeInputLite blurs before it has rendered its initial value.
-  if (!newName && data.name && (!deferKeyUpdates || name.value !== '')) {
+  if (
+    !newName &&
+    data.name &&
+    (data.originalParameter || !deferKeyUpdates || name.value !== '')
+  ) {
+    if (deferKeyUpdates && data.originalParameter) {
+      resetKey()
+    }
     return
   }
 
@@ -349,6 +366,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
     <!-- Name -->
     <DataTableCell :class="{ 'max-h-none': data.files }">
       <CodeInputLite
+        ref="keyInput"
         :aria-label="
           translate('apiClient.requestTableRow.keyLabel', { name: label ?? '' })
         "
@@ -397,7 +415,10 @@ const handleKeydown = (event: KeyboardEvent): void => {
         ref="valueInput"
         :aria-label="
           translate('apiClient.requestTableRow.valueLabel', {
-            name: label ?? '',
+            name:
+              data.originalParameter?.in === 'query' && data.name
+                ? data.name
+                : (label ?? ''),
           })
         "
         :arrayEncoding="data.arrayEncoding"
@@ -428,7 +449,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
                 name: data.name || translate('apiClient.requestTableRow.row'),
               })
             "
-            class="text-c-2 hover:text-c-1 hover:bg-b-2 z-context -mr-0.5 hidden h-fit rounded p-1 group-hover:flex group-has-[.code-input-lite__editor:focus]:flex"
+            class="text-c-2 hover:text-c-1 hover:bg-b-2 z-context -mr-0.5 hidden h-fit rounded p-1 group-focus-within:flex group-hover:flex"
             size="sm"
             variant="ghost"
             @click="emit('deleteRow')">

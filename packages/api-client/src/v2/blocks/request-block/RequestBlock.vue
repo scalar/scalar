@@ -227,6 +227,13 @@ const hasQuerystringParameter = computed(
     ) ?? false,
 )
 
+const hiddenQueryParameters = computed(
+  () =>
+    operation['x-scalar-disable-parameters']?.['hidden-query-parameters']?.[
+      exampleKey
+    ],
+)
+
 /** Parameters grouped by type (path, query, header, cookie) */
 const sections = computed(() =>
   groupBy(
@@ -235,6 +242,10 @@ const sections = computed(() =>
       if (!param) {
         return []
       }
+      const isHidden =
+        param.in === 'query' &&
+        !param.required &&
+        hiddenQueryParameters.value?.[param.name] === true
       return createParameterRows(param, exampleKey, {
         openapiVersion,
         jsonSchemaDialect,
@@ -244,6 +255,7 @@ const sections = computed(() =>
           param.in === 'query' ? getRenamedValuePaths(param) : [],
       }).map((row) => ({
         ...row,
+        ...(isHidden ? { isHidden: true } : {}),
         // Overlays retain parameter order, but their downloaded values are read-only.
         originalParameter:
           getResolvedRef(sourceOperation?.parameters?.[index]) ?? param,

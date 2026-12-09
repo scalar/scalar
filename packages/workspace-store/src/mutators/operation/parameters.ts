@@ -194,7 +194,7 @@ export const upsertOperationParameter = (
 }
 
 /**
- * Updates the disabled state of a default parameter for an operation.
+ * Updates the disabled state of a global, default, or documented parameter for an operation.
  * Default parameters are inherited from higher-level configurations (like collection or server defaults)
  * and this allows individual operations to selectively disable them without removing them entirely.
  *
@@ -239,6 +239,7 @@ export const updateOperationExtraParameters = (
   const mapping: Partial<Record<Type, Partial<Record<In, keyof DisableParametersConfig>>>> = {
     global: { cookie: 'global-cookies' },
     default: { header: 'default-headers' },
+    documented: { query: 'hidden-query-parameters' },
   }
 
   const key = mapping[type]?.[location]
@@ -247,7 +248,7 @@ export const updateOperationExtraParameters = (
     return
   }
 
-  // Initialize the 'default-headers' object within 'x-scalar-disable-parameters' if it doesn't exist
+  // Preserve other categories when initializing the state for this parameter.
   if (!operation['x-scalar-disable-parameters'][key]) {
     operation['x-scalar-disable-parameters'][key] = {}
   }

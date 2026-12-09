@@ -14,6 +14,7 @@ import {
 import { serializeQuerystringParameter } from '@/helpers/querystring-parameter'
 import type { RequestFactory } from '@/request-example/builder/request-factory'
 
+import { serializeFormQueryArray } from './header/serialize-parameter'
 import { applyAllowReservedToUrl } from './helpers/apply-allow-reserved-to-url'
 import { resolveServerUrlWithBase } from './helpers/resolve-server-url'
 
@@ -140,12 +141,27 @@ export const resolveRequestFactoryUrl = (
   const url = urlParsed.data
 
   const operationQueryParams = new URLSearchParams()
+  const formQueryArrays = new Map<string, { value: string; serialized: string }>()
   const reservedQueryKeys = new Set<string>()
   for (const [key, value] of request.query.entries()) {
     const resolvedKey = replaceEnvVariables(key, variables)
-    operationQueryParams.append(resolvedKey, replaceEnvVariables(value, variables))
-    if (request.allowedReservedQueryParameters?.has(key) && !options.securityQueryParams.has(resolvedKey)) {
+    const resolvedValue = replaceEnvVariables(value, variables)
+    operationQueryParams.append(resolvedKey, resolvedValue)
+    if (options.securityQueryParams.has(resolvedKey)) {
+      continue
+    }
+    const allowReserved = request.allowedReservedQueryParameters?.has(key) ?? false
+    if (allowReserved) {
       reservedQueryKeys.add(resolvedKey)
+    }
+    const items = request.formQueryArrays?.get(key)
+    // An onBeforeRequest edit replaces this value and takes precedence over its original schema.
+    if (items && items.join(',') === value) {
+      const resolvedItems = items.map((item) => replaceEnvVariables(item, variables))
+      formQueryArrays.set(resolvedKey, {
+        value: resolvedValue,
+        serialized: serializeFormQueryArray(resolvedKey, resolvedItems, allowReserved),
+      })
     }
   }
 
@@ -157,10 +173,20 @@ export const resolveRequestFactoryUrl = (
   // Whole-query and serialized examples already contain wire text. Keep them out of reserved expansion.
   const wholeQuery = request.querystring ? serializeQuerystringParameter(request.querystring, variables) : ''
   const baseQuery = request.querystring ? new URLSearchParams() : url.searchParams
-  const mergedQuery = mergeSearchParams(baseQuery, operationQueryParams, securityQueryParams).toString()
+  const mergedQuery = mergeSearchParams(baseQuery, operationQueryParams, securityQueryParams)
   const expandedQuery = applyAllowReservedToUrl(`?${mergedQuery}`, reservedQueryKeys).slice(1)
+  const queryParts = expandedQuery.split('&')
+  if (formQueryArrays.size) {
+    Array.from(mergedQuery.entries()).forEach(([key, value], index) => {
+      const array = formQueryArrays.get(key)
+      if (array?.value === value) {
+        queryParts[index] = array.serialized
+        formQueryArrays.delete(key)
+      }
+    })
+  }
   const serializedQuery = request.serializedQuery?.map((value) => replaceEnvVariables(value, variables)).join('&')
-  url.search = [wholeQuery, expandedQuery, serializedQuery].filter(Boolean).join('&')
+  url.search = [wholeQuery, queryParts.join('&'), serializedQuery].filter(Boolean).join('&')
 
   return ok(url.toString())
 }

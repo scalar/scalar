@@ -23,6 +23,7 @@ import {
   serializeContentValue,
   serializeCookieStyle,
   serializeDeepObjectStyle,
+  serializeFormQueryArray,
   serializeFormStyle,
   serializeFormStyleForCookies,
   serializePipeDelimitedStyle,
@@ -326,6 +327,10 @@ export const processParameters = ({
         // Handle query parameters
         switch (style) {
           case 'form': {
+            if (!explode && Array.isArray(paramValue)) {
+              serializedQuery.push(serializeFormQueryArray(param.name, paramValue, isAllowReserved(param)))
+              break
+            }
             const serialized = serializeFormStyle(paramValue, explode)
 
             // If serialized is an array of key-value pairs (exploded object or array)

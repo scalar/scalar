@@ -355,6 +355,9 @@ export const deleteOperationExample = (
     operation['x-draft-examples'] = Array.from(dedupe)
   }
 
+  const hiddenQueryParameters = operation['x-scalar-disable-parameters']?.['hidden-query-parameters']
+  delete hiddenQueryParameters?.[exampleKey]
+
   // Remove the example from all operation parameters
   operation.parameters?.forEach((parameter) => {
     const resolvedParameter = getResolvedRef(parameter)
@@ -420,6 +423,10 @@ export const renameOperationExample = (
   preventPollution(nextExampleName)
 
   const records: Record<string, unknown>[] = []
+  const hiddenQueryParameters = operation['x-scalar-disable-parameters']?.['hidden-query-parameters']
+  if (hiddenQueryParameters) {
+    records.push(hiddenQueryParameters)
+  }
 
   operation.parameters?.forEach((parameter) => {
     const resolvedParameter = getResolvedRef(parameter)

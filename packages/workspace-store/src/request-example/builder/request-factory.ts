@@ -153,6 +153,9 @@ export type RequestFactory = {
    */
   query: URLSearchParams
 
+  /** Original items for non-exploded form arrays, used while their query entry is unchanged. */
+  formQueryArrays?: Map<string, string[]>
+
   /** URI-ready named-parameter examples, appended without re-encoding. */
   serializedQuery?: string[]
 
@@ -266,8 +269,14 @@ export const requestFactory = ({
 } => {
   const requestBody = getResolvedRef(operation.requestBody)
 
-  /** Build out the request parameters */
-  const params = buildRequestParameters(operation.parameters ?? [], exampleName, openapiVersion)
+  const hiddenQueryParameters = operation['x-scalar-disable-parameters']?.['hidden-query-parameters']?.[exampleName]
+  const parameters = hiddenQueryParameters
+    ? operation.parameters?.filter((reference) => {
+        const parameter = getResolvedRef(reference)
+        return parameter?.in !== 'query' || parameter.required || hiddenQueryParameters[parameter.name] !== true
+      })
+    : operation.parameters
+  const params = buildRequestParameters(parameters, exampleName, openapiVersion)
   const querystringParameter = operation.parameters
     ?.map((parameter) => getResolvedRef(parameter))
     .find((parameter) => parameter?.in === 'querystring')
@@ -329,6 +338,7 @@ export const requestFactory = ({
       raw: path,
     },
     query: params.urlParams,
+    ...(params.formQueryArrays ? { formQueryArrays: params.formQueryArrays } : {}),
     ...(params.serializedQuery ? { serializedQuery: params.serializedQuery } : {}),
     ...(querystring ? { querystring } : {}),
     method: isHttpMethod(method) && method === method.toLowerCase() ? method.toUpperCase() : method,

@@ -858,11 +858,14 @@ onBeforeUnmount(() => {
 // Public API
 // ───────────────────────────────────────────────────────────────────
 
+const selectInput = useTemplateRef('selectInput')
+
 defineExpose({
   /** Focus the editor. `position` controls caret placement. */
   focus: (position?: 'start' | 'end' | number): void => {
     const editor = editorRef.value
     if (!editor) {
+      selectInput.value?.focus()
       return
     }
     editor.focus()
@@ -912,6 +915,8 @@ defineExpose({
   <!-- Enum mode: select dropdown with predefined values -->
   <DataTableInputSelect
     v-else-if="enumProp?.length"
+    ref="selectInput"
+    :ariaLabel
     :arrayEncoding="arrayEncoding"
     :default="defaultProp"
     :modelValue="modelValue"
@@ -922,6 +927,8 @@ defineExpose({
   <!-- Boolean mode: select dropdown with true/false (and optionally null) -->
   <DataTableInputSelect
     v-else-if="isBooleanMode"
+    ref="selectInput"
+    :ariaLabel
     :default="defaultProp"
     :modelValue="modelValue"
     :value="booleanOptions"
@@ -930,6 +937,8 @@ defineExpose({
   <!-- Examples mode: select dropdown with example values -->
   <DataTableInputSelect
     v-else-if="examples?.length"
+    ref="selectInput"
+    :ariaLabel
     :default="defaultProp"
     :modelValue="modelValue"
     :value="examples"

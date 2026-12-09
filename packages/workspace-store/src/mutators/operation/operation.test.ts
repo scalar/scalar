@@ -1253,6 +1253,9 @@ describe('deleteOperationExample', () => {
             get: {
               summary: 'Get users',
               'x-draft-examples': ['default', 'draft-1', 'draft-2'],
+              'x-scalar-disable-parameters': {
+                'hidden-query-parameters': { 'draft-1': { status: true }, 'draft-2': { tags: true } },
+              },
               requestBody: { content: { 'application/json': {} } },
             },
           },
@@ -1268,6 +1271,9 @@ describe('deleteOperationExample', () => {
     const document = getOpenApiDocument(store, 'test-doc')
     const operation = getResolvedRef(getPathItemOperation(document?.paths?.['/users'], 'get'))
     expect(operation?.['x-draft-examples']).toEqual(['default', 'draft-2'])
+    expect(operation?.['x-scalar-disable-parameters']?.['hidden-query-parameters']).toStrictEqual({
+      'draft-2': { tags: true },
+    })
   })
 
   it('removes example from parameter-level examples', async () => {
@@ -1573,7 +1579,7 @@ describe('deleteOperationExample', () => {
 })
 
 describe('renameOperationExample', () => {
-  it('renames an example across draft examples, parameters, and request body', async () => {
+  it('renames an example across draft examples, parameters, the request body, and query visibility', async () => {
     const store = createWorkspaceStore()
     await store.addDocument({
       name: 'test-doc',
@@ -1583,6 +1589,9 @@ describe('renameOperationExample', () => {
             post: {
               summary: 'Create user',
               'x-draft-examples': ['default', 'custom'],
+              'x-scalar-disable-parameters': {
+                'hidden-query-parameters': { default: { status: false }, custom: { status: true } },
+              },
               parameters: [
                 {
                   name: 'limit',
@@ -1625,6 +1634,10 @@ describe('renameOperationExample', () => {
     const requestBody = getResolvedRef(operation?.requestBody)
 
     expect(operation?.['x-draft-examples']).toEqual(['default', 'renamed'])
+    expect(operation?.['x-scalar-disable-parameters']?.['hidden-query-parameters']).toStrictEqual({
+      default: { status: false },
+      renamed: { status: true },
+    })
     assert(parameter && 'examples' in parameter)
     expect(parameter.examples?.custom).toBeUndefined()
     expect(parameter.examples?.renamed).toBeDefined()

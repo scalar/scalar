@@ -19,14 +19,17 @@ const {
   canAddCustomValue = true,
   type,
   arrayEncoding,
+  ariaLabel,
 } = defineProps<{
   modelValue: CodeInputModelValue
   value?: unknown[]
   default?: CodeInputModelValue | undefined
   canAddCustomValue?: boolean
   type?: string | undefined
-  /** Body arrays use JSON; parameter arrays use comma-separated text. */
+  /** Text representation for array selections. */
   arrayEncoding?: 'json' | 'comma-separated'
+  /** Field name to announce alongside the current selection. */
+  ariaLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -39,6 +42,17 @@ const options = computed(() => (enumValues ?? []).map(String))
 const addingCustomValue = ref(false)
 const customValue = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
+const triggerLabel = ref<HTMLElement | null>(null)
+
+defineExpose({
+  focus: (): void => {
+    if (addingCustomValue.value) {
+      inputRef.value?.focus()
+    } else {
+      triggerLabel.value?.closest('button')?.focus()
+    }
+  },
+})
 
 watch(customValue, (newValue) => {
   emit('update:modelValue', newValue)
@@ -121,6 +135,14 @@ const updateSelectedOptions = (
       : selectedValues.join(','),
   )
 }
+const arrayLabel = computed(
+  () =>
+    selectedArrayOptions.value.map((option) => option.label).join(', ') ||
+    'Select a value',
+)
+const scalarLabel = computed(
+  () => initialValue.value?.toString() || 'Select a value',
+)
 </script>
 
 <template>
@@ -132,13 +154,14 @@ const updateSelectedOptions = (
         :options="arrayOptions"
         @update:modelValue="updateSelectedOptions">
         <ScalarButton
+          :aria-label="ariaLabel ? `${ariaLabel}: ${arrayLabel}` : undefined"
           class="custom-scroll h-full w-full min-w-0 justify-start gap-1.5 px-2 py-1.5 pr-6 font-normal outline-none"
           variant="ghost">
-          <span class="text-c-1 truncate">{{
-            selectedArrayOptions.length > 0
-              ? selectedArrayOptions.map((option) => option.label).join(', ')
-              : 'Select a value'
-          }}</span>
+          <span
+            ref="triggerLabel"
+            class="text-c-1 truncate"
+            >{{ arrayLabel }}</span
+          >
           <ScalarIcon
             class="min-w-4"
             icon="ChevronDown"
@@ -150,6 +173,7 @@ const updateSelectedOptions = (
       <input
         ref="inputRef"
         v-model="customValue"
+        :aria-label="ariaLabel"
         class="text-c-1 w-full min-w-0 border-none px-2 py-1.5 outline-none"
         :placeholder="translate('apiClient.dataTableInputSelect.value')"
         type="text"
@@ -161,11 +185,14 @@ const updateSelectedOptions = (
         resize
         :value="initialValue">
         <ScalarButton
+          :aria-label="ariaLabel ? `${ariaLabel}: ${scalarLabel}` : undefined"
           class="size-full justify-start gap-1.5 overflow-auto px-2 py-1.5 font-normal whitespace-nowrap outline-none"
           variant="ghost">
-          <span class="text-c-1 overflow-hidden text-ellipsis">{{
-            initialValue ?? 'Select a value'
-          }}</span>
+          <span
+            ref="triggerLabel"
+            class="text-c-1 overflow-hidden text-ellipsis"
+            >{{ scalarLabel }}</span
+          >
           <ScalarIcon
             icon="ChevronDown"
             size="md" />

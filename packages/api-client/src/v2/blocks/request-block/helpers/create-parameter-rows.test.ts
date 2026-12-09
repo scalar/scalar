@@ -76,6 +76,44 @@ describe('createParameterRows', () => {
     },
   )
 
+  it.each([
+    { value: ['red', 'green, yellow'], expected: '["red","green, yellow"]' },
+    { value: 'red,blue', expected: '["red","blue"]' },
+  ])('keeps query enum array items distinct for an example containing $value', ({ value, expected }) => {
+    const [row] = createParameterRows(
+      {
+        name: 'color',
+        in: 'query',
+        schema: { type: 'array', items: { type: 'string', enum: ['red', 'blue', 'green, yellow'] } },
+        examples: { default: { value } },
+      },
+      'default',
+    )
+
+    expect(row?.value).toBe(expected)
+    expect(row?.arrayEncoding).toBe('json')
+  })
+
+  it.each([
+    { mediaType: 'text/plain', value: 'red,blue', encoding: undefined },
+    { mediaType: 'application/vnd.example+json', value: '["red","blue"]', encoding: 'json' },
+  ])('keeps the editor representation for $mediaType query arrays', ({ mediaType, value, encoding }) => {
+    const [row] = createParameterRows(
+      {
+        name: 'color',
+        in: 'query',
+        content: {
+          [mediaType]: { schema: { type: 'array', items: { type: 'string', enum: ['red', 'blue'] } } },
+        },
+        examples: { default: { value: ['red', 'blue'] } },
+      },
+      'default',
+    )
+
+    expect(row?.value).toBe(value)
+    expect(row?.arrayEncoding).toBe(encoding)
+  })
+
   it('keeps nested object enum suggestions disabled', () => {
     const parameter: ParameterObject = {
       name: 'filter',

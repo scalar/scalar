@@ -1,5 +1,8 @@
 import { isObjectLike } from '@scalar/helpers/object/is-object'
 
+import { encodeUriComponent } from '@/helpers/encode-uri-component'
+import { encodeReservedQueryValue } from '@/request-example/builder/helpers/apply-allow-reserved-to-url'
+
 /**
  * Shared parameter serialization utilities for OpenAPI style values.
  * Used by both build-request-parameters and process-parameters.
@@ -66,6 +69,18 @@ export const serializeSimpleStyle = (value: unknown, explode: boolean): unknown 
 
   // Handle primitives - return as-is to preserve type
   return value
+}
+
+/**
+ * Serializes a non-exploded form query array, retaining commas as separators
+ * while escaping commas in individual items.
+ */
+export const serializeFormQueryArray = (name: string, items: readonly unknown[], allowReserved: boolean): string => {
+  const values = items.map((item) => {
+    const value = String(item ?? '').replace(/\p{Surrogate}/gu, '\uFFFD')
+    return allowReserved ? encodeReservedQueryValue(value).replaceAll(',', '%2C') : encodeUriComponent(value)
+  })
+  return `${encodeUriComponent(name.replace(/\p{Surrogate}/gu, '\uFFFD'))}=${values.join(',')}`
 }
 
 /**
