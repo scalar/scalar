@@ -77,7 +77,10 @@ export const childReferencePosition = (
       isObject(example) &&
       typeof example.$ref === 'string' &&
       Object.entries(example).every(
-        ([name, field]) => name === '$ref' || (['summary', 'description'].includes(name) && typeof field === 'string'),
+        ([name, field]) =>
+          name === '$ref' ||
+          name.startsWith('x-') ||
+          (['summary', 'description', 'label'].includes(name) && typeof field === 'string'),
       )
     return { context: reference ? 'object' : 'data', customReferences }
   }
