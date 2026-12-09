@@ -124,6 +124,7 @@ test.describe('hiddenClients', () => {
 
   test('handles mixed boolean and array values', async ({ page }) => {
     const example = await serveExample({
+      content: galaxy,
       hiddenClients: {
         python: true,
         csharp: ['restsharp'],
@@ -147,9 +148,12 @@ test.describe('hiddenClients', () => {
     // XHR should be visible
     await expect(page.getByRole('listbox').getByRole('option', { name: 'XHR', exact: true })).toHaveCount(1)
 
-    // C# and F# should have HttpClient but not have RestSharp
-    await expect(page.getByRole('listbox').getByRole('option', { name: 'HttpClient', exact: true })).toHaveCount(2)
-    await expect(page.getByRole('listbox').getByRole('option', { name: 'RestSharp', exact: true })).toHaveCount(0)
+    const listbox = page.getByRole('listbox')
+    for (const language of ['C#', 'F#', 'Angular']) {
+      const group = listbox.getByRole('group', { name: language, exact: true })
+      await expect(group.getByRole('option', { name: 'HttpClient', exact: true })).toBeVisible()
+    }
+    await expect(listbox.getByRole('option', { name: 'RestSharp', exact: true })).toHaveCount(0)
   })
 
   test('hides all clients when set to true', async ({ page }) => {
