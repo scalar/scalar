@@ -1,6 +1,45 @@
 import { expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
+for (const mediaType of ['multipart/form-data', 'application/x-www-form-urlencoded']) {
+  test(`names the Japanese key and value editors for ${mediaType}`, async ({ page }) => {
+    const example = await serveExample({
+      localization: { locale: 'ja' },
+      content: {
+        openapi: '3.1.0',
+        info: { title: 'Photo form', version: '1.0.0' },
+        paths: {
+          '/photos': {
+            post: {
+              requestBody: {
+                content: {
+                  [mediaType]: {
+                    schema: { type: 'object', properties: { title: { type: 'string' } } },
+                    example: { title: 'Photo' },
+                  },
+                },
+              },
+              responses: { '204': { description: 'Saved' } },
+            },
+          },
+        },
+      },
+    })
+
+    await page.goto(example)
+    await page.getByRole('button', { name: 'リクエストを試す (post /photos)', exact: true }).press('Enter')
+
+    const dialog = page.getByRole('dialog')
+    const titleRow = dialog.getByRole('row').filter({
+      has: page.getByRole('checkbox', { name: 'リクエストに title を含める', exact: true }),
+    })
+    await expect(titleRow.getByRole('combobox', { name: 'キー', exact: true })).toBeEditable()
+    const valueEditor = titleRow.getByRole('combobox', { name: '値', exact: true })
+    await valueEditor.fill('Updated photo')
+    await expect(valueEditor).toHaveText('Updated photo')
+  })
+}
+
 test('uses configured URL-encoded names in the reference, editor, snippets, and sent request', async ({
   page,
 }, testInfo) => {

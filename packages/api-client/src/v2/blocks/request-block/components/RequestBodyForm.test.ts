@@ -3,12 +3,11 @@ import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensi
 import type { ExampleObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, readonly, ref } from 'vue'
+import { nextTick, readonly, ref } from 'vue'
 
 import { useFileDialog } from '@/hooks/use-file-dialog'
 import { CodeInputLite } from '@/v2/components/code-input'
 import { DataTableCheckbox } from '@/v2/components/data-table'
-import { provideLocalization } from '@/v2/features/localization'
 
 import RequestBodyForm from './RequestBodyForm.vue'
 import RequestTable from './RequestTable.vue'
@@ -93,30 +92,6 @@ describe('RequestBodyForm', () => {
     mockFiles.value = null
     fileDialogOnChange = undefined
   })
-
-  it.each(['multipart/form-data', 'application/x-www-form-urlencoded'])(
-    'names the Japanese key and value editors for %s without a table label',
-    (selectedContentType) => {
-      const wrapper = mount(
-        defineComponent({
-          setup() {
-            provideLocalization({ locale: 'ja' })
-            return () =>
-              h(RequestBodyForm, {
-                example: { value: { title: 'Photo' } },
-                selectedContentType,
-                environment: defaultEnvironment,
-              })
-          },
-        }),
-      )
-      const row = wrapper.getComponent(RequestTableRow)
-      const editorNames = row.findAll('[role="combobox"]').map((editor) => editor.attributes('aria-label')?.trim())
-
-      expect(editorNames).toStrictEqual(['キー', '値'])
-      wrapper.unmount()
-    },
-  )
 
   it.each([
     ['image/png', true],

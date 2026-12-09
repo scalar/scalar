@@ -119,7 +119,7 @@ export const ja = {
   agent: {
     askAi: 'AI に質問',
     askAiAgent: 'AI エージェントに質問',
-    close: 'クライアントを閉じる',
+    close: 'AI エージェントを閉じる',
   },
   mcp: {
     generate: 'MCP を生成',
@@ -161,7 +161,7 @@ export const ja = {
     hideModels: '{label} を非表示',
     hideSearch: '検索を非表示',
     showOperationId: 'Operation ID を表示',
-    hideTestRequestButton: 'テストリクエストボタンを非表示',
+    hideTestRequestButton: '「リクエストを試す」ボタンを非表示',
     scalarDocs: 'Scalar Docs',
     deployDescription:
       'API をはじめあらゆるものに対応するモダンなドキュメントプラットフォーム、Scalar にドキュメントをデプロイしましょう。',
