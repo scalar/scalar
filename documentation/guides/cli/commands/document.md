@@ -199,6 +199,7 @@ scalar document mock [options] [file|url]
 | --- | --- |
 | `-w, --watch` | Watch the file or URL for changes. |
 | `-p, --port <port>` | HTTP port for the Mock Server. |
+| `-t, --token <token>` | Nonempty personal token for a Scalar Registry URL (set SCALAR_API_KEY in CI and use --token to override it). |
 | `--no-input` | Disable prompts and browser launches. |
 
 ## serve
