@@ -2,6 +2,7 @@
 import { CodeExample } from '../../code-example'
 import { getClients } from '../../code-example/helpers/get-clients'
 import { getCustomCodeSamples } from '../../code-example/helpers/get-custom-code-samples'
+import { operationToHar } from '../../code-example/helpers/operation-to-har/operation-to-har'
 import {
   REQUEST_BODY_COMPOSITION_INDEX_SYMBOL,
   type RequestBodyCompositionSelection,
@@ -144,17 +145,53 @@ const hasAfterBadges = computed(
 )
 
 /**
- * A request has no example without a client to send it, for example with `hiddenClients: true`
- * and no samples of its own, so then the row names what it needs to authenticate, before the
- * buttons. The example of a webhook is its payload, which needs no client.
+ * Whether the request example renders, as the card reports it. It leaves itself out without code
+ * to show: without a client to send the request, for example with `hiddenClients: true` and no
+ * samples of its own, or for a webhook without a payload.
  */
+const reportedRequestExample = ref<boolean>()
+
+/**
+ * The example of a webhook is its payload, which needs no client. The card shows the text of the
+ * body it builds (see `webhookHar` in CodeExample), and a form body, for example, has none.
+ */
+const hasWebhookPayload = (): boolean => {
+  try {
+    return Boolean(
+      operationToHar({
+        operation,
+        method,
+        path,
+        example: selectedExample,
+        openapiVersion: openapiVersion.value,
+        jsonSchemaDialect: document?.jsonSchemaDialect,
+        multipartNaming: options.multipartNaming,
+        defaultDisabledParameters: true,
+      }).postData?.text,
+    )
+  } catch {
+    // The card shows nothing either when the body cannot be built
+    return false
+  }
+}
+
+/**
+ * What the card is expected to report, for the render before it does, which is the only one on the
+ * server. Once it reports, this is no longer read, so it is not built again.
+ */
+const expectsRequestExample = computed(() =>
+  isWebhook
+    ? hasWebhookPayload()
+    : getClients(getCustomCodeSamples(operation).samples, clientOptions).some(
+        (group) => group.options.length > 0,
+      ),
+)
+
+/** Without a request example to name it, the row names what the request needs to authenticate */
 const showsAuthInRow = computed(
   () =>
     requiredSecurity.state !== 'none' &&
-    !isWebhook &&
-    !getClients(getCustomCodeSamples(operation).samples, clientOptions).some(
-      (group) => group.options.length > 0,
-    ),
+    !(reportedRequestExample.value ?? expectsRequestExample.value),
 )
 
 /** A line sets the buttons apart from the badges or the authentication before them */
@@ -639,7 +676,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :selectedServer
               :title="translate('operation.request')"
               @selectExample="selectRequestExample"
-              @update:exampleKey="resolvedExampleKey = $event">
+              @update:exampleKey="resolvedExampleKey = $event"
+              @update:rendered="reportedRequestExample = $event">
               <!--
                 What the request needs, beside the client that sends it. Its panel goes to the
                 page, so the card does not cover it and it keeps the colours of the page.

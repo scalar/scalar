@@ -392,6 +392,75 @@ describe('ModernLayout', () => {
     expect(wrapper.get('.operation-auth-buttons').classes()).toContain('operation-auth-buttons--divided')
   })
 
+  it('names the authentication in the row of actions for a webhook without a payload', async () => {
+    // The example of a webhook is its payload, so without one there is no request example
+    const wrapper = mountLayout({
+      document: openApiDocument,
+      id: 'widget-updated',
+      isWebhook: true,
+      method: 'post',
+      path: 'widget.updated',
+      requiredSecurity: bearerRequired,
+    })
+    await nextTick()
+
+    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+  })
+
+  it('keeps the authentication in the request example of a webhook with a payload', async () => {
+    const wrapper = mountLayout({
+      document: openApiDocument,
+      id: 'widget-updated',
+      isWebhook: true,
+      method: 'post',
+      operation: operationWithExamples,
+      path: 'widget.updated',
+      requiredSecurity: bearerRequired,
+    })
+    await nextTick()
+
+    expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('moves the authentication with the request example when a webhook loses or gains its payload', async () => {
+    const webhook = {
+      document: openApiDocument,
+      id: 'widget-updated',
+      isWebhook: true,
+      method: 'post',
+      path: 'widget.updated',
+      requiredSecurity: bearerRequired,
+    } as const
+    const wrapper = mountLayout({ ...webhook, operation: operationWithExamples })
+    await nextTick()
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+
+    // For example when the document is edited and the payload goes
+    await wrapper.setProps({ operation })
+    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+
+    await wrapper.setProps({ operation: operationWithExamples })
+    expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('names the authentication in the row of actions when the only code sample is empty', async () => {
+    // The card has a client to show, but no code, so it leaves itself out
+    const wrapper = mountLayout({
+      clientOptions: [],
+      document: openApiDocument,
+      operation: { ...operation, 'x-codeSamples': [{ lang: 'shell', label: 'cURL', source: '' }] },
+      requiredSecurity: bearerRequired,
+    })
+    await nextTick()
+
+    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+  })
+
   it('opens the test request on its own operation when Test Request is pressed', () => {
     const { wrapper, opened } = mountAndListen()
 
@@ -819,6 +888,94 @@ describe('ModernLayout', () => {
       // The browser took over the element of the server as it was
       expect(container.querySelector('.operation-layout')).toBe(layout)
       expect(layout?.style.length).toBe(0)
+    } finally {
+      app.unmount()
+      container.remove()
+    }
+  })
+
+  it('names the authentication of a webhook without a payload in the row on the server', async () => {
+    // The card reports whether it renders only once the row is rendered, so the server goes by the payload
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(ModernLayout, {
+            ...props,
+            document: openApiDocument,
+            id: 'widget-updated',
+            isWebhook: true,
+            method: 'post',
+            path: 'widget.updated',
+            requiredSecurity: bearerRequired,
+          }),
+      }),
+    )
+
+    expect(container.querySelector('.operation-request-example')).toBeNull()
+    expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+  })
+
+  it('names the authentication of a webhook with a form body in the row on the server', async () => {
+    // A form body has fields where a payload has text, so the card has nothing to show
+    const formWebhook: OperationObject = {
+      ...operation,
+      requestBody: {
+        content: {
+          'application/x-www-form-urlencoded': {
+            schema: coerceValue(SchemaObjectSchema, { type: 'object', properties: { MessageSid: { type: 'string' } } }),
+          },
+        },
+      },
+    }
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(ModernLayout, {
+            ...props,
+            document: openApiDocument,
+            id: 'message-received',
+            isWebhook: true,
+            method: 'post',
+            operation: formWebhook,
+            path: 'message.received',
+            requiredSecurity: bearerRequired,
+          }),
+      }),
+    )
+
+    expect(container.querySelector('.operation-request-example')).toBeNull()
+    expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+  })
+
+  it('moves the authentication to the row once the browser finds the request example empty', async () => {
+    // The server expects a request example from the sample, and the card finds it has no code
+    const createApp = (): App =>
+      createSSRApp({
+        render: () =>
+          h(ModernLayout, {
+            ...props,
+            clientOptions: [],
+            document: openApiDocument,
+            operation: { ...operation, 'x-codeSamples': [{ lang: 'shell', label: 'cURL', source: '' }] },
+            requiredSecurity: bearerRequired,
+          }),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(createApp())
+    document.body.append(container)
+    expect(actionNames(container)).toStrictEqual(['Copy as Markdown'])
+
+    const app = createApp()
+    try {
+      app.mount(container)
+      await flushPromises()
+
+      // The browser takes over the markup of the server, then corrects it
+      expect(consoleWarnSpy).not.toHaveBeenCalled()
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
     } finally {
       app.unmount()
       container.remove()

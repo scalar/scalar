@@ -1597,6 +1597,67 @@ describe('RequestExample', () => {
       expect(codeBlock.props('lang')).toBe(language)
       expect(codeBlock.props('content')).toBe(payload)
     })
+
+    it('leaves itself out for a webhook without a payload, and says so', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          isWebhook: true,
+          operation: { summary: 'Webhook without a payload' },
+        },
+      })
+
+      expect(wrapper.findComponent({ name: 'ScalarCard' }).exists()).toBe(false)
+      expect(wrapper.emitted('update:rendered')).toStrictEqual([[false]])
+    })
+
+    it('reports that it renders for a webhook with a payload', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          isWebhook: true,
+          selectedContentType: 'application/json',
+          selectedExample: 'example1',
+        },
+      })
+
+      expect(wrapper.findComponent({ name: 'ScalarCodeBlock' }).exists()).toBe(true)
+      expect(wrapper.emitted('update:rendered')).toStrictEqual([[true]])
+    })
+
+    it('reports again when the payload goes, and once it is gone itself', async () => {
+      // A listener, since the wrapper forgets what was emitted once it unmounts
+      const reports: boolean[] = []
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          isWebhook: true,
+          selectedContentType: 'application/json',
+          selectedExample: 'example1',
+          'onUpdate:rendered': (rendered: boolean) => reports.push(rendered),
+        },
+      })
+
+      await wrapper.setProps({ operation: { summary: 'Webhook without a payload' } })
+      expect(reports).toStrictEqual([true, false])
+
+      wrapper.unmount()
+      expect(reports).toStrictEqual([true, false, false])
+    })
+
+    it('reports the fallback card when there is no payload to show', () => {
+      const wrapper = mount(RequestExample, {
+        props: {
+          ...defaultProps,
+          fallback: true,
+          isWebhook: true,
+          operation: { summary: 'Webhook without a payload' },
+        },
+      })
+
+      expect(wrapper.findComponent({ name: 'ScalarCard' }).exists()).toBe(true)
+      expect(wrapper.emitted('update:rendered')).toStrictEqual([[true]])
+    })
   })
 
   describe('Webhook Copy as cURL', () => {

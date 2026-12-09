@@ -191,6 +191,7 @@ import type {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import {
   computed,
+  onBeforeUnmount,
   ref,
   useId,
   watch,
@@ -241,6 +242,7 @@ const {
   jsonSchemaDialect,
   multipartNaming,
   requestBodyCompositionSelection,
+  fallback = false,
 } = defineProps<CodeExampleProps>()
 
 const emit = defineEmits<{
@@ -254,6 +256,12 @@ const emit = defineEmits<{
   (e: 'update:exampleKey', value: string): void
   /** Emitted when the user explicitly picks a request example. */
   (e: 'selectExample', value: string): void
+  /**
+   * Emitted with whether a card renders. Without code to show, for example without a client to send
+   * the request or for a webhook without a payload, only `fallback` renders one. A layout can then
+   * show elsewhere what it would have put in the header. Once the component goes, it emits `false`.
+   */
+  (e: 'update:rendered', value: boolean): void
 }>()
 
 defineSlots<{
@@ -327,14 +335,14 @@ const requestPickerExamples = computed(() => {
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
 const resolveExampleKey = (
   preferred: string | undefined,
-  fallback?: string,
+  fallbackKey?: string,
 ): string => {
   const { examples, defaultKey } = requestExampleOptions.value
   if (preferred && examples.has(preferred)) {
     return preferred
   }
-  if (fallback && examples.has(fallback)) {
-    return fallback
+  if (fallbackKey && examples.has(fallbackKey)) {
+    return fallbackKey
   }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
   if (localExampleKey.value && examples.has(localExampleKey.value)) {
@@ -564,6 +572,26 @@ const copyCode = computed(() =>
     : undefined,
 )
 
+/**
+ * Without code the card leaves itself out. It still shows while an external example loads, and
+ * when the code cannot be generated (`null`), to say so.
+ */
+const rendersCard = computed(
+  () =>
+    generatedCode.value === null ||
+    Boolean(generatedCode.value) ||
+    externalExamples.pending.value,
+)
+
+watchEffect(() => {
+  emit('update:rendered', rendersCard.value || fallback)
+})
+
+// Also when an error boundary takes the place of the card, so its last report does not stay behind
+onBeforeUnmount(() => {
+  emit('update:rendered', false)
+})
+
 /** The language for the code block, used for syntax highlighting */
 const codeBlockLanguage = computed(() => {
   if (isWebhook) {
@@ -625,9 +653,7 @@ const id = useId()
 </script>
 <template>
   <ScalarCard
-    v-if="
-      generatedCode === null || generatedCode || externalExamples.pending.value
-    "
+    v-if="rendersCard"
     ref="elem"
     class="request-card dark-mode"
     :label="cardLabel">
