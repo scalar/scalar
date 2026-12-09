@@ -551,8 +551,17 @@ test.describe('request bar', () => {
   })
 
   test('grows the client out of the bar, and back into it on Escape', async ({ page }) => {
-    const { testRequest } = await openReadProject(page)
+    const { bar, testRequest } = await openReadProject(page)
     const morph = await recordMorph(page)
+    // Whether the bar is away at each step of the transitions, read before the browser takes its picture
+    const away = await page.evaluateHandle(() => {
+      const steps: boolean[] = []
+      new MutationObserver(() => {
+        steps.push(document.querySelector('.operation-request-bar[data-scalar-request-morph-away]') !== null)
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-scalar-request-morph'] })
+
+      return steps
+    })
 
     await testRequest.click()
 
@@ -566,10 +575,14 @@ test.describe('request bar', () => {
         paths: ['/projects/{projectId}'],
       })
     await expect(page.locator('html')).not.toHaveAttribute('data-scalar-request-morph')
+    // The bar became the address bar of the client, so it does not show behind the client, and keeps its place
+    await expect(bar).toHaveCSS('opacity', '0')
+    await expect(bar).toBeInViewport()
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(testRequest).toBeFocused()
+    await expect(bar).toHaveCSS('opacity', '1')
     // The client goes back the way it came: captured open first, then the page with the bar
     await expect
       .poll(() => morph.jsonValue())
@@ -578,6 +591,9 @@ test.describe('request bar', () => {
         paths: ['/projects/{projectId}', '/projects/{projectId}'],
       })
     await expect(page.locator('html')).not.toHaveAttribute('data-scalar-request-morph-closing')
+    // The bar is away from the moment the client has it until the client goes back. It is on the page again for the
+    // picture the address bar shrinks into.
+    expect(await away.jsonValue()).toStrictEqual([false, true, true, true, false, false])
   })
 
   // The motion that is left runs for a hundredth of a millisecond. A switch of visibility used to

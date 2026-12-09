@@ -439,7 +439,9 @@ describe('ClassicLayout', () => {
       shared?: Pick<CollapsedOperation, 'launcher' | 'status'>,
     ): Promise<CollapsedOperation> => {
       const status = shared?.status ?? ref<ClientLoadingStatus>('idle')
-      const launcher = shared?.launcher ?? createClientLauncher({ eventBus, status, isReady: () => false }).launcher
+      const launcher =
+        shared?.launcher ??
+        createClientLauncher({ eventBus, status, isReady: () => false, isOpen: () => false }).launcher
       const wrapper = mount(ClassicLayout, {
         attachTo: document.body,
         props: { ...props, isCollapsed: true, options: { ...props.options, hideTestRequestButton: false } },

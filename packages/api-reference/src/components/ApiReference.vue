@@ -1950,10 +1950,12 @@ const {
   launcher: clientLauncher,
   present: presentClient,
   dismiss: dismissClient,
+  closed: returnRequestBar,
 } = createClientLauncher({
   eventBus,
   status: clientLoadingStatus,
   isReady: () => apiClient.value !== null,
+  isOpen: () => apiClient.value?.modalState.open ?? false,
 })
 provide(CLIENT_LAUNCHER_SYMBOL, clientLauncher)
 /** A failed download is rare and has no place of its own on the page, so it is reported as a toast */
@@ -1998,6 +2000,20 @@ const apiClient = useLazyApiClient({
     }
   },
 })
+/*
+ * The request bar the client grew out of stays off the page while the client is open, and comes
+ * back when the client says it has closed, whichever way that happened. It is back before the
+ * browser takes its picture of the page the client goes back into.
+ */
+watch(
+  () => apiClient.value?.modalState.open ?? false,
+  (isOpen) => {
+    if (!isOpen) {
+      returnRequestBar()
+    }
+  },
+  { flush: 'sync' },
+)
 onBeforeUnmount(() => {
   stopPreloadingDocuments()
   stopReferenceClientEvents()

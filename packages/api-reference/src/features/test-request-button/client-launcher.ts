@@ -32,6 +32,13 @@ export const REQUEST_MORPH_CLOSING_ATTRIBUTE = 'data-scalar-request-morph-closin
 /** Marks the one request bar the transition starts from, or ends at */
 export const REQUEST_MORPH_ORIGIN_ATTRIBUTE = 'data-scalar-request-morph-origin'
 
+/**
+ * Marks the request bar the open client grew out of. The bar became the client's address bar, so it
+ * stays see-through for as long as the client is open (see OperationRequestBar.vue in
+ * @scalar/blocks).
+ */
+export const REQUEST_MORPH_AWAY_ATTRIBUTE = 'data-scalar-request-morph-away'
+
 /** Marks a request bar, the only control the client grows out of */
 const REQUEST_BAR_SELECTOR = '[data-scalar-request-bar]'
 
@@ -162,7 +169,10 @@ const prepareMorph = (bar: HTMLElement, phase: 'from' | 'to', closing: boolean):
   }
 }
 
-/** Takes everything a transition set for the style sheets off the page again */
+/**
+ * Takes everything a transition set for the style sheets off the page again, except the mark that
+ * keeps the bar away while the client is open
+ */
 const finishMorph = (bar: HTMLElement): void => {
   const root = document.documentElement
 
@@ -171,11 +181,25 @@ const finishMorph = (bar: HTMLElement): void => {
   releaseOrigin(bar)
 }
 
+/** Shows the bar a client grew out of on the page again */
+const returnRequestBar = (): void => {
+  for (const bar of document.querySelectorAll(`[${REQUEST_MORPH_AWAY_ATTRIBUTE}]`)) {
+    bar.removeAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE)
+  }
+}
+
 /**
  * Runs `open`, growing the request bar around `origin` into the client when that is possible.
  * Returns the bar the client grew out of, which is where it can go back to when it closes.
+ *
+ * `isOpen` says whether `open` has shown the client: the loader's delayed opening does nothing once
+ * a close has overtaken it.
  */
-const openFromRequestBar = (open: () => void, origin: HTMLElement | null): HTMLElement | null => {
+const openFromRequestBar = (
+  open: () => void,
+  origin: HTMLElement | null,
+  isOpen: () => boolean,
+): HTMLElement | null => {
   const bar = getMorphSource(origin)
 
   if (!bar) {
@@ -204,6 +228,12 @@ const openFromRequestBar = (open: () => void, origin: HTMLElement | null): HTMLE
     await nextTick()
     if (!isOver && transition === transitionCount) {
       root.setAttribute(REQUEST_MORPH_ATTRIBUTE, 'to')
+      // The bar is the client's address bar now. Without the mark it would be back on the page,
+      // behind the client, the moment the transition is over. A client that did not open never
+      // says that it closed, so its bar must not wait for that.
+      if (isOpen()) {
+        bar.setAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE, '')
+      }
     }
   })
     .catch(() => undefined)
@@ -296,20 +326,28 @@ const closeIntoRequestBar = (close: () => void, origin: HTMLElement | null): voi
  *
  * `dismiss` belongs to the client itself (see `createApiClientModal` in @scalar/api-client): it
  * hands every close back, so the client can go back into the bar it grew out of.
+ *
+ * `closed` is for whoever watches the client: the bar the client grew out of stays off the page
+ * until the client has closed. A client can close without `dismiss` (`modalState.hide()`), so the
+ * bar comes back on what the client itself says, not on what the launcher asked of it.
  */
 export const createClientLauncher = ({
   eventBus,
   status,
   isReady,
+  isOpen,
 }: {
   eventBus: WorkspaceEventBus
   status: Ref<ClientLoadingStatus>
   /** Whether the client is downloaded and mounted, so an open event shows it right away */
   isReady: () => boolean
+  /** Whether the client is open */
+  isOpen: () => boolean
 }): {
   launcher: ClientLauncher
   present: (open: () => void, payload: ClientOpenPayload) => void
   dismiss: ModalDismissHook
+  closed: () => void
 } => {
   const origin = shallowRef<HTMLElement | null>(null)
   /** The operation of `origin`, so a layout can keep that control on the page while the client downloads */
@@ -321,7 +359,7 @@ export const createClientLauncher = ({
 
   /** Opens the client out of the bar around `element` and remembers that bar for the way back */
   const openFrom = (open: () => void, element: HTMLElement | null): void => {
-    grownFrom = openFromRequestBar(open, element)
+    grownFrom = openFromRequestBar(open, element, isOpen)
   }
 
   // Once a download is over, nobody is waiting for it. A later one that something else asked for,
@@ -375,5 +413,6 @@ export const createClientLauncher = ({
       grownFrom = null
       closeIntoRequestBar(close, bar)
     },
+    closed: returnRequestBar,
   }
 }

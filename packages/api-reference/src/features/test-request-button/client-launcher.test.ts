@@ -13,6 +13,7 @@ import { type Ref, defineComponent, h, provide, ref } from 'vue'
 
 import {
   REQUEST_MORPH_ATTRIBUTE,
+  REQUEST_MORPH_AWAY_ATTRIBUTE,
   REQUEST_MORPH_CLOSING_ATTRIBUTE,
   REQUEST_MORPH_ORIGIN_ATTRIBUTE,
   createClientLauncher,
@@ -53,15 +54,28 @@ type Setup = ReturnType<typeof createClientLauncher> & {
   status: Ref<ClientLoadingStatus>
 }
 
-/** A launcher on an event bus of its own. The client counts as downloaded unless a test says otherwise. */
-const setup = ({ ready = true }: { ready?: boolean } = {}): Setup => {
+/**
+ * A launcher on an event bus of its own. The client counts as downloaded unless a test says otherwise, and as open
+ * from the first open event on, unless `opens` says it never opens.
+ */
+const setup = ({ ready = true, opens = true }: { ready?: boolean; opens?: boolean } = {}): Setup => {
   const eventBus = createWorkspaceEventBus()
   const opened = vi.fn<(payload?: ClientOpenPayload) => void>()
   eventBus.on('ui:open:client-modal', opened)
 
   const status = ref<ClientLoadingStatus>('idle')
 
-  return { ...createClientLauncher({ eventBus, status, isReady: () => ready }), eventBus, opened, status }
+  return {
+    ...createClientLauncher({
+      eventBus,
+      status,
+      isReady: () => ready,
+      isOpen: () => opens && opened.mock.calls.length > 0,
+    }),
+    eventBus,
+    opened,
+    status,
+  }
 }
 
 /** A control that asks for the client from outside a request bar, like Test Request in the classic layout */
@@ -286,6 +300,8 @@ describe('client-launcher', () => {
     expect(REQUEST_MORPH_ORIGIN_ATTRIBUTE).toBe('data-scalar-request-morph-origin')
     // OperationRequestBar.vue tells the way back from the way out by it
     expect(REQUEST_MORPH_CLOSING_ATTRIBUTE).toBe('data-scalar-request-morph-closing')
+    // OperationRequestBar.vue keeps the bar see-through by it while the client is open
+    expect(REQUEST_MORPH_AWAY_ATTRIBUTE).toBe('data-scalar-request-morph-away')
   })
 
   describe('createClientLauncher', () => {
@@ -582,6 +598,26 @@ describe('client-launcher', () => {
         expect(opened).toHaveBeenCalledOnce()
       })
 
+      it('keeps the bar off the page once the transition has finished, until the client has closed', async () => {
+        const { launcher, closed } = setup()
+        const { bar, button } = addRequestBar()
+        const viewTransitions = holdViewTransitions()
+
+        launcher.open({ id: 'showPet' }, button)
+        // The bar is on the page for the picture the client grows out of
+        expect(bar.hasAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE)).toBe(false)
+
+        await viewTransitions.finish()
+
+        // Nothing else of the transition is left, and the bar would show behind the client without the mark
+        expect(readMorph()).toEqual(NO_MORPH)
+        expect(bar.hasAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE)).toBe(true)
+
+        closed()
+
+        expect(bar.hasAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE)).toBe(false)
+      })
+
       it('brings a path the visitor scrolled along back to its start before the browser takes its picture', () => {
         const { launcher } = setup()
         const { path, button } = addRequestBar()
@@ -684,6 +720,22 @@ describe('client-launcher', () => {
 
         expect(open).toHaveBeenCalledOnce()
         expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it('leaves the bar on the page when a close has overtaken the delayed opening', async () => {
+        const { launcher, present } = setup({ ready: false, opens: false })
+        const { bar, button } = addRequestBar()
+        const viewTransitions = holdViewTransitions()
+        stubHitTest(() => bar)
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        // The loader's opening does nothing after a close, and a client that never opened never says that it closed
+        present(vi.fn(), payload)
+        await viewTransitions.finish()
+
+        expect(viewTransitions.started()).toBe(1)
+        expect(bar.hasAttribute(REQUEST_MORPH_AWAY_ATTRIBUTE)).toBe(false)
       })
 
       it.each<[string, ClientOpenPayload]>([

@@ -70,7 +70,12 @@ const mountShortIn = (localization: ApiReferenceLocalization): VueWrapper =>
  */
 const createLauncher = (): { launcher: ClientLauncher; status: Ref<ClientLoadingStatus> } => {
   const status = ref<ClientLoadingStatus>('idle')
-  const { launcher } = createClientLauncher({ eventBus: mockEventBus, status, isReady: () => false })
+  const { launcher } = createClientLauncher({
+    eventBus: mockEventBus,
+    status,
+    isReady: () => false,
+    isOpen: () => false,
+  })
 
   return { launcher, status }
 }

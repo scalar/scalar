@@ -777,6 +777,15 @@ watchPostEffect(() => {
 :root[data-scalar-request-morph='to'] [data-scalar-request-morph-origin] {
   opacity: 0;
 }
+/*
+ * The bar became the client's address bar, so it stays away for as long as the client is open:
+ * back on the page, it would show through the backdrop right behind the address bar. The mark
+ * goes when the client closes, and it is gone by the time the browser takes its picture of the
+ * page the client goes back into. The bar keeps its place meanwhile, so the page does not move.
+ */
+.operation-request-bar[data-scalar-request-morph-away] {
+  opacity: 0;
+}
 
 /* The page itself does not change: this fades the client's backdrop in */
 :root[data-scalar-request-morph]::view-transition-old(root),
