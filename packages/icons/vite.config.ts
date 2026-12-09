@@ -51,7 +51,8 @@ export default defineConfig({
   build: {
     outDir: './dist',
     minify: false,
-    sourcemap: true,
+    // Published builds exclude maps, so do not link to them from the JavaScript.
+    sourcemap: 'hidden',
     lib: {
       formats: ['es'],
       cssFileName: 'style',
