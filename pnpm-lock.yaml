@@ -376,8 +376,8 @@ catalogs:
       specifier: ^11.12.0
       version: 11.12.0
     hono:
-      specifier: ^4.13.24
-      version: 4.13.24
+      specifier: ^5.0.0
+      version: 5.0.0
     js-base64:
       specifier: ^3.9.8
       version: 3.9.8
@@ -1183,16 +1183,16 @@ importers:
     devDependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       '@hono/zod-openapi':
         specifier: ^1.6.4
-        version: 1.6.4(hono@4.13.24)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.0)(zod@4.6.7)
       '@scalar/openapi-to-markdown':
         specifier: workspace:*
         version: link:../../packages/openapi-to-markdown
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       vite:
         specifier: catalog:*
         version: 8.4.2(@types/node@24.19.4)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(jiti@2.7.0)(srvx@1.0.8)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
@@ -1478,7 +1478,7 @@ importers:
         version: 2.6.0(@vue/compiler-dom@3.5.47)(@vue/server-renderer@3.5.46)(vue@3.5.47(typescript@6.0.3))
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       jsdom:
         specifier: catalog:*
         version: 31.0.1(@noble/hashes@1.8.0)
@@ -1754,7 +1754,7 @@ importers:
     devDependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       '@playwright/test':
         specifier: catalog:*
         version: 1.65.1
@@ -1790,7 +1790,7 @@ importers:
         version: 2.6.0(@vue/compiler-dom@3.5.47)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       jsdom:
         specifier: catalog:*
         version: 31.0.1(@noble/hashes@1.8.0)
@@ -2585,7 +2585,7 @@ importers:
         version: 3.0.1(ajv@8.20.0)
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       quickjs-emscripten:
         specifier: catalog:*
         version: 0.32.0
@@ -2595,7 +2595,7 @@ importers:
     devDependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
@@ -2616,7 +2616,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       '@scalar/hono-api-reference':
         specifier: workspace:*
         version: link:../../../integrations/hono
@@ -3070,10 +3070,10 @@ importers:
     devDependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       tsx:
         specifier: catalog:*
         version: 4.23.15
@@ -3339,13 +3339,13 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: catalog:*
-        version: 2.1.11(hono@4.13.24)
+        version: 2.1.11(hono@5.0.0)
       '@scalar/helpers':
         specifier: workspace:*
         version: link:../helpers
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       js-base64:
         specifier: catalog:*
         version: 3.9.8
@@ -3452,7 +3452,7 @@ importers:
         version: 24.19.4
       hono:
         specifier: catalog:*
-        version: 4.13.24
+        version: 5.0.0
       wrangler:
         specifier: catalog:*
         version: 4.171.1(@types/node@24.19.4)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(jsdom@31.0.1(@noble/hashes@1.8.0))(srvx@1.0.8)(terser@5.51.2)(vite@8.4.2))
@@ -14831,9 +14831,9 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.24:
-    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.0:
+    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -25954,21 +25954,21 @@ snapshots:
       '@tanstack/vue-virtual': 3.8.5(vue@3.5.47(typescript@6.0.3))
       vue: 3.5.47(typescript@6.0.3)
 
-  '@hono/node-server@2.1.11(hono@4.13.24)':
+  '@hono/node-server@2.1.11(hono@5.0.0)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.0
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.0)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.6.7)
-      hono: 4.13.24
+      '@hono/zod-validator': 0.9.1(hono@5.0.0)(zod@4.6.7)
+      hono: 5.0.0
       openapi3-ts: 4.6.1
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.0)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.0
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -36707,7 +36707,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.24: {}
+  hono@5.0.0: {}
 
   hookable@5.5.3: {}
 
