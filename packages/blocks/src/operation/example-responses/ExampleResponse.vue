@@ -106,7 +106,7 @@ const errorMessage = computed(() => {
       v-if="prettyPrintedContent !== undefined"
       class="bg-transparent"
       :lang="language"
-      maxHeight="100vh"
+      maxHeight="calc(var(--refs-viewport-height, 100dvh) / 2)"
       :prettyPrintedContent="prettyPrintedContent" />
 
     <div

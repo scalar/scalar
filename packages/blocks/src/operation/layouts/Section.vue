@@ -34,7 +34,8 @@ useIntersection(section, () => emit('intersecting'))
   max-width: var(--refs-content-max-width);
   margin: auto;
 
-  padding: 90px 0;
+  --section-padding-block: 90px;
+  padding: var(--section-padding-block) 0;
 
   /* Offset by header height to line up scroll position */
   scroll-margin-top: var(--refs-viewport-offset);

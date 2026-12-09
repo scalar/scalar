@@ -467,6 +467,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
 <style scoped>
 .operation-embedded.section {
+  --section-padding-block: 0px;
   padding: 0 24px;
 }
 
@@ -554,10 +555,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
 @media screen and (min-height: 480px) {
   @container references-container (width > 900px) {
     .examples {
-      /* Keep the scroll areas readable if an embedding header takes up most of the viewport. */
+      /* Reserve the section padding and title space above the examples when
+         navigating to the operation, before the column becomes sticky. */
       --operation-examples-height: max(
-        320px,
-        calc(var(--refs-viewport-height) - 48px)
+        240px,
+        calc(var(--refs-viewport-height) - var(--section-padding-block) - 72px)
       );
 
       display: flex;
