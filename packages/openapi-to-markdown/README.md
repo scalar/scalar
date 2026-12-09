@@ -363,6 +363,8 @@ const markdown = await renderer.render({
 })
 ```
 
+- Generated examples are labeled **Generated example**, so they stay distinguishable
+  from authored ones.
 - Each media type of a response the HTML lists as a tab (a status code, a range such
   as `4XX`, or `default`) gets the example the response card shows, with the same
   generator options, including the default variant of a root `oneOf` or `anyOf`.

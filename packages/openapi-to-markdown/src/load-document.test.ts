@@ -184,6 +184,11 @@ describe('load-document', () => {
     expect((await loadDocument({ openapi: '3.0.3', info, paths: {} }))['x-original-oas-version']).toBe('3.0.3')
     const upgraded = await loadDocument({ openapi: '3.2.0', 'x-original-oas-version': '3.0.3', info, paths: {} })
     expect(upgraded['x-original-oas-version']).toBe('3.0.3')
+    // A marker that is not a version falls back to the declared one.
+    for (const marker of ['', 'latest']) {
+      const marked = await loadDocument({ openapi: '3.1.0', 'x-original-oas-version': marker, info, paths: {} })
+      expect(marked['x-original-oas-version']).toBe('3.1.0')
+    }
   })
 
   it('renders with the version a document recorded before it was upgraded', async () => {

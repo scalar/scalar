@@ -75,7 +75,9 @@ export const renderExamples = async (
     const start = nodes.length
     const generated = examples && example.generated
     const exampleLabel = example.name ? `Example: ${example.name}` : 'Example:'
-    nodes.push(paragraph(strong(text(generated ? 'Generated example:' : exampleLabel))))
+    // A linked-mode example is generated even on a page export, so readers can tell it from an authored one.
+    const generatedLabel = generated || 'linked' in example
+    nodes.push(paragraph(strong(text(generatedLabel ? 'Generated example:' : exampleLabel))))
     /** Print the code, or a link to an identical generated example. Reports whether the code was printed. */
     const addCode = (code: Code): boolean => {
       if (generated) {

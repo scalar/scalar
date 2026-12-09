@@ -68,7 +68,8 @@ describe('linked-examples', () => {
     expect(page).toContain('```json\n{\n  "name": "string",\n  "id": 1\n}\n```')
     expect(page).toContain('"message": "Not found"')
     expect(page).not.toContain('"secret"')
-    expect(page).not.toContain('Generated example')
+    // Generated examples are labeled, so readers can tell them from authored ones.
+    expect(page).toContain('**Generated example:**\n\n```json\n{\n  "name": "string"')
   })
 
   it('leaves operation request bodies, headers and parameters authored-only', async () => {
@@ -247,7 +248,7 @@ describe('linked-examples', () => {
     expect(page).not.toContain('"e19_0"')
     expect(page).not.toContain('omitted')
     // About 2,700 characters each: the default, then nine more within the 25,000-character budget.
-    expect(page.split('**Example:**').length - 1).toBe(10)
+    expect(page.split('**Generated example:**').length - 1).toBe(10)
   })
 
   it('keeps the default response example when the page budget is already spent', async () => {
@@ -297,7 +298,7 @@ describe('linked-examples', () => {
     const renderer = await createOpenApiMarkdownRenderer(document(paths, { tags: [{ name: 'Items' }] }))
     const page = await renderer.render({ tag: 'Items', schemaReferences: generated })
     // Six default examples, then nine more of about 2,700 characters before the shared budget runs out.
-    expect(page.split('**Example:**').length - 1).toBe(15)
+    expect(page.split('**Generated example:**').length - 1).toBe(15)
   })
 
   it('generates only for responses the HTML lists as tabs', async () => {
@@ -463,7 +464,7 @@ describe('linked-examples', () => {
     }
     // A budget shared between pages would leave out more of the second /c page's examples.
     expect(sequential[2]).toBe(sequential[3])
-    expect(sequential[2]!.split('**Example:**').length - 1).toBeLessThan(12)
+    expect(sequential[2]!.split('**Generated example:**').length - 1).toBeLessThan(12)
     expect(await Promise.all(pages.map((selection) => large.render(selection)))).toStrictEqual(sequential)
   })
 
