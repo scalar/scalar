@@ -115,6 +115,7 @@ export const ru = {
     copyAsMarkdown: 'Копировать как Markdown',
     copied: 'Скопировано',
     copyMarkdownFailed: 'Не удалось скопировать Markdown',
+    preparingMarkdown: 'Подготовка Markdown…',
     openIn: 'Открыть в',
     openInApp: 'Открыть в {app}',
 
@@ -122,6 +123,7 @@ export const ru = {
     copyLinkTo: 'Скопировать ссылку на {name}',
     copyToClipboard: 'Скопировать ссылку в буфер обмена',
     copyEndpointUrl: 'Скопировать URL endpoint-а',
+    copyEndpointUrlFailed: 'Не удалось скопировать URL endpoint-а',
     showMore: 'Показать ещё',
   },
   agent: {

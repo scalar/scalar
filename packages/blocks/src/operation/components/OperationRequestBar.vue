@@ -2,11 +2,13 @@
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
 import { ScalarIconCheck, ScalarIconCopy } from '@scalar/icons'
+import { useToasts } from '@scalar/use-toasts'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { useClipboard, useEventListener } from '@vueuse/core'
+import { useTimeoutFn } from '@vueuse/core'
 import {
   computed,
   inject,
+  ref,
   useTemplateRef,
   watchPostEffect,
   type ComponentPublicInstance,
@@ -14,7 +16,11 @@ import {
 
 import HttpMethod from '../../code-example/components/HttpMethod.vue'
 import { useTooltipWithoutDescription } from '../../shared/use-tooltip-without-description'
-import { getPathSegments, type PathSegment } from '../helpers/get-path-segments'
+import {
+  getPathSegments,
+  getVariableParts,
+  type PathSegment,
+} from '../helpers/get-path-segments'
 import { getReadableMethodColor } from '../helpers/get-readable-method-color'
 import { useLocalization } from '../localization'
 import { REQUEST_BAR_THEME } from '../request-bar-context'
@@ -54,19 +60,77 @@ const {
 }>()
 
 const { translate } = useLocalization()
+const { toast } = useToasts()
 
 const segments = computed<PathSegment[]>(() => getPathSegments(path))
 
-/**
- * The copy button only shows with the pointer or focus on the bar, but stays to say "Copied".
- * `legacy` falls back to a hidden field where the Clipboard API is missing, on an insecure origin.
- */
-const { copy, copied } = useClipboard({ legacy: true, copiedDuring: 1500 })
+const copyButton = useTemplateRef<ComponentPublicInstance>('copyButton')
 
 // The tooltip says "Copy endpoint URL", which is the name of the button already
-useTooltipWithoutDescription(
-  useTemplateRef<ComponentPublicInstance>('copyButton'),
-)
+useTooltipWithoutDescription(copyButton)
+
+/** The copy button only shows with the pointer or focus on the bar, but stays to say "Copied" */
+const copied = ref<boolean>(false)
+const { start: keepCopied } = useTimeoutFn(() => (copied.value = false), 1500, {
+  immediate: false,
+})
+
+/**
+ * Puts the text on the clipboard and says whether it got there, so the button only says "Copied"
+ * when it did. The `copied` of VueUse's `useClipboard` turns true whatever the browser answers.
+ *
+ * The Clipboard API is missing on an insecure origin, and can be refused, in a frame without the
+ * permission for example. A hidden field is the older way, which still copies there during a click.
+ */
+const writeToClipboard = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Missing or refused, so we try the hidden field
+  }
+
+  // The field takes the focus to copy, and gives it back to the button if the button had it
+  const button: unknown = copyButton.value?.$el
+  const focusedButton =
+    button instanceof HTMLElement && button.matches(':focus')
+      ? button
+      : undefined
+
+  const field = document.createElement('textarea')
+  field.value = text
+  // Read-only keeps the keyboard of a phone closed. Pinned to the top of the window, the field
+  // never scrolls the page down to itself.
+  field.setAttribute('readonly', '')
+  field.style.position = 'fixed'
+  field.style.top = '0'
+  field.style.opacity = '0'
+  document.body.append(field)
+  field.focus({ preventScroll: true })
+  field.select()
+
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    field.remove()
+    focusedButton?.focus({ preventScroll: true })
+  }
+}
+
+const copyPath = async (): Promise<void> => {
+  copied.value = await writeToClipboard(path)
+  if (copied.value) {
+    keepCopied()
+    return
+  }
+
+  // Said the way the copy buttons in the row beside the bar say it. A page without a toaster, such
+  // as one with the Operation block on its own, shows nothing, which is still better than a
+  // "Copied" that is not true.
+  toast(translate('actions.copyEndpointUrlFailed'), 'error')
+}
 
 const bar = useTemplateRef<HTMLElement>('bar')
 const theme = inject(REQUEST_BAR_THEME, undefined)
@@ -96,13 +160,18 @@ const updateMethodColor = (): void => {
   }
 }
 
+/*
+ * The colors depend on the color mode and the styles of the page, and never on the size of the
+ * window. We measure again only when `REQUEST_BAR_THEME` changes, so a renderer that can switch
+ * palettes must provide it (see request-bar-context.ts). We do not measure on a resize: a long
+ * reference keeps every operation it has shown mounted, and each bar would read its styles.
+ */
 watchPostEffect(() => {
   // The stylesheet and mode class must reach the DOM before we read the palette.
   void theme?.value
   void method
   updateMethodColor()
 })
-useEventListener('resize', updateMethodColor, { passive: true })
 </script>
 
 <template>
@@ -115,36 +184,50 @@ useEventListener('resize', updateMethodColor, { passive: true })
     ref="bar"
     class="operation-request-bar"
     data-scalar-request-bar>
-    <!-- A method and a path read left to right in every language, as they do in the client -->
-    <div
-      class="operation-request-bar-address"
-      dir="ltr">
-      <HttpMethod
-        as="span"
-        class="operation-request-bar-method"
-        :method
-        property="--operation-request-bar-method-color" />
+    <div class="operation-request-bar-address">
+      <!--
+        A method and a path read left to right in every language, as they do in the client. Only
+        this box turns them, so the address around it keeps the direction of the page, and in a
+        right-to-left language they still sit at the start of the bar, away from the controls.
+      -->
       <span
-        class="operation-request-bar-path"
-        :class="{ 'operation-request-bar-path--deprecated': deprecated }">
-        <template
-          v-for="(segment, index) in segments"
-          :key="index">
-          <template v-if="segment.type === 'separator'"
-            ><wbr v-if="index !== 0" /><span
-              class="operation-request-bar-separator"
-              >/</span
-            ></template
-          >
-          <span
-            v-else-if="segment.type === 'variable'"
-            class="operation-request-bar-variable"
-            >{{ segment.value }}</span
-          >
-          <ScalarWrappingText
-            v-else
-            :text="segment.value" />
-        </template>
+        class="operation-request-bar-address-text"
+        dir="ltr">
+        <HttpMethod
+          as="span"
+          class="operation-request-bar-method"
+          :method
+          property="--operation-request-bar-method-color" />
+        <span
+          class="operation-request-bar-path"
+          :class="{ 'operation-request-bar-path--deprecated': deprecated }">
+          <template
+            v-for="(segment, index) in segments"
+            :key="index">
+            <template v-if="segment.type === 'separator'"
+              ><wbr v-if="index !== 0" /><span
+                class="operation-request-bar-separator"
+                >/</span
+              ></template
+            >
+            <span
+              v-else-if="segment.type === 'variable'"
+              class="operation-request-bar-variable"
+              ><template
+                v-for="(part, partIndex) in getVariableParts(segment.value)"
+                :key="partIndex"
+                ><span
+                  v-if="part.type === 'joint'"
+                  class="operation-request-bar-variable-joint"
+                  >{{ part.value }}</span
+                ><template v-else>{{ part.value }}</template></template
+              ></span
+            >
+            <ScalarWrappingText
+              v-else
+              :text="segment.value" />
+          </template>
+        </span>
       </span>
     </div>
     <div class="operation-request-bar-actions">
@@ -172,7 +255,7 @@ useEventListener('resize', updateMethodColor, { passive: true })
         size="sm"
         tooltip="bottom"
         variant="ghost"
-        @click="copy(path)" />
+        @click="copyPath" />
       <span
         aria-live="polite"
         class="sr-only"
@@ -229,14 +312,14 @@ useEventListener('resize', updateMethodColor, { passive: true })
  * A long path wraps instead of being cut off: the address is what the visitor came to read. Its
  * first line stays level with the controls, which keep to the top of the bar.
  *
- * The address is only as wide as it needs to be. It reads left to right in every language, and
- * this keeps it at the start of the bar in a right-to-left one, away from the controls.
+ * The address takes the room the controls leave, so a long path wraps beside them instead of
+ * pushing them onto a line of their own. It keeps the direction of the page, and the method and
+ * the path inside it are only as wide as they need to be, so in a right-to-left language they sit
+ * at the start of the bar, away from the controls.
  */
 .operation-request-bar-address {
   display: flex;
   flex: 1 1 0;
-  align-items: flex-start;
-  gap: 10px;
 
   min-width: min(100%, 6rem);
   padding-block: calc(
@@ -245,6 +328,16 @@ useEventListener('resize', updateMethodColor, { passive: true })
   );
 
   font-family: var(--scalar-font-code);
+}
+
+/* The method and the path, which read left to right in every language (see the template) */
+.operation-request-bar-address-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  /* Shrinks with the address in a very narrow bar, instead of hanging out past its end */
+  min-width: 0;
 }
 
 /*
@@ -349,6 +442,15 @@ useEventListener('resize', updateMethodColor, { passive: true })
   /* A variable that wraps keeps its padding and corners on both lines */
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+/*
+ * A line may break after a hyphen, so `{organization-id}` could end one line and start the next,
+ * background and all. Kept on one line with the character after it, the hyphen offers no break, and
+ * the variable moves to the next line whole. One longer than a line still breaks where it has to, as
+ * a variable without a hyphen does.
+ */
+.operation-request-bar-variable-joint {
+  white-space: nowrap;
 }
 
 .operation-request-bar-actions {

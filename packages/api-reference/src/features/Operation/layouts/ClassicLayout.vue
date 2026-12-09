@@ -42,6 +42,7 @@ import {
   getOperationStability,
   getOperationStabilityColor,
   isOperationDeprecated,
+  useClientLauncher,
   useOperationMediaTypes,
   useOperationResponseExample,
 } from '@scalar/blocks/operation/reference'
@@ -60,6 +61,8 @@ const {
   clientOptions,
   document,
   eventBus,
+  getMarkdown,
+  id,
   isCollapsed,
   isWebhook,
   method,
@@ -150,6 +153,23 @@ provide(REQUEST_BODY_COMPOSITION_INDEX_SYMBOL, requestBodyCompositionSelection)
 const { copyToClipboard } = useClipboard()
 
 const { level: headingLevel } = useDocumentOutline('operation')
+
+const clientLauncher = useClientLauncher()
+
+/**
+ * Whether the API client is downloading because this operation asked for it. A collapsed
+ * operation shows its Test Request button only while its header is hovered, and the spinner on
+ * that button is the only visible sign of the wait, so the button stays until the download is
+ * over, wherever the pointer goes meanwhile.
+ */
+const isOpeningClient = computed<boolean>(
+  () =>
+    clientLauncher?.status.value === 'loading' &&
+    clientLauncher.originId?.value === id &&
+    // A remounted operation, such as one whose tag was closed and opened again, has a new button
+    // that does not carry the wait, so it shows the hint like every other collapsed operation
+    clientLauncher.origin.value?.isConnected === true,
+)
 </script>
 <template>
   <SectionAccordion
@@ -222,7 +242,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
         position="after" />
       <template v-if="!options.hideTestRequestButton">
         <TestRequestButton
-          v-if="active"
+          v-if="active || isOpeningClient"
           :id
           :eventBus
           :exampleName="resolvedExampleKey"
@@ -258,6 +278,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
         <CopyMarkdownButton
           v-else
           :document
+          :getMarkdown
           :isWebhook
           :method
           :path />

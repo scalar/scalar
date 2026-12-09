@@ -5,7 +5,7 @@ import type { OperationObject, ServerObject } from '@scalar/workspace-store/sche
 import { OpenAPIDocumentSchema, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type App, createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { type App, createCommentVNode, createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import type { RequiredSecurity } from '../helpers/get-required-security'
@@ -37,6 +37,12 @@ type Surroundings = {
 }
 
 const requiredSecurity: RequiredSecurity = { state: 'none', requirements: [] }
+
+/** A request that needs a bearer token */
+const bearerRequired: RequiredSecurity = {
+  state: 'required',
+  requirements: [{ schemes: [{ name: 'bearerAuth', scheme: { type: 'http', scheme: 'bearer' }, scopes: [] }] }],
+}
 
 const selectedServer: ServerObject = {
   url: 'https://api.example.com',
@@ -357,6 +363,35 @@ describe('ModernLayout', () => {
     expect(testRequestButtons(wrapper.element).length).toBe(1)
   })
 
+  it('names what the request needs to authenticate in the header of the request example', () => {
+    const wrapper = mountLayout({ document: openApiDocument, requiredSecurity: bearerRequired })
+
+    expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('keeps the authentication in the request example when the operation brings samples of its own', () => {
+    const wrapper = mountLayout({
+      clientOptions: [],
+      document: openApiDocument,
+      operation: { ...operation, 'x-codeSamples': [{ lang: 'shell', label: 'cURL', source: 'curl example.com' }] },
+      requiredSecurity: bearerRequired,
+    })
+
+    expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('names the authentication in the row of actions when there is no request example to name it', () => {
+    // Without a client, for example with `hiddenClients: true`, there is no request example
+    const wrapper = mountLayout({ clientOptions: [], document: openApiDocument, requiredSecurity: bearerRequired })
+
+    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
+    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
+    // The line before the buttons sets them apart from it
+    expect(wrapper.get('.operation-auth-buttons').classes()).toContain('operation-auth-buttons--divided')
+  })
+
   it('opens the test request on its own operation when Test Request is pressed', () => {
     const { wrapper, opened } = mountAndListen()
 
@@ -473,6 +508,18 @@ describe('ModernLayout', () => {
     const wrapper = mountLayout({ document: openApiDocument })
 
     expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+  })
+
+  it('copies the Markdown of the host from the row of actions', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const wrapper = mountLayout({ document: openApiDocument, getMarkdown: () => Promise.resolve('# From the host') })
+
+    // The host changes what is copied, not the row
+    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+    await wrapper.get('.operation-auth button[aria-label="Copy as Markdown"]').trigger('click')
+    await vi.waitFor(() => expect(writeText.mock.calls[0]?.[0]).toBe('# From the host'))
   })
 
   it('shows Copy as Markdown as an icon that keeps its name', () => {
@@ -776,5 +823,60 @@ describe('ModernLayout', () => {
       app.unmount()
       container.remove()
     }
+  })
+
+  describe('the line before the buttons', () => {
+    /** Stands in for Ask AI without an agent to ask, which leaves only the comment of its `v-if` */
+    const AgentOff = defineComponent({ name: 'AgentOff', setup: () => () => createCommentVNode('v-if', true) })
+
+    /**
+     * A host that switches its own actions off still passes the slot, as Scalar Docs does with its
+     * page actions hidden. The slot then renders the comment its `v-if` leaves behind.
+     */
+    const quietHost = {
+      actions: () => [createCommentVNode('v-if', true)],
+      askAgent: () => h(AgentOff),
+    }
+
+    /**
+     * Whether the styles take the line away: the buttons are empty, and the line belongs to what
+     * comes right before them. jsdom applies no stylesheet and draws no pseudo-elements, so this
+     * asks the selectors the styles use.
+     */
+    const dropsLine = (root: ParentNode): boolean =>
+      Boolean(
+        root.querySelector('.operation-auth-buttons')?.matches(':empty') &&
+          root.querySelector('.operation-auth-divided')?.matches(':has(+ .operation-auth-buttons:empty)'),
+      )
+
+    it.each<{ before: string; overrides: Partial<Props> }>([
+      { before: 'the badges', overrides: { operation: { ...operation, 'x-badges': [{ name: 'Beta' }] } } },
+      {
+        before: 'the authentication of a request without an example',
+        overrides: { clientOptions: [], requiredSecurity: bearerRequired },
+      },
+    ])(
+      'leaves the buttons empty after $before when the host offers none, as the rule that drops the line needs',
+      async ({ overrides }) => {
+        const layoutProps = { ...props, document: openApiDocument, ...overrides }
+
+        // Before any script runs, so the measurement cannot take the line away
+        const container = document.createElement('div')
+        container.innerHTML = await renderToString(
+          createSSRApp({ render: () => h(ModernLayout, layoutProps, quietHost) }),
+        )
+        expect(dropsLine(container)).toBe(true)
+
+        // Once the browser renders it, with the anchors of the slots in the buttons
+        expect(dropsLine(mount(ModernLayout, { props: layoutProps, slots: quietHost }).element)).toBe(true)
+
+        // A button of the host brings the line back
+        const offering = mount(ModernLayout, {
+          props: layoutProps,
+          slots: { ...quietHost, actions: () => h('button', { type: 'button' }, 'Copy Page') },
+        })
+        expect(dropsLine(offering.element)).toBe(false)
+      },
+    )
   })
 })

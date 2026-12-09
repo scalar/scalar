@@ -24,7 +24,11 @@ import {
   mergeSecurity,
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
-import type { TraversedEntry as TraversedEntryType } from '@scalar/workspace-store/schemas/navigation'
+import type {
+  TraversedEntry as TraversedEntryType,
+  TraversedOperation,
+  TraversedWebhook,
+} from '@scalar/workspace-store/schemas/navigation'
 import { isPluginDocument } from '@scalar/workspace-store/schemas/plugin-document'
 import {
   getDocumentType,
@@ -135,6 +139,16 @@ const {
     environment: XScalarEnvironment
     /** Heading id generator for Markdown headings */
     headingSlugGenerator: (heading: Heading) => string
+    /**
+     * Makes the prompt Open in hands the apps for each operation and webhook, for a host that
+     * publishes a page of its own for them, in place of one that points them at the OpenAPI
+     * document. Make the same choice on the server and in the browser: with a prompt Open in shows
+     * whatever the source of the document, so both render it alike even when only the browser
+     * knows where the document came from.
+     */
+    openInPrompt?: (
+      entry: TraversedOperation | TraversedWebhook,
+    ) => string | undefined
   } & SchemaRenderingProps
 >()
 
@@ -488,6 +502,7 @@ provideDocumentOutline('document')
         :eventBus
         :expandedItems
         :expansion="expansion"
+        :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
         :securitySchemes

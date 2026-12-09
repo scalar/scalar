@@ -115,6 +115,7 @@ export const de = {
     copyAsMarkdown: 'Als Markdown kopieren',
     copied: 'Kopiert',
     copyMarkdownFailed: 'Markdown konnte nicht kopiert werden',
+    preparingMarkdown: 'Markdown wird vorbereitet…',
     openIn: 'Öffnen in',
     openInApp: 'In {app} öffnen',
 
@@ -122,6 +123,7 @@ export const de = {
     copyLinkTo: 'Link zu {name} kopieren',
     copyToClipboard: 'Link in die Zwischenablage kopieren',
     copyEndpointUrl: 'Endpoint-URL kopieren',
+    copyEndpointUrlFailed: 'Endpoint-URL konnte nicht kopiert werden',
     showMore: 'Mehr anzeigen',
   },
   agent: {

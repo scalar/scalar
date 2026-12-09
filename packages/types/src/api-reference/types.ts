@@ -646,6 +646,8 @@ export type ApiReferenceTranslations = {
     copyAsMarkdown: string
     copied: string
     copyMarkdownFailed: string
+    /** Label of Copy as Markdown, in its tooltip or on the button, while a copy takes a moment to prepare the Markdown. */
+    preparingMarkdown?: string
     /** Label of the button that opens an operation in another app, and of the group of those apps in its menu. */
     openIn?: string
     /** One entry of the "Open in" menu. `{app}` is the name of the app. */
@@ -654,6 +656,8 @@ export type ApiReferenceTranslations = {
     copyLinkTo: string
     copyToClipboard: string
     copyEndpointUrl: string
+    /** Message shown when the request bar could not copy the path of an operation. */
+    copyEndpointUrlFailed?: string
     showMore: string
   }
   agent: {

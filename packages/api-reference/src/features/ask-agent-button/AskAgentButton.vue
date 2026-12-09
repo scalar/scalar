@@ -29,7 +29,11 @@ const keepFocusInInput = (event: MouseEvent): void => {
    * only a primary press there is meant to open the field, not the one that asks for a context menu.
    */
   const isInInput = event.target === inputRef.value
-  const isInOpenField = document.activeElement === inputRef.value
+  /*
+   * Open is what the stylesheet says it is: focus anywhere in the form, Send included. Unlike
+   * `document.activeElement`, which is the host inside a shadow root, the form can tell there too.
+   */
+  const isInOpenField = formRef.value?.matches(':focus-within') ?? false
 
   if (!isInInput || (event.button !== 0 && !isInOpenField)) {
     event.preventDefault()

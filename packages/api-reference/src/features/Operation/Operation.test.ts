@@ -1,3 +1,4 @@
+import { REQUEST_BAR_THEME } from '@scalar/blocks/operation/reference'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
@@ -9,8 +10,8 @@ import {
   type OpenApiDocument,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { type Component, computed, defineComponent, h, markRaw, nextTick, ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { type Component, computed, defineComponent, h, inject, markRaw, ref } from 'vue'
 
 import OpenInButton from '@/features/operation-actions/OpenInButton.vue'
 import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
@@ -56,7 +57,8 @@ const mountOperationWithConfig = (
   overrides: {
     specificationExtension?: Component
     plugins?: Parameters<typeof createPluginManager>[0]['plugins']
-    slots?: { actions?: string }
+    /** A template, or a component such as one made with `defineComponent` */
+    slots?: { actions?: string | (new () => unknown) }
     path?: string
     method?: string
     pathValue?: any
@@ -66,6 +68,10 @@ const mountOperationWithConfig = (
     clientOptions?: ExtractComponentProps<typeof Operation>['clientOptions']
     /** Values the API reference provides to its operations */
     provide?: Record<symbol, unknown>
+    /** The Markdown of a host that publishes its own, for Copy as Markdown */
+    getMarkdown?: () => Promise<string>
+    /** The prompt of a host that publishes a page of its own, for Open in */
+    openInPrompt?: string
   } = {},
 ) => {
   const defaultDocument = createDefaultDocument()
@@ -100,6 +106,8 @@ const mountOperationWithConfig = (
     selectedClient: 'c/fetch',
     selectedExample: '',
     eventBus,
+    getMarkdown: overrides.getMarkdown,
+    openInPrompt: overrides.openInPrompt,
   }
 
   return mount(Operation, {
@@ -751,6 +759,24 @@ describe('Operation', () => {
         path: '/planets',
         method: 'post',
         pathValue: document.paths?.['/planets'],
+        // A client, so the header of the request example has a picker to sit beside
+        clientOptions: [
+          {
+            label: 'Shell',
+            key: 'shell',
+            options: [
+              {
+                clientKey: 'curl',
+                id: 'shell/curl',
+                label: 'cURL',
+                lang: 'curl',
+                targetKey: 'shell',
+                targetTitle: 'Shell',
+                title: 'Shell cURL',
+              },
+            ],
+          },
+        ],
       })
     }
 
@@ -758,64 +784,29 @@ describe('Operation', () => {
     const precedes = (a: Element, b: Element): boolean =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-    it('shows after badges left of the auth badge with a divider between them', () => {
+    it('shows after badges in the row, with a line between them and the buttons', () => {
       const row = mountWithBadges([{ oauth: ['write:planets'] }]).find('.operation-auth')
 
-      const badge = row.findAll('.badge').find((element) => element.text() === 'write:planets')
-      const divider = row.find('.operation-badges-divider')
-      const auth = row.find('.security-requirement-badge')
-      expect(badge?.exists()).toBe(true)
-      expect(divider.exists()).toBe(true)
-      expect(divider.attributes('aria-hidden')).toBe('true')
-      expect(auth.text()).toContain('Auth Required')
-      expect(precedes(badge!.element, divider.element)).toBe(true)
-      expect(precedes(divider.element, auth.element)).toBe(true)
+      const badges = row.find('.operation-after-badges')
+      expect(badges.text()).toContain('write:planets')
+      // The styles draw the line after the badges, and take it away when the buttons wrap
+      expect(badges.classes()).toContain('operation-auth-divided')
+      expect(row.find('.operation-auth-buttons').classes()).toContain('operation-auth-buttons--divided')
     })
 
-    it('shows the divider only while the auth badge shares a line with the badges', async () => {
-      // jsdom has no layout, so stand in for the browser: observers we can notify, and boxes for the row items
-      const callbacks: ResizeObserverCallback[] = []
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          constructor(callback: ResizeObserverCallback) {
-            callbacks.push(callback)
-          }
-          observe = vi.fn()
-          unobserve = vi.fn()
-          disconnect = vi.fn()
-        },
-      )
-      let authTop = 3
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        const top = this.classList.contains('operation-after-badges') ? 0 : authTop
-        return { top, bottom: top + 20 } as DOMRect
-      })
-      onTestFinished(() => {
-        vi.unstubAllGlobals()
-        vi.restoreAllMocks()
-      })
-      const notify = async (): Promise<void> => {
-        callbacks.forEach((callback) => callback([], {} as ResizeObserver))
-        await nextTick()
-      }
-
+    it('shows the authentication in the header of the request example, before the client picker', () => {
       const wrapper = mountWithBadges([{ oauth: ['write:planets'] }])
-      await nextTick()
-      // The wrapper is not attached to a document, so read the display that `v-show` sets
-      const divider = wrapper.find<HTMLElement>('.operation-badges-divider').element
-      const isShown = (): boolean => divider.style.display !== 'none'
 
-      // Nothing measured yet, which is also what the server renders
-      expect(isShown()).toBe(false)
+      expect(wrapper.find('.operation-auth .security-requirement-badge').exists()).toBe(false)
 
-      await notify()
-      expect(isShown()).toBe(true)
-
-      // The auth badge wrapped onto the next line
-      authTop = 40
-      await notify()
-      expect(isShown()).toBe(false)
+      const header = wrapper.find('.operation-request-example .scalar-card-header')
+      const auth = header.find('.security-requirement-badge')
+      const line = header.find('.request-card-header-divider')
+      const picker = header.find('[data-testid="client-picker"]')
+      expect(auth.attributes('aria-label')).toBe('Auth Required')
+      expect(line.attributes('aria-hidden')).toBe('true')
+      expect(precedes(auth.element, line.element)).toBe(true)
+      expect(precedes(line.element, picker.element)).toBe(true)
     })
 
     it('keeps before badges above the title', () => {
@@ -827,12 +818,65 @@ describe('Operation', () => {
       expect(wrapper.find('.operation-auth').text()).not.toContain('Beta')
     })
 
-    it('leaves out the divider when the operation needs no auth', () => {
-      const row = mountWithBadges().find('.operation-auth')
+    it('leaves the authentication and its line out when the operation needs no auth', () => {
+      const wrapper = mountWithBadges()
+      const header = wrapper.find('.operation-request-example .scalar-card-header')
 
-      expect(row.text()).toContain('write:planets')
-      expect(row.find('.security-requirement-badge').exists()).toBe(false)
-      expect(row.find('.operation-badges-divider').exists()).toBe(false)
+      expect(wrapper.find('.operation-auth').text()).toContain('write:planets')
+      expect(wrapper.find('.security-requirement-badge').exists()).toBe(false)
+      expect(header.find('.request-card-header-divider').exists()).toBe(false)
+      expect(header.find('[data-testid="client-picker"]').exists()).toBe(true)
+    })
+  })
+
+  describe('the color mode of the request bar', () => {
+    /**
+     * Records what the request bar hears about the palette, from the row of actions. Content in a
+     * slot asks the components that render it, so it hears what the bar hears.
+     */
+    const listenToTheme = (): { heard: (readonly string[] | undefined)[]; Probe: new () => unknown } => {
+      const heard: (readonly string[] | undefined)[] = []
+      const Probe = defineComponent({
+        setup() {
+          const theme = inject(REQUEST_BAR_THEME, undefined)
+          return () => {
+            heard.push(theme?.value)
+            return h('span')
+          }
+        },
+      })
+
+      return { heard, Probe }
+    }
+
+    it('tells the request bar when a host page that tells it nothing switches its color mode', async () => {
+      const { heard, Probe } = listenToTheme()
+      mountOperationWithConfig({ slots: { actions: Probe } })
+      await flushPromises()
+      const before = heard.at(-1)
+
+      try {
+        // How Scalar Docs switches modes: a class on its page
+        document.body.classList.add('dark-mode')
+        await flushPromises()
+
+        expect(before).toBeDefined()
+        expect(heard.at(-1)).not.toStrictEqual(before)
+      } finally {
+        document.body.classList.remove('dark-mode')
+      }
+    })
+
+    it('leaves the color mode to the API reference, which tells the request bar itself', async () => {
+      const { heard, Probe } = listenToTheme()
+      const fromTheReference = ref(['light'])
+      mountOperationWithConfig({ slots: { actions: Probe }, provide: { [REQUEST_BAR_THEME]: fromTheReference } })
+      await flushPromises()
+
+      expect(heard.at(-1)).toStrictEqual(['light'])
+      fromTheReference.value = ['dark']
+      await flushPromises()
+      expect(heard.at(-1)).toStrictEqual(['dark'])
     })
   })
 
@@ -926,6 +970,50 @@ describe('Operation', () => {
       await flushPromises()
 
       expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
+    })
+
+    it('offers Open in for a document passed in inline when the host brings a prompt of its own', async () => {
+      const prompt = 'Read from https://docs.example.com/users/get/index.md so I can ask questions about it.'
+      const wrapper = mountOperationWithConfig({ openInPrompt: prompt })
+      await flushPromises()
+
+      expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy as Markdown'])
+      expect(wrapper.findComponent(OpenInButton).props('prompt')).toBe(prompt)
+    })
+
+    it('leaves the prompt of the host to the actions of the caller, which replace Open in', async () => {
+      const wrapper = mountOperationWithConfig({
+        openInPrompt: 'Read from https://docs.example.com/users/get/index.md so I can ask questions about it.',
+        slots: { actions: '<button>Copy Page</button>' },
+      })
+      await flushPromises()
+
+      expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
+      expect(wrapper.findComponent(OpenInButton).exists()).toBe(false)
+    })
+
+    it.each(['modern', 'classic'] as const)('copies the Markdown of the host in the %s layout', async (layout) => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.stubGlobal('navigator', { clipboard: { writeText } })
+      vi.stubGlobal('ClipboardItem', undefined)
+
+      try {
+        const wrapper = mountOperationWithConfig({
+          options: { layout },
+          getMarkdown: () => Promise.resolve('# From the host'),
+        })
+        // The modern layout names its icon, the classic layout labels its button
+        const copy = wrapper
+          .findAll('button')
+          .find(
+            (button) => button.attributes('aria-label') === 'Copy as Markdown' || button.text() === 'Copy as Markdown',
+          )
+
+        await copy?.trigger('click')
+        await vi.waitFor(() => expect(writeText.mock.calls[0]?.[0]).toBe('# From the host'))
+      } finally {
+        vi.unstubAllGlobals()
+      }
     })
 
     it('leaves opening in another app and the MCP server to the actions of the caller', async () => {

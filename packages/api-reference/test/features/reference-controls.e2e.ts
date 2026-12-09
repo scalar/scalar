@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type Locator, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
 const content = {
@@ -65,7 +65,7 @@ const collapsedPreviewContent = {
   },
 }
 
-/** An operation with both header actions: the authentication badge and the Markdown copy button. */
+/** An operation that needs a bearer token, so the header of its request example holds the authentication badge */
 const securedOperationContent = {
   openapi: '3.1.1',
   info: { title: 'Secured operation', version: '1.0.0' },
@@ -130,6 +130,40 @@ const taggedContent = {
       post: { tags: ['planets'], summary: 'Create a planet', responses: { '201': { description: 'Created' } } },
     },
   },
+}
+
+/**
+ * Checks the header of a request example with no room for its title beside the controls at its end: the title
+ * keeps one line and its whole word, and the controls share a line of their own under it, inside the header,
+ * which does not scroll sideways.
+ */
+const expectControlsUnderTitle = async (header: Locator, titleText: string, controls: Locator[]): Promise<void> => {
+  const title = header.getByText(titleText, { exact: true })
+  await title.scrollIntoViewIfNeeded()
+  await expect(title).toBeVisible()
+  expect(
+    await title.evaluate(
+      (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+    ),
+  ).toBe(1)
+  // A title squeezed narrower than its word lets its letters run out of its box
+  expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+
+  const titleBox = (await title.boundingBox())!
+  const headerBox = (await header.boundingBox())!
+  const boxes: { x: number; y: number; width: number; height: number }[] = []
+  for (const control of controls) {
+    await expect(control).toBeVisible()
+    boxes.push((await control.boundingBox())!)
+  }
+  const centerY = (box: { y: number; height: number }): number => box.y + box.height / 2
+  for (const box of boxes) {
+    expect(box.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
+    expect(centerY(box)).toBeCloseTo(centerY(boxes[0]!), 0)
+    expect(box.x).toBeGreaterThanOrEqual(headerBox.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(headerBox.x + headerBox.width)
+  }
+  expect(await header.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 }
 
 test.describe('reference controls', () => {
@@ -291,7 +325,8 @@ test.describe('reference controls', () => {
 
   test('wraps operation header actions inside the page at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
-    // Longer labels than English: the badge and the copy button no longer fit on one line
+    // Russian labels are longer than English ones. The row of actions holds icons only now: the authentication
+    // badge sits beside the client picker in the header of the request example.
     const example = await serveExample({ content: securedOperationContent, localization: { locale: 'ru' } })
     await page.goto(example)
 
@@ -300,6 +335,16 @@ test.describe('reference controls', () => {
     const box = await copyMarkdown.boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(320)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    // The long badge label leaves the title no room beside it, so the badge and the client picker take the line
+    // under the title
+    const header = page
+      .getByRole('group', { name: 'Запрос (get /planets)', exact: true })
+      .locator('.scalar-card-header')
+    await expectControlsUnderTitle(header, 'Запрос', [
+      header.getByRole('button', { name: 'Требуется аутентификация', exact: true }),
+      header.getByRole('button', { name: /^Изменить язык примера кода/ }),
+    ])
   })
 
   for (const width of [320, 393, 1920]) {
@@ -377,6 +422,54 @@ test.describe('reference controls', () => {
       await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
     ).toBe(0)
   })
+
+  test('moves a long client name under the request title at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({
+      content: requestExamplesContent(),
+      defaultHttpClient: 'powershell/restmethod',
+    })
+    await page.goto(example)
+
+    const header = page
+      .getByRole('group', { name: 'Request (post /planets)', exact: true })
+      .locator('.scalar-card-header')
+    const clientPicker = header.getByRole('button', {
+      name: 'Change code sample language: PowerShell Invoke-RestMethod',
+      exact: true,
+    })
+    await expectControlsUnderTitle(header, 'Request', [clientPicker])
+
+    // The example picker stays beside the title, and the client picker no longer runs over it
+    const [titleBox, pickerBox, clientPickerBox] = await Promise.all([
+      header.getByText('Request', { exact: true }).boundingBox(),
+      header.getByRole('button', { name: 'Request example: Earth', exact: true }).boundingBox(),
+      clientPicker.boundingBox(),
+    ])
+    expect(pickerBox!.x).toBeGreaterThanOrEqual(titleBox!.x + titleBox!.width)
+    expect(pickerBox!.y + pickerBox!.height).toBeLessThanOrEqual(clientPickerBox!.y)
+  })
+
+  for (const width of [320, 375]) {
+    test(`moves the authentication and a long client name under the request title at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      const example = await serveExample({
+        content: securedOperationContent,
+        defaultHttpClient: 'powershell/restmethod',
+      })
+      await page.goto(example)
+
+      // Neither is hidden to make room: they keep their names, and their labels wrap inside them if they must
+      const header = page
+        .getByRole('group', { name: 'Request (get /planets)', exact: true })
+        .locator('.scalar-card-header')
+      await expectControlsUnderTitle(header, 'Request', [
+        header.getByRole('button', { name: 'Auth Required', exact: true }),
+        header.getByRole('button', { name: 'Change code sample language: PowerShell Invoke-RestMethod', exact: true }),
+      ])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    })
+  }
 
   for (const width of [320, 390, 1440]) {
     test(`keeps the request example name visible in the header at ${width}px`, async ({ page }) => {

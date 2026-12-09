@@ -6,10 +6,14 @@ import { sources } from '../utils/sources'
 
 const galaxy = sources[0]
 
+/** An MCP server, which brings Open in before the agent field and Copy MCP URL after it */
+const MCP = { name: 'Scalar Galaxy', url: 'https://mcp.example.com/galaxy' }
+
 /**
- * GET /me, whose row of actions holds the authentication badge, the agent field and Copy as
- * Markdown, in that order. The field has a control on either side of it there. At rest it is an
- * icon, named in a tooltip.
+ * GET /me, whose row of actions holds the agent field and Copy as Markdown, in that order. Its
+ * authentication badge sits in the header of the request example. With an MCP server Open in comes
+ * before the field, so the field has a control on either side of it. At rest it is an icon, named in
+ * a tooltip.
  */
 const getOperation = async (page: Page, configuration?: Partial<HtmlRenderingConfiguration>): Promise<Locator> => {
   const example = await serveExample({ ...galaxy, ...configuration })
@@ -32,8 +36,8 @@ const isUncovered = (locator: Locator): Promise<boolean> =>
   })
 
 test.describe('ask agent button', () => {
-  test('sits in the row of actions, between the authentication badge and Copy as Markdown', async ({ page }) => {
-    const operation = await getOperation(page)
+  test('sits in the row of actions, between Open in and the copy buttons', async ({ page }) => {
+    const operation = await getOperation(page, { mcp: MCP })
     const requestExample = operation.getByRole('group', { name: 'Request (get /me)', exact: true })
 
     await expect(operation.locator('.agent-button-container')).toBeVisible()
@@ -44,16 +48,18 @@ test.describe('ask agent button', () => {
     await expect(requestExample).toBeVisible()
     await expect(requestExample.getByRole('textbox')).toHaveCount(0)
 
-    const badge = (await operation.getByRole('button', { name: 'Auth Required', exact: true }).boundingBox())!
+    const openIn = (await operation.getByRole('button', { name: 'Open in', exact: true }).boundingBox())!
     const field = (await operation.locator('.agent-button-container').boundingBox())!
+    const copyMcpUrl = (await operation.getByRole('button', { name: 'Copy MCP URL', exact: true }).boundingBox())!
     const copyMarkdown = (await operation.getByRole('button', { name: 'Copy as Markdown', exact: true }).boundingBox())!
 
     // One line, in reading order
-    expect(field.x).toBeGreaterThanOrEqual(badge.x + badge.width)
-    expect(copyMarkdown.x).toBeGreaterThanOrEqual(field.x + field.width)
-    expect(field.y + field.height / 2).toBeCloseTo(badge.y + badge.height / 2, 0)
+    expect(field.x).toBeGreaterThanOrEqual(openIn.x + openIn.width)
+    expect(copyMcpUrl.x).toBeGreaterThanOrEqual(field.x + field.width)
+    expect(copyMarkdown.x).toBeGreaterThanOrEqual(copyMcpUrl.x + copyMcpUrl.width)
+    expect(field.y + field.height / 2).toBeCloseTo(openIn.y + openIn.height / 2, 0)
     expect(copyMarkdown.y + copyMarkdown.height / 2).toBeCloseTo(field.y + field.height / 2, 0)
-    // At rest it is one more icon of the row, the size of the button beside it
+    // At rest it is one more icon of the row, the size of the buttons after it
     expect(field.height).toBeCloseTo(copyMarkdown.height, 0)
     expect(field.width).toBeCloseTo(copyMarkdown.width, 0)
   })
@@ -103,23 +109,31 @@ test.describe('ask agent button', () => {
     expect(await isUncovered(copyMarkdown)).toBe(true)
   })
 
-  test('uncovers the authentication badge when focus moves back to it from a typed question', async ({ page }) => {
-    const operation = await getOperation(page)
-    const badge = operation.getByRole('button', { name: 'Auth Required', exact: true })
+  test('uncovers Open in when focus moves back to it from a typed question', async ({ page }) => {
+    // Open in is the control before the field in the row, under the open field
+    const operation = await getOperation(page, { mcp: MCP })
+    const openIn = operation.getByRole('button', { name: 'Open in', exact: true })
 
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')
     await page.keyboard.press('Shift+Tab')
 
-    await expect(badge).toBeFocused()
-    expect(await isUncovered(badge)).toBe(true)
+    await expect(openIn).toBeFocused()
+    expect(await isUncovered(openIn)).toBe(true)
   })
 
   test('uncovers Copy as Markdown in an operation without a code sample', async ({ page }) => {
-    // Without any client there is no request example, and the row of actions stays as it is
+    // Without any client there is no request example
     const operation = await getOperation(page, { hiddenClients: true })
     const copyMarkdown = operation.getByRole('button', { name: 'Copy as Markdown', exact: true })
+    // A count of none would also pass for an operation that has not rendered yet. A request example
+    // renders with the row of actions, so once the row is there the count means something.
+    await expect(copyMarkdown).toBeVisible()
     await expect(operation.getByRole('group', { name: /^Request \(/ })).toHaveCount(0)
+    // With no request example to name it, what the request needs to authenticate sits in the row
+    await expect(
+      operation.locator('.operation-auth').getByRole('button', { name: 'Auth Required', exact: true }),
+    ).toBeVisible()
 
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')

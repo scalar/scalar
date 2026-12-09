@@ -2,8 +2,14 @@ import { type Locator, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
 const spacer = Array.from({ length: 30 }, () => 'Setup instructions.').join('\n\n')
+/**
+ * The spacer after the heading leaves the page room to scroll the heading up to the request bar.
+ * Without it the page would end just below the heading in the last operation, so no jump could
+ * take that heading under the bar, and the check that it lands clear of the bar would pass
+ * whatever its scroll margin is.
+ */
 const description = (label: string): string =>
-  `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.`
+  `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.\n\n${spacer}`
 
 /**
  * Whether a pointer reaches the element itself from its top edge to its bottom edge. A jump can
@@ -86,6 +92,8 @@ test('jumps to a repeated heading from a mixed-case fragment without punctuation
               spacer,
               '## Step 1: Install',
               'Reinstall instructions.',
+              // Room to scroll the heading up to the request bar (see `description`)
+              spacer,
             ].join('\n\n'),
             responses: { '204': { description: 'OK' } },
           },

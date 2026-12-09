@@ -47,6 +47,9 @@ const button = useTemplateRef<HTMLButtonElement>('button')
 const isLoading = computed<boolean>(
   () =>
     launcher?.status.value === 'loading' &&
+    // The element is only known once the first render is on the page, and a download that no
+    // button asked for has no origin either. Two nulls are not a match.
+    button.value !== null &&
     launcher.origin.value === button.value,
 )
 

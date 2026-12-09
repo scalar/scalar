@@ -24,6 +24,9 @@ const PUBLIC_SOURCE = 'https://cdn.scalar.com/galaxy/openapi.json'
 
 const MCP = { name: 'Galaxy MCP', url: 'https://mcp.scalar.com/galaxy' }
 
+/** The prompt of a host that publishes a page of its own for the operation, such as Scalar Docs */
+const HOST_PROMPT = 'Read from https://docs.scalar.com/galaxy/planets/get/index.md so I can ask questions about it.'
+
 const createDocument = (sourceUrl?: string, title = 'Scalar Galaxy'): OpenApiDocument =>
   coerceValue(OpenAPIDocumentSchema, {
     openapi: '3.1.1',
@@ -164,6 +167,12 @@ describe('OpenInButton', () => {
       expect(getTrigger()).toBeNull()
     })
 
+    it('renders nothing for a public source whose query carries a secret', async () => {
+      await mountButton({ document: createDocument(`${PUBLIC_SOURCE}?api_key=secret`) })
+
+      expect(getTrigger()).toBeNull()
+    })
+
     it('renders the button for a relative source on a public page, and points the apps at its address', async () => {
       setBaseUrl('https://docs.scalar.com/reference/')
       await mountButton({ document: createDocument('../openapi.json') })
@@ -176,6 +185,12 @@ describe('OpenInButton', () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
 
       expect(getTrigger()).not.toBeNull()
+    })
+
+    it('renders the button for the prompt of a host, for a document without a source', async () => {
+      await mountButton({ prompt: HOST_PROMPT })
+
+      expect(getAccessibleName(getTrigger()!)).toBe('Open in')
     })
 
     it('renders the button when only an MCP server is configured', async () => {
@@ -205,6 +220,38 @@ describe('OpenInButton', () => {
 
       await wrapper.setProps({ document: createDocument('http://localhost:3000/openapi.json') })
       expect(getTrigger()).toBeNull()
+    })
+
+    it.each<[string, Partial<Props>, Partial<Props>]>([
+      [
+        'its source moves to localhost',
+        { document: createDocument(PUBLIC_SOURCE) },
+        { document: createDocument('http://localhost:3000/openapi.json') },
+      ],
+      [
+        'its MCP server is switched off',
+        { document: createDocument('http://localhost:3000/openapi.json'), mcp: MCP },
+        { mcp: { ...MCP, disabled: true } },
+      ],
+    ])('comes back closed and without a dropdown when %s while its menu is open', async (_name, shown, hidden) => {
+      const wrapper = await mountButton(shown)
+      await openMenu()
+      expect(getMenu()).not.toBeNull()
+
+      await wrapper.setProps(hidden)
+      expect(getTrigger()).toBeNull()
+      expect(getMenu()).toBeNull()
+
+      // The button comes back as it was before anyone used it: closed, and without a dropdown
+      await wrapper.setProps(shown)
+      await flushPromises()
+      expect(getMenu()).toBeNull()
+      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
+      expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(false)
+
+      await openMenu()
+      expect(getMenu()).not.toBeNull()
+      expect(document.activeElement).toBe(getMenu())
     })
   })
 
@@ -573,6 +620,20 @@ describe('OpenInButton', () => {
       expect(getMenuLinks().at(-1)?.href).toContain(encodeURIComponent(prompt))
     })
 
+    it('hands every app the prompt of the host, in place of one about the document', async () => {
+      await mountButton({ document: createDocument(PUBLIC_SOURCE), prompt: HOST_PROMPT })
+      await openMenu()
+
+      expect(getMenuLinks().map(getAccessibleName)).toHaveLength(5)
+      expect(getMenuLinks().map(readPrompt)).toStrictEqual([
+        HOST_PROMPT,
+        HOST_PROMPT,
+        HOST_PROMPT,
+        HOST_PROMPT,
+        HOST_PROMPT,
+      ])
+    })
+
     it('names a webhook by its name instead of a method and a path', async () => {
       await mountButton({
         document: createDocument(PUBLIC_SOURCE),
@@ -619,6 +680,15 @@ describe('OpenInButton', () => {
       expect(
         Array.from(getMenuGroups()[1]?.querySelectorAll('a') ?? []).map((link) => getAccessibleName(link)),
       ).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+    })
+
+    it('lists only the install links for a source whose query carries a secret', async () => {
+      await mountButton({ document: createDocument(`${PUBLIC_SOURCE}?token=secret`), mcp: MCP })
+      await openMenu()
+
+      expect(getMenuGroups().map(getGroupName)).toStrictEqual(['MCP'])
+      expect(getMenuLinks().map(getAccessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+      expect(getMenuLinks().some((link) => link.href.includes('secret'))).toBe(false)
     })
 
     it('leaves the install links out when the MCP server is disabled', async () => {
@@ -732,6 +802,24 @@ describe('OpenInButton', () => {
       try {
         expect(serverHtml).toContain('<button')
         expect(getAccessibleName(container.querySelector('button')!)).toBe('Open in')
+      } finally {
+        app.unmount()
+        container.remove()
+      }
+    })
+
+    it('renders the button on the server for the prompt of a host, which does not depend on the page', async () => {
+      const { container, serverHtml, app } = await hydrate({ prompt: HOST_PROMPT })
+
+      try {
+        expect(serverHtml).toContain('<button')
+        // The browser takes the button over without Vue reporting a mismatch (see `beforeEach`)
+        const trigger = container.querySelector('button')
+        expect(getAccessibleName(trigger!)).toBe('Open in')
+
+        trigger?.click()
+        await flushPromises()
+        expect(getMenuLinks().map(readPrompt)).toContain(HOST_PROMPT)
       } finally {
         app.unmount()
         container.remove()

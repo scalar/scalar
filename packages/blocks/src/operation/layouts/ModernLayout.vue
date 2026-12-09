@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { CodeExample } from '../../code-example'
+import { getClients } from '../../code-example/helpers/get-clients'
+import { getCustomCodeSamples } from '../../code-example/helpers/get-custom-code-samples'
 import {
   REQUEST_BODY_COMPOSITION_INDEX_SYMBOL,
   type RequestBodyCompositionSelection,
@@ -66,6 +68,7 @@ const {
   specificationExtension = OperationSpecificationExtension,
   document,
   eventBus,
+  getMarkdown,
   isWebhook,
   method,
   operation,
@@ -130,59 +133,39 @@ const pathExtensions = computed(() => getXKeysFromObject(pathValue))
 const operationExtensions = computed(() => getXKeysFromObject(operation))
 
 /**
- * Badges placed after the title sit in the action row, before the auth badge.
+ * Badges placed after the title sit in the action row, before the buttons.
  * On their own row above the title they floated far from both the title and
- * the operation details they describe, such as a required scope.
+ * the operation details they describe, such as a required scope. What the
+ * request needs to authenticate sits with the request example instead, beside
+ * the client that sends it.
  */
 const hasAfterBadges = computed(
   () => filterXBadges(operation['x-badges'], 'after').length > 0,
 )
 
-/** A divider separates the buttons from the label or the badges before them */
-const hasLabelBeforeButtons = computed(
-  () => hasAfterBadges.value || requiredSecurity.state !== 'none',
+/**
+ * A request has no example without a client to send it, for example with `hiddenClients: true`
+ * and no samples of its own, so then the row names what it needs to authenticate, before the
+ * buttons. The example of a webhook is its payload, which needs no client.
+ */
+const showsAuthInRow = computed(
+  () =>
+    requiredSecurity.state !== 'none' &&
+    !isWebhook &&
+    !getClients(getCustomCodeSamples(operation).samples, clientOptions).some(
+      (group) => group.options.length > 0,
+    ),
 )
 
-/** A divider separates the after badges from the auth badge when both show */
-const hasDivider = computed(
-  () => hasAfterBadges.value && requiredSecurity.state !== 'none',
+/** A line sets the buttons apart from the badges or the authentication before them */
+const hasLabelBeforeButtons = computed(
+  () => hasAfterBadges.value || showsAuthInRow.value,
 )
 
 const actionRowRef = useTemplateRef<HTMLElement>('actionRow')
 const afterBadgesRef = useTemplateRef<HTMLElement>('afterBadges')
 const authRef = useTemplateRef<HTMLElement>('auth')
 const actionButtonsRef = useTemplateRef<HTMLElement>('actionButtons')
-
-/**
- * Whether the auth badge shares a line with the after badges. The action row
- * wraps in narrow columns, and a divider at the start or end of a line would
- * separate nothing. CSS cannot tell which line a flex item landed on, so we
- * measure.
- *
- * It starts hidden, so server-rendered HTML never shows a divider on a wrapped
- * row. In the browser the first measurement lands before the first paint.
- */
-const isAuthBesideBadges = ref(false)
-
-/**
- * The row alone is not enough to watch: once it wraps it can keep its size
- * while items move between its lines, for example when a badge name changes.
- * Whether the auth badge fits beside the badges depends on these three widths.
- */
-useResizeObserver(
-  () =>
-    hasDivider.value
-      ? [actionRowRef.value, afterBadgesRef.value, authRef.value]
-      : [],
-  () => {
-    const badges = afterBadgesRef.value?.getBoundingClientRect()
-    const auth = authRef.value?.getBoundingClientRect()
-    if (!badges || !auth) {
-      return
-    }
-    isAuthBesideBadges.value = isOnSameLine(badges, auth)
-  },
-)
 
 /**
  * How much of the visible content area the request strip may take along. A long path wraps
@@ -254,7 +237,7 @@ const getStuckHeight = (
  * The styles assume one line, as tall as the request bar, and a row that wraps
  * is measured.
  *
- * The line between the label and the buttons separates nothing once the
+ * The line between the badges and the buttons separates nothing once the
  * buttons wrap onto a line of their own, and CSS cannot tell which line a flex
  * item landed on, so that is measured here too.
  *
@@ -452,8 +435,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
         </div>
 
         <!--
-          Operation actions: what the operation needs, then what the visitor
-          can do with it. The row sits beside the request bar and travels with
+          Operation actions: the badges an author placed after the title, then
+          what the visitor can do with the operation. The row sits beside the request bar and travels with
           it. It comes before the bar in the document, so the keyboard reaches
           it right after the title.
         -->
@@ -465,33 +448,22 @@ const { level: headingLevel } = useDocumentOutline('operation')
             v-if="hasAfterBadges"
             ref="afterBadges"
             class="operation-after-badges flex min-w-0 flex-wrap items-center gap-1 wrap-anywhere"
-            :class="{
-              'operation-auth-divided': requiredSecurity.state === 'none',
-            }">
+            :class="{ 'operation-auth-divided': !showsAuthInRow }">
             <XBadges
               :badges="operation['x-badges']"
               position="after" />
           </div>
+          <!-- Only without a request example, which names it otherwise (see `showsAuthInRow`) -->
           <div
-            v-if="requiredSecurity.state !== 'none'"
+            v-if="showsAuthInRow"
             ref="auth"
-            class="operation-auth-label operation-auth-divided relative flex items-center">
-            <!--
-              The auth label is plain text, so a line keeps it from reading as
-              one more badge. It sits in the gap, out of the flow, so hiding it
-              never moves anything.
-            -->
-            <span
-              v-if="hasDivider"
-              v-show="isAuthBesideBadges"
-              aria-hidden="true"
-              class="operation-badges-divider bg-border absolute inset-y-0 my-auto h-4 w-px" />
+            class="operation-auth-label operation-auth-divided flex items-center">
             <SecurityRequirementBadge :requiredSecurity />
           </div>
           <!--
-            The buttons. A line sets them apart from the label or the badges
-            before them (`operation-auth-divided`), drawn by the styles so it
-            can go when the row wraps between the two.
+            The buttons. A line sets them apart from the badges or the
+            authentication before them (`operation-auth-divided`), drawn by the
+            styles so it can go when the row wraps between the two.
           -->
           <div
             ref="actionButtons"
@@ -499,10 +471,15 @@ const { level: headingLevel } = useDocumentOutline('operation')
             :class="{
               'operation-auth-buttons--divided': hasLabelBeforeButtons,
             }">
-            <!-- A caller that brings its own copy control also brings what belongs with it -->
-            <slot
-              v-if="!$slots.actions"
-              name="openIn" />
+            <!--
+              A caller that brings its own copy control also brings what belongs with it.
+              Open in is a word among icons, so a line sets it apart from the icons after it.
+            -->
+            <span
+              v-if="!$slots.actions && $slots.openIn"
+              class="operation-open-in">
+              <slot name="openIn" />
+            </span>
             <slot name="askAgent" />
             <slot
               v-if="$slots.actions"
@@ -512,6 +489,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               <CopyMarkdownButton
                 compact
                 :document
+                :getMarkdown
                 :inlineError="embedded"
                 :isWebhook
                 :method
@@ -661,7 +639,21 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :selectedServer
               :title="translate('operation.request')"
               @selectExample="selectRequestExample"
-              @update:exampleKey="resolvedExampleKey = $event" />
+              @update:exampleKey="resolvedExampleKey = $event">
+              <!--
+                What the request needs, beside the client that sends it. Its panel goes to the
+                page, so the card does not cover it and it keeps the colours of the page.
+              -->
+              <template
+                v-if="requiredSecurity.state !== 'none'"
+                #header-actions>
+                <span class="operation-example-auth">
+                  <SecurityRequirementBadge
+                    :requiredSecurity
+                    teleport />
+                </span>
+              </template>
+            </CodeExample>
           </ScalarErrorBoundary>
 
           <ScalarErrorBoundary>
@@ -764,8 +756,8 @@ const { level: headingLevel } = useDocumentOutline('operation')
 }
 
 /*
- * The action row: what the operation needs (author badges, authentication),
- * a line, then what the visitor can do with it. It is level with the request
+ * The action row: the badges an author placed after the title, a line, then
+ * what the visitor can do with the operation. It is level with the request
  * bar and as tall, and as wide as the request example under it, which is the
  * width the Ask AI field opens to (see AskAgentButton.vue in @scalar/api-reference).
  *
@@ -782,13 +774,11 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * long badge name must not widen the grid.
  */
 .operation-auth {
-  /* A line of the row is as tall as the request bar, and the label and the icons fill it */
+  /* A line of the row is as tall as the request bar, and the icons fill it */
   --operation-actions-line: 32px;
-  /* The room the label and each icon keep around their content, inside the box that lights up */
-  --operation-actions-inset: 8px;
   /*
-   * The room between the label and the buttons, which the line between them sits in: 8px from
-   * each of the two boxes to the 1px line, as in the page actions of Scalar Docs.
+   * The room between the badges and the buttons, and after Open in, which the lines sit in: 8px
+   * from each of the two boxes to the 1px line, as in the page actions of Scalar Docs.
    */
   --operation-actions-gap: 17px;
   /* The line of the buttons, which the Ask AI field covers: the first one from the top here */
@@ -809,11 +799,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
   position: relative;
 }
 /*
- * The auth panel opens inside the row, which is drawn under the title and the
- * request bar in one column and under the next operation's row beside the
- * details. While it is open the row comes forward, so nothing covers it.
+ * A menu can open inside the row, such as the authentication of a request without an example, or a
+ * dropdown a host puts in a slot without sending it to the page. The row is drawn under the title
+ * and the request bar in one column and under the next operation's row beside the details, so while
+ * a menu is open the row comes forward, and nothing covers it. Any expanded control counts, because
+ * not every trigger names what it opens: a ScalarPopover sets `aria-expanded` and no `aria-haspopup`.
  */
-.operation-auth:has([aria-haspopup='dialog'][aria-expanded='true']) {
+.operation-auth:has([aria-expanded='true']) {
   z-index: 5;
 }
 
@@ -822,19 +814,14 @@ const { level: headingLevel } = useDocumentOutline('operation')
   justify-content: inherit;
 }
 
-/* A line of the row is as tall as its tallest part, so the label fills it like the buttons do */
-.operation-auth-label {
-  min-height: 32px;
-}
 /*
- * The authentication is a button like the icons after the line, so it gets their box: as tall,
- * with the same room around its content and the same corner. Under the pointer or the keyboard it
- * lights up as they do, and it stays lit while its panel is open, as Open in does with its menu.
- * Without the box the text ran up to the line, while the icons kept their distance from it.
+ * In the row the authentication is a button like the icons after the line, so it gets their box:
+ * as tall, with the same room around its content and the same corner, and it lights up as they
+ * do. It stays lit while its panel is open, as Open in does with its menu.
  */
 .operation-auth-label :deep(.security-requirement-badge) {
-  height: 32px;
-  padding-inline: var(--operation-actions-inset);
+  height: var(--operation-actions-line);
+  padding-inline: 8px;
   border-radius: var(--scalar-radius-md);
 }
 .operation-auth-label
@@ -843,10 +830,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
   background: var(--scalar-background-2);
   /* Optional authentication is muted at rest, and reads as the icons do once it is lit */
   color: var(--scalar-color-1);
-}
-/* The line between the badges and the label, in the middle of the gap before the label */
-.operation-badges-divider {
-  inset-inline-start: calc(var(--operation-actions-gap) / -2 - 0.5px);
 }
 
 /*
@@ -871,10 +854,56 @@ const { level: headingLevel } = useDocumentOutline('operation')
 }
 
 /*
- * The line between the label and the buttons sits in the gap before the
- * buttons. It belongs to whatever comes before them, drawn in the gap after it.
- * When the buttons wrap onto a line of their own there is nothing for it to
- * separate, and the measurement takes it away (`operation-auth--wrapped`, see
+ * Open in is a word among icons, so a line sets it apart from the icons after it. It keeps the
+ * room of the gap after itself, and the line sits in the middle of that room, as the line after
+ * the badges does. With nothing after it there is nothing to set apart, and a host whose Open in
+ * has nothing to offer leaves the wrapper empty.
+ */
+.operation-open-in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline-end: calc(
+    var(--operation-actions-gap) - var(--operation-actions-button-gap)
+  );
+}
+.operation-open-in::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--operation-actions-gap) / -2 - 0.5px);
+  width: 1px;
+  height: 16px;
+  margin-block: auto;
+  background: var(--scalar-border-color);
+}
+.operation-open-in:last-child {
+  margin-inline-end: 0;
+}
+.operation-open-in:last-child::after {
+  content: none;
+}
+.operation-open-in:empty {
+  display: none;
+}
+/*
+ * On a phone Open in leaves the row, for the pointer and for assistive technology alike, and its
+ * line and its room go with it: hiding only the button would leave the line at the start of the
+ * row. It left to make room for the label of the authentication, which sat in the row then, and
+ * now does only for a request without an example.
+ * TODO: decide whether Open in comes back on phones, now that most rows have room for it.
+ */
+@container references-container (max-width: 480px) {
+  .operation-open-in {
+    display: none;
+  }
+}
+
+/*
+ * The line between the badges and the buttons sits in the gap before the
+ * buttons. It belongs to the badges, drawn in the gap after them. When the
+ * buttons wrap onto a line of their own there is nothing for it to separate,
+ * and the measurement takes it away (`operation-auth--wrapped`, see
  * `measureActions`).
  */
 .operation-auth-divided {
@@ -891,6 +920,18 @@ const { level: headingLevel } = useDocumentOutline('operation')
   background: var(--scalar-border-color);
 }
 .operation-auth--wrapped .operation-auth-divided::after {
+  content: none;
+}
+/*
+ * With no buttons there is nothing for the line to set apart either. They are hidden then (see
+ * `.operation-auth-buttons:empty`), for example for a host whose `actions` slot renders nothing,
+ * and the line would hang past the end of the row. The styles take it away rather than the
+ * measurement, so markup rendered on the server never shows it. Comments do not count against
+ * `:empty`, and the template leaves no whitespace between the slots. It is a rule of its own, so a
+ * browser without `:has()` still keeps the one above. In one column the line is drawn by the
+ * buttons themselves (`.operation-auth-buttons--divided::before`), and goes with them.
+ */
+.operation-auth-divided:has(+ .operation-auth-buttons:empty)::after {
   content: none;
 }
 
@@ -992,6 +1033,39 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
 .examples > * {
   position: relative;
+}
+
+/*
+ * The authentication reads like the client picker beside it in the header of the
+ * request example: the size of the header and the weight of the picker, muted
+ * until the pointer or the keyboard is on it, or its panel is open.
+ *
+ * It is also what gives way when the header is short of room, as it is on a phone
+ * in German or Russian: its label ends in an ellipsis instead of breaking onto a
+ * second line, and the lock stays. Its name and its panel still say it in full.
+ */
+.operation-example-auth {
+  display: flex;
+  min-width: 0;
+}
+.operation-example-auth :deep(.security-requirement-badge) {
+  /* The lock and the room on either side of it */
+  min-width: calc(0.75rem + 4px);
+  flex-shrink: 1;
+  height: 100%;
+  padding-inline: 2px;
+  font-size: inherit;
+  font-weight: var(--scalar-regular);
+  color: var(--scalar-color-2);
+}
+.operation-example-auth :deep(.security-requirement-badge > span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.operation-example-auth
+  :deep(.security-requirement-badge:is(:hover, [aria-expanded='true'])) {
+  color: var(--scalar-color-1);
 }
 
 @media screen and (min-height: 480px) {
@@ -1226,13 +1300,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
     flex-wrap: wrap;
     justify-content: flex-start;
     margin-bottom: 4px;
-  }
-  /*
-   * The label starts the row here, right above the title. Its text stays on the edge the title
-   * starts from, and the box that lights up reaches into the margin instead.
-   */
-  .operation-auth-label:first-child {
-    margin-inline-start: calc(var(--operation-actions-inset) * -1);
   }
   /*
    * Lines start at the start edge here, so the line before the buttons belongs

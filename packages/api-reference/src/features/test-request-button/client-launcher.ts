@@ -52,8 +52,25 @@ const PATH_ALIGN_PROPERTY = '--scalar-request-morph-path-align'
 let transitionCount = 0
 
 /**
+ * The size of the part of the window the page is drawn in. The window's own scrollbars take room on
+ * Windows, on Linux and on macOS set to always show them, and the browser finds nothing under a
+ * point over them. The root's client box leaves them out, where `innerWidth` and `innerHeight`
+ * count them.
+ */
+const getViewportSize = (): { width: number; height: number } => {
+  const { clientWidth, clientHeight } = document.documentElement
+
+  // A page that lays nothing out (a test runner, for one) measures 0, and in quirks mode the root
+  // can run past the window
+  return {
+    width: Math.min(clientWidth || window.innerWidth, window.innerWidth),
+    height: Math.min(clientHeight || window.innerHeight, window.innerHeight),
+  }
+}
+
+/**
  * The request bar a transition can start from or end at: `origin` itself or the bar around it, as
- * long as the browser can run the transition and the visitor can see the bar.
+ * long as the browser can run the transition and the bar is inside the window.
  */
 const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
   const bar = origin?.closest<HTMLElement>(REQUEST_BAR_SELECTOR)
@@ -64,9 +81,42 @@ const getMorphSource = (origin: HTMLElement | null): HTMLElement | null => {
   }
 
   const { top, right, bottom, left } = bar.getBoundingClientRect()
-  const isOnScreen = bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth
+  const viewport = getViewportSize()
+  const isOnScreen = bottom > 0 && right > 0 && top < viewport.height && left < viewport.width
 
   return isOnScreen ? bar : null
+}
+
+/**
+ * Whether the request bar around `control` can grow into the client and the visitor sees it, not
+ * something drawn over it.
+ *
+ * The first download of the client can take a while, and the visitor may scroll on meanwhile. The
+ * bar can then sit under a sticky header, the reference's own or the page's, while its box is still
+ * inside the window. A view transition draws the bar above everything else, so it would show on top
+ * of that header as it grows. The topmost elements at the top and the bottom edge of the bar, in
+ * line with the control, tell whether the visitor sees it, so a bar that a header covers only in
+ * part does not pass either. Only the part of the bar inside the window counts, so a bar that the
+ * edge of the window cuts off still grows, as it does on a click.
+ *
+ * The page is only asked about a bar `getMorphSource` accepts, so a browser without view
+ * transitions never has to answer. A page that cannot answer (a test runner, for one) opens the
+ * client directly rather than failing to open it.
+ */
+const isBarInSight = (control: HTMLElement | null): boolean => {
+  const bar = getMorphSource(control)
+
+  if (!control || !bar) {
+    return false
+  }
+
+  const { top, bottom } = bar.getBoundingClientRect()
+  const { left, right } = control.getBoundingClientRect()
+  const viewport = getViewportSize()
+  const x = Math.min(Math.max((left + right) / 2, 0), viewport.width - 1)
+  const edges = [Math.max(top, 0) + 1, Math.min(bottom, viewport.height) - 1]
+
+  return edges.every((y) => bar.contains(document.elementFromPoint?.(x, y) ?? null))
 }
 
 /** Marks `bar` as the one the transition starts from, or ends at */
@@ -260,7 +310,8 @@ const closeIntoRequestBar = (close: () => void, origin: HTMLElement | null): voi
  * Creates the launcher an API reference provides to its Test Request buttons.
  *
  * `present` belongs to the lazy client loader: the first open only starts the download, and the
- * loader hands the delayed opening back so it still grows out of the bar that asked for it.
+ * loader hands the delayed opening back so it still grows out of the bar that asked for it, as long
+ * as the visitor still sees that bar.
  *
  * `dismiss` belongs to the client itself (see `createApiClientModal` in @scalar/api-client): it
  * hands every close back, so the client can go back into the bar it grew out of.
@@ -280,6 +331,8 @@ export const createClientLauncher = ({
   dismiss: ModalDismissHook
 } => {
   const origin = shallowRef<HTMLElement | null>(null)
+  /** The operation of `origin`, so a layout can keep that control on the page while the client downloads */
+  const originId = shallowRef<string | null>(null)
   /** The latest open that started or joined a download, to recognize it when the loader hands it back */
   let launched: { payload: ClientOpenPayload; element: HTMLElement | null } | undefined
   /** The request bar the open client grew out of, which is where it goes back to */
@@ -297,6 +350,7 @@ export const createClientLauncher = ({
     (now) => {
       if (now !== 'loading') {
         origin.value = null
+        originId.value = null
       }
     },
     { flush: 'sync' },
@@ -306,6 +360,7 @@ export const createClientLauncher = ({
     launcher: {
       status,
       origin,
+      originId,
       open: (payload, element = null): void => {
         const emit = (): void => eventBus.emit('ui:open:client-modal', payload)
 
@@ -317,6 +372,8 @@ export const createClientLauncher = ({
         // This only starts the download, `present` opens the client once it has arrived
         launched = { payload, element }
         origin.value = element
+        // Only a control waits for the client, so an open without one leaves no operation waiting
+        originId.value = element && payload && 'id' in payload ? payload.id : null
         emit()
       },
     },
@@ -325,7 +382,9 @@ export const createClientLauncher = ({
       const element = launched && payload === launched.payload ? launched.element : null
 
       launched = undefined
-      openFrom(open, element)
+      // A click opens at once, on a control the visitor has just pressed, so only the delayed
+      // opening asks what is drawn over the bar
+      openFrom(open, isBarInSight(element) ? element : null)
     },
     // The client asks once for each close, however often the visitor presses Escape meanwhile
     dismiss: (close, request): void => {

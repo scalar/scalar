@@ -1125,6 +1125,50 @@ describe('RequestExample', () => {
     })
   })
 
+  describe('Header actions', () => {
+    /** Whether `a` comes before `b` in the document */
+    const precedes = (a: Element, b: Element): boolean =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    it('puts what the caller adds before the client picker, with a line between them', () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...defaultProps, title: 'Request' },
+        slots: { 'header-actions': '<button type="button">Auth Required</button>' },
+      })
+
+      const header = wrapper.get('.scalar-card-header')
+      const action = header.get('button:not([data-testid])')
+      const line = header.get('.request-card-header-divider')
+      const picker = header.get('[data-testid="client-picker"]')
+      expect(action.text()).toBe('Auth Required')
+      expect(line.attributes('aria-hidden')).toBe('true')
+      expect(precedes(action.element, line.element)).toBe(true)
+      expect(precedes(line.element, picker.element)).toBe(true)
+    })
+
+    it('shows what the caller adds without a line when there is no client to pick', () => {
+      // The API sends a webhook, so nobody picks a client for it
+      const wrapper = mount(RequestExample, {
+        props: { ...defaultProps, isWebhook: true, title: 'Request' },
+        slots: { 'header-actions': '<button type="button">Auth Required</button>' },
+      })
+
+      const header = wrapper.get('.scalar-card-header')
+      expect(header.text()).toContain('Auth Required')
+      expect(header.find('.request-card-header-divider').exists()).toBe(false)
+      expect(header.find('[data-testid="client-picker"]').exists()).toBe(false)
+    })
+
+    it('draws no line without header actions', () => {
+      const wrapper = mount(RequestExample, {
+        props: { ...defaultProps, title: 'Request' },
+      })
+
+      expect(wrapper.find('.request-card-header-divider').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="client-picker"]').exists()).toBe(true)
+    })
+  })
+
   describe('Single Client', () => {
     const singleClientOptions: ClientOptionGroup[] = [
       {

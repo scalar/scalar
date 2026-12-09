@@ -61,6 +61,14 @@ export type OperationRendererProps = {
   eventBus: WorkspaceEventBus
   /** The auth store */
   authStore: AuthStore
+  /**
+   * Makes the Markdown that Copy as Markdown copies, for a host that publishes its own, in place of
+   * the Markdown made from the document. The button starts over by itself when the operation
+   * changes, so one function can serve every operation. Do not make a new one on every render: a
+   * new function also starts the button over, and drops a copy whose Markdown has not arrived yet,
+   * so nothing is written and nothing is reported.
+   */
+  getMarkdown?: () => Promise<string>
 }
 
 /** Options for rendering an operation from an OpenAPI document in a workspace store. */

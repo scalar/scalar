@@ -113,6 +113,7 @@ export const zhCn = {
     copyAsMarkdown: '复制为 Markdown',
     copied: '已复制',
     copyMarkdownFailed: '无法复制 Markdown',
+    preparingMarkdown: '正在准备 Markdown…',
     openIn: '打开方式',
     openInApp: '在 {app} 中打开',
 
@@ -120,6 +121,7 @@ export const zhCn = {
     copyLinkTo: '复制指向 {name} 的链接',
     copyToClipboard: '复制链接到剪贴板',
     copyEndpointUrl: '复制端点 URL',
+    copyEndpointUrlFailed: '无法复制端点 URL',
     showMore: '显示更多',
   },
   agent: {

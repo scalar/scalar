@@ -10,9 +10,18 @@ import { useLocalization } from '../localization'
 import SecurityRequirementBadgeScheme from './SecurityRequirementBadgeScheme.vue'
 import type { RequiredSecurity } from '../helpers/get-required-security'
 
-const { requiredSecurity, hideLabel = false } = defineProps<{
+const {
+  requiredSecurity,
+  hideLabel = false,
+  teleport = false,
+} = defineProps<{
   requiredSecurity: RequiredSecurity
   hideLabel?: boolean
+  /**
+   * Opens the panel at the end of the page, for a badge in a container that would cover the panel
+   * or give it its own colours, such as the header of the request example.
+   */
+  teleport?: boolean
 }>()
 const { translate } = useLocalization()
 
@@ -92,6 +101,45 @@ onKeyStroke('Escape', () => {
 
 onBeforeUnmount(() => clearTimeout(closeTimeout))
 
+/** Links in a description are the only controls a panel can hold */
+const getPanelControls = (): HTMLElement[] =>
+  Array.from(
+    panelRef.value?.querySelectorAll<HTMLElement>('a[href], button') ?? [],
+  )
+
+/**
+ * A panel at the end of the page is out of the order the keyboard walks, so the
+ * badge passes it on by hand: Tab from the badge enters the open panel, and Tab
+ * past the panel goes on from the badge. Shift+Tab from the first control comes
+ * back to the badge.
+ */
+const enterPanel = (event: KeyboardEvent): void => {
+  const first = getPanelControls()[0]
+  if (!teleport || !isOpen.value || event.shiftKey || !first) {
+    return
+  }
+  event.preventDefault()
+  first.focus()
+}
+
+const leavePanel = (event: KeyboardEvent): void => {
+  const controls = getPanelControls()
+  const active = getActiveElement(documentRoot)
+  if (!teleport || !active) {
+    return
+  }
+  if (event.shiftKey && active === controls[0]) {
+    event.preventDefault()
+    triggerRef.value?.focus()
+    return
+  }
+  // Without preventing the default, the browser moves on from the badge, to what comes after it
+  if (!event.shiftKey && active === controls.at(-1)) {
+    triggerRef.value?.focus()
+    close()
+  }
+}
+
 const label = computed(() =>
   requiredSecurity.state === 'required'
     ? translate('authentication.required')
@@ -126,7 +174,8 @@ const isOrAlternatives = computed(
 <template>
   <ScalarFloating
     v-if="requiredSecurity.state !== 'none'"
-    placement="bottom-end">
+    placement="bottom-end"
+    :teleport>
     <button
       ref="triggerRef"
       :aria-expanded="isOpen"
@@ -136,6 +185,7 @@ const isOrAlternatives = computed(
       :class="requiredSecurity.state === 'optional' ? 'text-c-2' : 'text-c-1'"
       type="button"
       @click.stop="toggleOnClick"
+      @keydown.tab="enterPanel"
       @mouseenter="openOnHover"
       @mouseleave="scheduleClose">
       <ScalarIconLockSimple
@@ -158,6 +208,7 @@ const isOrAlternatives = computed(
         class="bg-b-1 dark:bg-b-1.5 inset-shadow-border relative flex flex-col rounded-xl p-0.75 shadow-md"
         role="dialog"
         @click.stop
+        @keydown.tab="leavePanel"
         @mouseenter="cancelClose"
         @mouseleave="scheduleClose">
         <div

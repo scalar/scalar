@@ -214,6 +214,32 @@ const holdViewTransitions = (onAsk: () => void = () => undefined): ViewTransitio
   }
 }
 
+/**
+ * Gives jsdom the hit test it lacks: `document.elementFromPoint` answers with what `find` says is drawn on top at a
+ * point. The launcher asks it before a delayed opening grows out of a bar.
+ */
+const stubHitTest = (
+  find: (x: number, y: number) => Element | null,
+): Mock<(x: number, y: number) => Element | null> => {
+  const elementFromPoint = vi.fn<(x: number, y: number) => Element | null>(find)
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, writable: true, value: elementFromPoint })
+
+  return elementFromPoint
+}
+
+/**
+ * Gives the window classic scrollbars, as on Windows, which take `size` pixels at its right and bottom edges. jsdom
+ * measures the root at 0, which the launcher reads as a window with no room taken.
+ */
+const showClassicScrollbars = (size = 15): { width: number; height: number } => {
+  const width = window.innerWidth - size
+  const height = window.innerHeight - size
+  Object.defineProperty(root, 'clientWidth', { configurable: true, value: width })
+  Object.defineProperty(root, 'clientHeight', { configurable: true, value: height })
+
+  return { width, height }
+}
+
 /** Tells the page that the visitor has asked their system for less motion */
 const preferReducedMotion = (): void => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -241,6 +267,9 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'startViewTransition')
+  Reflect.deleteProperty(document, 'elementFromPoint')
+  Reflect.deleteProperty(root, 'clientWidth')
+  Reflect.deleteProperty(root, 'clientHeight')
 
   // The launcher counts its transitions across tests, so a test that stops halfway must not leave one on the page
   root.removeAttribute(REQUEST_MORPH_ATTRIBUTE)
@@ -300,15 +329,39 @@ describe('client-launcher', () => {
         expect(launcher.origin.value).toBeNull()
       })
 
+      it('records the operation of the control that is waiting for the client to download', () => {
+        const { launcher } = setup({ ready: false })
+
+        expect(launcher.originId?.value).toBeNull()
+
+        launcher.open({ id: 'listPets' }, addControl())
+        expect(launcher.originId?.value).toBe('listPets')
+
+        // A control the client grows out of is recorded like any other
+        launcher.open({ id: 'showPet' }, addRequestBar().button)
+        expect(launcher.originId?.value).toBe('showPet')
+
+        // A request asked for by its method and path names no operation to keep in view
+        launcher.open({ method: 'get', path: '/pets' }, addControl())
+        expect(launcher.originId?.value).toBeNull()
+
+        // An open that no control asked for leaves no operation waiting
+        launcher.open({ id: 'showPet' }, addControl())
+        launcher.open({ id: 'listPets' })
+        expect(launcher.originId?.value).toBeNull()
+      })
+
       it('records no control once the client is ready, when there is no download to wait for', () => {
         const { launcher } = setup()
         holdViewTransitions()
 
         launcher.open({ id: 'listPets' }, addControl())
         expect(launcher.origin.value).toBeNull()
+        expect(launcher.originId?.value).toBeNull()
 
         launcher.open({ id: 'showPet' }, addRequestBar().button)
         expect(launcher.origin.value).toBeNull()
+        expect(launcher.originId?.value).toBeNull()
       })
 
       it.each<[string, ClientLoadingStatus]>([
@@ -321,9 +374,11 @@ describe('client-launcher', () => {
         launcher.open({ id: 'showPet' }, button)
         status.value = 'loading'
         expect(launcher.origin.value).toBe(button)
+        expect(launcher.originId?.value).toBe('showPet')
 
         status.value = outcome
         expect(launcher.origin.value).toBeNull()
+        expect(launcher.originId?.value).toBeNull()
       })
 
       it('keeps a download that something else asked for off the control that asked last time', () => {
@@ -338,6 +393,7 @@ describe('client-launcher', () => {
         status.value = 'loading'
 
         expect(launcher.origin.value).toBeNull()
+        expect(launcher.originId?.value).toBeNull()
       })
 
       it('reports the download through the status it was given', () => {
@@ -521,6 +577,19 @@ describe('client-launcher', () => {
         expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
       })
 
+      it('grows out of the bar on a click without asking what is drawn over it', () => {
+        const { launcher } = setup()
+        const { button } = addRequestBar()
+        const viewTransitions = holdViewTransitions()
+        // The control was pressed a moment ago, where the visitor could reach it
+        const elementFromPoint = stubHitTest(() => document.body)
+
+        launcher.open({ id: 'showPet' }, button)
+
+        expect(viewTransitions.started()).toBe(1)
+        expect(elementFromPoint).not.toHaveBeenCalled()
+      })
+
       it('opens the client inside the transition and hands the names over to it', async () => {
         const { launcher, opened, eventBus } = setup()
         const { bar, button } = addRequestBar()
@@ -674,6 +743,8 @@ describe('client-launcher', () => {
         const { launcher, present, opened } = setup({ ready: false })
         const { bar, button } = addRequestBar()
         const viewTransitions = holdViewTransitions()
+        // Nothing has come over the bar during the download
+        stubHitTest(() => bar)
         const payload: ClientOpenPayload = { id: 'showPet' }
         launcher.open(payload, button)
 
@@ -764,12 +835,149 @@ describe('client-launcher', () => {
         expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(false)
       })
 
+      it('opens directly when a header has come over the bar during the download', () => {
+        const { launcher, present, dismiss } = setup({ ready: false })
+        const { bar, button } = addRequestBar()
+        const header = document.createElement('header')
+        document.body.append(header)
+        const viewTransitions = holdViewTransitions()
+        // The visitor scrolled on, and the bar went under a sticky header while its box stayed in the window
+        stubHitTest(() => header)
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        const open = vi.fn()
+        present(open, payload)
+
+        expect(open).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+        expect(readMorph()).toEqual(NO_MORPH)
+        expect(bar.style.height).toBe('')
+
+        // A client that did not grow out of the bar does not go back into it either
+        const close = vi.fn()
+        dismiss(close, { method: 'get', path: '/pets/{petId}' })
+
+        expect(close).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+      })
+
+      it('opens directly when a header covers only the top of the bar', () => {
+        const { launcher, present } = setup({ ready: false })
+        const { bar, button } = addRequestBar()
+        const header = document.createElement('header')
+        document.body.append(header)
+        const viewTransitions = holdViewTransitions()
+        // The middle of the bar, where Test Request is, is still in sight
+        stubHitTest((_, y) => (y < ON_SCREEN.top + 10 ? header : bar))
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        const open = vi.fn()
+        present(open, payload)
+
+        expect(open).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
+      it.each([
+        ['the top', new DOMRect(24, -20, 640, 52)],
+        ['the bottom', new DOMRect(24, window.innerHeight - 20, 640, 52)],
+      ])('grows the delayed opening out of a bar that %s of the window cuts off in part', (_, rect) => {
+        const { launcher, present } = setup({ ready: false })
+        const { bar, button } = addRequestBar({ rect })
+        const viewTransitions = holdViewTransitions()
+        // A browser only answers for points inside the window, and there nothing covers the bar
+        stubHitTest((x, y) => (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ? null : bar))
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        present(vi.fn(), payload)
+
+        expect(viewTransitions.started()).toBe(1)
+        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
+      })
+
+      it('grows the delayed opening out of a bar whose Test button the right side of the window cuts off', () => {
+        const { launcher, present } = setup({ ready: false })
+        const { bar, button } = addRequestBar({ rect: new DOMRect(window.innerWidth - 400, 120, 640, 52) })
+        // Past the right edge of the window, so the bar is asked about at that edge, in line with the button
+        button.getBoundingClientRect = (): DOMRect => new DOMRect(window.innerWidth + 100, 133, 50, 26)
+        const viewTransitions = holdViewTransitions()
+        // A browser only answers for points inside the window, and there nothing covers the bar
+        stubHitTest((x, y) => (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ? null : bar))
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        present(vi.fn(), payload)
+
+        expect(viewTransitions.started()).toBe(1)
+        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
+      })
+
+      it('grows the delayed opening out of a bar whose Test button runs under the scrollbar of the window', () => {
+        const { launcher, present } = setup({ ready: false })
+        const { bar, button } = addRequestBar({ rect: new DOMRect(window.innerWidth - 400, 120, 640, 52) })
+        button.getBoundingClientRect = (): DOMRect => new DOMRect(window.innerWidth + 100, 133, 50, 26)
+        const viewport = showClassicScrollbars()
+        const viewTransitions = holdViewTransitions()
+        // Over a scrollbar the browser finds nothing, as it does outside the window
+        const elementFromPoint = stubHitTest((x, y) =>
+          x < 0 || y < 0 || x >= viewport.width || y >= viewport.height ? null : bar,
+        )
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        present(vi.fn(), payload)
+
+        expect(elementFromPoint.mock.calls.map(([x]) => x)).toEqual([viewport.width - 1, viewport.width - 1])
+        expect(viewTransitions.started()).toBe(1)
+        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
+      })
+
+      it('grows the delayed opening out of a bar that the scrollbar at the bottom of the window cuts off', () => {
+        const { launcher, present } = setup({ ready: false })
+        const { bar, button } = addRequestBar({ rect: new DOMRect(24, window.innerHeight - 30, 640, 52) })
+        const viewport = showClassicScrollbars()
+        const viewTransitions = holdViewTransitions()
+        const elementFromPoint = stubHitTest((x, y) =>
+          x < 0 || y < 0 || x >= viewport.width || y >= viewport.height ? null : bar,
+        )
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        present(vi.fn(), payload)
+
+        expect(elementFromPoint.mock.calls.at(-1)?.[1]).toBe(viewport.height - 1)
+        expect(viewTransitions.started()).toBe(1)
+        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
+      })
+
+      it('opens directly on a page that cannot say what is drawn over the bar', () => {
+        const { launcher, present } = setup({ ready: false })
+        const { button } = addRequestBar()
+        const viewTransitions = holdViewTransitions()
+        // jsdom is such a page until a test gives it a hit test
+        expect(document.elementFromPoint).toBeUndefined()
+        const payload: ClientOpenPayload = { id: 'showPet' }
+        launcher.open(payload, button)
+
+        const open = vi.fn()
+        present(open, payload)
+
+        expect(open).toHaveBeenCalledOnce()
+        expect(viewTransitions.started()).toBe(0)
+        expect(readMorph()).toEqual(NO_MORPH)
+      })
+
       it('grows out of the bar that asked last when two controls asked during the download', () => {
         const { launcher, present } = setup({ ready: false })
         const first = addRequestBar()
         const second = addRequestBar()
         const viewTransitions = holdViewTransitions()
         const later: ClientOpenPayload = { id: 'showPet' }
+        stubHitTest(() => second.bar)
         launcher.open({ id: 'listPets' }, first.button)
         launcher.open(later, second.button)
 
@@ -801,6 +1009,8 @@ describe('client-launcher', () => {
         })
         const { bar, button } = addRequestBar()
         const viewTransitions = holdViewTransitions()
+        // The loader opens the client on its own, so the page answers from the start
+        stubHitTest(() => bar)
 
         launcher.open({ id: 'showPet' }, button)
 

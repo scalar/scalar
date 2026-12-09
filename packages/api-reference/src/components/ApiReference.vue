@@ -853,12 +853,37 @@ const embeddedColorModeClass = computed<string | undefined>(() =>
   isEmbedded ? getColorModeClass(appliedColorMode.value) : undefined,
 )
 
+/**
+ * The bundled Docusaurus palette switches with `data-theme` on the root element, and the color
+ * mode above only follows that attribute while a registered theme replaces the palette. The
+ * request bars pick their method colors against the palette, so they need to hear about every
+ * switch. We keep the value instead of counting changes, because Docusaurus can set the attribute
+ * again without changing it.
+ */
+const docusaurusSiteRoot = computed(() =>
+  typeof document !== 'undefined' &&
+  mergedConfig.value._integration === 'docusaurus'
+    ? document.documentElement
+    : undefined,
+)
+const docusaurusSiteTheme = ref<string | undefined>(
+  docusaurusSiteRoot.value?.dataset.theme,
+)
+useMutationObserver(
+  docusaurusSiteRoot,
+  () => {
+    docusaurusSiteTheme.value = docusaurusSiteRoot.value?.dataset.theme
+  },
+  { attributes: true, attributeFilter: ['data-theme'] },
+)
+
 provide(
   REQUEST_BAR_THEME,
   computed(() => [
     appliedColorMode.value,
     styleContent.value,
     toolbarStyleContent.value,
+    docusaurusSiteTheme.value ?? '',
   ]),
 )
 

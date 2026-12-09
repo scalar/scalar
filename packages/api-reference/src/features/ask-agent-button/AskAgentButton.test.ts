@@ -1,6 +1,6 @@
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, ref } from 'vue'
 
 import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
@@ -26,9 +26,9 @@ const createAgent = (): ReturnType<typeof useAgent> => ({
 })
 
 /** Focus and `:focus-within` only work on elements in the document */
-const mountButton = (agent = createAgent()): VueWrapper =>
+const mountButton = (agent = createAgent(), attachTo: Element = document.body): VueWrapper =>
   mount(AskAgentButton, {
-    attachTo: document.body,
+    attachTo,
     global: { provide: { [AGENT_CONTEXT_SYMBOL as symbol]: agent } },
   })
 
@@ -141,6 +141,44 @@ describe('AskAgentButton', () => {
     const pressInOpenField = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
     field.dispatchEvent(pressInOpenField)
     expect(pressInOpenField.defaultPrevented).toBe(false)
+  })
+
+  it('leaves a press in the open field to the browser inside a shadow root', async () => {
+    // Embedded in a shadow root, `document.activeElement` is the host and never the field
+    const host = document.createElement('div')
+    document.body.append(host)
+    onTestFinished(() => host.remove())
+    const container = document.createElement('div')
+    host.attachShadow({ mode: 'open' }).append(container)
+
+    const field = getField(mountButton(createAgent(), container))
+
+    // At rest a press that asks for a context menu still leaves the field closed
+    const pressAtRest = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
+    field.dispatchEvent(pressAtRest)
+    expect(pressAtRest.defaultPrevented).toBe(true)
+
+    field.focus()
+    await flushPromises()
+    const pressInOpenField = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
+    field.dispatchEvent(pressInOpenField)
+    expect(pressInOpenField.defaultPrevented).toBe(false)
+  })
+
+  it('leaves a press in the field to the browser while Send has focus', async () => {
+    const wrapper = mountButton()
+    const field = getField(wrapper)
+    const send = wrapper.get<HTMLButtonElement>('[aria-label="Send"]').element
+    field.focus()
+    await typeQuestion(field, 'How do I list the planets?')
+
+    // Tab moves on from the question to Send, and the field stays open around it
+    send.focus()
+    expect(document.activeElement).toBe(send)
+
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
+    field.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(false)
   })
 
   it('takes the tooltip down when the field opens under the pointer', async () => {

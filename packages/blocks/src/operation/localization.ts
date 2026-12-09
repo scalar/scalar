@@ -9,6 +9,7 @@ export const operationTranslations = {
   actions: {
     ...actionTranslations,
     copyEndpointUrl: 'Copy endpoint URL',
+    copyEndpointUrlFailed: 'Failed to copy the endpoint URL',
   },
   authentication: {
     detailsRequired: 'Authentication required',

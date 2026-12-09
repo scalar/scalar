@@ -399,4 +399,102 @@ describe('SecurityRequirementBadge', () => {
 
     wrapper.unmount()
   })
+
+  describe('with the panel at the end of the page', () => {
+    /** A scheme whose description links to a guide, the one control a panel can hold */
+    const withGuides = (...guides: string[]): RequiredSecurity => ({
+      state: 'required',
+      requirements: [
+        {
+          schemes: [
+            {
+              name: 'apiKey',
+              scheme: {
+                type: 'apiKey',
+                in: 'header',
+                name: 'X-API-Key',
+                description: guides.map((guide) => `[${guide}](https://example.com/${guide})`).join(' and '),
+              },
+              scopes: [],
+            },
+          ],
+        },
+      ],
+    })
+
+    /** Mounts the badge in a container of its own, and opens the panel with a click */
+    const mountInContainer = async (requiredSecurity: RequiredSecurity, teleport: boolean) => {
+      disableConsoleError()
+      disableConsoleWarn()
+
+      const container = document.createElement('div')
+      document.body.append(container)
+      const wrapper = mount(SecurityRequirementBadge, {
+        props: { requiredSecurity, teleport },
+        attachTo: container,
+      })
+      await wrapper.find('.security-requirement-badge').trigger('click')
+      await sleep(0)
+      await nextTick()
+
+      return { container, wrapper, trigger: wrapper.get<HTMLButtonElement>('button').element }
+    }
+
+    /** Presses Tab on an element, and tells whether the browser would still move focus itself */
+    const pressTab = (element: Element, shiftKey = false): boolean =>
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }))
+
+    const links = (): HTMLAnchorElement[] =>
+      Array.from(document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a'))
+
+    it('opens the panel outside the container of the badge', async () => {
+      const { container, wrapper } = await mountInContainer(withGuides('Guide'), true)
+
+      const panel = document.querySelector('[role="dialog"]')
+      expect(panel).not.toBeNull()
+      expect(container.contains(panel)).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('passes Tab from the badge into the open panel, and on past its last link', async () => {
+      const { wrapper, trigger } = await mountInContainer(withGuides('Setup', 'Scopes'), true)
+      const [first, last] = links()
+
+      trigger.focus()
+      expect(pressTab(trigger)).toBe(false)
+      expect(document.activeElement).toBe(first)
+
+      // Back to the badge from the first link, with the panel still open
+      expect(pressTab(first!, true)).toBe(false)
+      expect(document.activeElement).toBe(trigger)
+      expect(trigger.getAttribute('aria-expanded')).toBe('true')
+
+      // Past the last link the browser moves on from the badge, and the panel closes
+      last!.focus()
+      expect(pressTab(last!)).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+      await nextTick()
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      wrapper.unmount()
+    })
+
+    it('leaves Tab to the browser when the panel has no links', async () => {
+      const { wrapper, trigger } = await mountInContainer(requiredAndGroup, true)
+
+      trigger.focus()
+      expect(pressTab(trigger)).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+      wrapper.unmount()
+    })
+
+    it('leaves Tab to the browser when the panel follows the badge in the page', async () => {
+      const { container, wrapper, trigger } = await mountInContainer(withGuides('Guide'), false)
+
+      expect(container.contains(document.querySelector('[role="dialog"]'))).toBe(true)
+      trigger.focus()
+      expect(pressTab(trigger)).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+      wrapper.unmount()
+    })
+  })
 })

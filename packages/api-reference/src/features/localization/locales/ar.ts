@@ -113,6 +113,7 @@ export const ar = {
     copyAsMarkdown: 'نسخ بصيغة Markdown',
     copied: 'تم النسخ',
     copyMarkdownFailed: 'تعذر نسخ Markdown',
+    preparingMarkdown: 'جارٍ تجهيز Markdown…',
     openIn: 'فتح في',
     openInApp: 'فتح في {app}',
 
@@ -120,6 +121,7 @@ export const ar = {
     copyLinkTo: 'نسخ الرابط إلى {name}',
     copyToClipboard: 'نسخ الرابط إلى الحافظة',
     copyEndpointUrl: 'نسخ رابط endpoint',
+    copyEndpointUrlFailed: 'تعذر نسخ رابط endpoint',
     showMore: 'عرض المزيد',
   },
   agent: {

@@ -15,6 +15,7 @@ import {
   shallowRef,
   useId,
   useTemplateRef,
+  watch,
   type Component,
   type ComponentPublicInstance,
 } from 'vue'
@@ -48,9 +49,16 @@ const {
   path,
   isWebhook = false,
   mcp,
+  prompt,
 } = defineProps<{
   /** The OpenAPI document the operation belongs to. The apps are pointed at where it was loaded from. */
   document?: OpenApiDocument
+  /**
+   * The prompt the apps open with, from a host that publishes a page of its own for the operation.
+   * Without it they are pointed at the document. It goes to every app in the menu, so it must name
+   * nothing private: the host owns what it points at.
+   */
+  prompt?: string
   /** The HTTP method of the operation. */
   method: string
   /** The path of the operation, or the name of the webhook. */
@@ -115,28 +123,37 @@ const mcpServer = computed<McpServer | undefined>(() =>
     : undefined,
 )
 
+/** Whether there is anything to offer. The button and its menu are only there while there is. */
+const hasMenu = computed<boolean>(() =>
+  Boolean(prompt || documentUrl.value || mcpServer.value),
+)
+
 /**
  * The links of the menu are only read by the menu, and the menu only exists while it is open. A
  * page can show hundreds of operations, so a closed menu must not build a prompt and five URLs for
  * each of them.
  */
 const appLinks = computed<MenuLink[]>(() => {
-  if (!documentUrl.value) {
+  const text =
+    prompt ||
+    (documentUrl.value
+      ? makeOperationPrompt({
+          documentUrl: documentUrl.value,
+          method,
+          path,
+          isWebhook,
+        })
+      : undefined)
+
+  if (!text) {
     return []
   }
-
-  const prompt = makeOperationPrompt({
-    documentUrl: documentUrl.value,
-    method,
-    path,
-    isWebhook,
-  })
 
   return OPEN_IN_TARGETS.map((target) => ({
     id: target.id,
     app: target.name,
     icon: target.icon,
-    href: target.makeUrl(prompt),
+    href: target.makeUrl(text),
   }))
 })
 
@@ -187,6 +204,19 @@ const isOpen = ref<boolean>(false)
  */
 const isDropdownCreated = ref<boolean>(false)
 
+/*
+ * The button and the dropdown go away together when there is nothing left to offer, for example
+ * when the document moves to an address no app can reach, but their state stays in here. So it
+ * goes with them: a menu that was open would otherwise open again by itself beside the button
+ * that comes back, and a dropdown would be created for a button nobody has used yet.
+ */
+watch(hasMenu, (value) => {
+  if (!value) {
+    isOpen.value = false
+    isDropdownCreated.value = false
+  }
+})
+
 /**
  * Creates the dropdown, then hands it the event that asked for it, so it opens, takes the focus and
  * picks its first or last item exactly as it does for every later click and key. Those reach the
@@ -224,7 +254,7 @@ const createDropdown = async (
 </script>
 
 <template>
-  <template v-if="documentUrl || mcpServer">
+  <template v-if="hasMenu">
     <ScalarButton
       :id="buttonId"
       ref="button"
@@ -387,19 +417,6 @@ const createDropdown = async (
   height: 12px;
   margin-inline-start: 4px;
   color: var(--scalar-color-3);
-}
-
-/*
- * On a phone the row of actions would not fit on one line beside the label of the authentication,
- * so Open in leaves the row there, for the pointer and for assistive technology alike. The row
- * needs about 425px with it, and the widest phones are 440px to 450px across, where a wider font
- * or a longer label would still wrap it. So it leaves on every phone, and comes back with room
- * to spare.
- */
-@container references-container (max-width: 480px) {
-  .operation-action.operation-open-in-button {
-    display: none;
-  }
 }
 
 /*

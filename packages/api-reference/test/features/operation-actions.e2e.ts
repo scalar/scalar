@@ -9,7 +9,7 @@ const MCP = { name: 'Scalar Galaxy', url: 'https://mcp.example.com/galaxy' }
 
 type Row = {
   operation: Locator
-  /** The row of actions: what the operation needs, then what the visitor can do with it */
+  /** The row of actions: the badges an author placed after the title, then what the visitor can do */
   row: Locator
   bar: Locator
   requestExample: Locator
@@ -50,8 +50,9 @@ const waitForRest = (target: Locator): Promise<void> =>
 
 /**
  * PUT /planets/{planetId} of the Galaxy, loaded from a public address and with an MCP server, so
- * the row holds everything it can: the authentication badge, Open in, Ask AI, Copy MCP URL and Copy
- * as Markdown. The operation is long enough to scroll through.
+ * the row holds every button it can: Open in, Ask AI, Copy MCP URL and Copy as Markdown. Its
+ * authentication badge sits in the header of the request example. The operation is long enough to
+ * scroll through.
  */
 const openUpdatePlanet = async (page: Page, configuration?: Partial<HtmlRenderingConfiguration>): Promise<Row> => {
   const example = await serveExample({ mcp: MCP, ...configuration })
@@ -143,16 +144,18 @@ test.describe('operation actions', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const { row, bar, requestExample } = await openUpdatePlanet(page)
 
-    // What the operation needs, then what the visitor can do with it. The apps and the installs
-    // are behind Open in, and Ask AI is a field that opens from its icon.
+    // What the visitor can do with the operation. The apps and the installs are behind Open in, and
+    // Ask AI is a field that opens from its icon.
     await expect(row.getByRole('button', { name: 'Open in', exact: true })).toBeVisible()
     const names = await row
       .getByRole('button')
       .evaluateAll((buttons) =>
         buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim()),
       )
-    expect(names).toEqual(['Auth Required', 'Open in', 'Copy MCP URL', 'Copy as Markdown'])
+    expect(names).toEqual(['Open in', 'Copy MCP URL', 'Copy as Markdown'])
     await expect(row.getByRole('textbox', { name: 'Ask AI Agent', exact: true })).toHaveCount(1)
+    // What the request needs to authenticate is with the request example, beside the client that sends it
+    await expect(requestExample.getByRole('button', { name: 'Auth Required', exact: true })).toBeVisible()
 
     const boxes = await readBoxes(page, {
       row,
@@ -169,26 +172,30 @@ test.describe('operation actions', () => {
     expect(boxes.card.y).toBeGreaterThanOrEqual(boxes.row.y + boxes.row.height)
   })
 
-  test('give the authentication the box of the icons, with the line between them in the middle', async ({ page }) => {
+  test('set Open in apart from the icons after it, with a line in the middle of the gap', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const { row } = await openUpdatePlanet(page)
-    const auth = row.getByRole('button', { name: 'Auth Required', exact: true })
+    const openIn = row.getByRole('button', { name: 'Open in', exact: true })
     const copy = row.getByRole('button', { name: 'Copy as Markdown', exact: true })
-    const label = row.locator('.operation-auth-label')
 
-    const boxes = await readBoxes(page, { auth, copy, label, buttons: row.locator('.operation-auth-buttons') })
+    const boxes = await readBoxes(page, { openIn, askAgent: row.locator('.agent-button-container'), copy })
     // As tall as an icon, and on its line
-    expect(boxes.auth.height).toBeCloseTo(boxes.copy.height, 0)
-    expect(centerY(boxes.auth)).toBeCloseTo(centerY(boxes.copy), 0)
-    // The line is drawn after the label, 8px from it and 8px from the first icon
-    const line = await label.evaluate((element) => {
+    expect(boxes.openIn.height).toBeCloseTo(boxes.copy.height, 0)
+    expect(centerY(boxes.openIn)).toBeCloseTo(centerY(boxes.copy), 0)
+
+    // Open in is a word among icons, so the gap after it is the 17px of the gap after the badges rather
+    // than the 2px between icons. The line is drawn in the middle of it, 8px from each of the two boxes
+    // that light up under the pointer.
+    expect(boxes.askAgent.x - (boxes.openIn.x + boxes.openIn.width)).toBeCloseTo(17, 0)
+    const line = await row.locator('.operation-open-in').evaluate((element) => {
       const style = getComputedStyle(element, '::after')
       const right = element.getBoundingClientRect().right - Number.parseFloat(style.right)
 
-      return { left: right - Number.parseFloat(style.width), right }
+      return { drawn: style.content !== 'none', left: right - Number.parseFloat(style.width), right }
     })
-    expect(line.left - (boxes.label.x + boxes.label.width)).toBeCloseTo(8, 0)
-    expect(boxes.buttons.x - line.right).toBeCloseTo(8, 0)
+    expect(line.drawn).toBe(true)
+    expect(line.left - (boxes.openIn.x + boxes.openIn.width)).toBeCloseTo(8, 0)
+    expect(boxes.askAgent.x - line.right).toBeCloseTo(8, 0)
 
     // It lights up under the pointer the way the icons do
     const backgroundOf = (locator: Locator): Promise<string> =>
@@ -196,8 +203,8 @@ test.describe('operation actions', () => {
     await copy.hover()
     const lit = await backgroundOf(copy)
     expect(lit).not.toBe('rgba(0, 0, 0, 0)')
-    await auth.hover()
-    await expect.poll(() => backgroundOf(auth)).toBe(lit)
+    await openIn.hover()
+    await expect.poll(() => backgroundOf(openIn)).toBe(lit)
   })
 
   test('name their icons once, in a tooltip that is not read out as a description as well', async ({ page }) => {
@@ -331,19 +338,21 @@ test.describe('operation actions', () => {
     const { operation, row } = await openUpdatePlanet(page)
     const copyMcpUrl = row.getByRole('button', { name: 'Copy MCP URL', exact: true })
 
-    // Open in leaves the row here, so the rest of it keeps to one line beside the authentication
+    // Open in leaves the row here, and the icons that are left keep to one line
     await expect(row.getByRole('button', { name: 'Open in', exact: true })).toBeHidden()
     await expect(copyMcpUrl).toBeVisible()
 
     const boxes = await readBoxes(page, {
       row,
       title: operation.getByRole('heading', { name: 'Update a planet' }),
+      askAgent: row.locator('.agent-button-container'),
       copyMcpUrl,
-      auth: row.getByRole('button', { name: 'Auth Required', exact: true }),
+      copy: row.getByRole('button', { name: 'Copy as Markdown', exact: true }),
     })
     expect(boxes.row.height).toBeLessThanOrEqual(40)
     expect(boxes.row.y + boxes.row.height).toBeLessThanOrEqual(boxes.title.y)
-    expect(centerY(boxes.copyMcpUrl)).toBeCloseTo(centerY(boxes.auth), 0)
+    expect(centerY(boxes.askAgent)).toBeCloseTo(centerY(boxes.copyMcpUrl), 0)
+    expect(centerY(boxes.copy)).toBeCloseTo(centerY(boxes.copyMcpUrl), 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   })
 

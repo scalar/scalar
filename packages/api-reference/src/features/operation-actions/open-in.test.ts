@@ -280,6 +280,54 @@ describe('open-in', () => {
       )
     })
 
+    it.each([
+      'https://cdn.scalar.com/openapi.json?api_key=secret',
+      'https://cdn.scalar.com/openapi.json?apiKey=secret',
+      'https://cdn.scalar.com/openapi.json?x-api-key=secret',
+      'https://cdn.scalar.com/openapi.json?key=secret',
+      'https://cdn.scalar.com/openapi.json?token=secret',
+      'https://cdn.scalar.com/openapi.json?version=2&access_token=secret',
+      'https://cdn.scalar.com/openapi.json?accessToken=secret',
+      'https://cdn.scalar.com/openapi.json?client_secret=secret',
+      'https://cdn.scalar.com/openapi.json?password=secret',
+      'https://cdn.scalar.com/openapi.json?auth=secret',
+      'https://cdn.scalar.com/openapi.json?API_KEY=secret',
+      // The name is read decoded
+      'https://cdn.scalar.com/openapi.json?api%5Fkey=secret',
+      // Raw files of private repositories
+      'https://raw.githubusercontent.com/scalar/galaxy/main/openapi.yaml?token=secret',
+      'https://gitlab.com/api/v4/projects/1/repository/files/openapi.yaml/raw?ref=main&private_token=secret',
+      // The key of an Azure function, and the key of a shared OneDrive file
+      'https://galaxy.azurewebsites.net/api/openapi/v3.json?code=secret',
+      'https://onedrive.live.com/download?resid=galaxy&authkey=secret',
+      // Presigned URLs
+      'https://galaxy.s3.amazonaws.com/openapi.json?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=secret&X-Amz-Signature=secret',
+      'https://galaxy.s3.amazonaws.com/openapi.json?X-Amz-Security-Token=secret',
+      'https://storage.googleapis.com/galaxy/openapi.json?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=secret&X-Goog-Signature=secret',
+      'https://galaxy.blob.core.windows.net/specs/openapi.json?sv=2022-11-02&sp=r&se=2030-01-01T00:00:00Z&sig=secret',
+      'https://d111111abcdef8.cloudfront.net/openapi.json?Expires=1700000000&Signature=secret&Key-Pair-Id=secret',
+    ])('returns nothing for %s, whose query carries a secret that would go to every app', (sourceUrl) => {
+      expect(getPublicDocumentUrl(sourceUrl, 'https://docs.scalar.com/reference')).toBeUndefined()
+    })
+
+    it('returns nothing for a relative source whose query carries a secret', () => {
+      expect(getPublicDocumentUrl('/openapi.json?token=secret', 'https://docs.scalar.com/reference')).toBeUndefined()
+    })
+
+    it.each([
+      'https://cdn.scalar.com/openapi.json?version=2',
+      'https://registry.scalar.com/@scalar/apis/galaxy?format=json',
+      'https://cdn.scalar.com/openapi.json?ref=main&lang=en',
+      // Names that only contain one of the words
+      'https://cdn.scalar.com/openapi.json?keyword=planets',
+      'https://cdn.scalar.com/openapi.json?author=marc',
+      'https://cdn.scalar.com/openapi.json?lang_code=en',
+      'https://cdn.scalar.com/openapi.json?monkey=true',
+      'https://cdn.scalar.com/openapi.json?X-Amz-SignedHeaders=host',
+    ])('returns the source %s, whose query carries no secret', (sourceUrl) => {
+      expect(getPublicDocumentUrl(sourceUrl, 'https://docs.scalar.com/reference')).toBe(sourceUrl)
+    })
+
     it('returns nothing for a relative source on a page that is not served over HTTP', () => {
       expect(getPublicDocumentUrl('/openapi.json', 'file:///Users/marc/reference.html')).toBeUndefined()
       expect(getPublicDocumentUrl('openapi.json', 'about:srcdoc')).toBeUndefined()

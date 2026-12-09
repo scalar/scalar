@@ -114,6 +114,7 @@ export const zhTw = {
     copyAsMarkdown: '複製為 Markdown',
     copied: '已複製',
     copyMarkdownFailed: '無法複製 Markdown',
+    preparingMarkdown: '正在準備 Markdown…',
     openIn: '開啟方式',
     openInApp: '在 {app} 中開啟',
 
@@ -121,6 +122,7 @@ export const zhTw = {
     copyLinkTo: '複製指向 {name} 的連結',
     copyToClipboard: '複製連結到剪貼簿',
     copyEndpointUrl: '複製端點 URL',
+    copyEndpointUrlFailed: '無法複製端點 URL',
     showMore: '顯示更多',
   },
   agent: {

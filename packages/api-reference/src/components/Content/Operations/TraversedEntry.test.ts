@@ -1,4 +1,5 @@
 import { getExampleContent } from '@scalar/blocks/operation/reference'
+import { consoleErrorSpy, consoleWarnSpy } from '@scalar/helpers/testing/console-spies'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -23,9 +24,10 @@ import {
 import { createServerWorkspaceStore } from '@scalar/workspace-store/server'
 import { dynamicReferencesDocument } from '@test/fixtures/dynamic-references'
 import type { ComponentProps } from '@test/utils/types'
-import { mount } from '@vue/test-utils'
+import { renderToString } from '@vue/server-renderer'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { type App, computed, createSSRApp, h, ref } from 'vue'
 
 vi.mock('@/plugins/hooks/usePluginManager', () => ({
   usePluginManager: () => ({
@@ -478,6 +480,58 @@ describe('TraversedEntry', () => {
     expect(operationComponent.props('method')).toBe('get')
     expect(operationComponent.props('id')).toBe('operation-1')
     expect(operationComponent.props('server')).toStrictEqual(mockServer)
+  })
+
+  it('hands each operation and webhook, nested ones too, the prompt the host makes for it', () => {
+    const nested = createMockOperation({ id: 'operation-2', title: 'Create User', method: 'post' })
+    const entries: TraversedEntry[] = [
+      createMockOperation(),
+      createMockWebhook(),
+      createMockTag({ children: [nested] }),
+    ]
+    const openInPrompt = (entry: TraversedOperation | TraversedWebhook): string => `Read the page about ${entry.title}`
+
+    const wrapper = mount(TraversedEntryComponent, {
+      props: { ...makeMockProps(entries), openInPrompt },
+    })
+
+    expect(
+      wrapper.findAllComponents({ name: 'Operation' }).map((operation) => operation.props('openInPrompt')),
+    ).toEqual(['Read the page about Get Users', 'Read the page about User Created', 'Read the page about Create User'])
+  })
+
+  it('renders Open in alike on the server and in the browser when the host makes the prompt', async () => {
+    const entries: TraversedEntry[] = [createMockOperation()]
+    const openInPrompt = (entry: TraversedOperation | TraversedWebhook): string => `Read the page about ${entry.title}`
+    const createApp = (apiDocument: typeof mockDocument & { 'x-scalar-original-source-url'?: string }): App =>
+      createSSRApp({
+        render: () => h(TraversedEntryComponent, { ...makeMockProps(entries), document: apiDocument, openInPrompt }),
+      })
+    const hydrationMessages = (): string[] =>
+      [...consoleWarnSpy.mock.calls, ...consoleErrorSpy.mock.calls]
+        .map((args) => args.map(String).join(' '))
+        .filter((message) => message.includes('Hydration'))
+
+    // A host can render on the server from a document it has at hand, where the browser loads it from a URL
+    // that the store records as its source, which is enough for Open in to show
+    const serverHtml = await renderToString(createApp(mockDocument))
+    const container = document.createElement('div')
+    container.innerHTML = serverHtml
+    document.body.append(container)
+    consoleWarnSpy.mockClear()
+    consoleErrorSpy.mockClear()
+
+    const app = createApp({ ...mockDocument, 'x-scalar-original-source-url': 'https://docs.example.com/openapi.json' })
+    try {
+      app.mount(container)
+      await flushPromises()
+
+      expect(serverHtml).toContain('operation-open-in')
+      expect(hydrationMessages()).toEqual([])
+    } finally {
+      app.unmount()
+      container.remove()
+    }
   })
 
   it('passes correct props to Tag component', () => {

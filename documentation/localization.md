@@ -166,6 +166,7 @@ In the modern layout, each operation shows its method and path in a bar under it
 - `operation.testRequestLoading` sets the status announced while the API Client downloads.
 - `operation.testRequestLoadFailed` sets the message shown when the download fails.
 - `actions.copyEndpointUrl` sets the label of the button that copies the path.
+- `actions.copyEndpointUrlFailed` sets the message shown when the path could not be copied.
 
 When using the standalone `CodeExample` component, pass `title` to show a localized title in the card header in place of the method and the `header` slot. The request example picker then sits beside the title.
 
@@ -175,6 +176,8 @@ In the modern layout, a row of actions sits beside the request bar of each opera
 
 - `actions.openIn` sets the label of the button that opens the menu, and the name of the group of apps in that menu.
 - `actions.openInApp` sets the label of one entry of that menu. Preserve the `{app}` placeholder, which becomes the name of the app, e.g. "Open in ChatGPT".
+- `actions.preparingMarkdown` sets what **Copy as Markdown** shows and announces while a copy takes a moment, in its tooltip or on the button.
 - `mcp.copyUrl` sets the accessible name and tooltip of the button that copies the URL of the MCP server.
 - `mcp.copyUrlFailed` sets the message shown when the URL of the MCP server could not be copied.
 - `mcp.installIn` sets the label of the menu entry that installs the MCP server in an editor. Preserve the `{app}` placeholder, which becomes the name of the editor, e.g. "Install in Cursor".
+- `agent.send` sets the accessible name of the button that sends the question typed into the Ask AI field. The row shows Ask AI when [Agent](configuration.md#agent) is enabled.

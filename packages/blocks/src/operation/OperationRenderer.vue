@@ -44,6 +44,7 @@ const {
   scrollTargetId,
   selectedClient,
   selectedExample,
+  getMarkdown,
 } = defineProps<
   OperationRendererProps &
     SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
@@ -133,6 +134,7 @@ const layoutProps = computed(
       document,
       eventBus,
       expansion,
+      getMarkdown,
       isWebhook,
       method,
       operation: operation.value,

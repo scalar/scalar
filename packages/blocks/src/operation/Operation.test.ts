@@ -1,7 +1,9 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { type VueWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref, shallowRef } from 'vue'
 
+import { CLIENT_LAUNCHER_SYMBOL, type ClientLauncher, type ClientLoadingStatus } from './client-launcher'
 import Operation from './Operation.vue'
 
 /**
@@ -74,6 +76,29 @@ describe('Operation', () => {
     await flushPromises()
 
     expect(methodColor(wrapper)).not.toBe(light)
+    wrapper.unmount()
+  })
+
+  it('hands Test Request to onTestRequest, not to the launcher of an API reference around it', async () => {
+    // An API reference provides its launcher to everything it renders, its slots and plugin views included
+    const open = vi.fn<ClientLauncher['open']>()
+    const launcher: ClientLauncher = {
+      status: ref<ClientLoadingStatus>('idle'),
+      origin: shallowRef<HTMLElement | null>(null),
+      open,
+    }
+    const onTestRequest = vi.fn()
+    const wrapper = mount(Operation, {
+      props: { store: await createStore(), path: '/users', method: 'get', onTestRequest },
+      global: { provide: { [CLIENT_LAUNCHER_SYMBOL]: launcher } },
+    })
+    await flushPromises()
+
+    // The class is the hook themes style Test Request by
+    await wrapper.get('button.show-api-client-button').trigger('click')
+
+    expect(onTestRequest).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ path: '/users', method: 'get' }))
+    expect(open).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

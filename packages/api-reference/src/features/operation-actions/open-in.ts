@@ -192,6 +192,30 @@ const isPrivateHost = (protocol: string, hostname: string): boolean => {
 }
 
 /**
+ * A word that marks a query parameter as one that carries a secret: an API key, a token, a password,
+ * or what signs a presigned URL, such as the `X-Amz-Signature` of S3, the `X-Goog-Credential` of
+ * Google Cloud Storage or the `sig` of an Azure shared access signature.
+ */
+const SECRET_WORD =
+  /^(?:[a-z\d]*(?:token|secret|password|passwd|signature|credential)s?|(?:api|access|auth|private|secret)?key|sig|auth|authorization|jwt|pwd)$/
+
+/**
+ * Whether a query parameter carries a secret.
+ *
+ * The name is read word by word, so `apiKey`, `x-api-key` and `private_token` count as much as
+ * `api_key` and `token` do, while `keyword` and `author` do not.
+ */
+const isSecretParameter = (name: string): boolean =>
+  // Azure Functions take their key as `?code=`. Only the whole name counts: `lang_code` is no key.
+  name.toLowerCase() === 'code' ||
+  name
+    // `accessToken` becomes `access Token`, so its words split like those of `access_token`.
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z\d]+/)
+    .some((word) => SECRET_WORD.test(word))
+
+/**
  * Returns the absolute URL of the OpenAPI document when an app outside the visitor's machine could
  * fetch it, and `undefined` otherwise.
  *
@@ -199,8 +223,10 @@ const isPrivateHost = (protocol: string, hostname: string): boolean => {
  * or on a private network, one that was dropped in as a file, or one that only lives in the memory
  * of the page is out of their reach, so there is nothing useful to hand them.
  *
- * A URL that carries a user name or a password is left out as well: the prompt is sent to every app
- * of the menu, and the credentials would go with it.
+ * A URL that carries credentials is left out as well, whether as a user name and a password or in
+ * the query (an API key, a token, the signature of a presigned URL): the URL is written into the
+ * prompt of every app of the menu, and the credentials would go with it to whichever app the
+ * visitor opens.
  *
  * @param sourceUrl - Where the document was loaded from. It may be relative to the page.
  * @param baseUrl - What a relative source is resolved against: the base URL of the page showing the
@@ -211,6 +237,7 @@ const isPrivateHost = (protocol: string, hostname: string): boolean => {
  * getPublicDocumentUrl('/openapi.json', 'https://docs.example.com/reference') // 'https://docs.example.com/openapi.json'
  * getPublicDocumentUrl('/openapi.json', 'http://localhost:3000/reference') // undefined
  * getPublicDocumentUrl('http://192.168.1.20/openapi.json') // undefined
+ * getPublicDocumentUrl('https://cdn.example.com/openapi.json?api_key=secret') // undefined
  */
 export const getPublicDocumentUrl = (sourceUrl: string | undefined, baseUrl?: string): string | undefined => {
   if (!sourceUrl) {
@@ -227,6 +254,13 @@ export const getPublicDocumentUrl = (sourceUrl: string | undefined, baseUrl?: st
 
     // Checked after resolving, because a relative source takes the user name and password of the page.
     if (url.username || url.password) {
+      return undefined
+    }
+
+    // A secret in the query would go with the prompt just the same, and so would a presigned URL the
+    // document redirected to, because the store records where a redirect ends. The app needs the
+    // secret to fetch the document, so the URL is left out rather than handed over without it.
+    if (Array.from(url.searchParams.keys()).some(isSecretParameter)) {
       return undefined
     }
 

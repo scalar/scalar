@@ -3,6 +3,9 @@ import { serveExample } from '@test/utils/serve-example'
 
 const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
 
+/** The same path with hyphenated variables, which a browser may break a line inside */
+const LONG_HYPHENATED_PATH = '/organizations/{organization-id}/warehouses/{warehouse-id}/inventory/{item-id}/movements'
+
 /**
  * How far under the row of actions the request example starts: 16px, less the 5.75px it is lifted by so
  * that the title of its card lines up with the first line of the description beside it
@@ -41,16 +44,19 @@ const createContent = ({ nested = false }: { nested?: boolean } = {}) => ({
   },
 })
 
-/** A single operation whose path is far too long for one line of a phone screen */
-const longPathContent = {
+/** A single operation with this path, which is far too long for one line of a phone screen */
+const createLongPathContent = (path: string): Record<string, unknown> => ({
   openapi: '3.1.1',
   info: { title: 'Inventory API', version: '1.0.0' },
   paths: {
-    [LONG_PATH]: {
+    [path]: {
       get: { summary: 'List movements', responses: { '200': { description: 'The movements of the item.' } } },
     },
   },
-}
+})
+
+/** A single operation whose path is far too long for one line of a phone screen */
+const longPathContent = createLongPathContent(LONG_PATH)
 
 const topOf = (locator: Locator): Promise<number> =>
   locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
@@ -287,6 +293,40 @@ test.describe('request bar', () => {
     await expect.poll(() => isUncovered(testRequest)).toBe(true)
   })
 
+  test('moves a hyphenated path variable to the next line whole', async ({ page }) => {
+    const example = await serveExample({ content: createLongPathContent(LONG_HYPHENATED_PATH) })
+    await page.goto(example)
+
+    const path = page
+      .getByRole('region', { name: 'List movements', exact: true })
+      .locator('.operation-request-bar-path')
+    await expect(path).toHaveText(LONG_HYPHENATED_PATH)
+
+    // A line may break after a hyphen, which must not split a variable that fits on the next line
+    for (let width = 320; width <= 1280; width += 20) {
+      await page.setViewportSize({ width, height: 900 })
+
+      // The variables drawn over two lines, although each would fit on one line with its slash. The
+      // pixel of room keeps a variable that only just fits from counting, since it may have to break.
+      const split = await path.evaluate((element) => {
+        const width = element.getBoundingClientRect().width
+
+        return [...element.querySelectorAll<HTMLElement>('.operation-request-bar-variable')]
+          .filter((variable) => {
+            const rects = [...variable.getClientRects()]
+            const lines = new Set(rects.map((rect) => Math.round(rect.top)))
+            const slash = variable.previousElementSibling?.getBoundingClientRect().width ?? 0
+            const length = rects.reduce((sum, rect) => sum + rect.width, 0)
+
+            return lines.size > 1 && length + slash < width - 1
+          })
+          .map((variable) => variable.textContent)
+      })
+
+      expect(split, `at ${width}px`).toStrictEqual([])
+    }
+  })
+
   test('keeps a long translated Test label and the path inside the page at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const label = 'Try this endpoint in the interactive API client'
@@ -307,6 +347,28 @@ test.describe('request bar', () => {
     expect((await path.boundingBox())!.width).toBeGreaterThan(0)
     expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
   })
+
+  // The direction comes with the language, or is set on its own. The bar follows the direction either way.
+  for (const [name, localization] of [
+    ['in Arabic', { locale: 'ar' }],
+    ['when the direction is set to right to left', { direction: 'rtl' }],
+  ] as const) {
+    test(`keeps the method and the path at the start of the bar ${name}`, async ({ page }) => {
+      const example = await serveExample({ content: createContent(), localization })
+      await page.goto(`${example}#tag/projects/POST/projects`)
+
+      const bar = page.getByRole('region', { name: 'Create project', exact: true }).locator('.operation-request-bar')
+      await expect(bar).toBeInViewport()
+
+      const barBox = (await bar.boundingBox())!
+      const methodBox = (await bar.locator('.operation-request-bar-method').boundingBox())!
+      const pathBox = (await bar.locator('.operation-request-bar-path').boundingBox())!
+
+      // The address still reads left to right, and ends at the 12px the bar keeps at its start, on the right
+      expect(methodBox.x).toBeLessThan(pathBox.x)
+      expect(barBox.x + barBox.width - (pathBox.x + pathBox.width)).toBeCloseTo(12, 0)
+    })
+  }
 
   test('stops following when a registered header leaves too little room', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 510 })
@@ -339,17 +401,17 @@ test.describe('request bar', () => {
   })
 
   test('keeps the method legible against the rendered bar background', async ({ page }) => {
-    const example = await serveExample({
-      content: createContent(),
-      darkMode: false,
-      customCss: '.light-mode { --scalar-background-1: #ccc; --scalar-background-2: #ccc; }',
-    })
+    const customCss = '.light-mode { --scalar-background-1: #ccc; --scalar-background-2: #ccc; }'
+    const example = await serveExample({ content: createContent(), darkMode: false, customCss })
     await page.goto(`${example}#tag/projects/POST/projects`)
 
     const method = page
       .getByRole('region', { name: 'Create project', exact: true })
       .locator('.operation-request-bar')
       .getByText('post', { exact: true })
+    /** The color the bar picked for its method, which stays empty until it has measured the palette */
+    const readableColor = (): Promise<string> =>
+      method.evaluate((label) => label.style.getPropertyValue('--operation-request-bar-method-readable'))
     const measureContrast = (): Promise<number> =>
       method.evaluate((label) => {
         const canvas = document.createElement('canvas').getContext('2d')!
@@ -368,16 +430,20 @@ test.describe('request bar', () => {
         const foreground = luminance(getComputedStyle(label).color)
         return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
       })
+    await expect.poll(readableColor).not.toBe('')
     await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
 
     const relativeColor = await method.evaluate((label) => getComputedStyle(label).color)
 
-    // Exercise the non-relative CSS color used by browsers without relative OKLab.
-    await page.addStyleTag({
-      content:
-        '.operation-request-bar-method { --operation-request-bar-method-preferred: var(--operation-request-bar-method-color) !important; }',
+    // Exercise the non-relative CSS color used by browsers without relative OKLab. Such a browser has
+    // the plain color from the start, and the bar measures the palette when it mounts.
+    const plainColorExample = await serveExample({
+      content: createContent(),
+      darkMode: false,
+      customCss: `${customCss} .operation-request-bar-method { --operation-request-bar-method-preferred: var(--operation-request-bar-method-color) !important; }`,
     })
-    await page.setViewportSize({ width: 1180, height: 900 })
+    await page.goto(`${plainColorExample}#tag/projects/POST/projects`)
+    await expect.poll(readableColor).not.toBe('')
     await expect(method).not.toHaveCSS('color', relativeColor)
     await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
   })

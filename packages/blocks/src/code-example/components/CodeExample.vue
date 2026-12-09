@@ -258,6 +258,8 @@ const emit = defineEmits<{
 
 defineSlots<{
   'header': () => unknown
+  /** Rendered at the end of the header, before the client picker, with a line between them */
+  'header-actions'?: () => unknown
   /** Rendered at the start of the footer, only while the example picker does not need that space */
   'footer-start'?: () => unknown
   'footer': ({ exampleName }: { exampleName: string }) => unknown
@@ -402,6 +404,9 @@ const clients = computed(() =>
 const clientCount = computed(() =>
   clients.value.reduce((total, group) => total + group.options.length, 0),
 )
+
+/** Webhooks are sent by the API, so there is no client to pick */
+const hasClientPicker = computed(() => !isWebhook && clientCount.value > 0)
 
 /** The locally selected client which would include code samples from this operation only */
 const localSelectedClient = ref<ClientOption | CustomClientOption | undefined>(
@@ -659,13 +664,23 @@ const id = useId()
           v-html="generateLabel()" />
         <slot name="header" />
       </template>
-      <!-- Client picker -->
+      <!-- Whatever the caller adds, such as the authentication the request needs, then the client picker -->
       <template
-        v-if="!isWebhook && clientCount"
+        v-if="$slots['header-actions'] || hasClientPicker"
         #actions>
-        <!-- Multiple clients: render a dropdown to switch between them -->
+        <slot name="header-actions" />
+        <span
+          v-if="$slots['header-actions'] && hasClientPicker"
+          aria-hidden="true"
+          class="request-card-header-divider" />
+        <!--
+          Multiple clients: render a dropdown to switch between them. The picker keeps its label on
+          one line and gives no room away: whatever is beside it does. Only a label wider than the
+          whole card ends in an ellipsis, and the name of the button still says it in full. (No
+          comment inside the slot: the popover hands its props to the one element the slot renders.)
+        -->
         <ScalarCombobox
-          v-if="clientCount > 1"
+          v-if="hasClientPicker && clientCount > 1"
           v-slot="{ open }"
           class="max-h-80"
           :filterFn="filterClientsByQuery"
@@ -677,10 +692,10 @@ const id = useId()
           @update:modelValue="selectClient($event as ClientOption)">
           <ScalarButton
             :aria-label="clientPickerAriaLabel"
-            class="text-c-2 hover:text-c-1 flex h-full w-fit gap-1.5 px-0.5 py-0 text-base font-normal"
+            class="text-c-2 hover:text-c-1 flex h-full w-fit max-w-full shrink-0 gap-1.5 px-0.5 py-0 text-base font-normal"
             data-testid="client-picker"
             variant="ghost">
-            {{ localSelectedClient?.title }}
+            <span class="truncate">{{ localSelectedClient?.title }}</span>
             <!--
               Follow this picker's own state. The `ui-open:` variant also matches any open
               Headless UI ancestor, such as an expanded operation in the classic layout.
@@ -693,10 +708,10 @@ const id = useId()
         </ScalarCombobox>
         <!-- Single client: just show its label, no need for a dropdown -->
         <span
-          v-else
-          class="text-c-2 flex h-full w-fit items-center px-0.5 py-0 text-base font-normal"
+          v-else-if="hasClientPicker"
+          class="text-c-2 flex h-full w-fit max-w-full shrink-0 items-center px-0.5 py-0 text-base font-normal"
           data-testid="client-picker">
-          {{ localSelectedClient?.title }}
+          <span class="truncate">{{ localSelectedClient?.title }}</span>
         </span>
       </template>
     </ScalarCardHeader>
@@ -816,28 +831,67 @@ const id = useId()
   margin-right: 6px;
 }
 /*
- * The title and example picker share the room left by the client picker. A long translated
- * title wraps inside that room, and a long example name truncates inside its button.
+ * The title and example picker share the room left by the controls at the end of the header: what
+ * the caller adds, such as the authentication, and the client picker. A long translated title wraps
+ * inside that room, and a long example name truncates inside its button. The room has a floor,
+ * enough for "Request", the separator and the picker's own 3rem: on a narrow card the controls move
+ * onto a line of their own, as they do in any card header, instead of squeezing the title down to a
+ * letter per line.
  */
-.request-card .request-card-header--titled {
-  flex-wrap: nowrap;
-}
 .request-card-header--titled :deep(.scalar-card-header-title) {
   display: flex;
   flex: 1 1 0;
   align-items: center;
+  min-width: min(100%, 7.5rem);
 }
+/*
+ * Without the example picker the floor is the longest word of the title itself, so the controls stay
+ * beside any title that fits, whatever its language and font, and move down only for one that does
+ * not. The cap stops a word wider than the card from widening the header: that word breaks instead.
+ * A browser without `:has()` keeps the fixed floor above, which only moves the controls down sooner.
+ */
+.request-card-header--titled
+  :deep(.scalar-card-header-title:not(:has(.request-card-title-picker))) {
+  min-width: auto;
+  max-width: 100%;
+}
+/*
+ * Controls that move onto a line of their own keep the height of the header's line. Beside the
+ * title the line stretches them to it, but a client picker alone on its line would otherwise be only
+ * as tall as its text. Each control keeps its label on one line (see the picker, and the
+ * authentication the operation adds), so the line never grows past this either.
+ */
 .request-card-header--titled :deep(.scalar-card-header-title + *) {
   flex-shrink: 0;
+  min-height: 22px;
 }
+/*
+ * A word breaks only when it is wider than its line, so the floor above holds whole words. Chinese
+ * and Japanese text may otherwise break between any two characters, which would let a two-character
+ * title stack one character per line instead of moving the controls down.
+ */
 .request-card-title {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: keep-all;
 }
 .request-card-title-separator {
   flex-shrink: 0;
   margin-inline-start: 6px;
   color: var(--scalar-color-3);
+}
+/*
+ * The line between what the caller adds and the client picker, as tall as the lines in the row of
+ * actions beside the request bar. With the pickers' own padding, the text on either side keeps
+ * 8px from it.
+ */
+.request-card-header-divider {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin-inline: 6px;
+  background: var(--scalar-border-color);
 }
 /* The picker's own padding would make the header taller than one without a picker */
 .request-card-header--titled :deep(.request-card-title-picker) {

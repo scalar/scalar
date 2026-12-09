@@ -17,6 +17,7 @@ import { useSchemaExpansion } from '../schema/expansion'
 import { getOperationPath } from '../shared/get-operation-path'
 import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
+import { CLIENT_LAUNCHER_SYMBOL } from './client-launcher'
 import OperationRenderer from './OperationRenderer.vue'
 import { REQUEST_BAR_THEME } from './request-bar-context'
 import type { OperationProps, OperationRendererProps } from './types'
@@ -128,6 +129,14 @@ provide(
   computed(() => [String(darkMode), String(hostClassChanges.value)]),
 )
 
+/**
+ * Test Request in this block belongs to `onTestRequest`, which hears it over the block's own event
+ * bus. Inside an API reference (in one of its slots or a plugin view) the button would otherwise
+ * find the reference's launcher and open the reference's client instead, so we hide that launcher
+ * from everything in the block.
+ */
+provide(CLIENT_LAUNCHER_SYMBOL, null)
+
 const subscriptions = [
   subscribeSelections(eventBus, () => store),
   eventBus.on('ui:open:client-modal', (request) => {
@@ -193,8 +202,15 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
 <style scoped>
 .operation-container {
   container: references-container / inline-size;
-  --refs-viewport-height: 100dvh;
-  --refs-viewport-offset: 0px;
+  /*
+   * The request bar stays in view while its operation scrolls, and in a wide block the row of
+   * actions and the examples do too. A page with a fixed or sticky header gives its height in
+   * `--scalar-custom-header-height`, as it would for API Reference, so they come to rest below
+   * that header instead of under it. API Reference adds `--scalar-header-height` as well, but
+   * themes set that one for a header of the reference's own, which the block does not have.
+   */
+  --refs-viewport-offset: var(--scalar-custom-header-height, 0px);
+  --refs-viewport-height: calc(100dvh - var(--refs-viewport-offset));
 
   background-color: var(--scalar-background-1);
   color: var(--scalar-color-1);

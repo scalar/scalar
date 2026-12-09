@@ -184,8 +184,21 @@ function moveActive(dir: 1 | -1) {
   if (nextItem?.id) active.value = nextItem.id
 }
 
-/** Close the dropdown if the user clicks outside of the menu and button */
-onClickOutside(menuRef, handleClose, {
+/**
+ * Closes the dropdown after a click outside of the menu and the target, and leaves the focus
+ * where that click put it.
+ *
+ * The press has already focused whatever it landed on by the time the click arrives. Sending the
+ * focus back to the target would take it from there, and would scroll the page back to a target
+ * the visitor may have scrolled far away from while the menu stayed open. Native popovers leave
+ * the focus alone on a light dismiss too. Escape, Tab and choosing an item still return the focus
+ * to the target (see `handleClose`).
+ */
+const handleClickOutside = (): void => {
+  open.value = false
+}
+
+onClickOutside(menuRef, handleClickOutside, {
   ignore: [computed(() => floatingRef.value?.targetRef)],
 })
 
