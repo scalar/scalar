@@ -1,5 +1,7 @@
 import { isObject } from '@scalar/helpers/object/is-object'
+import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import { createMarkdownSerializer } from '@scalar/markdown'
+import { getDocumentationBaseUri } from '@scalar/workspace-store/helpers/documentation-url'
 import {
   forEachPathItemOperation,
   getResolvedPathItem,
@@ -190,9 +192,12 @@ export const createDocumentRenderer = (): ((
         list(metadata),
         ...(await description(info.description)),
       )
-      if (document.externalDocs?.url) {
-        const { url, description: label } = document.externalDocs
-        nodes.push(paragraph(link(url, label ?? url)))
+      const { externalDocs } = document
+      if (externalDocs?.url) {
+        const { url, description: label } = externalDocs
+        const baseUrl = getDocumentationBaseUri(externalDocs)
+        const destination = baseUrl ? makeUrlAbsolute(url, { baseUrl }) : url
+        nodes.push(paragraph(link(destination, label?.trim() || url)))
       }
       if (whole) {
         const contents: RootContent[] = []

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { parseYaml } from '@scalar/json-magic/bundle/plugins/node'
 import { parseMarkdown } from '@scalar/markdown'
+import type { ExternalDocumentationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
@@ -818,8 +819,8 @@ Test description`
   })
 
   it('renders the external docs of the API', async () => {
-    const render = async (externalDocs?: Record<string, string>) =>
-      await createMarkdownFromOpenApi({
+    const render = (externalDocs?: ExternalDocumentationObject): Promise<string> =>
+      createMarkdownFromOpenApi({
         openapi: '3.1.1',
         info: { title: 'Test API', version: '1.0.0', description: 'Pets.' },
         externalDocs,
@@ -828,8 +829,24 @@ Test description`
 
     const withLabel = await render({ url: 'https://docs.example.com', description: 'Guides' })
     expect(withLabel).toContain('Pets.\n\n[Guides](https://docs.example.com)')
-    expect(await render({ url: 'https://docs.example.com' })).toContain('Pets.\n\n<https://docs.example.com>')
+    for (const description of [undefined, '', ' \t ']) {
+      expect(await render({ url: 'https://docs.example.com', description })).toContain(
+        'Pets.\n\n<https://docs.example.com>',
+      )
+    }
     expect(await render()).not.toContain('docs.example.com')
+  })
+
+  it('resolves the external docs URL against the OpenAPI 3.2 document identity', async () => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.2.1',
+      $self: 'https://api.example.com/v2/openapi.yaml',
+      info: { title: 'Test API', version: '1.0.0' },
+      externalDocs: { url: './guide.html', description: 'Guide' },
+      paths: {},
+    })
+
+    expect(markdown).toContain('[Guide](https://api.example.com/v2/guide.html)')
   })
 
   it('renders only one operation by path and method', async () => {
@@ -1558,6 +1575,9 @@ paths:
 info:
   title: Url Ref API
   version: 1.0.0
+externalDocs:
+  url: './guide.html'
+  description: Guide
 paths:
   /users:
     get:
@@ -1616,6 +1636,7 @@ paths:
       expect(result).toContain('List users')
       expect(result).toContain('id')
       expect(result).toContain('name')
+      expect(result).toContain(`[Guide](http://127.0.0.1:${port}/guide.html)`)
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error?: Error) => {
