@@ -71,6 +71,7 @@ describe('traverse-webhooks', () => {
       expect(tagsMap.get('webhook-tag')?.entries[0]).toEqual({
         type: 'webhook',
         ref: '#/webhooks/test-webhook/post',
+        operationId: 'testWebhook',
         isDeprecated: false,
         id: 'webhook-tag-post-test-webhook',
         title: 'Test Webhook',
@@ -119,6 +120,7 @@ describe('traverse-webhooks', () => {
         method: 'post',
         type: 'webhook',
         ref: '#/webhooks/untagged-webhook/post',
+        operationId: 'untaggedWebhook',
       })
     })
 
@@ -308,6 +310,7 @@ describe('traverse-webhooks', () => {
       expect(result[0]).toEqual({
         type: 'webhook',
         ref: '#/webhooks/deprecated-webhook/post',
+        operationId: 'deprecatedWebhook',
         id: 'untagged-post-deprecated-webhook',
         isDeprecated: true,
         title: 'Deprecated Webhook',
@@ -357,6 +360,7 @@ describe('traverse-webhooks', () => {
           {
             type: 'webhook',
             ref: '#/webhooks/multi-method-webhook/post',
+            operationId: 'postWebhook',
             isDeprecated: false,
             id: 'untagged-post-multi-method-webhook',
             title: 'POST Webhook',
@@ -366,6 +370,7 @@ describe('traverse-webhooks', () => {
           {
             type: 'webhook',
             ref: '#/webhooks/multi-method-webhook/get',
+            operationId: 'getWebhook',
             isDeprecated: false,
             id: 'untagged-get-multi-method-webhook',
             title: 'GET Webhook',

@@ -98,6 +98,7 @@ export const TraversedOperationSchemaDefinition = compose(
     ref: Type.String(),
     method: Type.String(),
     path: Type.String(),
+    operationId: Type.Optional(Type.String()),
     isDeprecated: Type.Optional(Type.Boolean()),
     badges: Type.Optional(Type.Array(XBadgeSchema)),
     children: Type.Optional(Type.Array(TraversedEntryObjectRef)),
@@ -111,6 +112,8 @@ export type TraversedOperation = BaseSchema & {
   ref: string
   method: OperationMethod
   path: string
+  /** OpenAPI operation ID, available before lazy operation content loads. */
+  operationId?: string
   isDeprecated?: boolean
   /** Badges from the `x-badges` extension of the operation */
   badges?: XBadge[]
@@ -246,6 +249,7 @@ export const TraversedWebhookSchemaDefinition = compose(
     ref: Type.String(),
     method: Type.String(),
     name: Type.String(),
+    operationId: Type.Optional(Type.String()),
     isDeprecated: Type.Optional(Type.Boolean()),
     badges: Type.Optional(Type.Array(XBadgeSchema)),
   }),
@@ -259,6 +263,8 @@ export type TraversedWebhook = BaseSchema & {
   ref: string
   method: OperationMethod
   name: string
+  /** OpenAPI operation ID, available before lazy operation content loads. */
+  operationId?: string
   isDeprecated?: boolean
   /** Badges from the `x-badges` extension of the webhook operation */
   badges?: XBadge[]

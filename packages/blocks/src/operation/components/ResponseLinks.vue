@@ -4,10 +4,7 @@ import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getOperationEntries } from '@scalar/workspace-store/navigation'
-import type {
-  LinkObject,
-  OpenApiDocument,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed, inject, useId } from 'vue'
 
 import {
@@ -16,6 +13,7 @@ import {
   useSchemaExpansion,
 } from '../../schema/expansion'
 
+import type { ResolvedResponseLink } from '../helpers/get-resolved-response-links'
 import { getResponseLinkTarget } from '../helpers/get-response-link-target'
 import { NAVIGATION_HREF } from '../helpers/navigation-href'
 import { useLocalization } from '../localization'
@@ -36,7 +34,7 @@ const {
   eventBus: WorkspaceEventBus | null
   expandAllSchemaProperties?: boolean
   expansion?: SchemaExpansionStore
-  links: [name: string, link: LinkObject][]
+  links: ResolvedResponseLink[]
   schemaKeyboardNav?: boolean
 }>()
 
@@ -45,7 +43,7 @@ const { translate } = useLocalization()
 const expansion = expansionProp ?? useSchemaExpansion()
 const anonymousKey = useId()
 const nodeKey = computed(() =>
-  toNodeKey([...(breadcrumb ?? [anonymousKey]), '~links']),
+  toNodeKey([...(breadcrumb ?? [anonymousKey]), '~response-links']),
 )
 const isOpen = computed(() =>
   expansion.isExpanded(nodeKey.value, {
@@ -62,10 +60,11 @@ const items = computed(() => {
   const navigation = document?.['x-scalar-navigation']
   const entries = href && navigation ? getOperationEntries(navigation) : null
 
-  return links.map(([name, link]) => {
+  return links.map((resolved) => {
+    const { name, link } = resolved
     const target =
       document && entries
-        ? getResponseLinkTarget(document, entries, link)
+        ? getResponseLinkTarget(document, entries, resolved)
         : undefined
 
     const metadata = Object.entries(link.parameters ?? {}).map(

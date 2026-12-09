@@ -23,10 +23,8 @@ import type {
   ApiReferenceEvents,
   WorkspaceEventBus,
 } from '@scalar/workspace-store/events'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getXBadges } from '@scalar/workspace-store/schemas/extensions/get-x-badges'
 import type {
-  LinkObject,
   OpenApiDocument,
   ParameterObject,
   ResponseObject,
@@ -37,6 +35,7 @@ import { computed, inject, ref, useTemplateRef, watch } from 'vue'
 
 import { useLocalization } from '../localization'
 import { resolveMediaType } from '../helpers/resolve-media-type'
+import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links'
 import type { OperationRendererProps } from '../types'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
 import { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
@@ -180,22 +179,12 @@ const headers = computed<ResponseObject['headers'] | null>(() =>
   'headers' in parameter && parameter.headers ? parameter.headers : null,
 )
 
-const responseLinks = computed<[string, LinkObject][]>(() => {
-  if (!('links' in parameter) || !parameter.links) {
-    return []
-  }
-  return Object.entries(parameter.links).flatMap(([linkName, reference]) => {
-    const link = getResolvedRef(reference)
-    if (!link || '$ref' in link) {
-      return []
-    }
-    const description =
-      '$ref' in reference && !document?.openapi.startsWith('3.0.')
-        ? (reference.description ?? link.description)
-        : link.description
-    return [[linkName, { ...link, description }]]
-  })
-})
+const responseLinks = computed(() =>
+  getResolvedResponseLinks(
+    'links' in parameter ? parameter.links : undefined,
+    document,
+  ),
+)
 
 /** Raw schema (possibly with $ref) for the selected content type or param. */
 const baseSchema = computed(() => {

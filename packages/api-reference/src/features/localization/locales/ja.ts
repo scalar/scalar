@@ -88,6 +88,7 @@ export const ja = {
     callbacks: 'コールバック',
   },
   response: {
+    links: 'リンク',
     xmlGenerationLimit:
       'XML の例が生成の上限を超えています。ペイロード全体を表示するには、シリアライズ済みの XML の例を指定してください。',
     xmlGenerationFailed: 'XML の例を生成できません：{message}',

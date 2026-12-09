@@ -3,7 +3,9 @@ import { createNavigation } from '@scalar/workspace-store/navigation'
 import type { OpenApiDocument, OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
+import { type SchemaExpansionStore, createSchemaExpansionStore } from '../../schema/expansion'
 import { NAVIGATION_HREF } from '../helpers/navigation-href'
 import OperationResponses from './OperationResponses.vue'
 
@@ -33,7 +35,19 @@ const createDocument = (): OpenApiDocument => {
 
 const mountResponses = (
   responses: OperationObject['responses'],
-  { routing = true, collapsableItems = false, expandAllSchemaProperties = true } = {},
+  {
+    routing = true,
+    collapsableItems = false,
+    expandAllSchemaProperties = true,
+    document = createDocument(),
+    expansion,
+  }: {
+    routing?: boolean
+    collapsableItems?: boolean
+    expandAllSchemaProperties?: boolean
+    document?: OpenApiDocument
+    expansion?: SchemaExpansionStore
+  } = {},
 ) => {
   const eventBus = createWorkspaceEventBus()
   const navigated: string[] = []
@@ -42,8 +56,10 @@ const mountResponses = (
   const wrapper = mount(OperationResponses, {
     props: {
       responses,
-      document: createDocument(),
+      breadcrumb: ['op'],
+      document,
       eventBus,
+      expansion,
       options: {
         expandAllSchemaProperties,
         hideModels: false,
@@ -62,20 +78,24 @@ const mountResponses = (
 
 describe('OperationResponses', () => {
   it('reveals link details on a response with no body and navigates to the documented operation', async () => {
+    const annotatedLink = {
+      $ref: '#/components/links/ReadStar',
+      description: 'Read the **created star**.',
+      '$ref-value': {
+        operationId: 'getStar',
+        description: 'Default description',
+        parameters: { 'path.id': '$response.body#/id', offset: 0, archived: false },
+        requestBody: null,
+      },
+    }
     const { wrapper, navigated } = mountResponses(
       {
         '201': {
           description: 'Created',
           links: {
             ReadStar: {
-              $ref: '#/components/links/ReadStar',
-              description: 'Read the **created star**.',
-              '$ref-value': {
-                operationId: 'getStar',
-                description: 'Default description',
-                parameters: { 'path.id': '$response.body#/id', offset: 0, archived: false },
-                requestBody: null,
-              },
+              $ref: '#/components/links/AnnotatedReadStar',
+              '$ref-value': annotatedLink,
             },
           },
         },
@@ -148,6 +168,134 @@ describe('OperationResponses', () => {
       },
     })
     expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Limits', 'Query', 'Webhook'])
+  })
+
+  it('follows URI references to the retrieval URL and the canonical OpenAPI document URL', () => {
+    const document = Object.assign(createDocument(), {
+      'x-scalar-original-source-url': 'https://example.test/input/catalog.yaml',
+      $self: '../canonical/stars.yaml',
+    })
+    const pointer = '#/paths/~1stars~1%7Bid%7D/get'
+    const { wrapper } = mountResponses(
+      {
+        '200': {
+          links: {
+            Retrieval: { operationRef: `https://example.test/input/catalog.yaml${pointer}` },
+            Canonical: { operationRef: `https://example.test/canonical/stars.yaml${pointer}` },
+            Relative: { operationRef: `./stars.yaml${pointer}` },
+            Outside: { operationRef: `other.yaml${pointer}` },
+          },
+        },
+      },
+      { document },
+    )
+
+    expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Retrieval', 'Canonical', 'Relative'])
+  })
+
+  it('keeps fragments in reusable external links scoped to their source document', () => {
+    const document = Object.assign(createDocument(), {
+      'x-scalar-original-source-url': 'https://example.test/apis/catalog.yaml',
+      'x-ext-urls': { outside: 'outside.yaml' },
+    })
+    const pointer = '#/paths/~1stars~1%7Bid%7D/get'
+    const { wrapper } = mountResponses(
+      {
+        '200': {
+          links: {
+            Outside: { $ref: '#/x-ext/outside/components/links/Outside', '$ref-value': { operationRef: pointer } },
+            Return: {
+              $ref: '#/x-ext/outside/components/links/Return',
+              '$ref-value': { operationRef: `./catalog.yaml${pointer}` },
+            },
+          },
+        },
+      },
+      { document },
+    )
+
+    expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Return'])
+    expect(wrapper.get('ul[aria-labelledby]').get('li').text()).toContain(pointer)
+  })
+
+  it('follows a component path item only when it backs a unique rendered route', () => {
+    const document = createDocument()
+    const singleton = { get: { summary: 'A unique route' } }
+    const shared = { get: { summary: 'Several routes' } }
+    document.components = { pathItems: { Singleton: singleton, Shared: shared } }
+    document.paths = {
+      '/singleton': { $ref: '#/components/pathItems/Singleton', '$ref-value': singleton },
+      '/shared-one': { $ref: '#/components/pathItems/Shared', '$ref-value': shared },
+      '/shared-two': { $ref: '#/components/pathItems/Shared', '$ref-value': shared },
+    }
+    document['x-scalar-navigation'] = createNavigation('catalog', document)
+
+    const { wrapper } = mountResponses(
+      {
+        '200': {
+          links: {
+            Singleton: { operationRef: '#/components/pathItems/Singleton/get' },
+            Shared: { operationRef: '#/components/pathItems/Shared/get' },
+          },
+        },
+      },
+      { document },
+    )
+
+    const links = wrapper.findAll('a')
+    expect(links.map((link) => link.text())).toStrictEqual(['Singleton'])
+    expect(links[0]?.attributes('href')).toBe('/reference/catalog/GET/singleton')
+  })
+
+  it('links to an operation whose content has not loaded yet', () => {
+    const document = createDocument()
+    document.paths = {
+      ...document.paths,
+      '/stars/{id}': { get: { $ref: 'https://example.test/operations/stars/get#' } },
+    }
+
+    const { wrapper } = mountResponses(
+      {
+        '200': { links: { ReadStar: { operationId: 'getStar' } } },
+      },
+      { document },
+    )
+
+    expect(wrapper.get('ul[aria-labelledby]').get('a').attributes('href')).toBe(
+      '/reference/catalog/tag/catalog/show-GET-/stars/{id}',
+    )
+  })
+
+  it('keeps a deep link to a body property named links independent of the Links disclosure', async () => {
+    const expansion = createSchemaExpansionStore()
+    const { wrapper } = mountResponses(
+      {
+        '200': {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { links: { type: 'object', properties: { count: { type: 'number' } } } },
+              },
+            },
+          },
+          links: { ReadStar: { operationId: 'getStar' } },
+        },
+      },
+      { expansion, expandAllSchemaProperties: false, collapsableItems: true },
+    )
+    await wrapper.get('button[aria-expanded]').trigger('click')
+    const linksToggle = wrapper.findAll('button[aria-labelledby]').find((button) => {
+      const labelId = button.attributes('aria-labelledby')
+      return wrapper.find(`[id="${labelId}"]`).text() === 'Links'
+    })!
+    expansion.commitPath('op.responses.200.links.count')
+    await nextTick()
+    expect(linksToggle.attributes('aria-expanded')).toBe('false')
+
+    expansion.expandAll('op.responses.200')
+    await nextTick()
+    expect(linksToggle.attributes('aria-expanded')).toBe('true')
   })
 
   it('shows unresolved or external targets as text and skips responses without renderable links', () => {

@@ -1999,6 +1999,9 @@ importers:
       '@scalar/icons':
         specifier: workspace:*
         version: link:../icons
+      '@scalar/json-magic':
+        specifier: workspace:*
+        version: link:../json-magic
       '@scalar/localization':
         specifier: workspace:*
         version: link:../localization
@@ -2042,9 +2045,6 @@ importers:
       '@playwright/test':
         specifier: catalog:*
         version: 1.65.1
-      '@scalar/json-magic':
-        specifier: workspace:*
-        version: link:../json-magic
       '@storybook/addon-docs':
         specifier: 11.0.3
         version: 11.0.3(@types/react@19.3.3)(storybook@11.0.3(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
