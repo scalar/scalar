@@ -40,7 +40,7 @@ for (const interpolateRequestVariables of [undefined, false]) {
     await page.getByRole('button', { name: 'Test Request (post /echo/{id})', exact: true }).press('Enter')
 
     const dialog = page.getByRole('dialog')
-    const bodyEditor = dialog.locator('.cm-content')
+    const bodyEditor = dialog.getByRole('textbox', { name: 'Request Body', exact: true })
     const queryRow = dialog.getByRole('row').filter({
       has: page.getByRole('checkbox', { name: 'Include template in request', exact: true }),
     })

@@ -67,6 +67,7 @@ import { REQUEST_VARIABLE_INTERPOLATION } from './request-variable-interpolation
 
 const {
   modelValue,
+  ariaLabel,
   environment,
   type,
   disabled = false,
@@ -104,13 +105,18 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
-const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
+const interpolateRequestVariables = inject(
+  REQUEST_VARIABLE_INTERPOLATION,
+  undefined,
+)
 const variablesEnabled = computed(
   () => withVariables && interpolateRequestVariables?.value !== false,
 )
 
 type Props = {
   modelValue: CodeInputModelValue
+  /** Accessible name of the editable CodeMirror surface. */
+  ariaLabel?: string
   /** Environment for variable substitution. Pass undefined to disable environment variables */
   environment: XScalarEnvironment | undefined
   /** Type of the input value, affects rendering mode for booleans */
@@ -339,6 +345,9 @@ const lineWrappingExtension = computed(() =>
 const codeMirrorExtensions = computed((): Extension[] => [
   ...buildExtensions(),
   ...lineWrappingExtension.value,
+  ...(ariaLabel
+    ? [EditorView.contentAttributes.of({ 'aria-label': ariaLabel })]
+    : []),
   ...(variablesEnabled.value
     ? [pillPluginExtension.value, backspaceCommand]
     : []),

@@ -82,7 +82,10 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
-const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
+const interpolateRequestVariables = inject(
+  REQUEST_VARIABLE_INTERPOLATION,
+  undefined,
+)
 const variablesEnabled = computed(
   () => withVariables && interpolateRequestVariables?.value !== false,
 )

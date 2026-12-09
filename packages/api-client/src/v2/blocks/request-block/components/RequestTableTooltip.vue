@@ -17,7 +17,10 @@ const { schema, value, description, isRequired } = defineProps<{
 }>()
 
 const { translate } = useLocalization()
-const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
+const interpolateRequestVariables = inject(
+  REQUEST_VARIABLE_INTERPOLATION,
+  undefined,
+)
 
 const invalidParameterMessage = computed(() =>
   validateParameter(

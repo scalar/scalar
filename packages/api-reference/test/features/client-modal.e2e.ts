@@ -107,8 +107,10 @@ test.describe('client modal', () => {
     })
   }
 
-  test('opens a webhook with an editable request destination', async ({ page }) => {
+  test('keeps literal variable syntax in an editable webhook destination and sends it', async ({ page }) => {
     const example = await serveExample({
+      interpolateRequestVariables: false,
+      proxyUrl: '',
       content: {
         openapi: '3.1.1',
         info: {
@@ -147,15 +149,25 @@ test.describe('client modal', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
 
-    const destination = dialog.locator('[aria-label="Path"]').getByRole('textbox')
+    const destination = dialog.getByRole('textbox', { name: 'Path', exact: true })
+    const webhook = `${example}/deliveries?template={{$guid}}`
     await expect(destination).toBeEditable()
-    await destination.fill('https://hooks.example.com/deliveries')
-    await expect(destination).toHaveText('https://hooks.example.com/deliveries')
+    await destination.fill(webhook)
+    await expect(destination).toHaveText(webhook)
 
-    // Blurring must keep the full URL. A webhook destination is not split into a
-    // server plus a path, so the value must not collapse to a stray "/".
+    // Blurring must preserve the destination URL and its literal template.
     await destination.blur()
-    await expect(destination).toHaveText('https://hooks.example.com/deliveries')
+    await expect(destination).toHaveText(webhook)
+
+    await page.route(
+      (url) => url.pathname === '/deliveries',
+      (route) => route.fulfill({ status: 204 }),
+    )
+    const [request] = await Promise.all([
+      page.waitForRequest((request) => new URL(request.url()).pathname === '/deliveries'),
+      dialog.getByRole('button', { name: /^Send Request/ }).press('Enter'),
+    ])
+    expect(new URL(request.url()).searchParams.get('template')).toBe('{{$guid}}')
   })
 
   test('highlights and downloads an empty attachment from the keyboard', async ({ page }, testInfo) => {

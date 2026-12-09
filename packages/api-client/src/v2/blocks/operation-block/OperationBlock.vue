@@ -143,6 +143,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   toValue,
   watch,
@@ -171,6 +172,7 @@ import { validatePathParameters } from '@/v2/blocks/operation-block/helpers/vali
 import { RequestBlock } from '@/v2/blocks/request-block'
 import { ResponseBlock } from '@/v2/blocks/response-block'
 import { type History } from '@/v2/blocks/scalar-address-bar-block'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import { useLocalization } from '@/v2/features/localization'
 import type { ModalProps } from '@/v2/features/modal/Modal.vue'
 import type { ClientLayout } from '@/v2/types/layout'
@@ -217,6 +219,10 @@ const {
 defineEmits<{ (e: 'retry:externalExamples'): void }>()
 
 const { translate } = useLocalization()
+provide(
+  REQUEST_VARIABLE_INTERPOLATION,
+  computed(() => toValue(options)?.interpolateRequestVariables !== false),
+)
 
 const openapiVersion = computed<string>(
   () => document['x-original-oas-version'] || document.openapi,

@@ -66,7 +66,10 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
-const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
+const interpolateRequestVariables = inject(
+  REQUEST_VARIABLE_INTERPOLATION,
+  undefined,
+)
 
 const valueInput = useTemplateRef('valueInput')
 const fileList = useTemplateRef('fileList')
