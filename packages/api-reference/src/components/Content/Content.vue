@@ -2,6 +2,7 @@
 import { filterHttpClients } from '@scalar/api-client/modal/filter-http-clients'
 import { mapHiddenClientsConfig } from '@scalar/api-client/modal/map-hidden-clients-config'
 import { generateClientOptions } from '@scalar/blocks/code-example'
+import { REQUEST_BAR_VIEWPORT_HEIGHT } from '@scalar/blocks/operation/reference'
 import type { SchemaRenderingProps } from '@scalar/blocks/schema'
 import { ScalarErrorBoundary } from '@scalar/components/error-boundary'
 import type { ApiReferenceConfigurationRaw } from '@scalar/types/api-reference'
@@ -23,7 +24,11 @@ import {
   mergeSecurity,
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
-import type { TraversedEntry as TraversedEntryType } from '@scalar/workspace-store/schemas/navigation'
+import type {
+  TraversedEntry as TraversedEntryType,
+  TraversedOperation,
+  TraversedWebhook,
+} from '@scalar/workspace-store/schemas/navigation'
 import { isPluginDocument } from '@scalar/workspace-store/schemas/plugin-document'
 import {
   getDocumentType,
@@ -34,7 +39,8 @@ import type {
   Workspace,
   WorkspaceDocument,
 } from '@scalar/workspace-store/schemas/workspace'
-import { computed, onMounted, ref } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
 
 import { AsyncApiServerSelector } from '@/blocks/scalar-asyncapi-server-selector-block'
 import { ClientSelector } from '@/blocks/scalar-client-selector-block'
@@ -110,6 +116,7 @@ const {
       | 'schemaKeyboardNav'
       | 'hideModelNames'
       | 'showExtensions'
+      | 'mcp'
       | 'maxVisibleRequestBodyProperties'
       | 'persistAuth'
       | 'proxyUrl'
@@ -132,6 +139,16 @@ const {
     environment: XScalarEnvironment
     /** Heading id generator for Markdown headings */
     headingSlugGenerator: (heading: Heading) => string
+    /**
+     * Makes the prompt Open in hands the apps for each operation and webhook, for a host that
+     * publishes a page of its own for them, in place of one that points them at the OpenAPI
+     * document. Make the same choice on the server and in the browser: with a prompt Open in shows
+     * whatever the source of the document, so both render it alike even when only the browser
+     * knows where the document came from.
+     */
+    openInPrompt?: (
+      entry: TraversedOperation | TraversedWebhook,
+    ) => string | undefined
   } & SchemaRenderingProps
 >()
 
@@ -147,6 +164,16 @@ const clientOptions = computed(() => {
 const showContextBar = computed(() =>
   hasRenderableTagHierarchy(items, options.layout),
 )
+
+const requestViewport = useTemplateRef<HTMLElement>('requestViewport')
+const requestViewportHeight = ref<number>()
+provide(REQUEST_BAR_VIEWPORT_HEIGHT, requestViewportHeight)
+
+// The CSS also accounts for offsets set by the host and the developer toolbar. Observe it
+// once so every mounted operation reacts when a header resizes, even without a window resize.
+useResizeObserver(requestViewport, ([entry]) => {
+  requestViewportHeight.value = entry?.contentRect.height
+})
 
 /** Show useful context during the Introduction before scrolling selects a tag. */
 const contextBarChain = computed(() =>
@@ -336,7 +363,13 @@ provideDocumentOutline('document')
 <template>
   <SectionFlare />
 
-  <div class="references-container">
+  <div
+    class="references-container"
+    :class="{ 'references-container--context-bar': showContextBar }">
+    <div
+      ref="requestViewport"
+      aria-hidden="true"
+      class="references-request-viewport" />
     <slot name="start" />
 
     <!-- Render plugins at content.start view -->
@@ -469,6 +502,7 @@ provideDocumentOutline('document')
         :eventBus
         :expandedItems
         :expansion="expansion"
+        :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
         :securitySchemes
@@ -510,5 +544,27 @@ provideDocumentOutline('document')
 .references-container {
   container-name: references-container;
   container-type: inline-size;
+}
+/*
+ * The breadcrumb bar stays under the header for the whole of the content. Its
+ * height is set here, where everything else that sticks to the top can read it
+ * and come to rest below the bar instead of under it.
+ */
+.references-container--context-bar {
+  --refs-context-bar-height: 48px;
+}
+
+.references-request-viewport {
+  position: fixed;
+  inset-block-start: 0;
+  inline-size: 0;
+  block-size: max(
+    0px,
+    calc(
+      var(--refs-viewport-height, 100dvh) - var(--refs-context-bar-height, 0px)
+    )
+  );
+  visibility: hidden;
+  pointer-events: none;
 }
 </style>

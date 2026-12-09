@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 /**
@@ -57,6 +58,17 @@ test.describe('response linking with multiple media types', () => {
                 },
               },
             },
+            // One more operation below the target, tall enough for the page to scroll the property all the
+            // way up to the request bar of its operation. Without it the page ends right below the property
+            // and the scroll stops short, so the property lands far below the bar whatever its margin is. It
+            // is not a GET and has no responses, so the sidebar link for GET and the Responses list that this
+            // test looks up still match one element each.
+            '/orders': {
+              post: {
+                summary: 'Create an order',
+                description: Array.from({ length: 12 }, () => 'Places a new order.').join('\n\n'),
+              },
+            },
           },
         },
       })
@@ -85,9 +97,14 @@ test.describe('response linking with multiple media types', () => {
       const freshResponses = freshPage.getByRole('list', { name: 'Responses', exact: true })
       const freshDisclosure = freshResponses.getByRole('button', { name: /^200\b/ })
       const xmlProperty = freshResponses.getByRole('button', { name: 'Copy link to xmlOnlyField', exact: true })
+      const freshBar = freshPage.getByRole('region', { name: path, exact: true }).locator('.operation-request-bar')
       await expect(freshResponses.getByRole('button', { name: 'Selected Content Type: application/xml' })).toBeVisible()
       await expect(freshDisclosure).toHaveAttribute('aria-expanded', 'true')
       await expect(xmlProperty).toBeInViewport()
+      // The bar rests at the top of the window by now, so the check below can see whether it covers the property
+      await expect.poll(() => topOf(freshBar)).toBe(12)
+      // In view is not enough: the request bar of the operation must not be drawn over the property
+      await expect.poll(() => isUncovered(xmlProperty)).toBe(true)
       await expect(freshPage.locator('[id$=".responses.200.xmlOnlyField"]')).toBeFocused()
       await expect(freshPage.getByRole('button', { name: 'Copy XML code' })).toBeVisible()
 
@@ -107,6 +124,8 @@ test.describe('response linking with multiple media types', () => {
         await freshPage.goBack()
         await expect(freshDisclosure).toHaveAttribute('aria-expanded', 'true')
         await expect(xmlProperty).toBeInViewport()
+        await expect.poll(() => topOf(freshBar)).toBe(12)
+        await expect.poll(() => isUncovered(xmlProperty)).toBe(true)
       }
     })
   }

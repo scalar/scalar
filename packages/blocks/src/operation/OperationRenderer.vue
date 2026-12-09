@@ -44,6 +44,7 @@ const {
   scrollTargetId,
   selectedClient,
   selectedExample,
+  getMarkdown,
 } = defineProps<
   OperationRendererProps &
     SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
@@ -53,6 +54,10 @@ defineSlots<{
   /** Replaces the default copy control without replacing the security badge. */
   actions?: () => unknown
   askAgent?: () => unknown
+  /** Opens the operation in another app, from the row of actions of the modern layout */
+  openIn?: () => unknown
+  /** Copies the URL of an MCP server, from the row of actions of the modern layout */
+  copyMcpUrl?: () => unknown
   layout?: (props: InstanceType<typeof ModernLayout>['$props']) => unknown
 }>()
 
@@ -129,6 +134,7 @@ const layoutProps = computed(
       document,
       eventBus,
       expansion,
+      getMarkdown,
       isWebhook,
       method,
       operation: operation.value,
@@ -164,6 +170,16 @@ const layoutProps = computed(
         v-if="$slots.askAgent"
         #askAgent>
         <slot name="askAgent" />
+      </template>
+      <template
+        v-if="$slots.openIn"
+        #openIn>
+        <slot name="openIn" />
+      </template>
+      <template
+        v-if="$slots.copyMcpUrl"
+        #copyMcpUrl>
+        <slot name="copyMcpUrl" />
       </template>
     </ModernLayout>
   </slot>

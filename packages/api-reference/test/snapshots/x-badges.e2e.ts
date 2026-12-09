@@ -73,20 +73,42 @@ test.describe('x-badges', () => {
     })
   })
 
-  test('keeps the scope badge and auth label on one line on desktop', async ({ page }) => {
+  test('keeps the scope badge on one line with the buttons on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const example = await serveExample({ content: securedOperation({ 'write:planets': 'Create planets' }) })
     await page.goto(example)
 
     const operation = page.getByRole('region', { name: 'Create a planet', exact: true })
     const row = operation.locator('.operation-auth')
-    await expect(row.getByText('write:planets', { exact: true })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'Auth Required', exact: true })).toBeVisible()
-    await expect(row.locator('.operation-badges-divider')).toBeVisible()
+    const badge = row.getByText('write:planets', { exact: true })
+    const copyMarkdown = row.getByRole('button', { name: 'Copy as Markdown', exact: true })
+    await expect(badge).toBeVisible()
+    await expect(copyMarkdown).toBeVisible()
+
+    // One line, with the line between the badges and the buttons in the middle of the 17px gap
+    const badgeBox = (await badge.boundingBox())!
+    const copyBox = (await copyMarkdown.boundingBox())!
+    expect(badgeBox.y + badgeBox.height / 2).toBeCloseTo(copyBox.y + copyBox.height / 2, 0)
+    const line = await row.evaluate((element) => {
+      const badges = element.querySelector('.operation-after-badges')!
+      const badgesEnd = badges.getBoundingClientRect().right
+      const buttonsStart = element.querySelector('.operation-auth-buttons')!.getBoundingClientRect().left
+      const style = getComputedStyle(badges, '::after')
+      const right = badgesEnd - Number.parseFloat(style.right)
+
+      return {
+        drawn: style.content !== 'none',
+        before: right - Number.parseFloat(style.width) - badgesEnd,
+        after: buttonsStart - right,
+      }
+    })
+    expect(line.drawn).toBe(true)
+    expect(line.before).toBeCloseTo(8, 0)
+    expect(line.after).toBeCloseTo(8, 0)
     await expect(row).toHaveScreenshot('operation-auth-desktop.png')
   })
 
-  test('wraps the long scope badge and moves auth below the badges on mobile', async ({ page }) => {
+  test('wraps the long scope badge and moves the buttons below the badges on mobile', async ({ page }) => {
     const width = 375
     await page.setViewportSize({ width, height: 900 })
     const longScope = 'write:planets:uninhabited:across:all:supported:regions:and:environments'
@@ -97,9 +119,22 @@ test.describe('x-badges', () => {
 
     const operation = page.getByRole('region', { name: 'Create a planet', exact: true })
     const row = operation.locator('.operation-auth')
-    await expect(row.getByText(longScope, { exact: true })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'Auth Required', exact: true })).toBeVisible()
-    await expect(row.locator('.operation-badges-divider')).toBeHidden()
+    const longBadge = row.getByText(longScope, { exact: true })
+    const copyMarkdown = row.getByRole('button', { name: 'Copy as Markdown', exact: true })
+    await expect(longBadge).toBeVisible()
+    await expect(copyMarkdown).toBeVisible()
+
+    // The buttons take a line of their own under the badges. With nothing beside them there, the line that
+    // sets them apart from the badges would separate nothing, so it goes.
+    const badgeBox = (await longBadge.boundingBox())!
+    const copyBox = (await copyMarkdown.boundingBox())!
+    expect(copyBox.y).toBeGreaterThanOrEqual(badgeBox.y + badgeBox.height)
+    await expect
+      .poll(() =>
+        row.locator('.operation-auth-buttons').evaluate((element) => getComputedStyle(element, '::before').content),
+      )
+      .toBe('none')
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await expect(row).toHaveScreenshot('operation-auth-mobile.png')
   })

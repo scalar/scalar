@@ -71,6 +71,8 @@ export const en = {
   },
   operation: {
     ...operationTranslations.operation,
+    testRequestLoading: 'Loading request editor…',
+    testRequestLoadFailed: 'Could not load the request editor. Refresh the page and try again.',
   },
   response: {
     ...operationTranslations.response,
@@ -87,19 +89,24 @@ export const en = {
   },
   actions: {
     ...operationTranslations.actions,
+    openIn: 'Open in',
+    openInApp: 'Open in {app}',
     copyLinkTo: 'Copy link to {name}',
     copyToClipboard: 'Copy link to clipboard',
-    copyEndpointUrl: 'Copy endpoint URL',
     showMore: 'Show More',
   },
   agent: {
     askAi: 'Ask AI',
     askAiAgent: 'Ask AI Agent',
+    send: 'Send',
     close: 'Close Client',
   },
   mcp: {
     generate: 'Generate MCP',
     connect: 'Connect MCP',
+    copyUrl: 'Copy MCP URL',
+    copyUrlFailed: 'Failed to copy the MCP URL',
+    installIn: 'Install in {app}',
   },
   sdk: {
     generate: 'Generate SDK',

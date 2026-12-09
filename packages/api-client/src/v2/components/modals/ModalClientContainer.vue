@@ -35,6 +35,16 @@ defineOptions({ inheritAttrs: false })
 const { cx } = useBindCx()
 
 const { translate } = useLocalization()
+
+/**
+ * The dialog reports a dismissal and stays open until `modalState` closes it. Whoever hides the
+ * modal may first let a view transition capture the open client (see `dismiss` in
+ * create-api-client-modal.ts), and a dialog that had closed itself would be gone by then.
+ *
+ * Listening for the update is what makes the dialog controlled: without a listener it keeps a
+ * value of its own, which a dismissal sets to closed right away.
+ */
+const leaveClosingToModalState = (): void => undefined
 </script>
 
 <template>
@@ -44,7 +54,8 @@ const { translate } = useLocalization()
       v-bind="cx(client({ open: modalState.open }))"
       :open="modalState.open"
       persist
-      @dismiss="emit('dismiss', $event)">
+      @dismiss="emit('dismiss', $event)"
+      @update:open="leaveClosingToModalState">
       <slot />
     </ScalarDialog>
   </div>
@@ -85,5 +96,21 @@ const { translate } = useLocalization()
   .scalar-client[open]::backdrop {
     opacity: 0;
   }
+}
+
+/*
+ * The API reference can open the client in a view transition that grows its request bar into the
+ * address bar, and close it in one that takes the address bar back to the request bar (see
+ * `data-scalar-request-morph` in AddressBar.vue). The transition animates the client by itself. It
+ * needs the client fully drawn when the browser captures it open, and gone at once when it
+ * captures the page without it, so the fade above stands down for as long as the root element
+ * carries the attribute.
+ */
+:root[data-scalar-request-morph] .scalar-client,
+:root[data-scalar-request-morph] .scalar-client::backdrop {
+  transition: none;
+}
+:root[data-scalar-request-morph='to'] .scalar-client[open] {
+  view-transition-name: scalar-request-client;
 }
 </style>

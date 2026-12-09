@@ -83,4 +83,35 @@ describe('ApiReference.modal', () => {
       expect(dialog.findAll('[type="button"]').some((button) => button.text() === 'GET')).toBe(true)
     })
   }, 15_000)
+
+  it('brings back the request bar the client grew out of as soon as the client closes', async () => {
+    const wrapper = mount(ApiReference, {
+      attachTo: document.body,
+      props: {
+        configuration: {
+          content: {
+            openapi: '3.1.0',
+            info: { title: 'Widgets', version: '1.0.0' },
+            paths: { '/widgets': { get: { summary: 'Get widgets', operationId: 'getWidgets' } } },
+          },
+        },
+      },
+    })
+
+    await flushPromises()
+    wrapper.vm.eventBus.emit('ui:open:client-modal', { method: 'get', path: '/widgets' })
+    await vi.waitFor(() => expect(wrapper.find(openDialogSelector).exists()).toBe(true), { timeout: 10_000 })
+
+    // jsdom runs no view transition, so the bar is marked by hand, as the launcher marks it once the client has it
+    const bar = document.createElement('div')
+    bar.className = 'operation-request-bar'
+    bar.setAttribute('data-scalar-request-morph-away', '')
+    document.body.append(bar)
+
+    wrapper.vm.eventBus.emit('ui:close:client-modal')
+
+    // It is back before anything else runs, which is before a browser takes its picture of the page
+    expect(bar.hasAttribute('data-scalar-request-morph-away')).toBe(false)
+    bar.remove()
+  }, 15_000)
 })

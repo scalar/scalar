@@ -14,6 +14,14 @@ export type CodeExampleProps = {
   /** Localized accessible purpose of the request example picker. */
   examplePickerLabel?: string
   /**
+   * Localized title for the card header, such as "Request".
+   *
+   * With a title the header shows it in place of the method and the `header` slot, and the request
+   * example picker moves up beside it, so the card needs no footer of its own. Use it where the
+   * method and path are already shown next to the card.
+   */
+  title?: string
+  /**
    * Localized accessible name for the focusable code sample. The selected client's title is
    * appended so the announcement also says which language the sample is in.
    */
@@ -106,7 +114,7 @@ export type CodeExampleProps = {
    */
   operation: OperationObject
   /**
-   * If true and there's no example, we will display a small card with the method and path only
+   * Show a compact card with its heading and any footer actions when there is no code sample.
    */
   fallback?: boolean
   /**
@@ -183,6 +191,7 @@ import type {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import {
   computed,
+  onBeforeUnmount,
   ref,
   useId,
   watch,
@@ -212,6 +221,7 @@ const {
   clientPickerLabel = 'Change code sample language',
   clientSearchLabel = 'Search clients',
   examplePickerLabel = 'Request example',
+  title,
   codeSampleLabel = 'Code sample',
   clientOptions,
   selectedClient,
@@ -232,6 +242,7 @@ const {
   jsonSchemaDialect,
   multipartNaming,
   requestBodyCompositionSelection,
+  fallback = false,
 } = defineProps<CodeExampleProps>()
 
 const emit = defineEmits<{
@@ -245,10 +256,18 @@ const emit = defineEmits<{
   (e: 'update:exampleKey', value: string): void
   /** Emitted when the user explicitly picks a request example. */
   (e: 'selectExample', value: string): void
+  /**
+   * Emitted with whether a card renders. Without code to show, for example without a client to send
+   * the request or for a webhook without a payload, only `fallback` renders one. A layout can then
+   * show elsewhere what it would have put in the header. Once the component goes, it emits `false`.
+   */
+  (e: 'update:rendered', value: boolean): void
 }>()
 
 defineSlots<{
   'header': () => unknown
+  /** Rendered at the end of the header, before the client picker, with a line between them */
+  'header-actions'?: () => unknown
   /** Rendered at the start of the footer, only while the example picker does not need that space */
   'footer-start'?: () => unknown
   'footer': ({ exampleName }: { exampleName: string }) => unknown
@@ -316,14 +335,14 @@ const requestPickerExamples = computed(() => {
 /** Resolve the key to display, preferring the document-wide selection when this operation has it */
 const resolveExampleKey = (
   preferred: string | undefined,
-  fallback?: string,
+  fallbackKey?: string,
 ): string => {
   const { examples, defaultKey } = requestExampleOptions.value
   if (preferred && examples.has(preferred)) {
     return preferred
   }
-  if (fallback && examples.has(fallback)) {
-    return fallback
+  if (fallbackKey && examples.has(fallbackKey)) {
+    return fallbackKey
   }
   // Keep the current local example when it is still valid, otherwise fall back to the first one
   if (localExampleKey.value && examples.has(localExampleKey.value)) {
@@ -394,6 +413,9 @@ const clientCount = computed(() =>
   clients.value.reduce((total, group) => total + group.options.length, 0),
 )
 
+/** Webhooks are sent by the API, so there is no client to pick */
+const hasClientPicker = computed(() => !isWebhook && clientCount.value > 0)
+
 /** The locally selected client which would include code samples from this operation only */
 const localSelectedClient = ref<ClientOption | CustomClientOption | undefined>(
   findClient(clients.value, selectedClient),
@@ -453,6 +475,20 @@ const resolvedOperation = computed(() =>
 /** Keep the picker available because it also selects the example opened by Test Request. */
 const showExamplePicker = computed(
   () => requestExampleOptions.value.pickerKeys.size > 1,
+)
+
+/** A titled card keeps the picker in its header, which leaves the start of the footer free. */
+const showFooterExamplePicker = computed(
+  () => showExamplePicker.value && !title,
+)
+
+/**
+ * Accessible name of a titled card.
+ *
+ * Include the endpoint so cards with the same localized title are distinguishable.
+ */
+const cardLabel = computed<string | undefined>(() =>
+  title ? `${title} (${method} ${path})` : undefined,
 )
 
 /** Generate HAR data for webhook requests */
@@ -536,6 +572,26 @@ const copyCode = computed(() =>
     : undefined,
 )
 
+/**
+ * Without code the card leaves itself out. It still shows while an external example loads, and
+ * when the code cannot be generated (`null`), to say so.
+ */
+const rendersCard = computed(
+  () =>
+    generatedCode.value === null ||
+    Boolean(generatedCode.value) ||
+    externalExamples.pending.value,
+)
+
+watchEffect(() => {
+  emit('update:rendered', rendersCard.value || fallback)
+})
+
+// Also when an error boundary takes the place of the card, so its last report does not stay behind
+onBeforeUnmount(() => {
+  emit('update:rendered', false)
+})
+
 /** The language for the code block, used for syntax highlighting */
 const codeBlockLanguage = computed(() => {
   if (isWebhook) {
@@ -597,29 +653,60 @@ const id = useId()
 </script>
 <template>
   <ScalarCard
-    v-if="
-      generatedCode === null || generatedCode || externalExamples.pending.value
-    "
+    v-if="rendersCard"
     ref="elem"
-    class="request-card dark-mode">
+    class="request-card dark-mode"
+    :label="cardLabel">
     <!-- Header -->
-    <ScalarCardHeader class="pr-2.5">
-      <span class="sr-only">Request Example for</span>
-      <HttpMethod
-        as="span"
-        class="request-method"
-        :method="method" />
-      <span
-        v-if="generateLabel"
-        v-html="generateLabel()" />
-      <slot name="header" />
-      <!-- Client picker -->
+    <ScalarCardHeader
+      class="pr-2.5"
+      :class="{ 'request-card-header--titled': title }">
+      <!-- A title, with the example picker beside it: "Request · Marc" -->
+      <template v-if="title">
+        <span class="request-card-title">{{ title }}</span>
+        <template v-if="showExamplePicker">
+          <span
+            aria-hidden="true"
+            class="request-card-title-separator"
+            >·</span
+          >
+          <ExamplePicker
+            class="request-card-title-picker"
+            :examples="requestPickerExamples"
+            :label="examplePickerLabel"
+            :modelValue="localExampleKey"
+            @update:modelValue="selectExample" />
+        </template>
+      </template>
+      <!-- Otherwise the method, followed by whatever the caller adds, such as the path -->
+      <template v-else>
+        <span class="sr-only">Request Example for</span>
+        <HttpMethod
+          as="span"
+          class="request-method"
+          :method="method" />
+        <span
+          v-if="generateLabel"
+          v-html="generateLabel()" />
+        <slot name="header" />
+      </template>
+      <!-- Whatever the caller adds, such as the authentication the request needs, then the client picker -->
       <template
-        v-if="!isWebhook && clientCount"
+        v-if="$slots['header-actions'] || hasClientPicker"
         #actions>
-        <!-- Multiple clients: render a dropdown to switch between them -->
+        <slot name="header-actions" />
+        <span
+          v-if="$slots['header-actions'] && hasClientPicker"
+          aria-hidden="true"
+          class="request-card-header-divider" />
+        <!--
+          Multiple clients: render a dropdown to switch between them. The picker keeps its label on
+          one line and gives no room away: whatever is beside it does. Only a label wider than the
+          whole card ends in an ellipsis, and the name of the button still says it in full. (No
+          comment inside the slot: the popover hands its props to the one element the slot renders.)
+        -->
         <ScalarCombobox
-          v-if="clientCount > 1"
+          v-if="hasClientPicker && clientCount > 1"
           v-slot="{ open }"
           class="max-h-80"
           :filterFn="filterClientsByQuery"
@@ -631,10 +718,10 @@ const id = useId()
           @update:modelValue="selectClient($event as ClientOption)">
           <ScalarButton
             :aria-label="clientPickerAriaLabel"
-            class="text-c-2 hover:text-c-1 flex h-full w-fit gap-1.5 px-0.5 py-0 text-base font-normal"
+            class="text-c-2 hover:text-c-1 flex h-full w-fit max-w-full shrink-0 gap-1.5 px-0.5 py-0 text-base font-normal"
             data-testid="client-picker"
             variant="ghost">
-            {{ localSelectedClient?.title }}
+            <span class="truncate">{{ localSelectedClient?.title }}</span>
             <!--
               Follow this picker's own state. The `ui-open:` variant also matches any open
               Headless UI ancestor, such as an expanded operation in the classic layout.
@@ -647,10 +734,10 @@ const id = useId()
         </ScalarCombobox>
         <!-- Single client: just show its label, no need for a dropdown -->
         <span
-          v-else
-          class="text-c-2 flex h-full w-fit items-center px-0.5 py-0 text-base font-normal"
+          v-else-if="hasClientPicker"
+          class="text-c-2 flex h-full w-fit max-w-full shrink-0 items-center px-0.5 py-0 text-base font-normal"
           data-testid="client-picker">
-          {{ localSelectedClient?.title }}
+          <span class="truncate">{{ localSelectedClient?.title }}</span>
         </span>
       </template>
     </ScalarCardHeader>
@@ -700,15 +787,15 @@ const id = useId()
 
     <!-- Footer -->
     <ScalarCardFooter
-      v-if="showExamplePicker || $slots.footer || $slots['footer-start']"
+      v-if="showFooterExamplePicker || $slots.footer || $slots['footer-start']"
       class="request-card-footer"
       :class="{
         'request-card-footer--wraps':
-          showExamplePicker || $slots['footer-start'],
+          showFooterExamplePicker || $slots['footer-start'],
       }">
       <!-- Example picker -->
       <div
-        v-if="showExamplePicker"
+        v-if="showFooterExamplePicker"
         class="request-card-footer-addon">
         <ExamplePicker
           :examples="requestPickerExamples"
@@ -730,18 +817,25 @@ const id = useId()
     </ScalarCardFooter>
   </ScalarCard>
 
-  <!-- Fallback card with just method and path in the case of no examples -->
+  <!-- Without a code sample, keep the heading and any caller-provided actions. -->
   <ScalarCard
     v-else-if="fallback"
-    class="request-card dark-mode">
-    <!-- A single row of method, path and actions reads as a header, so it stays on the card -->
+    class="request-card dark-mode"
+    :label="cardLabel">
     <ScalarCardSection class="request-card-simple bg-transparent shadow-none">
       <div class="request-header">
-        <HttpMethod
-          as="span"
-          class="request-method"
-          :method="method" />
-        <slot name="header" />
+        <span
+          v-if="title"
+          class="request-card-title"
+          >{{ title }}</span
+        >
+        <template v-else>
+          <HttpMethod
+            as="span"
+            class="request-method"
+            :method="method" />
+          <slot name="header" />
+        </template>
       </div>
       <div
         v-if="$slots.footer"
@@ -761,6 +855,78 @@ const id = useId()
 .request-method {
   font-family: var(--scalar-font-code);
   margin-right: 6px;
+}
+/*
+ * The title and example picker share the room left by the controls at the end of the header: what
+ * the caller adds, such as the authentication, and the client picker. A long translated title wraps
+ * inside that room, and a long example name truncates inside its button. The room has a floor,
+ * enough for "Request", the separator and the picker's own 3rem: on a narrow card the controls move
+ * onto a line of their own, as they do in any card header, instead of squeezing the title down to a
+ * letter per line.
+ */
+.request-card-header--titled :deep(.scalar-card-header-title) {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: min(100%, 7.5rem);
+}
+/*
+ * Without the example picker the floor is the longest word of the title itself, so the controls stay
+ * beside any title that fits, whatever its language and font, and move down only for one that does
+ * not. The cap stops a word wider than the card from widening the header: that word breaks instead.
+ * A browser without `:has()` keeps the fixed floor above, which only moves the controls down sooner.
+ */
+.request-card-header--titled
+  :deep(.scalar-card-header-title:not(:has(.request-card-title-picker))) {
+  min-width: auto;
+  max-width: 100%;
+}
+/*
+ * Controls that move onto a line of their own keep the height of the header's line. Beside the
+ * title the line stretches them to it, but a client picker alone on its line would otherwise be only
+ * as tall as its text. Each control keeps its label on one line (see the picker, and the
+ * authentication the operation adds), so the line never grows past this either.
+ */
+.request-card-header--titled :deep(.scalar-card-header-title + *) {
+  flex-shrink: 0;
+  min-height: 22px;
+}
+/*
+ * A word breaks only when it is wider than its line, so the floor above holds whole words. Chinese
+ * and Japanese text may otherwise break between any two characters, which would let a two-character
+ * title stack one character per line instead of moving the controls down.
+ */
+.request-card-title {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+}
+.request-card-title-separator {
+  flex-shrink: 0;
+  margin-inline-start: 6px;
+  color: var(--scalar-color-3);
+}
+/*
+ * The line between what the caller adds and the client picker, as tall as the lines in the row of
+ * actions beside the request bar. With the pickers' own padding, the text on either side keeps
+ * 8px from it.
+ */
+.request-card-header-divider {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin-inline: 6px;
+  background: var(--scalar-border-color);
+}
+/* The picker's own padding would make the header taller than one without a picker */
+.request-card-header--titled :deep(.request-card-title-picker) {
+  /* Start with room for a short label and caret so a long example name cannot squeeze the title. */
+  flex: 1 1 0%;
+  min-width: min(100%, 3rem);
+  max-width: max-content;
+  margin-block: -3px;
+  padding-inline: 6px;
 }
 .request-card-footer {
   display: flex;

@@ -80,6 +80,7 @@ const {
       | 'schemaKeyboardNav'
       | 'hideModelNames'
       | 'showExtensions'
+      | 'mcp'
       | 'maxVisibleRequestBodyProperties'
       | 'showOperationId'
       | 'multipartNaming'
@@ -98,6 +99,13 @@ const {
     expandedItems: Record<string, boolean>
     /** The event bus for the handling all events. */
     eventBus: WorkspaceEventBus
+    /**
+     * Makes the prompt Open in hands the apps for each operation and webhook, for a host that
+     * publishes a page of its own for them (see `openInPrompt` on the operation).
+     */
+    openInPrompt?: (
+      entry: TraversedOperation | TraversedWebhook,
+    ) => string | undefined
   } & SchemaRenderingProps
 >()
 
@@ -201,6 +209,7 @@ function getPathValue(
         :isCollapsed="!expandedItems[entry.id]"
         :isWebhook="isWebhook(entry)"
         :method="entry.method"
+        :openInPrompt="openInPrompt?.(entry)"
         :options="options"
         :path="isWebhook(entry) ? entry.name : entry.path"
         :pathValue="getPathValue(entry)"
@@ -240,6 +249,7 @@ function getPathValue(
           :expansion="expansion"
           :insideTagContainer="true"
           :level="level + 1"
+          :openInPrompt
           :options
           :scrollTargetId="scrollTargetId"
           :securitySchemes
@@ -272,6 +282,7 @@ function getPathValue(
         :expansion="expansion"
         :insideTagContainer="insideTagContainer"
         :level="level + 1"
+        :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
         :securitySchemes
@@ -300,6 +311,7 @@ function getPathValue(
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="level + 1"
+        :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
         :securitySchemes

@@ -45,6 +45,59 @@ describe('CopyMarkdownButton', () => {
     wrapper.unmount()
   })
 
+  it('copies the Markdown of the host in place of the Markdown made from the document', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const getMarkdown = vi.fn(() => Promise.resolve('# From the host'))
+    const wrapper = mount(CopyMarkdownButton, { props: { ...props, getMarkdown } })
+
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(writeText.mock.calls.length).toBe(1))
+    expect(writeText.mock.calls[0]?.[0]).toBe('# From the host')
+    expect(getMarkdown.mock.calls.length).toBe(1)
+    await vi.waitFor(() => expect(wrapper.text()).toBe('Copied'))
+    wrapper.unmount()
+  })
+
+  it('starts over when the host hands the function of another page', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const wrapper = mount(CopyMarkdownButton, {
+      props: { ...props, getMarkdown: () => Promise.resolve('# First page') },
+    })
+
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toBe('Copied'))
+
+    // The confirmation belongs to the page that was copied, not to the next one
+    await wrapper.setProps({ getMarkdown: () => Promise.resolve('# Second page') })
+    expect(wrapper.text()).toBe('Copy as Markdown')
+
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(writeText.mock.calls.length).toBe(2))
+    expect(writeText.mock.calls[1]?.[0]).toBe('# Second page')
+    wrapper.unmount()
+  })
+
+  it('reports a host that fails to hand its Markdown, without copying anything', async () => {
+    const toast = vi.fn()
+    const writeText = vi.fn()
+    initializeToasts(toast)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const wrapper = mount(CopyMarkdownButton, {
+      props: { ...props, getMarkdown: () => Promise.reject(new Error('Not found')) },
+    })
+
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(toast.mock.calls[0]?.slice(0, 2)).toEqual(['Failed to copy Markdown', 'error']))
+    expect(writeText.mock.calls.length).toBe(0)
+    expect(wrapper.text()).toBe('Copy as Markdown')
+    wrapper.unmount()
+  })
+
   it('starts an asynchronous clipboard write during the click', async () => {
     const items: Record<string, Promise<Blob>>[] = []
     class TestClipboardItem {
@@ -81,7 +134,10 @@ describe('CopyMarkdownButton', () => {
     wrapper.unmount()
   })
 
-  it('does not show confirmation on a different operation after navigation', async () => {
+  it.each([
+    { source: 'the Markdown made from the document', getMarkdown: undefined },
+    { source: 'one host function for every operation', getMarkdown: () => Promise.resolve('# From the host') },
+  ])('does not show confirmation on a different operation after navigation, with $source', async ({ getMarkdown }) => {
     const pending: { resolve?: () => void } = {}
     const promise = new Promise<void>((resolve) => {
       pending.resolve = resolve
@@ -89,16 +145,18 @@ describe('CopyMarkdownButton', () => {
     const writeText = vi.fn(() => promise)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     vi.stubGlobal('ClipboardItem', undefined)
-    const wrapper = mount(CopyMarkdownButton, { props })
+    const wrapper = mount(CopyMarkdownButton, { props: { ...props, getMarkdown } })
 
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(writeText.mock.calls.length).toBe(1))
-    await wrapper.setProps({ method: 'post' })
+    // Only the operation changes, and a host that brings its own Markdown hands the very same function in
+    await wrapper.setProps({ method: 'post', getMarkdown })
     pending.resolve?.()
     await flushPromises()
     expect(wrapper.text()).toBe('Copy as Markdown')
     wrapper.unmount()
   })
+
   it('reports conversion failures without copying an empty value', async () => {
     const toast = vi.fn()
     const writeText = vi.fn()

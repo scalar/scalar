@@ -4,7 +4,7 @@ defineOptions({ name: 'LinkList' })
 
 <template>
   <div
-    class="link-list narrow:mb-3 mb-1.5 flex h-auto min-h-8 items-center gap-2 overflow-x-auto text-base whitespace-nowrap">
+    class="link-list narrow:mb-3 mb-1.5 flex h-auto min-h-8 items-center gap-2 overflow-x-auto text-sm whitespace-nowrap">
     <slot />
   </div>
 </template>

@@ -3,6 +3,8 @@ import type { WorkspaceStore } from '@scalar/workspace-store/client'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { getMcpInstallLinks } from '@/features/operation-actions/mcp-install'
+
 import OpenMCPButton from './OpenMCPButton.vue'
 
 const { uploadMock } = vi.hoisted(() => ({ uploadMock: vi.fn() }))
@@ -70,5 +72,20 @@ describe('OpenMCPButton', () => {
     expect(tab.location.href).toBe(
       'https://dash.acme.io/register?url=https%3A%2F%2Ftmp.acme.io%2Fdoc.json&createMcp=true',
     )
+  })
+
+  it('offers the install links of the Open in menu, for a name outside Latin-1', () => {
+    const config = { name: '銀河 API', url: 'https://mcp.scalar.com/galaxy' }
+    const wrapper = mount(OpenMCPButton, { props: { config, externalUrls, workspace } })
+    const expected = getMcpInstallLinks(config)
+
+    const hrefOf = (app: string): string | undefined =>
+      wrapper
+        .findAll('a')
+        .find((link) => link.text().includes(app))
+        ?.attributes('href')
+
+    expect(hrefOf('VS Code')).toBe(expected.vscode)
+    expect(hrefOf('Cursor')).toBe(expected.cursor)
   })
 })

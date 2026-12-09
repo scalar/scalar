@@ -5,6 +5,7 @@ import { useClipboard } from '@scalar/use-hooks/useClipboard'
 import type { WorkspaceStore } from '@scalar/workspace-store/client'
 
 import { useLocalization } from '@/features/localization'
+import { getMcpInstallLinks } from '@/features/operation-actions/mcp-install'
 import { useRegisterLink } from '@/hooks/use-register-link'
 
 const props = defineProps<{
@@ -22,11 +23,15 @@ const { translate } = useLocalization()
 
 const hasConfig = props.config?.name || props.config?.url
 
-const encoded = btoa(JSON.stringify(props.config ?? {}))
-
-const name = encodeURIComponent(props.config?.name ?? '')
-const cursorLink = `cursor://anysphere.cursor-deeplink/mcp/install?name=${name}&config=${encoded}`
-const vscodeLink = `vscode:mcp/install?${encodeURIComponent(JSON.stringify(props.config ?? {}))}`
+/**
+ * Built by the same helper as the Open in menu of each operation, so both install the server the
+ * same way. The helper also copes with a name or URL outside Latin-1, which `btoa` alone throws on,
+ * and percent-encodes the Base64 that Cursor reads, so a `+` in it survives the query string.
+ */
+const installLinks = getMcpInstallLinks({
+  name: props.config?.name ?? '',
+  url: props.config?.url ?? '',
+})
 
 const { open } = useRegisterLink({
   externalUrls: () => props.externalUrls,
@@ -48,7 +53,7 @@ const generateRegisterLink = (): Promise<void> => open({ createMcp: 'true' })
     <component
       :is="hasConfig ? 'a' : 'button'"
       class="scalar-mcp-layer-link"
-      :href="hasConfig ? vscodeLink : undefined"
+      :href="hasConfig ? installLinks.vscode : undefined"
       :target="hasConfig ? '_blank' : undefined"
       :type="hasConfig ? undefined : 'button'"
       @click="
@@ -75,7 +80,7 @@ const generateRegisterLink = (): Promise<void> => open({ createMcp: 'true' })
     <component
       :is="hasConfig ? 'a' : 'button'"
       class="scalar-mcp-layer-link"
-      :href="hasConfig ? cursorLink : undefined"
+      :href="hasConfig ? installLinks.cursor : undefined"
       :target="hasConfig ? '_blank' : undefined"
       :type="hasConfig ? undefined : 'button'"
       @click="

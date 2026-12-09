@@ -547,11 +547,19 @@ export type ApiReferenceTranslations = {
     headers: string
     pathParameters: string
     queryParameters: string
+    /** Title of the card that shows the request example for an operation. */
+    request?: string
     /** Accessible name describing the request example picker. */
     requestExample?: string
     requestBody: string
     responses: string
+    /** One-word form of `testRequest`, for the button beside an operation's method and path. */
+    test?: string
     testRequest: string
+    /** Announced while the API client downloads after Test Request is pressed. */
+    testRequestLoading?: string
+    /** Shown when the API client could not be downloaded. */
+    testRequestLoadFailed?: string
     webhook: string
     audience: string
     selectedContentType: string
@@ -639,20 +647,36 @@ export type ApiReferenceTranslations = {
     copyAsMarkdown: string
     copied: string
     copyMarkdownFailed: string
+    /** Label of Copy as Markdown, in its tooltip or on the button, while a copy takes a moment to prepare the Markdown. */
+    preparingMarkdown?: string
+    /** Label of the button that opens an operation in another app, and of the group of those apps in its menu. */
+    openIn?: string
+    /** One entry of the "Open in" menu. `{app}` is the name of the app. */
+    openInApp?: string
     copyLink: string
     copyLinkTo: string
     copyToClipboard: string
     copyEndpointUrl: string
+    /** Message shown when the request bar could not copy the path of an operation. */
+    copyEndpointUrlFailed?: string
     showMore: string
   }
   agent: {
     askAi: string
     askAiAgent: string
+    /** Accessible name of the button that sends the question typed into the Ask AI field. */
+    send?: string
     close: string
   }
   mcp: {
     generate: string
     connect: string
+    /** Accessible name and tooltip of the button that copies the URL of the configured MCP server. */
+    copyUrl?: string
+    /** Message shown when the URL of the MCP server could not be copied. */
+    copyUrlFailed?: string
+    /** Menu entry that installs the MCP server in an editor. `{app}` is the name of the editor. */
+    installIn?: string
   }
   sdk: {
     /** Label for the button that opens the dashboard to generate an SDK */

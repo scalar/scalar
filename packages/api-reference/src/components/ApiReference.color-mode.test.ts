@@ -1,10 +1,11 @@
+import { REQUEST_BAR_THEME } from '@scalar/blocks/operation/reference'
 import { ScalarTeleport } from '@scalar/components/teleport'
 import { type DarkLightMode, getInheritedColorMode } from '@scalar/helpers/theme/color-mode'
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
 import { DOCUMENT_ROOT_SYMBOL } from '@scalar/use-hooks/useDocumentRoot'
 import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { type Ref, defineComponent, h, inject } from 'vue'
 
 import ApiReference from './ApiReference.vue'
 
@@ -130,5 +131,34 @@ describe('ApiReference.color-mode', () => {
     expect(document.querySelector('.scalar-api-reference')?.closest('.dark-mode')).toBe(document.body)
     expect(document.body.contains(popup)).toBe(true)
     expect(reference.element.contains(popup)).toBe(false)
+  })
+
+  it('tells the request bars when Docusaurus switches its bundled palette', async ({ onTestFinished }) => {
+    const root = document.documentElement
+    root.dataset.theme = 'light'
+    onTestFinished(() => root.removeAttribute('data-theme'))
+
+    // Stands in for a request bar, which picks its method color again whenever this value changes
+    let theme: Readonly<Ref<readonly string[]>> | undefined
+    const RequestBar = defineComponent(() => {
+      theme = inject(REQUEST_BAR_THEME)
+      return () => null
+    })
+    mount(ApiReference, {
+      attachTo: document.body,
+      props: { configuration: { content, showDeveloperTools: 'never', _integration: 'docusaurus' } },
+      slots: { footer: () => h(RequestBar) },
+    })
+    await flushPromises()
+    const before = theme?.value
+    const bodyClass = document.body.className
+    expect(before).toBeDefined()
+
+    root.dataset.theme = 'dark'
+    await flushPromises()
+
+    expect(theme?.value).not.toEqual(before)
+    // Without a registered theme the reference keeps its own mode, and the palette does the switching
+    expect(document.body.className).toBe(bodyClass)
   })
 })

@@ -86,6 +86,18 @@ const { store } = defineProps<{ store: WorkspaceStore }>()
 
 The same entry point exports the `OperationProps` type for component props and mounting options.
 
+## Fixed and sticky headers
+
+The request bar stays in view while its operation scrolls, and in a wide block the row of actions and the examples do too. If your page has a fixed or sticky header, set `--scalar-custom-header-height` to its height so they come to rest below the header instead of under it. Use a length with a unit, such as `64px` or `0px`.
+
+```css
+:root {
+  --scalar-custom-header-height: 64px;
+}
+```
+
+The block reads the variable from the element you mount it in or any element around it, so a block in its own scrolling panel can use a different value. API Reference reads the same variable (see [Fixed and sticky headers](../../themes.md#fixed-and-sticky-headers)). Blocks do not detect headers registered with `data-scalar-scroll-header`.
+
 ## Test Request
 
 Provide `onTestRequest` when mounting to show the button. The handler receives `path` and `method`, plus `exampleName` and `requestBodyCompositionSelection` when applicable. The composition selection maps request body schema paths to the chosen `oneOf` or `anyOf` variant index.

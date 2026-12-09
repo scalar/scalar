@@ -163,10 +163,3 @@ const config: Partial<ApiReferenceConfiguration> = {
 <template>
   <ApiReference :configuration="config" />
 </template>
-
-<style>
-/* Keep this integration rule in the same cascade as host custom CSS. */
-.scalar-card .show-api-client-button {
-  border: 1px solid #334155 !important;
-}
-</style>

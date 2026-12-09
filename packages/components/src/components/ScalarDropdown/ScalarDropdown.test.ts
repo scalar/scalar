@@ -1,5 +1,6 @@
+import { sleep } from '@scalar/helpers/testing/sleep'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 
 import ScalarDropdown from './ScalarDropdown.vue'
@@ -584,7 +585,7 @@ describe('ScalarDropdown', () => {
       focusSpy.mockRestore()
     })
 
-    it('closes menu when clicking outside', async () => {
+    it('closes on a click outside and leaves the focus where that click put it', async () => {
       const wrapper = mount(ScalarDropdown, {
         attachTo: document.body,
         slots: {
@@ -597,29 +598,31 @@ describe('ScalarDropdown', () => {
 
       const trigger = wrapper.get('button#trigger')
       await trigger.trigger('click')
+      // VueUse ignores a click that arrives before a timer has run since the previous one
+      await sleep(0)
 
       expect(wrapper.find('[role="menu"]').exists()).toBe(true)
 
-      // Click outside - create an element outside the dropdown and click it
-      const outsideElement = document.createElement('div')
-      document.body.appendChild(outsideElement)
+      // A field further down the page. A real press focuses it before its click arrives.
+      const field = document.createElement('input')
+      document.body.append(field)
+      const focusSpy = vi.spyOn(trigger.element as HTMLElement, 'focus')
+      // Cleaned up even when an assertion fails, so the next test starts from an empty page
+      onTestFinished(() => {
+        focusSpy.mockRestore()
+        field.remove()
+      })
 
-      // Use a proper click event that onClickOutside can detect
-      const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true })
-      outsideElement.dispatchEvent(clickEvent)
+      field.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      field.focus()
+      field.click()
+      await nextTick()
 
-      // Wait for onClickOutside handler to process and Vue to update
-      await nextTick()
-      await nextTick()
-      await nextTick()
-      await nextTick()
-      await nextTick()
-      outsideElement.remove()
-
-      // Note: onClickOutside may need more time in test environment
-      // For now, verify the click event was dispatched
-      // The actual onClickOutside behavior is tested in e2e tests
-      expect(outsideElement).toBeTruthy()
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+      expect(trigger.attributes('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(field)
+      // Focusing the target would also scroll the page back to it
+      expect(focusSpy).not.toHaveBeenCalled()
     })
   })
 

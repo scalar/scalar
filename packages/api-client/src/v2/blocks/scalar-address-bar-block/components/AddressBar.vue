@@ -520,7 +520,8 @@ defineExpose({
       :class="{
         'outline-c-danger outline': hasConflict,
         'rounded-b-none': isDropdownOpen,
-      }">
+      }"
+      data-addressbar-part="bar">
       <div
         class="pointer-events-none absolute top-0 left-0 block h-full w-full overflow-hidden rounded-lg border"
         :class="{
@@ -532,7 +533,9 @@ defineExpose({
       </div>
 
       <!-- Only Send leaves the bar below `@3xl`; see the trailing row. -->
-      <div class="flex">
+      <div
+        class="flex"
+        data-addressbar-part="method">
         <HttpMethod
           :isEditable="layout !== 'modal' && !isWebhook"
           isSquare
@@ -543,6 +546,7 @@ defineExpose({
 
       <div
         class="scroll-timeline-x scroll-timeline-x-hidden relative flex w-full bg-blend-normal"
+        data-addressbar-part="url"
         dir="ltr">
         <!-- Servers -->
         <ServerDropdown
@@ -638,7 +642,8 @@ defineExpose({
         @click="emit('execute')">
         <span
           aria-hidden="true"
-          class="inline-flex items-center gap-1">
+          class="inline-flex items-center gap-1"
+          data-addressbar-part="send-label">
           <ScalarIcon
             class="relative shrink-0 fill-current"
             icon="Play"
@@ -671,7 +676,8 @@ defineExpose({
       @click="emit('execute')">
       <span
         aria-hidden="true"
-        class="inline-flex items-center gap-1">
+        class="inline-flex items-center gap-1"
+        data-addressbar-part="send-label">
         <ScalarIcon
           class="relative shrink-0 fill-current"
           icon="Play"
@@ -769,5 +775,56 @@ defineExpose({
 .address-bar-bg-states:has(.cm-focused) .fade-left,
 .address-bar-bg-states:has(.cm-focused) .fade-right {
   --scalar-address-bar-bg: var(--scalar-background-1);
+}
+
+/*
+ * The API reference opens the client modal in a view transition, in which the request bar under
+ * an operation's title grows into this address bar. It marks the root element with
+ * `data-scalar-request-morph`, which reads `to` while the browser captures the opened client, and
+ * these names pair each part with its counterpart on the bar (see OperationRequestBar.vue in
+ * @scalar/blocks). Nothing is named outside that capture or outside the modal, and only
+ * one of the two send buttons is rendered at a time.
+ */
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-part='bar'] {
+  view-transition-name: scalar-request-bar;
+}
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-part='method'] {
+  view-transition-name: scalar-request-method;
+}
+/*
+ * The modal shows the path as plain text (the disabled CodeInput), and that text is what the path
+ * on the bar becomes. A named element is captured whole, even where its scroller would cut it
+ * off, so for the capture the text is held to the room it has and clips itself.
+ *
+ * The name of a webhook stays editable in the modal, so it has no counterpart here and the one on
+ * the bar only fades out.
+ */
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-part='url']
+  :deep([data-code-input-part='readonly']) {
+  min-width: 0;
+}
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-part='url']
+  :deep([data-code-input-part='readonly-value']) {
+  view-transition-name: scalar-request-path;
+  min-width: 0;
+  overflow: hidden;
+}
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-action='send'] {
+  view-transition-name: scalar-request-send;
+}
+:root[data-scalar-request-morph='to']
+  .scalar-client[open]
+  [data-addressbar-part='send-label'] {
+  view-transition-name: scalar-request-send-label;
 }
 </style>

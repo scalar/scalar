@@ -156,3 +156,29 @@ When using the standalone `CodeExample` component or `createCodeExample`, pass `
 A code sample is a keyboard tab stop so it can be scrolled, and it is exposed as a named group so screen readers announce it when it receives focus. Override `operation.codeSample` for the API Reference in `localization.translations` to change the name (the selected client's title is appended, e.g. "Code sample: Shell cURL"). The API Client reuses `apiClient.requestCodeSnippet.codeSnippet`.
 
 When using the standalone `CodeExample` component or `createCodeExample`, pass `codeSampleLabel` to supply a localized name. It defaults to English.
+
+### Request bar and Test Request
+
+In the modern layout, each operation shows its method and path in a bar under its title. The bar has a button that copies the path and a **Test** button that opens the API Client. Customize the following labels in `localization.translations`.
+
+- `operation.test` sets the visible label of the button in the request bar. It shows only when `operation.testRequest` contains it (capitals aside), so the visible label is always part of the accessible name; otherwise the button shows `operation.testRequest`. Translate both together.
+- `operation.testRequest` sets the start of that button's accessible name, which the method and path follow, and the visible label of the button in the classic layout.
+- `operation.request` sets the title of the request example card.
+- `operation.testRequestLoading` sets the status announced while the API Client downloads.
+- `operation.testRequestLoadFailed` sets the message shown when the download fails.
+- `actions.copyEndpointUrl` sets the label of the button that copies the path.
+- `actions.copyEndpointUrlFailed` sets the message shown when the path could not be copied.
+
+When using the standalone `CodeExample` component, pass `title` to show a localized title in the card header in place of the method and the `header` slot. The request example picker then sits beside the title.
+
+### Operation actions
+
+In the modern layout, a row of actions sits beside the request bar of each operation. Its **Open in** menu opens the operation in another app, and the row offers the URL of the MCP server when [`mcp`](configuration.md#mcp) is configured. Customize the following labels in `localization.translations`.
+
+- `actions.openIn` sets the label of the button that opens the menu, and the name of the group of apps in that menu.
+- `actions.openInApp` sets the label of one entry of that menu. Preserve the `{app}` placeholder, which becomes the name of the app, e.g. "Open in ChatGPT".
+- `actions.preparingMarkdown` sets what **Copy as Markdown** shows and announces while a copy takes a moment, in its tooltip or on the button.
+- `mcp.copyUrl` sets the accessible name and tooltip of the button that copies the URL of the MCP server.
+- `mcp.copyUrlFailed` sets the message shown when the URL of the MCP server could not be copied.
+- `mcp.installIn` sets the label of the menu entry that installs the MCP server in an editor. Preserve the `{app}` placeholder, which becomes the name of the editor, e.g. "Install in Cursor".
+- `agent.send` sets the accessible name of the button that sends the question typed into the Ask AI field. The row shows Ask AI when [Agent](configuration.md#agent) is enabled.

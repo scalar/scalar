@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type Locator, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
 const content = {
@@ -65,7 +65,7 @@ const collapsedPreviewContent = {
   },
 }
 
-/** An operation with both header actions: the authentication badge and the Markdown copy button. */
+/** An operation that needs a bearer token, so the header of its request example holds the authentication badge */
 const securedOperationContent = {
   openapi: '3.1.1',
   info: { title: 'Secured operation', version: '1.0.0' },
@@ -95,8 +95,8 @@ const unbrokenTitleContent = {
   },
 }
 
-/** An operation with two request body examples, so its request example footer shows the example picker. */
-const requestExamplesContent = {
+/** An operation with two request body examples, so its request example header shows the example picker. */
+const requestExamplesContent = (earthSummary = 'Earth') => ({
   openapi: '3.1.1',
   info: { title: 'Request examples', version: '1.0.0' },
   paths: {
@@ -108,7 +108,7 @@ const requestExamplesContent = {
             'application/json': {
               schema: { type: 'object', properties: { name: { type: 'string' } } },
               examples: {
-                earth: { summary: 'Earth', value: { name: 'Earth' } },
+                earth: { summary: earthSummary, value: { name: 'Earth' } },
                 mars: { summary: 'Mars', value: { name: 'Mars' } },
               },
             },
@@ -118,7 +118,7 @@ const requestExamplesContent = {
       },
     },
   },
-}
+})
 
 const taggedContent = {
   openapi: '3.1.1',
@@ -130,6 +130,40 @@ const taggedContent = {
       post: { tags: ['planets'], summary: 'Create a planet', responses: { '201': { description: 'Created' } } },
     },
   },
+}
+
+/**
+ * Checks the header of a request example with no room for its title beside the controls at its end: the title
+ * keeps one line and its whole word, and the controls share a line of their own under it, inside the header,
+ * which does not scroll sideways.
+ */
+const expectControlsUnderTitle = async (header: Locator, titleText: string, controls: Locator[]): Promise<void> => {
+  const title = header.getByText(titleText, { exact: true })
+  await title.scrollIntoViewIfNeeded()
+  await expect(title).toBeVisible()
+  expect(
+    await title.evaluate(
+      (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+    ),
+  ).toBe(1)
+  // A title squeezed narrower than its word lets its letters run out of its box
+  expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+
+  const titleBox = (await title.boundingBox())!
+  const headerBox = (await header.boundingBox())!
+  const boxes: { x: number; y: number; width: number; height: number }[] = []
+  for (const control of controls) {
+    await expect(control).toBeVisible()
+    boxes.push((await control.boundingBox())!)
+  }
+  const centerY = (box: { y: number; height: number }): number => box.y + box.height / 2
+  for (const box of boxes) {
+    expect(box.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
+    expect(centerY(box)).toBeCloseTo(centerY(boxes[0]!), 0)
+    expect(box.x).toBeGreaterThanOrEqual(headerBox.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(headerBox.x + headerBox.width)
+  }
+  expect(await header.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
 }
 
 test.describe('reference controls', () => {
@@ -302,7 +336,8 @@ test.describe('reference controls', () => {
 
   test('wraps operation header actions inside the page at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
-    // Longer labels than English: the badge and the copy button no longer fit on one line
+    // Russian labels are longer than English ones. The row of actions holds icons only now: the authentication
+    // badge sits beside the client picker in the header of the request example.
     const example = await serveExample({ content: securedOperationContent, localization: { locale: 'ru' } })
     await page.goto(example)
 
@@ -311,6 +346,16 @@ test.describe('reference controls', () => {
     const box = await copyMarkdown.boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(320)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    // The long badge label leaves the title no room beside it, so the badge and the client picker take the line
+    // under the title
+    const header = page
+      .getByRole('group', { name: 'Запрос (get /planets)', exact: true })
+      .locator('.scalar-card-header')
+    await expectControlsUnderTitle(header, 'Запрос', [
+      header.getByRole('button', { name: 'Требуется аутентификация', exact: true }),
+      header.getByRole('button', { name: /^Изменить язык примера кода/ }),
+    ])
   })
 
   for (const width of [320, 393, 1920]) {
@@ -325,74 +370,138 @@ test.describe('reference controls', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
       const operation = page.getByRole('region', { name: 'order.purchase.created', exact: true })
-      const requestHeader = operation.locator('.request-header')
-      const testRequest = operation.getByRole('button', { name: 'Test Request', exact: false })
-      const headerBox = await requestHeader.boundingBox()
+
+      // The request bar under the title holds the method, the path and Test Request
+      const bar = operation.locator('.operation-request-bar')
+      const testRequest = bar.getByRole('button', {
+        name: 'Test Request (post order.purchase.created)',
+        exact: true,
+      })
+      await expect(testRequest.getByText('Test', { exact: true })).toBeVisible()
+
+      const titleBox = await title.boundingBox()
+      const barBox = await bar.boundingBox()
       const buttonBox = await testRequest.boundingBox()
-      const agentBox = await operation.locator('.agent-button-container').boundingBox()
-      expect(headerBox).not.toBeNull()
+      expect(titleBox).not.toBeNull()
+      expect(barBox).not.toBeNull()
       expect(buttonBox).not.toBeNull()
-      expect(agentBox).not.toBeNull()
-      expect(agentBox!.height).toBeCloseTo(buttonBox!.height, 1)
-      expect(agentBox!.y).toBeCloseTo(buttonBox!.y, 1)
-      if (width < 1920) {
-        expect(buttonBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height)
-        const actionsBox = await operation.locator('.operation-request-actions').boundingBox()
-        expect(actionsBox).not.toBeNull()
-        expect(agentBox!.width).toBeCloseTo(buttonBox!.width, 0)
-        expect(agentBox!.x).toBeCloseTo(actionsBox!.x, 0)
-        expect(buttonBox!.x + buttonBox!.width).toBeCloseTo(actionsBox!.x + actionsBox!.width, 0)
-      } else {
-        expect(buttonBox!.x).toBeGreaterThanOrEqual(headerBox!.x + headerBox!.width)
-        expect(buttonBox!.y).toBeLessThan(headerBox!.y + headerBox!.height)
-      }
-      await expect(operation.locator('.operation-request-actions')).toHaveScreenshot(`operation-actions-${width}.png`)
-      await expect(page.getByRole('region', { name: 'order.purchase.created', exact: true })).toHaveScreenshot(
-        `operation-title-wrap-${width}.png`,
-      )
+      expect(barBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height)
+      expect(barBox!.x).toBeGreaterThanOrEqual(0)
+      expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(width)
+      // However the path wraps, the button keeps its place inside the bar
+      expect(buttonBox!.x).toBeGreaterThanOrEqual(barBox!.x)
+      expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(barBox!.x + barBox!.width)
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(barBox!.y)
+      expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height)
+
+      await expect(operation).toHaveScreenshot(`operation-title-wrap-${width}.png`)
     })
   }
 
+  test('keeps a short request title on one line beside a long example name at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const exampleName = 'Earth from the extended planetary catalog used for this long example'
+    const example = await serveExample({ content: requestExamplesContent(exampleName) })
+    await page.goto(example)
+
+    const card = page.getByRole('group', { name: 'Request (post /planets)', exact: true })
+    const title = card.getByText('Request', { exact: true })
+    const picker = card.getByRole('button', { name: `Request example: ${exampleName}`, exact: true })
+    await expect(title).toBeVisible()
+    await expect(picker).toBeVisible()
+    expect(
+      await title.evaluate(
+        (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    ).toBe(1)
+    expect(
+      await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
+    ).toBe(0)
+  })
+
+  test('moves a long client name under the request title at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({
+      content: requestExamplesContent(),
+      defaultHttpClient: 'powershell/restmethod',
+    })
+    await page.goto(example)
+
+    const header = page
+      .getByRole('group', { name: 'Request (post /planets)', exact: true })
+      .locator('.scalar-card-header')
+    const clientPicker = header.getByRole('button', {
+      name: 'Change code sample language: PowerShell Invoke-RestMethod',
+      exact: true,
+    })
+    await expectControlsUnderTitle(header, 'Request', [clientPicker])
+
+    // The example picker stays beside the title, and the client picker no longer runs over it
+    const [titleBox, pickerBox, clientPickerBox] = await Promise.all([
+      header.getByText('Request', { exact: true }).boundingBox(),
+      header.getByRole('button', { name: 'Request example: Earth', exact: true }).boundingBox(),
+      clientPicker.boundingBox(),
+    ])
+    expect(pickerBox!.x).toBeGreaterThanOrEqual(titleBox!.x + titleBox!.width)
+    expect(pickerBox!.y + pickerBox!.height).toBeLessThanOrEqual(clientPickerBox!.y)
+  })
+
+  test('moves the authentication and a long client name under the request title at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({
+      content: securedOperationContent,
+      defaultHttpClient: 'powershell/restmethod',
+    })
+    await page.goto(example)
+
+    // Neither is hidden to make room: they keep their names, and the badge gives way with an ellipsis if it must.
+    // The line between them moves under the title with them.
+    const header = page
+      .getByRole('group', { name: 'Request (get /planets)', exact: true })
+      .locator('.scalar-card-header')
+    await expectControlsUnderTitle(header, 'Request', [
+      header.getByRole('button', { name: 'Auth Required', exact: true }),
+      header.locator('.request-card-header-divider'),
+      header.getByRole('button', { name: 'Change code sample language: PowerShell Invoke-RestMethod', exact: true }),
+    ])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  })
+
   for (const width of [320, 390, 1440]) {
-    test(`keeps the request example name visible in the footer at ${width}px`, async ({ page }) => {
+    test(`keeps the request example name visible in the header at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      const example = await serveExample({ content: requestExamplesContent })
+      const example = await serveExample({ content: requestExamplesContent() })
       await page.goto(example)
 
-      const card = page.locator('.request-card')
-      const picker = card.getByRole('button', { name: 'Request example: Earth', exact: true })
+      const card = page.getByRole('group', { name: 'Request (post /planets)', exact: true })
+      const header = card.locator('.scalar-card-header')
+      const title = header.getByText('Request', { exact: true })
+      const picker = header.getByRole('button', { name: 'Request example: Earth', exact: true })
+      const clientPicker = header.getByRole('button', { name: /^Change code sample language/ })
       await picker.scrollIntoViewIfNeeded()
+      await expect(title).toBeVisible()
       await expect(picker).toBeVisible()
+      await expect(clientPicker).toBeVisible()
 
-      // The whole name shows, and the caret stays inside the button instead of running under the actions
+      // The whole name shows, and the caret stays inside the button instead of running under the client picker
       const name = picker.getByText('Earth', { exact: true })
       expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
       const pickerBox = (await picker.boundingBox())!
       const caretBox = (await picker.locator('svg').boundingBox())!
       expect(caretBox.x + caretBox.width).toBeLessThanOrEqual(pickerBox.x + pickerBox.width)
 
-      const actions = [
-        card.locator('.agent-button-container'),
-        card.getByRole('button', { name: 'Test Request (post /planets)', exact: true }),
-      ]
-      for (const action of actions) {
-        const box = (await action.boundingBox())!
-        // Nothing overlaps the picker: each action sits after it on the line or on a line below it
-        expect(box.x >= pickerBox.x + pickerBox.width || box.y >= pickerBox.y + pickerBox.height).toBe(true)
-        if (width === 320) {
-          // Too narrow for both, so the actions wrap onto their own line
-          expect(box.y).toBeGreaterThanOrEqual(pickerBox.y + pickerBox.height)
-        }
-        if (width === 1440) {
-          // Wide cards keep the picker and the actions on one line
-          expect(box.y).toBeCloseTo(pickerBox.y, 0)
-        }
-      }
+      // One row at every width: the title, the example picker beside it, and the client picker after both
+      const titleBox = (await title.boundingBox())!
+      const clientPickerBox = (await clientPicker.boundingBox())!
+      expect(pickerBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width)
+      expect(clientPickerBox.x).toBeGreaterThanOrEqual(pickerBox.x + pickerBox.width)
+      expect(pickerBox.y).toBeCloseTo(titleBox.y, 0)
+      expect(clientPickerBox.y).toBeCloseTo(titleBox.y, 0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
       // The picker still works from the keyboard
       await picker.focus()
-      await expect(card.locator('.request-card-footer')).toHaveScreenshot(`request-example-footer-${width}.png`)
+      await expect(header).toHaveScreenshot(`request-example-header-${width}.png`)
       await page.keyboard.press('ArrowDown')
       await expect(page.getByRole('option', { name: 'Mars', exact: true })).toBeVisible()
       await page.keyboard.press('ArrowDown')

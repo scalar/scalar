@@ -57,7 +57,4 @@
 }
 .scalar-card .request-card-footer {
   --scalar-background-3: var(--scalar-background-2);
-  --scalar-button-1: #0f172a;
-  --scalar-button-1-hover: rgba(30, 41, 59, 0.5);
-  --scalar-button-1-color: #fff;
 }

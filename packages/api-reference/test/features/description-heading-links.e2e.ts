@@ -1,9 +1,16 @@
 import { expect, test } from '@playwright/test'
+import { isUncovered } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 const spacer = Array.from({ length: 30 }, () => 'Setup instructions.').join('\n\n')
+/**
+ * The spacer after the heading leaves the page room to scroll the heading up to the request bar.
+ * Without it the page would end just below the heading in the last operation, so no jump could
+ * take that heading under the bar, and the check that it lands clear of the bar would pass
+ * whatever its scroll margin is.
+ */
 const description = (label: string): string =>
-  `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.`
+  `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.\n\n${spacer}`
 
 const configurations = [
   { layout: 'modern', pathRouting: undefined },
@@ -46,6 +53,13 @@ for (const { layout, pathRouting } of configurations) {
       await jump.focus()
       await jump.press('Enter')
       await expect(target).toBeInViewport()
+
+      if (layout === 'modern') {
+        // The jump scrolls far enough for the request bar to be stuck at the top of the
+        // operation. The heading lands below the bar, not behind it.
+        await expect(operation.locator('.operation-request-bar')).toBeInViewport()
+        await expect.poll(() => isUncovered(target)).toBe(true)
+      }
     }
   })
 }

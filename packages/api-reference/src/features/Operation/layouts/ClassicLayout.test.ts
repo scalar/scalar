@@ -1,7 +1,8 @@
-import type { RequiredSecurity } from '@scalar/blocks/operation/reference'
-import { ModernOperationLayout as ModernLayout } from '@scalar/blocks/operation/reference'
+import type { ClientLauncher, ClientLoadingStatus, RequiredSecurity } from '@scalar/blocks/operation/reference'
+import { CLIENT_LAUNCHER_SYMBOL, ModernOperationLayout as ModernLayout } from '@scalar/blocks/operation/reference'
 import { REQUEST_BODY_COMPOSITION_INDEX_SYMBOL } from '@scalar/blocks/schema'
 import { ScalarListbox } from '@scalar/components/listbox'
+import { ScalarLoading } from '@scalar/components/loading'
 import { useModal } from '@scalar/components/modal'
 import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -16,12 +17,13 @@ import {
   PathItemObjectSchema,
   SchemaObjectSchema,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { type VueWrapper, flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { type DOMWrapper, type VueWrapper, flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { type Ref, computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 import { GENERATE_SDK_CONTEXT_SYMBOL, type GenerateSdkContext } from '@/features/generate-sdk/use-generate-sdk'
 import { provideLocalization } from '@/features/localization'
+import { createClientLauncher } from '@/features/test-request-button/client-launcher'
 
 import ClassicLayout from './ClassicLayout.vue'
 
@@ -411,6 +413,115 @@ describe('ClassicLayout', () => {
     const testButton = wrapper.findComponent({ name: 'TestRequestButton' })
     expect(testButton.exists()).toBe(true)
     expect(testButton.props('path')).toBe('delivery.created')
+  })
+
+  describe('Test Request button of a collapsed operation', () => {
+    type CollapsedOperation = {
+      wrapper: VueWrapper
+      /** The header of the operation, which shows Test Request while the pointer is on it */
+      header: Omit<DOMWrapper<Element>, 'exists'>
+      launcher: ClientLauncher
+      status: Ref<ClientLoadingStatus>
+    }
+
+    /** The class is the hook themes style Test Request by, and the header holds other buttons too */
+    const TEST_BUTTON = 'button.show-api-client-button'
+
+    /**
+     * A collapsed operation in a reference that has not downloaded its client yet, with the launcher ApiReference.vue
+     * provides. There the lazy loader of the client keeps `status` up to date; here the tests set it.
+     */
+    /**
+     * Mounts the operation on the page, because the layout keeps the button only while the control the
+     * launcher recorded is still there. Pass a launcher to mount the operation again under the same one.
+     */
+    const mountCollapsed = async (
+      shared?: Pick<CollapsedOperation, 'launcher' | 'status'>,
+    ): Promise<CollapsedOperation> => {
+      const status = shared?.status ?? ref<ClientLoadingStatus>('idle')
+      const launcher =
+        shared?.launcher ??
+        createClientLauncher({ eventBus, status, isReady: () => false, isOpen: () => false }).launcher
+      const wrapper = mount(ClassicLayout, {
+        attachTo: document.body,
+        props: { ...props, isCollapsed: true, options: { ...props.options, hideTestRequestButton: false } },
+        global: {
+          provide: { [CLIENT_LAUNCHER_SYMBOL as symbol]: launcher },
+          stubs: { RouterLink: { name: 'RouterLink', template: '<a><slot /></a>' } },
+        },
+      })
+      // On the page, a test that fails halfway would leave it there for the tests after it
+      onTestFinished(() => {
+        if (!wrapper.vm.$.isUnmounted) {
+          wrapper.unmount()
+        }
+      })
+      // The header starts to listen for the pointer a tick after it mounts
+      await nextTick()
+
+      return { wrapper, header: wrapper.get('.section-accordion-header'), launcher, status }
+    }
+
+    it('keeps the button that asked for the client, spinner and all, when the pointer leaves', async () => {
+      const { wrapper, header, status } = await mountCollapsed()
+      await header.trigger('mouseenter')
+      const button = wrapper.get(TEST_BUTTON)
+
+      await button.trigger('click')
+      status.value = 'loading'
+      await header.trigger('mouseleave')
+
+      // The very element, so the wait goes on where the visitor saw it start
+      const kept = wrapper.get(TEST_BUTTON)
+      expect(kept.element).toBe(button.element)
+      expect(kept.attributes('aria-busy')).toBe('true')
+      expect(kept.findComponent(ScalarLoading).exists()).toBe(true)
+      expect(wrapper.find('.endpoint-try-hint').exists()).toBe(false)
+    })
+
+    it.each<[string, ClientLoadingStatus]>([
+      ['has arrived', 'idle'],
+      ['could not be downloaded', 'error'],
+    ])('shows the hint again once the client %s', async (_, settled) => {
+      const { wrapper, header, status } = await mountCollapsed()
+      await header.trigger('mouseenter')
+      await wrapper.get(TEST_BUTTON).trigger('click')
+      status.value = 'loading'
+      await header.trigger('mouseleave')
+
+      status.value = settled
+      await nextTick()
+
+      expect(wrapper.find(TEST_BUTTON).exists()).toBe(false)
+      expect(wrapper.find('.endpoint-try-hint').exists()).toBe(true)
+    })
+
+    it('shows the hint on an operation mounted again while the client downloads, whose new button carries no wait', async () => {
+      const first = await mountCollapsed()
+      await first.header.trigger('mouseenter')
+      await first.wrapper.get(TEST_BUTTON).trigger('click')
+      first.status.value = 'loading'
+
+      // Closing and opening its tag again mounts the operation anew
+      first.wrapper.unmount()
+      const { wrapper } = await mountCollapsed(first)
+
+      expect(wrapper.find(TEST_BUTTON).exists()).toBe(false)
+      expect(wrapper.find('.endpoint-try-hint').exists()).toBe(true)
+    })
+
+    it('lets the button go when the pointer leaves while another operation waits for the client', async () => {
+      const { wrapper, header, launcher, status } = await mountCollapsed()
+      await header.trigger('mouseenter')
+      expect(wrapper.find(TEST_BUTTON).exists()).toBe(true)
+
+      launcher.open({ id: 'another-operation' }, document.createElement('button'))
+      status.value = 'loading'
+      await header.trigger('mouseleave')
+
+      expect(wrapper.find(TEST_BUTTON).exists()).toBe(false)
+      expect(wrapper.find('.endpoint-try-hint').exists()).toBe(true)
+    })
   })
 
   describe('Generate SDK', () => {

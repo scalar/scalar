@@ -6,7 +6,11 @@ import { actionTranslations } from '../shared/action-localization'
 
 /** English labels shared with API Reference, whose provider can supply localized values. */
 export const operationTranslations = {
-  actions: actionTranslations,
+  actions: {
+    ...actionTranslations,
+    copyEndpointUrl: 'Copy endpoint URL',
+    copyEndpointUrlFailed: 'Failed to copy the endpoint URL',
+  },
   authentication: {
     detailsRequired: 'Authentication required',
     detailsOptional: 'Authentication optional',
@@ -38,9 +42,11 @@ export const operationTranslations = {
     headers: 'Headers',
     pathParameters: 'Path Parameters',
     queryParameters: 'Query Parameters',
+    request: 'Request',
     requestExample: 'Request example',
     requestBody: 'Request Body',
     responses: 'Responses',
+    test: 'Test',
     testRequest: 'Test Request',
     webhook: 'Webhook',
     audience: 'Audience',

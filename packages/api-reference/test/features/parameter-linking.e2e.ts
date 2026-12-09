@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { isUncovered } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 /**
@@ -33,6 +34,19 @@ const mockLazyTimers = (page: Page) =>
       return originalSetTimeout(callback, testDelay, ...args)
     }) as typeof setTimeout
   })
+
+/**
+ * An operation after the one under test. Without it the page ends right below the target, so a
+ * deep link could not scroll the target up to the request bar and nothing would show it landing
+ * behind the bar.
+ */
+const trailingOperation = {
+  get: {
+    summary: 'Get a user',
+    tags: ['user-tag'],
+    description: Array.from({ length: 12 }, () => 'Returns a single user.').join('\n\n'),
+  },
+}
 
 test.describe('parameter linking', () => {
   /* We need to retry this test because it's flaky on CI */
@@ -97,12 +111,14 @@ test.describe('parameter linking', () => {
               },
             },
           },
+          '/users/{userId}': trailingOperation,
         },
       },
     })
 
-    // Set viewport to a small height to test that the button is not in the viewport
-    await page.setViewportSize({ width: 1024, height: 400 })
+    // Set viewport to a small height to test that the button is not in the viewport.
+    // The request bar only follows the scroll in a window of 480px or more, so it is not smaller.
+    await page.setViewportSize({ width: 1024, height: 600 })
     await page.goto(example)
 
     // Before
@@ -130,6 +146,12 @@ test.describe('parameter linking', () => {
     await page.goto(clipboard)
 
     await expect(button).toBeInViewport()
+
+    // The request bar is stuck at the top of the operation by now. The parameter lands below it.
+    await expect(
+      page.getByRole('region', { name: 'Get all users', exact: true }).locator('.operation-request-bar'),
+    ).toBeInViewport()
+    await expect.poll(() => isUncovered(button)).toBe(true)
   })
 
   test('anchor links reveal requestBody parameters hidden in the collapsed section', async ({ page }) => {
@@ -177,7 +199,7 @@ test.describe('parameter linking', () => {
       },
     })
 
-    await page.setViewportSize({ width: 1024, height: 400 })
+    await page.setViewportSize({ width: 1024, height: 600 })
     await page.goto(example)
 
     const hiddenButton = page.getByRole('button', { name: `Copy link to ${hiddenProperty}`, exact: true })

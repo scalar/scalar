@@ -24,6 +24,10 @@ export type ModalProps = {
   plugins: ClientPlugin[]
   /** Subset of the configuration options for the modal */
   options: MaybeRefOrGetter<ApiClientOptions>
+  /** Optional hook around closing the modal (see `ModalDismissHook` in modal-events.ts) */
+  dismiss?: ModalDismissHook
+  /** Counts the opens through `open()`, so a close the hook holds never undoes one */
+  openRequests?: Ref<number>
 }
 
 /**
@@ -59,16 +63,23 @@ import ModalClientContainer from '@/v2/components/modals/ModalClientContainer.vu
 import { Sidebar, SidebarToggle } from '@/v2/components/sidebar'
 import { provideLocalization } from '@/v2/features/localization'
 import { type UseModalSidebarReturn } from '@/v2/features/modal/hooks/use-modal-sidebar'
-import { initializeModalEvents } from '@/v2/features/modal/modal-events'
+import {
+  initializeModalEvents,
+  type ModalDismissHook,
+} from '@/v2/features/modal/modal-events'
 import Operation from '@/v2/features/operation/Operation.vue'
 import { useGlobalHotKeys } from '@/v2/hooks/use-global-hot-keys'
 import type { ApiClientOptions, ApiClientOptionsRef } from '@/v2/types/options'
 
 const {
+  dismiss,
   document,
   eventBus,
+  method,
   modalState,
+  openRequests,
   options,
+  path,
   plugins,
   requestBodyCompositionSelection,
   sidebarState,
@@ -106,7 +117,13 @@ initializeModalEvents({
   requestBodyCompositionSelection,
   sidebarState,
   modalState,
+  openRequests,
   store: workspaceStore,
+  // The hook is told which request it closes on, read at the moment the modal is asked to close
+  dismiss:
+    dismiss &&
+    ((close): void =>
+      dismiss(close, { method: method.value, path: path.value })),
 })
 
 /** Register global hotkeys for the app, passing the workspace event bus and layout state */

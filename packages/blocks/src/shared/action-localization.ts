@@ -6,6 +6,7 @@ export const actionTranslations = {
   copyAsMarkdown: 'Copy as Markdown',
   copied: 'Copied',
   copyMarkdownFailed: 'Failed to copy Markdown',
+  preparingMarkdown: 'Preparing Markdown…',
   copyLink: 'Copy link',
 }
 

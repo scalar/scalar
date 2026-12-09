@@ -75,6 +75,7 @@
    */
   .scalar-app .sticky,
   .scalar-app .examples,
+  .scalar-app .operation-request,
   .scalar-app .operation-example-card,
   .scalar-app .endpoints-card,
   .scalar-app .channels-card,
@@ -82,6 +83,11 @@
     position: static !important;
     top: auto !important;
     z-index: auto !important;
+  }
+
+  /* The backdrop of the request bar only hides what scrolls under it, and nothing scrolls here */
+  .scalar-app .operation-request::before {
+    display: none !important;
   }
 
   /* ------------------------------------------------------------------ */

@@ -83,6 +83,24 @@ describe('ModalClientContainer', () => {
     expect(wrapper.emitted('dismiss')).toStrictEqual([[event]])
   })
 
+  // A page may animate the client away before it closes (see `dismiss` in create-api-client-modal.ts)
+  it('stays open after a dismissal until the modal state closes it', async () => {
+    const { modalState, wrapper, dialog } = render()
+    modalState.show()
+    await nextTick()
+
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' })
+    await nextTick()
+
+    expect(wrapper.emitted('dismiss')).toHaveLength(1)
+    expect(dialog.element.open).toBe(true)
+
+    modalState.hide()
+    await nextTick()
+
+    expect(dialog.element.open).toBe(false)
+  })
+
   it('stays open when something inside already handled Escape', async () => {
     const { modalState, wrapper } = render()
     modalState.show()

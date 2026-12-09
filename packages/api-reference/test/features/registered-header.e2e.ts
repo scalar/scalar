@@ -1,12 +1,10 @@
 import { join } from 'node:path'
 
 import { type FrameLocator, type Locator, type Page, expect, test } from '@playwright/test'
+import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveHTMLExample } from '@test/utils/serve-example'
 
 const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
-
-const topOf = (locator: Locator): Promise<number> =>
-  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
 
 const scrollShortPane = (page: Page, height: number): Promise<void> =>
   page.locator('#app').evaluate((element, height) => {
@@ -51,17 +49,7 @@ const selectSearchOperation = async (search: Locator, name: string): Promise<voi
 const expectHeadingVisible = async (page: Page, name: string): Promise<void> => {
   const heading = page.getByRole('heading', { name, exact: true })
   await expect(heading).toBeInViewport({ ratio: 1 })
-  await expect
-    .poll(() =>
-      heading.evaluate((element) => {
-        const { left, top, width, height } = element.getBoundingClientRect()
-        const x = left + width / 2
-        return [top + 1, top + height / 2, top + height - 1].every((y) =>
-          element.contains(element.ownerDocument.elementFromPoint(x, y)),
-        )
-      }),
-    )
-    .toBe(true)
+  await expect.poll(() => isUncovered(heading)).toBe(true)
 }
 
 const openClippedSearch = async (search: Locator): Promise<void> => {
@@ -1281,6 +1269,47 @@ test.describe('registered host header', () => {
     })
   }
 
+  test('clears the selected heading below a registered bar wherever the page falls between two pixels', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${server.url}/?shell`)
+    const { sidebar } = await getSidebarSearch(page)
+
+    const header = page.getByRole('banner', { name: 'Host navigation' })
+    await narrowHeader(header)
+    await header.evaluate((element) => {
+      element.style.width = '220px'
+      const lowerBar = document.createElement('nav')
+      lowerBar.setAttribute('data-scalar-scroll-header', '')
+      lowerBar.style.cssText =
+        'position: fixed; inset: 216px 90px auto 300px; height: 72px; z-index: 1000; background: #23363f'
+      element.after(lowerBar)
+    })
+    await page.evaluate(() => window.scrollTo({ top: 650, behavior: 'instant' }))
+    await expect.poll(() => topOf(sidebar)).toBe(144)
+
+    const heading = page.getByRole('heading', { name: 'Read project 4', exact: true })
+    const exactTopOf = (locator: Locator): Promise<number> =>
+      locator.evaluate((element) => element.getBoundingClientRect().top)
+
+    // A scroll position is a whole number of pixels, and the heading can sit anywhere between two
+    // of them. Whatever is left over, none of the heading stays under the bar, which ends at 288px.
+    for (const fraction of [0, 0.2, 0.4, 0.6, 0.8]) {
+      await page.locator('#app').evaluate((element, fraction) => {
+        element.style.marginTop = `${fraction}px`
+      }, fraction)
+      await sidebar.getByRole('link', { name: /^Read project 2\b/ }).click()
+      await expect(page.getByRole('heading', { name: 'Read project 2', exact: true })).toBeInViewport()
+      await sidebar.getByRole('link', { name: /^Read project 4\b/ }).click()
+
+      // Until the scroll arrives the heading is further down the page
+      await expect.poll(() => exactTopOf(heading), { message: `with ${fraction}px left over` }).toBeLessThan(290)
+      expect(await exactTopOf(heading), `with ${fraction}px left over`).toBeGreaterThanOrEqual(288)
+      await expectHeadingVisible(page, 'Read project 4')
+    }
+  })
+
   test('keeps the localhost toolbar and Search clear of registered bars across both surfaces', async ({ page }) => {
     await page.goto(`${server.url}/?shell`)
     const toolbar = page.getByRole('region', { name: /developer tools/i })
@@ -1325,7 +1354,7 @@ test.describe('registered host header', () => {
     await openSearch(sidebar.getByRole('button', { name: /Search/ }))
   })
 
-  test('keeps desktop breadcrumbs and examples below registered headers', async ({ page }) => {
+  test('keeps desktop breadcrumbs, the request bar and examples below registered headers', async ({ page }) => {
     await page.setViewportSize({ width: 1480, height: 800 })
     await page.goto(`${server.url}?nested-tags`)
     // Leave room for the example to pin while the operation scrolls.
@@ -1335,15 +1364,23 @@ test.describe('registered host header', () => {
 
     const operation = page.getByRole('region', { name: 'Read project 4', exact: true })
     const example = operation.locator('.examples')
+    const actions = operation.locator('.operation-auth')
+    const requestBar = operation.locator('.operation-request-bar')
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(example).toBeVisible()
     await operation.evaluate((element) => {
       window.scrollBy({ top: element.getBoundingClientRect().top + 160, behavior: 'instant' })
     })
 
+    // The request bar rests 12px below the 48px breadcrumb. The actions keep level with the bar,
+    // and the examples sit under the actions: a line of 32px lower, and a gap of 16px less the
+    // 5.75px the examples are lifted by to line up with the description.
     await expect.poll(() => topOf(sidebar)).toBe(96)
     await expect.poll(() => topOf(breadcrumb)).toBe(96)
-    await expect.poll(() => topOf(example)).toBe(120)
+    await expect.poll(() => topOf(requestBar)).toBe(156)
+    await expect.poll(() => topOf(actions)).toBe(156)
+    await expect.poll(() => topOf(example)).toBe(198)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     // A header over the content column can leave the sidebar at its normal inset.
     const hostHeader = page.getByRole('banner', { name: 'Host navigation' })
@@ -1353,11 +1390,17 @@ test.describe('registered host header', () => {
     })
     await expect.poll(() => topOf(sidebar)).toBe(0)
     await expect.poll(() => topOf(breadcrumb)).toBe(120)
-    await expect.poll(() => topOf(example)).toBe(144)
+    await expect.poll(() => topOf(requestBar)).toBe(180)
+    await expect.poll(() => topOf(actions)).toBe(180)
+    await expect.poll(() => topOf(example)).toBe(222)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
 
     await page.addStyleTag({ content: '.scalar-api-reference { --scalar-custom-header-height: 160px; }' })
     await expect.poll(() => topOf(breadcrumb)).toBe(160)
-    await expect.poll(() => topOf(example)).toBe(184)
+    await expect.poll(() => topOf(requestBar)).toBe(220)
+    await expect.poll(() => topOf(actions)).toBe(220)
+    await expect.poll(() => topOf(example)).toBe(262)
+    await expect.poll(() => isUncovered(requestBar)).toBe(true)
     await breadcrumb.getByRole('button', { name: 'Projects', exact: true }).click()
   })
 

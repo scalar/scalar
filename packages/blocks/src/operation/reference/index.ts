@@ -1,7 +1,15 @@
 /** @internal Renderer integration for Scalar API Reference. */
+export {
+  CLIENT_LAUNCHER_SYMBOL,
+  type ClientLauncher,
+  type ClientLoadingStatus,
+  type ClientOpenPayload,
+  useClientLauncher,
+} from '../client-launcher'
 export { default as OperationCopyMarkdownButton } from '../components/CopyMarkdownButton.vue'
 export { default as Callbacks } from '../components/callbacks/Callbacks.vue'
 export { default as OperationParameters } from '../components/OperationParameters.vue'
+export { default as OperationRequestBar } from '../components/OperationRequestBar.vue'
 export { default as OperationResponses } from '../components/OperationResponses.vue'
 export { default as OperationTags } from '../components/OperationTags.vue'
 export { default as ParameterList } from '../components/ParameterList.vue'
@@ -28,6 +36,7 @@ export { default as Section } from '../layouts/Section.vue'
 export { default as SectionContent } from '../layouts/SectionContent.vue'
 export { operationTranslations } from '../localization'
 export { default as OperationRenderer } from '../OperationRenderer.vue'
+export { REQUEST_BAR_THEME, REQUEST_BAR_VIEWPORT_HEIGHT } from '../request-bar-context'
 export type { OperationRendererProps } from '../types'
 export { useOperationMediaTypes } from '../use-operation-media-types'
 export { useOperationResponseExample } from '../use-operation-response-example'

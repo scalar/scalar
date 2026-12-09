@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 import { isClassic } from '@test/utils/is-classic'
 import { serveExample } from '@test/utils/serve-example'
 
@@ -9,6 +9,15 @@ const slugs: Slug[] = ['scalar-galaxy', 'scalar-galaxy-classic']
 const toTest = sources.filter(({ slug }) => slugs.includes(slug))
 
 /**
+ * The request bar of a modern operation follows the scroll, so a screenshot would show it on top
+ * of whichever section Playwright scrolls to. Keeping the bar where it starts shows the sections
+ * themselves. `relative` is what the bar uses on its own when it does not follow.
+ */
+const keepRequestBarInPlace = async (page: Page): Promise<void> => {
+  await page.addStyleTag({ content: '.operation-request { position: relative !important; }' })
+}
+
+/**
  * Takes snapshots of the different operation sections
  */
 toTest.forEach((source) => {
@@ -17,6 +26,8 @@ toTest.forEach((source) => {
   test(source.title, async ({ page }) => {
     const example = await serveExample(source)
     await page.goto(example)
+    // The navigations below only change the hash, so the style stays on the page
+    await keepRequestBarInPlace(page)
 
     await page.goto(`${example}#${slug}/tag/planets`)
     // Expand the tag
@@ -58,7 +69,8 @@ toTest.forEach((source) => {
     await expect(requestCallbacks).toHaveScreenshot(`${slug}-request-callbacks.png`)
 
     // Snapshot the request example
-    const requestExample = await createAPlanet.getByRole('group', { name: 'Request Example' })
+    const requestExampleName = isClassic(source) ? /^Request Example for/ : 'Request (post /planets)'
+    const requestExample = createAPlanet.getByRole('group', { name: requestExampleName })
     await expect(requestExample).toHaveScreenshot(`${slug}-request-example.png`)
   })
 })
@@ -74,6 +86,8 @@ if (!longStringsSource) {
 test(longStringsSource.title, async ({ page }) => {
   const example = await serveExample(longStringsSource)
   await page.goto(example)
+  // The navigations below only change the hash, so the style stays on the page
+  await keepRequestBarInPlace(page)
 
   await page.goto(`${example}/#tag/really-extremely-long-tag-name-that-definitely-tests-wrapping-across-multiple-lines`)
   const tagRegionGet = page.getByRole('region', {
@@ -115,7 +129,7 @@ test(longStringsSource.title, async ({ page }) => {
   }
   await expect(requestResponses).toHaveScreenshot(`${longStringsSource.slug}-request-responses-open.png`)
 
-  await expect(postOperation.getByRole('group', { name: 'Request Example' })).toHaveScreenshot(
+  await expect(postOperation.getByRole('group', { name: /^Request \(post / })).toHaveScreenshot(
     `${longStringsSource.slug}-request-example.png`,
   )
 })
