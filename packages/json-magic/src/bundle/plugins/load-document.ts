@@ -44,7 +44,7 @@ export const createDocumentLoader = (options: DocumentLoadOptions = {}): Documen
         const status = result.status === undefined ? '' : `: HTTP ${result.status}`
         throw new Error(`Failed to load ${documentName} document${status}`)
       }
-      return { value: result.data, origin }
+      return { value: result.data, origin: result.retrievalUrl ?? origin }
     },
   }
 }

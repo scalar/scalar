@@ -1570,7 +1570,7 @@ paths:
     }, 10_000)
   })
 
-  it('bundles external URL references when input is a URL', async () => {
+  it.each(['/v1/openapi.yaml', '/openapi.yaml'])('uses the final document URL from %s', async (entryPath) => {
     const openApiDocument = `openapi: 3.1.1
 info:
   title: Url Ref API
@@ -1603,12 +1603,18 @@ paths:
 
     const server = createServer((request: IncomingMessage, response: ServerResponse) => {
       if (request.url === '/openapi.yaml') {
+        response.writeHead(302, { Location: '/v1/openapi.yaml' })
+        response.end()
+        return
+      }
+
+      if (request.url === '/v1/openapi.yaml') {
         response.writeHead(200, { 'Content-Type': 'application/yaml' })
         response.end(openApiDocument)
         return
       }
 
-      if (request.url === '/schemas/user.yaml') {
+      if (request.url === '/v1/schemas/user.yaml') {
         response.writeHead(200, { 'Content-Type': 'application/yaml' })
         response.end(userSchema)
         return
@@ -1624,7 +1630,7 @@ paths:
 
     const address = server.address()
     const port = typeof address === 'object' && address ? address.port : 0
-    const documentUrl = `http://127.0.0.1:${port}/openapi.yaml`
+    const documentUrl = `http://127.0.0.1:${port}${entryPath}`
 
     try {
       const result = await createMarkdownFromOpenApi(documentUrl, { documentLoading: { allowPrivateNetworks: true } })
@@ -1636,7 +1642,7 @@ paths:
       expect(result).toContain('List users')
       expect(result).toContain('id')
       expect(result).toContain('name')
-      expect(result).toContain(`[Guide](http://127.0.0.1:${port}/guide.html)`)
+      expect(result).toContain(`[Guide](http://127.0.0.1:${port}/v1/guide.html)`)
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error?: Error) => {
