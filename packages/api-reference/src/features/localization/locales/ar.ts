@@ -92,6 +92,7 @@ export const ar = {
     callbacks: 'عمليات الاستدعاء',
   },
   response: {
+    links: 'الروابط',
     xmlGenerationLimit: 'يتجاوز مثال XML حد الإنشاء. قدّم مثال XML متسلسلاً لعرض المحتوى كاملاً.',
     xmlGenerationFailed: 'تعذّر إنشاء مثال XML: {message}',
     exampleResponses: 'أمثلة الاستجابات',

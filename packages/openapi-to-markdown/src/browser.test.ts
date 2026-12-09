@@ -6,13 +6,15 @@ import { describe, expect, it } from 'vitest'
 
 import { createMarkdownFromOpenApi } from './browser'
 
-const loadDocument = async (): Promise<OpenApiDocument> => {
+const loadDocument = async (openapi = '3.1.1'): Promise<OpenApiDocument> => {
   const store = createWorkspaceStore()
   await store.addDocument({
     name: 'example',
+    documentSource: 'https://api.example.com/v1/openapi.yaml',
     document: {
-      openapi: '3.1.1',
+      openapi,
       info: { title: 'Example API', version: '1' },
+      externalDocs: { url: './guide.html', description: 'Guide' },
       servers: [{ url: 'https://api.example.com' }],
       security: [{ apiKey: [] }],
       paths: {
@@ -50,6 +52,13 @@ const loadDocument = async (): Promise<OpenApiDocument> => {
 }
 
 describe('browser', () => {
+  it.each(['3.0.4', '3.1.1'])('resolves external docs against the workspace source for OpenAPI %s', async (openapi) => {
+    const document = await loadDocument(openapi)
+    const markdown = await createMarkdownFromOpenApi(document, { introduction: true })
+
+    expect(markdown).toContain('[Guide](https://api.example.com/v1/guide.html)')
+  })
+
   it('copies one resolved operation with its parameters, schemas, server and security', async () => {
     const document = await loadDocument()
     const before = JSON.stringify(document)

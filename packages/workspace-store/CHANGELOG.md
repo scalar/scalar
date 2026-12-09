@@ -1,5 +1,11 @@
 # @scalar/workspace-store
 
+## 0.79.4
+
+### Patch Changes
+
+- [#11452](https://github.com/scalar/scalar/pull/11452): Speed up rebuilding OpenAPI navigation for documents with many top-level sidebar entries.
+
 ## 0.79.3
 
 ### Patch Changes

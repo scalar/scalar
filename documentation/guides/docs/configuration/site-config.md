@@ -827,18 +827,20 @@ Set `isPrivate` to require visitors to sign in before they can view your documen
   "siteConfig": {
     "isPrivate": true,
     "accessGroups": ["partners", "internal-team"],
-    "loginPortal": "acme-portal"
+    "loginPortal": "acme-portal",
+    "signInExpiryDays": 90
   }
 }
 ```
 
 ### Properties
 
-| Property       | Type       | Default | Description |
-| -------------- | ---------- | ------- | ----------- |
-| `isPrivate`    | `boolean`  | `false` | Require visitors to sign in. |
-| `accessGroups` | `string[]` | —       | Slugs of the access groups allowed to view the site when `isPrivate` is `true`. Up to 50. |
-| `loginPortal`  | `string`   | —       | Slug of a custom login portal. Without one, visitors sign in on the default page. |
+| Property           | Type       | Default | Description |
+| ------------------ | ---------- | ------- | ----------- |
+| `isPrivate`        | `boolean`  | `false` | Require visitors to sign in. |
+| `accessGroups`     | `string[]` | —       | Slugs of the access groups allowed to view the site when `isPrivate` is `true`. Up to 50. |
+| `loginPortal`      | `string`   | —       | Slug of a custom login portal. Without one, visitors sign in on the default page. |
+| `signInExpiryDays` | `number`   | `30`    | Days a visitor stays signed in after signing in, as a whole number from 30 to 180. Business and Enterprise plans only. See [Choose how long visitors stay signed in](private-docs.md#choose-how-long-visitors-stay-signed-in). |
 
 Access groups and login portals are created in the [Scalar Dashboard](https://dashboard.scalar.com), and the config refers to them by slug. You can also manage these settings in your documentation project's **Settings → Privacy**, which reads and writes the same properties.
 

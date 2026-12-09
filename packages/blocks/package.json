@@ -17,7 +17,7 @@
     "blocks",
     "docs"
   ],
-  "version": "0.11.4",
+  "version": "0.12.0",
   "engines": {
     "node": ">=22"
   },
@@ -89,6 +89,7 @@
     "@scalar/components": "workspace:*",
     "@scalar/helpers": "workspace:*",
     "@scalar/icons": "workspace:*",
+    "@scalar/json-magic": "workspace:*",
     "@scalar/localization": "workspace:*",
     "@scalar/markdown": "workspace:*",
     "@scalar/openapi-to-markdown": "workspace:*",
@@ -105,16 +106,15 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:*",
-    "@scalar/json-magic": "workspace:*",
-    "@storybook/addon-docs": "11.0.2",
-    "@storybook/addon-links": "11.0.2",
-    "@storybook/vue3-vite": "11.0.2",
+    "@storybook/addon-docs": "11.0.3",
+    "@storybook/addon-links": "11.0.3",
+    "@storybook/vue3-vite": "11.0.3",
     "@tailwindcss/cli": "catalog:*",
     "@tailwindcss/vite": "catalog:*",
     "@vitejs/plugin-vue": "catalog:*",
     "@vue/test-utils": "catalog:*",
     "jsdom": "catalog:*",
-    "storybook": "11.0.2",
+    "storybook": "11.0.3",
     "tailwindcss": "catalog:*",
     "vite": "catalog:*",
     "vitest": "catalog:*",

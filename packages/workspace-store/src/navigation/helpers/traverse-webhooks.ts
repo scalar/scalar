@@ -60,6 +60,7 @@ const createWebhookEntry = ({
     ref,
     method: method,
     type: 'webhook',
+    ...(webhook.operationId ? { operationId: webhook.operationId } : {}),
     isDeprecated,
     ...(badges ? { badges } : {}),
   } satisfies TraversedWebhook

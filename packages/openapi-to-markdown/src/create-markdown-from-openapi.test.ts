@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { parseYaml } from '@scalar/json-magic/bundle/plugins/node'
 import { parseMarkdown } from '@scalar/markdown'
+import type { ExternalDocumentationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
@@ -817,6 +818,37 @@ Test description`
     )
   })
 
+  it('renders the external docs of the API', async () => {
+    const render = (externalDocs?: ExternalDocumentationObject): Promise<string> =>
+      createMarkdownFromOpenApi({
+        openapi: '3.1.1',
+        info: { title: 'Test API', version: '1.0.0', description: 'Pets.' },
+        externalDocs,
+        paths: {},
+      })
+
+    const withLabel = await render({ url: 'https://docs.example.com', description: 'Guides' })
+    expect(withLabel).toContain('Pets.\n\n[Guides](https://docs.example.com)')
+    for (const description of [undefined, '', ' \t ']) {
+      expect(await render({ url: 'https://docs.example.com', description })).toContain(
+        'Pets.\n\n<https://docs.example.com>',
+      )
+    }
+    expect(await render()).not.toContain('docs.example.com')
+  })
+
+  it('resolves the external docs URL against the OpenAPI 3.2 document identity', async () => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.2.1',
+      $self: 'https://api.example.com/v2/openapi.yaml',
+      info: { title: 'Test API', version: '1.0.0' },
+      externalDocs: { url: './guide.html', description: 'Guide' },
+      paths: {},
+    })
+
+    expect(markdown).toContain('[Guide](https://api.example.com/v2/guide.html)')
+  })
+
   it('renders only one operation by path and method', async () => {
     const content = {
       openapi: '3.1.1',
@@ -1538,11 +1570,14 @@ paths:
     }, 10_000)
   })
 
-  it('bundles external URL references when input is a URL', async () => {
+  it.each(['/v1/openapi.yaml', '/openapi.yaml'])('uses the final document URL from %s', async (entryPath) => {
     const openApiDocument = `openapi: 3.1.1
 info:
   title: Url Ref API
   version: 1.0.0
+externalDocs:
+  url: './guide.html'
+  description: Guide
 paths:
   /users:
     get:
@@ -1568,12 +1603,18 @@ paths:
 
     const server = createServer((request: IncomingMessage, response: ServerResponse) => {
       if (request.url === '/openapi.yaml') {
+        response.writeHead(302, { Location: '/v1/openapi.yaml' })
+        response.end()
+        return
+      }
+
+      if (request.url === '/v1/openapi.yaml') {
         response.writeHead(200, { 'Content-Type': 'application/yaml' })
         response.end(openApiDocument)
         return
       }
 
-      if (request.url === '/schemas/user.yaml') {
+      if (request.url === '/v1/schemas/user.yaml') {
         response.writeHead(200, { 'Content-Type': 'application/yaml' })
         response.end(userSchema)
         return
@@ -1589,7 +1630,7 @@ paths:
 
     const address = server.address()
     const port = typeof address === 'object' && address ? address.port : 0
-    const documentUrl = `http://127.0.0.1:${port}/openapi.yaml`
+    const documentUrl = `http://127.0.0.1:${port}${entryPath}`
 
     try {
       const result = await createMarkdownFromOpenApi(documentUrl, { documentLoading: { allowPrivateNetworks: true } })
@@ -1601,6 +1642,7 @@ paths:
       expect(result).toContain('List users')
       expect(result).toContain('id')
       expect(result).toContain('name')
+      expect(result).toContain(`[Guide](http://127.0.0.1:${port}/v1/guide.html)`)
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error?: Error) => {

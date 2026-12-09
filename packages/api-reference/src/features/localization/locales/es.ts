@@ -92,6 +92,7 @@ export const es = {
     callbacks: 'Callbacks',
   },
   response: {
+    links: 'Enlaces',
     xmlGenerationLimit:
       'El ejemplo XML supera el límite de generación. Proporcione un ejemplo XML serializado para mostrar el contenido completo.',
     xmlGenerationFailed: 'No se puede generar un ejemplo XML: {message}',

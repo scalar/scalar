@@ -444,7 +444,7 @@ export type ModelsSectionLabel = 'Models' | 'Schemas' | (string & {})
 export const DEFAULT_MODELS_SECTION_LABEL: ModelsSectionLabel = 'Models'
 
 /** Built-in locale identifiers shipped with the API Reference UI. */
-export type ApiReferenceBuiltInLocale = 'en' | 'ru' | 'es' | 'fr' | 'de' | 'zh-CN' | 'zh-TW' | 'ar' | 'pt'
+export type ApiReferenceBuiltInLocale = 'en' | 'ru' | 'es' | 'fr' | 'de' | 'zh-CN' | 'zh-TW' | 'ar' | 'pt' | 'ja'
 
 /** Locale identifier used to select built-in translations. */
 export type ApiReferenceLocale = ApiReferenceBuiltInLocale | (string & {})
@@ -566,6 +566,7 @@ export type ApiReferenceTranslations = {
     callbacks: string
   }
   response: {
+    links?: string
     exampleResponses: string
     xmlGenerationLimit: string
     xmlGenerationFailed: string

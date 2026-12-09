@@ -9,6 +9,7 @@ import { ar } from './locales/ar'
 import { de } from './locales/de'
 import { es } from './locales/es'
 import { fr } from './locales/fr'
+import { ja } from './locales/ja'
 import { pt } from './locales/pt'
 import { ru } from './locales/ru'
 import { zhCn } from './locales/zh-cn'
@@ -35,6 +36,7 @@ export const { provideLocalization, useLocalization, resolveLocalization } = cre
     'zh-TW': { apiClient: zhTw },
     ar: { apiClient: ar },
     pt: { apiClient: pt },
+    ja: { apiClient: ja },
   } satisfies Record<ApiReferenceBuiltInLocale, { apiClient: ApiClientTranslations }>,
   defaultLocale: 'en',
   rtlLocales: new Set(['ar', 'fa', 'he', 'ur']),

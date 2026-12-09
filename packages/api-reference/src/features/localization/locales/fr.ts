@@ -93,6 +93,7 @@ export const fr = {
     callbacks: 'Callbacks',
   },
   response: {
+    links: 'Liens',
     xmlGenerationLimit:
       'L’exemple XML dépasse la limite de génération. Fournissez un exemple XML sérialisé pour afficher le contenu complet.',
     xmlGenerationFailed: 'Impossible de générer un exemple XML : {message}',

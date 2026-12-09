@@ -1,5 +1,19 @@
 # @scalar/aspire
 
+## 1.5.0
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.87.1
+
+### Minor Changes
+
+- [#11402](https://github.com/scalar/scalar/pull/11402): Add opt-in OpenTelemetry export for the Scalar Aspire container through an explicit OTLP endpoint.
+
+### Patch Changes
+
+- [#11447](https://github.com/scalar/scalar/pull/11447): Expose the Elysia.js, Fastify, and Halloween themes and add properties and fluent methods for the `DefaultOpenFirstTag`, `ModelsSectionLabel`, `SchemaKeyboardNav`, and `DefaultRequestBodyView` options in the .NET integrations.
+
 ## 1.4.3
 
 ### Bundled API Reference

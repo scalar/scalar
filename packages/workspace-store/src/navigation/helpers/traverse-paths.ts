@@ -87,6 +87,7 @@ const createOperationEntry = ({
     method,
     ref,
     type: 'operation',
+    ...(operation.operationId ? { operationId: operation.operationId } : {}),
     isDeprecated,
     ...(badges ? { badges } : {}),
     children: examples.length ? examples : undefined,
