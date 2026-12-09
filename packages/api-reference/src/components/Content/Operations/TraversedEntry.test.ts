@@ -1,4 +1,5 @@
 import { getExampleContent } from '@scalar/blocks/operation/reference'
+import { SchemaProperty } from '@scalar/blocks/schema'
 import { consoleErrorSpy, consoleWarnSpy } from '@scalar/helpers/testing/console-spies'
 import { apiReferenceConfigurationSchema } from '@scalar/schemas/api-reference'
 import { coerce } from '@scalar/validation'
@@ -709,8 +710,11 @@ describe('TraversedEntry', () => {
       },
     })
 
-    const schemaText = wrapper.getComponent({ name: 'ParameterListItem' }).text()
-    expect(schemaText.split('bound').length - 1).toBe(3)
+    const responseSchema = wrapper.getComponent({ name: 'ParameterListItem' })
+    expect(
+      responseSchema.findAllComponents(SchemaProperty).filter((row) => row.props('name') === 'bound'),
+    ).toHaveLength(3)
+    const schemaText = responseSchema.text()
     expect(schemaText).toContain('ordinary anchor')
     expect(schemaText).toContain('pointer value')
     const path = getResolvedPathItem(document.paths?.['/items'])

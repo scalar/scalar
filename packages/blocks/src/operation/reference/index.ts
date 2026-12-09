@@ -30,7 +30,16 @@ export {
   getOperationStabilityColor,
   isOperationDeprecated,
 } from '../helpers/operation-stability'
-export { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
+export {
+  type OperationPropertyLink,
+  RESPONSE_PROPERTY_TARGET,
+  SCHEMA_ANCHOR_PARAM,
+  decodeSchemaAnchor,
+  findAlternateSchemaAnchor,
+  findLegacySchemaAnchor,
+  getOperationPropertyFromUrl,
+  setOperationPropertyInUrl,
+} from '../helpers/response-property-target'
 export { default as ModernOperationLayout } from '../layouts/ModernLayout.vue'
 export { default as Section } from '../layouts/Section.vue'
 export { default as SectionContent } from '../layouts/SectionContent.vue'

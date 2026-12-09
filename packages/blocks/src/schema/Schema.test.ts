@@ -2747,8 +2747,7 @@ describe('Schema', () => {
         await toggle.trigger('click')
       }
       const panel = data.get(`[id="${toggle.attributes('aria-controls')}"]`)
-      const userName = data.findAllComponents(SchemaProperty).find((row) => row.props('name') === 'userName')!
-      expect(userName.props('breadcrumb')).toStrictEqual(['response', 'data'])
+      expect(panel.get('[id="response.data.~allOf-0.~p-userName"]').text()).toBe('userName')
       expect(
         wrapper
           .findAllComponents(SchemaProperty)
@@ -2797,6 +2796,98 @@ describe('Schema', () => {
       wrapper.unmount()
     },
   )
+  it('gives pattern and additional property branches distinct anchors', () => {
+    const child = { type: 'object', properties: { value: { type: 'string' } } }
+    const wrapper = mount(Schema, {
+      props: {
+        schema: coerceValue(SchemaObjectSchema, {
+          type: 'object',
+          properties: { email: child, propertyName: child },
+          patternProperties: { email: child },
+          additionalProperties: child,
+        }),
+        breadcrumb: ['model'],
+        eventBus: null,
+        noncollapsible: true,
+        options: { expandAllSchemaProperties: true },
+      },
+    })
+
+    expect(
+      wrapper
+        .findAll('[id$=".~p-value"]')
+        .map((field) => field.attributes('id'))
+        .sort(),
+    ).toEqual([
+      'model.email.~p-value',
+      'model.propertyName.~p-value',
+      'model.~additional.propertyName.~p-value',
+      'model.~pattern.email.~p-value',
+    ])
+  })
+
+  it.each([
+    'response.~oneOf-1.~p-details.~anyOf-1.~p-email',
+    'response.~oneOf-1.~p-details.~anyOf-d-email.~p-email',
+    'response.~oneOf-d-staff.~p-details.~anyOf-1.~p-email',
+  ])('opens a nested field from the alternate bookmark %s', (bookmark) => {
+    const wrapper = mount(Schema, {
+      props: {
+        schema: coerceValue(SchemaObjectSchema, {
+          discriminator: { propertyName: 'kind' },
+          oneOf: [
+            { type: 'object', properties: { kind: { const: 'guest' } } },
+            {
+              type: 'object',
+              properties: {
+                kind: { const: 'staff' },
+                details: {
+                  discriminator: { propertyName: 'type' },
+                  anyOf: [
+                    { type: 'object', properties: { type: { const: 'phone' }, phone: { type: 'string' } } },
+                    { type: 'object', properties: { type: { const: 'email' }, email: { type: 'string' } } },
+                  ],
+                },
+              },
+            },
+          ],
+        }),
+        breadcrumb: ['response'],
+        eventBus: null,
+        noncollapsible: true,
+        options: {},
+        scrollTargetId: bookmark,
+      },
+    })
+
+    const field = wrapper.get('[id="response.~oneOf-d-staff.~p-details.~anyOf-d-email.~p-email"]')
+    expect(field.text()).toBe('email')
+    expect(field.attributes('data-scalar-schema-alternate-anchor')).toBe(bookmark)
+  })
+
+  it('restores a linked schema variant and retains the original shallow anchor', () => {
+    const wrapper = mount(Schema, {
+      props: {
+        schema: coerceValue(SchemaObjectSchema, {
+          oneOf: [
+            { type: 'object', title: 'First', properties: { first: { type: 'string' } } },
+            { type: 'object', title: 'Second', properties: { email: { type: 'string' } } },
+          ],
+        }),
+        breadcrumb: ['response'],
+        eventBus: null,
+        noncollapsible: true,
+        options: {},
+        scrollTargetId: 'response.~oneOf-1.~p-email',
+      },
+    })
+
+    const field = wrapper.get('[id="response.~oneOf-1.~p-email"]')
+    expect(field.text()).toBe('email')
+    expect(field.get('[id="response.email"]').text()).toBe('email')
+    expect(wrapper.find('[id="response.first"]').exists()).toBe(false)
+  })
+
   it.each(
     (['oneOf', 'anyOf'] as const).flatMap((choice) =>
       (['nested property', 'array items', 'outer choice'] as const).flatMap((container) =>
@@ -2842,9 +2933,13 @@ describe('Schema', () => {
     const shared = wrapper.findAllComponents(SchemaProperty).find((row) => row.props('name') === 'shared')!
     const depth = container === 'array items' ? 1 : 2
     expect(shared.props('required')).toBe(true)
-    expect(shared.props('breadcrumb')).toStrictEqual(
-      container === 'array items' ? undefined : ['response', 'data', 'payload'],
-    )
+    const scope = {
+      'nested property': 'response.data.~p-payload',
+      'array items': 'response.data.~items',
+      'outer choice': `response.data.~${choice}-0.~p-payload`,
+    }[container]
+    const baseIndex = baseLast ? 2 : 0
+    expect(wrapper.get(`[id="${scope}.~allOf-${baseIndex}.~p-shared"]`).text()).toBe('shared')
     expect(rows()).toStrictEqual([
       ...(baseLast
         ? [

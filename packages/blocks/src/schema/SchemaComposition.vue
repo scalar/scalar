@@ -19,6 +19,7 @@ import {
   type DiscriminatorSchema,
 } from './discriminator-metadata'
 import { getDiscriminatorValues } from './helpers/get-discriminator-values'
+import { getSchemaVariantAnchorKeys } from './helpers/get-schema-variant-anchor-keys'
 import { getSchemaType } from './helpers/get-schema-type'
 import { partitionAllOfCompositions } from './helpers/partition-all-of-compositions'
 import { type CompositionKeyword } from './helpers/schema-composition'
@@ -232,6 +233,94 @@ const selectedCompositionCycleKey = computed(() =>
  */
 const showNestedSchema = ref(!!props.options.expandAllSchemaProperties)
 
+/** Keep explicitly addressed host links in the host's original breadcrumb space. */
+const hasBranchLinks = computed((): boolean =>
+  Boolean(props.breadcrumb?.length && !props.options.linkablePropertyPath),
+)
+
+const choiceAnchorKeys = computed(() =>
+  hasBranchLinks.value
+    ? getSchemaVariantAnchorKeys(
+        composition.value.map(({ value }) => value).filter(isDefined),
+        props.schema.discriminator ?? props.discriminator,
+      )
+    : [],
+)
+
+const choiceBreadcrumb = computed((): string[] | undefined => {
+  if (!hasBranchLinks.value || !props.breadcrumb || !selectedOption.value) {
+    return props.breadcrumb
+  }
+
+  const key =
+    choiceAnchorKeys.value[Number(selectedOption.value.id)]?.[0] ??
+    selectedOption.value.id
+  return [...props.breadcrumb, `~${props.composition}-${key}`]
+})
+
+const choiceTarget = computed(
+  (): { option: ScalarListboxOption; breadcrumb: string[] } | undefined => {
+    const target = props.scrollTargetId
+    if (!hasBranchLinks.value || !target || props.composition === 'allOf') {
+      return undefined
+    }
+
+    for (const base of [props.breadcrumb, props.alternateBreadcrumb]) {
+      if (!base) {
+        continue
+      }
+      const prefix = `${base.join('.')}.~${props.composition}-`
+      if (target.startsWith(prefix)) {
+        const key = target.slice(prefix.length).split('.', 1)[0]
+        const option = listboxOptions.value.find((_, index) =>
+          choiceAnchorKeys.value[index]?.includes(key ?? ''),
+        )
+        if (option) {
+          return {
+            option,
+            breadcrumb: [...base, `~${props.composition}-${key}`],
+          }
+        }
+      }
+    }
+    return undefined
+  },
+)
+
+// Propagate only the requested spelling, even when it mixes older and newer variant keys.
+const alternateChoiceBreadcrumb = computed((): string[] | undefined => {
+  const requested = choiceTarget.value?.breadcrumb
+  return requested?.join('.') === choiceBreadcrumb.value?.join('.')
+    ? undefined
+    : requested
+})
+
+watch(
+  () => choiceTarget.value?.option,
+  (option) => {
+    if (option) {
+      selectedOption.value = option
+      showNestedSchema.value = true
+    }
+  },
+  { immediate: true },
+)
+
+/** A single merged allOf object keeps the same scope as an ordinary object. */
+const allOfBreadcrumb = (
+  breadcrumb: string[] | undefined,
+  index: number,
+): string[] | undefined =>
+  hasBranchLinks.value && breadcrumb && allOfSegments.value.length > 1
+    ? [...breadcrumb, `~allOf-${index}`]
+    : breadcrumb
+
+const allOfLegacyBreadcrumb = computed((): string[] | undefined =>
+  hasBranchLinks.value && allOfSegments.value.length > 1
+    ? (props.legacyBreadcrumb ?? props.breadcrumb)
+    : props.legacyBreadcrumb,
+)
+
 if (
   requestBodyCompositionSelectionRef &&
   props.schemaContext === 'requestBody' &&
@@ -269,7 +358,10 @@ if (
         :key="segmentIndex">
         <Schema
           v-if="segment.kind === 'object'"
-          :breadcrumb="breadcrumb"
+          :alternateBreadcrumb="
+            allOfBreadcrumb(alternateBreadcrumb, segmentIndex)
+          "
+          :breadcrumb="allOfBreadcrumb(breadcrumb, segmentIndex)"
           :compact="compact"
           :compositionPath="compositionPath"
           :depth="depth"
@@ -279,6 +371,7 @@ if (
           :hideDescription="isRequestBodyRootComposition"
           :hideHeading="hideHeading"
           :hideModelNames
+          :legacyBreadcrumb="allOfLegacyBreadcrumb"
           :level="level + 1"
           :name="name"
           :noncollapsible="true"
@@ -289,7 +382,10 @@ if (
           :specificationExtension="specificationExtension" />
         <SchemaComposition
           v-else
-          :breadcrumb="breadcrumb"
+          :alternateBreadcrumb="
+            allOfBreadcrumb(alternateBreadcrumb, segmentIndex)
+          "
+          :breadcrumb="allOfBreadcrumb(breadcrumb, segmentIndex)"
           :compact="compact"
           :composition="segment.composition"
           :compositionPath="[
@@ -301,6 +397,7 @@ if (
           :expansion="expansion"
           :hideHeading="hideHeading"
           :hideModelNames
+          :legacyBreadcrumb="allOfLegacyBreadcrumb"
           :level="level"
           :options="options"
           :schema="segment.value"
@@ -377,7 +474,8 @@ if (
       <Schema
         v-else
         :key="selectedOption?.id ?? '0'"
-        :breadcrumb="breadcrumb"
+        :alternateBreadcrumb="alternateChoiceBreadcrumb"
+        :breadcrumb="choiceBreadcrumb"
         :compact="compact"
         :compositionPath="compositionPath"
         :cycleKey="selectedCompositionCycleKey"
@@ -387,6 +485,9 @@ if (
         :expansion="expansion"
         :hideHeading="hideHeading"
         :hideModelNames
+        :legacyBreadcrumb="
+          legacyBreadcrumb ?? (hasBranchLinks ? breadcrumb : undefined)
+        "
         :level="level + 1"
         :name="name"
         :noncollapsible="true"

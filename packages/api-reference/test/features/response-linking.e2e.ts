@@ -257,3 +257,104 @@ test.describe('response linking', () => {
     await expect(page.locator(`[id="${anchorId}"]`)).toBeInViewport({ timeout: 6000 })
   })
 })
+
+test.describe('nested response property links', () => {
+  for (const routing of ['hash', 'path'] as const) {
+    test(`copied array item links reveal the exact property with ${routing} routing`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+      const operationPath = '/customers.body.json'
+      const literalField = 'customers.~items.~p-contact.~p-email'
+      const example = await serveExample({
+        pathRouting: routing === 'path' ? { basePath: '/docs' } : undefined,
+        content: {
+          openapi: '3.1.0',
+          info: { title: 'Customers API', version: '1.0.0' },
+          paths: {
+            [operationPath]: {
+              get: {
+                responses: {
+                  '200': {
+                    description: 'Customers',
+                    content: {
+                      'application/json': {
+                        schema: {
+                          type: 'object',
+                          properties: {
+                            status: { type: 'string' },
+                            [literalField]: { type: 'string' },
+                            audit: { type: 'object', properties: { owner: { type: 'string' } } },
+                            customers: {
+                              type: 'array',
+                              items: {
+                                type: 'object',
+                                properties: {
+                                  'contact.email': { type: 'string' },
+                                  contact: {
+                                    type: 'object',
+                                    properties: { email: { type: 'string' } },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+
+      await page.goto(routing === 'path' ? `${example}/docs` : example)
+      const responses = page.getByRole('list', { name: 'Responses', exact: true })
+      const disclosure = responses.getByRole('button', { name: /^200\b/ })
+      await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+      await disclosure.press('Enter')
+      await responses.getByRole('button', { name: 'customers', exact: true }).press('Enter')
+      await responses.getByRole('button', { name: 'contact', exact: true }).press('Enter')
+
+      const copyLink = responses.getByRole('button', { name: 'Copy link to email', exact: true })
+      await copyLink.press('Enter')
+      await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
+      const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
+
+      const freshPage = await context.newPage()
+      await freshPage.goto(copiedUrl)
+      const freshResponses = freshPage.getByRole('list', { name: 'Responses', exact: true })
+      await expect(freshResponses.getByRole('button', { name: /^200\b/ })).toHaveAttribute('aria-expanded', 'true')
+      await expect(freshResponses.getByRole('button', { name: 'customers', exact: true })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      await expect(freshResponses.getByRole('button', { name: 'contact', exact: true })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      await expect(freshResponses.getByRole('button', { name: 'audit', exact: true })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      )
+      await expect(
+        freshResponses.getByRole('button', { name: 'Copy link to contact.email', exact: true }),
+      ).toBeVisible()
+      const target = freshPage.locator('[tabindex="-1"]:focus')
+      await expect(target).toHaveText('email')
+      await expect(target).toBeInViewport()
+
+      const legacyCollision = new URL(copiedUrl)
+      legacyCollision.searchParams.delete('scalar-schema-anchor')
+      await page.goto(legacyCollision.href)
+      await expect(page.locator('[tabindex="-1"]:focus')).toHaveText(literalField)
+
+      const legacyUrl =
+        routing === 'path'
+          ? `${example}/docs/GET${operationPath}.responses.200.status`
+          : `${example}#GET${operationPath}.responses.200.status`
+      await page.goto(legacyUrl)
+      await expect(page.locator('[id$=".responses.200.status"]')).toBeFocused()
+    })
+  }
+})

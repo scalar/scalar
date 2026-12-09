@@ -16,35 +16,40 @@ import type {
   OpenApiDocument,
   RequestBodyObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed } from 'vue'
+import { computed, inject, watch } from 'vue'
 
 import SectionHeaderTag from '../../shared/SectionHeaderTag.vue'
 import { useDocumentOutline } from '../../shared/use-document-outline'
 import { useLocalization } from '../localization'
 
 import { resolveMediaType } from '../helpers/resolve-media-type'
+import {
+  RESPONSE_PROPERTY_TARGET,
+  withPropertyLinkMediaType,
+} from '../helpers/response-property-target'
 import ContentTypeSelect from './ContentTypeSelect.vue'
 
-const { requestBody, options, document } = defineProps<
-  {
-    breadcrumb?: string[]
-    requestBody?: RequestBodyObject
-    eventBus: WorkspaceEventBus | null
-    /** The document the request body belongs to, used to resolve schema references for display */
-    document?: OpenApiDocument
-    options: {
-      orderRequiredPropertiesFirst: boolean | undefined
-      orderSchemaPropertiesBy: 'alpha' | 'preserve' | undefined
-      hideModelNames?: boolean
-      showExtensions?: string[]
-      hideModels: boolean | undefined
-      expandAllSchemaProperties: boolean | undefined
-      schemaKeyboardNav: boolean | undefined
-      /** Maximum visible top-level properties; zero displays all properties. */
-      maxVisibleRequestBodyProperties?: number
-    }
-  } & SchemaRenderingProps
->()
+const { requestBody, options, document, breadcrumb, eventBus, scrollTargetId } =
+  defineProps<
+    {
+      breadcrumb?: string[]
+      requestBody?: RequestBodyObject
+      eventBus: WorkspaceEventBus | null
+      /** The document the request body belongs to, used to resolve schema references for display */
+      document?: OpenApiDocument
+      options: {
+        orderRequiredPropertiesFirst: boolean | undefined
+        orderSchemaPropertiesBy: 'alpha' | 'preserve' | undefined
+        hideModelNames?: boolean
+        showExtensions?: string[]
+        hideModels: boolean | undefined
+        expandAllSchemaProperties: boolean | undefined
+        schemaKeyboardNav: boolean | undefined
+        /** Maximum visible top-level properties; zero displays all properties. */
+        maxVisibleRequestBodyProperties?: number
+      }
+    } & SchemaRenderingProps
+  >()
 const { translate } = useLocalization()
 
 const { level: headingLevel } = useDocumentOutline('operationSection')
@@ -63,6 +68,49 @@ const selectedContentType = computed<string>({
     mediaTypeSelection.value = type
   },
 })
+
+const propertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
+const bodyAnchor = computed(() => breadcrumb?.join('.'))
+
+const schemaEventBus = computed((): WorkspaceEventBus | null => {
+  const operationId = breadcrumb?.[0]
+  if (
+    !eventBus ||
+    !operationId ||
+    !bodyAnchor.value ||
+    Object.keys(requestBody?.content ?? {}).length < 2
+  ) {
+    return eventBus
+  }
+
+  return withPropertyLinkMediaType(eventBus, bodyAnchor.value, () => ({
+    operationId,
+    mediaType: selectedContentType.value,
+    requestBody: true,
+  }))
+})
+
+watch(
+  () => {
+    const target = propertyTarget?.value
+    if (
+      target?.requestBody &&
+      target.operationId === breadcrumb?.[0] &&
+      bodyAnchor.value &&
+      scrollTargetId?.startsWith(`${bodyAnchor.value}.`) &&
+      Object.hasOwn(requestBody?.content ?? {}, target.mediaType)
+    ) {
+      return target.mediaType
+    }
+    return undefined
+  },
+  (mediaType) => {
+    if (mediaType) {
+      selectedContentType.value = mediaType
+    }
+  },
+  { immediate: true },
+)
 
 /** Raw schema (possibly with $ref) for the selected content type */
 const rawSchema = computed(
@@ -242,7 +290,7 @@ const shouldRenderRequestBody = computed(
         requestBody.content?.[selectedContentType]?.itemSchema
       "
       compact
-      :eventBus="eventBus"
+      :eventBus="schemaEventBus"
       :expansion="expansion"
       :name="translate('common.streamItem')"
       noncollapsible
@@ -262,7 +310,7 @@ const shouldRenderRequestBody = computed(
         :breadcrumb
         compact
         :compositionPath="['requestBody']"
-        :eventBus="eventBus"
+        :eventBus="schemaEventBus"
         :expansion="expansion"
         :name="translate('operation.requestBody')"
         noncollapsible
@@ -288,7 +336,7 @@ const shouldRenderRequestBody = computed(
         :breadcrumb
         compact
         :compositionPath="['requestBody']"
-        :eventBus="eventBus"
+        :eventBus="schemaEventBus"
         :expansion="expansion"
         hideDescription
         :name="translate('operation.requestBody')"
@@ -317,7 +365,7 @@ const shouldRenderRequestBody = computed(
         :breadcrumb
         compact
         :compositionPath="['requestBody']"
-        :eventBus="eventBus"
+        :eventBus="schemaEventBus"
         :expansion="expansion"
         :hideReadOnly="true"
         :name="translate('operation.requestBody')"

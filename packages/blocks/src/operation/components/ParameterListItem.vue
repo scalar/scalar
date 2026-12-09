@@ -19,10 +19,7 @@ import {
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import type {
-  ApiReferenceEvents,
-  WorkspaceEventBus,
-} from '@scalar/workspace-store/events'
+import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getXBadges } from '@scalar/workspace-store/schemas/extensions/get-x-badges'
 import type {
   OpenApiDocument,
@@ -38,7 +35,10 @@ import { resolveMediaType } from '../helpers/resolve-media-type'
 import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links'
 import type { OperationRendererProps } from '../types'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
-import { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
+import {
+  RESPONSE_PROPERTY_TARGET,
+  withPropertyLinkMediaType,
+} from '../helpers/response-property-target'
 
 import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
@@ -366,33 +366,10 @@ const schemaEventBus = computed<WorkspaceEventBus | null>(() => {
     return parentBus
   }
 
-  return {
-    ...parentBus,
-    emit: (...[event, payload, emitOptions]) => {
-      if (
-        event === 'copy-url:nav-item' &&
-        payload &&
-        typeof payload === 'object' &&
-        'id' in payload &&
-        typeof payload.id === 'string' &&
-        payload.id.startsWith(`${responseId}.`)
-      ) {
-        parentBus.emit(
-          event,
-          {
-            ...payload,
-            responseProperty: {
-              operationId,
-              mediaType: selectedContentType.value,
-            },
-          },
-          emitOptions,
-        )
-        return
-      }
-      parentBus.emit<keyof ApiReferenceEvents>(event, payload, emitOptions)
-    },
-  }
+  return withPropertyLinkMediaType(parentBus, responseId, () => ({
+    operationId,
+    mediaType: selectedContentType.value,
+  }))
 })
 
 const targetResponseMediaType = computed<string | undefined>(() => {
@@ -400,6 +377,7 @@ const targetResponseMediaType = computed<string | undefined>(() => {
   const target = responsePropertyTarget?.value
   if (
     !target ||
+    target.requestBody ||
     target.operationId !== breadcrumb?.[0] ||
     !isOnSchemaTargetPath(responseId, scrollTargetId)
   ) {

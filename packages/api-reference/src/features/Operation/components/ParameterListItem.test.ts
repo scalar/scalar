@@ -1,3 +1,4 @@
+import type { OperationPropertyLink } from '@scalar/blocks/operation/reference'
 import { ParameterListItem, RESPONSE_PROPERTY_TARGET } from '@scalar/blocks/operation/reference'
 import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
@@ -16,7 +17,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 
 import { SpecificationExtension } from '@/features/specification-extension'
-import type { ResponsePropertyLink } from '@/helpers/id-routing'
 import { scrollTargetId } from '@/helpers/lazy-bus'
 
 const baseOptions = {
@@ -104,7 +104,7 @@ describe('ParameterListItem', () => {
         },
       }),
     }
-    const target = shallowRef<ResponsePropertyLink>()
+    const target = shallowRef<OperationPropertyLink>()
     const first = mount(ParameterListItem, { props, global: { provide: { [RESPONSE_PROPERTY_TARGET]: target } } })
     const second = mount(ParameterListItem, {
       props,
