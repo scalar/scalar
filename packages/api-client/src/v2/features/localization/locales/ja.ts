@@ -209,7 +209,7 @@ export const ja = {
   },
   'responseEmpty': {
     'roadmap': 'ロードマップ',
-    'poweredByScalarcom': 'Powered By Scalar.com',
+    'poweredByScalarcom': 'Scalar.com による提供',
     'getStarted': 'はじめる',
     'newRequest': '新しいリクエスト',
     'sendRequest': 'リクエストを送信',

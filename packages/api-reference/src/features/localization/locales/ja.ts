@@ -253,7 +253,7 @@ export const ja = {
     codeSamplesDescription: '主要なプログラミング言語で API を紹介するコードサンプル',
   },
   footer: {
-    poweredByScalar: 'Powered by Scalar',
+    poweredByScalar: 'Scalar による提供',
   },
   authentication: {
     detailsRequired: '認証が必要',
