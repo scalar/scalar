@@ -117,16 +117,13 @@ const navigate = (event: MouseEvent, id: string): void => {
         :key="name">
         <a
           v-if="target && href"
-          class="text-c-1 font-code inline-block min-h-6 max-w-full rounded py-0.5 text-sm [font-weight:var(--scalar-bold)] underline focus-visible:outline"
+          class="text-c-1 font-code inline-block min-h-6 max-w-full rounded py-0.5 text-sm font-bold underline focus-visible:outline"
           :href="href(target)"
           @click="navigate($event, target)">
           {{ name }}
         </a>
         <template v-else>
-          <span
-            class="text-c-1 font-code text-sm [font-weight:var(--scalar-bold)]"
-            >{{ name }}</span
-          >
+          <span class="text-c-1 font-code text-sm font-bold">{{ name }}</span>
           <p
             v-if="link.operationRef || link.operationId"
             class="text-c-2">
@@ -151,7 +148,7 @@ const navigate = (event: MouseEvent, id: string): void => {
             <dt
               :class="
                 isParameter
-                  ? 'text-c-1 font-code text-(length:--scalar-font-size-4) [font-weight:var(--scalar-bold)]'
+                  ? 'text-c-1 font-code text-sm font-bold'
                   : 'font-medium'
               ">
               {{ label }}
