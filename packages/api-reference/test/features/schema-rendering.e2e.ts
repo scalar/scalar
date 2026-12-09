@@ -37,7 +37,142 @@ test.describe('schema rendering', () => {
     await expect(collection.getByText('name', { exact: true })).toBeVisible()
   })
 
+  test('reveals a linked property in a non-default model array variant', async ({ page }) => {
+    const example = await serveExample({
+      content: {
+        openapi: '3.1.0',
+        info: { title: 'Teams API', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Team: {
+              type: 'object',
+              properties: {
+                members: {
+                  type: 'array',
+                  items: {
+                    oneOf: [
+                      { type: 'object', title: 'Guest', properties: { nickname: { type: 'string' } } },
+                      { type: 'object', title: 'Staff', properties: { email: { type: 'string' } } },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    await page.goto(`${example}#models/Team.members.~items.~oneOf-1.~p-email`)
+    const model = page.getByRole('region', { name: 'Team', exact: true })
+    await expect(model.getByRole('button', { name: 'members', exact: true })).toHaveAttribute('aria-expanded', 'true')
+    await expect(model.getByRole('button', { name: 'Copy link to email', exact: true })).toBeVisible()
+    await expect(model.getByRole('button', { name: 'Copy link to nickname', exact: true })).toHaveCount(0)
+    await expect(model.locator('[tabindex="-1"]:focus')).toHaveText('email')
+  })
+
+  for (const identity of ['discriminator', 'named reference'] as const) {
+    test(`reopens a copied variant property after reordering by ${identity}`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+      const guest = {
+        type: 'object',
+        properties: { kind: { const: 'guest' }, nickname: { type: 'string' } },
+      }
+      const staff = {
+        type: 'object',
+        properties: {
+          kind: { const: 'staff/admin.v2' },
+          profile: { type: 'object', properties: { email: { type: 'string' } } },
+        },
+      }
+      const inline = identity === 'discriminator'
+      const variants = inline
+        ? [staff, guest]
+        : [{ $ref: '#/components/schemas/Staff' }, { $ref: '#/components/schemas/Guest' }]
+      const content = (reordered: boolean) => ({
+        openapi: '3.1.0',
+        info: { title: 'Teams API', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Guest: guest,
+            Staff: staff,
+            Team: {
+              type: 'object',
+              properties: {
+                members: {
+                  type: 'array',
+                  items: {
+                    ...(inline || reordered ? { discriminator: { propertyName: 'kind' } } : {}),
+                    oneOf: reordered ? [...variants].reverse() : variants,
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      const example = await serveExample({
+        content: content(false),
+        expandAllModelSections: true,
+        expandAllSchemaProperties: true,
+      })
+      await page.goto(`${example}#models/Team`)
+      const model = page.getByRole('region', { name: 'Team', exact: true })
+      await model.getByRole('button', { name: 'Copy link to email', exact: true }).press('Enter')
+      await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
+      const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+      expect(copied.hash).toContain(inline ? '~oneOf-d-staff~2fadmin~2ev2' : '~oneOf-r-')
+
+      const reversed = await serveExample({ content: content(true) })
+      copied.host = new URL(reversed).host
+      const fresh = await context.newPage()
+      await fresh.goto(copied.href)
+      const freshModel = fresh.getByRole('region', { name: 'Team', exact: true })
+      const focused = freshModel.locator('[tabindex="-1"]:focus')
+      await expect(focused).toHaveText('email')
+      await expect(focused).toHaveAttribute('id', /~oneOf-d-staff~2fadmin~2ev2/)
+      await expect(freshModel.getByRole('button', { name: 'Copy link to nickname', exact: true })).toHaveCount(0)
+
+      // Old links identify the variant by its position in the current document.
+      copied.hash = 'models/Team.members.~items.~oneOf-1.~p-profile.~p-email'
+      const legacy = await context.newPage()
+      await legacy.goto(copied.href)
+      await expect(legacy.locator('[tabindex="-1"]:focus')).toHaveText('email')
+    })
+  }
+
   for (const layout of ['modern', 'classic'] as const) {
+    test(`opens the same nested model property URL in ${layout}`, async ({ page }) => {
+      const example = await serveExample({
+        layout,
+        content: {
+          openapi: '3.1.0',
+          info: { title: 'Customers API', version: '1.0.0' },
+          paths: {},
+          components: {
+            schemas: {
+              Customer: {
+                type: 'object',
+                properties: {
+                  profile: { type: 'object', properties: { email: { type: 'string' } } },
+                },
+              },
+            },
+          },
+        },
+      })
+
+      await page.goto(`${example}#models/Customer.profile.~p-email`)
+      await expect(page.locator('[id$="models/Customer.profile.~p-email"]')).toBeFocused()
+
+      if (layout === 'classic') {
+        await page.goto(`${example}#models/Customer.profile.email`)
+        await expect(page.locator('[id$="models/Customer.profile.email"]')).toBeFocused()
+      }
+    })
+
     test(`indents array-of-object query parameters in ${layout} (#10380)`, async ({ page }) => {
       const example = await serveExample({
         layout,

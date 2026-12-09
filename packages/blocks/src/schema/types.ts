@@ -46,6 +46,10 @@ export type SchemaOptions = {
 
 /** Host integrations passed explicitly through schema rows and their parents. */
 export type SchemaRenderingProps = {
+  /** Original breadcrumb for anchors published before composition branches had their own paths. */
+  legacyBreadcrumb?: string[]
+  /** The requested path to a schema whose current canonical breadcrumb differs. */
+  alternateBreadcrumb?: string[]
   /** Active deep-link target; only disclosures on its path open automatically. */
   scrollTargetId?: string
   /** Renderer for the host's registered specification extensions. */

@@ -55,7 +55,13 @@ const copyLinkLabel = computed(() =>
   <button
     class="copy-link-trailing text-c-3 hover:text-c-1 -my-1.25 ms-1.25! -me-1.25! flex shrink-0 cursor-pointer items-center justify-center self-center p-1.25 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
     type="button"
-    @click="() => eventBus?.emit('copy-url:nav-item', { id: anchorId })">
+    @click="
+      () =>
+        eventBus?.emit('copy-url:nav-item', {
+          id: anchorId,
+          schemaAnchor: true,
+        })
+    ">
     <ScalarIconHash
       aria-hidden="true"
       class="size-3.5" />

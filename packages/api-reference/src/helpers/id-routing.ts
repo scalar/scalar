@@ -1,6 +1,12 @@
+import {
+  type OperationPropertyLink,
+  SCHEMA_ANCHOR_PARAM,
+  decodeSchemaAnchor,
+  getOperationPropertyFromUrl as readOperationPropertyFromUrl,
+  setOperationPropertyInUrl,
+} from '@scalar/blocks/operation/reference'
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { slugify } from '@scalar/helpers/string/slugify'
-import type { ApiReferenceEvents } from '@scalar/workspace-store/events'
 
 /**
  * Strips leading slashes.
@@ -75,43 +81,20 @@ const encodeBasePath = (sanitized: string) => {
     .join('/')}`
 }
 
-const RESPONSE_MEDIA_TYPE_PARAM = 'scalar-response-media-type'
-const RESPONSE_OPERATION_PARAM = 'scalar-response-operation'
-
-/** Routing information carried by a response property link. */
-export type ResponsePropertyLink = NonNullable<ApiReferenceEvents['copy-url:nav-item']['responseProperty']>
-
-/** Read the owning operation and selected media type independently of the property anchor. */
-export const getResponsePropertyFromUrl = (
+/** Restore the fully qualified operation ID used by the reference navigation index. */
+export const getOperationPropertyFromUrl = (
   url: URL,
   slugPrefix: string | undefined,
-): ResponsePropertyLink | undefined => {
-  const operationId = url.searchParams.get(RESPONSE_OPERATION_PARAM)
-  const mediaType = url.searchParams.get(RESPONSE_MEDIA_TYPE_PARAM)
-  return operationId && mediaType ? { operationId: applySlugPrefix(operationId, slugPrefix), mediaType } : undefined
-}
-
-/** Apply a response link's URL-relative operation ID and media type. */
-export const setResponsePropertyInUrl = (url: URL, responseProperty: ResponsePropertyLink | undefined): void => {
-  if (responseProperty) {
-    const { operationId, mediaType } = responseProperty
-    url.searchParams.set(RESPONSE_OPERATION_PARAM, operationId)
-    url.searchParams.set(RESPONSE_MEDIA_TYPE_PARAM, mediaType)
-    return
-  }
-
-  for (const key of [RESPONSE_OPERATION_PARAM, RESPONSE_MEDIA_TYPE_PARAM]) {
-    if (url.searchParams.has(key)) {
-      url.searchParams.delete(key)
-    }
-  }
+): OperationPropertyLink | undefined => {
+  const property = readOperationPropertyFromUrl(url)
+  return property && { ...property, operationId: applySlugPrefix(property.operationId, slugPrefix) }
 }
 
 /** Extracts an element id from the hash when using hash routing */
 export const getIdFromHash = (location: string | URL, slugPrefix: string | undefined) => {
   const url = typeof location === 'string' ? new URL(location) : location
 
-  const base = decodeURIComponent(url.hash.slice(1))
+  const base = decodeSchemaAnchor(url.hash.slice(1))
 
   return applySlugPrefix(base, slugPrefix)
 }
@@ -123,7 +106,7 @@ export const getIdFromPath = (location: string | URL, basePath: string, slugPref
   // Extract the portion after the basePath
   if (url.pathname.startsWith(basePathWithSlash)) {
     const remainder = url.pathname.slice(basePathWithSlash.length)
-    const base = decodeURIComponent(remainder.startsWith('/') ? remainder.slice(1) : remainder)
+    const base = decodeSchemaAnchor(remainder.startsWith('/') ? remainder.slice(1) : remainder)
     return applySlugPrefix(base, slugPrefix)
   }
 
@@ -133,7 +116,7 @@ export const getIdFromPath = (location: string | URL, basePath: string, slugPref
 /** Extracts an element id from a hash-prefixed basePath */
 export const getIdFromHashBasePath = (location: string | URL, basePath: string, slugPrefix: string | undefined) => {
   const url = typeof location === 'string' ? new URL(location) : location
-  const hash = decodeURIComponent(url.hash.slice(1))
+  const hash = decodeSchemaAnchor(url.hash.slice(1))
   const sanitized = sanitizeHashBasePath(basePath)
 
   const remainder = stripBasePathPrefix(hash, sanitized)
@@ -149,7 +132,7 @@ export const matchesBasePath = (location: string | URL, basePath: string) => {
   const url = typeof location === 'string' ? new URL(location) : location
 
   if (isHashBasePath(basePath)) {
-    const hash = decodeURIComponent(url.hash)
+    const hash = decodeSchemaAnchor(url.hash)
     return hash === basePath || hash.startsWith(`${basePath}/`)
   }
 
@@ -205,7 +188,8 @@ export const makeUrlFromId = (
   _id: string,
   basePath: string | undefined,
   isMultiDocument: boolean,
-  responseProperty?: ResponsePropertyLink,
+  responseProperty?: OperationPropertyLink,
+  schemaAnchor = false,
 ): URL | undefined => {
   if (typeof window === 'undefined') {
     return undefined
@@ -215,7 +199,13 @@ export const makeUrlFromId = (
   const id = isMultiDocument ? _id : stripFirstSegment(_id)
   const url = new URL(window.location.href)
 
-  setResponsePropertyInUrl(
+  if (schemaAnchor) {
+    url.searchParams.set(SCHEMA_ANCHOR_PARAM, '1')
+  } else if (url.searchParams.has(SCHEMA_ANCHOR_PARAM)) {
+    url.searchParams.delete(SCHEMA_ANCHOR_PARAM)
+  }
+
+  setOperationPropertyInUrl(
     url,
     responseProperty && {
       ...responseProperty,
@@ -249,6 +239,7 @@ export const resolveHashPrefix = (
   navigationIds: Iterable<string>,
   isMultiDocument: boolean,
   responseOperationId?: string,
+  schemaAnchor = false,
 ): string => {
   const ids = new Set(Array.from(navigationIds, (id) => (isMultiDocument ? id : stripFirstSegment(id))).filter(Boolean))
 
@@ -264,19 +255,58 @@ export const resolveHashPrefix = (
     }
   }
 
-  const { rawId: sectionHash } = getSchemaParamsFromId(currentHash)
+  return (
+    findNavigationOwner(
+      currentHash,
+      (candidate) => {
+        // Check longest suffixes first so nested tags take precedence.
+        for (let start = 0; start < candidate.length; start = candidate.indexOf('/', start) + 1) {
+          if (ids.has(candidate.slice(start))) {
+            return start === 0 ? '' : currentHash.slice(0, start - 1)
+          }
+          if (candidate.indexOf('/', start) === -1) {
+            break
+          }
+        }
+        return undefined
+      },
+      schemaAnchor,
+    ) ?? currentHash
+  )
+}
 
-  // Check longest suffixes first so a nested tag takes precedence over its child name.
-  for (let start = 0; start < sectionHash.length; start = sectionHash.indexOf('/', start) + 1) {
-    if (ids.has(sectionHash.slice(start))) {
-      return start === 0 ? '' : currentHash.slice(0, start - 1)
-    }
-    if (sectionHash.indexOf('/', start) === -1) {
-      break
+/**
+ * Prefer exact sections and the longest known owner of a copied schema anchor.
+ * Markerless bookmarks keep the original owner when both spellings are valid.
+ */
+export const findNavigationOwner = <T>(
+  id: string,
+  lookup: (candidate: string) => T | undefined,
+  schemaAnchor = false,
+): T | undefined => {
+  const exact = lookup(id)
+  if (exact !== undefined) {
+    return exact
+  }
+  if (!schemaAnchor) {
+    const { rawId } = getSchemaParamsFromId(id)
+    if (rawId !== id) {
+      const legacyOwner = lookup(rawId)
+      if (legacyOwner !== undefined) {
+        return legacyOwner
+      }
     }
   }
 
-  return currentHash
+  let end = id.lastIndexOf('.')
+  while (end > 0) {
+    const match = lookup(id.slice(0, end))
+    if (match !== undefined) {
+      return match
+    }
+    end = id.lastIndexOf('.', end - 1)
+  }
+  return undefined
 }
 
 /**
@@ -340,7 +370,7 @@ type IdCarrier = {
 
 /** Carrier for an id that lives in the bare hash fragment (`#<id>`). */
 const bareHashCarrier = (url: URL): IdCarrier => ({
-  value: decodeURIComponent(url.hash.slice(1)),
+  value: decodeSchemaAnchor(url.hash.slice(1)),
   write: (next) => {
     url.hash = next
   },
@@ -369,7 +399,7 @@ const locateIdCarriers = (url: URL, basePath: string | undefined): IdCarrier[] =
   // Hash base path routing: the id follows a `#<base>/` prefix.
   if (isHashBasePath(basePath)) {
     const base = sanitizeHashBasePath(basePath)
-    const hash = decodeURIComponent(url.hash.slice(1))
+    const hash = decodeSchemaAnchor(url.hash.slice(1))
 
     return [
       {
@@ -389,7 +419,7 @@ const locateIdCarriers = (url: URL, basePath: string | undefined): IdCarrier[] =
 
   return [
     {
-      value: remainder === null ? '' : decodeURIComponent(remainder),
+      value: remainder === null ? '' : decodeSchemaAnchor(remainder),
       write: (next) => {
         // Assigning to `pathname` re-encodes characters, so we splice with the decoded base.
         url.pathname = base ? `/${base}/${next}` : `/${next}`

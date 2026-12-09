@@ -277,6 +277,13 @@ export type UIEvents = {
    * Useful for sharing direct links to specific sections.
    */
   'copy-url:nav-item': NavigationItemPayload & {
+    /** Use the current schema anchor when a legacy bookmark has the same spelling. */
+    schemaAnchor?: boolean
+    /** Owning operation and selected media type for a request-body property link. */
+    requestBodyProperty?: {
+      operationId: string
+      mediaType: string
+    }
     /** Owning operation and selected media type for a response property link. */
     responseProperty?: {
       operationId: string

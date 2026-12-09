@@ -1,7 +1,7 @@
+import type { OperationPropertyLink } from '@scalar/blocks/operation/reference'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 
-import type { ResponsePropertyLink } from './id-routing'
 import { getStickyHeaderOffset, requestLazyRender, scrollToLazy } from './lazy-bus'
 
 // ---------------------------------------------------------------------------
@@ -49,7 +49,7 @@ describe('lazy-bus', () => {
       const dottedOperation = `${operationId}.responses.200.json`
       const expanded: string[] = []
       const link = { mediaType: 'application/xml', operationId: dottedOperation }
-      const target = shallowRef<ResponsePropertyLink>()
+      const target = shallowRef<OperationPropertyLink>()
 
       scrollToLazy(
         `${dottedOperation}.responses.200.name`,
@@ -60,6 +60,18 @@ describe('lazy-bus', () => {
 
       expect(expanded).toStrictEqual([dottedOperation])
       expect(target.value).toBe(link)
+    })
+
+    it('recognizes the full owner of a copied property link on a dotted operation', () => {
+      const dottedOperation = `${operationId}.body.customer`
+      const expanded: string[] = []
+      scrollToLazy(
+        `${dottedOperation}.body.details.~p-id`,
+        (id, value) => value && expanded.push(id),
+        (id) => (id === operationId || id === dottedOperation ? { id } : undefined),
+        { schemaAnchor: true },
+      )
+      expect(expanded).toStrictEqual([dottedOperation])
     })
 
     it.each([
@@ -97,7 +109,7 @@ describe('lazy-bus', () => {
       root.append(duplicate, duplicateOwner, operation)
       document.body.append(root)
       const link = { mediaType: 'application/xml', operationId }
-      const target = shallowRef<ResponsePropertyLink>()
+      const target = shallowRef<OperationPropertyLink>()
 
       try {
         scrollToLazy(property.id, () => undefined, navigationTree(), { response: { link, target, root } })
@@ -113,6 +125,30 @@ describe('lazy-bus', () => {
         expect(target.value).toBeUndefined()
       } finally {
         root.remove()
+        vi.useRealTimers()
+      }
+    })
+
+    it('keeps scrolling to the canonical field after a variant bookmark alias is removed', async () => {
+      vi.useFakeTimers()
+      const field = document.createElement('button')
+      const bookmark = `${operationId}.body.~oneOf-0.~p-email`
+      field.id = `${operationId}.body.~oneOf-d-staff.~p-email`
+      field.dataset.scalarSchemaAlternateAnchor = bookmark
+      field.scrollIntoView = vi.fn()
+      document.body.append(field)
+
+      try {
+        scrollToLazy(bookmark, () => undefined, navigationTree(), { schemaAnchor: true })
+        await nextTick()
+        expect(document.activeElement).toBe(field)
+
+        delete field.dataset.scalarSchemaAlternateAnchor
+        vi.mocked(field.scrollIntoView).mockClear()
+        vi.advanceTimersToNextFrame()
+        expect(field.scrollIntoView).toHaveBeenCalledTimes(1)
+      } finally {
+        field.remove()
         vi.useRealTimers()
       }
     })

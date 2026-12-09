@@ -5,7 +5,7 @@ import {
   getIdFromHashBasePath,
   getIdFromPath,
   getIdFromUrl,
-  getResponsePropertyFromUrl,
+  getOperationPropertyFromUrl,
   getSchemaParamsFromId,
   makeHrefFromId,
   makeUrlFromId,
@@ -637,7 +637,7 @@ describe('makeUrlFromId', () => {
     const url = makeUrlFromId(id, basePath, false, responseProperty)!
 
     expect(getIdFromUrl(url, basePath, 'doc')).toBe(id)
-    expect(getResponsePropertyFromUrl(url, 'doc')).toStrictEqual(responseProperty)
+    expect(getOperationPropertyFromUrl(url, 'doc')).toStrictEqual(responseProperty)
     expect(url.searchParams.get('view')).toBe('compact')
   })
 
@@ -1385,6 +1385,10 @@ describe('resolveHashPrefix', () => {
     ['app/docs/custom-heading', ['doc/custom-heading'], false, 'app/docs'],
     ['app/tag/parent/tag/child', ['doc/tag/child', 'doc/tag/parent/tag/child'], false, 'app'],
     ['docs/api-spec/tag/users/GET/users.responses.200.name', ['doc/tag/users/GET/users'], false, 'docs/api-spec'],
+    ['models/Customer.details.~p-email', ['doc/models/Customer'], false, ''],
+    ['host/models/Customer.body.v2.details.~p-email', ['doc/models/Customer.body.v2'], false, 'host'],
+    ['GET/files.body.json.responses.200.details.~p-email', ['doc/GET/files', 'doc/GET/files.body.json'], false, ''],
+    ['docs/api-spec/doc/models/Customer.v2.details.~p-email', ['doc/models/Customer.v2'], true, 'docs/api-spec'],
     ['tag/users-extra', ['doc/tag/users'], false, 'tag/users-extra'],
     ['docs/my api/tag/users', ['doc/tag/users'], false, 'docs/my api'],
   ])('resolves %s against known navigation IDs', (hash, ids, multi, expected) => {
