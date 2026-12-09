@@ -6,11 +6,12 @@ import {
   findClient,
 } from '@scalar/blocks/code-example'
 import { ScalarIcon } from '@scalar/components/icon'
-import type { AvailableClient, TargetId } from '@scalar/types/snippetz'
+import type { AvailableClient } from '@scalar/types/snippetz'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
 import { getFeaturedClients } from '@/blocks/scalar-client-selector-block/helpers/featured-clients'
+import { getClientIcon } from '@/blocks/scalar-client-selector-block/helpers/get-client-icon'
 import { useLocalization } from '@/features/localization'
 
 import ClientDropdown from './ClientDropdown.vue'
@@ -82,9 +83,6 @@ const tabIndex = computed(() =>
 
 const wrapper = useTemplateRef('wrapper-ref')
 
-const getIconByLanguageKey = (targetKey: TargetId) =>
-  `programming-language-${targetKey === 'js' ? 'javascript' : targetKey}` as const
-
 /** Handle tab selection */
 const onTabSelect = (index: number) => {
   const client = featuredClients.value[index]
@@ -142,7 +140,7 @@ defineExpose({
             <div :class="`client-libraries-icon__${featuredClient.targetKey}`">
               <ScalarIcon
                 class="client-libraries-icon"
-                :icon="getIconByLanguageKey(featuredClient.targetKey)" />
+                :icon="getClientIcon(featuredClient.targetKey)" />
             </div>
             <span class="client-libraries-text">{{
               featuredClient.targetTitle

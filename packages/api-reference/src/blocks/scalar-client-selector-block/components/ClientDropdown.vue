@@ -14,6 +14,7 @@ import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { computed, ref } from 'vue'
 
 import { isFeaturedClient } from '@/blocks/scalar-client-selector-block/helpers/featured-clients'
+import { getClientIcon } from '@/blocks/scalar-client-selector-block/helpers/get-client-icon'
 import { useLocalization } from '@/features/localization'
 
 const { clientOptions, eventBus, selectedClient, featuredClients } =
@@ -30,13 +31,6 @@ const { clientOptions, eventBus, selectedClient, featuredClients } =
 
 const containerRef = ref<HTMLElement>()
 const { translate } = useLocalization()
-
-/**
- * Icons have longer names to appear in icon searches, e.g. "javascript-js" instead of just "javascript". This function
- * maps the language key to the icon name.
- */
-const getIconByLanguageKey = (targetKey: TargetId) =>
-  `programming-language-${targetKey === 'js' ? 'javascript' : targetKey}` as const
 
 /** Set custom example, or update the selected HTTP client globally */
 const selectClient = (option: ClientOption | CustomClientOption) => {
@@ -97,7 +91,7 @@ const selectedTargetKey = computed(
               <ScalarIcon
                 v-if="selectedTargetKey"
                 class="client-libraries-icon"
-                :icon="getIconByLanguageKey(selectedTargetKey)" />
+                :icon="getClientIcon(selectedTargetKey)" />
             </div>
           </template>
           <template v-else>
