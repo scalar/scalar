@@ -3,9 +3,10 @@ import { ScalarMarkdown } from '@scalar/components/markdown'
 import { ScalarPopover } from '@scalar/components/popover'
 import { ScalarIconInfo, ScalarIconWarning } from '@scalar/icons'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, toDisplayString } from 'vue'
+import { computed, inject, toDisplayString } from 'vue'
 
 import { validateParameter } from '@/v2/blocks/request-block/helpers/validate-parameter'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import { useLocalization } from '@/v2/features/localization'
 
 const { schema, value, description, isRequired } = defineProps<{
@@ -16,9 +17,15 @@ const { schema, value, description, isRequired } = defineProps<{
 }>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
 
 const invalidParameterMessage = computed(() =>
-  validateParameter(schema, value, isRequired),
+  validateParameter(
+    schema,
+    value,
+    isRequired,
+    interpolateRequestVariables?.value,
+  ),
 )
 const isInvalid = computed(() => invalidParameterMessage.value.ok === false)
 const schemaDetails = computed<string[]>(() => {

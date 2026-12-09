@@ -14,6 +14,7 @@ export type ApiClientOptions = Partial<
     | 'baseServerURL'
     | 'hideClientButton'
     | 'hiddenClients'
+    | 'interpolateRequestVariables'
     | 'oauth2RedirectUri'
     | 'localization'
     | 'multipartNaming'

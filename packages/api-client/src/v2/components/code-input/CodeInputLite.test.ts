@@ -1,9 +1,10 @@
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick, useTemplateRef, watch } from 'vue'
+import { defineComponent, h, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import CodeInputLite from './CodeInputLite.vue'
+import { REQUEST_VARIABLE_INTERPOLATION } from './request-variable-interpolation'
 
 // The component anchors its autocomplete dropdown by reading the caret rect
 // via `range.getBoundingClientRect()`. jsdom does not implement that method
@@ -87,6 +88,43 @@ const FocusOnEditorMode = defineComponent({
 })
 
 describe('CodeInputLite', () => {
+  it('renders an undeclared template as a pill in the modal and preserves its source value', async () => {
+    const modelValue = '{{ customer }}'
+    const wrapper = mountInput({ modelValue, environment: undefined, layout: 'modal' })
+    await nextTick()
+
+    expect(wrapper.get('.scalar-pill').element.textContent).toBe(' customer ')
+    expect(api(wrapper).getValue()).toBe(modelValue)
+  })
+
+  it('keeps literal variable syntax editable when interpolation is disabled', async () => {
+    const interpolateRequestVariables = ref(false)
+    const modelValue = '{{baseUrl}} and {{$guid}}'
+    const wrapper = mount(CodeInputLite, {
+      attachTo: document.body,
+      props: { modelValue, environment: env },
+      attrs: { 'aria-label': 'Header value' },
+      global: { provide: { [REQUEST_VARIABLE_INTERPOLATION]: interpolateRequestVariables } },
+    })
+
+    expect(wrapper.get('[role="textbox"][aria-label="Header value"]').element.textContent).toBe(modelValue)
+    expect(api(wrapper).getValue()).toBe(modelValue)
+
+    interpolateRequestVariables.value = true
+    await nextTick()
+    expect(wrapper.get('[role="combobox"]').element.textContent).toBe('baseUrl and $guid')
+
+    interpolateRequestVariables.value = false
+    await nextTick()
+    const editor = wrapper.get('[role="textbox"]')
+    expect(editor.element.textContent).toBe(modelValue)
+    editor.element.textContent = '{{baseUrl'
+    api(wrapper).focus('end')
+    await editor.trigger('input')
+    expect(wrapper.emitted('update:modelValue')).toStrictEqual([['{{baseUrl']])
+    expect(document.querySelector('[role="listbox"]')).toBeNull()
+  })
+
   it('renders the model value in the input', async () => {
     const wrapper = mountInput({ modelValue: '/users' })
     await nextTick()

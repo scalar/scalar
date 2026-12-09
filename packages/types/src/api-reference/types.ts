@@ -341,6 +341,8 @@ export type BaseConfiguration = {
   hideClientButton: boolean
   /** URL to a request proxy for the API client */
   proxyUrl?: string
+  /** Treat double-brace variables as literal text in request editors and outgoing requests when false. */
+  interpolateRequestVariables?: boolean
   /** Default OAuth 2.0 redirect URI used to prefill auth flows in the API client. */
   oauth2RedirectUri?: string
 

@@ -8,6 +8,7 @@ export const validateParameter = (
   schema?: SchemaObject,
   value?: string | File | null,
   isRequired: boolean = false,
+  interpolateRequestVariables = true,
 ): { ok: true } | { ok: false; message: string } => {
   if (!schema || !('type' in schema) || typeof value !== 'string') {
     return { ok: true }
@@ -41,6 +42,7 @@ export const validateParameter = (
 
     // Environment and faker variables are resolved when the request is sent.
     if (
+      interpolateRequestVariables &&
       (schema.format === 'date' || schema.format === 'date-time' || schema.format === 'time') &&
       [...value.matchAll(REGEX.VARIABLES)].some(([match, key]) => match === value && key?.trim())
     ) {

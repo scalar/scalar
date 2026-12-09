@@ -55,7 +55,7 @@ import {
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import { nanoid } from 'nanoid'
-import { computed, ref, toRef, useAttrs, watch, type Ref } from 'vue'
+import { computed, inject, ref, toRef, useAttrs, watch, type Ref } from 'vue'
 
 import DataTableInputSelect from '@/v2/components/data-table/DataTableInputSelect.vue'
 import EnvironmentVariableDropdown from '@/v2/features/environments/components/EnvironmentVariablesDropdown.vue'
@@ -63,6 +63,7 @@ import { useLocalization } from '@/v2/features/localization'
 import type { ClientLayout } from '@/v2/types/layout'
 
 import { backspaceCommand, pillPlugin } from './code-variable-widget'
+import { REQUEST_VARIABLE_INTERPOLATION } from './request-variable-interpolation'
 
 const {
   modelValue,
@@ -103,6 +104,10 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
+const variablesEnabled = computed(
+  () => withVariables && interpolateRequestVariables?.value !== false,
+)
 
 type Props = {
   modelValue: CodeInputModelValue
@@ -206,13 +211,31 @@ const defaultType = computed((): string | undefined => {
 // ---------------------------------------------------------------------------
 // Event handlers
 
+const serializeValue = (value: CodeInputModelValue): string => {
+  if (typeof value === 'string') {
+    return value
+  }
+  return JSON.stringify(value)
+}
+
+const serializedModel = computed(() => serializeValue(modelValue))
+let hasPendingChange = false
+
+watch(serializedModel, () => {
+  hasPendingChange = false
+})
+
 /**
  * Handles value changes during typing.
  */
 const handleChange = (value: string): void => {
-  if (!alwaysEmitChange && value === serializeValue(modelValue)) {
+  const differsFromModel = value !== serializedModel.value
+  // The request body is saved asynchronously. A quick edit back to the
+  // current prop value still needs to replace the queued draft.
+  if (!alwaysEmitChange && !differsFromModel && !hasPendingChange) {
     return
   }
+  hasPendingChange = differsFromModel
 
   // Use custom handler or emit update
   if (handleFieldChange) {
@@ -316,27 +339,22 @@ const lineWrappingExtension = computed(() =>
 const codeMirrorExtensions = computed((): Extension[] => [
   ...buildExtensions(),
   ...lineWrappingExtension.value,
-  pillPluginExtension.value,
-  backspaceCommand,
+  ...(variablesEnabled.value
+    ? [pillPluginExtension.value, backspaceCommand]
+    : []),
 ])
 
 const codeMirrorRef: Ref<HTMLDivElement | null> = ref(null)
 
-/** Converts the model value to a string for CodeMirror */
-const serializeValue = (value: CodeInputModelValue): string => {
-  if (typeof value === 'string') {
-    return value
-  }
-  return JSON.stringify(value)
-}
-
 const { codeMirror, setCodeMirrorContent } = (
   createEditor ?? useCodeMirrorEditor
 )({
-  content: toRef(() => serializeValue(modelValue)),
+  content: serializedModel,
   onChange: (value) => {
     handleChange(value)
-    updateDropdownVisibility()
+    if (variablesEnabled.value) {
+      updateDropdownVisibility()
+    }
   },
   onFocus: () => {
     isFocused.value = true
@@ -366,6 +384,11 @@ watch(codeMirror, () => {
 // Environment variable dropdown
 
 const showDropdown = ref(false)
+watch(variablesEnabled, (enabled) => {
+  if (!enabled) {
+    showDropdown.value = false
+  }
+})
 const dropdownQuery = ref('')
 const dropdownPosition = ref({ left: 0, top: 0 })
 const dropdownRef = ref<InstanceType<
@@ -386,7 +409,7 @@ const { handleDropdownSelect, updateDropdownVisibility } = useDropdown({
 const displayVariablesDropdown = computed((): boolean => {
   return (
     showDropdown.value &&
-    withVariables &&
+    variablesEnabled.value &&
     layout !== 'modal' &&
     (Boolean(environment) || withFakeData)
   )
@@ -399,7 +422,7 @@ const displayVariablesDropdown = computed((): boolean => {
  * Handles keyboard navigation for dropdown and form submission.
  */
 const handleKeyDown = (key: string, event: KeyboardEvent): void => {
-  if (showDropdown.value) {
+  if (variablesEnabled.value && showDropdown.value) {
     if (key === 'down' || key === 'up') {
       event.preventDefault()
       dropdownRef.value?.handleArrowKey(key)

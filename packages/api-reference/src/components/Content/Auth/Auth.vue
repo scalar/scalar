@@ -27,6 +27,7 @@ const { document, environment, eventBus, options, securitySchemes, authStore } =
       ApiReferenceConfigurationRaw,
       | 'authentication'
       | 'customFetch'
+      | 'interpolateRequestVariables'
       | 'oauth2RedirectUri'
       | 'trustedLocalOrigins'
       | 'persistAuth'
@@ -107,6 +108,7 @@ const selectedSecurity = computed(() =>
     :meta="{ type: 'document' }"
     :options="{
       oauth2RedirectUri: options.oauth2RedirectUri,
+      interpolateRequestVariables: options.interpolateRequestVariables,
       trustedLocalOrigins: options.trustedLocalOrigins,
       customFetch: options.customFetch,
     }"

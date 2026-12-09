@@ -1,11 +1,15 @@
 import type { ErrorResponse } from '@scalar/helpers/errors/normalize-error'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { type OAuthFlowsObjectSecret, getEnvironmentVariables } from '@scalar/workspace-store/request-example'
+import type { OAuthFlowsObjectSecret } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import type { OAuth2Options } from '@/v2/blocks/scalar-auth-selector-block/components/OAuth2.vue'
-import { type OAuth2Tokens, authorizeOauth2 } from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth'
+import {
+  type OAuth2Tokens,
+  authorizeOauth2,
+  getOAuthEnvironmentVariables,
+} from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth'
 import { resolveDefaultOAuth2RedirectUri } from '@/v2/blocks/scalar-auth-selector-block/helpers/resolve-default-oauth2-redirect-url'
 
 /**
@@ -91,7 +95,7 @@ export const runOAuth2Authorize = async (params: {
     scopes,
     server,
     proxyUrl,
-    getEnvironmentVariables(environment),
+    getOAuthEnvironmentVariables(environment, options?.interpolateRequestVariables),
     options?.customFetch,
     options?.captureOAuth2Callback,
     undefined,

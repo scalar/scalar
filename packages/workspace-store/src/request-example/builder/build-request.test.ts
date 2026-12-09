@@ -37,6 +37,100 @@ const unwrap = (factory: RequestFactory, options: Parameters<typeof buildRequest
 
 describe('buildRequest', () => {
   it.each([
+    ['{{customer}}', 'Ada'],
+    ['{{undeclared}}', '{{undeclared}}'],
+    ['{{ customer }}', '{{ customer }}'],
+    ['\\{{customer}}', '\\Ada'],
+  ])('builds the raw body and header/query/path values for %s', async (value, expected) => {
+    const { requestPayload } = unwrap(
+      createFactory({
+        method: 'POST',
+        body: { mode: 'raw', value },
+        headers: new Headers({ 'x-template': value }),
+        path: { raw: '/users/{id}', variables: { id: value } },
+        query: new URLSearchParams({ template: value }),
+      }),
+      { envVariables: { customer: 'Ada' } },
+    )
+    const request = new Request(...requestPayload)
+    const url = new URL(request.url)
+
+    expect(await request.text()).toBe(expected)
+    expect(request.headers.get('x-template')).toBe(expected)
+    expect(url.searchParams.get('template')).toBe(expected)
+    expect(decodeURIComponent(url.pathname)).toBe('/users/' + expected)
+  })
+
+  it('uses the literal contents of a substituted raw-body variable without expanding them again', async () => {
+    const literalBody = '{{customer}} {{$guid}}'
+    const { requestPayload } = unwrap(
+      createFactory({ method: 'POST', body: { mode: 'raw', value: '{{literalBody}}' } }),
+      { envVariables: { literalBody, customer: 'Ada' } },
+    )
+
+    expect(await new Request(...requestPayload).text()).toBe(literalBody)
+  })
+
+  it('keeps double-brace variables literal while resolving single-brace path parameters', async () => {
+    const template = '{{customer}} {{$guid}}'
+    const factory = createFactory({
+      method: 'POST',
+      body: { mode: 'raw', value: template },
+      headers: new Headers({ 'x-template': template }),
+      path: { raw: '/users/{id}', variables: { id: '{{customer}}' } },
+      query: new URLSearchParams({ template }),
+      security: [{ in: 'header', name: 'Authorization', value: '{{$guid}}', format: 'bearer' }],
+    })
+    const envVariables = { customer: 'Ada' }
+    const options = { interpolateRequestVariables: false }
+    const { requestPayload } = unwrap(factory, { ...options, envVariables })
+    const request = new Request(...requestPayload)
+    const url = new URL(request.url)
+
+    expect(await request.text()).toBe(template)
+    expect(request.headers.get('x-template')).toBe(template)
+    expect(request.headers.get('authorization')).toBe('Bearer {{$guid}}')
+    expect(url.searchParams.get('template')).toBe(template)
+    expect(url.pathname).toBe('/users/%7B%7Bcustomer%7D%7D')
+    expect(resolveExecutableRequestUrl(factory, envVariables, options)).toBe(request.url)
+  })
+
+  it('keeps literal template names and values in URL-encoded bodies', async () => {
+    const { requestPayload } = unwrap(
+      createFactory({
+        method: 'POST',
+        body: { mode: 'urlencoded', value: [{ key: '{{field}}', value: '{{$guid}}' }] },
+      }),
+      { envVariables: { field: 'name' }, interpolateRequestVariables: false },
+    )
+
+    const body = await new Request(...requestPayload).text()
+    expect([...new URLSearchParams(body)]).toStrictEqual([['{{field}}', '{{$guid}}']])
+  })
+
+  it('expands context functions in raw bodies with no environment variables', async () => {
+    const { requestPayload } = unwrap(createFactory({ method: 'POST', body: { mode: 'raw', value: '{{$guid}}' } }), {
+      envVariables: {},
+    })
+
+    expect(await new Request(...requestPayload).text()).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    )
+  })
+
+  it('expands matching templates in form field names and values', async () => {
+    const { requestPayload } = unwrap(
+      createFactory({
+        method: 'POST',
+        body: { mode: 'urlencoded', value: [{ key: '{{field}}', value: '{{customer}}' }] },
+      }),
+      { envVariables: { field: 'name', customer: 'Ada' } },
+    )
+
+    expect(await new Request(...requestPayload).text()).toBe('name=Ada')
+  })
+
+  it.each([
     ['abc', 'token abc'],
     ['', ''],
     ['token abc', 'token token abc'],

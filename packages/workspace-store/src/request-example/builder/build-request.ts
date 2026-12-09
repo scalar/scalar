@@ -52,8 +52,14 @@ const formatSecurityValue = (
   return formatTokenPrefix(substitutedValue, security.tokenPrefix)
 }
 
-const createEnvReplaceFn = (envVariables: Record<string, string>): ((value: string) => string | null) => {
+const createEnvReplaceFn = (
+  envVariables: Record<string, string>,
+  interpolateRequestVariables = true,
+): ((value: string) => string | null) => {
   return (value: string): string | null => {
+    if (!interpolateRequestVariables) {
+      return null
+    }
     if (isContextFunctionName(value)) {
       return contextFunctions[value].fn() ?? null
     }
@@ -72,9 +78,9 @@ const createEnvReplaceFn = (envVariables: Record<string, string>): ((value: stri
 export const resolveExecutableRequestUrl = (
   request: RequestFactory,
   envVariables: Record<string, string>,
-  resolveOptions?: { allowMissingRequestServerBase?: boolean },
+  resolveOptions?: Pick<BuildRequestOptions, 'allowMissingRequestServerBase' | 'interpolateRequestVariables'>,
 ): string => {
-  const replace = createEnvReplaceFn(envVariables)
+  const replace = createEnvReplaceFn(envVariables, resolveOptions?.interpolateRequestVariables)
 
   const securityQueryParams = new URLSearchParams()
   if (!request.options?.disableSecurity) {
@@ -124,6 +130,8 @@ export type BuildRequestResult = Result<BuildRequestData, BuildRequestFailureCod
 
 type BuildRequestOptions = {
   envVariables: Record<string, string>
+  /** Preserve double-brace placeholders when false, including built-in dynamic variables. */
+  interpolateRequestVariables?: boolean
   /** Allows an empty resolved server base for the embedded client and reference callbacks. */
   allowMissingRequestServerBase?: boolean
   /** Local origins supplied by the embedding application. */
@@ -143,7 +151,7 @@ export const buildRequest = (request: RequestFactory, options: BuildRequestOptio
 
 const buildRequestInner = (request: RequestFactory, options: BuildRequestOptions): BuildRequestResult => {
   /** Replace the value with the environment variable or context function */
-  const replace = createEnvReplaceFn(options.envVariables)
+  const replace = createEnvReplaceFn(options.envVariables, options.interpolateRequestVariables)
 
   /** Create a new abort controller */
   const controller = new AbortController()

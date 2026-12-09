@@ -2,7 +2,7 @@
 /**  Any config options required for the OAuth2 flow */
 export type OAuth2Options = Pick<
   ApiClientConfiguration,
-  'oauth2RedirectUri' | 'trustedLocalOrigins'
+  'interpolateRequestVariables' | 'oauth2RedirectUri' | 'trustedLocalOrigins'
 > & {
   /** Optional fetch override (IPC-backed on desktop) used for token exchange, refresh, and OIDC discovery */
   customFetch?: typeof fetch
@@ -27,7 +27,6 @@ import {
   type AuthSecretField,
 } from '@scalar/workspace-store/helpers/auth-secret-fields'
 import {
-  getEnvironmentVariables,
   type OAuthFlowAuthorizationCodeSecret,
   type OAuthFlowClientCredentialsSecret,
   type OAuthFlowPasswordSecret,
@@ -45,6 +44,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import OAuthScopesInput from '@/v2/blocks/scalar-auth-selector-block/components/OAuthScopesInput.vue'
 import {
   authorizeOauth2,
+  getOAuthEnvironmentVariables,
   refreshOauth2Token,
   type CaptureOAuth2Callback,
 } from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth'
@@ -358,7 +358,10 @@ const handleAuthorize = async (): Promise<void> => {
     selectedScopes.value,
     server,
     proxyUrl,
-    getEnvironmentVariables(environment),
+    getOAuthEnvironmentVariables(
+      environment,
+      options.interpolateRequestVariables,
+    ),
     options.customFetch,
     options.captureOAuth2Callback,
     {
@@ -426,7 +429,10 @@ const handleRefresh = async (): Promise<void> => {
     type,
     proxyUrl,
     server,
-    getEnvironmentVariables(environment),
+    getOAuthEnvironmentVariables(
+      environment,
+      options.interpolateRequestVariables,
+    ),
     options.customFetch,
     options.trustedLocalOrigins,
   )

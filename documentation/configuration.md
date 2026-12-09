@@ -603,6 +603,23 @@ Spring Boot uses `scalar.multipart-naming=indexed-dot`. FastAPI and Django Ninja
 
 Omit the option to use OpenAPI multipart encoding. Ordered parts and nested multipart media types follow their declared encoding.
 
+### interpolateRequestVariables
+
+**Type:** `boolean`
+
+**Default:** `true`
+
+Set `interpolateRequestVariables: false` to treat `{{…}}` as literal text in request editors and outgoing requests. This includes tokens that match environment variables and built-ins such as `{{$guid}}`. The editors display the braces as ordinary text and turn off variable suggestions. OpenAPI path and server parameters written with single braces still resolve, and request parameter values follow their normal URL encoding rules.
+
+```js
+Scalar.createApiReference('#app', {
+  url: '/openapi.json',
+  interpolateRequestVariables: false,
+})
+```
+
+In .NET, set `options.InterpolateRequestVariables = false`. Spring Boot uses `scalar.interpolate-request-variables=false`. FastAPI and Django Ninja expose `interpolate_request_variables=False`. Docker and Rust accept `"interpolateRequestVariables": false` in their JSON configuration.
+
 ### defaultRequestBodyView
 
 **Type:** `'form' | 'raw'`

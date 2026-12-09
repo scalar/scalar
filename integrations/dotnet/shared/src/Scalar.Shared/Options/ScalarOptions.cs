@@ -130,6 +130,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public bool? HideTestRequestButton { get; set; }
 
     /// <summary>
+    /// Treats double-brace variables as literal text in request editors and outgoing requests when false.
+    /// </summary>
+    public bool? InterpolateRequestVariables { get; set; }
+
+    /// <summary>
     /// Controls whether dark mode is enabled initially (default: disabled).
     /// </summary>
     public bool? DarkMode { get; set; }

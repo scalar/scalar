@@ -205,6 +205,15 @@ class TestGetScalarApiReference:
         assert 'src="https://custom.cdn.com/scalar.js"' in html_content
         assert 'href="https://example.com/favicon.ico"' in html_content
 
+    def test_preserves_literal_request_variable_configuration(self):
+        response = get_scalar_api_reference(
+            openapi_url="/openapi.json",
+            title="Test",
+            interpolate_request_variables=False,
+        )
+
+        assert '"interpolateRequestVariables": false' in response.body.decode()
+
     def test_top_level_agent_disabled_in_config(self):
         """Test that top-level agent=AgentScalarConfig(disabled=True) is serialized in config"""
         response = get_scalar_api_reference(

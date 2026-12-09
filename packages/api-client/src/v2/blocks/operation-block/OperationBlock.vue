@@ -319,7 +319,11 @@ const getAddressBarUrl = (allowMissingRequestServerBase = true): string => {
   return resolveExecutableRequestUrl(
     request,
     getEnvironmentVariables(environment),
-    { allowMissingRequestServerBase },
+    {
+      allowMissingRequestServerBase,
+      interpolateRequestVariables:
+        toValue(options)?.interpolateRequestVariables,
+    },
   )
 }
 
@@ -503,6 +507,7 @@ const handleExecute = async () => {
   // Build the fetch Request after hooks may have mutated the factory
   const built = buildRequest(requestBuilder, {
     envVariables,
+    interpolateRequestVariables: toValue(options)?.interpolateRequestVariables,
     allowMissingRequestServerBase: layout === 'modal',
     trustedLocalOrigins: toValue(options)?.trustedLocalOrigins,
   })

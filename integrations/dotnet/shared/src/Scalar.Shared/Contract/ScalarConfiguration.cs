@@ -50,6 +50,8 @@ internal sealed class ScalarConfiguration
 
     public required bool? HideTestRequestButton { get; init; }
 
+    public bool? InterpolateRequestVariables { get; init; }
+
     public required bool? DarkMode { get; init; }
 
     public required ThemeMode? ForceDarkModeState { get; init; }

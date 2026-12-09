@@ -29,7 +29,12 @@ export const mapConfigPlugins = (
   config: ComputedRef<
     Pick<
       ApiReferenceConfiguration,
-      'onBeforeRequest' | 'onRequestBuilt' | 'onRequestSent' | 'onResponseReceived' | 'trustedLocalOrigins'
+      | 'interpolateRequestVariables'
+      | 'onBeforeRequest'
+      | 'onRequestBuilt'
+      | 'onRequestSent'
+      | 'onResponseReceived'
+      | 'trustedLocalOrigins'
     >
   >,
   environment: ComputedRef<XScalarEnvironment>,
@@ -58,6 +63,7 @@ export const mapConfigPlugins = (
         ? async (payload) => {
             const built = buildRequest(payload.requestBuilder, {
               envVariables,
+              interpolateRequestVariables: config.value.interpolateRequestVariables,
               allowMissingRequestServerBase: true,
               trustedLocalOrigins: config.value.trustedLocalOrigins,
             })

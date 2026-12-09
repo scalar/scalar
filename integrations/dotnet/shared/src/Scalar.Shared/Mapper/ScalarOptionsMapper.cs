@@ -42,6 +42,7 @@ internal static partial class ScalarOptionsMapper
             HideModels = options.HideModels,
             HideDarkModeToggle = options.HideDarkModeToggle,
             HideTestRequestButton = options.HideTestRequestButton,
+            InterpolateRequestVariables = options.InterpolateRequestVariables,
             DefaultOpenAllTags = options.DefaultOpenAllTags,
             DefaultOpenFirstTag = options.DefaultOpenFirstTag,
             ExpandAllModelSections = options.ExpandAllModelSections,

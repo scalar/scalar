@@ -13,7 +13,7 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, inject, ref, useTemplateRef, watch } from 'vue'
 
 import { getFileName } from '@/v2/blocks/request-block/helpers/files'
 import { validateParameter } from '@/v2/blocks/request-block/helpers/validate-parameter'
@@ -25,6 +25,7 @@ import {
   DataTableRow,
 } from '@/v2/components/data-table'
 import { DatePicker, type DatePickerType } from '@/v2/components/date-picker'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import { useLocalization } from '@/v2/features/localization'
 
 import RequestTableTooltip from './RequestTableTooltip.vue'
@@ -65,6 +66,7 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = inject(REQUEST_VARIABLE_INTERPOLATION)
 
 const valueInput = useTemplateRef('valueInput')
 const fileList = useTemplateRef('fileList')
@@ -242,7 +244,12 @@ const dateFormat = computed<DatePickerType | undefined>(() => {
 })
 
 const validationResult = computed(() =>
-  validateParameter(data.schema, value.value, data.isRequired),
+  validateParameter(
+    data.schema,
+    value.value,
+    data.isRequired,
+    interpolateRequestVariables?.value,
+  ),
 )
 
 /** Handle row updates while preserving existing properties */

@@ -43,6 +43,8 @@ export const baseConfigurationSchema = z.object({
   hideClientButton: z.boolean().optional().default(false).catch(false),
   /** URL to a request proxy for the API client */
   proxyUrl: z.string().optional(),
+  /** Treat double-brace variables as literal text in request editors and outgoing requests when false. */
+  interpolateRequestVariables: z.boolean().optional(),
   /** HTTP(S) origins treated as local for API proxy routing and OAuth authorization. */
   trustedLocalOrigins: z.array(z.string()).optional().catch(undefined),
   /**

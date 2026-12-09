@@ -101,6 +101,7 @@ const {
       | 'hiddenClients'
       | 'httpClients'
       | 'hideTestRequestButton'
+      | 'interpolateRequestVariables'
       | 'layout'
       | 'oauth2RedirectUri'
       | 'trustedLocalOrigins'
