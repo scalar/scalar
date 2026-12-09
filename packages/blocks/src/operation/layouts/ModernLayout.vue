@@ -552,9 +552,25 @@ const { level: headingLevel } = useDocumentOutline('operation')
   position: relative;
 }
 
+.operation-response-example {
+  --operation-response-code-max-height: calc(var(--refs-viewport-height) / 2);
+}
+
+@media screen and (height < 560px) {
+  @container references-container (width > 900px) {
+    .operation-response-example :deep(.response-card-footer) {
+      max-height: calc(var(--refs-viewport-height) / 2);
+    }
+  }
+}
+
 @media screen and (min-height: 560px) {
   @container references-container (width > 900px) {
     .examples {
+      --operation-request-max-height: max(
+        320px,
+        calc(var(--refs-viewport-height) - 48px)
+      );
       /* Reserve the section padding and title space above the examples when
          navigating to the operation, before the column becomes sticky. */
       --operation-examples-height: max(
@@ -574,17 +590,24 @@ const { level: headingLevel } = useDocumentOutline('operation')
     }
 
     .operation-request-example {
-      max-height: var(--operation-examples-height);
+      max-height: var(--operation-request-max-height);
     }
 
-    /* A short request leaves room for the response. A long request still
-       leaves at least half the viewport budget for it. */
+    /* Keep the usual request height when there is room for the response and
+       the 12px gap between the cards. */
     .operation-request-example:not(:last-child) {
-      max-height: calc((var(--operation-examples-height) - 12px) / 2);
+      max-height: min(
+        calc((var(--operation-request-max-height) - 12px) / 2),
+        calc(var(--operation-examples-height) - 132px)
+      );
     }
 
     .operation-response-example {
       min-height: 0;
+    }
+
+    .examples:has(.operation-request-example:last-child) {
+      max-height: var(--operation-request-max-height);
     }
   }
 }
