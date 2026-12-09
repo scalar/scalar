@@ -20,7 +20,7 @@ const getAllowedDiscriminatorValues = (schema: SchemaObject, propertyName: strin
   const pending: { branch: Branch; ancestors?: ReadonlySet<unknown> }[] = [{ branch: schema }]
   for (const { branch, ancestors } of pending) {
     const key = getCycleKey(branch)
-    if (seen.has(branch) || ancestors?.has(key)) {
+    if (seen.has(branch)) {
       continue
     }
     seen.add(branch)
@@ -29,13 +29,13 @@ const getAllowedDiscriminatorValues = (schema: SchemaObject, propertyName: strin
     const property = 'properties' in member ? member.properties?.[propertyName] : undefined
     if (property) {
       const { const: fixed, enum: values } = resolve.schema(property)
-      const candidates = fixed === undefined ? values : values && !values.includes(fixed) ? [] : [fixed]
+      const candidates = fixed === undefined ? values : [fixed].filter((value) => values?.includes(value) ?? true)
       if (candidates) {
         allowed = new Set(allowed ? candidates.filter((value) => allowed?.has(value)) : candidates)
       }
     }
-    if (member.allOf?.length) {
-      // Siblings can share a reference while declaring different local constraints.
+    if (member.allOf?.length && !ancestors?.has(key)) {
+      // A repeated reference can still contribute local constraints before the walk stops.
       const nextAncestors = new Set(ancestors).add(key)
       for (const child of member.allOf) {
         pending.push({ branch: child, ancestors: nextAncestors })

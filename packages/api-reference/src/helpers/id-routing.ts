@@ -2,6 +2,7 @@ import {
   type OperationPropertyLink,
   SCHEMA_ANCHOR_PARAM,
   decodeSchemaAnchor,
+  encodeSchemaAnchorForUrl,
   getOperationPropertyFromUrl as readOperationPropertyFromUrl,
   setOperationPropertyInUrl,
 } from '@scalar/blocks/operation/reference'
@@ -196,7 +197,8 @@ export const makeUrlFromId = (
   }
 
   /** When there is only 1 document we don't need to include the document name in the URL */
-  const id = isMultiDocument ? _id : stripFirstSegment(_id)
+  const relativeId = isMultiDocument ? _id : stripFirstSegment(_id)
+  const id = schemaAnchor ? encodeSchemaAnchorForUrl(relativeId) : relativeId
   const url = new URL(window.location.href)
 
   if (schemaAnchor) {
