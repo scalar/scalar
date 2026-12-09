@@ -88,6 +88,7 @@ describe('custom-references', () => {
     const external = { $ref: './custom.json', summary: 'External example', 'x-note': { source: 'Preview' } }
     const example = { value: { $ref: './literal.json' } }
     const inline = { $ref: './literal.json', label: 'Inline example', value: { $ref: './literal.json' } }
+    const numericLabel = { $ref: './literal.json', label: 42 }
     const schemaExample = { $ref: '#/components/schemas/Unused' }
     const schemas = {
       Used: { properties: { child: { $ref: '#/components/schemas/Child' } }, examples: [schemaExample] },
@@ -95,7 +96,9 @@ describe('custom-references', () => {
       Unused: { type: 'null' },
     }
     const examples =
-      placement === 'map' ? { reference, external, example, inline } : [reference, external, example, inline]
+      placement === 'map'
+        ? { reference, external, example, inline, numericLabel }
+        : [reference, external, example, inline, numericLabel]
     const document = { ...api, 'x-preview': { examples }, components: { schemas } }
     const reads: string[] = []
 
@@ -120,6 +123,7 @@ describe('custom-references', () => {
     expect(placement === 'map' ? outputExamples.reference : outputExamples[0]).toStrictEqual(reference)
     expect(placement === 'map' ? outputExamples.example : outputExamples[2]).toStrictEqual(example)
     expect(placement === 'map' ? outputExamples.inline : outputExamples[3]).toStrictEqual(inline)
+    expect(placement === 'map' ? outputExamples.numericLabel : outputExamples[4]).toStrictEqual(numericLabel)
     expect(outputExternal['x-note']).toStrictEqual(external['x-note'])
     expect(local(output, outputExternal.$ref)).toStrictEqual({
       type: 'string',
