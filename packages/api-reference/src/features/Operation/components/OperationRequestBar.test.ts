@@ -191,7 +191,7 @@ describe('OperationRequestBar', () => {
     '/organizations/{organizationId}/projects/{projectId}/environments/{environmentId}/deployments/{deploymentId}/logs',
     // Text that shares a segment with its variables
     '/files/{name}.{extension}:download',
-    // A hyphenated variable, which the bar draws in pieces so that no line breaks inside it
+    // A hyphenated variable
     '/organizations/{organization-id}/members',
     // Slashes that have nothing between them, or nothing after them
     '//v1/{org}/',
@@ -218,27 +218,12 @@ describe('OperationRequestBar', () => {
     selection?.removeAllRanges()
   })
 
-  it('keeps a path variable in one piece, braces included', () => {
-    // Outside of a variable the path is offered a line break at every hyphen and dot. A variable is
-    // offered none of its own, so it moves to the next line whole.
+  it('highlights each path variable whole, braces included', () => {
     const wrapper = mountBar({ props: { path: '/planets/{planet-id}/moons/{moon.id}' } })
 
-    /**
-     * Every element in the path whose whole text is `text`, as the number of `<wbr>` inside it, which
-     * ScalarWrappingText adds to literal text
-     */
-    const getPieces = (text: string): number[] =>
-      wrapper
-        .get(PATH)
-        .findAll('*')
-        .filter((piece) => piece.element.textContent === text)
-        .map((piece) => piece.findAll('wbr').length)
-
-    // One element draws each variable, without the `<wbr>` literal text gets. Whether a hyphenated
-    // variable moves to the next line whole needs layout, which request-bar.e2e.ts checks in the
-    // browser.
-    expect(getPieces('{planet-id}')).toStrictEqual([0])
-    expect(getPieces('{moon.id}')).toStrictEqual([0])
+    expect(wrapper.findAll(`${PATH} .operation-request-bar-variable`).map((variable) => variable.text())).toStrictEqual(
+      ['{planet-id}', '{moon.id}'],
+    )
   })
 
   it('marks the path of a deprecated operation', () => {

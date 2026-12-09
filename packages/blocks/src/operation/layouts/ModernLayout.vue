@@ -205,8 +205,8 @@ const authRef = useTemplateRef<HTMLElement>('auth')
 const actionButtonsRef = useTemplateRef<HTMLElement>('actionButtons')
 
 /**
- * How much of the visible content area the request strip may take along. A long path wraps
- * rather than being cut off, and a strip taller than this stays in place
+ * How much of the visible content area the request strip may take along. A strip taller than
+ * this, one whose controls wrapped under the path in a narrow column for example, stays in place
  * instead of following the visitor down the operation.
  */
 const REQUEST_FOLLOW_SHARE = 0.2
@@ -234,7 +234,7 @@ const viewportHeight = inject(REQUEST_BAR_VIEWPORT_HEIGHT, undefined)
  * It is plain state on purpose, and so is what it decides: the layout writes
  * it to the page itself. Everything inside the operation renders in the slot
  * of `SectionContent`, so a reactive value read there would render the whole
- * operation again, parameters and schemas included, each time a long path is
+ * operation again, parameters and schemas included, each time the strip is
  * measured.
  */
 let requestFollows: boolean | undefined
@@ -242,9 +242,9 @@ let requestFollows: boolean | undefined
 /**
  * The room the bar takes at the top while it follows. A deep link or the
  * keyboard must bring its target into view below it, so the styles need the
- * measured height when it differs from the one they assume: a path of one line.
+ * measured height when it differs from the one they assume: a bar of one line.
  *
- * Most paths fit on one line, and then nothing is written. The property is
+ * Most bars keep to one line, and then nothing is written. The property is
  * inherited, so writing it restyles the whole operation a second time, and
  * operations mount one after another while the visitor scrolls.
  */
@@ -747,9 +747,9 @@ const { level: headingLevel } = useDocumentOutline('operation')
    */
   --operation-request-inset: 12px;
   /*
-   * The room the bar takes while it follows with a path of one line: the inset,
-   * the 32px bar and its 16px fade. A path or a translated button that wraps
-   * uses the measured height (see `getStuckHeight`).
+   * The room the bar takes while it follows on one line: the inset, the 32px
+   * bar and its 16px fade. A bar whose controls wrap under the path uses the
+   * measured height (see `getStuckHeight`).
    */
   --operation-request-single-line-height: 48px;
   --operation-request-stuck-height: calc(

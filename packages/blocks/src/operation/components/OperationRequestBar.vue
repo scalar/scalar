@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ScalarIconButton } from '@scalar/components/icon-button'
-import { ScalarWrappingText } from '@scalar/components/wrapping-text'
 import { ScalarIconCheck, ScalarIconCopy } from '@scalar/icons'
 import { useToasts } from '@scalar/use-toasts'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -16,11 +15,7 @@ import {
 
 import HttpMethod from '../../code-example/components/HttpMethod.vue'
 import { useTooltipWithoutDescription } from '../../shared/use-tooltip-without-description'
-import {
-  getPathSegments,
-  getVariableParts,
-  type PathSegment,
-} from '../helpers/get-path-segments'
+import { getPathSegments, type PathSegment } from '../helpers/get-path-segments'
 import { getReadableMethodColor } from '../helpers/get-readable-method-color'
 import { useLocalization } from '../localization'
 import { REQUEST_BAR_THEME } from '../request-bar-context'
@@ -204,28 +199,17 @@ watchPostEffect(() => {
           <template
             v-for="(segment, index) in segments"
             :key="index">
-            <template v-if="segment.type === 'separator'"
-              ><wbr v-if="index !== 0" /><span
-                class="operation-request-bar-separator"
-                >/</span
-              ></template
+            <span
+              v-if="segment.type === 'separator'"
+              class="operation-request-bar-separator"
+              >/</span
             >
             <span
               v-else-if="segment.type === 'variable'"
               class="operation-request-bar-variable"
-              ><template
-                v-for="(part, partIndex) in getVariableParts(segment.value)"
-                :key="partIndex"
-                ><span
-                  v-if="part.type === 'joint'"
-                  class="operation-request-bar-variable-joint"
-                  >{{ part.value }}</span
-                ><template v-else>{{ part.value }}</template></template
-              ></span
+              >{{ segment.value }}</span
             >
-            <ScalarWrappingText
-              v-else
-              :text="segment.value" />
+            <template v-else>{{ segment.value }}</template>
           </template>
         </span>
       </span>
@@ -309,10 +293,7 @@ watchPostEffect(() => {
 }
 
 /*
- * A long path wraps instead of being cut off: the address is what the visitor came to read. Its
- * first line stays level with the controls, which keep to the top of the bar.
- *
- * The address takes the room the controls leave, so a long path wraps beside them instead of
+ * The address takes the room the controls leave, so a long path scrolls beside them instead of
  * pushing them onto a line of their own. It keeps the direction of the page, and the method and
  * the path inside it are only as wide as they need to be, so in a right-to-left language they sit
  * at the start of the bar, away from the controls.
@@ -411,18 +392,122 @@ watchPostEffect(() => {
   }
 }
 
+/*
+ * A long path stays on one line, as it does in the address bar of the client, and scrolls instead of
+ * wrapping. The scrollbar is hidden, as it is in the client: a trackpad, a wheel with Shift, or the
+ * arrow keys once the path has the focus still scroll it, and the copy button copies all of it.
+ *
+ * The path only scrolls sideways. The highlight of a variable reaches past its line, which the
+ * scroller would otherwise cut, so the scroller is as tall as the highlight without taking more room.
+ */
 .operation-request-bar-path {
   min-width: 0;
-  overflow-wrap: anywhere;
+  margin-block: -2px;
+  padding-block: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.operation-request-bar-path::-webkit-scrollbar {
+  display: none;
+}
+/*
+ * A browser lets the keyboard reach a path that scrolls. Its fades would cut a ring of its own, so the
+ * bar draws the ring, as the address bar of the client does while its path has the focus.
+ */
+.operation-request-bar-path:focus-visible {
+  outline: none;
+}
+.operation-request-bar:has(.operation-request-bar-path:focus-visible) {
+  outline: 1px solid var(--scalar-focus-color);
 }
 .operation-request-bar-path--deprecated {
   text-decoration: line-through;
 }
 
 /*
+ * The path fades out at an end that has more of it to show, as the address does in the client. The
+ * end fades until the path is scrolled all the way, and the start as soon as it is scrolled at all.
+ *
+ * The fades follow the scroll. A path that fits cannot scroll, so its timeline is inactive and the
+ * animations do nothing: it gets no fade, and no mask at all. A browser without scroll-driven
+ * animations shows a long path cut off at the end of the address instead.
+ */
+@supports (animation-timeline: scroll()) {
+  .operation-request-bar-path {
+    /* As wide as the fade at the end of the address bar of the client (see AddressBar.vue in @scalar/api-client) */
+    --operation-request-bar-path-fade: 24px;
+    /* One layer fades the start and the other the end, and the path shows where both let it */
+    --operation-request-bar-path-mask:
+      linear-gradient(
+        to right,
+        transparent,
+        black var(--operation-request-bar-path-fade)
+      ),
+      linear-gradient(
+        to left,
+        transparent,
+        black var(--operation-request-bar-path-fade)
+      );
+
+    mask-composite: intersect;
+    mask-repeat: no-repeat;
+
+    /* Longhands, since the shorthand would reset the timeline */
+    animation-name:
+      operation-request-bar-path-fade-start, operation-request-bar-path-fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    /* Each fade comes or goes over a stretch of the scroll as long as the fade is wide */
+    animation-range:
+      0 var(--operation-request-bar-path-fade),
+      calc(100% - var(--operation-request-bar-path-fade)) 100%;
+  }
+}
+
+/*
+ * The fade at the start waits one fade's width before the path, so it is not there at first, and
+ * moves onto the path as it scrolls. A layer is as wide as the path and one fade, so it still covers
+ * all of the path wherever it is.
+ */
+@keyframes operation-request-bar-path-fade-start {
+  from {
+    mask-image: var(--operation-request-bar-path-mask);
+    mask-position:
+      calc(-1 * var(--operation-request-bar-path-fade)) 0,
+      0 0;
+  }
+  to {
+    mask-image: var(--operation-request-bar-path-mask);
+    mask-position:
+      0 0,
+      0 0;
+  }
+}
+
+/* The fade at the end is on the path at first, and moves past its end as it scrolls there */
+@keyframes operation-request-bar-path-fade-end {
+  from {
+    mask-image: var(--operation-request-bar-path-mask);
+    mask-size:
+      calc(100% + var(--operation-request-bar-path-fade)) 100%,
+      100% 100%;
+  }
+  to {
+    mask-image: var(--operation-request-bar-path-mask);
+    mask-size:
+      calc(100% + var(--operation-request-bar-path-fade)) 100%,
+      calc(100% + var(--operation-request-bar-path-fade)) 100%;
+  }
+}
+
+/*
  * The path is spaced the way the client writes it, with nothing between a slash and its segments,
  * so it keeps its letters in place when Test Request turns the bar into the address bar of the
- * client. A long path wraps in front of a slash, and every line then starts with its slash.
+ * client.
  *
  * The slash is dimmer than the segments, and still text: the third text color is too faint on this
  * surface.
@@ -431,26 +516,11 @@ watchPostEffect(() => {
   color: var(--scalar-color-2);
 }
 
-/*
- * A variable stays in one piece and moves to the next line whole, unless it is longer than a line.
- * Its highlight takes no room across the line, for the same reason as the slashes.
- */
+/* A variable is highlighted, and the highlight takes no room across the line, as with the slashes */
 .operation-request-bar-variable {
   padding-block: 2px;
   border-radius: var(--scalar-radius);
   background: var(--scalar-background-3);
-  /* A variable that wraps keeps its padding and corners on both lines */
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-/*
- * A line may break after a hyphen, so `{organization-id}` could end one line and start the next,
- * background and all. Kept on one line with the character after it, the hyphen offers no break, and
- * the variable moves to the next line whole. One longer than a line still breaks where it has to, as
- * a variable without a hyphen does.
- */
-.operation-request-bar-variable-joint {
-  white-space: nowrap;
 }
 
 .operation-request-bar-actions {
@@ -688,15 +758,9 @@ watchPostEffect(() => {
 }
 
 /*
- * A path that wraps is taller than the one line the client gives it. Its first line reads the
- * same as the client's, so the pictures meet there instead of on their centers (the script sets
- * the property, see `client-launcher.ts` in @scalar/api-reference), and the box cuts the other
- * lines off as it closes.
+ * The client shows all of a long path, where the bar shows as much as fits and fades out the rest.
+ * The box cuts the client's path off where the bar's ends, and lets more of it in as it widens.
  */
-:root[data-scalar-request-morph]::view-transition-old(scalar-request-path),
-:root[data-scalar-request-morph]::view-transition-new(scalar-request-path) {
-  object-position: left var(--scalar-request-morph-path-align, center);
-}
 :root[data-scalar-request-morph]::view-transition-image-pair(
     scalar-request-path
   ) {

@@ -41,13 +41,6 @@ const BAR_METHOD_SELECTOR = '.operation-request-bar-method'
 /** The path on a request bar (see OperationRequestBar.vue in @scalar/blocks) */
 const BAR_PATH_SELECTOR = '.operation-request-bar-path'
 
-/**
- * Where the two pictures of the path meet. The client shows the path on one line. A path of one
- * line is centered on it, and a path that wraps keeps its first line on it instead, which is the
- * line that reads the same on both sides (see OperationRequestBar.vue in @scalar/blocks).
- */
-const PATH_ALIGN_PROPERTY = '--scalar-request-morph-path-align'
-
 /** Counts the transitions started, so an interrupted one does not clean up after its successor */
 let transitionCount = 0
 
@@ -134,17 +127,6 @@ const releaseOrigin = (bar: HTMLElement): void => {
   bar.removeAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)
 }
 
-/** Whether the text of an element runs over more than one line */
-const isWrapped = (element: HTMLElement | null): boolean => {
-  if (!element) {
-    return false
-  }
-
-  const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
-
-  return Number.isFinite(lineHeight) && element.offsetHeight > lineHeight * 1.5
-}
-
 /** Whether a request bar shows `request`, so the client's address bar and the bar read the same */
 const showsRequest = (bar: HTMLElement, { method, path }: ModalRequest): boolean => {
   if (!method || !path) {
@@ -172,11 +154,11 @@ const prepareMorph = (bar: HTMLElement, phase: 'from' | 'to', closing: boolean):
   root.setAttribute(REQUEST_MORPH_ATTRIBUTE, phase)
   root.toggleAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE, closing)
 
-  // An interrupted transition leaves its alignment to its successor, which starts from a clean slate
-  root.style.removeProperty(PATH_ALIGN_PROPERTY)
-  // Measured with the attribute set, which is how the browser captures the path
-  if (isWrapped(bar.querySelector<HTMLElement>(BAR_PATH_SELECTOR))) {
-    root.style.setProperty(PATH_ALIGN_PROPERTY, 'top')
+  // The client shows a long path from its start. A path the visitor scrolled along on the bar goes
+  // back to its start, so the letters on both sides line up as one picture fades into the other.
+  const path = bar.querySelector<HTMLElement>(BAR_PATH_SELECTOR)
+  if (path) {
+    path.scrollLeft = 0
   }
 }
 
@@ -186,7 +168,6 @@ const finishMorph = (bar: HTMLElement): void => {
 
   root.removeAttribute(REQUEST_MORPH_ATTRIBUTE)
   root.removeAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE)
-  root.style.removeProperty(PATH_ALIGN_PROPERTY)
   releaseOrigin(bar)
 }
 

@@ -209,21 +209,7 @@ describe('OperationRequestBar', () => {
     expect(getAnnouncements(wrapper)).toStrictEqual([])
   })
 
-  it('writes a hyphenated path variable whole, with nothing added to it', () => {
-    const path = '/organizations/{organization-id}/members'
-    const wrapper = mountBar({ path })
-    const pathElement = wrapper.get('.operation-request-bar-path')
-
-    // jsdom lays nothing out, so whether the variable moves to the next line whole is checked in
-    // the browser (see request-bar.e2e.ts in @scalar/api-reference). This makes sure what keeps it
-    // together adds nothing to the text a visitor copies, and leaves one element drawing all of it.
-    const holders = pathElement.findAll('*').filter((piece) => piece.element.textContent === '{organization-id}')
-
-    expect(pathElement.element.textContent).toBe(path)
-    expect(holders).toHaveLength(1)
-  })
-
-  it('hydrates a path the server rendered, hyphenated variables included', async () => {
+  it('hydrates a path the server rendered without drawing it again', async () => {
     const path = '/organizations/{organization-id}/items/{a-b-c}'
     const props = { id: 'operation-id', method: 'get', path, eventBus: createWorkspaceEventBus() }
     const container = document.createElement('div')

@@ -161,22 +161,6 @@ test.describe('request example header', () => {
     expect(lines).toBeGreaterThanOrEqual(2)
   })
 
-  test('wraps a long path in the request bar instead of cutting it off at 390px', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 })
-    const example = await serveExample({ content: createContent(LONG_PATH) })
-    await page.goto(example)
-
-    const path = page.getByRole('region', { name: 'List items', exact: true }).locator('.operation-request-bar-path')
-    await expect(path).toHaveText(LONG_PATH)
-    const { clipped, lines } = await path.evaluate((element) => ({
-      clipped: element.scrollWidth > element.clientWidth,
-      lines: element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
-    }))
-    expect(clipped).toBe(false)
-    expect(lines).toBeGreaterThanOrEqual(2)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-  })
-
   test('keeps the client picker beside the title at 1280px', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     const example = await serveExample({ content: createContent(SHORT_PATH) })

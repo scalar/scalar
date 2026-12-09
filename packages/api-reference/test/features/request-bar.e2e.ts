@@ -3,9 +3,6 @@ import { serveExample } from '@test/utils/serve-example'
 
 const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
 
-/** The same path with hyphenated variables, which a browser may break a line inside */
-const LONG_HYPHENATED_PATH = '/organizations/{organization-id}/warehouses/{warehouse-id}/inventory/{item-id}/movements'
-
 /**
  * How far under the row of actions the request example starts: 16px, less the 5.75px it is lifted by so
  * that the title of its card lines up with the first line of the description beside it
@@ -44,19 +41,16 @@ const createContent = ({ nested = false }: { nested?: boolean } = {}) => ({
   },
 })
 
-/** A single operation with this path, which is far too long for one line of a phone screen */
-const createLongPathContent = (path: string): Record<string, unknown> => ({
+/** A single operation whose path is far too long for one line of a phone screen */
+const longPathContent = {
   openapi: '3.1.1',
   info: { title: 'Inventory API', version: '1.0.0' },
   paths: {
-    [path]: {
+    [LONG_PATH]: {
       get: { summary: 'List movements', responses: { '200': { description: 'The movements of the item.' } } },
     },
   },
-})
-
-/** A single operation whose path is far too long for one line of a phone screen */
-const longPathContent = createLongPathContent(LONG_PATH)
+}
 
 const topOf = (locator: Locator): Promise<number> =>
   locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
@@ -142,6 +136,8 @@ test.describe('request bar', () => {
     await expect(bar.locator('.operation-request-bar-path')).toHaveText('/projects/{projectId}')
     // A path variable is set apart from the fixed parts of the path
     await expect(bar.locator('.operation-request-bar-variable')).toHaveText('{projectId}')
+    // A path that fits does not fade
+    await expect(bar.locator('.operation-request-bar-path')).toHaveCSS('mask-image', 'none')
     // The button reads "Test", and its name still says which request it sends
     await expect(testRequest.getByText('Test', { exact: true })).toBeVisible()
 
@@ -258,73 +254,47 @@ test.describe('request bar', () => {
     await expect.poll(() => isUncovered(bar)).toBe(true)
   })
 
-  test('wraps a long path inside the page at 320px', async ({ page }) => {
+  test('keeps a long path on one line at 320px, where it scrolls under a fade', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const example = await serveExample({ content: longPathContent })
     await page.goto(example)
 
     const bar = page.getByRole('region', { name: 'List movements', exact: true }).locator('.operation-request-bar')
     const path = bar.locator('.operation-request-bar-path')
+    const lastVariable = path.locator('.operation-request-bar-variable').last()
     const testRequest = bar.getByRole('button', { name: `Test Request (get ${LONG_PATH})`, exact: true })
     await bar.scrollIntoViewIfNeeded()
     await expect(path).toHaveText(LONG_PATH)
 
+    // The page does not widen, and the bar keeps the height of one line
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect((await bar.boundingBox())!.height).toBe(32)
 
-    // The whole path is there, on as many lines as it needs
-    const lines = await path.evaluate(
-      (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
-    )
-    expect(lines).toBeGreaterThanOrEqual(2)
+    // The path scrolls sideways, and no scrollbar takes room under it
+    const scroller = await path.evaluate((element: HTMLElement) => ({
+      hidden: element.scrollWidth - element.clientWidth,
+      scrollbar: element.offsetHeight - element.clientHeight,
+    }))
+    expect(scroller.hidden).toBeGreaterThan(0)
+    expect(scroller.scrollbar).toBe(0)
+    // It fades out where it runs on past the end of the address
+    await expect(path).not.toHaveCSS('mask-image', 'none')
 
-    // The bar stays inside the page, and the button inside the bar, clear of every path variable
+    // The path ends before the controls, which stay inside the bar, with nothing drawn over the button
     const barBox = (await bar.boundingBox())!
+    const pathBox = (await path.boundingBox())!
     const buttonBox = (await testRequest.boundingBox())!
     expect(barBox.x).toBeGreaterThanOrEqual(0)
     expect(barBox.x + barBox.width).toBeLessThanOrEqual(320)
+    expect(pathBox.x + pathBox.width).toBeLessThan(buttonBox.x)
     expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
-    const variables = bar.locator('.operation-request-bar-variable')
-    await expect(variables).toHaveText(['{organizationId}', '{warehouseId}', '{itemId}'])
-    for (const variable of await variables.all()) {
-      const box = (await variable.boundingBox())!
-      expect(box.x).toBeGreaterThanOrEqual(barBox.x)
-      expect(box.x + box.width).toBeLessThanOrEqual(buttonBox.x)
-    }
     await expect.poll(() => isUncovered(testRequest)).toBe(true)
-  })
 
-  test('moves a hyphenated path variable to the next line whole', async ({ page }) => {
-    const example = await serveExample({ content: createLongPathContent(LONG_HYPHENATED_PATH) })
-    await page.goto(example)
-
-    const path = page
-      .getByRole('region', { name: 'List movements', exact: true })
-      .locator('.operation-request-bar-path')
-    await expect(path).toHaveText(LONG_HYPHENATED_PATH)
-
-    // A line may break after a hyphen, which must not split a variable that fits on the next line
-    for (let width = 320; width <= 1280; width += 20) {
-      await page.setViewportSize({ width, height: 900 })
-
-      // The variables drawn over two lines, although each would fit on one line with its slash. The
-      // pixel of room keeps a variable that only just fits from counting, since it may have to break.
-      const split = await path.evaluate((element) => {
-        const width = element.getBoundingClientRect().width
-
-        return [...element.querySelectorAll<HTMLElement>('.operation-request-bar-variable')]
-          .filter((variable) => {
-            const rects = [...variable.getClientRects()]
-            const lines = new Set(rects.map((rect) => Math.round(rect.top)))
-            const slash = variable.previousElementSibling?.getBoundingClientRect().width ?? 0
-            const length = rects.reduce((sum, rect) => sum + rect.width, 0)
-
-            return lines.size > 1 && length + slash < width - 1
-          })
-          .map((variable) => variable.textContent)
-      })
-
-      expect(split, `at ${width}px`).toStrictEqual([])
-    }
+    // Scrolled to its end, the path shows its last variable
+    expect((await lastVariable.boundingBox())!.x).toBeGreaterThan(pathBox.x + pathBox.width)
+    await path.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }))
+    const variableBox = (await lastVariable.boundingBox())!
+    expect(variableBox.x + variableBox.width).toBeLessThanOrEqual(pathBox.x + pathBox.width)
   })
 
   test('keeps a long translated Test label and the path inside the page at 320px', async ({ page }) => {

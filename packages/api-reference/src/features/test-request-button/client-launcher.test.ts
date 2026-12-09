@@ -21,17 +21,8 @@ import {
   createClientLauncher,
 } from './client-launcher'
 
-/**
- * The custom property the style sheet of the request bar reads (see OperationRequestBar.vue). It is spelled out here
- * on purpose: a rename on the script side alone has to fail a test, or it would quietly stop the animation.
- */
-const PATH_ALIGN_PROPERTY = '--scalar-request-morph-path-align'
-
 /** The height the style sheet of these tests gives every request bar */
 const BAR_HEIGHT = '52px'
-
-/** The line height of a path in these tests: a path of this height takes one line */
-const LINE_HEIGHT = 20
 
 /** A box inside the window of jsdom (1024 by 768), where a visitor sees the bar */
 const ON_SCREEN = new DOMRect(24, 120, 640, 52)
@@ -47,19 +38,16 @@ type MorphState = {
   closing: boolean
   /** How many elements are marked as the bar a transition starts from */
   origins: number
-  /** The custom property that places the path, empty when it is not set */
-  pathAlign: string
 }
 
 const readMorph = (): MorphState => ({
   phase: root.getAttribute(REQUEST_MORPH_ATTRIBUTE),
   closing: root.hasAttribute(REQUEST_MORPH_CLOSING_ATTRIBUTE),
   origins: document.querySelectorAll(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`).length,
-  pathAlign: root.style.getPropertyValue(PATH_ALIGN_PROPERTY),
 })
 
 /** A page without a transition: none has started, or the last one has tidied up after itself */
-const NO_MORPH: MorphState = { phase: null, closing: false, origins: 0, pathAlign: '' }
+const NO_MORPH: MorphState = { phase: null, closing: false, origins: 0 }
 
 type Setup = ReturnType<typeof createClientLauncher> & {
   eventBus: WorkspaceEventBus
@@ -98,17 +86,14 @@ type RequestBar = {
 /**
  * Builds a request bar as far as the launcher looks at one (see OperationRequestBar.vue) and puts it on the page.
  *
- * jsdom lays nothing out, so the measurements a browser would make are handed in: the box of the bar and the height
- * of the path, whose lines are `LINE_HEIGHT` tall.
+ * jsdom lays nothing out, so the box a browser would measure for the bar is handed in.
  */
 const addRequestBar = ({
   parent = document.body,
   rect = ON_SCREEN,
-  pathHeight = LINE_HEIGHT,
 }: {
   parent?: ParentNode
   rect?: DOMRect
-  pathHeight?: number
 } = {}): RequestBar => {
   const bar = document.createElement('div')
   bar.setAttribute('data-scalar-request-bar', '')
@@ -120,9 +105,7 @@ const addRequestBar = ({
 
   const path = document.createElement('span')
   path.className = 'operation-request-bar-path'
-  path.style.lineHeight = `${LINE_HEIGHT}px`
   path.textContent = '/pets/{petId}'
-  Object.defineProperty(path, 'offsetHeight', { configurable: true, value: pathHeight })
 
   const button = document.createElement('button')
   button.type = 'button'
@@ -132,6 +115,23 @@ const addRequestBar = ({
   parent.append(bar)
 
   return { bar, path, button }
+}
+
+/**
+ * Scrolls a path along, as a visitor does to read the end of a long one, and returns a reader for where it is. jsdom
+ * keeps no scroll position of its own.
+ */
+const scrollAlong = (path: HTMLElement): (() => number) => {
+  let scrollLeft = 120
+  Object.defineProperty(path, 'scrollLeft', {
+    configurable: true,
+    get: () => scrollLeft,
+    set: (value: number) => {
+      scrollLeft = value
+    },
+  })
+
+  return () => scrollLeft
 }
 
 /** A view transition the browser was asked for, held still until a test moves it on */
@@ -617,14 +617,14 @@ describe('client-launcher', () => {
 
       it('leaves nothing behind once the transition has finished', async () => {
         const { launcher, opened } = setup()
-        const { bar, button } = addRequestBar({ pathHeight: 2 * LINE_HEIGHT })
+        const { bar, button } = addRequestBar()
         const viewTransitions = holdViewTransitions()
 
         launcher.open({ id: 'showPet' }, button)
         await viewTransitions.update()
 
         // Everything a transition can leave is on the page now
-        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1 })
 
         await viewTransitions.finish()
 
@@ -633,52 +633,18 @@ describe('client-launcher', () => {
         expect(opened).toHaveBeenCalledOnce()
       })
 
-      it.each([
-        ['two lines', 2 * LINE_HEIGHT],
-        ['a little over one and a half lines', 1.5 * LINE_HEIGHT + 1],
-      ])('meets the client on the first line of a path that takes %s', async (_, pathHeight) => {
+      it('brings a path the visitor scrolled along back to its start before the browser takes its picture', () => {
         const { launcher } = setup()
-        const { button } = addRequestBar({ pathHeight })
-        const viewTransitions = holdViewTransitions()
+        const { path, button } = addRequestBar()
+        const scrollLeft = scrollAlong(path)
+        // Where the path is each time the browser is asked for a transition, which is when it takes its picture
+        const pictured: number[] = []
+        holdViewTransitions(() => pictured.push(scrollLeft()))
 
         launcher.open({ id: 'showPet' }, button)
-        await viewTransitions.update()
 
-        expect(readMorph().pathAlign).toBe('top')
-      })
-
-      it.each([
-        ['one line', LINE_HEIGHT],
-        ['no more than one and a half lines', 1.5 * LINE_HEIGHT],
-      ])('leaves a path centered that takes %s', async (_, pathHeight) => {
-        const { launcher } = setup()
-        const { button } = addRequestBar({ pathHeight })
-        const viewTransitions = holdViewTransitions()
-
-        launcher.open({ id: 'showPet' }, button)
-        await viewTransitions.update()
-
-        expect(readMorph().pathAlign).toBe('')
-      })
-
-      it('judges the path as the browser captures it, closed up', async () => {
-        const { launcher } = setup()
-        const { bar, path, button } = addRequestBar()
-        // The style sheet takes the room around the slashes away for the picture of the bar the transition starts
-        // from. Here that brings a path of two lines back onto one.
-        Object.defineProperty(path, 'offsetHeight', {
-          configurable: true,
-          get: () =>
-            root.getAttribute(REQUEST_MORPH_ATTRIBUTE) === 'from' && bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)
-              ? LINE_HEIGHT
-              : 2 * LINE_HEIGHT,
-        })
-        const viewTransitions = holdViewTransitions()
-
-        launcher.open({ id: 'showPet' }, button)
-        await viewTransitions.update()
-
-        expect(readMorph().pathAlign).toBe('')
+        // The client shows the path from its start, so the letters of the two pictures line up
+        expect(pictured).toEqual([0])
       })
 
       it('leaves the page to the transition that interrupted it', async () => {
@@ -717,17 +683,17 @@ describe('client-launcher', () => {
 
       it('starts from a clean slate when it interrupts a transition that had reached the client', async () => {
         const { launcher } = setup()
-        const first = addRequestBar({ pathHeight: 2 * LINE_HEIGHT })
+        const first = addRequestBar()
         const second = addRequestBar()
         const viewTransitions = holdViewTransitions()
 
         launcher.open({ id: 'listPets' }, first.button)
         await viewTransitions.update()
-        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1 })
 
         launcher.open({ id: 'showPet' }, second.button)
 
-        // Nothing the first bar measured may carry over: the path of the second bar takes one line
+        // Nothing of the first transition carries over: the page waits for a picture of the second bar alone
         expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'from', origins: 1 })
         expect(second.bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
 
@@ -1135,7 +1101,7 @@ describe('client-launcher', () => {
 
       it('has the root and the bar marked by the time it asks the browser for the transition', async () => {
         const { launcher, dismiss } = setup()
-        const { bar, button } = addRequestBar({ pathHeight: 2 * LINE_HEIGHT })
+        const { bar, button } = addRequestBar()
         // The page as the browser finds it each time it is asked
         const asked: { morph: MorphState; height: string }[] = []
         const viewTransitions = holdViewTransitions(() => {
@@ -1148,9 +1114,9 @@ describe('client-launcher', () => {
         dismiss(close, SHOWN)
 
         expect(asked).toEqual([
-          { morph: { ...NO_MORPH, phase: 'from', origins: 1, pathAlign: 'top' }, height: BAR_HEIGHT },
+          { morph: { ...NO_MORPH, phase: 'from', origins: 1 }, height: BAR_HEIGHT },
           // The open client carries the names for the first picture, and the bar is measured for the last one
-          { morph: { phase: 'to', closing: true, origins: 1, pathAlign: 'top' }, height: BAR_HEIGHT },
+          { morph: { phase: 'to', closing: true, origins: 1 }, height: BAR_HEIGHT },
         ])
         // The first picture is of the open client, so the client must not have been asked to close yet
         expect(close).not.toHaveBeenCalled()
@@ -1272,8 +1238,14 @@ describe('client-launcher', () => {
     })
 
     describe('with the request bar of an operation', () => {
-      /** Renders the request bar of an operation around `launcher` and returns its Test Request button */
-      const mountRequestBar = ({ launcher, eventBus }: Setup): Omit<DOMWrapper<HTMLButtonElement>, 'exists'> => {
+      /**
+       * Renders the request bar of an operation around `launcher` and returns its Test Request button, with a reader
+       * for where its path is scrolled to
+       */
+      const mountRequestBar = ({
+        launcher,
+        eventBus,
+      }: Setup): { button: Omit<DOMWrapper<HTMLButtonElement>, 'exists'>; pathScroll: () => number } => {
         const wrapper = mount(
           defineComponent({
             setup() {
@@ -1286,22 +1258,23 @@ describe('client-launcher', () => {
           { attachTo: document.body },
         )
         // jsdom lays nothing out, so every element of the bar gets what a browser would measure on a bar that is on
-        // screen and whose path takes two lines
+        // screen
         for (const { element } of wrapper.findAll<HTMLElement>('*')) {
           element.getBoundingClientRect = (): DOMRect => ON_SCREEN
-          element.style.lineHeight = `${LINE_HEIGHT}px`
-          Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 2 * LINE_HEIGHT })
         }
 
-        // The class is the hook themes style Test Request by
-        return wrapper.get<HTMLButtonElement>('button.show-api-client-button')
+        return {
+          // The class is the hook themes style Test Request by
+          button: wrapper.get<HTMLButtonElement>('button.show-api-client-button'),
+          pathScroll: scrollAlong(wrapper.get<HTMLElement>('.operation-request-bar-path').element),
+        }
       }
 
       it('grows the client out of the bar around the Test Request button', async () => {
         const launched = setup()
         const { opened } = launched
         const viewTransitions = holdViewTransitions()
-        const button = mountRequestBar(launched)
+        const { button, pathScroll } = mountRequestBar(launched)
 
         await button.trigger('click')
         await viewTransitions.update()
@@ -1310,14 +1283,15 @@ describe('client-launcher', () => {
         const origins = document.querySelectorAll(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)
         expect(origins).toHaveLength(1)
         expect(origins[0]?.contains(button.element)).toBe(true)
-        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1, pathAlign: 'top' })
+        expect(pathScroll()).toBe(0)
+        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1 })
         expect(opened).toHaveBeenCalledExactlyOnceWith({ id: 'showPet' })
       })
 
       it('takes the client back into the bar when the client shows the request of the bar', async () => {
         const launched = setup()
         const viewTransitions = holdViewTransitions()
-        const button = mountRequestBar(launched)
+        const { button } = mountRequestBar(launched)
         await button.trigger('click')
         await viewTransitions.finish()
         const close = vi.fn()
@@ -1326,7 +1300,7 @@ describe('client-launcher', () => {
         launched.dismiss(close, { method: 'get', path: '/pets/{petId}' })
 
         expect(viewTransitions.started()).toBe(2)
-        expect(readMorph()).toEqual({ phase: 'to', closing: true, origins: 1, pathAlign: 'top' })
+        expect(readMorph()).toEqual({ phase: 'to', closing: true, origins: 1 })
         expect(document.querySelector(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)?.contains(button.element)).toBe(true)
         expect(close).not.toHaveBeenCalled()
       })

@@ -660,7 +660,7 @@ describe('ModernLayout', () => {
   it('gives the layout no inline style until the request strip is measured', () => {
     const wrapper = mountLayout()
 
-    // The stylesheet assumes a path of one line until then
+    // The stylesheet assumes a bar of one line until then
     expect(wrapper.get('.operation-layout').attributes('style')).toBeUndefined()
     expect(staysInPlace(wrapper)).toBe(false)
   })
@@ -668,7 +668,7 @@ describe('ModernLayout', () => {
   it('lets the request strip follow while it is no taller than a fifth of the window', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
-    // A path that wraps onto two lines
+    // A bar whose controls wrapped under the path
     await layOut(wrapper, { strip: 100, window: 1000 })
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('100px')
@@ -680,7 +680,7 @@ describe('ModernLayout', () => {
   })
 
   // The height is inherited by the whole operation, so writing it restyles all of it once more
-  it('leaves the room for a path of one line to the stylesheet, which already assumes it', async () => {
+  it('leaves the room for a bar of one line to the stylesheet, which already assumes it', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
     await layOut(wrapper, { strip: 60, window: 1000 })
@@ -688,7 +688,7 @@ describe('ModernLayout', () => {
     expect(staysInPlace(wrapper)).toBe(false)
     expect(wrapper.get('.operation-layout').attributes('style')).toBeUndefined()
 
-    // The path wraps once the column narrows, and back
+    // The controls wrap under the path once the column narrows, and back
     await layOut(wrapper, { strip: 100, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('100px')
     await layOut(wrapper, { strip: 60, window: 1000 })
@@ -708,7 +708,7 @@ describe('ModernLayout', () => {
   it('decides again whether the request strip follows when the window is resized', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
-    // A long path that wraps to three lines takes too much of a short window
+    // A strip several lines tall takes too much of a short window
     await layOut(wrapper, { strip: 136, window: 600 })
     expect(staysInPlace(wrapper)).toBe(true)
     expect(stuckHeight(wrapper)).toBe('0px')
@@ -722,7 +722,7 @@ describe('ModernLayout', () => {
   it('keeps following while the window gets a little shorter, as it does when a phone shows its toolbar', async () => {
     const wrapper = mountLayout({}, { attachTo: document.body })
 
-    // A path of five lines on a phone that has hidden its toolbar during the scroll
+    // A strip several lines tall, on a phone that has hidden its toolbar during the scroll
     await layOut(wrapper, { strip: 148, window: 750 })
     expect(staysInPlace(wrapper)).toBe(false)
 
@@ -744,7 +744,7 @@ describe('ModernLayout', () => {
   it('measures the request strip when the browser reports its size', async () => {
     // jsdom has no ResizeObserver. This one remembers what it is asked to observe, so the test can
     // report a size for the strip the way a browser does after the first layout, and again
-    // whenever the path wraps onto another line.
+    // whenever the bar wraps onto another line.
     const observed = new Map<ResizeObserverCallback, Element[]>()
     vi.stubGlobal(
       'ResizeObserver',
@@ -777,7 +777,7 @@ describe('ModernLayout', () => {
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('108px')
 
-    // The column narrows, the path wraps onto more lines and the strip outgrows a quarter of the window
+    // The column narrows, the bar wraps onto more lines and the strip outgrows a quarter of the window
     setStrip(wrapper, { strip: 260 })
     callbacks.forEach((callback) => callback([], {} as ResizeObserver))
     await nextTick()
@@ -836,7 +836,7 @@ describe('ModernLayout', () => {
   it.each([
     { given: 'an example in the code sample', operation: operationWithExamples },
     { given: 'request body variants in the schema', operation: operationWithVariants },
-  ])('renders the operation only once while it settles, given $given and a path that wraps', async ({ operation }) => {
+  ])('renders the operation only once while it settles, given $given and a bar that wraps', async ({ operation }) => {
     // Everything in an operation renders in one slot, so the responses rendering again would mean
     // the parameters, the schemas and the rest of the operation rendered again with them
     let responsesRendered = 0
@@ -856,7 +856,7 @@ describe('ModernLayout', () => {
 
     // The code sample reports the example it shows, and a variant picker the variant it starts on
     await flushPromises()
-    // The path wraps onto three lines, so the room the bar takes is measured and written
+    // The bar wraps onto more lines, so the room it takes is measured and written
     await layOut(wrapper, { strip: 136, window: 900 })
 
     expect(stuckHeight(wrapper)).toBe('136px')
