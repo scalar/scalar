@@ -21,6 +21,7 @@ English (`en`).
 * `zh-TW` — Traditional Chinese (Taiwan)
 * `ar` — Arabic (renders right-to-left by default)
 * `pt` — Portuguese
+* `ja` — Japanese
 
 ## Configuration
 

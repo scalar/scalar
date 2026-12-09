@@ -19,6 +19,7 @@ describe('use-localization', () => {
       'zh-TW': '傳送',
       ar: 'إرسال',
       pt: 'Enviar',
+      ja: '送信',
     }
     const Consumer = defineComponent({
       setup() {
