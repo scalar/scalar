@@ -8,7 +8,11 @@ import {
 } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { OperationMethod } from '@scalar/workspace-store/schemas/navigation'
-import type { OpenApiDocument, PathItemObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  OpenApiDocument,
+  PathItemObject,
+  ServerObject,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 /** Identify one operation by path and method, operation ID, or JSON pointer. */
 export type OperationSelector =
@@ -24,6 +28,7 @@ export type OperationSelector =
     }
 /** Select one reference page, or omit selectors for the whole document. */
 export type OpenApiRenderOptions = SchemaReferenceOptions &
+  CodeSampleOptions &
   (
     | {
         [Key in keyof PageSelectors]: Partial<Record<Exclude<keyof PageSelectors, Key>, never>> &
@@ -47,6 +52,23 @@ export type SchemaReferenceOptions = {
   }
 }
 
+/** Show the request example the API reference shows for operations without authored code samples. */
+export type CodeSampleOptions = {
+  /**
+   * Print each operation's request with the reference's default client (cURL) when the description
+   * has no code samples of its own. Authored samples are always shown.
+   */
+  codeSamples?: {
+    /**
+     * The servers your reference configuration uses in place of the description's. When set, the
+     * sample uses them and ignores operation and path servers, as the reference does.
+     */
+    servers?: ServerObject[]
+    /** The reference's `baseServerURL`, which relative server URLs resolve against. */
+    baseServerUrl?: string
+  }
+}
+
 type PageSelectors = {
   operation: OperationSelector
   tag: string
@@ -57,6 +79,9 @@ type PageSelectors = {
 type OperationMatch = { path: string; method: OperationMethod }
 
 const HTTP_METHOD_SET = new Set<string>(HTTP_METHODS)
+
+/** Options that change how a page renders rather than which page is selected. */
+const renderSettings = new Set(['schemaReferences', 'codeSamples'])
 
 const normalizeHttpMethod = (method: string): HttpMethod | null => {
   const normalized = method.toLowerCase()
@@ -289,7 +314,7 @@ export const selectDocument = (
     throw new Error('Render options must be an object')
   }
   const keys = Object.keys(options).filter(
-    (key) => key !== 'schemaReferences' && options[key as keyof OpenApiRenderOptions] !== undefined,
+    (key) => !renderSettings.has(key) && options[key as keyof OpenApiRenderOptions] !== undefined,
   )
   if (!keys.length) {
     return document

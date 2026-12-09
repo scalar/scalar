@@ -1,0 +1,475 @@
+import { describe, expect, it } from 'vitest'
+
+import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
+
+const document = (operation: Record<string, unknown>): Record<string, unknown> => ({
+  openapi: '3.1.0',
+  info: { title: 'Samples', version: '1' },
+  paths: { '/apis': { get: { responses: { '200': { description: 'OK' } }, ...operation } } },
+})
+
+describe('render-code-samples', () => {
+  it('renders x-codeSamples as labelled code blocks', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-codeSamples': [
+          { lang: 'TypeScript', label: 'TypeScript SDK', source: 'await client.apis.list()' },
+          { lang: 'shell', source: 'curl https://example.com/apis' },
+        ],
+      }),
+    )
+    expect(markdown).toContain('#### Request examples')
+    expect(markdown).toContain('**TypeScript SDK:**\n\n```typescript\nawait client.apis.list()\n```')
+    expect(markdown).toContain('**shell:**\n\n```shell\ncurl https://example.com/apis\n```')
+  })
+
+  it('prefers SDK samples over generic ones, like the API reference', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-scalar-examples': [{ lang: 'python', source: 'client.apis.list()' }],
+        'x-codeSamples': [{ lang: 'shell', source: 'curl https://example.com/apis' }],
+      }),
+    )
+    expect(markdown).toContain('#### Request example\n')
+    expect(markdown).toContain('client.apis.list()')
+    expect(markdown).not.toContain('curl https://example.com/apis')
+  })
+
+  it('skips samples with an empty source', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-codeSamples': [
+          { lang: 'js', source: '' },
+          { lang: 'js', source: 'ok()' },
+        ],
+      }),
+    )
+    expect(markdown).toContain('#### Request example\n')
+    expect(markdown).not.toContain('```js\n\n```')
+  })
+
+  it('renders Stainless snippets and falls back to the language when the label is empty', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-stainless-snippets': { python: 'client.apis.list()' },
+        'x-codeSamples': [{ lang: 'shell', label: '', source: 'curl https://example.com/apis' }],
+      }),
+    )
+    expect(markdown).toContain('**python:**\n\n```python\nclient.apis.list()\n```')
+    expect(markdown).not.toContain('curl https://example.com/apis')
+    const labelled = await createMarkdownFromOpenApi(
+      document({ 'x-codeSamples': [{ lang: 'shell', label: '', source: 'echo hi' }] }),
+    )
+    expect(labelled).toContain('**shell:**')
+  })
+
+  it('shows only the linked sample for the request example on display', async () => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.1.0',
+      info: { title: 'Pets', version: '1' },
+      paths: {
+        '/pets': {
+          post: {
+            requestBody: {
+              content: {
+                'application/json': {
+                  examples: { cat: { value: { kind: 'cat' } }, dog: { value: { kind: 'dog' } } },
+                },
+              },
+            },
+            responses: { '201': { description: 'Created' } },
+            'x-codeSamples': [
+              { lang: 'python', source: 'create(kind="cat")', example: 'cat' },
+              { lang: 'python', source: 'create(kind="dog")', example: 'dog' },
+            ],
+          },
+        },
+      },
+    })
+    expect(markdown).toContain('create(kind="cat")')
+    expect(markdown).not.toContain('create(kind="dog")')
+  })
+
+  it('follows the response example and the content type when picking a linked sample', async () => {
+    const operation = (responseExample: string): Record<string, unknown> => ({
+      openapi: '3.1.0',
+      info: { title: 'Pets', version: '1' },
+      paths: {
+        '/pets': {
+          post: {
+            requestBody: {
+              content: {
+                'application/json': {
+                  examples: { cat: { value: { kind: 'cat' } }, dog: { value: { kind: 'dog' } } },
+                },
+              },
+            },
+            responses: {
+              '201': {
+                description: 'Created',
+                content: { 'application/json': { examples: { [responseExample]: { value: {} } } } },
+              },
+            },
+            'x-codeSamples': [
+              { lang: 'python', source: 'create(kind="cat")', example: 'cat' },
+              { lang: 'python', source: 'create(kind="dog")', example: 'dog' },
+              { lang: 'shell', source: 'xml-dog', example: 'dog', contentType: 'application/xml' },
+            ],
+          },
+        },
+      },
+    })
+    const markdown = await createMarkdownFromOpenApi(operation('dog'))
+    expect(markdown).toContain('create(kind="dog")')
+    expect(markdown).not.toContain('create(kind="cat")')
+    expect(markdown).not.toContain('xml-dog')
+  })
+
+  it('generates no sample when the description has samples but none for the example on display', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Pets', version: '1' },
+        servers: [{ url: 'https://api.example.com' }],
+        paths: {
+          '/pets': {
+            post: {
+              requestBody: { content: { 'application/json': { examples: { cat: { value: {} } } } } },
+              responses: { '201': { description: 'Created' } },
+              'x-codeSamples': [{ lang: 'python', source: 'bird()', example: 'bird' }],
+            },
+          },
+        },
+      },
+      { codeSamples: {} },
+    )
+    expect(markdown).not.toContain('bird()')
+    expect(markdown).not.toContain('curl')
+  })
+
+  it('lists samples under their group headings in the order the reference shows them', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-codeSamples': [
+          { lang: 'js', source: 'first-x', group: 'X' },
+          { lang: 'go', source: 'only-y', group: 'Y' },
+          { lang: 'py', source: 'second-x', group: 'X' },
+        ],
+      }),
+    )
+    expect(markdown.indexOf('second-x')).toBeLessThan(markdown.indexOf('only-y'))
+  })
+
+  it('keeps samples without a group under the default heading', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        'x-codeSamples': [
+          { lang: 'js', source: 'ungrouped' },
+          { lang: 'go', source: 'other', group: 'Other' },
+          { lang: 'py', source: 'named-default', group: 'Code Examples' },
+        ],
+      }),
+    )
+    expect(markdown.indexOf('named-default')).toBeLessThan(markdown.indexOf('other'))
+  })
+
+  it('generates no sample when every authored sample is empty', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        ...document({ 'x-codeSamples': [{ lang: 'js', source: '' }] }),
+        servers: [{ url: 'https://api.example.com' }],
+      },
+      { codeSamples: {} },
+    )
+    expect(markdown).not.toContain('curl')
+  })
+
+  it('pretty-prints JSON sources like the API reference', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({ 'x-codeSamples': [{ lang: 'json', source: '{"name":"Ada","tags":["a"]}' }] }),
+    )
+    expect(markdown).toContain('```json\n{\n  "name": "Ada",\n  "tags": [\n    "a"\n  ]\n}\n```')
+  })
+
+  it('renders nothing without code samples', async () => {
+    const markdown = await createMarkdownFromOpenApi(document({}))
+    expect(markdown).not.toContain('Request example')
+  })
+
+  describe('generated samples', () => {
+    const api = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+      openapi: '3.1.0',
+      info: { title: 'Bookings', version: '1' },
+      servers: [{ url: 'https://api.example.com/v1' }],
+      security: [{ bearer: [] }],
+      components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
+      paths: {
+        '/bookings': {
+          get: {
+            parameters: [
+              { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+              { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
+            ],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+      ...overrides,
+    })
+
+    it('prints the cURL request the reference shows when there are no authored samples', async () => {
+      const markdown = await createMarkdownFromOpenApi(api(), { codeSamples: {} })
+      expect(markdown).toContain('**cURL:**')
+      expect(markdown).toContain("curl 'https://api.example.com/v1/bookings?page=1&limit=10' \\")
+      expect(markdown).toContain("--header 'Authorization: Bearer YOUR_SECRET_TOKEN'")
+    })
+
+    it('generates nothing unless asked', async () => {
+      expect(await createMarkdownFromOpenApi(api())).not.toContain('curl')
+    })
+
+    it('keeps authored samples in place of a generated one', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        document({ 'x-codeSamples': [{ lang: 'shell', source: 'scalar apis list' }] }),
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain('scalar apis list')
+      expect(markdown).not.toContain('curl')
+    })
+
+    it('works with a page selector', async () => {
+      const markdown = await createMarkdownFromOpenApi(api(), {
+        operation: { path: '/bookings', method: 'get' },
+        codeSamples: {},
+      })
+      expect(markdown).toContain("curl 'https://api.example.com/v1/bookings?page=1&limit=10'")
+    })
+
+    it('never prints credentials from the description', async () => {
+      const schemes = {
+        key: { type: 'apiKey', in: 'header', name: 'X-Key', 'x-scalar-secret-token': 'leaked-key' },
+        bearer: { type: 'http', scheme: 'bearer', token: 'leaked-token' },
+        basic: { type: 'http', scheme: 'basic', username: 'leaked-user', password: 'leaked-password' },
+      }
+      const tokens = await createMarkdownFromOpenApi(
+        api({ security: [{ key: [], bearer: [] }], components: { securitySchemes: schemes } }),
+        { codeSamples: {} },
+      )
+      expect(tokens).toContain("--header 'X-Key: YOUR_SECRET_TOKEN'")
+      expect(tokens).toContain("--header 'Authorization: Bearer YOUR_SECRET_TOKEN'")
+      const basic = await createMarkdownFromOpenApi(
+        api({ security: [{ basic: [] }], components: { securitySchemes: schemes } }),
+        { codeSamples: {} },
+      )
+      expect(basic).toContain("--user 'username:password'")
+      expect(tokens + basic).not.toMatch(/leaked/)
+    })
+
+    it('leaves auth out when the description makes it optional', async () => {
+      const markdown = await createMarkdownFromOpenApi(api({ security: [{ bearer: [] }, {}] }), {
+        codeSamples: {},
+      })
+      expect(markdown).toContain('curl')
+      expect(markdown).not.toContain('Authorization')
+    })
+
+    it('uses configured servers in place of operation servers, as the reference does', async () => {
+      const withOperationServer = api()
+      const paths = withOperationServer.paths as Record<string, Record<string, Record<string, unknown>>>
+      paths['/bookings']!.get!.servers = [{ url: 'https://operation.example.com' }]
+      expect(await createMarkdownFromOpenApi(withOperationServer, { codeSamples: {} })).toContain(
+        "curl 'https://operation.example.com/bookings",
+      )
+      expect(
+        await createMarkdownFromOpenApi(withOperationServer, {
+          codeSamples: { servers: [{ url: 'https://configured.example.com' }] },
+        }),
+      ).toContain("curl 'https://configured.example.com/bookings")
+    })
+
+    it('resolves relative servers against the base server URL', async () => {
+      const markdown = await createMarkdownFromOpenApi(api({ servers: [{ url: '/v2' }] }), {
+        codeSamples: { baseServerUrl: 'https://base.example.com' },
+      })
+      expect(markdown).toContain("curl 'https://base.example.com/v2/bookings")
+    })
+
+    it('keeps configured servers that are bare hosts', async () => {
+      const markdown = await createMarkdownFromOpenApi(api(), {
+        codeSamples: { servers: [{ url: 'api.example.com' }], baseServerUrl: 'https://docs.example.com' },
+      })
+      expect(markdown).toContain("curl 'http://api.example.com/bookings?page=1&limit=10'")
+    })
+
+    it('ignores response keys that are not status codes when picking the example', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.1.0',
+          info: { title: 'Pets', version: '1' },
+          servers: [{ url: 'https://api.example.com' }],
+          paths: {
+            '/pets': {
+              post: {
+                requestBody: {
+                  content: {
+                    'application/json': {
+                      examples: { cat: { value: { kind: 'cat' } }, dog: { value: { kind: 'dog' } } },
+                    },
+                  },
+                },
+                responses: {
+                  // Sorts before `default`, so only the status-code filter keeps it from being picked.
+                  'X-extra': { content: { 'application/json': { examples: { dog: { value: {} } } } } },
+                  default: {
+                    description: 'Error',
+                    content: { 'application/json': { examples: { cat: { value: {} } } } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain('"kind": "cat"')
+    })
+
+    it('prints nothing when the selected example comes from an external parameter value', async () => {
+      const withExternal = api()
+      const paths = withExternal.paths as Record<string, Record<string, Record<string, unknown>>>
+      paths['/bookings']!.get!.parameters = [
+        { name: 'q', in: 'query', required: true, examples: { remote: { externalValue: 'https://example.com/q' } } },
+      ]
+      paths['/bookings']!.get!.responses = {
+        '200': { description: 'OK', content: { 'application/json': { examples: { remote: { value: [] } } } } },
+      }
+      expect(await createMarkdownFromOpenApi(withExternal, { codeSamples: {} })).not.toContain('curl')
+    })
+
+    it('follows the selected server', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        api({
+          servers: [{ url: 'https://a.example.com' }, { url: 'https://b.example.com' }],
+          'x-scalar-selected-server': 'https://b.example.com',
+        }),
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain("curl 'https://b.example.com/bookings")
+    })
+
+    it('includes path item parameters', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.1.0',
+          info: { title: 'Pets', version: '1' },
+          servers: [{ url: 'https://api.example.com' }],
+          paths: {
+            '/pets/{id}': {
+              parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', example: 'rex' } }],
+              get: { responses: { '200': { description: 'OK' } } },
+            },
+          },
+        },
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain('curl https://api.example.com/pets/rex')
+    })
+
+    it('starts with the request example that matches the first response example', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.1.0',
+          info: { title: 'Pets', version: '1' },
+          servers: [{ url: 'https://api.example.com' }],
+          paths: {
+            '/pets': {
+              post: {
+                requestBody: {
+                  content: {
+                    'application/json': {
+                      examples: { cat: { value: { kind: 'cat' } }, dog: { value: { kind: 'dog' } } },
+                    },
+                  },
+                },
+                responses: {
+                  '201': {
+                    description: 'Created',
+                    content: { 'application/json': { examples: { dog: { value: { id: 1 } } } } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain('"kind": "dog"')
+    })
+
+    it('prints nothing for an external request example it cannot fetch', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.1.0',
+          info: { title: 'Pets', version: '1' },
+          servers: [{ url: 'https://api.example.com' }],
+          paths: {
+            '/pets': {
+              post: {
+                requestBody: {
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { name: { type: 'string' } } },
+                      examples: { remote: { externalValue: 'https://example.com/pet.json' } },
+                    },
+                  },
+                },
+                responses: { '201': { description: 'Created' } },
+              },
+            },
+          },
+        },
+        { codeSamples: {} },
+      )
+      expect(markdown).not.toContain('curl')
+    })
+
+    it('never prints OAuth credentials from the description', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        api({
+          security: [{ oauth: [] }],
+          components: {
+            securitySchemes: {
+              oauth: {
+                type: 'oauth2',
+                flows: {
+                  clientCredentials: {
+                    tokenUrl: 'https://auth.example.com/token',
+                    scopes: {},
+                    token: 'leaked-token',
+                    'x-scalar-secret-token': 'leaked-secret',
+                    'x-scalar-client-id': 'leaked-client',
+                  },
+                },
+              },
+            },
+          },
+        }),
+        { codeSamples: {} },
+      )
+      expect(markdown).toContain('curl')
+      expect(markdown).not.toMatch(/leaked/)
+    })
+
+    it('prints no sample for webhooks', async () => {
+      const markdown = await createMarkdownFromOpenApi(
+        {
+          openapi: '3.1.0',
+          info: { title: 'Hooks', version: '1' },
+          webhooks: { changed: { post: { responses: { '200': { description: 'OK' } } } } },
+        },
+        { codeSamples: {} },
+      )
+      expect(markdown).not.toContain('curl')
+    })
+  })
+})

@@ -1,6 +1,7 @@
-import { getServers } from '@scalar/workspace-store/request-example'
-import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
+
+import { getServers } from '@/request-example/context'
+import type { ServerObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { processServerUrl } from './process-server-url'
 

@@ -1,6 +1,7 @@
-import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
-import type { OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
+
+import type { XCodeSample } from '@/schemas/extensions/operation'
+import type { OperationObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { getCustomCodeSamples } from './get-custom-code-samples'
 

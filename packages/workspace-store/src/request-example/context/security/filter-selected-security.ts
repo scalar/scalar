@@ -1,15 +1,11 @@
-import type { SelectedSecurity } from '@scalar/workspace-store/entities/auth'
-import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
-import {
-  type MergedSecuritySchemes,
-  getSecuritySchemes,
-  getSelectedSecurity,
-} from '@scalar/workspace-store/request-example'
+import type { SelectedSecurity } from '@/entities/auth'
+import type { SecuritySchemeObjectSecret } from '@/request-example/builder'
+import { type MergedSecuritySchemes, getSecuritySchemes, getSelectedSecurity } from '@/request-example/context'
 import type {
   OpenApiDocument,
   OperationObject,
   SecurityRequirementObject,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+} from '@/schemas/v3.2/strict/openapi-document'
 
 /** Builds a quick cache key from the sorted object keys */
 const getKey = (requirement: SecurityRequirementObject) => Object.keys(requirement).sort().join(',')

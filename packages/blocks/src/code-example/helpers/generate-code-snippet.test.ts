@@ -392,7 +392,7 @@ describe('generateCodeSnippet', () => {
     })
 
     expect(result).toBe('Error generating code snippet')
-    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSnippet]', expect.any(Error))
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSample]', expect.any(Error))
   })
 
   it('generates code snippet with request body and content type', () => {
@@ -573,6 +573,22 @@ try {
       clientId: 'js/fetch',
       // @ts-expect-error - testing invalid input
       operation: null,
+    })
+
+    expect(result).toBe('Error generating code snippet')
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSample]', expect.any(Error))
+  })
+
+  it('returns error message when a custom code sample cannot be read', () => {
+    consoleErrorSpy.mockImplementation(() => {
+      // Intentionally empty to suppress console output
+    })
+
+    const result = generateCodeSnippet({
+      ...baseParams,
+      clientId: 'custom/shell',
+      // @ts-expect-error - testing invalid input, a language that is not a string
+      customCodeSamples: [{ lang: 5, source: 'curl https://example.com' }],
     })
 
     expect(result).toBe('Error generating code snippet')

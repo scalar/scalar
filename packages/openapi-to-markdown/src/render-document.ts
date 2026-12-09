@@ -311,6 +311,7 @@ export const createDocumentRenderer = (): ((
             examples,
             documentContext,
             level: single ? 1 : 3,
+            codeSamples: options.codeSamples,
           })),
         )
         await flush()

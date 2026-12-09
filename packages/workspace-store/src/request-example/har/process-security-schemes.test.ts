@@ -1,5 +1,6 @@
-import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
 import { describe, expect, it } from 'vitest'
+
+import type { SecuritySchemeObjectSecret } from '@/request-example/builder'
 
 import { processSecuritySchemes } from './process-security-schemes'
 

@@ -1,6 +1,6 @@
 import type { ErrorResponse } from '@scalar/helpers/errors/normalize-error'
 import { type ClientId, type PluginConfiguration, type TargetId, snippetz } from '@scalar/snippetz'
-import type { Request as HarRequest } from 'har-format'
+import type { HarRequest } from '@scalar/types/snippetz'
 
 /** Key used to hack around the invalid urls */
 const INVALID_URLS_PREFIX = 'ws://replace.me'

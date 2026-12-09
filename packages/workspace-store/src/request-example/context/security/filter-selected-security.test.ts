@@ -1,10 +1,7 @@
-import type { MergedSecuritySchemes } from '@scalar/workspace-store/request-example'
-import type {
-  OpenApiDocument,
-  OperationObject,
-  SecuritySchemeObject,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
+
+import type { MergedSecuritySchemes } from '@/request-example/context'
+import type { OpenApiDocument, OperationObject, SecuritySchemeObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { filterSelectedSecurity } from './filter-selected-security'
 

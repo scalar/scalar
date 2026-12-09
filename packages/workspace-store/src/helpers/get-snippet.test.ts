@@ -1,5 +1,5 @@
 import { AVAILABLE_CLIENTS, type ClientId, type TargetId } from '@scalar/snippetz'
-import type { Request as HarRequest } from 'har-format'
+import type { HarRequest } from '@scalar/types/snippetz'
 import { describe, expect, it } from 'vitest'
 
 import { getSnippet } from './get-snippet'

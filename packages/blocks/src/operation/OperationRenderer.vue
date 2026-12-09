@@ -6,6 +6,7 @@ import {
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
   combineParams,
+  filterSelectedSecurity,
   getOperationServerScope,
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
@@ -13,8 +14,6 @@ import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 import { computed } from 'vue'
 
 import type { SchemaRenderingProps } from '../schema'
-
-import { filterSelectedSecurity } from './helpers/filter-selected-security'
 
 import {
   getRequiredSecurity,

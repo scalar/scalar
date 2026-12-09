@@ -1,7 +1,8 @@
 import { formatTokenPrefix } from '@scalar/helpers/http/format-token-prefix'
-import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
-import type { Request as HarRequest } from 'har-format'
+import type { HarRequest } from '@scalar/types/snippetz'
 import { encode } from 'js-base64'
+
+import type { SecuritySchemeObjectSecret } from '@/request-example/builder'
 
 type ProcessedSecuritySchemesReturn = {
   headers: HarRequest['headers']

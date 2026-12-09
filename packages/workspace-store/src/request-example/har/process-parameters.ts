@@ -1,22 +1,20 @@
 import { isVersionLessThan } from '@scalar/helpers/general/compare-versions'
 import { getCookieSerializationError } from '@scalar/helpers/http/get-cookie-serialization-error'
 import { replacePathVariables } from '@scalar/helpers/regex/replace-variables'
+import type { HarRequest } from '@scalar/types/snippetz'
+
 import {
   assertReservedPathUrl,
   hasPathDotSegment,
   includesUndefinedPathPrefix,
   serializePathParameter,
   serializeReservedPathParameter,
-} from '@scalar/workspace-store/helpers/encode-path-parameter'
-import { getParameterExample } from '@scalar/workspace-store/helpers/get-parameter-example'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import {
-  getQuerystringParameter,
-  serializeQuerystringParameter,
-} from '@scalar/workspace-store/helpers/querystring-parameter'
+} from '@/helpers/encode-path-parameter'
+import { getParameterExample } from '@/helpers/get-parameter-example'
+import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { getQuerystringParameter, serializeQuerystringParameter } from '@/helpers/querystring-parameter'
 import {
   deSerializeParameter,
-  encodeReservedQueryValue,
   filterDisabledProperties,
   getExampleFromSchema,
   isParamDisabled,
@@ -28,9 +26,9 @@ import {
   serializePipeDelimitedStyle,
   serializeSimpleStyle,
   serializeSpaceDelimitedStyle,
-} from '@scalar/workspace-store/request-example'
-import type { OperationObject, ParameterObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import type { Request as HarRequest } from 'har-format'
+} from '@/request-example/builder'
+import { encodeReservedQueryValue } from '@/request-example/builder/helpers/apply-allow-reserved-to-url'
+import type { OperationObject, ParameterObject } from '@/schemas/v3.2/strict/openapi-document'
 
 /** An invalid cookie declaration that authors can repair before generating a sample. */
 export class CookieSerializationError extends Error {}
