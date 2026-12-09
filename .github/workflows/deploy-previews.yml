@@ -44,7 +44,7 @@ permissions:
 
 env:
   # Pin the preview CLI so CI installs the reviewed version.
-  NETLIFY_CLI_VERSION: '27.23.0'
+  NETLIFY_CLI_VERSION: '27.23.1'
 
 jobs:
   deploy-api-reference:

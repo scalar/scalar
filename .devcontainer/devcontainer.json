@@ -4,7 +4,7 @@
   "image": "mcr.microsoft.com/devcontainers/base:debian",
   "features": {
     "ghcr.io/devcontainers/features/node:2": {
-      "version": "24.23.0",
+      "version": "24.24.0",
       "pnpmVersion": "10.16.1"
     }
   },

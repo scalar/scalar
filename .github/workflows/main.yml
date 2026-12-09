@@ -30,7 +30,7 @@ concurrency:
 env:
   TURBO_FLAGS: '--concurrency=100% --filter "!./integrations/{java,rust,dotnet,docker,fastapi,django-ninja}/**" --filter "!./projects/proxy-scalar-com/**"'
   # Pin the preview CLI so CI installs the reviewed version.
-  NETLIFY_CLI_VERSION: '27.23.0'
+  NETLIFY_CLI_VERSION: '27.23.1'
 
 jobs:
   build:
