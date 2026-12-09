@@ -317,4 +317,24 @@ describe('Header', () => {
       expect(wrapper.findAll('code').map((node) => node.text())).toStrictEqual(['"Gateway team"', 'false'])
     },
   )
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('marks the header as required when `required` is %s', (required, shown) => {
+    const wrapper = mount(Header, {
+      props: {
+        ...baseProps,
+        header: {
+          description: 'Destroys the session cookie',
+          required,
+          schema: coerceValue(SchemaObjectSchema, { type: 'string' }),
+        },
+      },
+    })
+
+    expect(wrapper.find('.property-required').exists()).toBe(shown)
+    wrapper.unmount()
+  })
 })

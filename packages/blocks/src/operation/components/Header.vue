@@ -63,6 +63,7 @@ const schema = computed(() => getHeaderSchema(header))
       hideModelNames,
       document,
     }"
+    :required="header.required"
     :schema="schema"
     :scrollTargetId="scrollTargetId"
     :specificationExtension="specificationExtension" />
