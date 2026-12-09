@@ -35,8 +35,6 @@ It's running on <https://void.scalar.com>, feel free to use it.
 
 ## Installation
 
-Requires Node.js 22.12.0 or later.
-
 ```bash
 npm add @scalar/void-server
 ```
