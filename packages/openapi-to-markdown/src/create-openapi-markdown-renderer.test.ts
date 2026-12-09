@@ -757,4 +757,128 @@ describe('create-openapi-markdown-renderer', () => {
     }
     expect(await renderer.render({ introduction: true })).not.toContain('**API Version:**')
   })
+
+  describe('enum value names and descriptions', () => {
+    const enumDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Galaxy', version: '1.0.0' },
+      paths: {
+        '/bodies': {
+          get: {
+            parameters: [
+              {
+                name: 'kind',
+                in: 'query',
+                schema: {
+                  type: 'string',
+                  enum: ['moon', 'comet'],
+                  'x-enumDescriptions': ['Orbits a planet', 'Has a tail'],
+                },
+              },
+              {
+                name: 'status',
+                in: 'query',
+                schema: { $ref: '#/components/schemas/Status', description: 'Pick one' },
+              },
+              {
+                name: 'narrowed',
+                in: 'query',
+                schema: { $ref: '#/components/schemas/Status', enum: ['retired'] },
+              },
+              {
+                name: 'relabelled',
+                in: 'query',
+                schema: { $ref: '#/components/schemas/Status', 'x-enum-descriptions': ['Live', 'Archived'] },
+              },
+              {
+                name: 'chained',
+                in: 'query',
+                schema: { $ref: '#/components/schemas/StatusAlias', deprecated: true },
+              },
+            ],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Planet: {
+            type: 'object',
+            properties: {
+              type: {
+                type: 'string',
+                enum: ['terrestrial', 'gas_giant'],
+                'x-enum-varnames': ['Terrestrial', 'GasGiant'],
+                'x-enum-descriptions': {
+                  terrestrial: 'Rocky planets, like **Earth**',
+                  gas_giant: 'Mostly hydrogen.\n\nLike Jupiter.',
+                },
+              },
+              ring: { type: 'integer', enum: [1, 2], 'x-enumNames': ['Inner', 'Outer'] },
+              moons: {
+                type: 'array',
+                items: { type: 'string', enum: ['io'], 'x-enum-descriptions': { io: 'Volcanic' } },
+              },
+              stale: { type: 'string', enum: ['a', 'b'], 'x-enum-descriptions': { c: 'Matches no value' } },
+              multiline: { type: 'string', enum: ['a\n\n- b'], 'x-enum-varnames': ['One\n- Two'] },
+            },
+          },
+          StatusAlias: { $ref: '#/components/schemas/Status', description: 'Another name for Status' },
+          Status: {
+            type: 'string',
+            enum: ['active', 'retired'],
+            'x-enum-descriptions': ['In service', 'Out of service'],
+          },
+        },
+      },
+    }
+
+    it('lists each value with its name and description under the property', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'Planet', schemaReferences })
+
+      expect(markdown).toContain(
+        [
+          '- **`type`**: `string`',
+          '  - `terrestrial` = `Terrestrial`: Rocky planets, like **Earth**',
+          '  - `gas_giant` = `GasGiant`',
+          '',
+          '    Mostly hydrogen.',
+          '',
+          '    Like Jupiter.',
+        ].join('\n'),
+      )
+      expect(markdown).toContain('- **`ring`**: `integer`\n  - `1` = `Inner`\n  - `2` = `Outer`')
+      expect(markdown).toContain('- `io`: Volcanic')
+      expect(markdown).not.toContain('possible values: `"terrestrial"')
+      // Line breaks in a value or name cannot end its code span and start a list item of their own.
+      expect(markdown).toContain('- `"a\\n\\n- b"` = `One - Two`')
+    })
+
+    it('keeps values on the summary line when no name or description matches them', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'Planet', schemaReferences })
+
+      expect(markdown).toContain('- **`stale`**: `string`, possible values: `"a", "b"`')
+      expect(markdown).not.toContain('Matches no value')
+    })
+
+    it('lists described values for a model and for a parameter', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+
+      const model = await renderer.render({ model: 'Status', schemaReferences })
+      expect(model).toContain('- `active`: In service\n- `retired`: Out of service')
+
+      const operation = await renderer.render({ operation: { path: '/bodies', method: 'get' }, schemaReferences })
+      expect(operation).toContain('- **`kind`**: `string`')
+      expect(operation).toContain('  - `moon`: Orbits a planet\n  - `comet`: Has a tail')
+      // A sibling that narrows the enum does not inherit descriptions written for other positions.
+      expect(operation).not.toContain('`retired`: In service')
+      expect(operation.match(/`retired`: Out of service/g)).toHaveLength(3)
+      // Descriptions beside a reference replace the target's, and the target does not list its own again.
+      expect(operation).toContain('  - `active`: Live\n  - `retired`: Archived')
+      // Once each for `status`, the narrowed target, and the alias of an alias, which lists them from its target.
+      expect(operation.match(/`active`: In service/g)).toHaveLength(3)
+    })
+  })
 })

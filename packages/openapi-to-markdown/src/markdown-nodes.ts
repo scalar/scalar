@@ -16,7 +16,12 @@ import type {
  * A description that still has to be parsed as Markdown. Schema rendering is synchronous and
  * description parsing is not, so the page renderer replaces these before it serializes a page.
  */
-type DescriptionPlaceholder = Node & { type: 'descriptionPlaceholder'; value: string }
+type DescriptionPlaceholder = Node & {
+  type: 'descriptionPlaceholder'
+  value: string
+  /** Continue the preceding paragraph when the description is a single paragraph, after a colon. */
+  inline?: boolean
+}
 
 declare module 'mdast' {
   interface BlockContentMap {
@@ -66,5 +71,7 @@ export const link = (url: string, label: string): Link => ({ type: 'link', url: 
 export const field = (label: string, value: PhrasingContent): ListItem =>
   item(paragraph(strong(text(`${label}:`)), text('\u00a0'), value))
 /** Defer a description, so it keeps its paragraphs, links and code blocks once parsed. */
-export const describe = (value: unknown): DescriptionPlaceholder[] =>
-  typeof value === 'string' && value.trim() ? [{ type: 'descriptionPlaceholder', value }] : []
+export const describe = (value: unknown, { inline = false }: { inline?: boolean } = {}): DescriptionPlaceholder[] =>
+  typeof value === 'string' && value.trim()
+    ? [{ type: 'descriptionPlaceholder', value, ...(inline ? { inline } : {}) }]
+    : []

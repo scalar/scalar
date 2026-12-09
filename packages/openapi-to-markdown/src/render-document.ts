@@ -332,6 +332,7 @@ export const createDocumentRenderer = (): ((
       }
       nodes.push(
         ...(await description(view.description)),
+        ...schemas.enumValues(schema),
         ...schemas.render(schema, 0, [], { hideDetails: true, name }),
       )
       if (view.type === 'object' || hasAuthoredExamples(view)) {

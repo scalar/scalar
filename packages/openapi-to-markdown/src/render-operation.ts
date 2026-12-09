@@ -356,7 +356,10 @@ const renderParameter = async (
     if (schemaDescription?.trim() !== parameter.description?.trim()) {
       blocks.push(...describe(schemaDescription))
     }
-    blocks.push(...(schemas.render(schema, 0, [], { hideDetails: true }) as ListItem['children']))
+    blocks.push(
+      ...(schemas.enumValues(schema) as ListItem['children']),
+      ...(schemas.render(schema, 0, [], { hideDetails: true }) as ListItem['children']),
+    )
   }
   if ('example' in parameter || 'examples' in parameter) {
     blocks.push(
