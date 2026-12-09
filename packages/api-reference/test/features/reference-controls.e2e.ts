@@ -133,6 +133,52 @@ const taggedContent = {
 }
 
 test.describe('reference controls', () => {
+  test('fits a long response example with a multi-line description within the viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    const intro = 'Entries appear in discovery order.'
+    const details = 'Use the limit and offset query parameters to browse the rest of the catalog.'
+    const example = await serveExample({
+      content: {
+        ...taggedContent,
+        paths: {
+          '/planets': {
+            get: {
+              tags: ['planets'],
+              summary: 'List planets',
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    'application/json': {
+                      examples: {
+                        planets: {
+                          description: [intro, details].join('\n\n'),
+                          value: Array.from({ length: 60 }, (_, index) => ({ id: index + 1 })),
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    await page.goto(example)
+    await page.getByRole('link', { name: /List planets/ }).click()
+
+    const operation = page.getByRole('region', { name: 'List planets', exact: true })
+    const response = operation.getByRole('region', { name: /Status: 200 OK/ })
+    await expect(response).toBeInViewport({ ratio: 1 })
+    await expect(response.getByText(intro, { exact: true })).toBeVisible()
+    await expect(response.getByText(details, { exact: true })).toBeVisible()
+
+    const code = response.getByRole('group', { name: 'Code sample', exact: true })
+    await code.focus()
+    await code.press('PageDown')
+    await expect.poll(() => code.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  })
   test('names the Japanese reference landmarks when the document title is empty', async ({ page }) => {
     const example = await serveExample({
       content: { openapi: '3.1.0', info: { title: '', version: '1.0.0' }, paths: {} },

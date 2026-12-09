@@ -91,15 +91,20 @@ const errorMessage = computed(() => {
   <div class="flex min-h-0 min-w-0 flex-col">
     <div
       v-if="resolvedExample?.summary || resolvedExample?.description"
-      class="flex flex-col gap-2 px-3 py-3">
-      <div
-        v-if="resolvedExample.summary"
-        class="text-c-1 font-medium">
-        {{ resolvedExample.summary }}
+      :aria-label="translate('common.description')"
+      class="custom-scroll max-h-1/2 shrink-0 overflow-y-auto"
+      role="group"
+      tabindex="0">
+      <div class="flex flex-col gap-2 px-3 py-3">
+        <div
+          v-if="resolvedExample.summary"
+          class="text-c-1 font-medium">
+          {{ resolvedExample.summary }}
+        </div>
+        <ScalarMarkdown
+          v-if="resolvedExample.description"
+          :value="resolvedExample.description" />
       </div>
-      <ScalarMarkdown
-        v-if="resolvedExample.description"
-        :value="resolvedExample.description" />
     </div>
     <!-- Example -->
     <ScalarCodeBlock

@@ -468,7 +468,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
 <style scoped>
 .operation-embedded.section {
   --section-padding-block: 0px;
-  padding: 0 24px;
+  padding: var(--section-padding-block) 24px;
 }
 
 /* Only API Reference can restore the disclosure and media type for a schema link. */
@@ -552,14 +552,14 @@ const { level: headingLevel } = useDocumentOutline('operation')
   position: relative;
 }
 
-@media screen and (min-height: 480px) {
+@media screen and (min-height: 560px) {
   @container references-container (width > 900px) {
     .examples {
       /* Reserve the section padding and title space above the examples when
          navigating to the operation, before the column becomes sticky. */
       --operation-examples-height: max(
         240px,
-        calc(var(--refs-viewport-height) - var(--section-padding-block) - 72px)
+        calc(var(--refs-viewport-height) - var(--section-padding-block) - 84px)
       );
 
       display: flex;
