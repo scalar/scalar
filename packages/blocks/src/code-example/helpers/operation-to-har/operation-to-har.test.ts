@@ -45,6 +45,77 @@ describe('operationToHar', () => {
     expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
   })
 
+  it.each([
+    { example: 'removed', query: '?required=yes' },
+    { example: 'restored', query: '?status=active&required=yes' },
+  ])('uses the same query parameter visibility in cURL and Test Request for $example', ({ example, query }) => {
+    const operation: OperationObject = {
+      parameters: [
+        { name: 'status', in: 'query', schema: { type: 'string' }, example: 'active' },
+        { name: 'required', in: 'query', required: true, schema: { type: 'string' }, example: 'yes' },
+      ],
+      'x-scalar-disable-parameters': { 'hidden-query-parameters': { removed: { status: true, required: true } } },
+    }
+    const server = { url: 'https://example.com' }
+    const path = '/items'
+    const { request } = requestFactory({
+      operation,
+      method: 'get',
+      path,
+      server,
+      exampleName: example,
+      environment: { color: '#FFFFFF', variables: [] },
+      globalCookies: [],
+      proxyUrl: '',
+      defaultHeaders: {},
+      isElectron: false,
+      selectedSecuritySchemes: [],
+    })
+    const built = buildRequest(request, { envVariables: {} })
+    const sample = operationToHar({ operation, method: 'get', path, server, example })
+    const expectedUrl = `https://example.com/items${query}`
+
+    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
+    expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
+  })
+
+  it('replaces a server query value with a comma-delimited array in cURL', () => {
+    const operation: OperationObject = {
+      parameters: [
+        {
+          name: 'color',
+          in: 'query',
+          required: true,
+          style: 'form',
+          explode: false,
+          schema: { type: 'array', items: { type: 'string' } },
+          example: ['red,blue', 'green'],
+        },
+      ],
+    }
+    const server = { url: 'https://example.com?c%6Flor=base&existing=1&color=other' }
+    const path = '/items'
+    const { request } = requestFactory({
+      operation,
+      method: 'get',
+      path,
+      server,
+      exampleName: 'default',
+      environment: { color: '#FFFFFF', variables: [] },
+      globalCookies: [],
+      proxyUrl: '',
+      defaultHeaders: {},
+      isElectron: false,
+      selectedSecuritySchemes: [],
+    })
+    const built = buildRequest(request, { envVariables: {} })
+    const sample = operationToHar({ operation, method: 'get', path, server })
+    const expectedUrl = 'https://example.com/items?color=red%2Cblue,green&existing=1'
+
+    expect(built.ok && built.data.requestPayload[0]).toBe(expectedUrl)
+    expect(snippetz().findPlugin('shell', 'curl')?.generate(sample)).toBe(`curl '${expectedUrl}'`)
+  })
+
   it('leaves whole-body upload size unknown until a file is selected', () => {
     const request = operationToHar({
       method: 'PUT',
@@ -616,10 +687,19 @@ describe('operationToHar', () => {
           { name: 'tag', in: 'query', required: true, example: 'a+b' },
           { name: 'path', in: 'query', required: true, example: 'a/b', allowReserved: true },
           {
+            name: 'color',
+            in: 'query',
+            required: true,
+            style: 'form',
+            explode: false,
+            schema: { type: 'array', items: { type: 'string' } },
+            example: ['red,blue', 'green'],
+          },
+          {
             name: 'search',
             in: 'querystring',
             required: true,
-            content: { 'application/json': { example: { limit: 2 } } },
+            content: { 'application/x-www-form-urlencoded': { example: { color: 'base' } } },
           },
         ],
       },
@@ -627,7 +707,7 @@ describe('operationToHar', () => {
       path: '/search',
       securitySchemes: [{ type: 'apiKey', in: 'query', name: 'key', 'x-scalar-secret-token': 'a+b%20' }],
     })
-    expect(result.url).toBe('/search?%7B%22limit%22%3A2%7D&path=a/b&tag=a%2Bb&key=a%2Bb%2520')
+    expect(result.url).toBe('/search?color=base&color=red%2Cblue,green&path=a/b&tag=a%2Bb&key=a%2Bb%2520')
     expect(result.queryString).toStrictEqual([])
   })
 

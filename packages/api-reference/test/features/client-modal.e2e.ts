@@ -239,11 +239,13 @@ test.describe('client modal', () => {
         example: { owner: 'julie', category: 'books' },
         schema: { type: 'object', properties: { owner: { type: 'string' }, category: { type: 'string' } } },
       },
+      { name: 'mode', in: 'query', required: true, example: 'all', schema: { type: 'string' } },
     ])
-    await dialog.getByRole('button', { name: 'Clear All Query Parameters', exact: true }).press('Enter')
+    const clear = dialog.getByRole('button', { name: 'Clear All Query Parameters', exact: true })
+    await clear.press('Enter')
     await expect(row('filter[owner]')).toHaveCount(0)
     await expect(row('filter[category]')).toHaveCount(0)
-    expect((await send()).search).toBe('')
+    expect((await send()).search).toBe('?mode=all')
 
     await dialog.getByRole('button', { name: 'Add parameter', exact: true }).press('Enter')
     const option = dialog.getByRole('option')
@@ -255,7 +257,27 @@ test.describe('client modal', () => {
     expect(Object.fromEntries((await send()).searchParams)).toStrictEqual({
       'filter[owner]': 'julie',
       'filter[category]': 'books',
+      mode: 'all',
     })
+
+    await clear.press('Enter')
+    const queryTable = dialog.getByRole('table').filter({
+      has: page.getByRole('checkbox', { name: 'Include mode in request', exact: true }),
+    })
+    const key = queryTable
+      .getByRole('row')
+      .filter({ has: page.getByRole('checkbox', { name: 'Include row in request', exact: true }) })
+      .getByRole('combobox', { name: 'Key', exact: true })
+    await key.fill('filter[category]')
+    await key.press('Tab')
+
+    await expect(
+      row('filter[category]').getByRole('combobox', { name: 'filter[category] Value', exact: true }),
+    ).toBeFocused()
+    await expect(key).toBeEmpty()
+    const query = (await send()).searchParams
+    expect(query.getAll('filter[owner]')).toStrictEqual(['julie'])
+    expect(query.getAll('filter[category]')).toStrictEqual(['books'])
   })
 
   for (const { explode, expected } of [

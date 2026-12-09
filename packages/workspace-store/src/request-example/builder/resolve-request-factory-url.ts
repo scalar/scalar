@@ -141,12 +141,18 @@ export const resolveRequestFactoryUrl = (
   const url = urlParsed.data
 
   const operationQueryParams = new URLSearchParams()
-  const formQueryArrays = new Map<string, { value: string; serialized: string }>()
+  const queryOccurrences = new Map<string, { serialized: (string | undefined)[]; next: number }>()
   const reservedQueryKeys = new Set<string>()
   for (const [key, value] of request.query.entries()) {
     const resolvedKey = replaceEnvVariables(key, variables)
-    const resolvedValue = replaceEnvVariables(value, variables)
-    operationQueryParams.append(resolvedKey, resolvedValue)
+    const items = request.formQueryArrays?.get(key)
+    // An onBeforeRequest edit replaces this value and takes precedence over its original schema.
+    const resolvedItems =
+      items && items.join(',') === value ? items.map((item) => replaceEnvVariables(item, variables)) : undefined
+    operationQueryParams.append(
+      resolvedKey,
+      resolvedItems ? resolvedItems.join(',') : replaceEnvVariables(value, variables),
+    )
     if (options.securityQueryParams.has(resolvedKey)) {
       continue
     }
@@ -154,14 +160,13 @@ export const resolveRequestFactoryUrl = (
     if (allowReserved) {
       reservedQueryKeys.add(resolvedKey)
     }
-    const items = request.formQueryArrays?.get(key)
-    // An onBeforeRequest edit replaces this value and takes precedence over its original schema.
-    if (items && items.join(',') === value) {
-      const resolvedItems = items.map((item) => replaceEnvVariables(item, variables))
-      formQueryArrays.set(resolvedKey, {
-        value: resolvedValue,
-        serialized: serializeFormQueryArray(resolvedKey, resolvedItems, allowReserved),
-      })
+    if (request.formQueryArrays?.size) {
+      // Distinct parameter names can resolve to the same key. Keep their wire values in merge order.
+      const occurrences = queryOccurrences.get(resolvedKey) ?? { serialized: [], next: 0 }
+      occurrences.serialized.push(
+        resolvedItems ? serializeFormQueryArray(resolvedKey, resolvedItems, allowReserved) : undefined,
+      )
+      queryOccurrences.set(resolvedKey, occurrences)
     }
   }
 
@@ -176,12 +181,13 @@ export const resolveRequestFactoryUrl = (
   const mergedQuery = mergeSearchParams(baseQuery, operationQueryParams, securityQueryParams)
   const expandedQuery = applyAllowReservedToUrl(`?${mergedQuery}`, reservedQueryKeys).slice(1)
   const queryParts = expandedQuery.split('&')
-  if (formQueryArrays.size) {
-    Array.from(mergedQuery.entries()).forEach(([key, value], index) => {
-      const array = formQueryArrays.get(key)
-      if (array?.value === value) {
-        queryParts[index] = array.serialized
-        formQueryArrays.delete(key)
+  if (queryOccurrences.size) {
+    Array.from(mergedQuery.keys()).forEach((key, index) => {
+      const occurrences = queryOccurrences.get(key)
+      if (occurrences) {
+        const serialized = occurrences.serialized[occurrences.next]
+        occurrences.next += 1
+        queryParts[index] = serialized ?? queryParts[index] ?? ''
       }
     })
   }

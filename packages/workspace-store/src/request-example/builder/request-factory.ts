@@ -22,6 +22,7 @@ import type { SecuritySchemeObjectSecret } from '@/request-example/builder/secur
 import type { RequestExampleMeta } from '@/request-example/types'
 
 import { filterDisabledDefaultHeaders } from '../context/headers'
+import { filterHiddenQueryParameters } from '../context/helpers/filter-hidden-query-parameters'
 import { type RequestBody, buildRequestBody } from './body/build-request-body'
 import { buildRequestParameters } from './header/build-request-parameters'
 
@@ -269,15 +270,9 @@ export const requestFactory = ({
 } => {
   const requestBody = getResolvedRef(operation.requestBody)
 
-  const hiddenQueryParameters = operation['x-scalar-disable-parameters']?.['hidden-query-parameters']?.[exampleName]
-  const parameters = hiddenQueryParameters
-    ? operation.parameters?.filter((reference) => {
-        const parameter = getResolvedRef(reference)
-        return parameter?.in !== 'query' || parameter.required || hiddenQueryParameters[parameter.name] !== true
-      })
-    : operation.parameters
+  const parameters = filterHiddenQueryParameters(operation, exampleName)
   const params = buildRequestParameters(parameters, exampleName, openapiVersion)
-  const querystringParameter = operation.parameters
+  const querystringParameter = parameters
     ?.map((parameter) => getResolvedRef(parameter))
     .find((parameter) => parameter?.in === 'querystring')
   const querystring = querystringParameter

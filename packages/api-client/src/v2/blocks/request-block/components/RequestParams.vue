@@ -217,21 +217,17 @@ const handleUpserRow = (
 
   const entry = visibleRows.value[index]
   if (payload.name && payload.name !== entry?.row.name) {
-    const option = availableFields.value.find(
-      ({ index: originalIndex, label }) => {
-        const row = rows[originalIndex]
-        return (
-          row?.isHidden &&
-          !row.sourceParameterValuePath &&
-          label === payload.name
-        )
-      },
+    const hidden = indexedRows.value.find(
+      ({ row }) =>
+        row.isHidden &&
+        (row.name === payload.name ||
+          row.originalParameter?.name === payload.name),
     )
-    if (option) {
+    if (hidden) {
       // The restored row keeps its own value. A rejected rename also keeps the
       // source row's key and value, including any edits in other examples.
       table.value?.resetKey(index)
-      selectField(option)
+      selectField({ id: getFieldKey(hidden.row), index: hidden.index })
       return
     }
   }

@@ -109,6 +109,40 @@ describe('resolve-request-factory-url', () => {
     )
   })
 
+  it('resolves each form-array variable once before encoding its value', () => {
+    let count = 0
+    const request = createRequestFactory({
+      query: new URLSearchParams({ color: '{{shade}},red' }),
+      formQueryArrays: new Map([['color', ['{{shade}}', 'red']]]),
+    })
+
+    expect(unwrap(request, { ...defaultOptions, envVariables: () => `shade${++count},blue` })).toBe(
+      'https://api.example.com/v1/users?color=shade1%2Cblue,red',
+    )
+    expect(count).toBe(1)
+  })
+
+  it('preserves each array when parameter names resolve to one key', () => {
+    const request = createRequestFactory({
+      query: new URLSearchParams([
+        ['{{colorName}}', 'red,blue,green'],
+        ['color', 'red,blue,green'],
+        ['{{customName}}', 'red,blue,green'],
+      ]),
+      formQueryArrays: new Map([
+        ['{{colorName}}', ['red,blue', 'green']],
+        ['color', ['red', 'blue,green']],
+      ]),
+    })
+
+    expect(
+      unwrap(request, {
+        ...defaultOptions,
+        envVariables: { colorName: 'color', customName: 'color' },
+      }),
+    ).toBe('https://api.example.com/v1/users?color=red%2Cblue,green&color=red,blue%2Cgreen&color=red%2Cblue%2Cgreen')
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })

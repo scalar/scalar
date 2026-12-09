@@ -101,6 +101,7 @@ export {
   restoreConventionalDefaultHeaderNames,
   restoreConventionalHeaderName,
 } from './context'
+export { filterHiddenQueryParameters } from './context/helpers/filter-hidden-query-parameters'
 export { resolveCredentialPlaceholders } from './context/security/resolve-credential-placeholders'
 export {
   CONTEXT_FUNCTION_NAMES,

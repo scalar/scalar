@@ -154,6 +154,30 @@ const getParameterValue = (
   return schema ? getExampleFromSchema(schema, options) : undefined
 }
 
+/** Merge named form arrays into server query entries without decoding their item delimiters. */
+const mergeFormQueryArrays = (serverQuery: string, arrays: Map<string, string[]>): string[] => {
+  const replaced = new Set<string>()
+  const parts = serverQuery ? serverQuery.split('&') : []
+  const merged = parts.flatMap((part) => {
+    const name = new URLSearchParams(part).keys().next().value
+    const values = name === undefined ? undefined : arrays.get(name)
+    if (!values || name === undefined) {
+      return [part]
+    }
+    if (replaced.has(name)) {
+      return []
+    }
+    replaced.add(name)
+    return values
+  })
+  for (const [name, values] of arrays) {
+    if (!replaced.has(name)) {
+      merged.push(...values)
+    }
+  }
+  return merged
+}
+
 /**
  * Process OpenAPI parameters and return the updated properties.
  * Handles path, query, and header parameters with various styles and explode options.
@@ -188,6 +212,8 @@ export const processParameters = ({
   let hasStyledLabel = false
   let hasReservedPathParameter = false
   const serializedQuery: string[] = []
+  const formQueryArrays = new Map<string, string[]>()
+  let hasWholeQuery = false
   const serializedCookies: string[] = []
 
   const substitutePathParameter = (name: string, value: string, markLabel = false): void => {
@@ -221,6 +247,7 @@ export const processParameters = ({
         jsonSchemaDialect,
       })
       if (querystring) {
+        hasWholeQuery = true
         const hashIndex = newUrl.indexOf('#')
         const hash = hashIndex === -1 ? '' : newUrl.slice(hashIndex)
         const base = (hashIndex === -1 ? newUrl : newUrl.slice(0, hashIndex)).split('?')[0]
@@ -328,7 +355,9 @@ export const processParameters = ({
         switch (style) {
           case 'form': {
             if (!explode && Array.isArray(paramValue)) {
-              serializedQuery.push(serializeFormQueryArray(param.name, paramValue, isAllowReserved(param)))
+              const arrays = formQueryArrays.get(param.name) ?? []
+              arrays.push(serializeFormQueryArray(param.name, paramValue, isAllowReserved(param)))
+              formQueryArrays.set(param.name, arrays)
               break
             }
             const serialized = serializeFormStyle(paramValue, explode)
@@ -449,11 +478,20 @@ export const processParameters = ({
     }
   }
 
-  if (serializedQuery.length) {
+  const hasSerializedQuery = serializedQuery.length > 0 || formQueryArrays.size > 0
+  if (hasSerializedQuery) {
     const hashIndex = newUrl.indexOf('#')
     const hash = hashIndex < 0 ? '' : newUrl.slice(hashIndex)
     const base = hashIndex < 0 ? newUrl : newUrl.slice(0, hashIndex)
-    newUrl = `${base}${base.includes('?') ? '&' : '?'}${serializedQuery.join('&')}${hash}`
+    const queryIndex = base.indexOf('?')
+    const path = queryIndex < 0 ? base : base.slice(0, queryIndex)
+    const existing = queryIndex < 0 ? '' : base.slice(queryIndex + 1)
+    // An authored whole query can intentionally contain the same keys as named parameters.
+    const queryParts =
+      formQueryArrays.size && !hasWholeQuery
+        ? mergeFormQueryArrays(existing, formQueryArrays)
+        : [existing, ...Array.from(formQueryArrays.values()).flat()].filter(Boolean)
+    newUrl = `${path}?${[...queryParts, ...serializedQuery].join('&')}${hash}`
   }
 
   if (hasReservedPathParameter) {
@@ -469,6 +507,6 @@ export const processParameters = ({
     queryString: newQueryString,
     cookies: cookieStyleEntries.length || serializedCookies.length ? [] : newCookies,
     hasCookieStyleEntries: cookieStyleEntries.length > 0 || serializedCookies.length > 0,
-    ...(serializedQuery.length ? { hasSerializedQuery: true } : {}),
+    ...(hasSerializedQuery ? { hasSerializedQuery: true } : {}),
   }
 }

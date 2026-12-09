@@ -5,6 +5,7 @@ import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref
 import {
   type SecuritySchemeObjectSecret,
   filterGlobalCookie,
+  filterHiddenQueryParameters,
   getDefaultHeaders,
   restoreConventionalDefaultHeaderNames,
 } from '@scalar/workspace-store/request-example'
@@ -138,7 +139,8 @@ export const operationToHar = ({
   let hasSerializedQuery = false
 
   // Handle parameters
-  if (operation.parameters) {
+  const parameters = filterHiddenQueryParameters(operation, example ?? 'default')
+  if (parameters) {
     const {
       url,
       headers,
@@ -148,7 +150,7 @@ export const operationToHar = ({
       hasSerializedQuery: processedSerializedQuery,
     } = processParameters({
       harRequest,
-      parameters: operation.parameters,
+      parameters,
       openapiVersion,
       jsonSchemaDialect,
       example,
@@ -216,7 +218,7 @@ export const operationToHar = ({
   }
 
   const hasUriReadyQuery =
-    hasSerializedQuery || operation.parameters?.some((parameter) => getResolvedRef(parameter)?.in === 'querystring')
+    hasSerializedQuery || parameters?.some((parameter) => getResolvedRef(parameter)?.in === 'querystring')
 
   // Handle security schemes
   if (securitySchemes) {

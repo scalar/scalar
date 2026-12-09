@@ -106,6 +106,29 @@ describe('RequestParams', () => {
     wrapper.unmount()
   })
 
+  it('restores a hidden object when a custom row uses one of its field names', async () => {
+    const rows = createRows()
+    const wrapper = mount(RequestParams, {
+      props: {
+        rows: rows.map((row) => (row.originalParameter === filter ? { ...row, isHidden: true } : row)),
+        selectExpandedParameters: true,
+        showAddRowPlaceholder: true,
+        eventBus,
+        exampleKey: 'ex',
+        title: 'Query Parameters',
+        environment,
+      },
+    })
+    const table = wrapper.getComponent(RequestTable)
+    await table.vm.$emit('upsertRow', 1, { name: 'filters[populated]', value: '', isDisabled: false })
+
+    expect(wrapper.emitted('restore')).toStrictEqual([[2]])
+    expect(wrapper.emitted('upsert')).toBeUndefined()
+    await wrapper.setProps({ rows })
+    expect(table.props('data').filter((row) => row.name === 'filters[populated]')).toStrictEqual([rows[2]])
+    wrapper.unmount()
+  })
+
   it('maps edits and new custom rows to the full parameter context and retains a cleared field', async () => {
     const rows = createRows()
     const wrapper = mount(RequestParams, {
