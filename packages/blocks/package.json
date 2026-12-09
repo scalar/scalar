@@ -89,6 +89,7 @@
     "@scalar/components": "workspace:*",
     "@scalar/helpers": "workspace:*",
     "@scalar/icons": "workspace:*",
+    "@scalar/json-magic": "workspace:*",
     "@scalar/localization": "workspace:*",
     "@scalar/markdown": "workspace:*",
     "@scalar/openapi-to-markdown": "workspace:*",
@@ -105,7 +106,6 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:*",
-    "@scalar/json-magic": "workspace:*",
     "@storybook/addon-docs": "11.0.3",
     "@storybook/addon-links": "11.0.3",
     "@storybook/vue3-vite": "11.0.3",

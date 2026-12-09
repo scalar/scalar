@@ -89,6 +89,7 @@ export const zhTw = {
     callbacks: '回呼',
   },
   response: {
+    links: '連結',
     xmlGenerationLimit: 'XML 範例超出產生限制。請提供序列化的 XML 範例以顯示完整內容。',
     xmlGenerationFailed: '無法產生 XML 範例：{message}',
     exampleResponses: '回應範例',

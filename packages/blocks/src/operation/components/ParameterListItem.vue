@@ -35,12 +35,14 @@ import { computed, inject, ref, useTemplateRef, watch } from 'vue'
 
 import { useLocalization } from '../localization'
 import { resolveMediaType } from '../helpers/resolve-media-type'
+import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links'
 import type { OperationRendererProps } from '../types'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
 import { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
 
 import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
+import ResponseLinks from './ResponseLinks.vue'
 import { applySchemaExamples } from './helpers/apply-schema-examples'
 import { getParameterExamples } from './helpers/get-parameter-examples'
 import { getResponseDescriptionPreview } from './helpers/get-response-description-preview'
@@ -177,6 +179,13 @@ const headers = computed<ResponseObject['headers'] | null>(() =>
   'headers' in parameter && parameter.headers ? parameter.headers : null,
 )
 
+const responseLinks = computed(() =>
+  getResolvedResponseLinks(
+    'links' in parameter ? parameter.links : undefined,
+    document,
+  ),
+)
+
 /** Raw schema (possibly with $ref) for the selected content type or param. */
 const baseSchema = computed(() => {
   if (content.value) {
@@ -287,7 +296,7 @@ const hasChildElements = (input: unknown): boolean => {
 /**
  * Whether this item renders as a collapsible disclosure.
  *
- * Response controls only hide child elements: media content, response headers,
+ * Response controls only hide child elements: media content, headers, links,
  * or a schema with nested rows — never scalar detail, so a scalar-only
  * item renders statically. Compact parameters opt in to hiding scalar details.
  * Only compact parameter summaries report truncation here. Response preview
@@ -299,6 +308,7 @@ const shouldCollapse = computed<boolean>(() =>
       Boolean(parameter.description || schema.value)) ||
     content.value ||
     headers.value ||
+    responseLinks.value.length ||
     hasChildElements(value.value) ||
     truncated.value,
   ),
@@ -334,18 +344,16 @@ const schemaBreadcrumb = computed<string[] | undefined>(() =>
 )
 
 /**
- * The breadcrumb for this item's response headers, qualified by status code:
- * `OperationResponses` hands every status the same `[...breadcrumb,
- * 'responses']`, so keying headers off that alone makes all responses share
- * one expansion node (opening 200's headers opens 404's too).
+ * Qualify response details by status code so each response keeps its own
+ * expansion state even though all status rows share the same parent breadcrumb.
  */
-const headersBreadcrumb = computed<string[] | undefined>(() =>
+const responseBreadcrumb = computed<string[] | undefined>(() =>
   breadcrumb && name ? [...breadcrumb, name] : breadcrumb,
 )
 
 const responseAnchorId = computed<string | undefined>(() =>
   hasResponseContentPicker.value
-    ? headersBreadcrumb.value?.join('.')
+    ? responseBreadcrumb.value?.join('.')
     : undefined,
 )
 
@@ -692,7 +700,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
              header group would toggle as one. -->
         <Headers
           v-if="headers"
-          :breadcrumb="headersBreadcrumb"
+          :breadcrumb="responseBreadcrumb"
           :document="document"
           :eventBus="eventBus"
           :expandAllSchemaProperties="options.expandAllSchemaProperties"
@@ -706,6 +714,15 @@ const triggerAnchorId = computed<string | undefined>(() =>
           :scrollTargetId="scrollTargetId"
           :showExtensions="options.showExtensions"
           :specificationExtension="specificationExtension" />
+        <ResponseLinks
+          v-if="responseLinks.length"
+          :breadcrumb="responseBreadcrumb"
+          :document
+          :eventBus
+          :expandAllSchemaProperties="options.expandAllSchemaProperties"
+          :expansion="expansion"
+          :links="responseLinks"
+          :schemaKeyboardNav="options.schemaKeyboardNav" />
       </component>
     </Disclosure>
   </li>

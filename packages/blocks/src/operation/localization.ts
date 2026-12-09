@@ -47,7 +47,9 @@ export const operationTranslations = {
     selectedContentType: 'Selected Content Type',
     callbacks: 'Callbacks',
   },
+  server: { label: 'Server' },
   response: {
+    links: 'Links',
     xmlGenerationLimit:
       'The XML example exceeds the generation limit. Supply a serialized XML example to display the complete payload.',
     xmlGenerationFailed: 'Unable to generate an XML example: {message}',

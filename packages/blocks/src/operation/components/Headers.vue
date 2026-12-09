@@ -1,11 +1,6 @@
 <script lang="ts" setup>
-import {
-  SchemaGutterToggle,
-  SchemaRailPanel,
-  type SchemaRenderingProps,
-} from '../../schema'
+import type { SchemaRenderingProps } from '../../schema'
 import { toNodeKey, useSchemaExpansion } from '../../schema/expansion'
-import { handleTreeKeydown } from '../../schema/helpers'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
@@ -17,6 +12,7 @@ import { computed, toRef, useId } from 'vue'
 import { useLocalization } from '../localization'
 
 import Header from './Header.vue'
+import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
 
 const {
   scrollTargetId = '',
@@ -59,16 +55,6 @@ const resolvedHeaders = computed(() =>
 )
 
 /**
- * This group owns tree rows but sits beside the schema tree rather than inside
- * it, so arrow-key navigation only reaches its toggles when it delegates too.
- */
-const onGroupKeydown = (event: KeyboardEvent): void => {
-  if (schemaKeyboardNav) {
-    handleTreeKeydown(event)
-  }
-}
-
-/**
  * Headers are a child group keyed into the expansion store like any other
  * node, so expand-all and deep links reach them.
  */
@@ -98,10 +84,6 @@ const isOpen = computed((): boolean =>
   }),
 )
 
-const panelId = useId()
-const nameId = useId()
-const countId = useId()
-
 const countLabel = computed(() =>
   translate('schema.headerCount', {
     count: String(Object.keys(resolvedHeaders.value).length),
@@ -109,72 +91,40 @@ const countLabel = computed(() =>
 )
 </script>
 <template>
-  <!-- Outdented one gutter so, inside a railed response panel, the toggle
-       straddles the rail and the label sits in the text column. Vertically it
-       centres on the label's own line (6px is this row's py-1.5, `0.5lh` half
-       the line box) so it holds at any control size. -->
-  <div
-    class="property property--tree headers-tree-group relative mt-1.5 py-1.5"
-    @keydown="onGroupKeydown">
-    <SchemaGutterToggle
-      class="absolute start-[calc(0px_-_var(--schema-toggle-half,12px)_-_var(--schema-gutter,16px))] top-[calc(6px_+_0.5lh)] z-[1] -translate-y-1/2"
-      :countId="countId"
-      :fallbackLabel="translate('operation.headers')"
-      :nameId="nameId"
-      :open="isOpen"
-      :panelId="panelId"
-      :panelRendered="isOpen"
-      @toggle="expansion.setExpanded(nodeKey, !isOpen)" />
-    <!-- Pointer convenience for the same toggle; the gutter control stays the accessible one -->
-    <div
-      class="property-heading cursor-pointer"
-      @click="expansion.setExpanded(nodeKey, !isOpen)">
-      <span
-        :id="nameId"
-        class="property-name font-code text-sm [font-weight:var(--scalar-bold)]">
-        {{ translate('operation.headers') }}
-      </span>
-    </div>
-    <span
-      :id="countId"
-      class="screenreader-only"
-      >{{ countLabel }}</span
-    >
-    <SchemaRailPanel
-      v-if="isOpen"
-      :id="panelId"
-      class="property-children mt-1.5 mb-0.5"
-      closeOnRail
-      :depth="2"
-      @close="expansion.setExpanded(nodeKey, false)">
-      <!-- `Header` renders a `SchemaProperty`, whose root is an `li`, so the
-           rows need a list to belong to: an `li` outside one is exposed as a
-           plain generic and the group loses the "1 of 2" the schema rows get.
-           The explicit role is the same guard Schema.vue needs — the theme
-           reset strips `list-style`, which makes Safari and VoiceOver drop
-           list semantics. -->
-      <ul role="list">
-        <template
-          v-for="(header, key) in resolvedHeaders"
-          :key="key">
-          <Header
-            :breadcrumb="headersBreadcrumb"
-            :document="document"
-            :eventBus="eventBus"
-            :expandAllSchemaProperties="expandAllSchemaProperties"
-            :expansion="expansion"
-            :header="header"
-            :hideModelNames="hideModelNames"
-            :hideModels="hideModels"
-            :name="key"
-            :orderRequiredPropertiesFirst="orderRequiredPropertiesFirst"
-            :orderSchemaPropertiesBy="orderSchemaPropertiesBy"
-            :schemaKeyboardNav="schemaKeyboardNav"
-            :scrollTargetId="scrollTargetId"
-            :showExtensions="showExtensions"
-            :specificationExtension="specificationExtension" />
-        </template>
-      </ul>
-    </SchemaRailPanel>
-  </div>
+  <ResponseDetailsGroup
+    class="headers-tree-group"
+    :countLabel="countLabel"
+    :label="translate('operation.headers')"
+    :open="isOpen"
+    :schemaKeyboardNav="schemaKeyboardNav"
+    @update:open="expansion.setExpanded(nodeKey, $event)">
+    <!-- `Header` renders a `SchemaProperty`, whose root is an `li`, so the
+         rows need a list to belong to: an `li` outside one is exposed as a
+         plain generic and the group loses the "1 of 2" the schema rows get.
+         The explicit role is the same guard Schema.vue needs — the theme
+         reset strips `list-style`, which makes Safari and VoiceOver drop
+         list semantics. -->
+    <ul role="list">
+      <template
+        v-for="(header, key) in resolvedHeaders"
+        :key="key">
+        <Header
+          :breadcrumb="headersBreadcrumb"
+          :document="document"
+          :eventBus="eventBus"
+          :expandAllSchemaProperties="expandAllSchemaProperties"
+          :expansion="expansion"
+          :header="header"
+          :hideModelNames="hideModelNames"
+          :hideModels="hideModels"
+          :name="key"
+          :orderRequiredPropertiesFirst="orderRequiredPropertiesFirst"
+          :orderSchemaPropertiesBy="orderSchemaPropertiesBy"
+          :schemaKeyboardNav="schemaKeyboardNav"
+          :scrollTargetId="scrollTargetId"
+          :showExtensions="showExtensions"
+          :specificationExtension="specificationExtension" />
+      </template>
+    </ul>
+  </ResponseDetailsGroup>
 </template>
