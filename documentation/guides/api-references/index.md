@@ -27,6 +27,8 @@ It works from a single HTML page, a CDN script, or one of the many framework int
 
 Every operation gets a **Test Request** button that opens the [Scalar API Client](/products/api-client) in place. Developers fill in parameters, pick an authentication scheme, and see the real response without leaving your docs. Generated code samples cover cURL, JavaScript, Python, Go, and many more languages, so the first working call is a copy and paste away. Search, dark mode, and deep links to every operation and schema come built in.
 
+When an OpenAPI response defines `links`, expand the response and open **Links** to see how its values can be passed to another operation. The link opens the target operation when it is available in the reference. Parameter mappings and request body expressions are shown as written in the API description.
+
 ## OpenAPI, Swagger 2.0, and AsyncAPI
 
 Scalar reads OpenAPI 3.0 and 3.1 in JSON or YAML. Swagger 2.0 is upgraded on load, and [AsyncAPI documents](../../asyncapi.md) render with channels, operations, and messages instead of paths and responses. Your API description stays the single source of truth; the documentation is generated from it every time it loads.

@@ -558,6 +558,7 @@ export type ApiReferenceTranslations = {
     callbacks: string
   }
   response: {
+    links?: string
     exampleResponses: string
     xmlGenerationLimit: string
     xmlGenerationFailed: string

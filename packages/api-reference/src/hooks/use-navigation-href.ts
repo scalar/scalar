@@ -1,7 +1,7 @@
-import { type InjectionKey, inject } from 'vue'
+import { NAVIGATION_HREF } from '@scalar/blocks/operation/reference'
+import { inject } from 'vue'
 
-/** Share the reference routing configuration with links inside operation content. */
-export const NAVIGATION_HREF: InjectionKey<(id: string) => string> = Symbol('navigation-href')
+export { NAVIGATION_HREF }
 
 /** Standalone content uses its DOM anchors when no reference router is present. */
 export const useNavigationHref = (): ((id: string) => string) =>
