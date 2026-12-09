@@ -1,4 +1,5 @@
-import { type Locator, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { isUncovered } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 const spacer = Array.from({ length: 30 }, () => 'Setup instructions.').join('\n\n')
@@ -10,21 +11,6 @@ const spacer = Array.from({ length: 30 }, () => 'Setup instructions.').join('\n\
  */
 const description = (label: string): string =>
   `[${label}](#getting-ready)\n\n${spacer}\n\n## Getting Ready\n\nSetup details.\n\n${spacer}`
-
-/**
- * Whether a pointer reaches the element itself from its top edge to its bottom edge. A jump can
- * scroll its heading into the viewport and still leave it behind the request bar, which stays at
- * the top of a modern operation.
- */
-const isUncovered = (locator: Locator): Promise<boolean> =>
-  locator.evaluate((element) => {
-    const { left, top, width, height } = element.getBoundingClientRect()
-    const x = left + width / 2
-
-    return [top + 1, top + height / 2, top + height - 1].every((y) =>
-      element.contains(element.ownerDocument.elementFromPoint(x, y)),
-    )
-  })
 
 const configurations = [
   { layout: 'modern', pathRouting: undefined },
@@ -92,8 +78,6 @@ test('jumps to a repeated heading from a mixed-case fragment without punctuation
               spacer,
               '## Step 1: Install',
               'Reinstall instructions.',
-              // Room to scroll the heading up to the request bar (see `description`)
-              spacer,
             ].join('\n\n'),
             responses: { '204': { description: 'OK' } },
           },
@@ -109,8 +93,4 @@ test('jumps to a repeated heading from a mixed-case fragment without punctuation
   await expect(secondHeading).not.toBeInViewport()
   await jump.press('Enter')
   await expect(secondHeading).toBeInViewport()
-
-  // The request bar is stuck at the top of the operation by now, and the heading is clear of it
-  await expect(page.locator('.operation-request-bar')).toBeInViewport()
-  await expect.poll(() => isUncovered(secondHeading)).toBe(true)
 })

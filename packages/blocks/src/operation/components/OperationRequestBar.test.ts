@@ -60,13 +60,13 @@ describe('OperationRequestBar', () => {
     fieldCopies = []
     answerCopy = () => true
 
-    // jsdom has no clipboard at all. The old way is to select the text in a field and ask the
-    // document to copy it, so this records the field and gives the answer the test asks for.
+    // jsdom has no clipboard. The old way copies the text of a field, which the bar makes read-only to keep the
+    // keyboard of a phone closed. This records that field only if it is read-only, and answers as the test asks.
     Object.defineProperty(document, 'execCommand', {
       configurable: true,
       value: (command: string): boolean => {
         if (command === 'copy') {
-          fieldCopies.push(document.querySelector('textarea')?.value ?? '')
+          fieldCopies.push(document.querySelector<HTMLTextAreaElement>('textarea[readonly]')?.value ?? '')
         }
 
         return answerCopy()

@@ -7,6 +7,7 @@ import {
 } from '@scalar/blocks/operation/reference'
 import { ScalarLoading } from '@scalar/components/loading'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
+import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { type VueWrapper, mount } from '@vue/test-utils'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ref, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
@@ -43,6 +44,25 @@ const mountButton = (props: Partial<ButtonProps> = {}, launcher?: ClientLauncher
     props: { id: 'operation-id', method: 'get', path: '/planets', eventBus: mockEventBus, ...props },
     global: { provide: launcher ? { [CLIENT_LAUNCHER_SYMBOL]: launcher } : {} },
   })
+
+/** Mounts the short button of `GET /planets` inside a reference that is set to `localization` */
+const mountShortIn = (localization: ApiReferenceLocalization): VueWrapper =>
+  mount(
+    defineComponent({
+      setup() {
+        provideLocalization(localization)
+
+        return () =>
+          h(TestRequestButton, {
+            id: 'operation-id',
+            method: 'get',
+            path: '/planets',
+            eventBus: mockEventBus,
+            short: true,
+          })
+      },
+    }),
+  )
 
 /**
  * The launcher of a reference that has not downloaded its client yet, as ApiReference.vue creates
@@ -213,14 +233,6 @@ describe('TestRequestButton', () => {
     expect(getTextWithout(button, `${HIDDEN_FROM_THE_EYE}, ${HIDDEN_FROM_ASSISTIVE_TECHNOLOGY}`)).toBe('')
   })
 
-  it('keeps the request in its accessible name when it is short', () => {
-    const button = mountButton({ method: 'delete', path: '/planets/{planetId}', short: true }).get('button').element
-    const name = getAccessibleName(button)
-
-    // The short buttons of a page all show the same word, so the name is what tells them apart
-    expect(name.slice(name.indexOf('('))).toBe('(delete /planets/{planetId})')
-  })
-
   // The short button shows one word, so the space between the full label and the request exists in
   // its name alone. Vue drops whitespace at the end of a template, which lost it once.
   it('keeps the full accessible name when it is short', () => {
@@ -232,23 +244,7 @@ describe('TestRequestButton', () => {
   it.each(Object.keys(localeTranslations) as (keyof typeof localeTranslations)[])(
     'keeps the short label inside the accessible name in %s',
     (locale) => {
-      const wrapper = mount(
-        defineComponent({
-          setup() {
-            provideLocalization({ locale })
-
-            return () =>
-              h(TestRequestButton, {
-                id: 'operation-id',
-                method: 'get',
-                path: '/planets',
-                eventBus: mockEventBus,
-                short: true,
-              })
-          },
-        }),
-      )
-      const button = wrapper.get('button').element
+      const button = mountShortIn({ locale }).get('button').element
       const label = localeTranslations[locale].operation.test
 
       expect(getVisibleLabel(button)).toBe(label)
@@ -276,23 +272,7 @@ describe('TestRequestButton', () => {
       label: 'Probar',
     },
   ])('keeps what it shows inside its accessible name, given $given', ({ translations, label }) => {
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          provideLocalization({ locale: 'es', translations })
-
-          return () =>
-            h(TestRequestButton, {
-              id: 'operation-id',
-              method: 'get',
-              path: '/planets',
-              eventBus: mockEventBus,
-              short: true,
-            })
-        },
-      }),
-    )
-    const button = wrapper.get('button').element
+    const button = mountShortIn({ locale: 'es', translations }).get('button').element
 
     expect(getVisibleLabel(button)).toBe(label)
     expect(getAccessibleName(button)).toBe(`${translations.operation.testRequest} (get /planets)`)
@@ -337,16 +317,7 @@ describe('TestRequestButton', () => {
     expect(mockEventBus.emit).not.toHaveBeenCalled()
   })
 
-  it('opens the client once through the launcher of the reference', async () => {
-    const { launcher } = createLauncher()
-    const wrapper = mountButton({}, launcher)
-
-    await wrapper.get('button').trigger('click')
-
-    expect(mockEventBus.emit).toHaveBeenCalledExactlyOnceWith('ui:open:client-modal', { id: 'operation-id' })
-  })
-
-  it('shows the download on the button that asked for the client, and on no other', async () => {
+  it('shows the download on the button that asked for the client last, and on no other', async () => {
     const { launcher, status } = createLauncher()
     const wrapper = mountPage(launcher)
 
@@ -357,15 +328,7 @@ describe('TestRequestButton', () => {
     await nextTick()
 
     expect(getDownloads(wrapper)).toStrictEqual([DOWNLOADING, IDLE])
-  })
 
-  it('moves the download to the button that asked last', async () => {
-    const { launcher, status } = createLauncher()
-    const wrapper = mountPage(launcher)
-
-    await wrapper.get('#planets button').trigger('click')
-    status.value = 'loading'
-    await nextTick()
     // The client is still on its way when the visitor asks for another request
     await wrapper.get('#moons button').trigger('click')
 
@@ -402,7 +365,7 @@ describe('TestRequestButton', () => {
     expect(getDownloads(wrapper)).toStrictEqual([IDLE, IDLE])
   })
 
-  it('keeps its label and its name while it shows the download', async () => {
+  it('keeps its label and its name, and stays enabled, while it shows the download', async () => {
     const { launcher, status } = createLauncher()
     const button = mountButton({ short: true }, launcher).get('button')
     const name = getAccessibleName(button.element)
@@ -416,16 +379,6 @@ describe('TestRequestButton', () => {
     expect(button.attributes('aria-busy')).toBe('true')
     expect(getVisibleLabel(button.element)).toBe('Test')
     expect(getAccessibleName(button.element)).toBe(name)
-  })
-
-  it.each(['idle', 'loading', 'error'] as const)('is not disabled while the download is "%s"', async (state) => {
-    const { launcher, status } = createLauncher()
-    const button = mountButton({}, launcher).get('button')
-
-    await button.trigger('click')
-    status.value = state
-    await nextTick()
-
     // A disabled button would drop the focus of the visitor who just pressed it
     expect(button.element.disabled).toBe(false)
     expect(button.attributes('aria-disabled')).toBeUndefined()

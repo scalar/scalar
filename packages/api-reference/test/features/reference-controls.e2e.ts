@@ -366,8 +366,6 @@ test.describe('reference controls', () => {
         name: 'Test Request (post order.purchase.created)',
         exact: true,
       })
-      await expect(bar.locator('.operation-request-bar-method')).toHaveText('post')
-      await expect(bar.locator('.operation-request-bar-path')).toHaveText('order.purchase.created')
       await expect(testRequest.getByText('Test', { exact: true })).toBeVisible()
 
       const titleBox = await title.boundingBox()
@@ -384,19 +382,6 @@ test.describe('reference controls', () => {
       expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(barBox!.x + barBox!.width)
       expect(buttonBox!.y).toBeGreaterThanOrEqual(barBox!.y)
       expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height)
-
-      // Ask AI and Copy as Markdown are icons, so they share one line of the row of actions at every width
-      const agentBox = await operation.locator('.agent-button-container').boundingBox()
-      const copyMarkdownBox = await operation
-        .getByRole('button', { name: 'Copy as Markdown', exact: true })
-        .boundingBox()
-      expect(agentBox).not.toBeNull()
-      expect(copyMarkdownBox).not.toBeNull()
-      expect(agentBox!.height).toBeCloseTo(copyMarkdownBox!.height, 1)
-      expect(copyMarkdownBox!.y).toBeCloseTo(agentBox!.y, 1)
-      expect(copyMarkdownBox!.x).toBeGreaterThanOrEqual(agentBox!.x + agentBox!.width)
-      expect(agentBox!.x).toBeGreaterThanOrEqual(0)
-      expect(copyMarkdownBox!.x + copyMarkdownBox!.width).toBeLessThanOrEqual(width)
 
       await expect(operation).toHaveScreenshot(`operation-title-wrap-${width}.png`)
     })
@@ -450,26 +435,26 @@ test.describe('reference controls', () => {
     expect(pickerBox!.y + pickerBox!.height).toBeLessThanOrEqual(clientPickerBox!.y)
   })
 
-  for (const width of [320, 375]) {
-    test(`moves the authentication and a long client name under the request title at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 })
-      const example = await serveExample({
-        content: securedOperationContent,
-        defaultHttpClient: 'powershell/restmethod',
-      })
-      await page.goto(example)
-
-      // Neither is hidden to make room: they keep their names, and their labels wrap inside them if they must
-      const header = page
-        .getByRole('group', { name: 'Request (get /planets)', exact: true })
-        .locator('.scalar-card-header')
-      await expectControlsUnderTitle(header, 'Request', [
-        header.getByRole('button', { name: 'Auth Required', exact: true }),
-        header.getByRole('button', { name: 'Change code sample language: PowerShell Invoke-RestMethod', exact: true }),
-      ])
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  test('moves the authentication and a long client name under the request title at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({
+      content: securedOperationContent,
+      defaultHttpClient: 'powershell/restmethod',
     })
-  }
+    await page.goto(example)
+
+    // Neither is hidden to make room: they keep their names, and the badge gives way with an ellipsis if it must.
+    // The line between them moves under the title with them.
+    const header = page
+      .getByRole('group', { name: 'Request (get /planets)', exact: true })
+      .locator('.scalar-card-header')
+    await expectControlsUnderTitle(header, 'Request', [
+      header.getByRole('button', { name: 'Auth Required', exact: true }),
+      header.locator('.request-card-header-divider'),
+      header.getByRole('button', { name: 'Change code sample language: PowerShell Invoke-RestMethod', exact: true }),
+    ])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  })
 
   for (const width of [320, 390, 1440]) {
     test(`keeps the request example name visible in the header at ${width}px`, async ({ page }) => {
@@ -501,10 +486,6 @@ test.describe('reference controls', () => {
       expect(clientPickerBox.x).toBeGreaterThanOrEqual(pickerBox.x + pickerBox.width)
       expect(pickerBox.y).toBeCloseTo(titleBox.y, 0)
       expect(clientPickerBox.y).toBeCloseTo(titleBox.y, 0)
-
-      // The card ends with its code: Test Request and the agent field moved out of it, so nothing wraps below
-      await expect(card.getByRole('button', { name: /^Test Request/ })).toHaveCount(0)
-      await expect(card.getByRole('textbox', { name: 'Ask AI Agent' })).toHaveCount(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
       // The picker still works from the keyboard

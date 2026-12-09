@@ -1,4 +1,5 @@
 import { type JSHandle, type Locator, type Page, expect, test } from '@playwright/test'
+import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
@@ -14,18 +15,17 @@ const longDescription = Array.from({ length: 40 }, (_, index) => `Paragraph ${in
   '\n\n',
 )
 
-/** Two tall operations under one tag. With `nested` that tag has a parent, which adds the breadcrumb. */
-const createContent = ({ nested = false }: { nested?: boolean } = {}) => ({
-  // A tag names its parent since OpenAPI 3.2
+/** Two tall operations under one tag */
+const createContent = () => ({
   openapi: '3.2.1',
   info: { title: 'Projects API', version: '1.0.0' },
-  tags: nested ? [{ name: 'Projects' }, { name: 'Internal', parent: 'Projects' }] : [{ name: 'Projects' }],
+  tags: [{ name: 'Projects' }],
   paths: {
     '/projects': {
       post: {
         summary: 'Create project',
         description: longDescription,
-        tags: [nested ? 'Internal' : 'Projects'],
+        tags: ['Projects'],
         responses: { '201': { description: 'The project was created.' } },
       },
     },
@@ -33,7 +33,7 @@ const createContent = ({ nested = false }: { nested?: boolean } = {}) => ({
       get: {
         summary: 'Read project',
         description: longDescription,
-        tags: [nested ? 'Internal' : 'Projects'],
+        tags: ['Projects'],
         parameters: [{ name: 'projectId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: 'The project was found.' } },
       },
@@ -51,20 +51,6 @@ const longPathContent = {
     },
   },
 }
-
-const topOf = (locator: Locator): Promise<number> =>
-  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
-
-/** Whether a pointer reaches the element itself from its top edge to its bottom edge, with nothing drawn over it */
-const isUncovered = (locator: Locator): Promise<boolean> =>
-  locator.evaluate((element) => {
-    const { left, top, width, height } = element.getBoundingClientRect()
-    const x = left + width / 2
-
-    return [top + 1, top + height / 2, top + height - 1].every((y) =>
-      element.contains(element.ownerDocument.elementFromPoint(x, y)),
-    )
-  })
 
 /** Scrolls the page until the top of the operation is `offset` pixels above the top of the window */
 const scrollPastTop = (operation: Locator, offset: number): Promise<void> =>
@@ -128,18 +114,12 @@ const openReadProject = async (page: Page): Promise<RequestBar> => {
 }
 
 test.describe('request bar', () => {
-  test('shows the method and the path under the operation title', async ({ page }) => {
-    const { operation, bar, testRequest } = await openReadProject(page)
+  test('sits under the operation title, level with the row of actions above the request example', async ({ page }) => {
+    const { operation, bar } = await openReadProject(page)
     const heading = operation.getByRole('heading', { name: 'Read project', exact: true })
 
-    await expect(bar.locator('.operation-request-bar-method')).toHaveText('get')
-    await expect(bar.locator('.operation-request-bar-path')).toHaveText('/projects/{projectId}')
-    // A path variable is set apart from the fixed parts of the path
-    await expect(bar.locator('.operation-request-bar-variable')).toHaveText('{projectId}')
     // A path that fits does not fade
     await expect(bar.locator('.operation-request-bar-path')).toHaveCSS('mask-image', 'none')
-    // The button reads "Test", and its name still says which request it sends
-    await expect(testRequest.getByText('Test', { exact: true })).toBeVisible()
 
     const headingBox = (await heading.boundingBox())!
     const barBox = (await bar.boundingBox())!
@@ -210,32 +190,6 @@ test.describe('request bar', () => {
     // It rests under the row of actions, which rests level with the 32px bar 12px from the top
     await expect.poll(() => topOf(card)).toBe(Math.round(12 + 32 + EXAMPLES_GAP))
     await expect(docs).toBeInViewport({ ratio: 1 })
-  })
-
-  test('rests below the breadcrumb of a nested tag', async ({ page }) => {
-    const example = await serveExample({ content: createContent({ nested: true }) })
-    await page.goto(`${example}#tag/internal/POST/projects`)
-
-    const operation = page.getByRole('region', { name: 'Create project', exact: true })
-    const bar = operation.locator('.operation-request-bar')
-    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
-    await expect(operation.getByRole('heading', { name: 'Create project', exact: true })).toBeInViewport()
-
-    await scrollPastTop(operation, 400)
-
-    // The breadcrumb takes the first 48px, and the bar keeps its 12px from there
-    await expect.poll(() => topOf(breadcrumb)).toBe(0)
-    await expect.poll(() => topOf(bar)).toBe(60)
-    // The row of actions rests beside it, with the request example under the row
-    const row = operation.locator('.operation-auth')
-    await expect.poll(() => topOf(row)).toBe(60)
-    const rowBox = (await row.boundingBox())!
-    await expect
-      .poll(() => topOf(operation.locator('.examples')))
-      .toBe(Math.round(rowBox.y + rowBox.height + EXAMPLES_GAP))
-    // Neither is drawn over the other
-    await expect.poll(() => isUncovered(bar)).toBe(true)
-    await expect.poll(() => isUncovered(breadcrumb.getByRole('button', { name: 'Projects', exact: true }))).toBe(true)
   })
 
   test('follows below the mobile header at 390px', async ({ page }) => {

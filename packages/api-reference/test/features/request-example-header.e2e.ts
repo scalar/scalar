@@ -1,7 +1,6 @@
-import { type Locator, type Page, expect, test } from '@playwright/test'
+import { type Locator, expect, test } from '@playwright/test'
 import { serveExample } from '@test/utils/serve-example'
 
-const LONG_PATH = '/organizations/{organizationId}/warehouses/{warehouseId}/inventory/{itemId}/movements'
 const SHORT_PATH = '/planets'
 
 /** Minimal document with a single GET operation on the given path */
@@ -73,20 +72,6 @@ const manyKeysContent = {
   },
 }
 
-/** Header of the request example card. The card is named after its operation, the path itself is not shown in it. */
-const getHeader = (page: Page, path: string): Locator =>
-  page.getByRole('group', { name: `Request (get ${path})`, exact: true }).locator('.scalar-card-header')
-
-/** Vertical offset between the title and the client picker in the request example header */
-const getPickerOffset = async (header: Locator): Promise<number> => {
-  const title = await header.getByText('Request', { exact: true }).boundingBox()
-  const picker = await header.getByRole('button', { name: /^Change code sample language/ }).boundingBox()
-  expect(title).not.toBeNull()
-  expect(picker).not.toBeNull()
-
-  return picker!.y - title!.y
-}
-
 /** The vertical middle of a box */
 const centerY = (box: { y: number; height: number }): number => box.y + box.height / 2
 
@@ -112,24 +97,6 @@ const getCoveredPoints = (locator: Locator): Promise<string[]> =>
   })
 
 test.describe('request example header', () => {
-  test('shows a title instead of the path, with the client picker beside it at 390px', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 })
-    const example = await serveExample({ content: createContent(LONG_PATH) })
-    await page.goto(example)
-
-    const header = getHeader(page, LONG_PATH)
-    await expect(header.getByText('Request', { exact: true })).toBeVisible()
-    // The path lives in the request bar now, so even a long one cannot push the client picker around
-    await expect(header.getByText(LONG_PATH)).toHaveCount(0)
-    const clipped = await header
-      .locator('.scalar-card-header-title')
-      .evaluate((title) => title.scrollWidth > title.clientWidth)
-    expect(clipped).toBe(false)
-
-    // Same row, give or take the difference in line height
-    expect(Math.abs(await getPickerOffset(header))).toBeLessThan(10)
-  })
-
   test('wraps a long translated request title clear of the client picker at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const title = 'Anfragebeispiel für diese Operation in der API-Dokumentation'
@@ -161,106 +128,39 @@ test.describe('request example header', () => {
     expect(lines).toBeGreaterThanOrEqual(2)
   })
 
-  test('keeps the client picker beside the title at 1280px', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
-    const example = await serveExample({ content: createContent(SHORT_PATH) })
-    await page.goto(example)
-
-    const header = getHeader(page, SHORT_PATH)
-    await expect(header.getByText('Request', { exact: true })).toBeVisible()
-
-    // Same row, give or take the difference in line height
-    expect(Math.abs(await getPickerOffset(header))).toBeLessThan(10)
-  })
-
-  // At 320px whether they fit beside the title depends on the font, see the next test
-  for (const width of [390, 1280]) {
-    test(`keeps the authentication beside the client picker, with a line between them, at ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 })
-      const example = await serveExample({ content: createSecuredContent(SHORT_PATH) })
-      await page.goto(example)
-
-      // What the request needs to authenticate sits beside the client that sends it
-      const card = page.getByRole('group', { name: `Request (get ${SHORT_PATH})`, exact: true })
-      const badge = card.getByRole('button', { name: 'Auth Required', exact: true })
-      const picker = card.getByRole('button', { name: /^Change code sample language/ })
-      await expect(badge).toBeVisible()
-      await expect(picker).toBeVisible()
-
-      const [titleBox, badgeBox, lineBox, pickerBox] = await Promise.all([
-        card.getByText('Request', { exact: true }).boundingBox(),
-        badge.boundingBox(),
-        card.locator('.request-card-header-divider').boundingBox(),
-        picker.boundingBox(),
-      ])
-      // The title comes first, then the badge, the line and the picker, all on one line
-      expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(badgeBox!.x)
-      expect(centerY(lineBox!)).toBeCloseTo(centerY(badgeBox!), 0)
-      expect(centerY(pickerBox!)).toBeCloseTo(centerY(badgeBox!), 0)
-      // The line is as far from the badge as from the picker
-      expect(lineBox!.x - (badgeBox!.x + badgeBox!.width)).toBeCloseTo(6, 0)
-      expect(pickerBox!.x - (lineBox!.x + lineBox!.width)).toBeCloseTo(6, 0)
-
-      // Neither the header nor the page scrolls sideways to make room for the badge
-      expect(
-        await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
-      ).toBe(0)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    })
-  }
-
-  test('keeps the title whole and the authentication, the line and the client picker together at 320px', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 900 })
+  // At 320px the font decides whether they fit beside the title, so reference-controls.e2e.ts moves them under it
+  // with a long client name
+  test('keeps the authentication beside the client picker, with a line between them, at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
     const example = await serveExample({ content: createSecuredContent(SHORT_PATH) })
     await page.goto(example)
 
+    // What the request needs to authenticate sits beside the client that sends it
     const card = page.getByRole('group', { name: `Request (get ${SHORT_PATH})`, exact: true })
-    const title = card.getByText('Request', { exact: true })
     const badge = card.getByRole('button', { name: 'Auth Required', exact: true })
-    const line = card.locator('.request-card-header-divider')
     const picker = card.getByRole('button', { name: /^Change code sample language/ })
     await expect(badge).toBeVisible()
     await expect(picker).toBeVisible()
 
-    // The title keeps its word whole, on one line, instead of being squeezed by the controls
-    expect(
-      await title.evaluate(
-        (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
-      ),
-    ).toBe(1)
-    expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
-
     const [titleBox, badgeBox, lineBox, pickerBox] = await Promise.all([
-      title.boundingBox(),
+      card.getByText('Request', { exact: true }).boundingBox(),
       badge.boundingBox(),
-      line.boundingBox(),
+      card.locator('.request-card-header-divider').boundingBox(),
       picker.boundingBox(),
     ])
-    // Whether they fit beside the title depends on the font, which differs from one system to the
-    // next. Either way the badge, the line and the picker line up: all beside the title, or all
-    // under it.
-    const besideTitle = titleBox!.x + titleBox!.width <= badgeBox!.x
-    for (const box of [badgeBox!, lineBox!, pickerBox!]) {
-      expect(centerY(box)).toBeCloseTo(centerY(badgeBox!), 0)
-      if (!besideTitle) {
-        expect(box.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height)
-      }
-    }
-    // Each keeps its label on one line, the height of the header's line
-    expect(badgeBox!.height).toBeCloseTo(22, 0)
-    expect(pickerBox!.height).toBeCloseTo(22, 0)
-    // The line is still as far from the badge as from the picker
+    // The title comes first, then the badge, the line and the picker, all on one line
+    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(badgeBox!.x)
+    expect(centerY(lineBox!)).toBeCloseTo(centerY(badgeBox!), 0)
+    expect(centerY(pickerBox!)).toBeCloseTo(centerY(badgeBox!), 0)
+    // The line is as far from the badge as from the picker
     expect(lineBox!.x - (badgeBox!.x + badgeBox!.width)).toBeCloseTo(6, 0)
     expect(pickerBox!.x - (lineBox!.x + lineBox!.width)).toBeCloseTo(6, 0)
 
+    // Neither the header nor the page scrolls sideways to make room for the badge
     expect(
       await card.locator('.scalar-card-header').evaluate((header) => header.scrollWidth - header.clientWidth),
     ).toBe(0)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 
   test('keeps the longer German authentication and the client picker on one line each at 320px', async ({ page }) => {

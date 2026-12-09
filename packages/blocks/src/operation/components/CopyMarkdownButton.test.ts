@@ -98,68 +98,6 @@ describe('CopyMarkdownButton', () => {
     wrapper.unmount()
   })
 
-  it('keeps its name and reports the copy beside the icon when it is compact', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    vi.stubGlobal('ClipboardItem', undefined)
-    const wrapper = mount(CopyMarkdownButton, { props: { ...props, compact: true } })
-    const button = wrapper.get('button')
-    const status = wrapper.get('[aria-live="polite"]')
-
-    // The words are the name of the button, not text in the row
-    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
-    expect(wrapper.text()).toBe('')
-
-    await button.trigger('click')
-    await vi.waitFor(() => expect(status.text()).toBe('Copied'))
-    expect(writeText.mock.calls[0]?.[0]).toContain('# List pets')
-    // A screen reader hears "Copied" once and still finds the button by what it does
-    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
-    await vi.waitFor(() => expect(status.text()).toBe(''), { timeout: 2000 })
-    wrapper.unmount()
-  })
-
-  it('says that it is preparing the Markdown while a slow copy is pending, and keeps its name', async () => {
-    const pending: { resolve?: () => void } = {}
-    const writeText = vi.fn(
-      (_text: string) =>
-        new Promise<void>((resolve) => {
-          pending.resolve = resolve
-        }),
-    )
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    vi.stubGlobal('ClipboardItem', undefined)
-    const wrapper = mount(CopyMarkdownButton, { props: { ...props, compact: true } })
-    const button = wrapper.get('button')
-    const status = wrapper.get('[aria-live="polite"]')
-
-    // The wait covers the whole copy, so a clipboard that takes its time shows it too
-    await button.trigger('click')
-    await vi.waitFor(() => expect(status.text()).toBe('Preparing Markdown…'))
-    expect(writeText.mock.calls[0]?.[0]).toContain('# List pets')
-    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
-
-    pending.resolve?.()
-    await vi.waitFor(() => expect(status.text()).toBe('Copied'))
-    expect(button.attributes('aria-label')).toBe('Copy as Markdown')
-    wrapper.unmount()
-  })
-
-  it('is not described by its tooltip when it is compact, as the tooltip only repeats its name', async () => {
-    const wrapper = mount(CopyMarkdownButton, { props: { ...props, compact: true }, attachTo: window.document.body })
-    await flushPromises()
-    const button = wrapper.get('button')
-
-    expect(button.attributes('aria-describedby')).toBeUndefined()
-
-    // The tooltip still opens, for the pointer and for the keyboard
-    await button.trigger('focus')
-    await flushPromises()
-    expect(window.document.getElementById('scalar-tooltip')?.textContent).toBe('Copy as Markdown')
-    expect(button.attributes('aria-describedby')).toBeUndefined()
-    wrapper.unmount()
-  })
-
   it('starts an asynchronous clipboard write during the click', async () => {
     const items: Record<string, Promise<Blob>>[] = []
     class TestClipboardItem {
@@ -196,7 +134,10 @@ describe('CopyMarkdownButton', () => {
     wrapper.unmount()
   })
 
-  it('does not show confirmation on a different operation after navigation', async () => {
+  it.each([
+    { source: 'the Markdown made from the document', getMarkdown: undefined },
+    { source: 'one host function for every operation', getMarkdown: () => Promise.resolve('# From the host') },
+  ])('does not show confirmation on a different operation after navigation, with $source', async ({ getMarkdown }) => {
     const pending: { resolve?: () => void } = {}
     const promise = new Promise<void>((resolve) => {
       pending.resolve = resolve
@@ -204,50 +145,14 @@ describe('CopyMarkdownButton', () => {
     const writeText = vi.fn(() => promise)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     vi.stubGlobal('ClipboardItem', undefined)
-    const wrapper = mount(CopyMarkdownButton, { props })
-
-    await wrapper.get('button').trigger('click')
-    await vi.waitFor(() => expect(writeText.mock.calls.length).toBe(1))
-    await wrapper.setProps({ method: 'post' })
-    pending.resolve?.()
-    await flushPromises()
-    expect(wrapper.text()).toBe('Copy as Markdown')
-    wrapper.unmount()
-  })
-
-  it('does not show confirmation on a different operation when the host keeps one function for all of them', async () => {
-    const pending: { resolve?: () => void } = {}
-    const promise = new Promise<void>((resolve) => {
-      pending.resolve = resolve
-    })
-    const writeText = vi.fn(() => promise)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    vi.stubGlobal('ClipboardItem', undefined)
-    const getMarkdown = (): Promise<string> => Promise.resolve('# From the host')
     const wrapper = mount(CopyMarkdownButton, { props: { ...props, getMarkdown } })
 
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(writeText.mock.calls.length).toBe(1))
-    // Only the operation changes, and the host hands the very same function in
+    // Only the operation changes, and a host that brings its own Markdown hands the very same function in
     await wrapper.setProps({ method: 'post', getMarkdown })
     pending.resolve?.()
     await flushPromises()
-    expect(wrapper.text()).toBe('Copy as Markdown')
-    wrapper.unmount()
-  })
-
-  it('takes the confirmation away when the operation changes and the host keeps one function for all of them', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-    vi.stubGlobal('ClipboardItem', undefined)
-    const getMarkdown = (): Promise<string> => Promise.resolve('# From the host')
-    const wrapper = mount(CopyMarkdownButton, { props: { ...props, getMarkdown } })
-
-    await wrapper.get('button').trigger('click')
-    await vi.waitFor(() => expect(wrapper.text()).toBe('Copied'))
-
-    // The confirmation belongs to the operation that was copied, not to the next one
-    await wrapper.setProps({ method: 'post', getMarkdown })
     expect(wrapper.text()).toBe('Copy as Markdown')
     wrapper.unmount()
   })

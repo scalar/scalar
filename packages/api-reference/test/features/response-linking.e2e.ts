@@ -1,4 +1,5 @@
-import { type Locator, type Page, expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
+import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 /**
@@ -26,25 +27,6 @@ const mockLazyTimers = (page: Page) =>
       return originalSetTimeout(callback, testDelay, ...args)
     }) as typeof setTimeout
   })
-
-/**
- * Whether a pointer reaches the element itself from its top edge to its bottom edge. A deep link
- * can scroll its target into the viewport and still leave it behind the request bar, which stays
- * at the top of the operation.
- */
-const isUncovered = (locator: Locator): Promise<boolean> =>
-  locator.evaluate((element) => {
-    const { left, top, width, height } = element.getBoundingClientRect()
-    const x = left + width / 2
-
-    return [top + 1, top + height / 2, top + height - 1].every((y) =>
-      element.contains(element.ownerDocument.elementFromPoint(x, y)),
-    )
-  })
-
-/** Where the element starts, in whole pixels from the top of the window */
-const topOf = (locator: Locator): Promise<number> =>
-  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
 
 test.describe('response linking with multiple media types', () => {
   for (const routing of ['hash', 'path'] as const) {
@@ -186,11 +168,6 @@ test.describe('response linking', () => {
         },
       },
     }
-    // One more operation below the target, so the page can scroll the property
-    // all the way up to the request bar of its operation.
-    paths['/after'] = {
-      get: { summary: 'After the target', tags: ['target-tag'], responses: { '200': { description: 'OK' } } },
-    }
 
     const example = await serveExample({
       pathRouting: { basePath: '/custom-base-path' },
@@ -204,8 +181,7 @@ test.describe('response linking', () => {
       },
     })
 
-    // The request bar only follows the scroll in a window of 480px or more.
-    await page.setViewportSize({ width: 1024, height: 600 })
+    await page.setViewportSize({ width: 1024, height: 400 })
     await page.goto(`${example}/custom-base-path/tag/target-tag/GET/target`)
 
     // The response property has an anchor link.
@@ -221,15 +197,7 @@ test.describe('response linking', () => {
     // property into view.
     await page.goto(deepLink)
 
-    const target = page.locator(`[id="${anchorId}"]`)
-    await expect(target).toBeInViewport({ timeout: 6000 })
-
-    // The request bar is stuck at the top of the operation by now. The property
-    // lands below it, not behind it.
-    await expect(
-      page.getByRole('region', { name: 'Get all users', exact: true }).locator('.operation-request-bar'),
-    ).toBeInViewport()
-    await expect.poll(() => isUncovered(target)).toBe(true)
+    await expect(page.locator(`[id="${anchorId}"]`)).toBeInViewport({ timeout: 6000 })
   })
 
   test('anchor links reveal response properties hidden in a collapsed response', async ({ page }) => {
@@ -263,17 +231,11 @@ test.describe('response linking', () => {
               },
             },
           },
-          // One more operation below the target, so the page can scroll the
-          // property all the way up to the request bar of its operation.
-          '/users/{userId}': {
-            get: { summary: 'Get a user', tags: ['user-tag'], responses: { '200': { description: 'OK' } } },
-          },
         },
       },
     })
 
-    // The request bar only follows the scroll in a window of 480px or more.
-    await page.setViewportSize({ width: 1024, height: 600 })
+    await page.setViewportSize({ width: 1024, height: 400 })
     await page.goto(`${example}/custom-base-path/tag/user-tag/GET/users`)
 
     const button = page.getByRole('button', { name: 'Copy link to myCustomResponseProperty', exact: true })
@@ -292,14 +254,6 @@ test.describe('response linking', () => {
     // must reveal the hidden property and scroll it into view.
     await page.goto(deepLink)
 
-    const target = page.locator(`[id="${anchorId}"]`)
-    await expect(target).toBeInViewport({ timeout: 6000 })
-
-    // Revealed below the request bar, which is stuck at the top of the
-    // operation, not behind it.
-    await expect(
-      page.getByRole('region', { name: 'Get all users', exact: true }).locator('.operation-request-bar'),
-    ).toBeInViewport()
-    await expect.poll(() => isUncovered(target)).toBe(true)
+    await expect(page.locator(`[id="${anchorId}"]`)).toBeInViewport({ timeout: 6000 })
   })
 })

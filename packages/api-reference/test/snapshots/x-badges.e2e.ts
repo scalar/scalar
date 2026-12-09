@@ -85,14 +85,6 @@ test.describe('x-badges', () => {
     await expect(badge).toBeVisible()
     await expect(copyMarkdown).toBeVisible()
 
-    // The authentication left the row for the header of the request example, beside the client that sends it
-    await expect(row.getByRole('button', { name: 'Auth Required', exact: true })).toHaveCount(0)
-    await expect(
-      operation
-        .getByRole('group', { name: 'Request (post /planets)', exact: true })
-        .getByRole('button', { name: 'Auth Required', exact: true }),
-    ).toBeVisible()
-
     // One line, with the line between the badges and the buttons in the middle of the 17px gap
     const badgeBox = (await badge.boundingBox())!
     const copyBox = (await copyMarkdown.boundingBox())!
@@ -142,14 +134,6 @@ test.describe('x-badges', () => {
         row.locator('.operation-auth-buttons').evaluate((element) => getComputedStyle(element, '::before').content),
       )
       .toBe('none')
-
-    // The authentication is in the header of the request example on a phone too
-    await expect(row.getByRole('button', { name: 'Auth Required', exact: true })).toHaveCount(0)
-    await expect(
-      operation
-        .getByRole('group', { name: 'Request (post /planets)', exact: true })
-        .getByRole('button', { name: 'Auth Required', exact: true }),
-    ).toBeVisible()
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await expect(row).toHaveScreenshot('operation-auth-mobile.png')

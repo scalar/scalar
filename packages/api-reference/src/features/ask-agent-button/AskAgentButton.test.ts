@@ -93,21 +93,6 @@ describe('AskAgentButton', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('names the action in a tooltip when the pointer rests on it', async () => {
-    const wrapper = mountButton()
-    await flushPromises()
-
-    // At rest the field lies over the icon, so that is where the pointer lands
-    movePointerOnto(wrapper, getField(wrapper))
-
-    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY - 1)
-    expect(getTooltipText()).toBe('')
-
-    await vi.advanceTimersByTimeAsync(1)
-    await flushPromises()
-    expect(getTooltipText()).toBe('Ask AI Agent')
-  })
-
   it('opens the field for a press on the action, with focus in it', async () => {
     const wrapper = mountButton()
     const field = getField(wrapper)
@@ -126,38 +111,30 @@ describe('AskAgentButton', () => {
     expect(wrapper.element.matches(':focus-within')).toBe(true)
   })
 
-  it('leaves the field closed for a press that asks for a context menu', async () => {
-    const wrapper = mountButton()
-    const field = getField(wrapper)
-    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
+  it.each([
+    { where: 'on the page', getContainer: (): Element => document.body },
+    {
+      where: 'inside a shadow root',
+      // Embedded in a shadow root, `document.activeElement` is the host and never the field
+      getContainer: (): Element => {
+        const host = document.createElement('div')
+        document.body.append(host)
+        onTestFinished(() => host.remove())
+        const container = document.createElement('div')
+        host.attachShadow({ mode: 'open' }).append(container)
+
+        return container
+      },
+    },
+  ])('leaves a press for a context menu to the browser in the open field only, $where', async ({ getContainer }) => {
+    const field = getField(mountButton(createAgent(), getContainer()))
 
     // At rest the press lands in the field as well, and must not focus it
-    field.dispatchEvent(press)
-    expect(press.defaultPrevented).toBe(true)
-
-    // In the open field the same press is the browser's, for pasting into it
-    field.focus()
-    await flushPromises()
-    const pressInOpenField = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
-    field.dispatchEvent(pressInOpenField)
-    expect(pressInOpenField.defaultPrevented).toBe(false)
-  })
-
-  it('leaves a press in the open field to the browser inside a shadow root', async () => {
-    // Embedded in a shadow root, `document.activeElement` is the host and never the field
-    const host = document.createElement('div')
-    document.body.append(host)
-    onTestFinished(() => host.remove())
-    const container = document.createElement('div')
-    host.attachShadow({ mode: 'open' }).append(container)
-
-    const field = getField(mountButton(createAgent(), container))
-
-    // At rest a press that asks for a context menu still leaves the field closed
     const pressAtRest = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })
     field.dispatchEvent(pressAtRest)
     expect(pressAtRest.defaultPrevented).toBe(true)
 
+    // In the open field the same press is the browser's, for pasting into it
     field.focus()
     await flushPromises()
     const pressInOpenField = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 })

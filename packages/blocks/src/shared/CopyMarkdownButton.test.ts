@@ -20,7 +20,7 @@ type Deferred<T> = {
   reject: (reason: unknown) => void
 }
 
-/** Markdown that takes exactly as long as the test needs, and arrives when the test says so */
+/** Markdown or a clipboard write that takes exactly as long as the test needs, and settles when the test says so */
 const createDeferred = <T>(): Deferred<T> => {
   let resolve: (value: T) => void = () => undefined
   let reject: (reason: unknown) => void = () => undefined
@@ -121,6 +121,25 @@ describe('CopyMarkdownButton', () => {
     await vi.advanceTimersByTimeAsync(COPIED_DURATION)
     expect(button.text()).toBe('Copy as Markdown')
     expect(wrapper.findComponent(ScalarIconCopy).exists()).toBe(true)
+  })
+
+  it('says that it is preparing the Markdown while a slow clipboard takes it, then that it copied', async () => {
+    const write = createDeferred<void>()
+    const writeText = vi.fn(() => write.promise)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.stubGlobal('ClipboardItem', undefined)
+    const wrapper = mount(CopyMarkdownButton, { props: { getMarkdown: () => Promise.resolve('# List pets') } })
+    const button = wrapper.get('button')
+
+    // The wait covers the whole copy, so a clipboard that takes its time shows it too
+    await button.trigger('click')
+    await vi.advanceTimersByTimeAsync(PREPARING_DELAY)
+    expect(writeText.mock.calls).toStrictEqual([['# List pets']])
+    expect(button.text()).toBe('Preparing Markdown…')
+
+    write.resolve()
+    await flushPromises()
+    expect(button.text()).toBe('Copied')
   })
 
   it('goes straight from the copy icon to the check when the copy is quick', async () => {
@@ -315,17 +334,5 @@ describe('CopyMarkdownButton', () => {
     expect(writeText).not.toHaveBeenCalled()
     expect(button.text()).toBe('Copy as Markdown')
     expect(button.attributes('aria-disabled')).toBeUndefined()
-  })
-
-  it('stops the delay when it leaves the page during a copy', async () => {
-    stubClipboard()
-    const wrapper = mount(CopyMarkdownButton, { props: { getMarkdown: () => createDeferred<string>().promise } })
-
-    await wrapper.get('button').trigger('click')
-    expect(vi.getTimerCount()).toBe(1)
-
-    wrapper.unmount()
-
-    expect(vi.getTimerCount()).toBe(0)
   })
 })

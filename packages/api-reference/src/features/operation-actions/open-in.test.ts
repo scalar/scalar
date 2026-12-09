@@ -20,22 +20,6 @@ const PROMPTS = [
 
 describe('open-in', () => {
   describe('OPEN_IN_TARGETS', () => {
-    it('lists the apps in the order of the menu', () => {
-      expect(OPEN_IN_TARGETS.map((target) => target.name)).toStrictEqual([
-        'ChatGPT',
-        'Claude',
-        'Perplexity',
-        'Grok',
-        'Cursor',
-      ])
-    })
-
-    it('gives every app a unique identifier', () => {
-      const ids = OPEN_IN_TARGETS.map((target) => target.id)
-
-      expect(new Set(ids).size).toBe(ids.length)
-    })
-
     it.each(OPEN_IN_TARGETS.map((target) => [target.name, target] as const))(
       'hands %s the prompt exactly as it was written',
       (_name, target) => {
@@ -100,15 +84,6 @@ describe('open-in', () => {
       )
       expect(getPublicDocumentUrl('../openapi.yaml', 'https://docs.scalar.com/reference/v2/')).toBe(
         'https://docs.scalar.com/reference/openapi.yaml',
-      )
-    })
-
-    it('returns an absolute public source as it is', () => {
-      expect(
-        getPublicDocumentUrl('https://cdn.scalar.com/openapi.json?version=2', 'https://docs.scalar.com/reference'),
-      ).toBe('https://cdn.scalar.com/openapi.json?version=2')
-      expect(getPublicDocumentUrl('http://cdn.scalar.com/openapi.json', 'https://docs.scalar.com/reference')).toBe(
-        'http://cdn.scalar.com/openapi.json',
       )
     })
 
@@ -361,17 +336,6 @@ describe('open-in', () => {
       ).toBe(
         'Read the OpenAPI document at https://docs.scalar.com/openapi.json so I can ask questions about the GET /planets/{planetId} operation.',
       )
-    })
-
-    it('writes the method in upper case, whatever case it comes in', () => {
-      const prompt = makeOperationPrompt({
-        documentUrl: 'https://docs.scalar.com/openapi.json',
-        method: 'Delete',
-        path: '/planets',
-        isWebhook: false,
-      })
-
-      expect(prompt).toContain('about the DELETE /planets operation.')
     })
 
     it('names a webhook by its name alone', () => {

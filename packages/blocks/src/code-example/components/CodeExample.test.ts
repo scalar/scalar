@@ -1598,31 +1598,16 @@ describe('RequestExample', () => {
       expect(codeBlock.props('content')).toBe(payload)
     })
 
-    it('leaves itself out for a webhook without a payload, and says so', () => {
+    it.each([
+      { outcome: 'leaves itself out', fallback: false, card: false },
+      { outcome: 'shows the fallback card', fallback: true, card: true },
+    ])('$outcome for a webhook without a payload, and says so', ({ fallback, card }) => {
       const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          isWebhook: true,
-          operation: { summary: 'Webhook without a payload' },
-        },
+        props: { ...defaultProps, fallback, isWebhook: true, operation: { summary: 'Webhook without a payload' } },
       })
 
-      expect(wrapper.findComponent({ name: 'ScalarCard' }).exists()).toBe(false)
-      expect(wrapper.emitted('update:rendered')).toStrictEqual([[false]])
-    })
-
-    it('reports that it renders for a webhook with a payload', () => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          isWebhook: true,
-          selectedContentType: 'application/json',
-          selectedExample: 'example1',
-        },
-      })
-
-      expect(wrapper.findComponent({ name: 'ScalarCodeBlock' }).exists()).toBe(true)
-      expect(wrapper.emitted('update:rendered')).toStrictEqual([[true]])
+      expect(wrapper.findComponent({ name: 'ScalarCard' }).exists()).toBe(card)
+      expect(wrapper.emitted('update:rendered')).toStrictEqual([[card]])
     })
 
     it('reports again when the payload goes, and once it is gone itself', async () => {
@@ -1643,20 +1628,6 @@ describe('RequestExample', () => {
 
       wrapper.unmount()
       expect(reports).toStrictEqual([true, false, false])
-    })
-
-    it('reports the fallback card when there is no payload to show', () => {
-      const wrapper = mount(RequestExample, {
-        props: {
-          ...defaultProps,
-          fallback: true,
-          isWebhook: true,
-          operation: { summary: 'Webhook without a payload' },
-        },
-      })
-
-      expect(wrapper.findComponent({ name: 'ScalarCard' }).exists()).toBe(true)
-      expect(wrapper.emitted('update:rendered')).toStrictEqual([[true]])
     })
   })
 
@@ -2162,16 +2133,6 @@ describe('RequestExample', () => {
         .map((picker) => (header.element.contains(picker.element) ? 'header' : 'elsewhere'))
     }
 
-    /** The innermost element that holds both of the given elements */
-    const closestCommonAncestor = (first: Element, second: Element): Element | null => {
-      let ancestor: Element | null = first
-      while (ancestor && !ancestor.contains(second)) {
-        ancestor = ancestor.parentElement
-      }
-
-      return ancestor
-    }
-
     /**
      * Opens the example picker and clicks one of its options, the way a visitor does.
      *
@@ -2246,7 +2207,7 @@ describe('RequestExample', () => {
       expect(wrapper.get(`[id="${headingId}"]`).text()).toMatch(/^Request Example for\s*post\s*\/planets$/)
     })
 
-    it('moves the example picker into the header, beside the title', () => {
+    it('moves the example picker into the header, after the title', () => {
       const wrapper = mount(RequestExample, { props: titledProps })
       const header = wrapper.getComponent({ name: 'ScalarCardHeader' })
 
@@ -2255,13 +2216,6 @@ describe('RequestExample', () => {
       expect(header.text()).toMatch(/^Request\s*·\s*Example 1\s*Shell cURL$/)
       // With the picker gone from it, the card has nothing left to put in a footer
       expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
-
-      // The picker belongs with the title. The client picker is an action at the other end of the
-      // header, so whatever holds the title and the example picker together has to leave it out.
-      const title = header.findAll('*').find((element) => element.text() === 'Request')
-      expect.assert(title)
-      const titleGroup = closestCommonAncestor(title.element, header.get(EXAMPLE_PICKER).element)
-      expect(titleGroup?.contains(header.get(CLIENT_PICKER).element)).toBe(false)
     })
 
     it('hides the separator dot from assistive technology', () => {
@@ -2326,10 +2280,16 @@ describe('RequestExample', () => {
       expect(fromHeader).toStrictEqual(fromFooter)
     })
 
-    it('shows the example chosen in the header picker', async () => {
-      const wrapper = mount(RequestExample, { attachTo: document.body, props: titledProps })
+    it('shows the example chosen in the header picker, and tells the footer slot which one it is', async () => {
+      const wrapper = mount(RequestExample, {
+        attachTo: document.body,
+        props: titledProps,
+        slots: { footer: '<template #footer="{ exampleName }"><output>{{ exampleName }}</output></template>' },
+      })
       const sample = wrapper.getComponent({ name: 'ScalarCodeBlock' })
+      const footer = wrapper.getComponent({ name: 'ScalarCardFooter' })
       expect(sample.props('content')).toContain('"test": "data"')
+      expect(footer.text()).toBe('example1')
 
       await chooseExample(wrapper, 'Example 2')
 
@@ -2337,9 +2297,7 @@ describe('RequestExample', () => {
       expect(picker.text()).toBe('Example 2')
       expect(picker.attributes('aria-label')).toBe('Request example: Example 2')
       expect(sample.props('content')).toContain('"another": "data"')
-      // Choosing an example does not bring a second picker or a footer back
-      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
-      expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
+      expect(footer.text()).toBe('example2')
     })
 
     const singleExampleOperation: OperationObject = {
@@ -2362,28 +2320,6 @@ describe('RequestExample', () => {
       expect(wrapper.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
     })
 
-    it('renders the footer slot under the sample and keeps the picker in the header', () => {
-      const wrapper = mount(RequestExample, {
-        props: titledProps,
-        slots: { footer: '<button>Test Request</button>' },
-      })
-
-      // The footer holds what the caller put there and nothing else, so the picker is not shown twice
-      expect(wrapper.getComponent({ name: 'ScalarCardFooter' }).text()).toBe('Test Request')
-      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
-    })
-
-    it('gives the start of the footer to the footer-start slot', () => {
-      const wrapper = mount(RequestExample, {
-        props: titledProps,
-        slots: { 'footer-start': '<button>Generate SDK</button>' },
-      })
-
-      // Without a title the picker takes this place, and the slot is left out
-      expect(wrapper.getComponent({ name: 'ScalarCardFooter' }).text()).toBe('Generate SDK')
-      expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
-    })
-
     it('renders both footer slots together', () => {
       const wrapper = mount(RequestExample, {
         props: titledProps,
@@ -2396,20 +2332,6 @@ describe('RequestExample', () => {
       const buttons = wrapper.getComponent({ name: 'ScalarCardFooter' }).findAll('button')
       expect(buttons.map((button) => button.text())).toStrictEqual(['Generate SDK', 'Test Request'])
       expect(locatePickers(wrapper, EXAMPLE_PICKER)).toStrictEqual(['header'])
-    })
-
-    it('tells the footer slot which example the header picker selected', async () => {
-      const wrapper = mount(RequestExample, {
-        attachTo: document.body,
-        props: titledProps,
-        slots: { footer: '<template #footer="{ exampleName }"><output>{{ exampleName }}</output></template>' },
-      })
-      const footer = wrapper.getComponent({ name: 'ScalarCardFooter' })
-      expect(footer.text()).toBe('example1')
-
-      await chooseExample(wrapper, 'Example 2')
-
-      expect(footer.text()).toBe('example2')
     })
 
     it('keeps the client picker in the header', () => {

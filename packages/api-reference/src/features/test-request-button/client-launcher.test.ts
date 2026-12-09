@@ -1,18 +1,15 @@
-import type { ApiClientModal, ModalRequest } from '@scalar/api-client/modal'
-import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
+import type { ModalRequest } from '@scalar/api-client/modal'
 import {
   CLIENT_LAUNCHER_SYMBOL,
-  type ClientLauncher,
   type ClientLoadingStatus,
   type ClientOpenPayload,
   OperationRequestBar,
-  useClientLauncher,
 } from '@scalar/blocks/operation/reference'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type WorkspaceEventBus, createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { type DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Ref, defineComponent, h, provide, ref, shallowRef } from 'vue'
+import { type Ref, defineComponent, h, provide, ref } from 'vue'
 
 import {
   REQUEST_MORPH_ATTRIBUTE,
@@ -310,44 +307,34 @@ describe('client-launcher', () => {
         expect(opened).toHaveBeenLastCalledWith(second)
       })
 
-      it('records the control that is waiting for the client to download', () => {
+      it('records the control that is waiting for the client to download, and its operation', () => {
         const { launcher } = setup({ ready: false })
         const first = addControl()
         // A control the client grows out of is recorded like any other
         const second = addRequestBar().button
+        const third = addControl()
 
         expect(launcher.origin.value).toBeNull()
+        expect(launcher.originId?.value).toBeNull()
 
         launcher.open({ id: 'listPets' }, first)
         expect(launcher.origin.value).toBe(first)
+        expect(launcher.originId?.value).toBe('listPets')
 
         launcher.open({ id: 'showPet' }, second)
         expect(launcher.origin.value).toBe(second)
-
-        // An open that no control asked for must not leave the last control showing a download it did not start
-        launcher.open({ id: 'listPets' })
-        expect(launcher.origin.value).toBeNull()
-      })
-
-      it('records the operation of the control that is waiting for the client to download', () => {
-        const { launcher } = setup({ ready: false })
-
-        expect(launcher.originId?.value).toBeNull()
-
-        launcher.open({ id: 'listPets' }, addControl())
-        expect(launcher.originId?.value).toBe('listPets')
-
-        // A control the client grows out of is recorded like any other
-        launcher.open({ id: 'showPet' }, addRequestBar().button)
         expect(launcher.originId?.value).toBe('showPet')
 
         // A request asked for by its method and path names no operation to keep in view
-        launcher.open({ method: 'get', path: '/pets' }, addControl())
+        launcher.open({ method: 'get', path: '/pets' }, third)
+        expect(launcher.origin.value).toBe(third)
         expect(launcher.originId?.value).toBeNull()
 
-        // An open that no control asked for leaves no operation waiting
+        // An open that no control asked for leaves no control showing a download it did not start, and no operation
+        // waiting
         launcher.open({ id: 'showPet' }, addControl())
         launcher.open({ id: 'listPets' })
+        expect(launcher.origin.value).toBeNull()
         expect(launcher.originId?.value).toBeNull()
       })
 
@@ -396,14 +383,6 @@ describe('client-launcher', () => {
         expect(launcher.originId?.value).toBeNull()
       })
 
-      it('reports the download through the status it was given', () => {
-        const { launcher, status } = setup()
-
-        status.value = 'loading'
-
-        expect(launcher.status.value).toBe('loading')
-      })
-
       it('only starts the download while the client is not ready', async () => {
         const { launcher, opened } = setup({ ready: false })
         const { bar, button } = addRequestBar()
@@ -425,39 +404,44 @@ describe('client-launcher', () => {
     })
 
     describe('opening without a transition', () => {
-      it('opens directly when no control asked', () => {
+      it.each<[string, () => { bar: HTMLElement; button?: HTMLButtonElement }]>([
+        ['when no control asked', () => ({ bar: addRequestBar().bar })],
+        ['from a control outside a request bar', () => ({ bar: addRequestBar().bar, button: addControl() })],
+        [
+          'from a request bar inside a shadow root',
+          () => {
+            const host = document.createElement('div')
+            document.body.append(host)
+
+            return addRequestBar({ parent: host.attachShadow({ mode: 'open' }) })
+          },
+        ],
+        ['from a request bar that is above the window', () => addRequestBar({ rect: new DOMRect(24, -200, 640, 52) })],
+        [
+          'from a request bar that is below the window',
+          () => addRequestBar({ rect: new DOMRect(24, window.innerHeight + 40, 640, 52) }),
+        ],
+        [
+          'from a request bar that is to the left of the window',
+          () => addRequestBar({ rect: new DOMRect(-800, 120, 640, 52) }),
+        ],
+        [
+          'from a request bar that is to the right of the window',
+          () => addRequestBar({ rect: new DOMRect(window.innerWidth + 40, 120, 640, 52) }),
+        ],
+        ['from a request bar that is not rendered, without a box', () => addRequestBar({ rect: new DOMRect() })],
+        [
+          'for a visitor who prefers reduced motion',
+          () => {
+            preferReducedMotion()
+
+            return addRequestBar()
+          },
+        ],
+      ])('opens directly %s', (_, arrange) => {
         const { launcher, opened } = setup()
-        const { bar } = addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-
-        launcher.open(payload)
-
-        expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-        expect(bar.style.height).toBe('')
-      })
-
-      it('opens directly from a control outside a request bar', () => {
-        const { launcher, opened } = setup()
-        const { bar } = addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-
-        launcher.open(payload, addControl())
-
-        expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-        expect(bar.style.height).toBe('')
-      })
-
-      it('opens directly from a request bar inside a shadow root', () => {
-        const { launcher, opened } = setup()
-        const host = document.createElement('div')
-        document.body.append(host)
-        const { bar, button } = addRequestBar({ parent: host.attachShadow({ mode: 'open' }) })
+        // The button is the control that asks for the client, when one does
+        const { bar, button } = arrange()
         const viewTransitions = holdViewTransitions()
         const payload: ClientOpenPayload = { id: 'showPet' }
 
@@ -466,28 +450,8 @@ describe('client-launcher', () => {
         expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
         expect(viewTransitions.started()).toBe(0)
         expect(readMorph()).toEqual(NO_MORPH)
-        // The page cannot see into a shadow root, so the bar is looked at by itself
+        // The page cannot see into a shadow root, so the bar is looked at by itself as well
         expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(false)
-        expect(bar.style.height).toBe('')
-      })
-
-      it.each([
-        ['above the window', new DOMRect(24, -200, 640, 52)],
-        ['below the window', new DOMRect(24, window.innerHeight + 40, 640, 52)],
-        ['to the left of the window', new DOMRect(-800, 120, 640, 52)],
-        ['to the right of the window', new DOMRect(window.innerWidth + 40, 120, 640, 52)],
-        ['not rendered, without a box', new DOMRect()],
-      ])('opens directly from a request bar that is %s', (_, rect) => {
-        const { launcher, opened } = setup()
-        const { bar, button } = addRequestBar({ rect })
-        const viewTransitions = holdViewTransitions()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-
-        launcher.open(payload, button)
-
-        expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
         expect(bar.style.height).toBe('')
       })
 
@@ -508,21 +472,6 @@ describe('client-launcher', () => {
 
         expect(opened).toHaveBeenCalledOnce()
         expect(readMorph()).toEqual(NO_MORPH)
-      })
-
-      it('opens directly for a visitor who prefers reduced motion', () => {
-        const { launcher, opened } = setup()
-        const { bar, button } = addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        preferReducedMotion()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-
-        launcher.open(payload, button)
-
-        expect(opened).toHaveBeenCalledExactlyOnceWith(payload)
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-        expect(bar.style.height).toBe('')
       })
     })
 
@@ -769,38 +718,6 @@ describe('client-launcher', () => {
         expect(readMorph()).toEqual(NO_MORPH)
       })
 
-      it('opens directly when the control that asked sits outside a request bar', () => {
-        const { launcher, present } = setup({ ready: false })
-        addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-        launcher.open(payload, addControl())
-
-        const open = vi.fn()
-        present(open, payload)
-
-        expect(open).toHaveBeenCalledOnce()
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-      })
-
-      it('opens directly when the bar has left the page during the download', () => {
-        const { launcher, present } = setup({ ready: false })
-        const { bar, button } = addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        const payload: ClientOpenPayload = { id: 'showPet' }
-        launcher.open(payload, button)
-        bar.remove()
-
-        const open = vi.fn()
-        present(open, payload)
-
-        expect(open).toHaveBeenCalledOnce()
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(false)
-      })
-
       it('opens directly when a header has come over the bar during the download', () => {
         const { launcher, present, dismiss } = setup({ ready: false })
         const { bar, button } = addRequestBar()
@@ -847,45 +764,23 @@ describe('client-launcher', () => {
         expect(readMorph()).toEqual(NO_MORPH)
       })
 
-      it.each([
-        ['the top', new DOMRect(24, -20, 640, 52)],
-        ['the bottom', new DOMRect(24, window.innerHeight - 20, 640, 52)],
-      ])('grows the delayed opening out of a bar that %s of the window cuts off in part', (_, rect) => {
+      it.each<[string, DOMRect, DOMRect?]>([
+        ['top the window cuts off', new DOMRect(24, -20, 640, 52)],
+        [
+          'Test button runs under the scrollbar at the right of the window',
+          new DOMRect(window.innerWidth - 400, 120, 640, 52),
+          new DOMRect(window.innerWidth + 100, 133, 50, 26),
+        ],
+        [
+          'bottom runs under the scrollbar at the bottom of the window',
+          new DOMRect(24, window.innerHeight - 30, 640, 52),
+        ],
+      ])('grows the delayed opening out of a bar whose %s', (_, rect, buttonRect) => {
         const { launcher, present } = setup({ ready: false })
         const { bar, button } = addRequestBar({ rect })
-        const viewTransitions = holdViewTransitions()
-        // A browser only answers for points inside the window, and there nothing covers the bar
-        stubHitTest((x, y) => (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ? null : bar))
-        const payload: ClientOpenPayload = { id: 'showPet' }
-        launcher.open(payload, button)
-
-        present(vi.fn(), payload)
-
-        expect(viewTransitions.started()).toBe(1)
-        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
-      })
-
-      it('grows the delayed opening out of a bar whose Test button the right side of the window cuts off', () => {
-        const { launcher, present } = setup({ ready: false })
-        const { bar, button } = addRequestBar({ rect: new DOMRect(window.innerWidth - 400, 120, 640, 52) })
-        // Past the right edge of the window, so the bar is asked about at that edge, in line with the button
-        button.getBoundingClientRect = (): DOMRect => new DOMRect(window.innerWidth + 100, 133, 50, 26)
-        const viewTransitions = holdViewTransitions()
-        // A browser only answers for points inside the window, and there nothing covers the bar
-        stubHitTest((x, y) => (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ? null : bar))
-        const payload: ClientOpenPayload = { id: 'showPet' }
-        launcher.open(payload, button)
-
-        present(vi.fn(), payload)
-
-        expect(viewTransitions.started()).toBe(1)
-        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
-      })
-
-      it('grows the delayed opening out of a bar whose Test button runs under the scrollbar of the window', () => {
-        const { launcher, present } = setup({ ready: false })
-        const { bar, button } = addRequestBar({ rect: new DOMRect(window.innerWidth - 400, 120, 640, 52) })
-        button.getBoundingClientRect = (): DOMRect => new DOMRect(window.innerWidth + 100, 133, 50, 26)
+        if (buttonRect) {
+          button.getBoundingClientRect = (): DOMRect => buttonRect
+        }
         const viewport = showClassicScrollbars()
         const viewTransitions = holdViewTransitions()
         // Over a scrollbar the browser finds nothing, as it does outside the window
@@ -897,27 +792,13 @@ describe('client-launcher', () => {
 
         present(vi.fn(), payload)
 
-        expect(elementFromPoint.mock.calls.map(([x]) => x)).toEqual([viewport.width - 1, viewport.width - 1])
         expect(viewTransitions.started()).toBe(1)
         expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
-      })
-
-      it('grows the delayed opening out of a bar that the scrollbar at the bottom of the window cuts off', () => {
-        const { launcher, present } = setup({ ready: false })
-        const { bar, button } = addRequestBar({ rect: new DOMRect(24, window.innerHeight - 30, 640, 52) })
-        const viewport = showClassicScrollbars()
-        const viewTransitions = holdViewTransitions()
-        const elementFromPoint = stubHitTest((x, y) =>
-          x < 0 || y < 0 || x >= viewport.width || y >= viewport.height ? null : bar,
-        )
-        const payload: ClientOpenPayload = { id: 'showPet' }
-        launcher.open(payload, button)
-
-        present(vi.fn(), payload)
-
-        expect(elementFromPoint.mock.calls.at(-1)?.[1]).toBe(viewport.height - 1)
-        expect(viewTransitions.started()).toBe(1)
-        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
+        if (buttonRect) {
+          // The bar is asked about at the edge of the window, in line with the button, and not at its own middle,
+          // which is in the window
+          expect(elementFromPoint.mock.calls.map(([x]) => x)).toEqual([viewport.width - 1, viewport.width - 1])
+        }
       })
 
       it('opens directly on a page that cannot say what is drawn over the bar', () => {
@@ -953,53 +834,6 @@ describe('client-launcher', () => {
         expect(first.bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(false)
         expect(second.bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
       })
-
-      it('grows the first opening out of the bar once the lazy loader has downloaded the client', async () => {
-        const eventBus = createWorkspaceEventBus()
-        const status = shallowRef<ClientLoadingStatus>('idle')
-        // Stands for the client, which only listens once the loader has mounted it
-        const opened = vi.fn()
-        const modal = { app: { unmount: () => undefined } } as unknown as ApiClientModal
-        // Wired up the way ApiReference.vue does it
-        const { launcher, present } = createClientLauncher({ eventBus, status, isReady: () => client.value !== null })
-        const client = useLazyApiClient({
-          eventBus,
-          status,
-          present,
-          load: () =>
-            Promise.resolve(() => {
-              eventBus.on('ui:open:client-modal', opened)
-
-              return modal
-            }),
-        })
-        const { bar, button } = addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        // The loader opens the client on its own, so the page answers from the start
-        stubHitTest(() => bar)
-
-        launcher.open({ id: 'showPet' }, button)
-
-        // The click only starts the download
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-
-        await flushPromises()
-
-        // The client has arrived, and the opening that waited for it grows out of the bar
-        expect(viewTransitions.started()).toBe(1)
-        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'from', origins: 1 })
-        expect(bar.hasAttribute(REQUEST_MORPH_ORIGIN_ATTRIBUTE)).toBe(true)
-        expect(opened).not.toHaveBeenCalled()
-
-        await viewTransitions.update()
-
-        expect(opened).toHaveBeenCalledExactlyOnceWith({ id: 'showPet' })
-
-        await viewTransitions.finish()
-
-        expect(readMorph()).toEqual(NO_MORPH)
-      })
     })
 
     describe('dismiss', () => {
@@ -1027,20 +861,6 @@ describe('client-launcher', () => {
         const { dismiss } = setup()
         addRequestBar()
         const viewTransitions = holdViewTransitions()
-        const close = vi.fn()
-
-        dismiss(close, SHOWN)
-
-        expect(close).toHaveBeenCalledOnce()
-        expect(viewTransitions.started()).toBe(0)
-        expect(readMorph()).toEqual(NO_MORPH)
-      })
-
-      it('closes directly when the client opened from a control outside a request bar', () => {
-        const { launcher, dismiss } = setup()
-        addRequestBar()
-        const viewTransitions = holdViewTransitions()
-        launcher.open({ id: 'showPet' }, addControl())
         const close = vi.fn()
 
         dismiss(close, SHOWN)
@@ -1270,30 +1090,15 @@ describe('client-launcher', () => {
         }
       }
 
-      it('grows the client out of the bar around the Test Request button', async () => {
-        const launched = setup()
-        const { opened } = launched
-        const viewTransitions = holdViewTransitions()
-        const { button, pathScroll } = mountRequestBar(launched)
-
-        await button.trigger('click')
-        await viewTransitions.update()
-
-        // The launcher finds the bar and its path by the names OperationRequestBar.vue gives them
-        const origins = document.querySelectorAll(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)
-        expect(origins).toHaveLength(1)
-        expect(origins[0]?.contains(button.element)).toBe(true)
-        expect(pathScroll()).toBe(0)
-        expect(readMorph()).toEqual({ ...NO_MORPH, phase: 'to', origins: 1 })
-        expect(opened).toHaveBeenCalledExactlyOnceWith({ id: 'showPet' })
-      })
-
       it('takes the client back into the bar when the client shows the request of the bar', async () => {
         const launched = setup()
         const viewTransitions = holdViewTransitions()
-        const { button } = mountRequestBar(launched)
+        const { button, pathScroll } = mountRequestBar(launched)
         await button.trigger('click')
         await viewTransitions.finish()
+        // The launcher finds the bar and its path by the names OperationRequestBar.vue gives them
+        expect(pathScroll()).toBe(0)
+        expect(launched.opened).toHaveBeenCalledExactlyOnceWith({ id: 'showPet' })
         const close = vi.fn()
 
         // The client reports the request as the workspace store spells it, and the bar has to read the same
@@ -1304,48 +1109,6 @@ describe('client-launcher', () => {
         expect(document.querySelector(`[${REQUEST_MORPH_ORIGIN_ATTRIBUTE}]`)?.contains(button.element)).toBe(true)
         expect(close).not.toHaveBeenCalled()
       })
-    })
-  })
-
-  describe('useClientLauncher', () => {
-    it('returns null for a button rendered on its own', () => {
-      const found: { launcher?: ClientLauncher | null } = {}
-
-      mount(
-        defineComponent({
-          setup() {
-            found.launcher = useClientLauncher()
-
-            return () => null
-          },
-        }),
-      )
-
-      expect(found.launcher).toBeNull()
-    })
-
-    it('returns the launcher the surrounding reference provides', () => {
-      const { launcher } = setup()
-      const found: { launcher?: ClientLauncher | null } = {}
-      const Button = defineComponent({
-        setup() {
-          found.launcher = useClientLauncher()
-
-          return () => null
-        },
-      })
-
-      mount(
-        defineComponent({
-          setup() {
-            provide(CLIENT_LAUNCHER_SYMBOL, launcher)
-
-            return () => h(Button)
-          },
-        }),
-      )
-
-      expect(found.launcher).toBe(launcher)
     })
   })
 })

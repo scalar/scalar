@@ -1,12 +1,10 @@
 import { join } from 'node:path'
 
 import { type FrameLocator, type Locator, type Page, expect, test } from '@playwright/test'
+import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveHTMLExample } from '@test/utils/serve-example'
 
 const fixture = join(import.meta.dirname, '../fixtures/registered-header.html')
-
-const topOf = (locator: Locator): Promise<number> =>
-  locator.evaluate((element) => Math.round(element.getBoundingClientRect().top))
 
 const scrollShortPane = (page: Page, height: number): Promise<void> =>
   page.locator('#app').evaluate((element, height) => {
@@ -47,16 +45,6 @@ const selectSearchOperation = async (search: Locator, name: string): Promise<voi
   await input.press('ArrowDown')
   await input.press('Enter')
 }
-
-/** Whether a pointer reaches the element itself from its top edge to its bottom edge, with nothing drawn over it */
-const isUncovered = (locator: Locator): Promise<boolean> =>
-  locator.evaluate((element) => {
-    const { left, top, width, height } = element.getBoundingClientRect()
-    const x = left + width / 2
-    return [top + 1, top + height / 2, top + height - 1].every((y) =>
-      element.contains(element.ownerDocument.elementFromPoint(x, y)),
-    )
-  })
 
 const expectHeadingVisible = async (page: Page, name: string): Promise<void> => {
   const heading = page.getByRole('heading', { name, exact: true })

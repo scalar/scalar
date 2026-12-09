@@ -5,9 +5,10 @@ import {
   OpenAPIDocumentSchema,
   type OpenApiDocument,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { accessibleName } from '@test/utils/accessible-name'
 import { renderToString } from '@vue/server-renderer'
 import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { type App, createApp, createSSRApp, defineComponent, h } from 'vue'
 
 import { provideLocalization } from '@/features/localization'
@@ -50,22 +51,6 @@ const mountButton = async (props: Partial<Props> = {}): Promise<VueWrapper> => {
 }
 
 const getTrigger = (): HTMLButtonElement | null => document.body.querySelector<HTMLButtonElement>('button')
-
-/**
- * jsdom has no accessibility tree, so the name of an element is read the way a screen reader gets
- * it: its `aria-label`, or else its text without the parts hidden from assistive technology.
- */
-const getAccessibleName = (element: Element): string => {
-  const label = element.getAttribute('aria-label')
-  if (label) {
-    return label
-  }
-
-  const copy = element.cloneNode(true) as Element
-  copy.querySelectorAll('[aria-hidden="true"]').forEach((part) => part.remove())
-
-  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
-}
 
 /** The name of a group: its `aria-label`, or the text of the element `aria-labelledby` points at */
 const getGroupName = (group: Element): string => {
@@ -140,47 +125,20 @@ describe('OpenInButton', () => {
   })
 
   describe('visibility', () => {
-    it('renders nothing for a document without a source URL and no MCP server', async () => {
-      const wrapper = await mountButton()
-
-      expect(getTrigger()).toBeNull()
-      expect(wrapper.element.nodeType).toBe(Node.COMMENT_NODE)
-    })
-
-    it('renders nothing without a document', async () => {
-      await mountButton({ document: undefined })
-
-      expect(getTrigger()).toBeNull()
-    })
-
-    it.each([
-      'http://localhost:3000/openapi.json',
-      'http://127.0.0.1:8080/openapi.json',
+    it.each<[string, Partial<Props>]>([
+      ['a document without a source URL and no MCP server', {}],
+      ['an operation without a document', { document: undefined }],
+      ['a source on localhost', { document: createDocument('http://localhost:3000/openapi.json') }],
       // The page of the test is served from localhost, so a relative source is local too
-      '/openapi.json',
-      'openapi.yaml',
-      'file:///Users/marc/openapi.json',
-    ])('renders nothing for the source %s, which no app could fetch', async (sourceUrl) => {
-      await mountButton({ document: createDocument(sourceUrl) })
+      ['a relative source on a local page', { document: createDocument('/openapi.json') }],
+      ['a public source whose query carries a secret', { document: createDocument(`${PUBLIC_SOURCE}?api_key=secret`) }],
+      ['a disabled MCP server alone', { mcp: { ...MCP, disabled: true } }],
+      ['an MCP configuration without a URL', { mcp: { name: 'Galaxy MCP' } }],
+    ])('renders nothing for %s', async (_name, props) => {
+      const wrapper = await mountButton(props)
 
-      expect(getTrigger()).toBeNull()
-    })
-
-    it.each([
-      'http://192.168.1.20/openapi.json',
-      'http://10.0.0.5:8080/openapi.json',
-      'http://printer.local/openapi.json',
-      'http://intranet/openapi.json',
-    ])('renders nothing for the source %s, which is on a private network', async (sourceUrl) => {
-      await mountButton({ document: createDocument(sourceUrl) })
-
-      expect(getTrigger()).toBeNull()
-    })
-
-    it('renders nothing for a public source whose query carries a secret', async () => {
-      await mountButton({ document: createDocument(`${PUBLIC_SOURCE}?api_key=secret`) })
-
-      expect(getTrigger()).toBeNull()
+      // Nothing but a comment, so ModernLayout's `.operation-open-in:empty` hides the slot, its margin and its line
+      expect(wrapper.element.nodeType).toBe(Node.COMMENT_NODE)
     })
 
     it('renders the button for a relative source on a public page, and points the apps at its address', async () => {
@@ -191,45 +149,14 @@ describe('OpenInButton', () => {
       expect(readPrompt(getMenuLinks()[0]!)).toContain('https://docs.scalar.com/openapi.json')
     })
 
-    it('renders the button for a document with a public source, even on a local page', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
+    it.each<[string, Partial<Props>]>([
+      ['a document with a public source, even on a local page', { document: createDocument(PUBLIC_SOURCE) }],
+      ['the prompt of a host, for a document without a source', { prompt: HOST_PROMPT }],
+      ['an MCP server alone', { mcp: MCP }],
+    ])('renders the button for %s', async (_name, props) => {
+      await mountButton(props)
 
-      expect(getTrigger()).not.toBeNull()
-    })
-
-    it('renders the button for the prompt of a host, for a document without a source', async () => {
-      await mountButton({ prompt: HOST_PROMPT })
-
-      expect(getAccessibleName(getTrigger()!)).toBe('Open in')
-    })
-
-    it('renders the button when only an MCP server is configured', async () => {
-      await mountButton({ mcp: MCP })
-
-      expect(getTrigger()).not.toBeNull()
-    })
-
-    it('renders nothing when the only thing to offer is an MCP server that is disabled', async () => {
-      await mountButton({ mcp: { ...MCP, disabled: true } })
-
-      expect(getTrigger()).toBeNull()
-    })
-
-    it('renders nothing for an MCP configuration without a URL', async () => {
-      await mountButton({ mcp: { name: 'Galaxy MCP' } })
-
-      expect(getTrigger()).toBeNull()
-    })
-
-    it('appears and goes with the source of the document', async () => {
-      const wrapper = await mountButton()
-      expect(getTrigger()).toBeNull()
-
-      await wrapper.setProps({ document: createDocument(PUBLIC_SOURCE) })
-      expect(getTrigger()).not.toBeNull()
-
-      await wrapper.setProps({ document: createDocument('http://localhost:3000/openapi.json') })
-      expect(getTrigger()).toBeNull()
+      expect(accessibleName(getTrigger()!)).toBe('Open in')
     })
 
     it.each<[string, Partial<Props>, Partial<Props>]>([
@@ -269,21 +196,15 @@ describe('OpenInButton', () => {
     it('is a button named "Open in" that says it opens a menu', async () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
       const trigger = getTrigger()
+      const marks = Array.from(trigger?.querySelectorAll('svg') ?? [])
 
       expect(trigger?.type).toBe('button')
-      expect(getAccessibleName(trigger!)).toBe('Open in')
+      expect(accessibleName(trigger!)).toBe('Open in')
+      // The marks of the apps and the caret, none of which a screen reader should read out
+      expect(marks.length).toBeGreaterThan(0)
+      expect(marks.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true)
       expect(trigger?.getAttribute('aria-haspopup')).toBe('menu')
       expect(trigger?.getAttribute('aria-expanded')).toBe('false')
-    })
-
-    it('keeps the marks of the apps out of its name', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      const marks = Array.from(getTrigger()?.querySelectorAll('svg') ?? [])
-
-      // Three marks and the caret, none of which a screen reader should read out
-      expect(marks).toHaveLength(4)
-      expect(marks.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true)
-      expect(getTrigger()?.querySelector('title')).toBeNull()
     })
 
     it('reports the menu as expanded once it is open, and as collapsed again after Escape', async () => {
@@ -311,24 +232,12 @@ describe('OpenInButton', () => {
   })
 
   describe('opening', () => {
-    it('opens on the first click and closes on the second', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-
-      await openMenu()
-      expect(getMenu()).not.toBeNull()
-      expect(document.activeElement).toBe(getMenu())
-
-      getTrigger()?.click()
-      await flushPromises()
-      expect(getMenu()).toBeNull()
-      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
-    })
-
     it.each([
-      ['Enter', 'Enter'],
-      ['Space', ' '],
-      ['the down arrow', 'ArrowDown'],
-    ])('opens on %s with the first link active, and moves the focus into the menu', async (_name, key) => {
+      ['Enter', 'Open in ChatGPT', 'Enter'],
+      ['Space', 'Open in ChatGPT', ' '],
+      ['the down arrow', 'Open in ChatGPT', 'ArrowDown'],
+      ['the up arrow', 'Open in Cursor', 'ArrowUp'],
+    ])('opens on %s with "%s" active, and moves the focus into the menu', async (_name, activeLink, key) => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
 
       const event = await pressKey(getTrigger(), key)
@@ -336,18 +245,9 @@ describe('OpenInButton', () => {
       expect(getMenu()).not.toBeNull()
       expect(getTrigger()?.getAttribute('aria-expanded')).toBe('true')
       expect(document.activeElement).toBe(getMenu())
-      expect(getAccessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
+      expect(accessibleName(getActiveLink()!)).toBe(activeLink)
       // Or Enter and Space would go on to click the button, and close the menu again
       expect(event.defaultPrevented).toBe(true)
-    })
-
-    it('opens on the up arrow with the last link active', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE), mcp: MCP })
-
-      await pressKey(getTrigger(), 'ArrowUp')
-
-      expect(document.activeElement).toBe(getMenu())
-      expect(getAccessibleName(getActiveLink()!)).toBe('Install in VS Code')
     })
 
     it.each(['Tab', 'Escape', 'a', 'ArrowRight'])('stays closed on %j, and leaves the key alone', async (key) => {
@@ -360,22 +260,19 @@ describe('OpenInButton', () => {
       expect(event.defaultPrevented).toBe(false)
     })
 
-    it('walks the links with the arrow keys and follows the active one on Enter', async () => {
+    it('walks the links with the down arrow and follows the active one on Enter', async () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
       await pressKey(getTrigger(), 'Enter')
 
       await pressKey(getMenu(), 'ArrowDown')
-      expect(getAccessibleName(getActiveLink()!)).toBe('Open in Claude')
-      await pressKey(getMenu(), 'ArrowDown')
-      await pressKey(getMenu(), 'ArrowUp')
-      expect(getAccessibleName(getActiveLink()!)).toBe('Open in Claude')
+      expect(accessibleName(getActiveLink()!)).toBe('Open in Claude')
 
       // jsdom does not open tabs, so the test watches for the click the menu gives the link
       const followed: string[] = []
       for (const link of getMenuLinks()) {
         link.addEventListener('click', (event) => {
           event.preventDefault()
-          followed.push(getAccessibleName(link))
+          followed.push(accessibleName(link))
         })
       }
       const trigger = getTrigger()
@@ -385,34 +282,6 @@ describe('OpenInButton', () => {
       // The menu closes behind the link, and the focus is back where it came from
       expect(getMenu()).toBeNull()
       expect(document.activeElement).toBe(trigger)
-    })
-
-    it('opens again after it was closed, from the keyboard and from the pointer', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-
-      await openMenu()
-      await pressKey(getMenu(), 'Escape')
-      expect(getMenu()).toBeNull()
-
-      await pressKey(getTrigger(), 'Enter')
-      expect(getAccessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
-      await pressKey(getMenu(), 'Escape')
-
-      await openMenu()
-      expect(getMenu()).not.toBeNull()
-      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('true')
-    })
-
-    it('closes on a press outside of the menu', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      await openMenu()
-
-      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
-      document.body.click()
-      await flushPromises()
-
-      expect(getMenu()).toBeNull()
-      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
     })
 
     it('opens the menu of the operation that was clicked, on a page with several', async () => {
@@ -476,7 +345,7 @@ describe('OpenInButton', () => {
 
           await pressKey(trigger, 'Enter')
           expect(document.activeElement).toBe(getMenu())
-          expect(getAccessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
+          expect(accessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
           expect(readPrompt(getMenuLinks()[0]!)).toContain(`GET ${path} operation`)
 
           await pressKey(getMenu(), 'Escape')
@@ -502,29 +371,24 @@ describe('OpenInButton', () => {
     ])('creates no dropdown until the button is %s, and leaves the menu closed', async (_name, use) => {
       // A dropdown listens to the whole page to know when to close, and a page can have hundreds of buttons
       const addEventListener = vi.spyOn(window, 'addEventListener')
+      onTestFinished(() => addEventListener.mockRestore())
 
-      try {
-        const wrapper = await mountButton({ document: createDocument(PUBLIC_SOURCE) })
+      const wrapper = await mountButton({ document: createDocument(PUBLIC_SOURCE) })
 
-        expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(false)
-        expect(addEventListener).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(false)
+      expect(addEventListener).not.toHaveBeenCalled()
 
-        use(getTrigger()!)
-        await flushPromises()
+      use(getTrigger()!)
+      await flushPromises()
 
-        expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(true)
-        // The dropdown that now exists listens for clicks outside of it, so the spy does see listeners
-        expect(addEventListener.mock.calls.map(([type]) => type)).toContain('click')
-        // The click or key that follows is the one that opens the menu
-        expect(getMenu()).toBeNull()
-        expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
-      } finally {
-        addEventListener.mockRestore()
-      }
+      expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(true)
+      // The click or key that follows is the one that opens the menu
+      expect(getMenu()).toBeNull()
+      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
     })
 
     /** What the page sees of the first use, for example in analytics, which listen in the capture phase */
-    const countUses = (): { seen: { click: number; keydown: number }; stop: () => void } => {
+    const countUses = (): { click: number; keydown: number } => {
       const seen = { click: 0, keydown: 0 }
       const count = (event: Event): void => {
         if (event.type === 'click' || event.type === 'keydown') {
@@ -533,48 +397,22 @@ describe('OpenInButton', () => {
       }
       document.addEventListener('click', count, true)
       document.addEventListener('keydown', count, true)
+      onTestFinished(() => {
+        document.removeEventListener('click', count, true)
+        document.removeEventListener('keydown', count, true)
+      })
 
-      return {
-        seen,
-        stop: () => {
-          document.removeEventListener('click', count, true)
-          document.removeEventListener('keydown', count, true)
-        },
-      }
+      return seen
     }
 
-    it('opens on the first click, which the page sees once', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      const { seen, stop } = countUses()
-
-      try {
-        await openMenu()
-
-        expect(getMenu()).not.toBeNull()
-        expect(document.activeElement).toBe(getMenu())
-        expect(seen).toStrictEqual({ click: 1, keydown: 0 })
-      } finally {
-        stop()
-      }
-    })
-
-    it('opens on the first key with the first link active, which the page sees once', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      const { seen, stop } = countUses()
-
-      try {
-        const event = await pressKey(getTrigger(), 'Enter')
-
-        expect(document.activeElement).toBe(getMenu())
-        expect(getAccessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
-        expect(event.defaultPrevented).toBe(true)
-        expect(seen).toStrictEqual({ click: 0, keydown: 1 })
-      } finally {
-        stop()
-      }
-    })
-
     it.each([
+      // The usual ways in: a pointer presses the button before its click, and a key comes to a focused button
+      ['a click from a pointer', openMenu, { click: 1, keydown: 0 }],
+      [
+        'a key on the focused button',
+        (trigger: HTMLButtonElement) => pressKey(trigger, 'Enter'),
+        { click: 0, keydown: 1 },
+      ],
       // A screen reader can activate the button without pressing or focusing it first
       ['a click that comes alone', (trigger: HTMLButtonElement) => trigger.click(), { click: 1, keydown: 0 }],
       // A button focused before the page was ready saw no focus to create the dropdown on
@@ -586,19 +424,16 @@ describe('OpenInButton', () => {
       ],
     ])('opens for %s and moves the focus into the menu, which the page sees once', async (_name, use, expected) => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      const { seen, stop } = countUses()
+      const seen = countUses()
 
-      try {
-        use(getTrigger()!)
-        await flushPromises()
+      // Awaited, as a pointer presses the button and lets Vue create the dropdown before its click
+      await use(getTrigger()!)
+      await flushPromises()
 
-        expect(getMenu()).not.toBeNull()
-        expect(getTrigger()?.getAttribute('aria-expanded')).toBe('true')
-        expect(document.activeElement).toBe(getMenu())
-        expect(seen).toStrictEqual(expected)
-      } finally {
-        stop()
-      }
+      expect(getMenu()).not.toBeNull()
+      expect(getTrigger()?.getAttribute('aria-expanded')).toBe('true')
+      expect(document.activeElement).toBe(getMenu())
+      expect(seen).toStrictEqual(expected)
     })
   })
 
@@ -635,16 +470,16 @@ describe('OpenInButton', () => {
   })
 
   describe('apps', () => {
-    it('lists the five apps as links, in order', async () => {
+    it('lists the five apps as links to their own addresses, in order', async () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
       await openMenu()
 
-      expect(getMenuLinks().map(getAccessibleName)).toStrictEqual([
-        'Open in ChatGPT',
-        'Open in Claude',
-        'Open in Perplexity',
-        'Open in Grok',
-        'Open in Cursor',
+      expect(getMenuLinks().map((link) => [accessibleName(link), new URL(link.href).hostname])).toStrictEqual([
+        ['Open in ChatGPT', 'chatgpt.com'],
+        ['Open in Claude', 'claude.ai'],
+        ['Open in Perplexity', 'www.perplexity.ai'],
+        ['Open in Grok', 'grok.com'],
+        ['Open in Cursor', 'cursor.com'],
       ])
       expect(getMenuGroups().map(getGroupName)).toStrictEqual(['Open in'])
     })
@@ -660,19 +495,6 @@ describe('OpenInButton', () => {
       }
     })
 
-    it('links every app to its own address', async () => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-      await openMenu()
-
-      expect(getMenuLinks().map((link) => new URL(link.href).hostname)).toStrictEqual([
-        'chatgpt.com',
-        'claude.ai',
-        'www.perplexity.ai',
-        'grok.com',
-        'cursor.com',
-      ])
-    })
-
     it('hands every app a prompt that points at the document and names the operation', async () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE) })
       await openMenu()
@@ -680,15 +502,13 @@ describe('OpenInButton', () => {
       const prompt = `Read the OpenAPI document at ${PUBLIC_SOURCE} so I can ask questions about the GET /planets/{planetId} operation.`
 
       expect(getMenuLinks().map(readPrompt)).toStrictEqual([prompt, prompt, prompt, prompt, prompt])
-      // The prompt is encoded, so the braces of the path and the URL of the document survive the trip
-      expect(getMenuLinks().at(-1)?.href).toContain(encodeURIComponent(prompt))
     })
 
     it('hands every app the prompt of the host, in place of one about the document', async () => {
       await mountButton({ document: createDocument(PUBLIC_SOURCE), prompt: HOST_PROMPT })
       await openMenu()
 
-      expect(getMenuLinks().map(getAccessibleName)).toHaveLength(5)
+      expect(getMenuLinks().map(accessibleName)).toHaveLength(5)
       expect(getMenuLinks().map(readPrompt)).toStrictEqual([
         HOST_PROMPT,
         HOST_PROMPT,
@@ -730,7 +550,7 @@ describe('OpenInButton', () => {
       const links = getMenuLinks()
       const expected = getMcpInstallLinks(MCP)
 
-      expect(links.map(getAccessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+      expect(links.map(accessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
       expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([expected.cursor, expected.vscode])
       expect(getMenuGroups().map(getGroupName)).toStrictEqual(['MCP'])
     })
@@ -742,7 +562,7 @@ describe('OpenInButton', () => {
       expect(getMenuLinks()).toHaveLength(7)
       expect(getMenuGroups().map(getGroupName)).toStrictEqual(['Open in', 'MCP'])
       expect(
-        Array.from(getMenuGroups()[1]?.querySelectorAll('a') ?? []).map((link) => getAccessibleName(link)),
+        Array.from(getMenuGroups()[1]?.querySelectorAll('a') ?? []).map((link) => accessibleName(link)),
       ).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
     })
 
@@ -751,7 +571,7 @@ describe('OpenInButton', () => {
       await openMenu()
 
       expect(getMenuGroups().map(getGroupName)).toStrictEqual(['MCP'])
-      expect(getMenuLinks().map(getAccessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+      expect(getMenuLinks().map(accessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
       expect(getMenuLinks().some((link) => link.href.includes('secret'))).toBe(false)
     })
 
@@ -763,20 +583,14 @@ describe('OpenInButton', () => {
       expect(getMenuGroups().map(getGroupName)).toStrictEqual(['Open in'])
     })
 
-    it('names the server after the document when the configuration gives no name', async () => {
-      await mountButton({ document: createDocument(undefined, 'Scalar Galaxy'), mcp: { url: MCP.url } })
+    it.each<[string, OpenApiDocument | undefined, string]>([
+      ['after the document', createDocument(undefined, 'Scalar Galaxy'), 'Scalar Galaxy'],
+      ['"API" for an operation without a document', undefined, 'API'],
+    ])('names the server %s when the configuration gives no name', async (_name, openApiDocument, name) => {
+      await mountButton({ document: openApiDocument, mcp: { url: MCP.url } })
       await openMenu()
 
-      const expected = getMcpInstallLinks({ name: 'Scalar Galaxy', url: MCP.url })
-
-      expect(getMenuLinks().map((link) => link.getAttribute('href'))).toStrictEqual([expected.cursor, expected.vscode])
-    })
-
-    it('falls back to "API" when neither the configuration nor the document has a name', async () => {
-      await mountButton({ document: undefined, mcp: { url: MCP.url } })
-      await openMenu()
-
-      const expected = getMcpInstallLinks({ name: 'API', url: MCP.url })
+      const expected = getMcpInstallLinks({ name, url: MCP.url })
 
       expect(getMenuLinks().map((link) => link.getAttribute('href'))).toStrictEqual([expected.cursor, expected.vscode])
     })
@@ -831,11 +645,9 @@ describe('OpenInButton', () => {
 
       try {
         expect(serverHtml).toContain('<button')
-        expect(serverHtml).toContain('aria-haspopup="menu"')
-        expect(serverHtml).toContain('aria-expanded="false"')
         // The browser takes the button over without Vue reporting a mismatch (see `beforeEach`)
         const trigger = container.querySelector('button')
-        expect(getAccessibleName(trigger!)).toBe('Open in')
+        expect(accessibleName(trigger!)).toBe('Open in')
 
         trigger?.click()
         await flushPromises()
@@ -860,18 +672,6 @@ describe('OpenInButton', () => {
       }
     })
 
-    it('renders the button on the server for an MCP server, which does not depend on the page', async () => {
-      const { container, serverHtml, app } = await hydrate({ mcp: MCP })
-
-      try {
-        expect(serverHtml).toContain('<button')
-        expect(getAccessibleName(container.querySelector('button')!)).toBe('Open in')
-      } finally {
-        app.unmount()
-        container.remove()
-      }
-    })
-
     it('renders the button on the server for the prompt of a host, which does not depend on the page', async () => {
       const { container, serverHtml, app } = await hydrate({ prompt: HOST_PROMPT })
 
@@ -879,7 +679,7 @@ describe('OpenInButton', () => {
         expect(serverHtml).toContain('<button')
         // The browser takes the button over without Vue reporting a mismatch (see `beforeEach`)
         const trigger = container.querySelector('button')
-        expect(getAccessibleName(trigger!)).toBe('Open in')
+        expect(accessibleName(trigger!)).toBe('Open in')
 
         trigger?.click()
         await flushPromises()

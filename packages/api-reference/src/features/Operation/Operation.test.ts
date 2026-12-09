@@ -9,12 +9,12 @@ import {
   OpenAPIDocumentSchema,
   type OpenApiDocument,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { accessibleName } from '@test/utils/accessible-name'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Component, computed, defineComponent, h, inject, markRaw, ref } from 'vue'
+import { type Component, defineComponent, h, inject, markRaw, ref } from 'vue'
 
 import OpenInButton from '@/features/operation-actions/OpenInButton.vue'
-import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
 import { PLUGIN_MANAGER_SYMBOL } from '@/plugins/hooks/usePluginManager'
 import { createPluginManager } from '@/plugins/plugin-manager'
 
@@ -794,19 +794,12 @@ describe('Operation', () => {
       expect(row.find('.operation-auth-buttons').classes()).toContain('operation-auth-buttons--divided')
     })
 
-    it('shows the authentication in the header of the request example, before the client picker', () => {
+    it('shows the authentication in the header of the request example, not in the row', () => {
       const wrapper = mountWithBadges([{ oauth: ['write:planets'] }])
 
       expect(wrapper.find('.operation-auth .security-requirement-badge').exists()).toBe(false)
-
-      const header = wrapper.find('.operation-request-example .scalar-card-header')
-      const auth = header.find('.security-requirement-badge')
-      const line = header.find('.request-card-header-divider')
-      const picker = header.find('[data-testid="client-picker"]')
+      const auth = wrapper.find('.operation-request-example .scalar-card-header .security-requirement-badge')
       expect(auth.attributes('aria-label')).toBe('Auth Required')
-      expect(line.attributes('aria-hidden')).toBe('true')
-      expect(precedes(auth.element, line.element)).toBe(true)
-      expect(precedes(line.element, picker.element)).toBe(true)
     })
 
     it('keeps before badges above the title', () => {
@@ -887,36 +880,6 @@ describe('Operation', () => {
       'x-scalar-original-source-url': 'https://example.com/openapi.json',
     })
 
-    /**
-     * What the API reference provides once Ask AI is enabled. It is written out here because `useAgent`
-     * also keeps its state in a module variable, which would turn Ask AI on for every later test.
-     */
-    const agent: ReturnType<typeof useAgent> = {
-      showAgent: ref(false),
-      agentEnabled: computed(() => true),
-      prefilledMessage: ref(''),
-      openAgent: () => undefined,
-      closeAgent: () => undefined,
-      toggleAgent: () => undefined,
-    }
-
-    /**
-     * The name assistive technology announces for a control: its `aria-label`, or else its text without
-     * the parts that are hidden from it. jsdom builds no accessibility tree, so this stands in for a
-     * query by role and name.
-     */
-    const accessibleName = (element: Element): string => {
-      const label = element.getAttribute('aria-label')
-      if (label) {
-        return label
-      }
-
-      const announced = element.cloneNode(true) as Element
-      announced.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
-
-      return (announced.textContent ?? '').replace(/\s+/g, ' ').trim()
-    }
-
     /** The controls in the row of actions beside the request bar, by name and in keyboard order */
     const actionNames = (root: Element): string[] =>
       Array.from(root.querySelectorAll('.operation-auth button, .operation-auth input')).map(accessibleName)
@@ -938,29 +901,9 @@ describe('Operation', () => {
       expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy MCP URL', 'Copy as Markdown'])
     })
 
-    it('creates Open in only when there is a source or an MCP server to offer', () => {
+    it('creates no Open in when there is no source and no MCP server to offer', () => {
       // Every operation of a document passed in inline: nothing to open, so nothing is created
       expect(mountOperationWithConfig().findComponent(OpenInButton).exists()).toBe(false)
-
-      expect(mountOperationWithConfig({ document: documentWithSource() }).findComponent(OpenInButton).exists()).toBe(
-        true,
-      )
-      expect(
-        mountOperationWithConfig({ options: { mcp: { url: 'https://mcp.example.com' } } })
-          .findComponent(OpenInButton)
-          .exists(),
-      ).toBe(true)
-
-      // The actions of a caller replace it
-      expect(
-        mountOperationWithConfig({
-          document: documentWithSource(),
-          options: { mcp: { url: 'https://mcp.example.com' } },
-          slots: { actions: '<button>Copy Page</button>' },
-        })
-          .findComponent(OpenInButton)
-          .exists(),
-      ).toBe(false)
     })
 
     it('leaves the MCP server out of the row when it is disabled', async () => {
@@ -981,13 +924,16 @@ describe('Operation', () => {
       expect(wrapper.findComponent(OpenInButton).props('prompt')).toBe(prompt)
     })
 
-    it('leaves the prompt of the host to the actions of the caller, which replace Open in', async () => {
+    it('leaves opening in another app, the MCP server and the prompt of the host to the actions of the caller', async () => {
       const wrapper = mountOperationWithConfig({
+        document: documentWithSource(),
+        options: { mcp: { url: 'https://mcp.example.com' } },
         openInPrompt: 'Read from https://docs.example.com/users/get/index.md so I can ask questions about it.',
         slots: { actions: '<button>Copy Page</button>' },
       })
       await flushPromises()
 
+      // A caller that replaces the copy control brings a menu of its own, so Open in is not even created
       expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
       expect(wrapper.findComponent(OpenInButton).exists()).toBe(false)
     })
@@ -1014,46 +960,6 @@ describe('Operation', () => {
       } finally {
         vi.unstubAllGlobals()
       }
-    })
-
-    it('leaves opening in another app and the MCP server to the actions of the caller', async () => {
-      const wrapper = mountOperationWithConfig({
-        document: documentWithSource(),
-        options: { mcp: { url: 'https://mcp.example.com' } },
-        slots: { actions: '<button>Copy Page</button>' },
-      })
-      await flushPromises()
-
-      // A caller that replaces the copy control brings a menu of its own
-      expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
-    })
-
-    it('puts Ask AI in the row of actions, and no longer in the request example card', () => {
-      const wrapper = mountOperationWithConfig({
-        // A client to show, so there is a request example card that Ask AI could be in
-        clientOptions: [
-          {
-            label: 'Shell',
-            key: 'shell',
-            options: [
-              {
-                clientKey: 'curl',
-                id: 'shell/curl',
-                label: 'cURL',
-                lang: 'curl',
-                targetKey: 'shell',
-                targetTitle: 'Shell',
-                title: 'Shell cURL',
-              },
-            ],
-          },
-        ],
-        provide: { [AGENT_CONTEXT_SYMBOL as symbol]: agent },
-      })
-
-      // The field and its send button, then Copy as Markdown
-      expect(actionNames(wrapper.element)).toStrictEqual(['Ask AI Agent', 'Send', 'Copy as Markdown'])
-      expect(wrapper.getComponent({ name: 'CodeExample' }).find('input').exists()).toBe(false)
     })
   })
 

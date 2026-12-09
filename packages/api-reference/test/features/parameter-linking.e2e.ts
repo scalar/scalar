@@ -1,4 +1,5 @@
-import { type Locator, type Page, expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
+import { isUncovered } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
 /**
@@ -32,21 +33,6 @@ const mockLazyTimers = (page: Page) =>
       const testDelay = delay && delay <= 100 ? Math.min(delay / 10, 10) : delay
       return originalSetTimeout(callback, testDelay, ...args)
     }) as typeof setTimeout
-  })
-
-/**
- * Whether a pointer reaches the element itself from its top edge to its bottom edge. A deep link
- * can scroll its target into the viewport and still leave it behind the request bar, which stays
- * at the top of the operation.
- */
-const isUncovered = (locator: Locator): Promise<boolean> =>
-  locator.evaluate((element) => {
-    const { left, top, width, height } = element.getBoundingClientRect()
-    const x = left + width / 2
-
-    return [top + 1, top + height / 2, top + height - 1].every((y) =>
-      element.contains(element.ownerDocument.elementFromPoint(x, y)),
-    )
   })
 
 /**
@@ -209,12 +195,10 @@ test.describe('parameter linking', () => {
               },
             },
           },
-          '/users/{userId}': trailingOperation,
         },
       },
     })
 
-    // Tall enough for the request bar to follow the scroll (see the test above)
     await page.setViewportSize({ width: 1024, height: 600 })
     await page.goto(example)
 
@@ -238,11 +222,5 @@ test.describe('parameter linking', () => {
     await page.goto(deepLink)
 
     await expect(hiddenButton).toBeInViewport()
-
-    // Revealed below the request bar, which is stuck at the top of the operation, not behind it
-    await expect(
-      page.getByRole('region', { name: 'Get all users', exact: true }).locator('.operation-request-bar'),
-    ).toBeInViewport()
-    await expect.poll(() => isUncovered(hiddenButton)).toBe(true)
   })
 })

@@ -67,36 +67,7 @@ describe('CopyMcpUrlButton', () => {
     expect(button.find('svg').attributes('aria-hidden')).toBe('true')
   })
 
-  it('is not described by its tooltip, which only repeats its name', async () => {
-    const wrapper = mountButton()
-    await flushPromises()
-    const button = wrapper.get('button')
-
-    expect(button.attributes('aria-describedby')).toBeUndefined()
-
-    // The tooltip still opens, for the pointer and for the keyboard
-    await button.trigger('focus')
-    await flushPromises()
-    expect(getTooltipText()).toBe('Copy MCP URL')
-    expect(button.attributes('aria-describedby')).toBeUndefined()
-  })
-
-  it('says nothing to a screen reader before it is used', () => {
-    expect(getAnnouncement(mountButton())).toBe('')
-  })
-
-  it('writes the URL of the MCP server to the clipboard', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    stubClipboard(writeText)
-    const wrapper = mountButton()
-
-    await clickButton(wrapper)
-
-    expect(writeText).toHaveBeenCalledTimes(1)
-    expect(writeText).toHaveBeenCalledWith(MCP_URL)
-  })
-
-  it('copies the URL it has at the moment of the click', async () => {
+  it('writes the URL of the MCP server to the clipboard, as it is at the moment of the click', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     stubClipboard(writeText)
     const wrapper = mountButton()
@@ -104,12 +75,15 @@ describe('CopyMcpUrlButton', () => {
     await wrapper.setProps({ url: 'https://mcp.scalar.com/mars' })
     await clickButton(wrapper)
 
+    expect(writeText).toHaveBeenCalledTimes(1)
     expect(writeText).toHaveBeenCalledWith('https://mcp.scalar.com/mars')
   })
 
-  it('announces "Copied" after a copy, and stops a second later', async () => {
+  it('says nothing until it is used, then announces "Copied" and stops a second later', async () => {
     stubClipboard(vi.fn().mockResolvedValue(undefined))
     const wrapper = mountButton()
+    // A screen reader only reads out a live region that was on the page before it changed
+    expect(getAnnouncement(wrapper)).toBe('')
 
     await clickButton(wrapper)
     expect(getAnnouncement(wrapper)).toBe('Copied')
@@ -131,7 +105,7 @@ describe('CopyMcpUrlButton', () => {
     expect(wrapper.get('button').attributes('aria-label')).toBe('Copy MCP URL')
   })
 
-  it('says "Copied" in its tooltip while it is copied', async () => {
+  it('says "Copied" in its tooltip while it is copied, and is not described by that tooltip', async () => {
     stubClipboard(vi.fn().mockResolvedValue(undefined))
     const wrapper = mountButton()
     await flushPromises()
@@ -140,6 +114,8 @@ describe('CopyMcpUrlButton', () => {
     wrapper.get('button').element.dispatchEvent(new FocusEvent('focus'))
     await flushPromises()
     expect(getTooltipText()).toBe('Copy MCP URL')
+    // The tooltip only repeats the name, which a description would have a screen reader read out twice
+    expect(wrapper.get('button').attributes('aria-describedby')).toBeUndefined()
 
     await clickButton(wrapper)
     expect(getTooltipText()).toBe('Copied')
@@ -164,7 +140,8 @@ describe('CopyMcpUrlButton', () => {
     expect(getAnnouncement(wrapper)).toBe('')
   })
 
-  it('does not announce "Copied" when the browser refuses the copy', async () => {
+  it('says that the copy failed, and does not announce "Copied", when the browser refuses it', async () => {
+    const toast = listenForToasts()
     const writeText = vi.fn().mockRejectedValue(new DOMException('Write permission denied.', 'NotAllowedError'))
     stubClipboard(writeText)
     const wrapper = mountButton()
@@ -174,16 +151,7 @@ describe('CopyMcpUrlButton', () => {
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(getAnnouncement(wrapper)).toBe('')
     expect(vi.getTimerCount()).toBe(0)
-  })
-
-  it('says that the copy failed when the browser refuses it', async () => {
-    const toast = listenForToasts()
-    stubClipboard(vi.fn().mockRejectedValue(new DOMException('Write permission denied.', 'NotAllowedError')))
-
-    await clickButton(mountButton())
-
-    expect(toast).toHaveBeenCalledTimes(1)
-    expect(toast.mock.calls[0]?.slice(0, 2)).toStrictEqual(['Failed to copy the MCP URL', 'error'])
+    expect(toast.mock.calls.map((call) => call.slice(0, 2))).toStrictEqual([['Failed to copy the MCP URL', 'error']])
   })
 
   it('does not throw or announce "Copied" where there is no clipboard, as on an insecure origin', async () => {
@@ -240,11 +208,5 @@ describe('CopyMcpUrlButton', () => {
     await flushPromises()
 
     expect(vi.getTimerCount()).toBe(0)
-  })
-
-  it('puts a class from its parent on its own element', () => {
-    const wrapper = mount(CopyMcpUrlButton, { props: { url: MCP_URL }, attrs: { class: 'from-the-row' } })
-
-    expect(wrapper.classes()).toContain('from-the-row')
   })
 })

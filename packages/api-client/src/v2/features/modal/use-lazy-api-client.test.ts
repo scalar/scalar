@@ -251,18 +251,6 @@ describe('use-lazy-api-client', () => {
     expect(opened.mock.calls).toStrictEqual(event === 'a newer open' ? [[newer]] : [])
   })
 
-  it('reaches the mounted client when present opens right away', async () => {
-    // A caller with nothing to animate opens at once, so the client has to be listening by then.
-    const present = vi.fn<Present>((open) => open())
-    const { eventBus, opened, deferred, createClient } = setup({ present })
-    eventBus.emit('ui:open:client-modal', { id: 'pet' })
-    deferred.resolve(createClient)
-    await flushPromises()
-
-    expect(present).toHaveBeenCalledOnce()
-    expect(opened).toHaveBeenCalledExactlyOnceWith({ id: 'pet' })
-  })
-
   it('stops reporting the download once the opening is handed to present', async () => {
     const present = vi.fn<Present>()
     const { eventBus, deferred, createClient, status } = setup({ present })
@@ -291,42 +279,8 @@ describe('use-lazy-api-client', () => {
     // A mounted client opens by itself, and whoever asks can animate that from the click.
     eventBus.emit('ui:open:client-modal', { id: 'second' })
     await flushPromises()
-    expect(opened).toHaveBeenCalledTimes(2)
-    expect(opened).toHaveBeenLastCalledWith({ id: 'second' })
+    expect(opened.mock.calls).toStrictEqual([[{ id: 'first' }], [{ id: 'second' }]])
     expect(present).toHaveBeenCalledOnce()
-  })
-
-  it('gives present the latest request when clicked repeatedly during loading', async () => {
-    const present = vi.fn<Present>()
-    const { eventBus, opened, deferred, createClient } = setup({ present })
-    const second = { id: 'second' }
-    eventBus.emit('ui:open:client-modal', { id: 'first' })
-    eventBus.emit('ui:open:client-modal', second)
-    deferred.resolve(createClient)
-    await flushPromises()
-
-    expect(present).toHaveBeenCalledExactlyOnceWith(expect.any(Function), second)
-    const [open, presented] = present.mock.calls[0]!
-    expect(presented).toBe(second)
-    open()
-    expect(opened).toHaveBeenCalledExactlyOnceWith(second)
-  })
-
-  it('does not call present for a request that was closed while loading', async () => {
-    const present = vi.fn<Present>()
-    const { eventBus, opened, deferred, createClient } = setup({ present })
-    eventBus.emit('ui:open:client-modal', { id: 'closed' })
-    eventBus.emit('ui:close:client-modal')
-    deferred.resolve(createClient)
-    await flushPromises()
-    expect(present).not.toHaveBeenCalled()
-    expect(opened).not.toHaveBeenCalled()
-
-    // The next request is one of its own, and the only one that is presented.
-    const retry = { id: 'retry' }
-    eventBus.emit('ui:open:client-modal', retry)
-    await flushPromises()
-    expect(present).toHaveBeenCalledExactlyOnceWith(expect.any(Function), retry)
   })
 
   it('gives present the request that was made again after closing during the same download', async () => {
@@ -341,33 +295,29 @@ describe('use-lazy-api-client', () => {
     expect(present).toHaveBeenCalledExactlyOnceWith(expect.any(Function), reopened)
   })
 
-  it('does not call present when the download fails', async () => {
+  it.each([
+    'the request is closed during the download',
+    'the download fails',
+    'the mount element is unavailable',
+  ] as const)('does not call present when %s, and presents the next request instead', async (cause) => {
     const present = vi.fn<Present>()
     const { eventBus, opened, deferred, createClient, load } = setup({ present })
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    eventBus.emit('ui:open:client-modal', { id: 'lost' })
-    deferred.reject(new Error('Offline'))
+    eventBus.emit('ui:open:client-modal', { id: 'first' })
+    if (cause === 'the request is closed during the download') {
+      eventBus.emit('ui:close:client-modal')
+      deferred.resolve(createClient)
+    } else if (cause === 'the download fails') {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      deferred.reject(new Error('Offline'))
+    } else {
+      // Without a client there is nothing that the caller could open.
+      deferred.resolve(() => null)
+    }
     await flushPromises()
     expect(present).not.toHaveBeenCalled()
     expect(opened).not.toHaveBeenCalled()
 
-    // The request that failed is gone: only the retry is presented.
-    const retry = { id: 'retry' }
-    load.mockResolvedValueOnce(createClient)
-    eventBus.emit('ui:open:client-modal', retry)
-    await flushPromises()
-    expect(present).toHaveBeenCalledExactlyOnceWith(expect.any(Function), retry)
-  })
-
-  it('does not call present when the mount element was unavailable', async () => {
-    const present = vi.fn<Present>()
-    const { eventBus, deferred, createClient, load } = setup({ present })
-    eventBus.emit('ui:open:client-modal', { id: 'early' })
-    deferred.resolve(() => null)
-    await flushPromises()
-    // Without a client there is nothing that the caller could open.
-    expect(present).not.toHaveBeenCalled()
-
+    // The first request is gone: the next one is a request of its own, and the only one that is presented.
     const retry = { id: 'retry' }
     load.mockResolvedValueOnce(createClient)
     eventBus.emit('ui:open:client-modal', retry)

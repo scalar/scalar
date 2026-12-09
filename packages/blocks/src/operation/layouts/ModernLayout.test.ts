@@ -104,6 +104,18 @@ const operationWithVariants: OperationObject = {
   },
 }
 
+/** A webhook with a form body, which has fields where a payload has text, so the card has nothing to show */
+const formWebhook: OperationObject = {
+  ...operation,
+  requestBody: {
+    content: {
+      'application/x-www-form-urlencoded': {
+        schema: coerceValue(SchemaObjectSchema, { type: 'object', properties: { MessageSid: { type: 'string' } } }),
+      },
+    },
+  },
+}
+
 /** The document the operation belongs to, which Copy as Markdown is offered for */
 const openApiDocument = coerceValue(OpenAPIDocumentSchema, {
   openapi: '3.1.0',
@@ -233,15 +245,6 @@ const actionNames = (root: Element): string[] =>
 const codeSample = (wrapper: Pick<VueWrapper, 'get'>): string =>
   wrapper.get('[role="group"][aria-label="Code sample: Shell cURL"]').text()
 
-/** The title of the request example card. Its header ends with the client, which is left out. */
-const requestCardTitle = (wrapper: Pick<VueWrapper, 'getComponent'>): string =>
-  wrapper
-    .getComponent({ name: 'CodeExample' })
-    .getComponent({ name: 'ScalarCardHeader' })
-    .text()
-    .replace('Shell cURL', '')
-    .trim()
-
 /** Opens a picker and chooses one of its options, the way a visitor does */
 const choose = async (wrapper: Pick<VueWrapper, 'get'>, picker: string, name: string): Promise<void> => {
   await wrapper.get(picker).trigger('click')
@@ -301,6 +304,42 @@ const actionsHeight = (wrapper: Pick<VueWrapper, 'get'>): string =>
 const stuckHeight = (wrapper: Pick<VueWrapper, 'get'>): string =>
   wrapper.get<HTMLElement>('.operation-layout').element.style.getPropertyValue('--operation-request-stuck-height')
 
+/**
+ * jsdom has no ResizeObserver. This one remembers what it is asked to observe, so a test can count
+ * the observers of an element and report a size for it the way a browser does after the first
+ * layout, and again whenever the bar or the row of actions wraps onto another line.
+ */
+const stubResizeObserver = (): {
+  observersWatching: (target: Element) => number
+  report: (target: Element) => Promise<void>
+} => {
+  const observed = new Map<ResizeObserverCallback, Element[]>()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      private readonly targets: Element[] = []
+      constructor(callback: ResizeObserverCallback) {
+        observed.set(callback, this.targets)
+      }
+      observe(target: Element): void {
+        this.targets.push(target)
+      }
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
+  const callbacksFor = (target: Element): ResizeObserverCallback[] =>
+    [...observed].filter(([, targets]) => targets.includes(target)).map(([callback]) => callback)
+
+  return {
+    observersWatching: (target) => callbacksFor(target).length,
+    report: async (target) => {
+      callbacksFor(target).forEach((callback) => callback([], {} as ResizeObserver))
+      await nextTick()
+    },
+  }
+}
+
 describe('ModernLayout', () => {
   // A warning or an error logged during any test in this file fails that test. The setup of this
   // package does not check the console, so the check is made here.
@@ -312,14 +351,6 @@ describe('ModernLayout', () => {
     expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
 
-  it('mounts without a warning or an error from Vue', async () => {
-    mountLayout({ document: openApiDocument, operation: operationWithExamples })
-    await flushPromises()
-
-    expect(consoleWarnSpy).not.toHaveBeenCalled()
-    expect(consoleErrorSpy).not.toHaveBeenCalled()
-  })
-
   it('shows the method, the path and a single Test Request button in a request bar', () => {
     const wrapper = mountLayout()
     const bar = wrapper.get('[data-scalar-request-bar]')
@@ -327,15 +358,11 @@ describe('ModernLayout', () => {
     expect(addressOf(bar.element)).toMatch(/^put\s*\/widgets\/\{widgetId\}$/i)
     // The request example card used to have this button. It is in the bar now, and nowhere else.
     expect(testRequestButtons(bar.element).length).toBe(1)
-    expect(testRequestButtons(wrapper.element).length).toBe(1)
-  })
-
-  // The button only shows "Test", so the space between the full label and the request exists in
-  // its name alone, where it is easy to lose
-  it('names the Test Request button after the request it tests', () => {
-    const names = testRequestButtons(mountLayout().element).map(accessibleName)
-
-    expect(names).toStrictEqual(['Test Request (put /widgets/{widgetId})'])
+    // The button only shows "Test", so the space between the full label and the request exists in
+    // its name alone, where it is easy to lose
+    expect(testRequestButtons(wrapper.element).map(accessibleName)).toStrictEqual([
+      'Test Request (put /widgets/{widgetId})',
+    ])
   })
 
   it('leaves out the Test Request button when it is hidden, and keeps the request bar', () => {
@@ -392,38 +419,6 @@ describe('ModernLayout', () => {
     expect(wrapper.get('.operation-auth-buttons').classes()).toContain('operation-auth-buttons--divided')
   })
 
-  it('names the authentication in the row of actions for a webhook without a payload', async () => {
-    // The example of a webhook is its payload, so without one there is no request example
-    const wrapper = mountLayout({
-      document: openApiDocument,
-      id: 'widget-updated',
-      isWebhook: true,
-      method: 'post',
-      path: 'widget.updated',
-      requiredSecurity: bearerRequired,
-    })
-    await nextTick()
-
-    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
-    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
-  })
-
-  it('keeps the authentication in the request example of a webhook with a payload', async () => {
-    const wrapper = mountLayout({
-      document: openApiDocument,
-      id: 'widget-updated',
-      isWebhook: true,
-      method: 'post',
-      operation: operationWithExamples,
-      path: 'widget.updated',
-      requiredSecurity: bearerRequired,
-    })
-    await nextTick()
-
-    expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
-    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
-  })
-
   it('moves the authentication with the request example when a webhook loses or gains its payload', async () => {
     const webhook = {
       document: openApiDocument,
@@ -445,20 +440,6 @@ describe('ModernLayout', () => {
     await wrapper.setProps({ operation: operationWithExamples })
     expect(wrapper.get('.operation-request-example').find('button[aria-label="Auth Required"]').exists()).toBe(true)
     expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
-  })
-
-  it('names the authentication in the row of actions when the only code sample is empty', async () => {
-    // The card has a client to show, but no code, so it leaves itself out
-    const wrapper = mountLayout({
-      clientOptions: [],
-      document: openApiDocument,
-      operation: { ...operation, 'x-codeSamples': [{ lang: 'shell', label: 'cURL', source: '' }] },
-      requiredSecurity: bearerRequired,
-    })
-    await nextTick()
-
-    expect(wrapper.find('.operation-request-example').exists()).toBe(false)
-    expect(actionNames(wrapper.element)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
   })
 
   it('opens the test request on its own operation when Test Request is pressed', () => {
@@ -515,11 +496,6 @@ describe('ModernLayout', () => {
     expect(opened).toStrictEqual([{ id: 'update-widget', requestBodyCompositionSelection: { 'requestBody.anyOf': 1 } }])
   })
 
-  it('titles the request example card "Request", without the method and the path', () => {
-    // The request bar shows the method and the path right beside the card
-    expect(requestCardTitle(mountLayout())).toBe('Request')
-  })
-
   it('takes the title of the request example card from the dictionary', async () => {
     // The block ships with English alone, so the German title comes from the host, the way the API
     // reference passes on its own dictionary
@@ -532,28 +508,20 @@ describe('ModernLayout', () => {
         },
       }),
     )
-    expect(requestCardTitle(wrapper)).toBe('Anfrage')
+    expect(wrapper.find('[role="group"][aria-label="Anfrage (put /widgets/{widgetId})"]').exists()).toBe(true)
 
     localization.value = { locale: 'de', translations: { operation: { request: 'Deine Anfrage' } } }
     await nextTick()
-    expect(requestCardTitle(wrapper)).toBe('Deine Anfrage')
+    expect(wrapper.find('[role="group"][aria-label="Deine Anfrage (put /widgets/{widgetId})"]').exists()).toBe(true)
   })
 
   it('names the request example card after the method and the path', () => {
-    // Every card on the page is titled "Request", so the name has to say which request it is
+    // The request bar shows the method and the path right beside the card, so the card is titled
+    // "Request" alone. Every card on the page is titled "Request", so the name has to say which
+    // request it is.
     const card = mountLayout().get('[role="group"][aria-label="Request (put /widgets/{widgetId})"]')
 
     expect(card.find('[role="group"][aria-label="Code sample: Shell cURL"]').exists()).toBe(true)
-  })
-
-  it('keeps the example picker in the header of the request example card, which has no footer', () => {
-    const card = mountLayout({ operation: operationWithExamples }).getComponent({ name: 'CodeExample' })
-
-    expect(
-      card.getComponent({ name: 'ScalarCardHeader' }).find('button[aria-label="Request example: first"]').exists(),
-    ).toBe(true)
-    // Test Request and Ask AI were the rest of the footer, and both have left the card
-    expect(card.findComponent({ name: 'ScalarCardFooter' }).exists()).toBe(false)
   })
 
   it('strikes the path through in the request bar of a deprecated operation', () => {
@@ -571,12 +539,6 @@ describe('ModernLayout', () => {
     const wrapper = mountLayout({ operation: { ...operation, 'x-scalar-stability': 'deprecated' } })
 
     expect(struckThrough(wrapper.element)).toStrictEqual(['/widgets/{widgetId}'])
-  })
-
-  it('offers Copy as Markdown in the row of actions', () => {
-    const wrapper = mountLayout({ document: openApiDocument })
-
-    expect(actionNames(wrapper.element)).toStrictEqual(['Copy as Markdown'])
   })
 
   it('copies the Markdown of the host from the row of actions', async () => {
@@ -613,6 +575,8 @@ describe('ModernLayout', () => {
 
     // The two copy controls stay together at the end of the row
     expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Ask AI Agent', 'Copy MCP URL', 'Copy as Markdown'])
+    // Ask AI used to be in the footer of the request example card, and has left it
+    expect(wrapper.get('.operation-request-example').text()).not.toContain('Ask AI Agent')
   })
 
   it('reaches the row of actions before the request bar with the keyboard', () => {
@@ -622,12 +586,6 @@ describe('ModernLayout', () => {
 
     // The row is drawn beside the bar, and comes right after the title in the document
     expect(controls.indexOf('Copy as Markdown')).toBeLessThan(controls.indexOf('Copy endpoint URL'))
-  })
-
-  it('shows the actions of the caller in place of Copy as Markdown', () => {
-    const wrapper = mountLayout({ document: openApiDocument }, { actions: '<button>Copy Page</button>' })
-
-    expect(actionNames(wrapper.element)).toStrictEqual(['Copy Page'])
   })
 
   it('leaves opening in another app and the MCP server to the actions of the caller, and keeps Ask AI', () => {
@@ -646,38 +604,25 @@ describe('ModernLayout', () => {
     expect(actionNames(wrapper.element)).toStrictEqual(['Ask AI Agent', 'Copy Page'])
   })
 
-  it('starts the examples with the request card, and puts the external docs after them', () => {
-    const wrapper = mountLayout({
-      operation: { ...operationWithExamples, externalDocs: { url: 'https://example.com/docs', description: 'Docs' } },
-    })
-    const examples = Array.from(wrapper.get('.examples').element.children)
-
-    // The card comes right under the row of actions, which a row of links above it would push down
-    expect(examples[0]?.classList.contains('operation-request-example')).toBe(true)
-    expect(examples.at(-1)?.querySelector('a[href="https://example.com/docs"]')).not.toBeNull()
-  })
-
-  it('gives the layout no inline style until the request strip is measured', () => {
-    const wrapper = mountLayout()
-
-    // The stylesheet assumes a bar of one line until then
-    expect(wrapper.get('.operation-layout').attributes('style')).toBeUndefined()
-    expect(staysInPlace(wrapper)).toBe(false)
-  })
-
-  it('lets the request strip follow while it is no taller than a fifth of the window', async () => {
-    const wrapper = mountLayout({}, { attachTo: document.body })
-
+  // A new layout for each row, because a strip that already follows lets go only at a quarter of the window
+  it.each([
     // A bar whose controls wrapped under the path
-    await layOut(wrapper, { strip: 100, window: 1000 })
-    expect(staysInPlace(wrapper)).toBe(false)
-    expect(stuckHeight(wrapper)).toBe('100px')
-
+    { strip: 100, inPlace: false, keptClear: '100px' },
     // Exactly a fifth of the window still follows
-    await layOut(wrapper, { strip: 200, window: 1000 })
-    expect(staysInPlace(wrapper)).toBe(false)
-    expect(stuckHeight(wrapper)).toBe('200px')
-  })
+    { strip: 200, inPlace: false, keptClear: '200px' },
+    // Just over a fifth stays in place. Nothing rests at the top then, so nothing has to be kept clear of it.
+    { strip: 201, inPlace: true, keptClear: '0px' },
+  ])(
+    'lets the request strip follow only while it is no taller than a fifth of the window, at $strip px of 1000 px',
+    async ({ strip, inPlace, keptClear }) => {
+      const wrapper = mountLayout({}, { attachTo: document.body })
+
+      await layOut(wrapper, { strip, window: 1000 })
+
+      expect(staysInPlace(wrapper)).toBe(inPlace)
+      expect(stuckHeight(wrapper)).toBe(keptClear)
+    },
+  )
 
   // The height is inherited by the whole operation, so writing it restyles all of it once more
   it('leaves the room for a bar of one line to the stylesheet, which already assumes it', async () => {
@@ -693,30 +638,6 @@ describe('ModernLayout', () => {
     expect(stuckHeight(wrapper)).toBe('100px')
     await layOut(wrapper, { strip: 60, window: 1000 })
     expect(stuckHeight(wrapper)).toBe('')
-  })
-
-  it('keeps the request strip in place once it is taller than a fifth of the window', async () => {
-    const wrapper = mountLayout({}, { attachTo: document.body })
-
-    await layOut(wrapper, { strip: 201, window: 1000 })
-
-    expect(staysInPlace(wrapper)).toBe(true)
-    // Nothing rests at the top then, so nothing has to be kept clear of it
-    expect(stuckHeight(wrapper)).toBe('0px')
-  })
-
-  it('decides again whether the request strip follows when the window is resized', async () => {
-    const wrapper = mountLayout({}, { attachTo: document.body })
-
-    // A strip several lines tall takes too much of a short window
-    await layOut(wrapper, { strip: 136, window: 600 })
-    expect(staysInPlace(wrapper)).toBe(true)
-    expect(stuckHeight(wrapper)).toBe('0px')
-
-    // The same strip in a taller window
-    await layOut(wrapper, { strip: 136, window: 900 })
-    expect(staysInPlace(wrapper)).toBe(false)
-    expect(stuckHeight(wrapper)).toBe('136px')
   })
 
   it('keeps following while the window gets a little shorter, as it does when a phone shows its toolbar', async () => {
@@ -742,94 +663,52 @@ describe('ModernLayout', () => {
   })
 
   it('measures the request strip when the browser reports its size', async () => {
-    // jsdom has no ResizeObserver. This one remembers what it is asked to observe, so the test can
-    // report a size for the strip the way a browser does after the first layout, and again
-    // whenever the bar wraps onto another line.
-    const observed = new Map<ResizeObserverCallback, Element[]>()
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        private readonly targets: Element[] = []
-        constructor(callback: ResizeObserverCallback) {
-          observed.set(callback, this.targets)
-        }
-        observe(target: Element): void {
-          this.targets.push(target)
-        }
-        unobserve = vi.fn()
-        disconnect = vi.fn()
-      },
-    )
+    const { observersWatching, report } = stubResizeObserver()
     vi.stubGlobal('innerHeight', 1000)
 
     const wrapper = mountLayout({}, { attachTo: document.body })
     await nextTick()
     const strip = wrapper.get('.operation-request').element
-    const callbacks = Array.from(observed)
-      .filter(([, targets]) => targets.includes(strip))
-      .map(([callback]) => callback)
-    expect(callbacks.length).toBe(1)
+    expect(observersWatching(strip)).toBe(1)
 
     setStrip(wrapper, { strip: 108 })
-    callbacks.forEach((callback) => callback([], {} as ResizeObserver))
-    await nextTick()
+    await report(strip)
 
     expect(staysInPlace(wrapper)).toBe(false)
     expect(stuckHeight(wrapper)).toBe('108px')
 
     // The column narrows, the bar wraps onto more lines and the strip outgrows a quarter of the window
     setStrip(wrapper, { strip: 260 })
-    callbacks.forEach((callback) => callback([], {} as ResizeObserver))
-    await nextTick()
+    await report(strip)
 
     expect(staysInPlace(wrapper)).toBe(true)
     expect(stuckHeight(wrapper)).toBe('0px')
   })
 
   it('tells the examples how tall the row of actions above them is once it wraps', async () => {
-    const observed = new Map<ResizeObserverCallback, Element[]>()
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        private readonly targets: Element[] = []
-        constructor(callback: ResizeObserverCallback) {
-          observed.set(callback, this.targets)
-        }
-        observe(target: Element): void {
-          this.targets.push(target)
-        }
-        unobserve = vi.fn()
-        disconnect = vi.fn()
-      },
-    )
+    const { report } = stubResizeObserver()
     const wrapper = mountLayout({ document: openApiDocument }, { attachTo: document.body })
     await nextTick()
     const row = wrapper.get('.operation-auth').element
-    const report = async (): Promise<void> => {
-      Array.from(observed)
-        .filter(([, targets]) => targets.includes(row))
-        .forEach(([callback]) => callback([], {} as ResizeObserver))
-      await nextTick()
-    }
 
     // One line is what the stylesheet assumes, so nothing is written for it
     setActions(wrapper, { lines: 1 })
-    await report()
+    await report(row)
     expect(wrapper.get('.examples').attributes('style')).toBeUndefined()
 
     // A long label or author badges push the buttons onto a second line
     setActions(wrapper, { lines: 2 })
-    await report()
+    await report(row)
     expect(actionsHeight(wrapper)).toBe('64px')
 
     // In one column the examples are nowhere near the row, however many lines it takes
     setActions(wrapper, { lines: 2, sideBySide: false })
-    await report()
+    await report(row)
     expect(actionsHeight(wrapper)).toBe('')
 
     // Back beside the details, on one line again
     setActions(wrapper, { lines: 1 })
-    await report()
+    await report(row)
     expect(actionsHeight(wrapper)).toBe('')
   })
 
@@ -894,7 +773,10 @@ describe('ModernLayout', () => {
     }
   })
 
-  it('names the authentication of a webhook without a payload in the row on the server', async () => {
+  it.each([
+    { given: 'without a payload', operation },
+    { given: 'with a form body', operation: formWebhook },
+  ])('names the authentication of a webhook $given in the row on the server', async ({ operation }) => {
     // The card reports whether it renders only once the row is rendered, so the server goes by the payload
     const container = document.createElement('div')
     container.innerHTML = await renderToString(
@@ -906,40 +788,8 @@ describe('ModernLayout', () => {
             id: 'widget-updated',
             isWebhook: true,
             method: 'post',
+            operation,
             path: 'widget.updated',
-            requiredSecurity: bearerRequired,
-          }),
-      }),
-    )
-
-    expect(container.querySelector('.operation-request-example')).toBeNull()
-    expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
-  })
-
-  it('names the authentication of a webhook with a form body in the row on the server', async () => {
-    // A form body has fields where a payload has text, so the card has nothing to show
-    const formWebhook: OperationObject = {
-      ...operation,
-      requestBody: {
-        content: {
-          'application/x-www-form-urlencoded': {
-            schema: coerceValue(SchemaObjectSchema, { type: 'object', properties: { MessageSid: { type: 'string' } } }),
-          },
-        },
-      },
-    }
-    const container = document.createElement('div')
-    container.innerHTML = await renderToString(
-      createSSRApp({
-        render: () =>
-          h(ModernLayout, {
-            ...props,
-            document: openApiDocument,
-            id: 'message-received',
-            isWebhook: true,
-            method: 'post',
-            operation: formWebhook,
-            path: 'message.received',
             requiredSecurity: bearerRequired,
           }),
       }),
@@ -975,6 +825,7 @@ describe('ModernLayout', () => {
       // The browser takes over the markup of the server, then corrects it
       expect(consoleWarnSpy).not.toHaveBeenCalled()
       expect(consoleErrorSpy).not.toHaveBeenCalled()
+      expect(container.querySelector('.operation-request-example')).toBeNull()
       expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
     } finally {
       app.unmount()

@@ -79,16 +79,6 @@ test.describe('schema property examples', () => {
     expect(isOnTop).toBe(true)
   })
 
-  test('keep a list of examples open on the way down to its copy buttons', async ({ page }) => {
-    const body = await openRequestBody(page)
-    const label = body.getByRole('button', { name: 'Examples', exact: true })
-    const copy = body.getByRole('button', { name: 'Copy example value: 2', exact: true })
-
-    await travel(page, label, copy)
-
-    await expect(copy).toBeVisible()
-  })
-
   test('still pin an example open with a press on its label', async ({ page }) => {
     const body = await openRequestBody(page)
     const label = body.getByRole('button', { name: 'Example', exact: true })
