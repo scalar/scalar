@@ -35,6 +35,7 @@ export {
   RESPONSE_PROPERTY_TARGET,
   SCHEMA_ANCHOR_PARAM,
   decodeSchemaAnchor,
+  encodeSchemaAnchorForUrl,
   findAlternateSchemaAnchor,
   findLegacySchemaAnchor,
   getOperationPropertyFromUrl,

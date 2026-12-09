@@ -70,6 +70,18 @@ describe('getSchemaVariantAnchorKeys', () => {
     expect(getSchemaVariantAnchorKeys([variant], { propertyName: 'kind' })).toEqual([['d-fish', '0']])
   })
 
+  it('reads local discriminator constraints even when an allOf member repeats the outer reference', () => {
+    const shared = { $ref: '#/components/schemas/Animal', '$ref-value': { type: 'object' as const } }
+    const variants = ['bird', 'fish'].map((kind) =>
+      resolve.schema({ ...shared, allOf: [{ ...shared, properties: { kind: { const: kind } } }] }),
+    )
+
+    expect(getSchemaVariantAnchorKeys(variants, { propertyName: 'kind' })).toEqual([
+      ['d-bird', '0'],
+      ['d-fish', '1'],
+    ])
+  })
+
   it('counts shared enum values before assigning stable keys', () => {
     const variants = [
       { type: 'string', enum: ['staff', 'guest'] },

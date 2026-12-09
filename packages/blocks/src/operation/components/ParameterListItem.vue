@@ -426,18 +426,11 @@ const disclosureNavigationKey = ref<number>(0)
 const trackDisclosureOpen = (open: boolean): void => {
   disclosureOpen.value = open
 }
-watch(
-  [isOnTargetPath, targetResponseMediaType],
-  ([onTargetPath, mediaType]) => {
-    if (
-      (childParameters || mediaType) &&
-      onTargetPath &&
-      !disclosureOpen.value
-    ) {
-      disclosureNavigationKey.value++
-    }
-  },
-)
+watch([isOnTargetPath, targetResponseMediaType], ([onTargetPath]) => {
+  if (isRailedPanel.value && onTargetPath && !disclosureOpen.value) {
+    disclosureNavigationKey.value++
+  }
+})
 
 /**
  * The anchor id for a collapsible item's own row. The schema renders without

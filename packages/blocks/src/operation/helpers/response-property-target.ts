@@ -85,6 +85,9 @@ export const setOperationPropertyInUrl = (url: URL, property: OperationPropertyL
   }
 }
 
+/** Keep percent escapes in a schema ID literal through URL decoding. */
+export const encodeSchemaAnchorForUrl = (anchor: string): string => anchor.replaceAll('%', '%25')
+
 /** Preserve older fragments that contained a literal percent sign. */
 export const decodeSchemaAnchor = (anchor: string): string => {
   try {

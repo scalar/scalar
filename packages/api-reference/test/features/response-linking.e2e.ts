@@ -262,7 +262,7 @@ test.describe('nested response property links', () => {
   for (const routing of ['hash', 'path'] as const) {
     test(`copied array item links reveal the exact property with ${routing} routing`, async ({ page, context }) => {
       await context.grantPermissions(['clipboard-write', 'clipboard-read'])
-      const operationPath = '/customers.body.json'
+      const operationPath = '/customers.body.json/%2F'
       const literalField = 'customers.~items.~p-contact.~p-email'
       const example = await serveExample({
         pathRouting: routing === 'path' ? { basePath: '/docs' } : undefined,
@@ -344,15 +344,26 @@ test.describe('nested response property links', () => {
       await expect(target).toHaveText('email')
       await expect(target).toBeInViewport()
 
+      if (routing === 'hash') {
+        const freshDisclosure = freshResponses.getByRole('button', { name: /^200\b/ })
+        await freshDisclosure.press('Enter')
+        await expect(freshDisclosure).toHaveAttribute('aria-expanded', 'false')
+        await freshPage.getByRole('link', { name: /HTTP Method: GET/ }).click()
+        await freshPage.goBack()
+        await expect(freshDisclosure).toHaveAttribute('aria-expanded', 'true')
+        await expect(target).toHaveText('email')
+      }
+
       const legacyCollision = new URL(copiedUrl)
       legacyCollision.searchParams.delete('scalar-schema-anchor')
       await page.goto(legacyCollision.href)
       await expect(page.locator('[tabindex="-1"]:focus')).toHaveText(literalField)
 
+      const encodedPath = operationPath.replaceAll('%', '%25')
       const legacyUrl =
         routing === 'path'
-          ? `${example}/docs/GET${operationPath}.responses.200.status`
-          : `${example}#GET${operationPath}.responses.200.status`
+          ? `${example}/docs/GET${encodedPath}.responses.200.status`
+          : `${example}#GET${encodedPath}.responses.200.status`
       await page.goto(legacyUrl)
       await expect(page.locator('[id$=".responses.200.status"]')).toBeFocused()
     })
