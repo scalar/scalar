@@ -84,16 +84,21 @@ const local = (resource: object, reference: string): unknown =>
 describe('custom-references', () => {
   it.each(['map', 'array'])('bundles and retains references in a custom examples %s', async (placement) => {
     const origin = 'https://source.test/root.json'
-    const reference = { $ref: '#/components/schemas/Used' }
-    const external = { $ref: './custom.json', summary: 'External example' }
+    const reference = { $ref: '#/components/schemas/Used', label: 'Preview' }
+    const external = { $ref: './custom.json', summary: 'External example', 'x-note': { source: 'Preview' } }
     const example = { value: { $ref: './literal.json' } }
+    const inline = { $ref: './literal.json', label: 'Inline example', value: { $ref: './literal.json' } }
+    const numericLabel = { $ref: './literal.json', label: 42 }
     const schemaExample = { $ref: '#/components/schemas/Unused' }
     const schemas = {
       Used: { properties: { child: { $ref: '#/components/schemas/Child' } }, examples: [schemaExample] },
       Child: { type: 'string' },
       Unused: { type: 'null' },
     }
-    const examples = placement === 'map' ? { reference, external, example } : [reference, external, example]
+    const examples =
+      placement === 'map'
+        ? { reference, external, example, inline, numericLabel }
+        : [reference, external, example, inline, numericLabel]
     const document = { ...api, 'x-preview': { examples }, components: { schemas } }
     const reads: string[] = []
 
@@ -114,8 +119,13 @@ describe('custom-references', () => {
     })
     expect(output.components.schemas).toStrictEqual({ Used: schemas.Used, Child: schemas.Child })
     const outputExamples = output['x-preview'].examples
+    const outputExternal = placement === 'map' ? outputExamples.external : outputExamples[1]
+    expect(placement === 'map' ? outputExamples.reference : outputExamples[0]).toStrictEqual(reference)
     expect(placement === 'map' ? outputExamples.example : outputExamples[2]).toStrictEqual(example)
-    expect(local(output, (placement === 'map' ? outputExamples.external : outputExamples[1]).$ref)).toStrictEqual({
+    expect(placement === 'map' ? outputExamples.inline : outputExamples[3]).toStrictEqual(inline)
+    expect(placement === 'map' ? outputExamples.numericLabel : outputExamples[4]).toStrictEqual(numericLabel)
+    expect(outputExternal['x-note']).toStrictEqual(external['x-note'])
+    expect(local(output, outputExternal.$ref)).toStrictEqual({
       type: 'string',
     })
   })

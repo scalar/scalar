@@ -158,8 +158,8 @@ schema identifier, dialect, anchor, or JSON Schema type use schema keyword rules
 Other custom objects keep ordinary reference-bearing children, including fields
 named `schemas`, `paths`, or `components`; their literal data remains opaque.
 In a custom object's `examples` map or array, direct entries containing `$ref`
-and optional `summary` or `description` strings are Reference Objects. Example
-payloads and schema `examples` remain literal data.
+can also carry `summary`, `description`, or `label` strings and `x-*` metadata.
+Entries with inline example payloads and schema `examples` remain literal data.
 
 References inside a schema with its own `$id` remain relative to that schema
 resource. References to another named resource use its canonical identity;

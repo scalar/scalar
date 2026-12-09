@@ -10,6 +10,10 @@ import {
 } from './reference-context'
 
 const schemaTypes = new Set(['null', 'boolean', 'object', 'array', 'number', 'integer', 'string'])
+const referenceTextFields = new Set(['summary', 'description', 'label'])
+
+const isReferenceMetadata = (name: string, value: unknown): boolean =>
+  name.startsWith('x-') || (referenceTextFields.has(name) && typeof value === 'string')
 
 /** Explicit schema declarations distinguish schema maps from arbitrary custom objects. */
 export const declaresSchema = (value: unknown): boolean =>
@@ -76,9 +80,7 @@ export const childReferencePosition = (
     const reference =
       isObject(example) &&
       typeof example.$ref === 'string' &&
-      Object.entries(example).every(
-        ([name, field]) => name === '$ref' || (['summary', 'description'].includes(name) && typeof field === 'string'),
-      )
+      Object.entries(example).every(([name, field]) => name === '$ref' || isReferenceMetadata(name, field))
     return { context: reference ? 'object' : 'data', customReferences }
   }
   const schemaFormat = isObject(value) && typeof value.schemaFormat === 'string' ? value.schemaFormat : undefined
