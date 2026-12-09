@@ -61,9 +61,10 @@ describe('getSchemaVariantAnchorKeys', () => {
   it('keeps distinct allOf sibling constraints even when the reference is shared', () => {
     const shared = { $ref: '#/components/schemas/Animal', '$ref-value': { type: 'object' as const } }
     const variant = resolve.schema({
+      type: 'object',
       allOf: [
-        { ...shared, properties: { kind: { enum: ['bird', 'fish'] } } },
-        { ...shared, properties: { kind: { const: 'fish' } } },
+        { ...shared, properties: { kind: { type: 'string', enum: ['bird', 'fish'] } } },
+        { ...shared, properties: { kind: { type: 'string', const: 'fish' } } },
       ],
     })
 
@@ -73,7 +74,10 @@ describe('getSchemaVariantAnchorKeys', () => {
   it('reads local discriminator constraints even when an allOf member repeats the outer reference', () => {
     const shared = { $ref: '#/components/schemas/Animal', '$ref-value': { type: 'object' as const } }
     const variants = ['bird', 'fish'].map((kind) =>
-      resolve.schema({ ...shared, allOf: [{ ...shared, properties: { kind: { const: kind } } }] }),
+      resolve.schema({
+        ...shared,
+        allOf: [{ ...shared, properties: { kind: { type: 'string', const: kind } } }],
+      }),
     )
 
     expect(getSchemaVariantAnchorKeys(variants, { propertyName: 'kind' })).toEqual([
