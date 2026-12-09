@@ -1,5 +1,6 @@
 import { isObject } from '@scalar/helpers/object/is-object'
 import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
+import { isHttpUrl } from '@scalar/json-magic/helpers/is-http-url'
 import { createMarkdownSerializer } from '@scalar/markdown'
 import { getDocumentationBaseUri } from '@scalar/workspace-store/helpers/documentation-url'
 import {
@@ -195,7 +196,11 @@ export const createDocumentRenderer = (): ((
       const { externalDocs } = document
       if (externalDocs?.url) {
         const { url, description: label } = externalDocs
-        const baseUrl = getDocumentationBaseUri(externalDocs)
+        // The workspace annotates documentation links for OpenAPI 3.1 and 3.2.
+        const sourceUrl = document['x-scalar-original-source-url']
+        const baseUrl =
+          getDocumentationBaseUri(externalDocs) ??
+          (openapiVersion.startsWith('3.0.') && sourceUrl && isHttpUrl(sourceUrl) ? sourceUrl : undefined)
         const destination = baseUrl ? makeUrlAbsolute(url, { baseUrl }) : url
         nodes.push(paragraph(link(destination, label?.trim() || url)))
       }
