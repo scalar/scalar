@@ -5,6 +5,7 @@ import { clients } from './index'
 
 // Each target must read both files instead of transmitting the @filename placeholder.
 const fileReads: Record<string, string> = {
+  'angular/httpclient': 'new File([files[INDEX]!], "FILE", { type: "application/octet-stream" })',
   'c/libcurl': 'curl_mime_filedata(part, "FILE");',
   'csharp/httpclient': 'new StreamContent(File.OpenRead("FILE"))',
   'csharp/restsharp': 'request.AddFile("upload", "FILE", "application/octet-stream")',

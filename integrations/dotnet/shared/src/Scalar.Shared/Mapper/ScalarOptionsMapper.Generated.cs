@@ -28,6 +28,7 @@ internal static partial class ScalarOptionsMapper
 {
     private static readonly Dictionary<ScalarTarget, ScalarClient[]> _targetToClientsMap = new()
     {
+        { ScalarTarget.Angular, [ScalarClient.HttpClient] },
         { ScalarTarget.C, [ScalarClient.Libcurl] },
         { ScalarTarget.Clojure, [ScalarClient.CljHttp] },
         { ScalarTarget.CSharp, [ScalarClient.HttpClient, ScalarClient.RestSharp] },

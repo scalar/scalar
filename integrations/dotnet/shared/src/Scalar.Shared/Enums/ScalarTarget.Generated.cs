@@ -161,4 +161,10 @@ public enum ScalarTarget
     /// </summary>
     [Description("swift")]
     Swift,
+
+    /// <summary>
+    /// Angular.
+    /// </summary>
+    [Description("angular")]
+    Angular,
 }

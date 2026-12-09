@@ -1,5 +1,6 @@
 import type { Target } from '@scalar/types/snippetz'
 
+import { angularHttpclient } from '@/plugins/angular/httpclient'
 import { cLibcurl } from '@/plugins/c/libcurl'
 import { clojureCljhttp } from '@/plugins/clojure/clj_http'
 import { csharpHttpclient } from '@/plugins/csharp/httpclient'
@@ -46,6 +47,12 @@ import { swiftNsurlsession } from '@/plugins/swift/nsurlsession'
  * All available clients
  */
 export const clients: Target[] = [
+  {
+    key: 'angular',
+    title: 'Angular',
+    default: 'httpclient',
+    clients: [angularHttpclient],
+  },
   {
     key: 'c',
     title: 'C',

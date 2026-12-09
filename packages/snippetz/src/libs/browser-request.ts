@@ -42,6 +42,7 @@ export const prepareBrowserRequestHeaders = (
 export const prepareBrowserRequest = (
   request: Partial<HarRequest> = {},
   configuration?: PluginConfiguration,
+  target: 'js' | 'ts' = 'js',
 ): {
   url: string
   method: string
@@ -55,11 +56,11 @@ export const prepareBrowserRequest = (
   const file = postData?._fileName
   const multipart = file === undefined && postData?.mimeType === 'multipart/form-data' && postData.params
   const form = file === undefined && postData?.mimeType === 'application/x-www-form-urlencoded' && postData.params
-  const upload = file !== undefined ? buildFileBody(file, 'js') : undefined
+  const upload = file !== undefined ? buildFileBody(file, target) : undefined
   if (upload) {
     setup.push(...upload.setup)
   } else if (multipart) {
-    setup.push(...buildFormData(multipart, 'js', 'body'))
+    setup.push(...buildFormData(multipart, target, 'body'))
   } else if (form) {
     setup.push('const body = new URLSearchParams();')
     for (const param of form) {
