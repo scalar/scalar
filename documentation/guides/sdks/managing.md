@@ -53,6 +53,14 @@ A target set to [promote manually](publishing/github.md#promotion) stops short o
 > [!NOTE]
 > Every plan includes one SDK target; additional targets start at $150 per month each. When you add a new target on a paid plan, the dashboard shows a cost confirmation before the first build.
 
+## Filter diagnostics
+
+Open the diagnostics panel on the **Config** or **OpenAPI** tab. Use the levels menu, labeled **All levels** by default, to choose which severities to show. Use **Search** to find a message, rule code, suppression key, or location in the API description or config.
+
+Open **Filters** to narrow the results by rule group, whether a finding has a fix, who fixes it, or which SDK target it affects. For example, choose **Only** beside **Warnings** in the levels menu, then turn on **Has fix** to find warnings with an available fix. Review the proposed change on each finding before applying it.
+
+For more on rule codes, fixes, and suppression keys, see the [Diagnostics guide](diagnostics.md).
+
 ## Versions
 
 The dashboard keeps a version history of the SDK as it is built and served from the Scalar registry.

@@ -307,6 +307,10 @@
           "to": "/products/sdk-generator/custom-code"
         },
         {
+          "from": "/products/sdk-generator/custom-code/cli",
+          "to": "/products/sdk-generator/code-extensions/cli"
+        },
+        {
           "from": "/products/sdks/publishing",
           "to": "/products/sdk-generator/publishing/overview"
         },
