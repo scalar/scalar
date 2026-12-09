@@ -301,8 +301,10 @@ export const loadDocument = async (
   // Reference branches accept a missing `$ref-value`, and every target is cast in its own
   // position, so one target that fails a strict check can no longer replace the reference.
   const coerced = coerceValue(OpenAPIDocumentSchema, document)
-  // Rendering must use the declared version for features added after OpenAPI 3.1.
-  coerced['x-original-oas-version'] = declaredOpenapiVersion
+  // Rendering must use the declared version for features added after OpenAPI 3.1. A document that was
+  // upgraded before it reached us already records the version it was written in, so keep that one.
+  const originalVersion = raw['x-original-oas-version']
+  coerced['x-original-oas-version'] = typeof originalVersion === 'string' ? originalVersion : declaredOpenapiVersion
   // Server URLs use the retrieval location even when the description declares a different $self.
   if (origin && isHttpUrl(origin)) {
     coerced['x-scalar-original-source-url'] = origin

@@ -39,9 +39,24 @@ export type OpenApiRenderOptions = SchemaReferenceOptions &
 
 /** Control shared-schema expansion without assuming a documentation URL layout. */
 export type SchemaReferenceOptions = {
-  /** Expand root schemas, link nested references, and omit generated examples and the transitive appendix. */
+  /**
+   * Expand root schemas, link nested references, and omit the transitive appendix. Generated examples
+   * are omitted too, unless `examples` is `'generated'`.
+   */
   schemaReferences?: {
     mode: 'linked'
+    /**
+     * Which examples operation and webhook sections show. Defaults to `'authored'`.
+     *
+     * - `'authored'`: only examples written in the document.
+     * - `'generated'`: also the examples the HTML reference generates from schemas, with its
+     *   generator options: one per media type of each response the HTML lists as a tab, and the
+     *   payload of each webhook's first request media type. Long response examples are cut to the
+     *   lines the HTML renders before it hydrates. Each page (each operation, in a full-document
+     *   export) has a size budget for the generated examples the HTML does not open on. The README
+     *   describes the limits in full.
+     */
+    examples?: 'authored' | 'generated'
     /** Return a published URL, or undefined to retain the schema name as plain text. */
     resolveUrl?: (reference: { ref: string; name: string }) => string | undefined
     /**

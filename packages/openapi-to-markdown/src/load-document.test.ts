@@ -179,6 +179,38 @@ describe('load-document', () => {
     expect(input).toStrictEqual(original)
   })
 
+  it('keeps the version a document recorded before it was upgraded', async () => {
+    const info = { title: 'Versions', version: '1' }
+    expect((await loadDocument({ openapi: '3.0.3', info, paths: {} }))['x-original-oas-version']).toBe('3.0.3')
+    const upgraded = await loadDocument({ openapi: '3.2.0', 'x-original-oas-version': '3.0.3', info, paths: {} })
+    expect(upgraded['x-original-oas-version']).toBe('3.0.3')
+  })
+
+  it('renders with the version a document recorded before it was upgraded', async () => {
+    // A serialized value is OpenAPI 3.2 only, so a document written in 3.0 does not print it.
+    const api = {
+      openapi: '3.2.0',
+      info: { title: 'Upgraded', version: '1' },
+      paths: {
+        '/v': {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'text/plain': { examples: { one: { serializedValue: 'serialized-value' } } } },
+              },
+            },
+          },
+        },
+      },
+    }
+    const selection = { operation: { path: '/v', method: 'get' }, schemaReferences: { mode: 'linked' } } as const
+    const current = await createOpenApiMarkdownRenderer(api)
+    expect(await current.render(selection)).toContain('serialized-value')
+    const upgraded = await createOpenApiMarkdownRenderer({ ...api, 'x-original-oas-version': '3.0.3' })
+    expect(await upgraded.render(selection)).not.toContain('serialized-value')
+  })
+
   it('retains optional discriminator semantics instead of inventing a default mapping', async () => {
     const schema = { type: 'object', discriminator: { propertyName: 'kind' }, properties: { kind: { type: 'string' } } }
     const result = await loadDocument({

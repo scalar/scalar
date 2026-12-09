@@ -105,6 +105,7 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:*",
+    "@scalar/galaxy": "workspace:*",
     "@storybook/addon-docs": "11.0.3",
     "@storybook/addon-links": "11.0.3",
     "@storybook/vue3-vite": "11.0.3",

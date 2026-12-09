@@ -343,15 +343,47 @@ that supplies a name or description wins, regardless of which supported spelling
 A linked discriminator branch lists names and descriptions for its mapped values when
 its discriminator property defines them directly or through `allOf`.
 
-Linked mode uses authored media-type and schema examples and does not generate
-examples on operation pages, which would expand every linked schema. A model page
-generates an example for its own schema, with linked schemas left as empty
-stubs. Authored examples are not capped in size. Inline schema content and authored
-text also remain proportional to the source; this mode bounds traversal across
-shared references, not the byte size of arbitrary authored content. Root
+By default, linked mode uses authored media-type and schema examples and does not
+generate examples on operation pages, which would expand every linked schema. A
+model page generates an example for its own schema, with linked schemas left as
+empty stubs. Authored examples are not capped in size. Inline schema content and
+authored text also remain proportional to the source; this mode bounds traversal
+across shared references, not the byte size of arbitrary authored content. Root
 composition branches that contain references link to those schemas rather than
 flattening their constraints. Full-document exports still include every model
 section; use a page selector for individual exports.
+
+Set `examples: 'generated'` to also print the examples the HTML API reference
+generates when none is authored, so the Markdown page matches the HTML one:
+
+```ts
+const markdown = await renderer.render({
+  operation: { path: '/v1/account', method: 'get' },
+  schemaReferences: { mode: 'linked', examples: 'generated' },
+})
+```
+
+- Each media type of a response the HTML lists as a tab (a status code, a range such
+  as `4XX`, or `default`) gets the example the response card shows, with the same
+  generator options, including the default variant of a root `oneOf` or `anyOf`.
+- A webhook page gets the payload of its first media type, formatted as the HTML
+  request card shows it. Multipart payloads, and `application/x-www-form-urlencoded`
+  ones, are left out, as the HTML shows none for them.
+- Parameters and headers stay authored-only, as in the HTML. So do operation request
+  bodies: the HTML shows those only inside its generated code sample.
+- A response example over 100 lines, or over 8,192 characters and 29 lines, is cut to
+  its first 29 lines, the rows the HTML renders before it hydrates, with a note. A
+  payload over 20,000 characters, measured before it is formatted, is left out.
+- Every other generated example on a page shares a budget of 25,000 characters, and
+  an example that does not fit is left out quietly. The example the HTML shows first
+  (the first status code in sorted order, first media type) does not count against
+  it, unless it is over 20,000 characters. A tag page shares one budget across its
+  operations; in a full-document export, each operation has its own.
+- Examples of schema graphs too large to generate, and examples the generator fails
+  on, are left out quietly, even the one the HTML shows first.
+
+Generated values that depend on the current time, such as `date-time` formats
+without an example, differ between the HTML and Markdown builds.
 
 ## Browser playground
 

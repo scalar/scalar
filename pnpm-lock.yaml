@@ -2042,6 +2042,9 @@ importers:
       '@playwright/test':
         specifier: catalog:*
         version: 1.65.1
+      '@scalar/galaxy':
+        specifier: workspace:*
+        version: link:../galaxy
       '@storybook/addon-docs':
         specifier: 11.0.3
         version: 11.0.3(@types/react@19.3.3)(storybook@11.0.3(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))

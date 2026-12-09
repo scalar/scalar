@@ -17,6 +17,7 @@ import type { ListItem, PhrasingContent, Root, RootContent } from 'mdast'
 
 import { anchor, createDocumentAnchors } from './document-anchors'
 import { createDocumentExamples } from './document-examples'
+import { createLinkedExampleBudget } from './linked-examples'
 import { field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
 import { type DescriptionParser, createDescriptionParser, expandDescriptions } from './parse-description'
 import { renderExamples } from './render-examples'
@@ -146,6 +147,8 @@ export const createDocumentRenderer = (
     const openapiVersion = document['x-original-oas-version'] ?? document.openapi
     // A page for one operation, webhook or model starts with that item, not with the API.
     const single = options.operation !== undefined || options.webhook !== undefined || options.model !== undefined
+    // A tag page shares one generated-example budget; a full-document export gives each operation its own.
+    const exampleBudget = whole ? undefined : createLinkedExampleBudget()
     const nodes: RootContent[] = []
     const sections: string[] = []
     const flush = async (): Promise<void> => {
@@ -311,6 +314,7 @@ export const createDocumentRenderer = (
             schemas,
             examples,
             documentContext,
+            exampleBudget,
             level: single ? 1 : 3,
             sourceDocument,
             codeSamples: options.codeSamples,

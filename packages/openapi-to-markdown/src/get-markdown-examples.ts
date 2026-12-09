@@ -2,11 +2,15 @@ import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getExampleFromSchema, getXmlBodyExample } from '@scalar/workspace-store/request-example'
-import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { MediaTypeObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+
+import { type LinkedExample, type LinkedExampleSettings, getLinkedExample } from './linked-examples'
 
 /** Example-bearing media types, parameters, and headers share the same precedence rules. */
 export type ExampleSource = {
   schema?: unknown
+  /** The schema of each item in sequential media, such as JSON Lines. */
+  itemSchema?: unknown
   example?: unknown
   examples?: Record<string, unknown>
 }
@@ -25,6 +29,7 @@ type MarkdownExample = {
   | { omitted: true }
   | { dataValue: unknown }
   | { error: string }
+  | { linked: LinkedExample }
 )
 
 /** Mirrors the depth at which `getExampleFromSchema` stops following nested schemas. */
@@ -37,12 +42,18 @@ const EXAMPLE_DEPTH = 10
  */
 const MAX_GENERATED_EXAMPLE_VALUES = 10_000
 
+/** Counts per schema and level. Share one across a page so each schema is counted once. */
+export type ExampleValueCounts = WeakMap<object, Map<number, number>>
+
 /**
  * Estimate how many values an example generated from this schema contains, stopping just past the limit.
  * Counts are cached per schema and level, so this is linear in the size of the schema graph.
  */
-export const countGeneratedExampleValues = (root: unknown, limit = MAX_GENERATED_EXAMPLE_VALUES): number => {
-  const counts = new WeakMap<object, Map<number, number>>()
+export const countGeneratedExampleValues = (
+  root: unknown,
+  limit = MAX_GENERATED_EXAMPLE_VALUES,
+  counts: ExampleValueCounts = new WeakMap(),
+): number => {
   const count = (input: unknown, level: number): number => {
     if (level > EXAMPLE_DEPTH || !isObject(input)) {
       return 1
@@ -119,12 +130,15 @@ export const getMarkdownExamples = (
   // Schema metadata can be upgraded while example fields still follow the original version.
   schemaOpenapiVersion = openapiVersion,
   linked = false,
+  /** Generate the example the HTML shows, even in linked mode. */
+  linkedExample?: LinkedExampleSettings & { counts?: ExampleValueCounts },
 ): MarkdownExample[] => {
   if (source.example !== undefined) {
     return [{ value: source.example }]
   }
-  if (source.examples && Object.keys(source.examples).length) {
-    return Object.entries(source.examples).flatMap(([name, reference]): MarkdownExample[] => {
+  const examples = Object.entries(source.examples ?? {})
+  if (examples.length) {
+    const authored = examples.flatMap(([name, reference]): MarkdownExample[] => {
       const example = getResolvedRef<unknown>(reference)
       if (!isObject(example)) {
         return []
@@ -148,18 +162,24 @@ export const getMarkdownExamples = (
       }
       return []
     })
+    // The HTML opens on the first named example. When that one cannot be resolved, it shows a
+    // generated example instead, and its picker still offers the others.
+    if (linkedExample && getResolvedRef(examples[0]![1]) === undefined) {
+      return [...getGeneratedLinkedExample(source, mediaType, linkedExample), ...authored]
+    }
+    return authored
   }
   const schema = getResolvedRef(source.schema as SchemaObject, mergeSiblingReferences)
-  if (!isObject(schema)) {
-    return []
-  }
-  if (schema.example !== undefined) {
+  if (isObject(schema) && schema.example !== undefined) {
     return [{ value: schema.example, schemaExample: true }]
   }
-  if (Array.isArray(schema.examples) && schema.examples.length) {
+  if (isObject(schema) && Array.isArray(schema.examples) && schema.examples.length) {
     return schema.examples.map((value) => ({ value, schemaExample: true }))
   }
   if (linked) {
+    return linkedExample ? getGeneratedLinkedExample(source, mediaType, linkedExample) : []
+  }
+  if (!isObject(schema)) {
     return []
   }
   if (countGeneratedExampleValues(source.schema) > MAX_GENERATED_EXAMPLE_VALUES) {
@@ -180,4 +200,23 @@ export const getMarkdownExamples = (
     mode,
   })
   return value === undefined ? [] : [{ value, generated: true }]
+}
+
+/** Generate an opted-in linked-mode example, leaving it out quietly when it is too large or fails. */
+const getGeneratedLinkedExample = (
+  source: ExampleSource,
+  mediaType: string,
+  { counts, ...settings }: LinkedExampleSettings & { counts?: ExampleValueCounts },
+): MarkdownExample[] => {
+  const schema = source.schema ?? source.itemSchema
+  if (countGeneratedExampleValues(schema, MAX_GENERATED_EXAMPLE_VALUES, counts) > MAX_GENERATED_EXAMPLE_VALUES) {
+    return []
+  }
+  try {
+    const example = getLinkedExample(source as MediaTypeObject, mediaType, settings)
+    return example ? [{ linked: example, generated: true }] : []
+  } catch {
+    // One schema the generator cannot handle must not stop the rest of the page.
+    return []
+  }
 }

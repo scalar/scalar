@@ -84,6 +84,8 @@ type SchemaSummary = { line: PhrasingContent[]; description?: string; enumList?:
  */
 export type SchemaRenderer = {
   linked: boolean
+  /** Linked mode still generates the examples the HTML reference shows (`examples: 'generated'`). */
+  generatedExamples: boolean
   view: (schema: MarkdownSchema) => SchemaView
   render: (
     schema: MarkdownSchema,
@@ -1129,6 +1131,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     }
     return {
       linked,
+      generatedExamples: linked && settings.schemaReferences?.examples === 'generated',
       view,
       render,
       exampleSchema: (schema) => (linked ? getExampleSchema(schema, true) : schema),

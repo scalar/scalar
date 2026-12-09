@@ -14,6 +14,7 @@ import type { Heading, ListItem, PhrasingContent, RootContent } from 'mdast'
 
 import { anchor, type createDocumentAnchors } from './document-anchors'
 import type { DocumentExamples } from './document-examples'
+import { type LinkedExampleBudget, createLinkedExampleBudget } from './linked-examples'
 import { describe, field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
 import { renderCodeSamples } from './render-code-samples'
@@ -31,6 +32,8 @@ import type { CodeSampleOptions } from './select-document'
 
 /** Dependencies shared by all sections of one prepared renderer. */
 type RenderContext = {
+  /** The generated-example budget of the page this operation is on; each operation gets its own without one. */
+  exampleBudget?: LinkedExampleBudget
   description: DescriptionParser
   schemas: SchemaRenderer
   examples?: DocumentExamples
@@ -106,6 +109,9 @@ const getResponseKey = (
   return JSON.stringify(parts)
 }
 
+/** The response keys the HTML lists as example tabs; blocks `isResponseKey`. */
+const isResponseKey = (key: string): boolean => key === 'default' || /^[1-5](?:[0-9]{2}|XX)$/.test(key)
+
 /** Format standard HTTP methods while preserving custom method names. */
 export const formatOperationMethod = (method: string): string =>
   method === method.toLowerCase() && isHttpMethod(method) ? method.toUpperCase() : method
@@ -118,7 +124,7 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, sourceDocument, codeSamples }: RenderContext,
+  { description, schemas, examples, documentContext, exampleBudget, level = 3, sourceDocument, codeSamples }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
@@ -243,19 +249,34 @@ export const renderOperation = async (
       nodes.push(heading(h(1), text(sectionTitle)), list(entries))
     }
   }
+  // A page shares its budget; value counts are per operation. Neither is shared between renders.
+  const linkedExamples = schemas.generatedExamples
+    ? {
+        openapiVersion,
+        jsonSchemaDialect: document.jsonSchemaDialect,
+        counts: new WeakMap(),
+        budget: exampleBudget ?? createLinkedExampleBudget(),
+      }
+    : undefined
   const body: RequestBodyObject | undefined = getResolvedRef(operation.requestBody, mergeSiblingReferences)
   if (body) {
     nodes.push(heading(h(1), text('Request body')), ...(await description(body.description)))
     if (typeof body.required === 'boolean') {
       nodes.push(paragraph(strong(text('Required:')), text(' '), inlineCode(body.required)))
     }
-    for (const [mediaType, reference] of Object.entries(body.content ?? {})) {
+    for (const [index, [mediaType, reference]] of Object.entries(body.content ?? {}).entries()) {
       const content = resolveMediaType(reference, openapiVersion)
       nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
           linked: schemas.linked,
           examples,
+          // An operation's request body appears in its code sample, but a webhook shows its payload,
+          // and only for its first media type.
+          linkedExample:
+            linkedExamples && webhook && index === 0
+              ? { ...linkedExamples, kind: 'payload', shownByDefault: true }
+              : undefined,
         })),
       )
       nodes.push(
@@ -288,6 +309,10 @@ export const renderOperation = async (
   if (responses.length) {
     nodes.push(heading(h(1), text('Responses')))
   }
+  // The response card opens on the first status code in sorted order.
+  const defaultStatus = Object.keys(operation.responses ?? {})
+    .sort()
+    .find((status) => isResponseKey(status) && getResolvedRef(operation.responses?.[status]) !== undefined)
   for (const group of groups.values()) {
     const { response } = group[0]!
     if (group.length > 1) {
@@ -307,13 +332,25 @@ export const renderOperation = async (
       ...(await renderHeaders(response.headers, description, schemas, openapiVersion, document.openapi, examples)),
       ...(await renderResponseLinks(response.links, description)),
     )
-    for (const [mediaType, reference] of Object.entries(response.content ?? {})) {
+    const shownStatus = group.some(({ status }) => status === defaultStatus)
+    // The HTML lists only valid response keys as example tabs.
+    const shownAsTab = group.some(({ status }) => isResponseKey(status))
+    for (const [index, [mediaType, reference]] of Object.entries(response.content ?? {}).entries()) {
       const content = resolveMediaType(reference, openapiVersion)
       nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'read', openapiVersion, document.openapi, {
           linked: schemas.linked,
           examples,
+          linkedExample:
+            linkedExamples && shownAsTab
+              ? {
+                  ...linkedExamples,
+                  kind: 'response',
+                  // It shows the first media type of that response.
+                  shownByDefault: shownStatus && index === 0,
+                }
+              : undefined,
         })),
       )
     }

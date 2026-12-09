@@ -9,7 +9,8 @@ import type { Code, RootContent } from 'mdast'
 
 import { anchor } from './document-anchors'
 import type { DocumentExamples } from './document-examples'
-import { type ExampleSource, getMarkdownExamples } from './get-markdown-examples'
+import { type ExampleSource, type ExampleValueCounts, getMarkdownExamples } from './get-markdown-examples'
+import type { LinkedExampleBudget, LinkedExampleSettings } from './linked-examples'
 import { emphasis, link, paragraph, strong, text } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
 
@@ -26,9 +27,20 @@ export const renderExamples = async (
     linked = false,
     quiet = linked,
     examples,
+    linkedExample,
   }: {
     /** Use only authored examples, since generating one would expand every linked schema. */
     linked?: boolean
+    /**
+     * In linked mode, still generate the example the HTML reference shows when none is authored.
+     * Opted into with `schemaReferences.examples: 'generated'`.
+     */
+    linkedExample?: LinkedExampleSettings & {
+      counts: ExampleValueCounts
+      budget: LinkedExampleBudget
+      /** The HTML shows this example before any selection, so it skips the budget unless it is huge. */
+      shownByDefault: boolean
+    }
     /** Leave out an example that is too large to generate, instead of noting it. */
     quiet?: boolean
     /** A whole document shares generation and links to identical generated examples. */
@@ -43,26 +55,40 @@ export const renderExamples = async (
     openapiVersion,
     schemaOpenapiVersion,
     linked,
+    linkedExample && {
+      kind: linkedExample.kind,
+      openapiVersion: linkedExample.openapiVersion,
+      jsonSchemaDialect: linkedExample.jsonSchemaDialect,
+      counts: linkedExample.counts,
+    },
   )
   for (const example of values) {
     if ('omitted' in example && quiet) {
+      continue
+    }
+    if (
+      'linked' in example &&
+      !linkedExample?.budget.take(example.linked.size ?? example.linked.value.length, linkedExample.shownByDefault)
+    ) {
       continue
     }
     const start = nodes.length
     const generated = examples && example.generated
     const exampleLabel = example.name ? `Example: ${example.name}` : 'Example:'
     nodes.push(paragraph(strong(text(generated ? 'Generated example:' : exampleLabel))))
-    const addCode = (code: Code): void => {
+    /** Print the code, or a link to an identical generated example. Reports whether the code was printed. */
+    const addCode = (code: Code): boolean => {
       if (generated) {
         const scope = JSON.stringify([mediaType, mode, openapiVersion, schemaOpenapiVersion, code.lang])
         const destination = examples.show(source, scope, code)
         if (destination.previous) {
           nodes.splice(start, nodes.length - start, paragraph(link(`#${destination.id}`, 'Generated example')))
-          return
+          return false
         }
         nodes.splice(start, 0, anchor(destination.id))
       }
       nodes.push(code)
+      return true
     }
     if ('omitted' in example) {
       nodes.push(paragraph(emphasis(text('Generated example omitted because it is too large.'))))
@@ -80,6 +106,16 @@ export const renderExamples = async (
       nodes.push(
         paragraph(strong(text('External value:')), text(' '), link(example.externalValue, example.externalValue)),
       )
+      continue
+    }
+    if ('linked' in example) {
+      const printed = addCode({ type: 'code', lang: example.linked.lang, value: example.linked.value })
+      if (!printed) {
+        linkedExample?.budget.refund(example.linked.size ?? example.linked.value.length, linkedExample.shownByDefault)
+      }
+      if (printed && example.linked.truncatedTo) {
+        nodes.push(paragraph(emphasis(text(`Example truncated to its first ${example.linked.truncatedTo} lines.`))))
+      }
       continue
     }
     if ('serializedValue' in example) {
