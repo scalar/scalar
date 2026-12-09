@@ -8,9 +8,11 @@ import type { DocumentLoadOptions } from '@scalar/json-magic/bundle/plugins/node
 import { convertToLocalRef } from '@scalar/json-magic/helpers/convert-to-local-ref'
 import { getId, getSchemas } from '@scalar/json-magic/helpers/get-schemas'
 import { getValueByPath } from '@scalar/json-magic/helpers/get-value-by-path'
+import { isHttpUrl } from '@scalar/json-magic/helpers/is-http-url'
 import { getRaw } from '@scalar/json-magic/magic-proxy'
 import { upgrade } from '@scalar/openapi-upgrader'
 import { deepClone } from '@scalar/workspace-store/helpers/deep-clone'
+import { DOCUMENTATION_BASE_URI } from '@scalar/workspace-store/helpers/documentation-url'
 import { resolveSecurityRequirements } from '@scalar/workspace-store/helpers/resolve-security-requirements'
 import { resolveOpenApiDocument } from '@scalar/workspace-store/plugins/bundler'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
@@ -294,6 +296,12 @@ export const loadDocument = async (
   const coerced = coerceValue(OpenAPIDocumentSchema, document)
   // Rendering must use the declared version for features added after OpenAPI 3.1.
   coerced['x-original-oas-version'] = declaredOpenapiVersion
+
+  const documentationBase = entryIdentity?.baseUri ?? origin
+  // Exported Markdown can be published away from the description. Keep its web base without embedding local paths.
+  if (coerced.externalDocs && documentationBase && isHttpUrl(documentationBase)) {
+    Object.assign(coerced.externalDocs, { [DOCUMENTATION_BASE_URI]: documentationBase })
+  }
 
   // Boolean schemas were introduced in OpenAPI 3.1; older descriptions retain their existing coercion.
   const booleanSchemas = /^3\.[12]\./.test(declaredOpenapiVersion)
