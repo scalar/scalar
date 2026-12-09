@@ -175,8 +175,6 @@ const buttonId = useId()
 const mcpHeadingId = useId()
 
 const buttonRef = useTemplateRef<ComponentPublicInstance>('button')
-const dropdownRef =
-  useTemplateRef<InstanceType<typeof ScalarDropdown>>('dropdown')
 
 /**
  * The element the menu is placed against and listens on.
@@ -199,8 +197,8 @@ const isOpen = ref<boolean>(false)
  * A dropdown is not free while it is closed: it positions itself against the button, and it
  * listens to every click and every press on the page to know when to close. A page can show
  * hundreds of operations and nearly none of their menus is ever opened, so the dropdown is only
- * created the first time the button is used. Until then the button says what the dropdown would
- * have said for it: that it opens a menu, and that the menu is closed.
+ * created the first time the button is pressed or focused. Until then the button says what the
+ * dropdown would have said for it: that it opens a menu, and that the menu is closed.
  */
 const isDropdownCreated = ref<boolean>(false)
 
@@ -218,14 +216,23 @@ watch(hasMenu, (value) => {
 })
 
 /**
- * Creates the dropdown, then hands it the event that asked for it, so it opens, takes the focus and
- * picks its first or last item exactly as it does for every later click and key. Those reach the
- * dropdown on the button itself and never pass through here again.
- *
- * The event is handed over rather than sent again: a second event would reach every listener on the
- * page, analytics included, which would count the first use twice.
+ * Creates the dropdown when the button is pressed or focused, which comes before its click or key.
+ * By then the dropdown listens on the button itself, so it opens the menu, moves the focus into it
+ * and picks its first or last item exactly as it does for every later use.
  */
-const createDropdown = async (
+const createDropdown = (): void => {
+  isDropdownCreated.value = true
+}
+
+/**
+ * Opens the menu for a click or key that came without a press or focus first, for example from a
+ * screen reader that activates the button directly, or on a button focused before the page was ready.
+ * The dropdown is created open, and the focus moves into the menu the button now controls.
+ *
+ * The event is not sent again: a second one would reach every listener on the page, analytics
+ * included, which would count the first use twice.
+ */
+const openDropdown = async (
   event: MouseEvent | KeyboardEvent,
 ): Promise<void> => {
   if (isDropdownCreated.value) {
@@ -241,14 +248,16 @@ const createDropdown = async (
     event.preventDefault()
   }
 
-  isDropdownCreated.value = true
+  createDropdown()
+  isOpen.value = true
   await nextTick()
 
-  // The button may have gone in the meantime, and the dropdown with it.
-  if (event instanceof KeyboardEvent) {
-    await dropdownRef.value?.handleTargetKeydown(event)
-  } else {
-    await dropdownRef.value?.handleTargetClick()
+  // The dropdown names its menu on the button once it is open. The button may have gone meanwhile.
+  const button = buttonElement.value
+  const menuId = button?.getAttribute('aria-controls')
+  if (button && menuId) {
+    // Not scrolled to, since the menu may not be in place yet
+    button.ownerDocument.getElementById(menuId)?.focus({ preventScroll: true })
   }
 }
 </script>
@@ -263,8 +272,10 @@ const createDropdown = async (
       class="operation-open-in-button operation-action"
       size="sm"
       variant="ghost"
-      @click="createDropdown"
-      @keydown="createDropdown">
+      @click="openDropdown"
+      @focus="createDropdown"
+      @keydown="openDropdown"
+      @pointerdown="createDropdown">
       <span
         aria-hidden="true"
         class="operation-open-in-stack">
@@ -284,7 +295,6 @@ const createDropdown = async (
     </ScalarButton>
     <ScalarDropdown
       v-if="isDropdownCreated"
-      ref="dropdown"
       v-model:open="isOpen"
       :dir="direction"
       :lang

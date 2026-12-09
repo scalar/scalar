@@ -75,15 +75,25 @@ const getGroupName = (group: Element): string => {
   return heading ? (heading.textContent ?? '').trim() : (group.getAttribute('aria-label') ?? '')
 }
 
+/** Clicks the button the way a pointer does, which presses it before the click arrives */
 const openMenu = async (): Promise<void> => {
+  getTrigger()?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  await flushPromises()
   getTrigger()?.click()
   await flushPromises()
 }
 
 const getMenu = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="menu"]')
 
-/** Presses a key on an element, and returns the event so a test can tell whether it was handled */
+/**
+ * Presses a key on an element, focused first as it is for a key from the keyboard, and returns the
+ * event so a test can tell whether it was handled
+ */
 const pressKey = async (target: Element | null, key: string): Promise<KeyboardEvent> => {
+  if (target instanceof HTMLElement && document.activeElement !== target) {
+    target.focus()
+    await flushPromises()
+  }
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
   target?.dispatchEvent(event)
   await flushPromises()
@@ -483,7 +493,13 @@ describe('OpenInButton', () => {
   })
 
   describe('first use', () => {
-    it('creates no dropdown until the button is used', async () => {
+    it.each([
+      [
+        'pressed',
+        (trigger: HTMLButtonElement) => trigger.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })),
+      ],
+      ['focused', (trigger: HTMLButtonElement) => trigger.focus()],
+    ])('creates no dropdown until the button is %s, and leaves the menu closed', async (_name, use) => {
       // A dropdown listens to the whole page to know when to close, and a page can have hundreds of buttons
       const addEventListener = vi.spyOn(window, 'addEventListener')
 
@@ -493,28 +509,22 @@ describe('OpenInButton', () => {
         expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(false)
         expect(addEventListener).not.toHaveBeenCalled()
 
-        await openMenu()
+        use(getTrigger()!)
+        await flushPromises()
 
         expect(wrapper.findComponent(ScalarDropdown).exists()).toBe(true)
         // The dropdown that now exists listens for clicks outside of it, so the spy does see listeners
         expect(addEventListener.mock.calls.map(([type]) => type)).toContain('click')
+        // The click or key that follows is the one that opens the menu
+        expect(getMenu()).toBeNull()
+        expect(getTrigger()?.getAttribute('aria-expanded')).toBe('false')
       } finally {
         addEventListener.mockRestore()
       }
     })
 
-    it.each([
-      ['a click', (trigger: HTMLButtonElement | null) => trigger?.click(), { click: 1, keydown: 0 }],
-      [
-        'a key',
-        (trigger: HTMLButtonElement | null) =>
-          trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
-        { click: 0, keydown: 1 },
-      ],
-    ])('lets the page see %s that opens the menu the first time only once', async (_name, use, expected) => {
-      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
-
-      // Analytics listen on the document in the capture phase, so they see every event sent to the button
+    /** What the page sees of the first use, for example in analytics, which listen in the capture phase */
+    const countUses = (): { seen: { click: number; keydown: number }; stop: () => void } => {
       const seen = { click: 0, keydown: 0 }
       const count = (event: Event): void => {
         if (event.type === 'click' || event.type === 'keydown') {
@@ -524,16 +534,70 @@ describe('OpenInButton', () => {
       document.addEventListener('click', count, true)
       document.addEventListener('keydown', count, true)
 
+      return {
+        seen,
+        stop: () => {
+          document.removeEventListener('click', count, true)
+          document.removeEventListener('keydown', count, true)
+        },
+      }
+    }
+
+    it('opens on the first click, which the page sees once', async () => {
+      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
+      const { seen, stop } = countUses()
+
       try {
-        use(getTrigger())
-        await flushPromises()
+        await openMenu()
 
         expect(getMenu()).not.toBeNull()
         expect(document.activeElement).toBe(getMenu())
+        expect(seen).toStrictEqual({ click: 1, keydown: 0 })
+      } finally {
+        stop()
+      }
+    })
+
+    it('opens on the first key with the first link active, which the page sees once', async () => {
+      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
+      const { seen, stop } = countUses()
+
+      try {
+        const event = await pressKey(getTrigger(), 'Enter')
+
+        expect(document.activeElement).toBe(getMenu())
+        expect(getAccessibleName(getActiveLink()!)).toBe('Open in ChatGPT')
+        expect(event.defaultPrevented).toBe(true)
+        expect(seen).toStrictEqual({ click: 0, keydown: 1 })
+      } finally {
+        stop()
+      }
+    })
+
+    it.each([
+      // A screen reader can activate the button without pressing or focusing it first
+      ['a click that comes alone', (trigger: HTMLButtonElement) => trigger.click(), { click: 1, keydown: 0 }],
+      // A button focused before the page was ready saw no focus to create the dropdown on
+      [
+        'a key on a button that was not focused',
+        (trigger: HTMLButtonElement) =>
+          trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
+        { click: 0, keydown: 1 },
+      ],
+    ])('opens for %s and moves the focus into the menu, which the page sees once', async (_name, use, expected) => {
+      await mountButton({ document: createDocument(PUBLIC_SOURCE) })
+      const { seen, stop } = countUses()
+
+      try {
+        use(getTrigger()!)
+        await flushPromises()
+
+        expect(getMenu()).not.toBeNull()
+        expect(getTrigger()?.getAttribute('aria-expanded')).toBe('true')
+        expect(document.activeElement).toBe(getMenu())
         expect(seen).toStrictEqual(expected)
       } finally {
-        document.removeEventListener('click', count, true)
-        document.removeEventListener('keydown', count, true)
+        stop()
       }
     })
   })

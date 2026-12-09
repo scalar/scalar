@@ -1,7 +1,7 @@
 import { sleep } from '@scalar/helpers/testing/sleep'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { h, nextTick } from 'vue'
 
 import ScalarDropdown from './ScalarDropdown.vue'
 import ScalarDropdownButton from './ScalarDropdownButton.vue'
@@ -623,81 +623,6 @@ describe('ScalarDropdown', () => {
       expect(document.activeElement).toBe(field)
       // Focusing the target would also scroll the page back to it
       expect(focusSpy).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('Exposed handlers', () => {
-    const triggers: HTMLButtonElement[] = []
-
-    /**
-     * Mounts a dropdown for a target it does not own, the way a parent that only creates it on first
-     * use does. The parent reaches it through a template ref, which only sees what it exposes.
-     */
-    const mountWithExternalTarget = async () => {
-      const trigger = document.createElement('button')
-      document.body.append(trigger)
-      triggers.push(trigger)
-
-      const dropdown = ref<InstanceType<typeof ScalarDropdown>>()
-      const wrapper = mount(
-        defineComponent({
-          setup: () => () =>
-            h(
-              ScalarDropdown,
-              { ref: dropdown, target: trigger },
-              {
-                items: () => [
-                  h(ScalarDropdownItem, { id: 'item-1' }, { default: () => 'Item 1' }),
-                  h(ScalarDropdownItem, { id: 'item-2' }, { default: () => 'Item 2' }),
-                  h(ScalarDropdownItem, { id: 'item-3' }, { default: () => 'Item 3' }),
-                ],
-              },
-            ),
-        }),
-        { attachTo: document.body },
-      )
-      await nextTick()
-
-      return { wrapper, trigger, dropdown: dropdown.value }
-    }
-
-    afterEach(() => {
-      triggers.splice(0).forEach((trigger) => trigger.remove())
-    })
-
-    it('opens the menu and moves the focus into it, as a click on the target does', async () => {
-      const { wrapper, trigger, dropdown } = await mountWithExternalTarget()
-
-      await dropdown?.handleTargetClick()
-
-      const menu = wrapper.get('[role="menu"]').element
-      expect(trigger.getAttribute('aria-expanded')).toBe('true')
-      expect(document.activeElement).toBe(menu)
-    })
-
-    it.each([
-      ['Enter', 'item-1'],
-      [' ', 'item-1'],
-      ['ArrowDown', 'item-1'],
-      ['ArrowUp', 'item-3'],
-    ])('opens the menu on %j with %s active, as a key pressed on the target does', async (key, activeId) => {
-      const { wrapper, trigger, dropdown } = await mountWithExternalTarget()
-
-      await dropdown?.handleTargetKeydown(new KeyboardEvent('keydown', { key, cancelable: true }))
-
-      const menu = wrapper.get('[role="menu"]').element
-      expect(trigger.getAttribute('aria-expanded')).toBe('true')
-      expect(document.activeElement).toBe(menu)
-      expect(menu.getAttribute('aria-activedescendant')).toBe(activeId)
-    })
-
-    it('leaves the menu closed for a key the target does not handle', async () => {
-      const { wrapper, trigger, dropdown } = await mountWithExternalTarget()
-
-      await dropdown?.handleTargetKeydown(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }))
-
-      expect(wrapper.find('[role="menu"]').exists()).toBe(false)
-      expect(trigger.getAttribute('aria-expanded')).toBe('false')
     })
   })
 
