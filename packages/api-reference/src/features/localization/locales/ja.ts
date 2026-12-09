@@ -81,7 +81,7 @@ export const ja = {
     requestExample: 'リクエスト例',
     requestBody: 'リクエストボディ',
     responses: 'レスポンス',
-    testRequest: 'テストリクエスト',
+    testRequest: 'リクエストを試す',
     webhook: 'Webhook',
     audience: '対象ユーザー',
     selectedContentType: '選択中のコンテンツタイプ',
