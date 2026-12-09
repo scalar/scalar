@@ -297,7 +297,7 @@ test.describe('request bar', () => {
     expect(variableBox.x + variableBox.width).toBeLessThanOrEqual(pathBox.x + pathBox.width)
   })
 
-  test('keeps a long translated Test label and the path inside the page at 320px', async ({ page }) => {
+  test('puts a long translated Test label under the path, as wide as the bar, at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const label = 'Try this endpoint in the interactive API client'
     const example = await serveExample({
@@ -308,14 +308,27 @@ test.describe('request bar', () => {
 
     const bar = page.getByRole('region', { name: 'Create project', exact: true }).locator('.operation-request-bar')
     const path = bar.getByText('/projects', { exact: true })
+    const copy = bar.getByRole('button', { name: 'Copy endpoint URL', exact: true })
     const button = bar.getByRole('button', { name: `${label} (post /projects)`, exact: true })
     await expect(button.getByText(label, { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
     const barBox = (await bar.boundingBox())!
+    const pathBox = (await path.boundingBox())!
+    const copyBox = (await copy.boundingBox())!
     const buttonBox = (await button.boundingBox())!
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-    expect((await path.boundingBox())!.width).toBeGreaterThan(0)
-    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
+
+    // The button takes a line of its own, with as much room from the sides of the bar as from its bottom
+    expect(buttonBox.y).toBeGreaterThan(pathBox.y + pathBox.height)
+    const below = barBox.y + barBox.height - (buttonBox.y + buttonBox.height)
+    expect(below).toBeGreaterThan(0)
+    expect(buttonBox.x - barBox.x).toBeCloseTo(below, 0)
+    expect(barBox.x + barBox.width - (buttonBox.x + buttonBox.width)).toBeCloseTo(below, 0)
+
+    // The copy button stays at the end of the line of the path
+    expect(copyBox.y + copyBox.height).toBeLessThan(buttonBox.y)
+    expect(copyBox.x).toBeGreaterThan(pathBox.x + pathBox.width)
+    expect(barBox.x + barBox.width - (copyBox.x + copyBox.width)).toBeCloseTo(copyBox.y - barBox.y, 0)
   })
 
   // The direction comes with the language, or is set on its own. The bar follows the direction either way.

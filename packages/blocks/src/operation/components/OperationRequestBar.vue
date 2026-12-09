@@ -213,12 +213,12 @@ watchPostEffect(() => {
           </template>
         </span>
       </span>
-    </div>
-    <div class="operation-request-bar-actions">
       <!--
         The words go in a tooltip, so they never cover the end of the path. The name of the button
         stays "Copy endpoint URL" whatever it just did; the tooltip says "Copied" to the pointer,
         and the status beside the button says it to a screen reader, once.
+
+        It ends the address, so it stays beside the path when Test goes under it.
 
         ScalarIconButton leaves its hidden label out when it has a tooltip, so the name is set here.
       -->
@@ -226,10 +226,7 @@ watchPostEffect(() => {
         ref="copyButton"
         :aria-label="translate('actions.copyEndpointUrl')"
         class="operation-request-bar-copy bg-b-2 -m-1 p-1.25"
-        :class="{
-          'operation-request-bar-copy--copied text-c-1': copied,
-          'operation-request-bar-copy--last': hideTestRequestButton,
-        }"
+        :class="{ 'operation-request-bar-copy--copied text-c-1': copied }"
         :icon="copied ? ScalarIconCheck : ScalarIconCopy"
         :label="
           copied
@@ -245,8 +242,11 @@ watchPostEffect(() => {
         class="sr-only"
         >{{ copied ? translate('actions.copied') : '' }}</span
       >
+    </div>
+    <div
+      v-if="!hideTestRequestButton"
+      class="operation-request-bar-test">
       <TestRequestButton
-        v-if="!hideTestRequestButton"
         :id
         :eventBus
         :exampleName
@@ -276,11 +276,15 @@ watchPostEffect(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 4px 12px;
+  /*
+   * Test goes under the address when they do not fit side by side, which takes a long translated
+   * label or a very narrow bar. Beside the address, Test is 5px from it, which with the room at the
+   * end of the address leaves the copy button 6px from Test.
+   */
+  gap: 4px 5px;
 
   min-width: 0;
-  padding-block: var(--operation-request-bar-inset);
-  padding-inline: 12px var(--operation-request-bar-inset);
+  padding: var(--operation-request-bar-inset);
   /* The corner of the address bar of the client */
   border-radius: var(--scalar-radius-lg);
 
@@ -293,20 +297,31 @@ watchPostEffect(() => {
 }
 
 /*
- * The address takes the room the controls leave, so a long path scrolls beside them instead of
- * pushing them onto a line of their own. It keeps the direction of the page, and the method and
- * the path inside it are only as wide as they need to be, so in a right-to-left language they sit
- * at the start of the bar, away from the controls.
+ * The address takes the room Test leaves, so a long path scrolls beside it instead of pushing it
+ * onto a line of its own. It keeps the direction of the page, and the method and the path inside it
+ * are only as wide as they need to be, so in a right-to-left language they sit at the start of the
+ * bar, away from Test. The copy button ends it.
+ *
+ * Beside Test, the address takes all the room there is: it outweighs Test a million to one, so the
+ * share of Test is less than the smallest step a browser lays out.
  */
 .operation-request-bar-address {
   display: flex;
-  flex: 1 1 0;
+  flex: 1000000 1 0;
+  justify-content: space-between;
+  gap: 12px;
 
-  min-width: min(100%, 6rem);
+  /* 6rem for the method and the path, and 42px for the room at both ends and the copy button */
+  min-width: min(100%, 6rem + 42px);
   padding-block: calc(
     (var(--operation-request-bar-control) - var(--operation-request-bar-line)) /
       2
   );
+  /*
+   * 12px before the method, as in the address bar of the client. The copy button draws 4px past the
+   * room it takes, so at the end of the bar it keeps 4px from the end, as from the top and bottom.
+   */
+  padding-inline: calc(12px - var(--operation-request-bar-inset)) 5px;
 
   font-family: var(--scalar-font-code);
 }
@@ -523,15 +538,15 @@ watchPostEffect(() => {
   background: var(--scalar-background-3);
 }
 
-.operation-request-bar-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 10px;
+/*
+ * Beside the address, Test is as wide as its label. Under it, Test takes the whole line, and keeps
+ * as much room from the sides of the bar as from its bottom.
+ */
+.operation-request-bar-test {
+  display: grid;
+  flex: 1 0 auto;
 
   max-width: 100%;
-  min-height: var(--operation-request-bar-control);
-  margin-inline-start: auto;
 }
 
 /*
@@ -540,6 +555,7 @@ watchPostEffect(() => {
  */
 .operation-request-bar-copy {
   flex-shrink: 0;
+  align-self: center;
   opacity: 0;
   transition: opacity 0.15s ease-in-out;
 }
@@ -558,14 +574,6 @@ watchPostEffect(() => {
   .operation-request-bar-copy {
     transition: none;
   }
-}
-/*
- * The button draws 4px past the room it takes on every side, which the gap before Test takes up.
- * Without Test it ends the bar, and keeps as much room from the end as from the top and bottom.
- * Both classes, so the rule outweighs the `-m-1` utility, which the app scopes under `.scalar-app`.
- */
-.operation-request-bar-copy.operation-request-bar-copy--last {
-  margin-inline-end: calc((var(--operation-request-bar-control) - 24px) / 2);
 }
 </style>
 
