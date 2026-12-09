@@ -817,6 +817,21 @@ Test description`
     )
   })
 
+  it('renders the external docs of the API', async () => {
+    const render = async (externalDocs?: Record<string, string>) =>
+      await createMarkdownFromOpenApi({
+        openapi: '3.1.1',
+        info: { title: 'Test API', version: '1.0.0', description: 'Pets.' },
+        externalDocs,
+        paths: {},
+      })
+
+    const withLabel = await render({ url: 'https://docs.example.com', description: 'Guides' })
+    expect(withLabel).toContain('Pets.\n\n[Guides](https://docs.example.com)')
+    expect(await render({ url: 'https://docs.example.com' })).toContain('Pets.\n\n<https://docs.example.com>')
+    expect(await render()).not.toContain('docs.example.com')
+  })
+
   it('renders only one operation by path and method', async () => {
     const content = {
       openapi: '3.1.1',

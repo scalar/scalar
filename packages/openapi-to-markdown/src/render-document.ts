@@ -190,6 +190,10 @@ export const createDocumentRenderer = (): ((
         list(metadata),
         ...(await description(info.description)),
       )
+      if (document.externalDocs?.url) {
+        const { url, description: label } = document.externalDocs
+        nodes.push(paragraph(link(url, label ?? url)))
+      }
       if (whole) {
         const contents: RootContent[] = []
         for (const group of groups) {
