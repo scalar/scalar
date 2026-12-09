@@ -44,18 +44,19 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map"
   ],
   "sideEffects": false,
   "dependencies": {
-    "@types/node": "catalog:*",
-    "chalk": "^6.0.1",
     "vue": "catalog:*"
   },
   "devDependencies": {
     "@phosphor-icons/core": "^2.1.1",
+    "@types/node": "catalog:*",
     "@vitejs/plugin-vue": "catalog:*",
     "@vue/test-utils": "catalog:*",
+    "chalk": "^6.0.1",
     "jsdom": "catalog:*",
     "svglint": "^4.2.1",
     "vite": "catalog:*",
