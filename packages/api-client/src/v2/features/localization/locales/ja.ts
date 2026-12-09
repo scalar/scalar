@@ -116,7 +116,7 @@ export const ja = {
   'requestBodyViewToggle': {
     'schema': 'スキーマ',
     'form': 'フォーム',
-    'raw': 'Raw',
+    'raw': '生データ',
     'fixBody': 'フォームビューに切り替えるには、ボディを修正してください',
   },
   'requestCodeSnippet': {
@@ -162,8 +162,8 @@ export const ja = {
     'readOnlyHint':
       'これは読み取り専用のプロパティのため、変更できません。変更するには、チェックボックスを使って上書きするか無効にしてください。',
     'include': 'リクエストに {name} を含める',
-    'keyLabel': '{name} のキー',
-    'valueLabel': '{name} の値',
+    'keyLabel': '{name} キー',
+    'valueLabel': '{name} 値',
     'deleteRow': '{name} を削除',
     'row': '行',
   },
@@ -195,7 +195,7 @@ export const ja = {
   },
   'responseBodyToggle': {
     'preview': 'プレビュー',
-    'raw': 'Raw',
+    'raw': '生データ',
   },
   'responseBodyVirtual': {
     'body': 'ボディ',
@@ -424,7 +424,7 @@ export const ja = {
     'noValue': '値なし',
   },
   'authOptions': {
-    'oauth2DeviceAuthorization': 'OAuth2 デバイス認可',
+    'oauth2DeviceAuthorization': 'OAuth2 Device Authorization',
     'apiKeyCookie': 'Cookie 内の API キー',
     'apiKeyHeader': 'ヘッダー内の API キー',
     'apiKeyQuery': 'クエリパラメーター内の API キー',

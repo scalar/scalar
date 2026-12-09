@@ -59,6 +59,22 @@ const stubLocation = (href: string) => {
 }
 
 describe('multiple configurations', () => {
+  it('names the Japanese reference landmarks when the document title is empty', async () => {
+    const wrapper = mount(ApiReference, {
+      props: {
+        configuration: {
+          content: { openapi: '3.1.0', info: { title: '', version: '1.0.0' }, paths: {} },
+          localization: { locale: 'ja' },
+          showDeveloperTools: 'never',
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.getComponent({ name: 'ScalarSidebar' }).attributes('aria-label')?.trim()).toBe('サイドバー')
+    expect(wrapper.get('main').attributes('aria-label')?.trim()).toBe('API ドキュメント')
+  })
+
   it.each([
     { label: 'empty scopes', populatedScopes: false, redirectUri: undefined },
     { label: 'populated scopes', populatedScopes: true, redirectUri: undefined },
