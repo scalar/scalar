@@ -65,7 +65,6 @@ export const generateClientOptions = (allowedClients: AvailableClients = AVAILAB
   const options = snippetz()
     .clients()
     .flatMap((group) => {
-      const lang = group.key === 'angular' ? 'typescript' : group.key
       const options = group.clients.flatMap<ClientOption>((plugin) => {
         const id: AvailableClients[number] = `${group.key}/${plugin.client}`
 
@@ -76,7 +75,7 @@ export const generateClientOptions = (allowedClients: AvailableClients = AVAILAB
 
         return {
           id,
-          lang: plugin.client === 'curl' ? 'curl' : lang,
+          lang: plugin.client === 'curl' ? 'curl' : (group.language ?? group.key),
           title: `${capitalize(group.title)} ${plugin.title}`,
           label: plugin.title,
           targetKey: group.key,

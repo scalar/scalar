@@ -24,7 +24,7 @@ export class ApiService {
 }`)
   })
 
-  it('preserves repeated headers, encoded query values, and the serialized request body', () => {
+  it('preserves repeated headers and encoded query values while emitting a JSON object', () => {
     const snippet = snippetz().print('angular', 'httpclient', {
       method: 'post',
       url: 'https://example.com/items?sort=created',
@@ -39,15 +39,51 @@ export class ApiService {
       postData: { mimeType: 'application/json', text: '{"message":"hello"}' },
     })
 
+    expect(snippet).toContain(`const body = {
+      "message": "hello"
+    };`)
     expect(snippet).toContain(`const headers = new HttpHeaders()
       .append("X-Value", "a\\"b")
       .append("x-value", "c")
       .append("Content-Type", "application/json");`)
     expect(snippet).toContain(`.request("POST", "https://example.com/items?sort=created&filter=a%2Bb&filter=c%26d", {
         headers,
-        body: "{\\"message\\":\\"hello\\"}",
+        body,
         responseType: "text",
       })`)
+  })
+
+  it('emits an array for a JSON suffix media type with parameters', () => {
+    const snippet = snippetz().print('angular', 'httpclient', {
+      method: 'POST',
+      url: 'https://example.com/items',
+      headers: [{ name: 'Content-Type', value: 'Application/Example+JSON; charset=utf-8' }],
+      postData: { mimeType: 'application/octet-stream', text: '[ "hello world", 2 ]' },
+    })
+
+    expect(snippet).toContain(`const body = [
+      "hello world",
+      2
+    ];`)
+    expect(snippet).toContain('        body,')
+  })
+
+  it.each([
+    ['application/json', '"hello"'],
+    ['application/json', 'null'],
+    ['application/json', '{"number":9007199254740993}'],
+    ['application/json', '{"key":1,"key":2}'],
+    ['application/json', '{"__proto__":{"key":1}}'],
+    ['application/json', '{malformed}'],
+    ['text/plain', '{"key":1}'],
+  ])('preserves the original %s text %s when a literal would change it', (mimeType, text) => {
+    const snippet = snippetz().print('angular', 'httpclient', {
+      method: 'POST',
+      url: 'https://example.com/items',
+      postData: { mimeType, text },
+    })
+
+    expect(snippet).toContain(`        body: ${JSON.stringify(text)},`)
   })
 
   it('uses the browser cookie store and includes credentials for cookie requests', () => {
@@ -80,7 +116,7 @@ export class ApiService {
     expect(snippet).toContain(`body.append("item", "first");
     body.append("item", "second");
     body.append("file", new File([files[0]!], "example.txt", { type: "text/plain" }));`)
-    expect(snippet).toContain('body: body,')
+    expect(snippet).toContain('        body,')
     expect(snippet).not.toContain('boundary=example')
   })
 })

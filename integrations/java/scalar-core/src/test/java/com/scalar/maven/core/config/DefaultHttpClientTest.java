@@ -1,5 +1,7 @@
 package com.scalar.maven.core.config;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scalar.maven.core.enums.ScalarClient;
 import com.scalar.maven.core.enums.ScalarTarget;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +12,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("DefaultHttpClient")
 class DefaultHttpClientTest {
+
+    @Test
+    void serializesAngularHttpClient() throws Exception {
+        DefaultHttpClient client = new DefaultHttpClient(ScalarTarget.ANGULAR, ScalarClient.HTTP_CLIENT);
+        ObjectMapper mapper = new ObjectMapper();
+        assertThat(mapper.<JsonNode>valueToTree(client)).isEqualTo(
+                mapper.readTree("{\"targetKey\":\"angular\",\"clientKey\":\"httpclient\"}"));
+    }
 
     @Nested
     @DisplayName("construction")

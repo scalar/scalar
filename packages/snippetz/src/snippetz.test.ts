@@ -386,6 +386,7 @@ describe('snippetz', () => {
       expect.arrayContaining([
         {
           key: 'node',
+          icon: 'programming-language-node',
           title: 'Node.js',
           default: 'fetch',
           clients: expect.arrayContaining([
@@ -399,6 +400,7 @@ describe('snippetz', () => {
         },
         {
           key: 'shell',
+          icon: 'programming-language-shell',
           title: 'Shell',
           default: 'curl',
           clients: expect.arrayContaining([
@@ -415,6 +417,7 @@ describe('snippetz', () => {
         },
         {
           key: 'python',
+          icon: 'programming-language-python',
           title: 'Python',
           default: 'python3',
           clients: expect.arrayContaining([
@@ -425,6 +428,21 @@ describe('snippetz', () => {
               client: 'requests',
             }),
           ]),
+        },
+        {
+          key: 'angular',
+          title: 'Angular',
+          icon: 'programming-framework-angular',
+          language: 'typescript',
+          default: 'httpclient',
+          clients: [
+            {
+              target: 'angular',
+              client: 'httpclient',
+              title: 'HttpClient',
+              generate: expect.any(Function),
+            },
+          ],
         },
       ]),
     )

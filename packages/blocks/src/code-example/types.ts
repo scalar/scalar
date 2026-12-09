@@ -1,5 +1,5 @@
 import type { ScalarComboboxOption, ScalarComboboxOptionGroup } from '@scalar/components/combobox'
-import type { AvailableClients, ClientId, TargetId } from '@scalar/snippetz'
+import type { AvailableClients, ClientId, Target, TargetId } from '@scalar/snippetz'
 
 /**
  * Represents a client option in the request example block.
@@ -10,7 +10,7 @@ export type ClientOption = ScalarComboboxOption & {
   /** A more specific ID */
   id: AvailableClients[number]
   /** Language or tool used to highlight the generated snippet */
-  lang: TargetId | 'curl' | 'plaintext' | 'typescript'
+  lang: NonNullable<Target['language']> | 'curl' | 'plaintext'
   /** Title shows when the client is selected in the dropdown */
   title: string
   /** Target key used to generate the snippet */

@@ -1,10 +1,6 @@
 import type { Icon } from '@scalar/components/icon'
+import { clients } from '@scalar/snippetz/clients'
 import type { TargetId } from '@scalar/types/snippetz'
 
-/** Use the TypeScript icon for Angular because its HttpClient examples are TypeScript. */
-export const getClientIcon = (target: TargetId): Icon => {
-  if (target === 'angular') {
-    return 'programming-language-typescript'
-  }
-  return `programming-language-${target === 'js' ? 'javascript' : target}`
-}
+/** Read the selector icon for a Snippetz target. */
+export const getClientIcon = (target: TargetId): Icon | undefined => clients.find(({ key }) => key === target)?.icon
