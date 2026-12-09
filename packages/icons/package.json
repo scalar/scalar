@@ -48,12 +48,12 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "@phosphor-icons/core": "^2.1.1",
     "@types/node": "catalog:*",
     "chalk": "^6.0.1",
     "vue": "catalog:*"
   },
   "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
     "@vitejs/plugin-vue": "catalog:*",
     "@vue/test-utils": "catalog:*",
     "jsdom": "catalog:*",
