@@ -1,5 +1,6 @@
 import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
 import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
+import { isValidUrl } from '@scalar/helpers/url/is-valid-url'
 import { resolveReferencePath } from '@scalar/json-magic/bundle'
 import { getRaw } from '@scalar/json-magic/magic-proxy'
 import {
@@ -12,10 +13,11 @@ import {
   getResolvedRef,
   mergeSiblingReferences,
 } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import type { OperationEntriesMap } from '@scalar/workspace-store/navigation'
+import { type OperationEntriesMap, getOperationEntries } from '@scalar/workspace-store/navigation'
 import { resolveOpenApiDocument } from '@scalar/workspace-store/plugins/bundler'
 import type { TraversedOperation, TraversedWebhook } from '@scalar/workspace-store/schemas/navigation'
 import type { OpenApiDocument, OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { type ComputedRef, computed } from 'vue'
 
 import type { ResolvedResponseLink } from './get-resolved-response-links'
 
@@ -25,7 +27,7 @@ const getLocalFragment = (
   reference: string,
   externalSource?: string | null,
 ): string | undefined => {
-  const [resource, fragment] = reference.split('#', 2)
+  const [resource = '', fragment] = reference.split('#', 2)
   if (!fragment) {
     return undefined
   }
@@ -44,7 +46,7 @@ const getLocalFragment = (
     const source =
       typeof externalSource === 'string' ? resolveReferencePath(base, externalSource).split('#', 1)[0] : base
     // An absolute reference is independent of the source; a relative reference needs a known source.
-    if (!source || (externalSource === null && !/^[a-z][a-z0-9+.-]*:/i.test(resource ?? ''))) {
+    if (!source || (externalSource === null && !isValidUrl(resource))) {
       return undefined
     }
     const target = resource ? resolveReferencePath(source, resource) : source
@@ -63,6 +65,58 @@ const getEntryOperation = (
     entry.type === 'operation' ? getOwnEntry(document.paths, entry.path) : getOwnEntry(document.webhooks, entry.name),
     entry.method,
   )
+
+type OperationTargets = Map<string, NavigationOperation | null>
+type NavigationIndexes = {
+  entries: ComputedRef<OperationEntriesMap | undefined>
+  targetsByOperationId: ComputedRef<OperationTargets>
+}
+
+const indexesByDocument = new WeakMap<OpenApiDocument, NavigationIndexes>()
+
+const indexOperationTargets = (
+  document: OpenApiDocument,
+  entries: OperationEntriesMap | undefined,
+): OperationTargets => {
+  const targets: OperationTargets = new Map()
+  for (const group of entries?.values() ?? []) {
+    for (const entry of group) {
+      // Older serialized references lack this metadata, so read the loaded operation when available.
+      const operationId =
+        entry.operationId ?? getResolvedRef(getEntryOperation(document, entry), mergeSiblingReferences)?.operationId
+      if (!operationId) {
+        continue
+      }
+
+      const target = targets.get(operationId)
+      if (target === undefined) {
+        targets.set(operationId, entry)
+      } else if (target && entry.ref !== target.ref) {
+        targets.set(operationId, null)
+      }
+    }
+  }
+  return targets
+}
+
+/** Share navigation lookups while tracking edits and operations loaded after their navigation entries. */
+const getNavigationIndexes = (document: OpenApiDocument): NavigationIndexes => {
+  const cached = indexesByDocument.get(document)
+  if (cached) {
+    return cached
+  }
+
+  const entries = computed(() => {
+    const navigation = document['x-scalar-navigation']
+    return navigation ? getOperationEntries(navigation) : undefined
+  })
+  const indexes = {
+    entries,
+    targetsByOperationId: computed(() => indexOperationTargets(document, entries.value)),
+  }
+  indexesByDocument.set(document, indexes)
+  return indexes
+}
 
 /** Pick the first tag entry for a unique operation; several tags can expose the same operation. */
 const getUniqueTarget = (
@@ -139,22 +193,15 @@ const getTargetByRef = (
 /** Use the actual navigation ID, including any slug overrides, for a documented target. */
 export const getResponseLinkTarget = (
   document: OpenApiDocument,
-  entries: OperationEntriesMap,
   { link, externalSource }: ResolvedResponseLink,
 ): string | undefined => {
   if (link.operationRef) {
+    const entries = getNavigationIndexes(document).entries.value
     const fragment = getLocalFragment(document, link.operationRef, externalSource)
-    return fragment ? getTargetByRef(document, entries, fragment) : undefined
+    return entries && fragment ? getTargetByRef(document, entries, fragment) : undefined
   }
 
-  if (!link.operationId) {
-    return undefined
-  }
-
-  return getUniqueTarget(entries, (entry) => {
-    // Older serialized references lack this metadata, so read the loaded operation when available.
-    const operationId =
-      entry.operationId ?? getResolvedRef(getEntryOperation(document, entry), mergeSiblingReferences)?.operationId
-    return operationId === link.operationId
-  })
+  return link.operationId
+    ? getNavigationIndexes(document).targetsByOperationId.value.get(link.operationId)?.id
+    : undefined
 }

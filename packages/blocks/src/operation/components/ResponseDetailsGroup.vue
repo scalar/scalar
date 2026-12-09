@@ -50,7 +50,7 @@ const onGroupKeydown = (event: KeyboardEvent): void => {
       @click="emit('update:open', !open)">
       <span
         :id="labelId"
-        class="property-name font-code text-sm [font-weight:var(--scalar-bold)]">
+        class="property-name font-code text-sm font-bold">
         {{ label }}
       </span>
     </div>

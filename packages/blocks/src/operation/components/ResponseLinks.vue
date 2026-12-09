@@ -3,7 +3,6 @@ import { ScalarMarkdown } from '@scalar/components/markdown'
 import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
-import { getOperationEntries } from '@scalar/workspace-store/navigation'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed, inject, useId } from 'vue'
 
@@ -57,15 +56,10 @@ const formatValue = (value: unknown): string =>
     : String(value)
 
 const items = computed(() => {
-  const navigation = document?.['x-scalar-navigation']
-  const entries = href && navigation ? getOperationEntries(navigation) : null
-
   return links.map((resolved) => {
     const { name, link } = resolved
     const target =
-      document && entries
-        ? getResponseLinkTarget(document, entries, resolved)
-        : undefined
+      href && document ? getResponseLinkTarget(document, resolved) : undefined
 
     const metadata = Object.entries(link.parameters ?? {}).map(
       ([label, value]) => ({
