@@ -4,12 +4,18 @@ import {
   schemaDiscriminator,
 } from '@scalar/blocks/schema'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
-import { isObject } from '@scalar/helpers/object/is-object'
+import { isObject, isObjectLike } from '@scalar/helpers/object/is-object'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { getBooleanSchema } from '@scalar/workspace-store/helpers/get-boolean-schema'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { unpackProxyShallow } from '@scalar/workspace-store/helpers/unpack-proxy'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+
+const getSchemaIdentity = (schema: object): object => {
+  const raw = unpackProxyShallow<unknown>(schema)
+  // An authored field can match Vue's raw marker and unwrap to a primitive.
+  return isObjectLike(raw) ? raw : schema
+}
 
 /** Adapts AsyncAPI inheritance for display without changing the source or inventing constraints. */
 export const createAsyncApiSchemaAdapter = (
@@ -46,9 +52,9 @@ export const createAsyncApiSchemaAdapter = (
       continue
     }
     named.push({ name, schema })
-    const raw = unpackProxyShallow(schema)
-    if (!firstNameBySchema.has(raw)) {
-      firstNameBySchema.set(raw, name)
+    const identity = getSchemaIdentity(schema)
+    if (!firstNameBySchema.has(identity)) {
+      firstNameBySchema.set(identity, name)
     }
   }
 
@@ -107,18 +113,18 @@ export const createAsyncApiSchemaAdapter = (
     // Other schema formats have their own discriminator semantics.
     if (isForeignSchema(input)) return source as SchemaObject
     const cache = suppressSelector ? concrete : selectable
-    const raw = unpackProxyShallow(source)
+    const identity = getSchemaIdentity(source)
     const schemaName =
       name ??
       (isObject(input) && typeof input.$ref === 'string' ? byRef.get(input.$ref)?.name : undefined) ??
-      firstNameBySchema.get(raw)
-    const views = cache.get(raw) ?? new Map<string | undefined, DiscriminatorSchema>()
+      firstNameBySchema.get(identity)
+    const views = cache.get(identity) ?? new Map<string | undefined, DiscriminatorSchema>()
     const cached = views.get(schemaName)
     if (cached) return cached
     // AsyncAPI and OpenAPI share schema fields; the discriminator is normalized below.
     const result = { ...source } as DiscriminatorSchema
     views.set(schemaName, result)
-    cache.set(raw, views)
+    cache.set(identity, views)
     const propertyName = discriminatorName(source)
     if (typeof source.discriminator === 'string') delete result.discriminator
     if (propertyName) result.discriminator = { propertyName }

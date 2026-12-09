@@ -2,8 +2,9 @@ import { type DiscriminatorSchema, Schema, schemaDiscriminator } from '@scalar/b
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isAsyncApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 
 import { createAsyncApiSchemaAdapter } from './create-async-api-schema-adapter'
 
@@ -51,6 +52,33 @@ describe('create-async-api-schema-adapter', () => {
     expect(wrapper.text()).toContain('Variants')
     expect(wrapper.text()).toContain('Discriminator value:')
     wrapper.unmount()
+  })
+
+  it('adapts an unrelated message payload when a component schema uses a Vue proxy marker as data', async () => {
+    const store = createWorkspaceStore()
+    expect(
+      await store.addDocument({
+        name: 'notes',
+        document: {
+          asyncapi: '3.1.0',
+          info: { title: 'Notes', version: '1' },
+          channels: {
+            notes: {
+              address: 'notes',
+              messages: { Note: { payload: { type: 'number' } } },
+            },
+          },
+          components: { schemas: { Unused: { type: 'string', __v_raw: 'annotation' } } },
+        },
+      }),
+    ).toBe(true)
+
+    const document = store.workspace.documents.notes
+    assert(isAsyncApiDocument(document))
+    const channel = getResolvedRef(document.channels?.notes)
+    const message = getResolvedRef(channel?.messages?.Note)
+
+    expect(createAsyncApiSchemaAdapter(document)(message?.payload)).toStrictEqual({ type: 'number' })
   })
 
   it('uses the first component name for a schema object and preserves explicitly referenced aliases', () => {
