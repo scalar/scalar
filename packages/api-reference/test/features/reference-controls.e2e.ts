@@ -254,7 +254,14 @@ test.describe('reference controls', () => {
       await expect(shipping).toBeFocused()
 
       const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
-      expect(new URL(copiedUrl).hash).toBe('#models/Order.shipping.address')
+      expect(new URL(copiedUrl).hash).toBe('#models/Order.~p-shipping~2eaddress')
+
+      const freshPage = await context.newPage()
+      await freshPage.goto(copiedUrl)
+      await expect(freshPage.locator('[tabindex="-1"]:focus')).toHaveText('shipping.address')
+
+      await freshPage.goto(`${example}#models/Order.shipping.address`)
+      await expect(freshPage.locator('[tabindex="-1"]:focus')).toHaveText('shipping.address')
     })
   }
 
