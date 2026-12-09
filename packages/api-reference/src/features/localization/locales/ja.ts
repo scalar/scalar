@@ -233,7 +233,7 @@ export const ja = {
   gettingStarted: {
     swaggerEditor: 'Swagger Editor',
     description:
-      'Scalar API リファレンス + Swagger Editor へようこそ。Swagger/OAS ファイルを読み込んで、美しい API リファレンスを生成する、無料のオープンソースツールです。',
+      'Scalar API Reference + Swagger Editor へようこそ。Swagger/OAS ファイルを読み込んで、美しい API リファレンスを生成する、無料のオープンソースツールです。',
     showExample: '例を表示',
     uploadFile: 'ファイルをアップロード',
     integrations: 'インテグレーション',
