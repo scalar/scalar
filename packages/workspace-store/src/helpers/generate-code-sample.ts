@@ -20,7 +20,13 @@ export type GenerateCodeSampleProps = Omit<OperationToHarProps, 'securitySchemes
  * Basic credentials are masked for display. `ok` is false when the sample could not be generated
  * and `content` holds the message the API reference shows instead.
  */
-export type GeneratedCodeSample = { ok: boolean; content: string; displayContent?: string }
+export type GeneratedCodeSample = {
+  ok: boolean
+  content: string
+  displayContent?: string
+  /** Why generation failed. Callers decide whether to log it; Markdown output drops the sample quietly. */
+  error?: unknown
+}
 
 type BasicAuth = NonNullable<PluginConfiguration['auth']>
 
@@ -78,8 +84,7 @@ export const generateCodeSample = (
     const hasAuthorizationHeader = harRequest.headers.some(({ name }) => name.toLowerCase() === 'authorization')
     const [error, content] = getSnippet(targetKey, clientKey, harRequest, configuration)
     if (error) {
-      console.error('[generateCodeSample]', error)
-      return { ok: false, content: error.message }
+      return { ok: false, content: error.message, error }
     }
 
     if (
@@ -109,10 +114,10 @@ export const generateCodeSample = (
     }
     return displayContent === content ? { ok: true, content } : { ok: true, content, displayContent }
   } catch (error) {
-    console.error('[generateCodeSample]', error)
     return {
       ok: false,
       content: error instanceof CookieSerializationError ? error.message : 'Error generating code snippet',
+      error,
     }
   }
 }

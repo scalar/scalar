@@ -54,7 +54,7 @@ const withoutSecrets = (value: unknown): unknown => {
  * a reader who has not entered credentials. Markdown is published, so credentials typed into the
  * description must never reach it.
  */
-const getSecuritySchemes = (document: OpenApiDocument): Record<string, SecuritySchemeObjectSecret> => {
+const mergeSecuritySchemes = (document: OpenApiDocument): Record<string, SecuritySchemeObjectSecret> => {
   const authored = Object.fromEntries(
     Object.entries(document.components?.securitySchemes ?? {}).map(([name, reference]) => {
       const scheme: unknown = getResolvedRef(reference)
@@ -70,6 +70,19 @@ const getSecuritySchemes = (document: OpenApiDocument): Record<string, SecurityS
   ) as NonNullable<OpenApiDocument['components']>['securitySchemes']
   const merged = mergeSecurity(authored, {}, createAuthStore(), document['x-scalar-navigation']?.name ?? '')
   return withoutSecrets(merged) as Record<string, SecuritySchemeObjectSecret>
+}
+
+const securitySchemesByDocument = new WeakMap<OpenApiDocument, Record<string, SecuritySchemeObjectSecret>>()
+
+/** Merging clones every scheme, so it runs once per document rather than once per operation. */
+const getSecuritySchemes = (document: OpenApiDocument): Record<string, SecuritySchemeObjectSecret> => {
+  const cached = securitySchemesByDocument.get(document)
+  if (cached) {
+    return cached
+  }
+  const schemes = mergeSecuritySchemes(document)
+  securitySchemesByDocument.set(document, schemes)
+  return schemes
 }
 
 /** The server the reference's code example uses for this operation. */

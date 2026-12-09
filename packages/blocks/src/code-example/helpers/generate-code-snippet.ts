@@ -93,7 +93,7 @@ const generateSnippet = (
     return { content: 'Error generating code snippet' }
   }
 
-  const { content, displayContent } = generateCodeSample(
+  const { ok, content, displayContent, error } = generateCodeSample(
     {
       clientId: clientId as AvailableClient,
       operation,
@@ -114,6 +114,9 @@ const generateSnippet = (
     },
     includePreview,
   )
+  if (!ok) {
+    console.error('[generateCodeSnippet]', error)
+  }
   return displayContent === undefined ? { content } : { content, displayContent }
 }
 

@@ -392,7 +392,7 @@ describe('generateCodeSnippet', () => {
     })
 
     expect(result).toBe('Error generating code snippet')
-    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSample]', expect.any(Error))
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSnippet]', expect.any(Error))
   })
 
   it('generates code snippet with request body and content type', () => {
@@ -576,7 +576,7 @@ try {
     })
 
     expect(result).toBe('Error generating code snippet')
-    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSample]', expect.any(Error))
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[generateCodeSnippet]', expect.any(Error))
   })
 
   it('returns error message when a custom code sample cannot be read', () => {

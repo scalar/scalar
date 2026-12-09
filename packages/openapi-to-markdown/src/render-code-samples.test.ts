@@ -184,6 +184,13 @@ describe('render-code-samples', () => {
     expect(markdown).not.toContain('curl')
   })
 
+  it('lengthens the fence around a sample that contains one', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({ 'x-codeSamples': [{ lang: 'markdown', source: '```js\nrun()\n```' }] }),
+    )
+    expect(markdown).toContain('````markdown\n```js\nrun()\n```\n````')
+  })
+
   it('pretty-prints JSON sources like the API reference', async () => {
     const markdown = await createMarkdownFromOpenApi(
       document({ 'x-codeSamples': [{ lang: 'json', source: '{"name":"Ada","tags":["a"]}' }] }),
@@ -346,15 +353,17 @@ describe('render-code-samples', () => {
       expect(await createMarkdownFromOpenApi(withExternal, { codeSamples: {} })).not.toContain('curl')
     })
 
-    it('follows the selected server', async () => {
-      const markdown = await createMarkdownFromOpenApi(
-        api({
-          servers: [{ url: 'https://a.example.com' }, { url: 'https://b.example.com' }],
-          'x-scalar-selected-server': 'https://b.example.com',
-        }),
-        { codeSamples: {} },
+    it('follows the selected server, also on a single operation page', async () => {
+      const document = api({
+        servers: [{ url: 'https://a.example.com' }, { url: 'https://b.example.com' }],
+        'x-scalar-selected-server': 'https://b.example.com',
+      })
+      expect(await createMarkdownFromOpenApi(document, { codeSamples: {} })).toContain(
+        "curl 'https://b.example.com/bookings",
       )
-      expect(markdown).toContain("curl 'https://b.example.com/bookings")
+      expect(
+        await createMarkdownFromOpenApi(document, { operation: { path: '/bookings', method: 'get' }, codeSamples: {} }),
+      ).toContain("curl 'https://b.example.com/bookings")
     })
 
     it('includes path item parameters', async () => {

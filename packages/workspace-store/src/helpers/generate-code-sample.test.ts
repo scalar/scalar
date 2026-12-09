@@ -52,5 +52,6 @@ describe('generate-code-sample', () => {
     })
     expect(result.ok).toBe(false)
     expect(result.content).toBe('Please enter a URL to see a code snippet')
+    expect(result.error).toBeInstanceOf(Error)
   })
 })
