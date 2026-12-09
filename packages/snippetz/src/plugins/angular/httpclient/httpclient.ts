@@ -4,6 +4,31 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { prepareBrowserRequest } from '@/libs/browser-request'
 import { Raw } from '@/libs/javascript'
 
+/** Compare the JSON source with its serialized form, ignoring whitespace between tokens. */
+const matchesSerializedJson = (text: string, serialized: string): boolean => {
+  let serializedIndex = 0
+  let inString = false
+  let escaped = false
+
+  for (const character of text) {
+    if (!inString && (character === ' ' || character === '\t' || character === '\n' || character === '\r')) {
+      continue
+    }
+
+    if (!serialized.startsWith(character, serializedIndex)) {
+      return false
+    }
+    serializedIndex += character.length
+
+    if (character === '"' && !escaped) {
+      inString = !inString
+    }
+    escaped = inString && character === '\\' && !escaped
+  }
+
+  return serializedIndex === serialized.length
+}
+
 /** Emit a literal only when Angular can serialize it without changing the JSON payload. */
 const formatJsonBody = (text: string): string | undefined => {
   try {
@@ -13,10 +38,10 @@ const formatJsonBody = (text: string): string | undefined => {
       return undefined
     }
 
-    const compact = text.replace(/"(?:\\.|[^"\\])*"|[\t\n\r ]+/g, (token) => (token.startsWith('"') ? token : ''))
+    const serialized = JSON.stringify(value)
     // Preserve values that a round trip would rewrite, such as large numbers or duplicate keys.
     // A literal __proto__ key sets the prototype instead of becoming an enumerable property.
-    if (JSON.stringify(value) === compact && !compact.includes('"__proto__":')) {
+    if (!serialized.includes('"__proto__":') && matchesSerializedJson(text, serialized)) {
       return JSON.stringify(value, null, 2)
     }
   } catch {

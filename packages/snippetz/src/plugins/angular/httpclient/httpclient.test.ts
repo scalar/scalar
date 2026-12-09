@@ -68,6 +68,21 @@ export class ApiService {
     expect(snippet).toContain('        body,')
   })
 
+  it('preserves escaped string content while ignoring whitespace between JSON tokens', () => {
+    const body = { message: 'She said "hello world" 🎉', folder: 'C:\\Project files\\' }
+    const snippet = snippetz().print('angular', 'httpclient', {
+      method: 'POST',
+      url: 'https://example.com/items',
+      postData: { mimeType: 'application/json', text: ` \r\n${JSON.stringify(body, null, '\t')}\t\n` },
+    })
+
+    expect(snippet).toContain(String.raw`const body = {
+      "message": "She said \"hello world\" 🎉",
+      "folder": "C:\\Project files\\"
+    };`)
+    expect(snippet).toContain('        body,')
+  })
+
   it.each([
     ['application/json', '"hello"'],
     ['application/json', 'null'],
