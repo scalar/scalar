@@ -179,7 +179,9 @@ watchPostEffect(() => {
     ref="bar"
     class="operation-request-bar"
     data-scalar-request-bar>
-    <div class="operation-request-bar-address">
+    <div
+      class="operation-request-bar-address"
+      :class="{ 'operation-request-bar-address--copied': copied }">
       <!--
         A method and a path read left to right in every language, as they do in the client. Only
         this box turns them, so the address around it keeps the direction of the page, and in a
@@ -218,14 +220,15 @@ watchPostEffect(() => {
         stays "Copy endpoint URL" whatever it just did; the tooltip says "Copied" to the pointer,
         and the status beside the button says it to a screen reader, once.
 
-        It ends the address, so it stays beside the path when Test goes under it.
+        It ends the address, so it stays beside the path when Test goes under it. With a pointer it
+        comes over the end of the path instead of taking room of its own (see the styles).
 
         ScalarIconButton leaves its hidden label out when it has a tooltip, so the name is set here.
       -->
       <ScalarIconButton
         ref="copyButton"
         :aria-label="translate('actions.copyEndpointUrl')"
-        class="operation-request-bar-copy bg-b-2 -m-1 p-1.25"
+        class="operation-request-bar-copy bg-b-2 p-1.25"
         :class="{ 'operation-request-bar-copy--copied text-c-1': copied }"
         :icon="copied ? ScalarIconCheck : ScalarIconCopy"
         :label="
@@ -318,8 +321,8 @@ watchPostEffect(() => {
       2
   );
   /*
-   * 12px before the method, as in the address bar of the client. The copy button draws 4px past the
-   * room it takes, so at the end of the bar it keeps 4px from the end, as from the top and bottom.
+   * 12px before the method, as in the address bar of the client. The copy button reaches 4px into
+   * the 5px at the end, so it keeps 4px from the end of the bar, as from the top and bottom.
    */
   padding-inline: calc(12px - var(--operation-request-bar-inset)) 5px;
 
@@ -448,6 +451,10 @@ watchPostEffect(() => {
  * The fades follow the scroll. A path that fits cannot scroll, so its timeline is inactive and the
  * animations do nothing: it gets no fade, and no mask at all. A browser without scroll-driven
  * animations shows a long path cut off at the end of the address instead.
+ *
+ * Where the copy button comes over the path, the path can scroll on past its last letter, into the
+ * room it keeps for the button. The fade at the end is gone by the time the last letter shows, so a
+ * path that fits shows whole, with no fade, whatever room it keeps.
  */
 @supports (animation-timeline: scroll()) {
   .operation-request-bar-path {
@@ -476,10 +483,17 @@ watchPostEffect(() => {
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: scroll(self inline);
-    /* Each fade comes or goes over a stretch of the scroll as long as the fade is wide */
+    /*
+     * Each fade comes or goes over a stretch of the scroll as long as the fade is wide. The one at
+     * the end goes as the last letter reaches the end of the path, before the room after it.
+     */
     animation-range:
       0 var(--operation-request-bar-path-fade),
-      calc(100% - var(--operation-request-bar-path-fade)) 100%;
+      calc(
+          100% - var(--operation-request-bar-path-fade) -
+            var(--operation-request-bar-path-room, 0px)
+        )
+        calc(100% - var(--operation-request-bar-path-room, 0px));
   }
 }
 
@@ -551,11 +565,13 @@ watchPostEffect(() => {
 
 /*
  * The copy button waits for the pointer or the keyboard to reach the bar. It keeps its place in
- * the tab order while hidden, and it stays while it says "Copied".
+ * the tab order while hidden, and it stays while it says "Copied". It draws 4px past the room it
+ * takes, which keeps it 4px from the end of the bar, as from the top and bottom.
  */
 .operation-request-bar-copy {
   flex-shrink: 0;
   align-self: center;
+  margin: -4px;
   opacity: 0;
   transition: opacity 0.15s ease-in-out;
 }
@@ -570,8 +586,113 @@ watchPostEffect(() => {
     opacity: 1;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+
+/*
+ * With a pointer, the button only shows on the way to it, so it takes no room of its own: a long
+ * path runs on to Test, and fades out just before it. The button comes over the end of the path,
+ * and the letters under it fade out of its way, so it never covers them on a bar that lets the page
+ * through. Only the bar the pointer or the keyboard is on gets the mask that does this, so a bar at
+ * rest is drawn the same as without it.
+ *
+ * After its last letter, the path keeps as much room as the button and its fade cover, so it can
+ * scroll out from under them. That room is never a reason to fade the path (see the fades).
+ *
+ * While hidden, the button lets the pointer through, so a finger on the end of the path scrolls
+ * it on a touch screen that also has a trackpad.
+ *
+ * A right-to-left page keeps a room for the button beside the path instead. The method and the path
+ * sit at the start of the bar there, so the end of the address holds the method of a long path,
+ * which the button must not cover. A touch screen keeps the button in the flow, since it is always
+ * there.
+ */
+@media (hover: hover) {
+  .operation-request-bar {
+    /* How much of the path the button comes over, as it ends 4px past the end of the path */
+    --operation-request-bar-copy-cover: 20px;
+    /* The fade in front of the button */
+    --operation-request-bar-copy-fade: 16px;
+    /* The room the address keeps for the button beside the path */
+    --operation-request-bar-copy-room: 0px;
+  }
+  /*
+   * Right to left above the bar, with no left-to-right box inside it, so a reference in English on a
+   * page in Arabic stays left to right. This stands in for the nearest direction, which `:dir()`
+   * would give, but the build rewrites `:dir()` into a list of languages. It takes a reference in
+   * Arabic inside a left-to-right box on a page in Arabic for left to right.
+   */
+  [dir='rtl']
+    .operation-request-bar:not([dir='rtl'] [dir='ltr'] .operation-request-bar) {
+    --operation-request-bar-copy-cover: 0px;
+    --operation-request-bar-copy-fade: 0px;
+    /* The 12px gap and the 16px the button takes in the flow on a touch screen */
+    --operation-request-bar-copy-room: 28px;
+  }
+
+  .operation-request-bar-address {
+    --operation-request-bar-path-room: calc(
+      var(--operation-request-bar-copy-cover) +
+        var(--operation-request-bar-copy-fade)
+    );
+
+    position: relative;
+    padding-inline-end: calc(5px + var(--operation-request-bar-copy-room));
+  }
   .operation-request-bar-copy {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 1px;
+    margin: auto 0;
+    pointer-events: none;
+  }
+  .operation-request-bar:hover .operation-request-bar-copy,
+  .operation-request-bar:focus-within .operation-request-bar-copy,
+  .operation-request-bar-copy--copied {
+    pointer-events: auto;
+  }
+  .operation-request-bar-path::after {
+    content: '';
+    display: inline-block;
+    width: var(--operation-request-bar-path-room);
+  }
+
+  /*
+   * The mask is as wide as the method and the path and the room after them, and slides over by the
+   * room, which brings its fade and the clear stretch after it in from past the end. On the way
+   * out it slides back first, and goes once it is gone.
+   *
+   * `allow-discrete` stays in the shorthand: the build would move a `transition-behavior` of its
+   * own in front of it, where the shorthand resets it. A browser that does not know the keyword
+   * drops the transition, and shows and hides the mask at once.
+   *
+   * The box reaches over the highlights of the variables, which the mask would cut off.
+   */
+  .operation-request-bar-address-text {
+    margin-block: -2px;
+    padding-block: 2px;
+
+    mask-repeat: no-repeat;
+    mask-size: calc(100% + var(--operation-request-bar-path-room)) 100%;
+
+    transition:
+      mask-position 0.15s ease-in-out,
+      mask-image 0s 0.15s allow-discrete;
+  }
+  .operation-request-bar:hover .operation-request-bar-address-text,
+  .operation-request-bar:focus-within .operation-request-bar-address-text,
+  .operation-request-bar-address--copied .operation-request-bar-address-text {
+    mask-image: linear-gradient(
+      to left,
+      transparent var(--operation-request-bar-copy-cover),
+      black var(--operation-request-bar-path-room)
+    );
+    mask-position: calc(-1 * var(--operation-request-bar-path-room)) 0;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operation-request-bar-copy,
+  .operation-request-bar-address-text {
     transition: none;
   }
 }
@@ -626,13 +747,25 @@ watchPostEffect(() => {
 /*
  * The copy button has no counterpart to travel to, so it leaves before the picture is taken. It is
  * see-through too, so it fades in once the bar is back, with the focus Test has by then. The extra
- * class outweighs the rules that show it on focus and on touch screens.
+ * class outweighs the rules that show it on focus and on touch screens. The mask that clears the
+ * path for it goes with it, and comes back with it.
+ *
+ * The bar only carries the attribute while the root does. These rules do not ask the root, so a
+ * change there restyles this bar alone, not every bar on the page; the second `:root` keeps the
+ * weight the root's attribute gave them.
  */
-:root[data-scalar-request-morph]
+:root:root
   [data-scalar-request-morph-origin].operation-request-bar
   .operation-request-bar-copy {
   visibility: hidden;
   opacity: 0;
+}
+:root:root
+  [data-scalar-request-morph-origin].operation-request-bar
+  .operation-request-bar-address-text {
+  mask-image: none;
+  mask-position: 0 0;
+  transition: none;
 }
 /*
  * Once the client is open the bar has left for it. Without this it would be part of the picture

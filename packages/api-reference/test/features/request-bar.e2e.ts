@@ -52,6 +52,25 @@ const longPathContent = {
   },
 }
 
+/** The long path, after an operation with a short one */
+const shortAndLongPathContent = {
+  ...longPathContent,
+  paths: {
+    '/items': {
+      post: { summary: 'Create item', responses: { '201': { description: 'The item was created.' } } },
+    },
+    ...longPathContent.paths,
+  },
+}
+
+/** Where the letters of a path end, wherever it is scrolled to, leaving out any room after them */
+const lettersEnd = (path: Locator): Promise<number> =>
+  path.evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect().right
+  })
+
 /** Scrolls the page until the top of the operation is `offset` pixels above the top of the window */
 const scrollPastTop = (operation: Locator, offset: number): Promise<void> =>
   operation.evaluate((element, offset) => {
@@ -214,9 +233,19 @@ test.describe('request bar', () => {
     await page.goto(example)
 
     const bar = page.getByRole('region', { name: 'List movements', exact: true }).locator('.operation-request-bar')
+    const addressText = bar.locator('.operation-request-bar-address-text')
     const path = bar.locator('.operation-request-bar-path')
-    const lastVariable = path.locator('.operation-request-bar-variable').last()
+    const copy = bar.getByRole('button', { name: 'Copy endpoint URL', exact: true })
     const testRequest = bar.getByRole('button', { name: `Test Request (get ${LONG_PATH})`, exact: true })
+    /** Whether a pointer at the middle of the copy button reaches the path under it */
+    const pathTakesPointerUnderCopy = (): Promise<boolean> =>
+      copy.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect()
+        const target = document.elementFromPoint(left + width / 2, top + height / 2)
+        return Boolean(
+          element.closest('.operation-request-bar')?.querySelector('.operation-request-bar-path')?.contains(target),
+        )
+      })
     await bar.scrollIntoViewIfNeeded()
     await expect(path).toHaveText(LONG_PATH)
 
@@ -234,21 +263,39 @@ test.describe('request bar', () => {
     // It fades out where it runs on past the end of the address
     await expect(path).not.toHaveCSS('mask-image', 'none')
 
-    // The path ends before the controls, which stay inside the bar, with nothing drawn over the button
+    // The path runs on to just before Test, which stays inside the bar, with nothing drawn over it
     const barBox = (await bar.boundingBox())!
     const pathBox = (await path.boundingBox())!
     const buttonBox = (await testRequest.boundingBox())!
     expect(barBox.x).toBeGreaterThanOrEqual(0)
     expect(barBox.x + barBox.width).toBeLessThanOrEqual(320)
-    expect(pathBox.x + pathBox.width).toBeLessThan(buttonBox.x)
+    expect(buttonBox.x - (pathBox.x + pathBox.width)).toBeCloseTo(10, 0)
     expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(barBox.x + barBox.width)
     await expect.poll(() => isUncovered(testRequest)).toBe(true)
 
-    // Scrolled to its end, the path shows its last variable
-    expect((await lastVariable.boundingBox())!.x).toBeGreaterThan(pathBox.x + pathBox.width)
+    // At rest nothing clears the end of the path for the copy button, and the hidden button lets the pointer through,
+    // so a finger on the end of the path scrolls it on a touch screen that also has a trackpad
+    await expect(addressText).toHaveCSS('mask-image', 'none')
+    expect(await pathTakesPointerUnderCopy()).toBe(true)
+
+    // The copy button takes no room of its own: it comes over the end of the path, beside Test, and the letters
+    // under it fade out of its way. The mask slides in, clear under the button and fading in front of it.
+    await path.hover()
+    await expect(copy).toHaveCSS('opacity', '1')
+    await expect(addressText).toHaveCSS('mask-position', '-36px 0px')
+    await expect(addressText).toHaveCSS(
+      'mask-image',
+      'linear-gradient(to left, rgba(0, 0, 0, 0) 20px, rgb(0, 0, 0) 36px)',
+    )
+    const copyBox = (await copy.boundingBox())!
+    expect(copyBox.x).toBeLessThan(pathBox.x + pathBox.width)
+    expect(buttonBox.x - (copyBox.x + copyBox.width)).toBeCloseTo(6, 0)
+    await expect.poll(() => isUncovered(copy)).toBe(true)
+
+    // Scrolled to its end, the last letter of the path clears the copy button and the fade in front of it
+    expect(await lettersEnd(path)).toBeGreaterThan(pathBox.x + pathBox.width)
     await path.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }))
-    const variableBox = (await lastVariable.boundingBox())!
-    expect(variableBox.x + variableBox.width).toBeLessThanOrEqual(pathBox.x + pathBox.width)
+    expect(copyBox.x - (await lettersEnd(path))).toBeGreaterThan(15)
   })
 
   test('puts a long translated Test label under the path, as wide as the bar, at 320px', async ({ page }) => {
@@ -291,21 +338,76 @@ test.describe('request bar', () => {
     ['when the direction is set to right to left', { direction: 'rtl' }],
   ] as const) {
     test(`keeps the method and the path at the start of the bar ${name}`, async ({ page }) => {
-      const example = await serveExample({ content: createContent(), localization })
-      await page.goto(`${example}#tag/projects/POST/projects`)
+      const example = await serveExample({ content: shortAndLongPathContent, localization })
+      await page.goto(example)
 
-      const bar = page.getByRole('region', { name: 'Create project', exact: true }).locator('.operation-request-bar')
-      await expect(bar).toBeInViewport()
-
+      const bar = page.getByRole('region', { name: 'Create item', exact: true }).locator('.operation-request-bar')
+      await bar.scrollIntoViewIfNeeded()
       const barBox = (await bar.boundingBox())!
       const methodBox = (await bar.locator('.operation-request-bar-method').boundingBox())!
-      const pathBox = (await bar.locator('.operation-request-bar-path').boundingBox())!
+      const path = bar.locator('.operation-request-bar-path')
+      const pathBox = (await path.boundingBox())!
 
-      // The address still reads left to right, and ends at the 12px the bar keeps at its start, on the right
+      // The address still reads left to right, and its letters end at the 12px the bar keeps at its start, on the
+      // right, with no room after them
       expect(methodBox.x).toBeLessThan(pathBox.x)
-      expect(barBox.x + barBox.width - (pathBox.x + pathBox.width)).toBeCloseTo(12, 0)
+      expect(barBox.x + barBox.width - (await lettersEnd(path))).toBeCloseTo(12, 0)
+
+      // A long path fills the address, and leaves the copy button a room of its own beside the method
+      const longBar = page
+        .getByRole('region', { name: 'List movements', exact: true })
+        .locator('.operation-request-bar')
+      await longBar.scrollIntoViewIfNeeded()
+      const longMethodBox = (await longBar.locator('.operation-request-bar-method').boundingBox())!
+      const copyBox = (await longBar.locator('.operation-request-bar-copy').boundingBox())!
+      expect(copyBox.x + copyBox.width).toBeLessThan(longMethodBox.x)
     })
   }
+
+  test('keeps a left-to-right reference on a right-to-left page left to right, copy button included', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    const example = await serveExample({ content: longPathContent })
+    await page.goto(example)
+    await page.locator('html').evaluate((element) => element.setAttribute('dir', 'rtl'))
+
+    const bar = page.getByRole('region', { name: 'List movements', exact: true }).locator('.operation-request-bar')
+    await bar.scrollIntoViewIfNeeded()
+    const pathBox = (await bar.locator('.operation-request-bar-path').boundingBox())!
+    const buttonBox = (await bar
+      .getByRole('button', { name: `Test Request (get ${LONG_PATH})`, exact: true })
+      .boundingBox())!
+
+    // The path still runs on to just before Test, under where the copy button comes
+    expect(buttonBox.x - (pathBox.x + pathBox.width)).toBeCloseTo(10, 0)
+  })
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true })
+
+    test('always shows the copy button, in a room of its own after a long path', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 900 })
+      const example = await serveExample({ content: longPathContent })
+      await page.goto(example)
+
+      const bar = page.getByRole('region', { name: 'List movements', exact: true }).locator('.operation-request-bar')
+      const copy = bar.getByRole('button', { name: 'Copy endpoint URL', exact: true })
+      await bar.scrollIntoViewIfNeeded()
+
+      // There is nothing to hover, so the button is there from the start
+      await expect(copy).toHaveCSS('opacity', '1')
+
+      // The path ends 12px before the room of the button, which the button reaches 4px into, and Test is 6px on
+      const pathBox = (await bar.locator('.operation-request-bar-path').boundingBox())!
+      const copyBox = (await copy.boundingBox())!
+      const buttonBox = (await bar
+        .getByRole('button', { name: `Test Request (get ${LONG_PATH})`, exact: true })
+        .boundingBox())!
+      expect(copyBox.x - (pathBox.x + pathBox.width)).toBeCloseTo(8, 0)
+      expect(buttonBox.x - (copyBox.x + copyBox.width)).toBeCloseTo(6, 0)
+    })
+  })
 
   test('stops following when a registered header leaves too little room', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 510 })
