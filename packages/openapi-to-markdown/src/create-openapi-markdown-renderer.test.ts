@@ -791,6 +791,14 @@ describe('create-openapi-markdown-renderer', () => {
                 schema: { $ref: '#/components/schemas/Status', 'x-enum-descriptions': ['Live', 'Archived'] },
               },
               {
+                name: 'kinds',
+                in: 'query',
+                schema: {
+                  type: 'array',
+                  items: { type: 'string', enum: ['star'], 'x-enum-descriptions': { star: 'Shines on its own' } },
+                },
+              },
+              {
                 name: 'chained',
                 in: 'query',
                 schema: { $ref: '#/components/schemas/StatusAlias', deprecated: true },
@@ -877,6 +885,8 @@ describe('create-openapi-markdown-renderer', () => {
       expect(operation.match(/`retired`: Out of service/g)).toHaveLength(3)
       // Descriptions beside a reference replace the target's, and the target does not list its own again.
       expect(operation).toContain('  - `active`: Live\n  - `retired`: Archived')
+      // An array parameter lists its items' values.
+      expect(operation).toContain('`star`: Shines on its own')
       // Once each for `status`, the narrowed target, and the alias of an alias, which lists them from its target.
       expect(operation.match(/`active`: In service/g)).toHaveLength(3)
     })

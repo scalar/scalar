@@ -17,10 +17,10 @@ export type SchemaView = {
   type?: string | string[]
   format?: string
   enum?: unknown[]
-  /** Display names for enum values, in the same order. */
+  /** Display names for enum values, in the same order. `x-enum-varnames` wins, as in the API reference. */
   'x-enum-varnames'?: unknown
   'x-enumNames'?: unknown
-  /** Descriptions for enum values, in the same order or keyed by value. */
+  /** Descriptions for enum values, in the same order or keyed by value. `x-enumDescriptions` wins. */
   'x-enumDescriptions'?: unknown
   'x-enum-descriptions'?: unknown
   const?: unknown
@@ -745,6 +745,12 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
      */
     const listsValuesPerPart = (input: MarkdownSchema): boolean =>
       expandsAlias(input) && isObject(input) && 'enum' in input
+    /**
+     * The enum values a parameter or model page lists beside its summary. The alias branch of
+     * `render` hides the target's own list exactly when this one is not empty, so both read it here.
+     */
+    const callerValues = (input: MarkdownSchema): RootContent[] =>
+      listsValuesPerPart(input) ? [] : summarize(input, { nested: false }).values
 
     const render: SchemaRenderer['render'] = (input, depth = 0, ancestors = [], options = {}) => {
       if ((linked || destinations) && isObject(input) && '$ref' in input && typeof input.$ref === 'string') {
@@ -766,10 +772,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         // instead of overwriting it with the outer reference during normalization.
         if (!destinations && depth === 0 && expandsAlias(input)) {
           // A caller that hides details already listed the merged values, if there were any to list.
-          const listed =
-            options.hideDetails === true &&
-            !listsValuesPerPart(input) &&
-            summarize(input, { nested: false }).values.length > 0
+          const listed = options.hideDetails === true && callerValues(input).length > 0
           const targetOptions: RenderOptions = listed ? { hideValues: true } : {}
           return [
             ...(hasSiblings ? [paragraph(strong(text('All of:')))] : []),
@@ -1012,7 +1015,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       render,
       exampleSchema: (schema) => (linked ? getExampleSchema(schema, true) : schema),
       summarize: (schema) => summarize(schema, { nested: false }).line,
-      enumValues: (schema) => (listsValuesPerPart(schema) ? [] : summarize(schema, { nested: false }).values),
+      enumValues: callerValues,
       beginSection: () => {
         nodeCount = 0
       },
