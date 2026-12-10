@@ -1,5 +1,11 @@
 # @scalar/nuxt
 
+## 0.6.104
+
+### Patch Changes
+
+- [#11454](https://github.com/scalar/scalar/pull/11454): Remove the Nuxt theme styles for a Test Request button inside the request example card. The button now sits in the request bar under the operation title and uses the theme's button colors.
+
 ## 0.6.103
 
 No changes in this release.

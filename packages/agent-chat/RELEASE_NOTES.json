@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.12.66",
+    "date": "2026-12-10",
+    "title": "Questions from operation fields now send automatically",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "When you submit a question from an operation's Ask AI Agent field, the chat drawer opens and the question is sent as soon as the API context is ready. Previously, the question would sit in the composer waiting for a second manual send."
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01266",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.12.65",
     "date": "2026-12-08",
     "title": "Polish and bug fixes shipped",

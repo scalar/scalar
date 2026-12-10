@@ -1,5 +1,45 @@
 # @scalar/api-reference
 
+## 1.88.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+- [#11454](https://github.com/scalar/scalar/pull/11454): Move an operation's row of actions beside its request bar in the modern layout, with the request example under it. The row stays in view with the bar while the operation scrolls. It reads: the author badges, a line, then Open in and the rest of the actions as icons with tooltips. What the request needs to authenticate moves into the header of the request example card, where its label ends in an ellipsis when the header runs short of room. A request without an example keeps it in the row, as tall as the icons, lighting up under the pointer as they do, with the same room on both sides of the line. Badges that do not fit wrap under the actions, which stay level with the bar. In one column the row sits above the title, and on a phone Open in leaves the row so it keeps to one line.
+
+  - **Open in** opens the operation in ChatGPT, Claude, Perplexity, Grok or Cursor, with a prompt that points the app at the OpenAPI document. It shows when the document was loaded from an address those apps can reach, so not for inline content, a document on localhost or a private network, or an address that carries a user name, a password or a secret in its query, such as an API key, a token or the signature of a presigned URL. Its menu takes the language and direction of the reference.
+  - With `mcp.url` configured, a button copies the URL of the MCP server and says so when the copy fails, and the Open in menu installs the server in Cursor or VS Code.
+  - Ask AI is an icon that opens a field across the whole row.
+  - Copy as Markdown is an icon. Its accessible name stays "Copy as Markdown", and "Copied" is announced beside it. A copy that takes a moment shows a spinner and says "Preparing Markdown…" before the check, in the tooltip and to a screen reader. The labelled button of the classic layout and of AsyncAPI pages shows the same wait.
+
+  The request example starts a little higher, so the title of its card lines up with the first line of the description beside it. Content that scrolls under the bar and the row fades out on an eased curve, and the bar writes its path with the spacing of the API Client's address bar, so the path no longer shifts as the bar grows into the client. A menu that opens in place in the row, such as the authentication details of a request without an example or a host's own menu in one of the row's slots, opens in full over the title and the bar from a row that wraps or sits above the title.
+
+  The `actions` slot of an operation still replaces the copy control, and with it Open in and the MCP button. A host that publishes Markdown of its own keeps the row as designed instead: the `Operation` of `@scalar/api-reference` takes `getMarkdown`, a function whose Markdown Copy as Markdown copies in place of the Markdown it makes from the document, and `openInPrompt`, the prompt Open in hands the apps in place of one that points them at the document. With a prompt, Open in shows for any document, including one passed in inline. `Content` takes `openInPrompt` too, as a function that makes the prompt for each operation and webhook it renders, so a host that renders on the server can show Open in there as it does in the browser. The shared renderer in `@scalar/blocks` takes Open in, Ask AI and the MCP button from its host through the `openIn`, `askAgent` and `copyMcpUrl` slots, so the Operation block on its own offers Copy as Markdown. New optional translation keys: `actions.openIn`, `actions.openInApp`, `actions.preparingMarkdown`, `mcp.copyUrl`, `mcp.copyUrlFailed` and `mcp.installIn`.
+
+  Selecting an operation under a bar registered by the host page no longer leaves a sliver of its heading under that bar when the page falls between two pixels.
+- [#11469](https://github.com/scalar/scalar/pull/11469): Show OpenAPI response links and their parameter mappings in the response details. Open linked operations directly in API Reference when their targets are available.
+- [#11454](https://github.com/scalar/scalar/pull/11454): Show an operation's method, path and Test Request button in a request bar under its title in the modern layout. The bar stays in view 12px below the top of the window while the operation scrolls. A long path stays on one line and runs on to the Test button, scrolling sideways without a scrollbar and fading out at the end that has more to show, as in the API Client's address bar. Its path can be copied with a button that comes over the end of the path on hover, names itself in a tooltip and, in an API reference, says when the copy fails. The bar has the height and the corners of the API Client's address bar, grows into it when the client opens, stays off the page while the client is open, and takes it back when the client closes. Its button reads "Test" and keeps "Test Request" as the start of its accessible name. A translation that changes `operation.testRequest` but not `operation.test` keeps showing its own label, so the visible label stays part of the accessible name. A label too long to fit beside the path puts the button on a line of its own under it, as wide as the bar.
+
+  The request example card is titled "Request" with the example picker beside the title, Ask AI sits beside Copy as Markdown, and the Test Request button shows the download of the API Client in place of the toast. In the classic layout, a collapsed operation keeps that button in its header until the download is over. An operation's external docs link moves below its examples.
+
+  The Operation block of `@scalar/blocks` shares this layout, request bar included. Its Test button shows when `onTestRequest` is set, as Test Request did. Set `--scalar-custom-header-height` to the height of a fixed or sticky page header to keep the bar, the row of actions and the examples below it.
+
+  `useLazyApiClient` accepts an optional `present` hook around the delayed opening, and `createApiClientModal` an optional `dismiss` hook around closing, which decides when the modal closes. `modalState.hide()` closes the modal without it. New optional translation keys: `operation.request`, `operation.test`, `operation.testRequestLoading`, `operation.testRequestLoadFailed`, `actions.copyEndpointUrlFailed` and `agent.send`.
+
+### Patch Changes
+
+- [#11488](https://github.com/scalar/scalar/pull/11488): Send questions submitted from an operation's Ask AI Agent field automatically once the agent and its API context are ready.
+- [#11466](https://github.com/scalar/scalar/pull/11466): Add built-in Japanese (`ja`) translations across API Reference, API Client, and schema blocks.
+- [#11460](https://github.com/scalar/scalar/pull/11460): Speed up AsyncAPI model and message schema adaptation by indexing component names.
+- [#11487](https://github.com/scalar/scalar/pull/11487): Include the HTTP method and path, or webhook name, when asking Agent Scalar a question from an operation. Localize the context and shorten exceptionally long paths and webhook names.
+- [#11454](https://github.com/scalar/scalar/pull/11454): Move keyboard focus into the API Client when it opens with reduced motion turned on. The remaining motion is so short that a switch of visibility became a transition of its own, so the dialog was still hidden while it looked for something to focus. Every remaining transition now jumps to its end at once and still reports that it ended.
+- [#11486](https://github.com/scalar/scalar/pull/11486): Restore the previous request and response example sizing while keeping Markdown rendering for response descriptions.
+- [#11454](https://github.com/scalar/scalar/pull/11454): The MCP rows in the sidebar now render when `mcp.name` or `mcp.url` has characters outside Latin-1, such as `銀河 API`. Their Cursor and VS Code links are now built by the same helper as an operation's Open in menu, so the Cursor link percent-encodes its Base64 configuration and a `+` in it is no longer read as a space.
+- [#11468](https://github.com/scalar/scalar/pull/11468): Add Angular HttpClient request examples. Select `angular/httpclient` to generate an injectable Angular service that sends the request.
+  Java integrations can select it with `ScalarTarget.ANGULAR` and `ScalarClient.HTTP_CLIENT`.
+
 ## 1.87.1
 
 ### Patch Changes

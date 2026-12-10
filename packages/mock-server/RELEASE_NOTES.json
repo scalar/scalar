@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-12-10",
+    "title": "createMockServer() now returns a Hono 5 application",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "This release upgrades the internal Hono dependency from v4 to v5. The returned application is now a Hono 5 app, which means that if you mount it inside your own Hono application you will need to upgrade that host application to Hono 5 as well. Node.js 22.19.0 or later continues to be required."
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/mock-server/CHANGELOG.md#0220",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.21.14",
     "date": "2026-12-08",
     "title": "Polish and bug fixes shipped",

@@ -16,7 +16,7 @@
     "openapi",
     "scalar"
   ],
-  "version": "0.79.4",
+  "version": "0.80.0",
   "engines": {
     "node": ">=22.19.0"
   },

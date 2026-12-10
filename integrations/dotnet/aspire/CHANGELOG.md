@@ -1,5 +1,21 @@
 # @scalar/aspire
 
+## 1.6.0
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+
+### Patch Changes
+
+- [#11489](https://github.com/scalar/scalar/pull/11489): Pin the Aspire BookService playground to Microsoft.Bcl.Cryptography 10.0.16 to resolve a high-severity NuGet audit failure.
+
 ## 1.5.0
 
 ### Bundled API Reference

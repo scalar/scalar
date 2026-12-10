@@ -1,5 +1,12 @@
 # @scalar/json-magic
 
+## 0.24.4
+
+### Patch Changes
+
+- [#11471](https://github.com/scalar/scalar/pull/11471): Follow references with labels or vendor extension metadata in custom example maps and arrays during bundling and pruning. Preserve literal example payloads.
+- [#11464](https://github.com/scalar/scalar/pull/11464): Use the final retrieval URL as the base for relative URLs in documents loaded through a redirect.
+
 ## 0.24.3
 
 ### Patch Changes

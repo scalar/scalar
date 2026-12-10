@@ -1,5 +1,11 @@
 # @scalar/agent-chat
 
+## 0.12.66
+
+### Patch Changes
+
+- [#11488](https://github.com/scalar/scalar/pull/11488): Send questions submitted from an operation's Ask AI Agent field automatically once the agent and its API context are ready.
+
 ## 0.12.65
 
 No changes in this release.

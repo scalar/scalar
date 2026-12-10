@@ -15,7 +15,7 @@
     "http testing",
     "hono"
   ],
-  "version": "2.5.32",
+  "version": "2.6.0",
   "engines": {
     "node": ">=22.12.0"
   },
