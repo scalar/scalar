@@ -109,33 +109,25 @@ const currentResponse = computed(() =>
 )
 
 const responseFooter = useTemplateRef('response-footer')
-const responseDescription = useTemplateRef('response-description')
 const footerElement = computed<HTMLElement | undefined>(
   () => responseFooter.value?.$el,
 )
-const isDescriptionScrollable = ref<boolean>(false)
+const isDescriptionScrollable = ref(false)
 
+/** Keep clipped descriptions reachable in browsers that do not focus scroll containers. */
 const checkDescriptionOverflow = (): void => {
   const footer = footerElement.value
   isDescriptionScrollable.value = Boolean(
     footer &&
-    responseDescription.value &&
+    currentResponse.value?.description &&
     footer.scrollHeight > footer.clientHeight,
   )
 }
 
-useResizeObserver(
-  () => [footerElement.value, responseDescription.value],
-  checkDescriptionOverflow,
-)
-watch(footerElement, checkDescriptionOverflow, { flush: 'post' })
+useResizeObserver(footerElement, checkDescriptionOverflow)
 watch(
-  selectedResponseCode,
-  () => {
-    if (footerElement.value) {
-      footerElement.value.scrollTop = 0
-    }
-  },
+  [footerElement, () => currentResponse.value?.description],
+  checkDescriptionOverflow,
   { flush: 'post' },
 )
 
@@ -314,7 +306,7 @@ const exampleContent = computed(() => exampleResult.value.content)
     v-if="statusCodesWithContent.length"
     ref="card"
     :aria-label="translate('response.exampleResponses')"
-    class="response-card grid"
+    class="response-card"
     role="region">
     <ExampleResponseTabList
       :selectedIndex="selectedResponseIndex"
@@ -346,7 +338,7 @@ const exampleContent = computed(() => exampleResult.value.content)
         </label>
       </template>
     </ExampleResponseTabList>
-    <ScalarCardSection class="grid">
+    <ScalarCardSection class="grid flex-1">
       <!-- Schema -->
       <template
         v-if="
@@ -414,10 +406,7 @@ const exampleContent = computed(() => exampleResult.value.content)
         :examples="responseVariants.examples"
         :modelValue="currentVariantKey"
         @update:modelValue="selectedVariantKey = $event" />
-      <div
-        v-if="currentResponse?.summary || currentResponse?.description"
-        ref="response-description"
-        class="response-description">
+      <div class="response-description">
         <!-- Short summary of the response (OpenAPI 3.2) -->
         <div
           v-if="currentResponse?.summary"
@@ -435,8 +424,6 @@ const exampleContent = computed(() => exampleResult.value.content)
 
 <style scoped>
 .response-card {
-  /* When the classic layout stretches the card, only the example should grow. */
-  grid-template-rows: max-content minmax(0, auto) minmax(0, max-content);
   font-size: var(--scalar-font-size-3);
 }
 
@@ -445,7 +432,7 @@ const exampleContent = computed(() => exampleResult.value.content)
   flex-direction: row-reverse;
   flex-wrap: wrap;
   justify-content: start;
-  min-height: 0;
+  flex-shrink: 0;
   padding: 7px 12px;
   column-gap: 8px;
 }
@@ -463,9 +450,10 @@ const exampleContent = computed(() => exampleResult.value.content)
 
   box-sizing: border-box;
 
-  flex: 1 1 12em;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  flex-grow: 1;
+}
+.response-description-markdown {
+  max-height: 3lh;
 }
 
 .response-description-markdown :deep(*) {
