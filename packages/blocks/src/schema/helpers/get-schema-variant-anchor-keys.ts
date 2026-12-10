@@ -19,11 +19,11 @@ const getAllowedDiscriminatorValues = (schema: SchemaObject, propertyName: strin
   const seen = new Set<Branch>()
   const pending: { branch: Branch; ancestors?: ReadonlySet<unknown> }[] = [{ branch: schema }]
   for (const { branch, ancestors } of pending) {
-    const key = getCycleKey(branch)
     if (seen.has(branch)) {
       continue
     }
     seen.add(branch)
+    const key = getCycleKey(branch)
 
     const member = resolve.schema(branch)
     const property = 'properties' in member ? member.properties?.[propertyName] : undefined

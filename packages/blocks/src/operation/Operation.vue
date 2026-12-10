@@ -36,10 +36,10 @@ import {
   findAlternateSchemaAnchor,
   getOperationPropertyFromUrl,
   type OperationPropertyLink,
-  RESPONSE_PROPERTY_TARGET,
+  OPERATION_PROPERTY_TARGET,
   SCHEMA_ANCHOR_PARAM,
   setOperationPropertyInUrl,
-} from './helpers/response-property-target'
+} from './helpers/operation-property-target'
 import OperationRenderer from './OperationRenderer.vue'
 import { REQUEST_BAR_THEME } from './request-bar-context'
 import type { OperationProps, OperationRendererProps } from './types'
@@ -129,8 +129,8 @@ const { copyToClipboard } = useClipboard({
 })
 const scrollTargetId = ref('')
 const expansion = useSchemaExpansion(scrollTargetId)
-const propertyTarget = shallowRef<OperationPropertyLink>()
-provide(RESPONSE_PROPERTY_TARGET, propertyTarget)
+const operationPropertyTarget = shallowRef<OperationPropertyLink>()
+provide(OPERATION_PROPERTY_TARGET, operationPropertyTarget)
 const operationRoot = useTemplateRef<HTMLElement>('operationRoot')
 
 const scrollToFragment = async (): Promise<void> => {
@@ -138,11 +138,11 @@ const scrollToFragment = async (): Promise<void> => {
   const target = decodeSchemaAnchor(url.hash.slice(1))
   if (!target.startsWith(`${operationId.value}.`)) {
     scrollTargetId.value = ''
-    propertyTarget.value = undefined
+    operationPropertyTarget.value = undefined
     return
   }
 
-  propertyTarget.value = getOperationPropertyFromUrl(url)
+  operationPropertyTarget.value = getOperationPropertyFromUrl(url)
   scrollTargetId.value = target
   await nextTick()
   if (scrollTargetId.value !== target) {
@@ -229,7 +229,7 @@ const subscriptions = [
   }),
   eventBus.on(
     'copy-url:nav-item',
-    ({ id: targetId, requestBodyProperty, responseProperty, schemaAnchor }) => {
+    ({ id: targetId, operationProperty, schemaAnchor }) => {
       const url = new URL(window.location.href)
       url.hash = schemaAnchor ? encodeSchemaAnchorForUrl(targetId) : targetId
       if (schemaAnchor) {
@@ -237,12 +237,7 @@ const subscriptions = [
       } else {
         url.searchParams.delete(SCHEMA_ANCHOR_PARAM)
       }
-      setOperationPropertyInUrl(
-        url,
-        requestBodyProperty
-          ? { ...requestBodyProperty, requestBody: true }
-          : responseProperty,
-      )
+      setOperationPropertyInUrl(url, operationProperty)
       anchorCopyStatus.value = ''
       void copyToClipboard(url.href)
     },

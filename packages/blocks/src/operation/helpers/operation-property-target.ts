@@ -2,13 +2,11 @@ import type { ApiReferenceEvents, WorkspaceEventBus } from '@scalar/workspace-st
 import type { InjectionKey, ShallowRef } from 'vue'
 
 /** The schema displayed when an operation property link was copied. */
-export type OperationPropertyLink = NonNullable<ApiReferenceEvents['copy-url:nav-item']['responseProperty']> & {
-  requestBody?: true
-}
+export type OperationPropertyLink = NonNullable<ApiReferenceEvents['copy-url:nav-item']['operationProperty']>
 
 /** The active operation property navigation for one reference or embedded operation. */
-export const RESPONSE_PROPERTY_TARGET: InjectionKey<ShallowRef<OperationPropertyLink | undefined>> =
-  Symbol('response-property-target')
+export const OPERATION_PROPERTY_TARGET: InjectionKey<ShallowRef<OperationPropertyLink | undefined>> =
+  Symbol('operation-property-target')
 
 /** Carry the current media type only on copy events for the schema that owns it. */
 export const withPropertyLinkMediaType = (
@@ -26,16 +24,7 @@ export const withPropertyLinkMediaType = (
       typeof payload.id === 'string' &&
       payload.id.startsWith(`${anchor}.`)
     ) {
-      const { operationId, mediaType, requestBody } = property()
-      const context = { operationId, mediaType }
-      bus.emit(
-        event,
-        {
-          ...payload,
-          ...(requestBody ? { requestBodyProperty: context } : { responseProperty: context }),
-        },
-        emitOptions,
-      )
+      bus.emit(event, { ...payload, operationProperty: property() }, emitOptions)
       return
     }
 
@@ -53,15 +42,13 @@ const OPERATION_PROPERTY_PARAMS = {
 
 /** Read the owning operation and selected media type independently of the property anchor. */
 export const getOperationPropertyFromUrl = (url: URL): OperationPropertyLink | undefined => {
-  for (const [kind, { operation, mediaType: mediaTypeParam }] of Object.entries(OPERATION_PROPERTY_PARAMS)) {
+  // A complete response pair takes precedence if a hand-edited URL contains both pairs.
+  for (const kind of ['response', 'request'] as const) {
+    const { operation, mediaType: mediaTypeParam } = OPERATION_PROPERTY_PARAMS[kind]
     const operationId = url.searchParams.get(operation)
     const mediaType = url.searchParams.get(mediaTypeParam)
     if (operationId && mediaType) {
-      return {
-        operationId,
-        mediaType,
-        ...(kind === 'request' ? { requestBody: true } : {}),
-      }
+      return { kind, operationId, mediaType }
     }
   }
   return undefined
@@ -79,7 +66,7 @@ export const setOperationPropertyInUrl = (url: URL, property: OperationPropertyL
   }
 
   if (property) {
-    const { operation, mediaType } = OPERATION_PROPERTY_PARAMS[property.requestBody ? 'request' : 'response']
+    const { operation, mediaType } = OPERATION_PROPERTY_PARAMS[property.kind]
     url.searchParams.set(operation, property.operationId)
     url.searchParams.set(mediaType, property.mediaType)
   }
@@ -97,16 +84,27 @@ export const decodeSchemaAnchor = (anchor: string): string => {
   }
 }
 
+/** Find an exact attribute match without enumerating other aliases during scroll settling. */
+const findSchemaAnchorAlias = (
+  root: ParentNode,
+  attribute: 'data-scalar-schema-legacy-anchor' | 'data-scalar-schema-alternate-anchor',
+  id: string,
+): HTMLElement | undefined => {
+  // CSS.escape replaces NUL, so use the raw DOM value for that legacy spelling.
+  if (id.includes('\0')) {
+    return Array.from(root.querySelectorAll<HTMLElement>(`[${attribute}]`)).find(
+      (element) => element.getAttribute(attribute) === id,
+    )
+  }
+  return root.querySelector<HTMLElement>(`[${attribute}="${CSS.escape(id)}"]`) ?? undefined
+}
+
 /** Find a legacy schema alias without reusing a canonical DOM ID. */
 export const findLegacySchemaAnchor = (root: ParentNode, id: string): HTMLElement | undefined =>
-  Array.from(root.querySelectorAll<HTMLElement>('[data-scalar-schema-legacy-anchor]')).find(
-    (element) => element.dataset.scalarSchemaLegacyAnchor === id,
-  )
+  findSchemaAnchorAlias(root, 'data-scalar-schema-legacy-anchor', id)
 
 /** Resolve a variant bookmark that uses an alternate key to its canonical field. */
 export const findAlternateSchemaAnchor = (root: ParentNode, id: string): HTMLElement | undefined =>
   /(?:^|\.)~(?:oneOf|anyOf)-/.test(id)
-    ? Array.from(root.querySelectorAll<HTMLElement>('[data-scalar-schema-alternate-anchor]')).find(
-        (element) => element.dataset.scalarSchemaAlternateAnchor === id,
-      )
+    ? findSchemaAnchorAlias(root, 'data-scalar-schema-alternate-anchor', id)
     : undefined

@@ -633,7 +633,7 @@ describe('makeUrlFromId', () => {
     const operationId = 'doc/GET/orders.responses.200.json'
     const id = `${operationId}.responses.200.order.name`
     const mediaType = 'application/vnd.example+json; profile="https://example.com/a~b?[q]#x"'
-    const responseProperty = { operationId, mediaType }
+    const responseProperty = { kind: 'response' as const, operationId, mediaType }
     const url = makeUrlFromId(id, basePath, false, responseProperty)!
 
     expect(getIdFromUrl(url, basePath, 'doc')).toBe(id)
