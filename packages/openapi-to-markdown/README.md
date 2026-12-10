@@ -238,10 +238,10 @@ await createMarkdownFromOpenApi(content, {
 })
 ```
 
-- **Operation:** One operation, effective parameters, servers and authentication, its tags, and referenced component schemas. Existing path/method, operation ID, and JSON pointer selectors still work. Methods are case insensitive.
+- **Operation:** One operation, its description and external documentation link when provided, effective parameters, servers and authentication, its tags, and referenced component schemas. Existing path/method, operation ID, and JSON pointer selectors still work. Methods are case insensitive.
 - **Tag:** Tag metadata and all path operations with that exact tag, plus their context and schema dependencies. A tag used only by operations is supported. A declared tag with no operations renders its metadata. Operations with multiple tags appear once, with only the selected tag shown.
 - **Model:** One component schema and its referenced schemas. Primitive, array, composed, and recursive models use the shared schema renderer.
-- **Webhook:** One operation selected by its exact OpenAPI webhook name and method, including parameters, payload and responses. The name is a label, not a delivery URL.
+- **Webhook:** One operation selected by its exact OpenAPI webhook name and method, including its description, external documentation link when provided, parameters, payload, and responses. The name is a label, not a delivery URL.
 - **Introduction:** API title, versions, description, external docs link, contact, license, terms of service, servers and global authentication requirements. No operations, tags, models or webhooks.
 
 An operation, webhook or model page starts with that item as its `#` title, with its sections (parameters, request body, responses) as `##` headings. It leaves out the API title, versions and description, which belong on the introduction page. Tag and whole-document exports keep the document header. Selected pages exclude unrelated reference content. Operation servers override path servers, which override document servers. Operation security overrides document security, including `security: []` for anonymous access. Parameter overrides use the parameter name and location. Required schemas are collected after reference resolution, so dependencies remain available even when their original section is omitted.

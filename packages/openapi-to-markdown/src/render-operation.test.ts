@@ -222,6 +222,48 @@ describe('render-operation', () => {
     expect(markdown).toContain('\n#### Responses\n')
   })
 
+  it('renders the external docs link of an operation', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: {
+              summary: 'List items',
+              description: 'All the items.',
+              externalDocs: { url: 'https://docs.example.com/items', description: 'Item guide' },
+              responses: {},
+            },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+    expect(markdown).toContain('All the items.\n\n[Item guide](https://docs.example.com/items)\n')
+  })
+
+  it('resolves an operation documentation URL against the OpenAPI 3.2 document identity', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.2.1',
+        $self: 'https://api.example.com/v2/openapi.yaml',
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: {
+              externalDocs: { url: './items.html', description: 'Item guide' },
+              responses: { '200': { description: 'OK' } },
+            },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+
+    expect(markdown).toContain('[Item guide](https://api.example.com/v2/items.html)')
+  })
+
   it('lists parameters by location with their type on one line', async () => {
     const markdown = await page()
     expect(markdown).toContain('## Path parameters\n\n- **`tunnel_id` (required)**: `string`\n')

@@ -1582,6 +1582,9 @@ paths:
   /users:
     get:
       summary: List users
+      externalDocs:
+        url: './users.html'
+        description: Users guide
       responses:
         '200':
           description: Ok
@@ -1589,6 +1592,8 @@ paths:
             application/json:
               schema:
                 $ref: './schemas/user.yaml#/UserList'
+  /teams:
+    $ref: './paths/teams.yaml'
 `
     const userSchema = `UserList:
   type: array
@@ -1599,6 +1604,15 @@ paths:
         type: string
       name:
         type: string
+`
+
+    const teamsPath = `get:
+  summary: List teams
+  externalDocs:
+    url: './teams.html'
+  responses:
+    '200':
+      description: OK
 `
 
     const server = createServer((request: IncomingMessage, response: ServerResponse) => {
@@ -1617,6 +1631,12 @@ paths:
       if (request.url === '/v1/schemas/user.yaml') {
         response.writeHead(200, { 'Content-Type': 'application/yaml' })
         response.end(userSchema)
+        return
+      }
+
+      if (request.url === '/v1/paths/teams.yaml') {
+        response.writeHead(200, { 'Content-Type': 'application/yaml' })
+        response.end(teamsPath)
         return
       }
 
@@ -1643,6 +1663,8 @@ paths:
       expect(result).toContain('id')
       expect(result).toContain('name')
       expect(result).toContain(`[Guide](http://127.0.0.1:${port}/v1/guide.html)`)
+      expect(result).toContain(`[Users guide](http://127.0.0.1:${port}/v1/users.html)`)
+      expect(result).toContain(`[./teams.html](http://127.0.0.1:${port}/v1/paths/teams.html)`)
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error?: Error) => {

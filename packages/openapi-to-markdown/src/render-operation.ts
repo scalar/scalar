@@ -18,6 +18,7 @@ import { describe, field, heading, inlineCode, item, link, list, paragraph, stro
 import type { DescriptionParser } from './parse-description'
 import { renderCodeSamples } from './render-code-samples'
 import { renderExamples } from './render-examples'
+import { renderExternalDocs } from './render-external-docs'
 import {
   renderEncoding,
   renderHeaders,
@@ -140,6 +141,7 @@ export const renderOperation = async (
     heading(h(0), text(title)),
     list(metadata),
     ...(await description(operation.description)),
+    ...renderExternalDocs(document, operation.externalDocs),
   ]
   const servers = operation.servers ?? pathItem.servers ?? document.servers
   let inheritedServers: string | undefined
