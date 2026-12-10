@@ -38,7 +38,7 @@ type RenderContext = {
   /** The heading level of the operation title: 1 on its own page, 3 inside a document. */
   level?: number
   /** The source keeps server and security inheritance intact when rendering a selected page. */
-  sourceDocument?: OpenApiDocument
+  sourceDocument: OpenApiDocument
   /** Generate a request example when the operation has no authored code samples. */
   codeSamples?: CodeSampleOptions['codeSamples']
 }
@@ -118,7 +118,7 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, sourceDocument = document, codeSamples }: RenderContext,
+  { description, schemas, examples, documentContext, level = 3, sourceDocument, codeSamples }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)

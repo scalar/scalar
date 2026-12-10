@@ -428,14 +428,12 @@ export const selectDocument = (
         for (const name of operation.tags ?? []) {
           tagNames.add(name)
         }
-        const serverScope = operation.servers ? operation : item.servers ? item : document
+        // Code samples read the selection from the scope that originally owned the servers.
         const { 'x-scalar-selected-server': _selection, ...operationFields } = operation
-        const selectedServer = serverScope['x-scalar-selected-server']
         setPathItemOperation(scoped, method, {
           ...operationFields,
           parameters: [...parameters.values()],
-          servers: serverScope.servers,
-          ...(selectedServer === undefined ? {} : { 'x-scalar-selected-server': selectedServer }),
+          servers: operation.servers ?? item.servers ?? document.servers,
           security,
           tags: options.tag !== undefined ? [options.tag] : operation.tags,
         })

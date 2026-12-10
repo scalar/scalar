@@ -6,7 +6,6 @@ import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/stric
 import { loadDocument } from '../src/load-document'
 import { createDocumentRenderer } from '../src/render-document'
 import { formatOperationMethod } from '../src/render-operation'
-import { selectDocument } from '../src/select-document'
 import { documents } from './documents'
 import { renderPreview } from './preview'
 import type { ExportResult, Manifest, Page } from './types'
@@ -84,7 +83,7 @@ export const createExportService = (): ((
               return response.text()
             })
       const document = await loadDocument(input)
-      return { document, manifest: getManifest(document), render: createDocumentRenderer() }
+      return { document, manifest: getManifest(document), render: createDocumentRenderer(document) }
     })()
     current = { id, value }
     void value.catch(() => {
@@ -121,7 +120,7 @@ export const createExportService = (): ((
         : {}),
     }
     const start = performance.now()
-    const markdown = await render(selectDocument(document, options), options)
+    const markdown = await render(options)
     const milliseconds = performance.now() - start
     console.info(`${id}: exported ${Buffer.byteLength(markdown)} bytes in ${Math.round(milliseconds)} ms`)
     if (pathname === '/llms.txt') {

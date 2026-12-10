@@ -9,24 +9,23 @@ import {
   getLinkedCodeSampleKey,
   selectLinkedCodeSample,
 } from '@scalar/workspace-store/helpers/get-custom-code-samples'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { type NodeInput, getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getOperationExamples } from '@scalar/workspace-store/helpers/operation-examples'
 import {
   type SecuritySchemeObjectSecret,
   combineParams,
   filterSelectedSecurity,
   getOperationServerScope,
-  getSelectedServer,
-  getServers,
   mergeSecurity,
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
 import type {
-  MediaTypeObject,
   OpenApiDocument,
   OperationObject,
+  ParameterObject,
   PathItemObject,
+  RequestBodyObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { Heading, RootContent } from 'mdast'
@@ -109,28 +108,33 @@ const getServer = (
   // Configured servers replace the description's, so operation and path servers no longer apply.
   const scope = getOperationServerScope({
     configuredServers: servers,
+    document,
     // The original reference chain identifies the owner of the list and its selection.
     pathItem: getPathItemServerTarget(getOwnEntry(document.paths, path)),
     operation,
   })
-  if (scope.type === 'document') {
-    return getSelectedServer(document, null, servers ?? null, getServers(servers ?? document.servers, options))
-  }
-  return prepareServerSelection(scope.target, options)
+  return prepareServerSelection(
+    { servers: scope.servers, 'x-scalar-selected-server': scope.target?.['x-scalar-selected-server'] },
+    options,
+  )
 }
 
-/** Resolve the media type used by the sample while leaving the source description untouched. */
-const resolveSampleContent = <T extends { content?: Record<string, MediaTypeObject> }>(
-  object: T,
+/** Resolve the media type used by the sample, copying the body or parameter only when needed. */
+const resolveSampleContent = <T extends ParameterObject | RequestBodyObject>(
+  reference: NodeInput<T>,
   openapiVersion: string,
-): T => {
-  const media = getFirstMediaType(object.content)
-  if (!media || !('$ref' in media[1])) {
-    return object
+): NodeInput<T> => {
+  const part = getResolvedRef<T>(reference)
+  if (!part || !('content' in part)) {
+    return reference
   }
-  const [type, reference] = media
-  const resolved = resolveMediaType(reference, openapiVersion)
-  return resolved === reference ? object : { ...object, content: { ...object.content, [type]: resolved } }
+  const media = getFirstMediaType(part.content)
+  if (!media) {
+    return reference
+  }
+  const [type, original] = media
+  const resolved = resolveMediaType(original, openapiVersion)
+  return resolved === original ? reference : { ...part, content: { ...part.content, [type]: resolved } }
 }
 
 /** Status codes and `default`, the keys the reference lists responses under. */
@@ -150,8 +154,7 @@ const getExampleKey = (operation: OperationObject, openapiVersion: string): stri
       continue
     }
     const media = 'content' in parameter ? getFirstMediaType(parameter.content)?.[1] : undefined
-    const examples = media ? resolveMediaType(media, openapiVersion).examples : undefined
-    for (const key of Object.keys({ ...examples, ...parameter.examples })) {
+    for (const key of Object.keys({ ...media?.examples, ...parameter.examples })) {
       keys.add(key)
     }
   }
@@ -196,27 +199,19 @@ const pickLinkedSamples = (
   }
   const mediaType = getFirstMediaType(getResolvedRef(operation.requestBody)?.content)?.[0]
   const exampleKey = getExampleKey(operation, openapiVersion)
-  const groups = new Map<string, XCodeSample[]>()
-  const order: (XCodeSample | string)[] = []
-  for (const sample of samples) {
-    if (sample.example === undefined) {
-      order.push(sample)
-      continue
-    }
-    const key = getLinkedCodeSampleKey(sample)
+  // Unlinked samples keep their own positions. Linked variants share a picker entry.
+  const groups = new Map<number | string, XCodeSample[]>()
+  for (const [index, sample] of samples.entries()) {
+    const key = sample.example === undefined ? index : getLinkedCodeSampleKey(sample)
     const group = groups.get(key)
     if (group) {
       group.push(sample)
     } else {
       groups.set(key, [sample])
-      order.push(key)
     }
   }
-  return order.flatMap((entry) => {
-    if (typeof entry !== 'string') {
-      return [entry]
-    }
-    const match = selectLinkedCodeSample(groups.get(entry) ?? [], exampleKey, mediaType)
+  return [...groups].flatMap(([key, group]) => {
+    const match = typeof key === 'number' ? group[0] : selectLinkedCodeSample(group, exampleKey, mediaType)
     return match ? [match] : []
   })
 }
@@ -281,20 +276,12 @@ export const renderCodeSamples = (
     return []
   }
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
-  const parameters = combineParams(pathItem.parameters, operation.parameters)?.map((reference) => {
-    const parameter = getResolvedRef(reference)
-    if (!parameter || !('content' in parameter)) {
-      return reference
-    }
-    const resolved = resolveSampleContent(parameter, openapiVersion)
-    return resolved === parameter ? reference : resolved
-  })
-  const body = getResolvedRef(operation.requestBody)
-  const resolvedBody = body && resolveSampleContent(body, openapiVersion)
   const request = {
     ...operation,
-    parameters,
-    requestBody: resolvedBody === body ? operation.requestBody : resolvedBody,
+    parameters: combineParams(pathItem.parameters, operation.parameters)?.map((parameter) =>
+      resolveSampleContent(parameter, openapiVersion),
+    ),
+    requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),
   }
   const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(
     groupSamples(custom),
