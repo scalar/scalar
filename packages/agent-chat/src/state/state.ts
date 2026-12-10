@@ -14,6 +14,7 @@ import { type ComputedRef, type InjectionKey, type Ref, computed, inject, reacti
 import { type Api, createApi, createAuthorizationHeaders } from '@/api'
 import { URLS } from '@/consts/urls'
 import { createError } from '@/entities'
+import { MAX_PROMPT_SIZE } from '@/entities/prompt/constants'
 import type { ApiMetadata } from '@/entities/registry/document'
 import type {
   ASK_FOR_AUTHENTICATION_TOOL_NAME,
@@ -75,6 +76,9 @@ type State = {
   prompt: Ref<string>
   submittedQuestion: Ref<SubmittedQuestion | undefined>
   agentKeyDocumentsReady: Ref<boolean>
+  canAutoSend: ComputedRef<boolean>
+  submitDisabled: ComputedRef<boolean>
+  hasPendingDocuments: ComputedRef<boolean>
   chat: Chat<UIMessage<unknown, UIDataTypes, Tools>>
   workspaceStore: WorkspaceStore
   loading: ComputedRef<boolean>
@@ -196,6 +200,7 @@ export function createState({
   const curatedDocuments = ref<ApiMetadata[]>([])
   const proxyUrlRaw = ref<State['proxyUrlRaw']['value']>(URLS.DEFAULT_PROXY_URL)
   const proxyUrl = computed(() => proxyUrlRaw.value?.trim() || URLS.DEFAULT_PROXY_URL)
+  const uploadState = ref<UploadTmpDocumentState>()
   const uploadedTmpDocumentUrl = ref<string>()
   const terms = useTermsAndConditions()
 
@@ -236,6 +241,44 @@ export function createState({
       (chat.status === 'streaming' && !chat.lastMessage?.parts.some((part) => part.type === 'text')),
   )
 
+  const hasPendingDocuments = computed(() => Object.values(pendingDocuments).some(Boolean))
+
+  const hasPendingClientTools = computed(() =>
+    chat.messages.some((message) =>
+      message.parts.some(
+        (part) => part.type.startsWith('tool-') && 'state' in part && part.state === 'input-available',
+      ),
+    ),
+  )
+
+  const submitDisabled = computed(() => {
+    const promptLength = prompt.value.trim().length
+    const previewIsBlocked =
+      mode === 'preview' && (!terms.accepted.value || (!!uploadState.value && uploadState.value.type !== 'done'))
+
+    return (
+      promptLength === 0 ||
+      promptLength > MAX_PROMPT_SIZE ||
+      hasPendingClientTools.value ||
+      previewIsBlocked ||
+      hasPendingDocuments.value
+    )
+  })
+
+  const canAutoSend = computed(() => {
+    // Consent can arrive before the upload starts. Wait until the API context is available.
+    const waitingForPreviewDocument = mode === 'preview' && getActiveDocumentJson && !uploadedTmpDocumentUrl.value
+
+    return (
+      !!submittedQuestion.value &&
+      !submitDisabled.value &&
+      agentKeyDocumentsReady.value &&
+      chat.status !== 'submitted' &&
+      chat.status !== 'streaming' &&
+      !waitingForPreviewDocument
+    )
+  })
+
   watch(
     () => chat.status,
     () => {
@@ -247,7 +290,7 @@ export function createState({
 
   if (prefilledMessageRef) {
     watch(prefilledMessageRef, (val) => {
-      if (val) {
+      if (val && !submittedQuestion.value) {
         prompt.value = val
       }
     })
@@ -393,6 +436,9 @@ export function createState({
     prompt,
     submittedQuestion,
     agentKeyDocumentsReady,
+    canAutoSend,
+    submitDisabled,
+    hasPendingDocuments,
     chat,
     workspaceStore,
     eventBus,
@@ -416,7 +462,7 @@ export function createState({
     getAccessToken,
     getAgentKey,
     api,
-    uploadState: ref<UploadTmpDocumentState>(),
+    uploadState,
     uploadedTmpDocumentUrl,
     curatedDocuments,
     getActiveDocumentJson,

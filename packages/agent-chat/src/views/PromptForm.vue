@@ -19,11 +19,8 @@ import PaymentSection from '@/components/PaymentSection.vue'
 import SearchPopover from '@/components/SearchPopover.vue'
 import UploadSection from '@/components/UploadSection.vue'
 import { AgentErrorCodes } from '@/entities/error/constants'
-import { MAX_PROMPT_SIZE } from '@/entities/prompt/constants'
 import { useRequestApprovals } from '@/hooks/use-chat-approvals'
 import { useChatError } from '@/hooks/use-chat-error'
-import { useChatPendingClientToolParts } from '@/hooks/use-chat-pending-client-tool-parts'
-import { useUploadTmpDocument } from '@/hooks/use-upload-tmp-document'
 import { useState } from '@/state/state'
 
 const emit = defineEmits<{
@@ -36,11 +33,7 @@ defineExpose({ focusPrompt })
 const promptRef = useTemplateRef<HTMLTextAreaElement>('agentPrompt')
 
 const state = useState()
-
-const inputHasContent = computed(() => state.prompt.value.trim().length > 0)
-const promptTooLarge = computed(
-  () => state.prompt.value.trim().length > MAX_PROMPT_SIZE,
-)
+const { canAutoSend, hasPendingDocuments, submitDisabled, uploadState } = state
 
 /** Show free messages info only after at least one message has been sent and when no API key is set. */
 const showFreeMessagesInfo = computed(
@@ -99,42 +92,9 @@ watch(
 const { approvalRequiredParts, respondToRequestApprovals } =
   useRequestApprovals()
 
-const { pendingClientToolParts } = useChatPendingClientToolParts()
-
-const uploadTmpDoc = useUploadTmpDocument()
-
 function acceptTerms() {
   state.terms.accept()
 }
-
-const isPending = computed(() =>
-  Object.values(state.pendingDocuments).some(Boolean),
-)
-
-const submitDisabled = computed(() => {
-  const tooLarge = promptTooLarge.value
-  const missingInput = !inputHasContent.value
-  const awaitingApproval = approvalRequiredParts.value.length > 0
-  const pendingToolParts = pendingClientToolParts.value.length > 0
-
-  const isPreview = state.mode === 'preview'
-
-  const termsNotAccepted = isPreview && !state.terms.accepted.value
-  const uploadState = uploadTmpDoc.uploadState.value
-  const uploadingTmpDoc =
-    isPreview && !!uploadState && uploadState.type !== 'done'
-  const isLoading = isPending.value
-
-  return (
-    tooLarge ||
-    missingInput ||
-    awaitingApproval ||
-    pendingToolParts ||
-    termsNotAccepted ||
-    uploadingTmpDoc ||
-    isLoading
-  )
-})
 
 const cancelSubmittedQuestion = (): void => {
   state.submittedQuestion.value = undefined
@@ -149,30 +109,10 @@ const handleSubmit = (): void => {
   emit('submit')
 }
 
-// Only a question already submitted in the operation field can use this path.
 watchPostEffect(() => {
-  if (
-    !state.submittedQuestion.value ||
-    submitDisabled.value ||
-    !state.agentKeyDocumentsReady.value
-  ) {
-    return
+  if (canAutoSend.value) {
+    handleSubmit()
   }
-
-  if (state.chat.status === 'submitted' || state.chat.status === 'streaming') {
-    return
-  }
-
-  // Preview chat needs the uploaded API even before the upload has started after consent.
-  if (
-    state.mode === 'preview' &&
-    state.getActiveDocumentJson &&
-    !state.uploadedTmpDocumentUrl.value
-  ) {
-    return
-  }
-
-  handleSubmit()
 })
 
 const chatError = useChatError()
@@ -181,8 +121,8 @@ const chatError = useChatError()
 <template>
   <div class="actionContainer">
     <UploadSection
-      v-if="uploadTmpDoc.uploadState.value || isPending"
-      :uploadState="uploadTmpDoc.uploadState.value ?? { type: 'loading' }" />
+      v-if="uploadState || hasPendingDocuments"
+      :uploadState="uploadState ?? { type: 'loading' }" />
     <ErrorMessageMessage
       v-if="chatError"
       :error="chatError" />

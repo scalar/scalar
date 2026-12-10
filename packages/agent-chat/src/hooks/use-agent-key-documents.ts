@@ -12,6 +12,7 @@ export function useAgentKeyDocuments() {
       return
     }
 
+    // A failed initial load keeps auto-send disabled for this chat session so the user can review the draft and send it manually.
     const keyDocumentsResult = await api.getKeyDocuments()
 
     if (!keyDocumentsResult.success) {

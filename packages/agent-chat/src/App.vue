@@ -37,8 +37,9 @@ const {
   /** Scopes outgoing requests without adding context to conversation messages. */
   getActiveDocumentSelection?: () => SelectedDocument | undefined
   isLoggedIn?: Ref<boolean>
+  /** Seeds a draft while there is no submitted question pending. */
   prefilledMessage?: Ref<string>
-  /** Sends an explicitly submitted question when the chat and its API context are ready. */
+  /** Takes precedence over `prefilledMessage` and sends once the chat and its API context are ready. */
   submittedQuestion?: Readonly<Ref<SubmittedQuestion | undefined>>
   hideAddApi?: boolean
 }>()

@@ -53,6 +53,7 @@ describe('App', () => {
     })
     const sentQuestions: string[] = []
     const submittedQuestion = ref({ text: 'Explain this operation' })
+    const prefilledMessage = ref('Initial draft')
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) => {
       const endpoint = String(url)
       if (endpoint.endsWith('/registry/documents')) {
@@ -70,10 +71,15 @@ describe('App', () => {
       return Promise.resolve(new Response(JSON.stringify({ results: [] })))
     })
     const wrapper = mount(App, {
-      props: { ...props, mode: 'full', getAgentKey: () => 'test-key', submittedQuestion },
+      props: { ...props, mode: 'full', getAgentKey: () => 'test-key', prefilledMessage, submittedQuestion },
     })
     try {
       await flushPromises()
+      const composer = wrapper.get('textarea')
+      expect(composer.element.value).toBe('Explain this operation')
+      prefilledMessage.value = 'Updated draft'
+      await flushPromises()
+      expect(composer.element.value).toBe('Explain this operation')
       expect(sentQuestions).toStrictEqual([])
       finishLoading(Response.json({ documents: [] }))
       await flushPromises()
@@ -128,6 +134,91 @@ describe('App', () => {
       wrapper.unmount()
     }
   })
+
+  it.each(['manual', 'operation'])(
+    'sends the %s preview question once its API description is ready',
+    async (source) => {
+      const text = 'Explain this operation'
+      const apiDescription = { openapi: '3.1.0', info: { title: 'Account API', version: '1' }, paths: {} }
+      const metadata = {
+        id: 'api-1',
+        title: 'Account API',
+        namespace: 'test',
+        slug: 'account',
+        currentVersion: '1',
+        logoUrl: null,
+      }
+      let finishUpload: (response: Response) => void = () => undefined
+      const upload = new Promise<Response>((resolve) => {
+        finishUpload = resolve
+      })
+      const sentQuestions: string[] = []
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) => {
+        switch (new URL(String(url)).pathname) {
+          case '/core/share/upload/apis':
+            return upload
+          case '/vector/registry/document/test/account':
+            return Promise.resolve(Response.json(metadata))
+          case '/@test/apis/account/latest':
+            return Promise.resolve(Response.json(apiDescription))
+          case '/vector/openapi/chat': {
+            const { messages } = JSON.parse(String(options?.body))
+            sentQuestions.push(messages.at(-1).parts[0].text)
+            return Promise.resolve(
+              new Response('data: [DONE]\n\n', {
+                headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+              }),
+            )
+          }
+          default:
+            return Promise.resolve(Response.json({ results: [] }))
+        }
+      })
+      const wrapper = mount(App, {
+        attachTo: document.body,
+        props: {
+          ...props,
+          getActiveDocumentJson: () => JSON.stringify(apiDescription),
+          ...(source === 'manual' ? { prefilledMessage: ref(text) } : { submittedQuestion: ref({ text }) }),
+        },
+      })
+      const sendButton = () => wrapper.get<HTMLButtonElement>('button[type="submit"]').element
+
+      try {
+        await flushPromises()
+        expect(sendButton().getAttribute('aria-disabled')).toBe('true')
+        expect(sentQuestions).toStrictEqual([])
+        expect(fetch.mock.calls.some(([url]) => String(url).includes('/core/share/upload/apis'))).toBe(false)
+
+        await wrapper.get('input[type="checkbox"]').setValue(true)
+        await flushPromises()
+        expect(wrapper.text()).toContain('Uploading API description…')
+        expect(sendButton().getAttribute('aria-disabled')).toBe('true')
+        expect(sentQuestions).toStrictEqual([])
+
+        finishUpload(
+          Response.json({
+            url: 'https://registry.example.com/@test/apis/account/latest',
+            namespace: 'test',
+            slug: 'account',
+          }),
+        )
+        await flushPromises()
+        expect(wrapper.text()).toContain('Your API description has been processed successfully.')
+
+        if (source === 'manual') {
+          expect(sentQuestions).toStrictEqual([])
+          expect(sendButton().getAttribute('aria-disabled')).toBe('false')
+          sendButton().click()
+          await flushPromises()
+        }
+
+        expect(sentQuestions).toStrictEqual([text])
+      } finally {
+        wrapper.unmount()
+      }
+    },
+  )
 
   it('does not send a prefilled question before the user submits it', async () => {
     localStorage.setItem('scalar/agent-terms-accepted', 'true')
