@@ -1,8 +1,15 @@
 import { isObject } from '@scalar/helpers/object/is-object'
+import {
+  type EnumDisplay,
+  type EnumEntry,
+  getEnumEntries,
+  readEnum,
+} from '@scalar/workspace-store/helpers/get-enum-entries'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
-import type { ListItem, PhrasingContent, RootContent } from 'mdast'
+import type { List, ListItem, PhrasingContent, RootContent } from 'mdast'
 
+import { createReferenceEnumResolver, enumAnnotationKeys, mergeEnumAnnotations } from './enum-annotations'
 import { describe, emphasis, inlineCode, item, link, list, paragraph, safeUrl, strong, text } from './markdown-nodes'
 import type { SchemaReferenceOptions } from './select-document'
 
@@ -10,19 +17,12 @@ import type { SchemaReferenceOptions } from './select-document'
 type MarkdownSchema = MaybeRefSchemaObject | boolean
 
 /** A normalized schema with sorted properties and annotations used throughout Markdown rendering. */
-export type SchemaView = {
+export type SchemaView = EnumDisplay & {
   schema: SchemaObject | boolean
   title?: string
   description?: string
   type?: string | string[]
   format?: string
-  enum?: unknown[]
-  /** Display names for enum values, in the same order. `x-enum-varnames` wins, as in the API reference. */
-  'x-enum-varnames'?: unknown
-  'x-enumNames'?: unknown
-  /** Descriptions for enum values, in the same order or keyed by value. `x-enumDescriptions` wins. */
-  'x-enumDescriptions'?: unknown
-  'x-enum-descriptions'?: unknown
   const?: unknown
   default?: unknown
   readOnly?: boolean
@@ -64,14 +64,16 @@ export type SchemaView = {
 type RenderOptions = {
   hideDescription?: boolean
   hideDetails?: boolean
-  /** Leave out the enum value list, because the caller already printed it. */
-  hideValues?: boolean
+  /** Replace the enum display, or omit it when the caller already printed the values. */
+  enumOverride?: EnumDisplay | false
   property?: boolean
   /** Print the type even when properties or items imply it, for example as the first line of a union branch. */
   showType?: boolean
   /** Record this root under the given name, for example in its own model section, even if it is not a reference. */
   name?: string
 }
+
+type SchemaSummary = { line: PhrasingContent[]; description?: string; enumList?: List }
 
 /**
  * Schema normalization is cached separately from ancestry-dependent expansion.
@@ -96,10 +98,8 @@ export type SchemaRenderer = {
    * page links become empty stubs, so the example shows this model's own fields and stays small.
    */
   exampleSchema: (schema: MarkdownSchema) => unknown
-  /** Describe a schema on one line: its type, which may link to a model page, and its annotations. */
-  summarize: (schema: MarkdownSchema) => PhrasingContent[]
-  /** List enum values that have names or descriptions, which do not fit on the summary line. */
-  enumValues: (schema: MarkdownSchema) => RootContent[]
+  /** Summarize the schema and provide a separate list for annotated enum values. */
+  summarize: (schema: MarkdownSchema) => SchemaSummary
   /** Report whether this document already expanded a schema, and how it labelled that expansion. */
   shownAs: (schema: MarkdownSchema) => ShownSchema | undefined
   /** Start a document that shares normalized views, given the models it renders in its own sections. */
@@ -150,6 +150,10 @@ const structuralKeywords = new Set([
 
 /** Link bookkeeping that is not a sibling keyword of a reference. */
 const referenceKeys = new Set(['$ref', '$ref-value', '$global', '$status'])
+
+/** Keywords kept alongside a reference, excluding the store's bookkeeping. */
+const referenceSiblings = (input: MarkdownSchema): Record<string, unknown> =>
+  isObject(input) ? Object.fromEntries(Object.entries(input).filter(([key]) => !referenceKeys.has(key))) : {}
 
 /** The reference string of a Reference Object, if the schema is one. */
 const getRef = (input: unknown): string | undefined =>
@@ -221,7 +225,15 @@ const resolveMarkdownSchema = (input: MarkdownSchema): unknown => {
 const annotationKeys = ['title', 'description', 'default', 'readOnly', 'writeOnly', 'deprecated'] as const
 
 /** Only annotation-only wrappers can be replaced without losing independent constraints. */
-const wrapperKeys = new Set<string>([...annotationKeys, ...referenceKeys, '__scalar_', 'allOf', 'anyOf', 'oneOf'])
+const wrapperKeys = new Set<string>([
+  ...annotationKeys,
+  ...enumAnnotationKeys,
+  ...referenceKeys,
+  '__scalar_',
+  'allOf',
+  'anyOf',
+  'oneOf',
+])
 
 /** Types that never need their own page: their whole definition fits on one line. */
 const primitiveTypes = new Set(['string', 'number', 'integer', 'boolean', 'null'])
@@ -286,40 +298,28 @@ const getWrapped = (value: SchemaView): { core: MarkdownSchema; nullable: boolea
   return core.length === 1 ? { core: core[0]!, nullable: true } : undefined
 }
 
-/**
- * Enum values with display names or descriptions, one list item each, as the API reference
- * shows them. Without either, the values fit on the summary line and this returns nothing.
- */
-const getEnumValues = (value: SchemaView): ListItem[] => {
-  const names = value['x-enum-varnames'] ?? value['x-enumNames']
-  const descriptions = value['x-enumDescriptions'] ?? value['x-enum-descriptions']
-  if (!value.enum?.length || (!Array.isArray(names) && !isObject(descriptions) && !Array.isArray(descriptions))) {
+const hasEnumAnnotations = (value: EnumDisplay): boolean =>
+  value.names !== undefined || value.descriptions !== undefined
+
+const annotatedEnumEntries = (value?: EnumDisplay): EnumEntry[] =>
+  value !== undefined && hasEnumAnnotations(value) ? getEnumEntries(value) : []
+
+/** Add a row per value when any value has a display name or description. */
+const renderEnumEntries = (entries: EnumEntry[]): ListItem[] => {
+  if (!entries.some(({ name, description }) => name?.trim() || description?.trim())) {
     return []
   }
-  const entries = value.enum.map((entry, index) => {
-    // Keyed descriptions use the value as written, so match the way the API reference looks them up.
-    const key = typeof entry === 'object' && entry !== null ? JSON.stringify(entry) : String(entry)
-    const name = Array.isArray(names) ? names[index] : undefined
-    let description: unknown
-    if (Array.isArray(descriptions)) {
-      description = descriptions[index]
-    } else if (isObject(descriptions) && Object.hasOwn(descriptions, key)) {
-      description = descriptions[key]
-    }
-    return {
-      // A line break would end the code span, so such values stay quoted and escaped, as on the summary line.
-      label: entry === '' || /[\r\n]/.test(key) ? JSON.stringify(entry) : key,
-      name: typeof name === 'string' && name.trim() ? name.replace(/\s+/g, ' ') : undefined,
-      description: typeof description === 'string' && description.trim() ? description : undefined,
-    }
-  })
-  // Metadata that matches no value adds nothing, so the values stay on the summary line.
-  if (!entries.some(({ name, description }) => name || description)) {
-    return []
-  }
-  return entries.map(({ label, name, description }) =>
+  const labels = entries.map(({ value, label }) =>
+    value === '' || /[\r\n]/.test(label) ? JSON.stringify(value) : label,
+  )
+  // Mixed JSON types can share a label, for example 1 and "1".
+  const distinguishValues = new Set(labels).size < labels.length
+  return entries.map(({ value, name, description }, index) =>
     item(
-      paragraph(inlineCode(label), ...(name ? [text(' = '), inlineCode(name)] : [])),
+      paragraph(
+        inlineCode(distinguishValues ? JSON.stringify(value) : labels[index]),
+        ...(name?.trim() ? [text(' = '), inlineCode(name.replace(/\s+/g, ' '))] : []),
+      ),
       ...describe(description, { inline: true }),
     ),
   )
@@ -363,6 +363,12 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
   const views = new WeakMap<object, SchemaView>()
   /** Wrappers being unwrapped, so a wrapper that refers to itself stops unwrapping. */
   const unwrapping = new Set<object>()
+  const getReferenceEnumSchema = createReferenceEnumResolver((target) => {
+    const wrapsSchema =
+      Object.keys(target).every((key) => wrapperKeys.has(key)) &&
+      (Array.isArray(target.allOf) || Array.isArray(target.anyOf) || Array.isArray(target.oneOf))
+    return wrapsSchema ? view(target as MarkdownSchema) : readEnum(target)
+  })
   const view = (input: MarkdownSchema): SchemaView => {
     const cached = typeof input === 'object' ? views.get(input) : undefined
     if (cached) {
@@ -385,6 +391,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     const booleanType = schema ? 'any' : 'never'
     let result: SchemaView = {
       ...value,
+      ...readEnum(isObject(schema) ? schema : undefined),
       type: typeof schema === 'boolean' ? booleanType : value.type,
       schema: schema as SchemaObject | boolean,
       required,
@@ -399,7 +406,18 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       const annotations = Object.fromEntries(
         annotationKeys.flatMap((key) => (result[key] === undefined ? [] : [[key, result[key]]])),
       )
-      result = { ...inner, ...annotations, core: wrapped.core, nullable: wrapped.nullable || inner.nullable }
+      result = {
+        ...inner,
+        ...annotations,
+        ...mergeEnumAnnotations(result, inner),
+        core: wrapped.core,
+        nullable: wrapped.nullable || inner.nullable,
+      }
+    }
+    // Project enum annotations after choosing the layout so wrapping and nullability stay intact.
+    const referenceEnum = getReferenceEnumSchema(input)
+    if (referenceEnum !== undefined) {
+      result = { ...result, ...referenceEnum }
     }
     if (typeof input === 'object') {
       views.set(input, result)
@@ -523,8 +541,12 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     /** Annotations written next to a linked reference; the linked page documents its target. */
     const getLinkAnnotations = (input: MarkdownSchema): SchemaView => {
       const own: Record<string, unknown> = {}
+      const annotations: EnumDisplay = {}
       let current: unknown = input
       while (isObject(current)) {
+        const { names, descriptions } = readEnum(current)
+        annotations.names ??= names
+        annotations.descriptions ??= descriptions
         for (const [key, entry] of Object.entries(current)) {
           if (
             !referenceKeys.has(key) &&
@@ -541,7 +563,11 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         }
         current = view(current as MarkdownSchema).core
       }
-      return view(own as MarkdownSchema)
+      // A linked page knows its own annotations, so attach local ones to its values here.
+      if (own.enum === undefined && hasEnumAnnotations(annotations)) {
+        own.enum = view(input).enum
+      }
+      return { ...view(own as MarkdownSchema), ...annotations }
     }
 
     /** The annotations a nested schema prints next to its type: for a link, only those beside the reference. */
@@ -628,12 +654,13 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         nested,
         label = getLabel(input, nested),
         showType = true,
-      }: { nested: boolean; label?: TypeLabel; showType?: boolean },
-    ): { line: PhrasingContent[]; description?: string; values: RootContent[] } => {
+        enumOverride,
+      }: { nested: boolean; label?: TypeLabel } & Pick<RenderOptions, 'showType' | 'enumOverride'>,
+    ): SchemaSummary => {
       const linkedLabel = (nested || destinations !== undefined) && getLink(input) !== undefined
       const value = linkedLabel ? getLinkAnnotations(input) : view(input)
       if (typeof value.schema === 'boolean') {
-        return { line: [text(value.schema ? 'any (true schema)' : 'never (false schema)')], values: [] }
+        return { line: [text(value.schema ? 'any (true schema)' : 'never (false schema)')] }
       }
       const nodes: PhrasingContent[] = showType ? [...label.nodes] : []
       const add = (name: string, entry: unknown): void => {
@@ -660,9 +687,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         add('type', [value.type].flat().join(' | '))
       }
       add('format', value.format)
-      const values = getEnumValues(value)
-      if (value.enum && !values.length) {
-        add('possible values', value.enum.map((entry) => JSON.stringify(entry)).join(', '))
+      const annotatedEnum = enumOverride === false ? undefined : (enumOverride ?? value)
+      const values = renderEnumEntries(annotatedEnumEntries(annotatedEnum))
+      if (annotatedEnum?.enum && !values.length) {
+        add('possible values', annotatedEnum.enum.map((entry) => JSON.stringify(entry)).join(', '))
       }
       if (value.const !== undefined) {
         add('const', JSON.stringify(value.const))
@@ -681,9 +709,18 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       return {
         line: nodes,
         description: value.description ?? (linkedLabel ? view(input).description : undefined),
-        values: values.length ? [list(values)] : [],
+        enumList: values.length ? list(values) : undefined,
       }
     }
+
+    const summaryBlocks = (
+      { line, description, enumList }: SchemaSummary,
+      hideDescription?: boolean,
+    ): RootContent[] => [
+      ...(line.length ? [paragraph(...line)] : []),
+      ...(hideDescription ? [] : describe(description)),
+      ...(enumList ? [enumList] : []),
+    ]
 
     /** Refer to a schema expanded elsewhere, keeping annotations the reference itself adds. */
     const reference = (
@@ -692,71 +729,140 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       name: string,
       location: string,
     ): RootContent[] => {
-      const nodes: RootContent[] = []
-      const siblings = isObject(input)
-        ? Object.fromEntries(Object.entries(input).filter(([key]) => !referenceKeys.has(key)))
-        : {}
-      if (Object.keys(siblings).length && !options.hideDetails) {
-        const { line, description, values } = summarize(siblings as MarkdownSchema, {
-          nested: false,
-          showType: false,
-        })
-        if (line.length) {
-          nodes.push(paragraph(...line))
-        }
-        if (!options.hideDescription) {
-          nodes.push(...describe(description))
-        }
-        nodes.push(...values)
-      }
-      nodes.push(paragraph(emphasis(text('Schema '), inlineCode(name), text(` is shown ${location}.`))))
-      return nodes
+      const siblings = referenceSiblings(input)
+      const blocks =
+        options.hideDetails || !Object.keys(siblings).length
+          ? []
+          : summaryBlocks(
+              summarize(siblings as MarkdownSchema, {
+                nested: false,
+                showType: false,
+                enumOverride: options.enumOverride,
+              }),
+              options.hideDescription,
+            )
+      return [...blocks, paragraph(emphasis(text('Schema '), inlineCode(name), text(` is shown ${location}.`)))]
     }
 
     /** Print a schema's summary line and description, unless the caller already did. */
-    const header = (input: MarkdownSchema, depth: number, options: RenderOptions, showType = true): RootContent[] => {
-      if (options.hideDetails) {
-        return []
+    const header = (input: MarkdownSchema, depth: number, options: RenderOptions, showType = true): RootContent[] =>
+      options.hideDetails
+        ? []
+        : summaryBlocks(
+            summarize(input, { nested: depth > 0, showType, enumOverride: options.enumOverride }),
+            options.hideDescription,
+          )
+
+    /** Linked root aliases keep the target and its sibling constraints visible. */
+    const expandsAlias = (target: unknown, siblings: Record<string, unknown>): boolean =>
+      linked &&
+      !destinations &&
+      target !== undefined &&
+      (Object.keys(siblings).length > 0 || (isObject(target) && '$ref' in target))
+
+    const callerSummary = (input: MarkdownSchema): SchemaSummary => {
+      const summary = summarize(input, { nested: false })
+      // An expanded reference with its own enum lists the target and sibling constraints separately.
+      if (
+        summary.enumList &&
+        isObject(input) &&
+        'enum' in input &&
+        getRef(input) !== undefined &&
+        expandsAlias(getResolvedRef(input), referenceSiblings(input))
+      ) {
+        return { ...summary, enumList: undefined }
       }
-      const { line, description, values } = summarize(input, { nested: depth > 0, showType })
-      return [
-        ...(line.length ? [paragraph(...line)] : []),
-        ...(options.hideDescription ? [] : describe(description)),
-        ...(options.hideValues ? [] : values),
-      ]
+      return summary
     }
 
-    /** Whether `render` shows a root reference as its target and its siblings separately. */
-    const expandsAlias = (input: MarkdownSchema): boolean => {
-      if (!linked || destinations || getRef(input) === undefined) {
-        return false
-      }
-      const target = getResolvedRef(input)
-      if (target === undefined) {
-        return false
-      }
-      const hasSiblings = Object.keys(input).some((key) => !referenceKeys.has(key))
-      return hasSiblings || (isObject(target) && '$ref' in target)
+    /** Keep the first authored name and description for each mapped value. */
+    const retainDiscriminatorEntry = (entries: Map<string, EnumEntry>, name: string, entry: EnumEntry): void => {
+      const previous = entries.get(name)
+      entries.set(
+        name,
+        previous === undefined
+          ? entry
+          : {
+              ...previous,
+              name: previous.name ?? entry.name,
+              description: previous.description ?? entry.description,
+            },
+      )
     }
-    /**
-     * An expanded reference whose siblings replace `enum` lists each part's values separately, since
-     * merged positional names or descriptions would belong to the other part's values. Otherwise the
-     * merged view has the target's values with the siblings' metadata, and the caller lists those.
-     */
-    const listsValuesPerPart = (input: MarkdownSchema): boolean =>
-      expandsAlias(input) && isObject(input) && 'enum' in input
-    /**
-     * The enum values a parameter or model page lists beside its summary. The alias branch of
-     * `render` hides the target's own list exactly when this one is not empty, so both read it here.
-     */
-    const callerValues = (input: MarkdownSchema): RootContent[] =>
-      listsValuesPerPart(input) ? [] : summarize(input, { nested: false }).values
+
+    const discriminatorEntries = new WeakMap<SchemaView, ReadonlyMap<string, EnumEntry>>()
+    /** Index the enum once since multiple branches can inherit the same discriminator property. */
+    const getDiscriminatorEntries = (property: MarkdownSchema): ReadonlyMap<string, EnumEntry> => {
+      const schema = view(property)
+      const cached = discriminatorEntries.get(schema)
+      if (cached !== undefined) {
+        return cached
+      }
+      const entries = new Map<string, EnumEntry>()
+      for (const entry of annotatedEnumEntries(schema)) {
+        if (typeof entry.value === 'string') {
+          retainDiscriminatorEntry(entries, entry.value, entry)
+        }
+      }
+      discriminatorEntries.set(schema, entries)
+      return entries
+    }
+
+    /** A linked branch omits its properties, so show the mapped property's metadata beside the link. */
+    const renderLinkedDiscriminatorValues = (
+      branch: MarkdownSchema,
+      propertyName: string,
+      names: string[],
+    ): ListItem[] => {
+      if (getLink(branch) === undefined) {
+        return []
+      }
+      const entries = new Map<string, EnumEntry>()
+      const sources = new Set<MarkdownSchema>([branch])
+      // A set visits each schema once, even when an allOf member references an earlier schema.
+      for (const source of sources) {
+        const value = view(source)
+        const property = value.properties.find(([name]) => name === propertyName)?.[1]
+        if (property !== undefined) {
+          const indexed = getDiscriminatorEntries(property)
+          for (const name of names) {
+            const entry = indexed.get(name)
+            if (entry === undefined) {
+              continue
+            }
+            retainDiscriminatorEntry(entries, name, entry)
+          }
+        }
+        const target = getResolvedRef<MarkdownSchema>(source)
+        if (isObject(target)) {
+          sources.add(target)
+        }
+        for (const member of value.allOf ?? []) {
+          if (isObject(member)) {
+            sources.add(member)
+          }
+        }
+      }
+      return renderEnumEntries(
+        names.map((name) => entries.get(name) ?? { value: name, label: name, structured: false }),
+      )
+    }
+
+    /** A constrained single-member allOf keeps its layout, while its branch displays the local annotations. */
+    const getAllOfEnum = (value: SchemaView): EnumDisplay | undefined => {
+      const child = value.allOf?.length === 1 ? value.allOf[0] : undefined
+      if (value.enum !== undefined || child === undefined || !hasEnumAnnotations(value)) {
+        return undefined
+      }
+      const target = view(child)
+      return target.enum === undefined ? undefined : mergeEnumAnnotations(value, target)
+    }
 
     const render: SchemaRenderer['render'] = (input, depth = 0, ancestors = [], options = {}) => {
       if ((linked || destinations) && isObject(input) && '$ref' in input && typeof input.$ref === 'string') {
         const target = getResolvedRef(input)
         // Reference siblings are independent constraints, not replacements for target keywords.
-        const siblings = Object.fromEntries(Object.entries(input).filter(([key]) => !referenceKeys.has(key)))
+        const siblings = referenceSiblings(input)
         const hasSiblings = Object.keys(siblings).length > 0
         if (((depth > 0 || destinations) && getLink(input) !== undefined) || target === undefined) {
           // The summary links to the model page; only structural siblings still need rendering.
@@ -770,13 +876,16 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         }
         // An alias with siblings is another reference boundary. Keep its reference visible
         // instead of overwriting it with the outer reference during normalization.
-        if (!destinations && depth === 0 && expandsAlias(input)) {
-          // A caller that hides details already listed the merged values, if there were any to list.
-          const listed = options.hideDetails === true && callerValues(input).length > 0
-          const targetOptions: RenderOptions = listed ? { hideValues: true } : {}
+        if (depth === 0 && expandsAlias(target, siblings)) {
+          const schema = view(input)
+          const sharesEnum = !('enum' in siblings)
+          const override = sharesEnum && schema.enum && hasEnumAnnotations(readEnum(siblings)) ? schema : undefined
+          // A model or parameter's summary already printed these values.
+          const shown =
+            sharesEnum && (options.enumOverride === false || (options.hideDetails && override !== undefined))
           return [
             ...(hasSiblings ? [paragraph(strong(text('All of:')))] : []),
-            ...render(target as MarkdownSchema, depth + 1, ancestors, targetOptions),
+            ...render(target as MarkdownSchema, depth + 1, ancestors, { enumOverride: shown ? false : override }),
             ...(hasSiblings ? render(siblings as MarkdownSchema, depth, ancestors) : []),
           ]
         }
@@ -837,6 +946,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       const mapped = new Set<string>()
       let discriminatorShown = false
       if (!label.complete) {
+        const allOfEnum = getAllOfEnum(value)
         for (const [key, title] of [
           ['allOf', 'All of:'],
           ['anyOf', 'Any of:'],
@@ -847,7 +957,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           }
           // One list item per branch keeps the boundary between branches visible.
           const branches = value[key].map((child) => {
-            const blocks = render(child, depth + 1, childAncestors, { showType: true }) as ListItem['children']
+            const blocks = render(child, depth + 1, childAncestors, {
+              showType: true,
+              enumOverride: key === 'allOf' ? allOfEnum : undefined,
+            }) as ListItem['children']
             const ref = getRef(child)
             const values = key === 'allOf' || ref === undefined ? [] : mappings.filter(([, target]) => target === ref)
             const first = blocks[0]
@@ -855,10 +968,15 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
               for (const [name] of values) {
                 mapped.add(name)
               }
-              first.children.push(
-                text(`${first.children.length ? ', ' : ''}${value.discriminator!.propertyName}: `),
-                inlineCode(values.map(([name]) => name).join(', ')),
-              )
+              const { propertyName } = value.discriminator!
+              const names = values.map(([name]) => name)
+              const entries = renderLinkedDiscriminatorValues(child, propertyName, names)
+              first.children.push(text(`${first.children.length ? ', ' : ''}${propertyName}:`))
+              if (entries.length) {
+                blocks.splice(1, 0, list(entries))
+              } else {
+                first.children.push(text(' '), inlineCode(names.join(', ')))
+              }
             }
             return item(...blocks)
           })
@@ -896,7 +1014,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       if (value.properties.length) {
         const properties = value.properties.map(([name, schema]): ListItem => {
           const childLabel = getLabel(schema, true)
-          const { line, description, values } = summarize(schema, { nested: true, label: childLabel })
+          const { line, description, enumList } = summarize(schema, { nested: true, label: childLabel })
           const title: PhrasingContent[] = [
             strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : [])),
           ]
@@ -906,7 +1024,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           const blocks: ListItem['children'] = [
             paragraph(...title),
             ...describe(description),
-            ...(values as ListItem['children']),
+            ...(enumList ? [enumList] : []),
           ]
           if (!childLabel.complete) {
             blocks.push(
@@ -1014,8 +1132,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       view,
       render,
       exampleSchema: (schema) => (linked ? getExampleSchema(schema, true) : schema),
-      summarize: (schema) => summarize(schema, { nested: false }).line,
-      enumValues: callerValues,
+      summarize: callerSummary,
       beginSection: () => {
         nodeCount = 0
       },

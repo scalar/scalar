@@ -160,6 +160,11 @@ Each schema property is one line with its name, type and annotations, for exampl
 `` **`archived_at` (required)**: `string | null`, format: `date-time` ``, followed by
 its description with its paragraphs, links and code blocks intact. Nullable unions,
 single-branch `allOf` wrappers and unions of plain types are labelled as one type.
+Enum values appear on a single line by default. When values have display names
+or descriptions, each value gets a list item. Use `x-enum-varnames` or `x-enumNames`
+for positional names, and `x-enumDescriptions` or `x-enum-descriptions` for
+descriptions supplied in enum order or keyed by value.
+
 Parameters are listed by location. Responses that return the same schema and media
 type share one entry, such as a list of error statuses. Security schemes are
 summarized on one line, and an Authentication section appears only when the API
@@ -301,9 +306,13 @@ point. The browser entry point still requires a workspace-resolved document.
 Options and URL callbacks are isolated per render, including concurrent renders.
 
 References to primitive, enum and `const` schemas, and to aliases of them, are
-written in place, because their whole definition fits on one line. Pass
+written in place, including the list when an enum has value annotations. Pass
 `inlinePrimitives: false` to link them too. Object, array and composition schemas
-are always linked.
+are always linked. Enum annotations on a reference or a single-schema `allOf` wrapper
+are shown beside its values, including when the type is a link. The nearest schema
+that supplies a name or description wins, regardless of which supported spelling it uses.
+A linked discriminator branch lists names and descriptions for its mapped values when
+its discriminator property defines them directly or through `allOf`.
 
 Linked mode uses authored media-type and schema examples and does not generate
 examples on operation pages, which would expand every linked schema. A model page

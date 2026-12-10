@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -759,6 +759,16 @@ describe('create-openapi-markdown-renderer', () => {
   })
 
   describe('enum value names and descriptions', () => {
+    const objectSchema = (properties: Record<string, unknown>) => ({ type: 'object', properties })
+    const narrowedStatus = { ...reference('Status'), enum: ['retired'] }
+    const statusExchange = (schema: string, activeDescription: string) => {
+      const content = {
+        'application/json': {
+          schema: { ...reference(schema), 'x-enum-descriptions': [activeDescription, 'Archived'] },
+        },
+      }
+      return { requestBody: { content }, responses: { '200': { description: 'OK', content } } }
+    }
     const enumDocument = {
       openapi: '3.1.0',
       info: { title: 'Galaxy', version: '1.0.0' },
@@ -783,7 +793,7 @@ describe('create-openapi-markdown-renderer', () => {
               {
                 name: 'narrowed',
                 in: 'query',
-                schema: { $ref: '#/components/schemas/Status', enum: ['retired'] },
+                schema: narrowedStatus,
               },
               {
                 name: 'relabelled',
@@ -806,30 +816,88 @@ describe('create-openapi-markdown-renderer', () => {
             ],
             responses: { '200': { description: 'OK' } },
           },
+          post: statusExchange('Status', 'Live'),
         },
+        '/aliased-status': { post: statusExchange('DecoratedStatus', 'Available') },
       },
       components: {
         schemas: {
-          Planet: {
-            type: 'object',
-            properties: {
-              type: {
-                type: 'string',
-                enum: ['terrestrial', 'gas_giant'],
-                'x-enum-varnames': ['Terrestrial', 'GasGiant'],
-                'x-enum-descriptions': {
-                  terrestrial: 'Rocky planets, like **Earth**',
-                  gas_giant: 'Mostly hydrogen.\n\nLike Jupiter.',
-                },
+          Planet: objectSchema({
+            type: {
+              type: 'string',
+              enum: ['terrestrial', 'gas_giant'],
+              'x-enum-varnames': ['Terrestrial', 'GasGiant'],
+              'x-enum-descriptions': {
+                terrestrial: 'Rocky planets, like **Earth**',
+                gas_giant: 'Mostly hydrogen.\n\nLike Jupiter.',
               },
-              ring: { type: 'integer', enum: [1, 2], 'x-enumNames': ['Inner', 'Outer'] },
-              moons: {
-                type: 'array',
-                items: { type: 'string', enum: ['io'], 'x-enum-descriptions': { io: 'Volcanic' } },
-              },
-              stale: { type: 'string', enum: ['a', 'b'], 'x-enum-descriptions': { c: 'Matches no value' } },
-              multiline: { type: 'string', enum: ['a\n\n- b'], 'x-enum-varnames': ['One\n- Two'] },
             },
+            ring: { type: 'integer', enum: [1, 2], 'x-enumNames': ['Inner', 'Outer'] },
+            moons: {
+              type: 'array',
+              items: { type: 'string', enum: ['io'], 'x-enum-descriptions': { io: 'Volcanic' } },
+            },
+            stale: { type: 'string', enum: ['a', 'b'], 'x-enum-descriptions': { c: 'Matches no value' } },
+            multiline: { type: 'string', enum: ['a\n\n- b'], 'x-enum-varnames': ['One\n- Two'] },
+            mixed: {
+              enum: [1, '1', null, 'null'],
+              'x-enum-varnames': ['Integer', 'StringOne', 'Null', 'StringNull'],
+            },
+            status: narrowedStatus,
+            statuses: { type: 'array', items: narrowedStatus },
+          }),
+          EnumReferenceCases: objectSchema({
+            narrowedAlias: { ...reference('DecoratedStatus'), enum: ['retired'] },
+            linkedOverride: {
+              ...reference('Status'),
+              'x-enum-descriptions': ['Locally active', 'Locally retired'],
+            },
+            wrappedOverride: {
+              allOf: [reference('Status')],
+              'x-enum-descriptions': ['Wrapped active', 'Wrapped retired'],
+            },
+            nullableAlias: reference('NullableStatus'),
+            decoratedNullableAlias: reference('DecoratedNullableStatus'),
+            nonNullableAlias: { ...reference('DecoratedNullableStatus'), type: 'string' },
+          }),
+          NullableStatus: {
+            anyOf: [reference('Status'), { type: 'null' }],
+            'x-enum-descriptions': ['Optional active', 'Optional retired'],
+          },
+          DecoratedNullableStatus: {
+            ...reference('NullableStatus'),
+            description: 'Decorated optional status',
+          },
+          SpellingStatus: {
+            type: 'string',
+            enum: ['active', 'retired'],
+            'x-enum-varnames': ['DefaultActive', 'DefaultRetired'],
+            'x-enumDescriptions': ['Default active', 'Default retired'],
+          },
+          EnumSpellings: objectSchema({
+            reference: {
+              ...reference('SpellingStatus'),
+              'x-enumNames': ['LocalActive', 'LocalRetired'],
+              'x-enum-descriptions': ['Local active', 'Local retired'],
+            },
+            wrapper: {
+              allOf: [reference('SpellingStatus')],
+              'x-enumNames': ['WrappedActive', 'WrappedRetired'],
+              'x-enum-descriptions': ['Wrapped active', 'Wrapped retired'],
+            },
+          }),
+          TypedWrapper: objectSchema({
+            status: {
+              type: 'string',
+              maxLength: 12,
+              allOf: [reference('Status')],
+              'x-enum-descriptions': ['Constrained active', 'Constrained retired'],
+            },
+          }),
+          DecoratedStatus: {
+            ...reference('Status'),
+            description: 'An intermediate alias',
+            'x-enum-descriptions': ['Currently live', 'Cold storage'],
           },
           StatusAlias: { $ref: '#/components/schemas/Status', description: 'Another name for Status' },
           Status: {
@@ -861,6 +929,177 @@ describe('create-openapi-markdown-renderer', () => {
       expect(markdown).not.toContain('possible values: `"terrestrial"')
       // Line breaks in a value or name cannot end its code span and start a list item of their own.
       expect(markdown).toContain('- `"a\\n\\n- b"` = `One - Two`')
+    })
+
+    it('distinguishes annotated enum values with different JSON types', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'Planet', schemaReferences })
+
+      expect(markdown).toContain(
+        ['  - `1` = `Integer`', '  - `"1"` = `StringOne`', '  - `null` = `Null`', '  - `"null"` = `StringNull`'].join(
+          '\n',
+        ),
+      )
+    })
+
+    it.each(['inline', 'linked'] as const)(
+      'keeps inherited descriptions on narrowed values in %s mode',
+      async (mode) => {
+        const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+        const markdown = await renderer.render({
+          model: 'Planet',
+          schemaReferences: mode === 'linked' ? schemaReferences : undefined,
+        })
+
+        const rows = markdown
+          .split('\n')
+          .filter((line) => line.startsWith('  - `retired`:'))
+          .map((line) => line.trim())
+        expect(rows).toEqual(['- `retired`: Out of service', '- `retired`: Out of service'])
+      },
+    )
+
+    it.each([
+      { path: '/bodies', active: 'Live', inherited: ['In service', 'Out of service'] },
+      { path: '/aliased-status', active: 'Available', inherited: ['Currently live', 'Cold storage'] },
+    ])(
+      'honors local enum descriptions in linked requests and responses at $path',
+      async ({ path, active, inherited }) => {
+        const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+        const markdown = await renderer.render({ operation: { path, method: 'post' }, schemaReferences })
+        const rows = `- \`active\`: ${active}\n- \`retired\`: Archived`
+
+        expect(markdown.split(rows)).toHaveLength(3)
+        for (const description of inherited) {
+          expect(markdown).not.toContain(description)
+        }
+      },
+    )
+
+    it('keeps positional descriptions attached to values when narrowing a decorated alias', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'EnumReferenceCases', schemaReferences })
+
+      expect(markdown).toContain('- **`narrowedAlias`**: `string`')
+      expect(markdown).toContain('  - `retired`: Cold storage')
+      expect(markdown).not.toContain('`retired`: Currently live')
+    })
+
+    it.each([true, false])(
+      'keeps local enum descriptions with inlinePrimitives set to %s',
+      async (inlinePrimitives) => {
+        const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+        const markdown = await renderer.render({
+          model: 'EnumReferenceCases',
+          schemaReferences: { ...schemaReferences, inlinePrimitives },
+        })
+        const type = inlinePrimitives ? '`string`' : '[Status](/models/Status.md)'
+
+        expect(markdown).toContain(
+          `- **\`linkedOverride\`**: ${type}\n  - \`active\`: Locally active\n  - \`retired\`: Locally retired`,
+        )
+        expect(markdown).toContain(
+          `- **\`wrappedOverride\`**: ${type}\n  - \`active\`: Wrapped active\n  - \`retired\`: Wrapped retired`,
+        )
+        expect(markdown).not.toContain('`active`: In service')
+      },
+    )
+
+    it('retains the nullable type when resolving enum annotations from a referenced wrapper', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'EnumReferenceCases', schemaReferences })
+
+      expect(markdown).toContain(
+        '- **`nullableAlias`**: `string | null`\n  - `active`: Optional active\n  - `retired`: Optional retired',
+      )
+    })
+
+    it('keeps null through decorated enum aliases unless a sibling excludes it', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'EnumReferenceCases', schemaReferences })
+
+      expect(markdown).toContain('- **`decoratedNullableAlias`**: `string | null`\n')
+      expect(markdown).toContain('- **`nonNullableAlias`**: `string`\n')
+      expect(markdown).toContain('  - `retired`: Optional retired')
+    })
+
+    it.each([true, false])(
+      'uses the nearer enum annotations across extension spellings with inlinePrimitives set to %s',
+      async (inlinePrimitives) => {
+        const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+        const markdown = await renderer.render({
+          model: 'EnumSpellings',
+          schemaReferences: { ...schemaReferences, inlinePrimitives },
+        })
+
+        expect(markdown).toContain(
+          '  - `active` = `LocalActive`: Local active\n  - `retired` = `LocalRetired`: Local retired',
+        )
+        expect(markdown).toContain(
+          '  - `active` = `WrappedActive`: Wrapped active\n  - `retired` = `WrappedRetired`: Wrapped retired',
+        )
+        expect(markdown).not.toContain('DefaultActive')
+        expect(markdown).not.toContain('Default active')
+      },
+    )
+
+    it('uses local enum metadata inside a constrained single-member allOf wrapper', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(enumDocument)
+      const markdown = await renderer.render({ model: 'TypedWrapper', schemaReferences })
+
+      expect(markdown).toContain('- **`status`**: `string`, maxLength: `12`')
+      expect(markdown).toContain(
+        '  **All of:**\n  - `string`\n    - `active`: Constrained active\n    - `retired`: Constrained retired',
+      )
+      expect(markdown).not.toContain('In service')
+    })
+
+    it('lists mapped enum descriptions inherited from referenced allOf members', async () => {
+      const renderer = await createOpenApiMarkdownRenderer({
+        openapi: '3.1.0',
+        info: { title: 'Animals', version: '1' },
+        components: {
+          schemas: {
+            Animal: {
+              oneOf: [reference('Bird'), reference('Cat')],
+              discriminator: {
+                propertyName: 'kind',
+                mapping: { bird: '#/components/schemas/Bird', cat: '#/components/schemas/Cat' },
+              },
+            },
+            Bird: {
+              allOf: [reference('Winged'), objectSchema({ weight: { type: 'number' } })],
+            },
+            Winged: objectSchema({ kind: { enum: ['bird'], 'x-enum-descriptions': ['Has wings'] } }),
+            Cat: objectSchema({ kind: { enum: ['cat'], 'x-enum-varnames': ['Cat'] } }),
+          },
+        },
+      })
+      const markdown = await renderer.render({ model: 'Animal', schemaReferences })
+
+      expect(markdown).toContain('- [Bird](/models/Bird.md), kind:\n  - `bird`: Has wings')
+      expect(markdown).toContain('- [Cat](/models/Cat.md), kind:\n  - `cat` = `Cat`')
+    })
+
+    it('lists mapped enum metadata beside model links on Galaxy pages', async () => {
+      const galaxy = await readFile(new URL(import.meta.resolve('@scalar/galaxy/latest.yaml')), 'utf8')
+      const renderer = await createOpenApiMarkdownRenderer(galaxy)
+      const pages: OpenApiRenderOptions[] = [
+        { model: 'CelestialBody' },
+        { operation: { path: '/celestial-bodies', method: 'post' } },
+      ]
+
+      for (const page of pages) {
+        const markdown = await renderer.render({ ...page, schemaReferences })
+
+        expect(markdown).toContain(
+          [
+            '- [Planet](/models/Planet.md), type:',
+            '  - `terrestrial` = `Terrestrial`: Rocky planets with solid surfaces, like Earth and Mars',
+            '  - `gas_giant` = `GasGiant`: Large planets composed mainly of hydrogen and helium, like Jupiter and Saturn',
+          ].join('\n'),
+        )
+      }
     })
 
     it('keeps values on the summary line when no name or description matches them', async () => {
