@@ -26,9 +26,14 @@ const createAgent = (): ReturnType<typeof useAgent> => ({
 })
 
 /** Focus and `:focus-within` only work on elements in the document */
-const mountButton = (agent = createAgent(), attachTo: Element = document.body): VueWrapper =>
+const mountButton = (
+  agent = createAgent(),
+  attachTo: Element = document.body,
+  props: { method: string; path: string; isWebhook?: boolean } = { method: 'get', path: '/planets' },
+): VueWrapper =>
   mount(AskAgentButton, {
     attachTo,
+    props,
     global: { provide: { [AGENT_CONTEXT_SYMBOL as symbol]: agent } },
   })
 
@@ -221,16 +226,21 @@ describe('AskAgentButton', () => {
     expect(press.defaultPrevented).toBe(true)
   })
 
-  it('asks the agent the typed question on Send, and empties the field', async () => {
+  it.each([
+    { props: { method: 'get', path: '/planets/{id}' }, operation: 'operation GET /planets/{id}' },
+    { props: { method: 'post', path: '/planets/{id}' }, operation: 'operation POST /planets/{id}' },
+    { props: { method: 'copy', path: '/planets/{id}' }, operation: 'operation copy /planets/{id}' },
+    { props: { method: 'post', path: 'planet.created', isWebhook: true }, operation: 'webhook POST planet.created' },
+  ])('prefills the question with context for $operation', async ({ props, operation }) => {
     const agent = createAgent()
-    const wrapper = mountButton(agent)
+    const wrapper = mountButton(agent, document.body, props)
     const field = getField(wrapper)
 
-    await typeQuestion(field, 'How do I list the planets?')
+    await typeQuestion(field, 'What does this do?')
     wrapper.get<HTMLButtonElement>('[aria-label="Send"]').element.click()
     await flushPromises()
 
-    expect(agent.openAgent).toHaveBeenCalledWith('How do I list the planets?')
+    expect(agent.openAgent).toHaveBeenCalledExactlyOnceWith(`I'm asking about the ${operation}.\n\nWhat does this do?`)
     expect(field.value).toBe('')
   })
 })

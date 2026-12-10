@@ -101,7 +101,10 @@ const hasOpenIn = computed<boolean>(
     </template>
     <!-- Ask AI opens across the whole row, see AskAgentButton.vue -->
     <template #askAgent>
-      <AskAgentButton />
+      <AskAgentButton
+        :isWebhook="props.isWebhook"
+        :method="props.method"
+        :path="props.path" />
     </template>
     <template
       v-if="mcpUrl"
