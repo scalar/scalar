@@ -19,11 +19,11 @@ export function useAgentKeyDocuments() {
       return
     }
 
-    await Promise.allSettled(
+    const documents = await Promise.allSettled(
       keyDocumentsResult.data.documents.map(({ namespace, slug }) =>
         addDocument({ namespace, slug, removable: false }),
       ),
     )
-    agentKeyDocumentsReady.value = true
+    agentKeyDocumentsReady.value = documents.every((document) => document.status === 'fulfilled')
   })
 }

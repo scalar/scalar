@@ -1,9 +1,11 @@
 import type { SubmittedQuestion } from '@scalar/agent-chat'
 import { isLocalUrl } from '@scalar/helpers/url/is-local-url'
 import type { ComputedRef, Ref } from 'vue'
-import { type InjectionKey, computed, inject, ref, shallowRef } from 'vue'
+import { type InjectionKey, computed, inject, ref, shallowRef, watch } from 'vue'
 
 type UseAgentOptions = {
+  /** The source that owns the pending question, even before the drawer mounts. */
+  activeSource: () => string | undefined
   /** Optional. When provided, controls whether the agent UI is enabled (e.g. from doc config). Defaults to isLocalUrl. */
   agentEnabled?: ComputedRef<boolean>
 }
@@ -41,7 +43,15 @@ export function useAgent(options: UseAgentOptions): UseAgentReturn {
 
   const agentEnabled = options.agentEnabled ?? computed(() => isLocalUrl(window.location.href))
 
-  const openAgent = (message?: string) => {
+  watch(
+    options.activeSource,
+    () => {
+      submittedQuestion.value = undefined
+    },
+    { flush: 'sync' },
+  )
+
+  const openAgent = (message?: string): void => {
     const text = message?.trim()
     submittedQuestion.value = text ? { text } : undefined
     showAgent.value = true

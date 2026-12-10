@@ -1867,6 +1867,7 @@ onMounted(() => {
  * - If the agent key is set, it should be enabled
  */
 const agent = useAgent({
+  activeSource: () => workspaceStore.workspace['x-scalar-active-document'],
   agentEnabled: computed(() => {
     const currentConfiguration = configList.value[activeSlug.value]
 

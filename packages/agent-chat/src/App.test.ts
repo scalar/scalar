@@ -87,6 +87,48 @@ describe('App', () => {
     }
   })
 
+  it('keeps the submitted question editable when keyed API context fails to load', async () => {
+    const paths: string[] = []
+    const document = {
+      id: 'api-1',
+      title: 'Account API',
+      namespace: 'test',
+      slug: 'account',
+      currentVersion: '1',
+      logoUrl: null,
+    }
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const path = new URL(String(url)).pathname
+      paths.push(path)
+      if (path.endsWith('/registry/documents')) {
+        return Promise.resolve(Response.json({ documents: [document] }))
+      }
+      if (path.endsWith('/registry/document/test/account')) {
+        return Promise.resolve(Response.json({ message: 'Unavailable', code: 'UNAVAILABLE' }, { status: 503 }))
+      }
+      return Promise.resolve(Response.json({ results: [] }))
+    })
+    const wrapper = mount(App, {
+      props: {
+        ...props,
+        mode: 'full',
+        getAgentKey: () => 'test-key',
+        submittedQuestion: ref({ text: 'Explain this operation' }),
+      },
+    })
+    try {
+      await flushPromises()
+      expect(paths).toContain('/vector/registry/document/test/account')
+      expect(paths).not.toContain('/vector/openapi/chat')
+      const composer = wrapper.get('textarea')
+      expect(composer.element.value).toBe('Explain this operation')
+      expect(composer.element.disabled).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not send a prefilled question before the user submits it', async () => {
     localStorage.setItem('scalar/agent-terms-accepted', 'true')
     const urls: string[] = []
