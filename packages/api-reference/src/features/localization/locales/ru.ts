@@ -130,6 +130,8 @@ export const ru = {
   agent: {
     askAi: 'Спросить AI',
     askAiAgent: 'Спросить AI-агента',
+    operationContext: 'Мой вопрос об операции {method} {path}.',
+    webhookContext: 'Мой вопрос о вебхуке {path} ({method}).',
     send: 'Отправить',
     close: 'Закрыть клиент',
   },

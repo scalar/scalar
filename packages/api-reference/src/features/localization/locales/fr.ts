@@ -130,6 +130,8 @@ export const fr = {
   agent: {
     askAi: 'Demander à l’IA',
     askAiAgent: 'Demander à l’agent IA',
+    operationContext: 'Ma question concerne l’opération {method} {path}.',
+    webhookContext: 'Ma question concerne le webhook {path} ({method}).',
     send: 'Envoyer',
     close: 'Fermer le client',
   },

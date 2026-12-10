@@ -130,6 +130,8 @@ export const pt = {
   agent: {
     askAi: 'Perguntar à IA',
     askAiAgent: 'Perguntar ao Agente de IA',
+    operationContext: 'Minha pergunta é sobre a operação {method} {path}.',
+    webhookContext: 'Minha pergunta é sobre o webhook {path} ({method}).',
     send: 'Enviar',
     close: 'Fechar Cliente',
   },

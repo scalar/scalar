@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { useTooltip } from '@scalar/components/tooltip'
+import { truncate } from '@scalar/helpers/string/truncate'
 import { ScalarIconArrowUp, ScalarIconSparkle } from '@scalar/icons'
+import { getPathItemOperationKey } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 import { useAgentContext } from '@/hooks/use-agent'
+
+const { isWebhook, method, path } = defineProps<{
+  isWebhook?: boolean
+  method: string
+  path: string
+}>()
 
 const agentContext = useAgentContext()
 const { translate } = useLocalization()
@@ -13,8 +21,22 @@ const message = ref('')
 const inputRef = ref<HTMLInputElement>()
 const formRef = useTemplateRef<HTMLFormElement>('form')
 
-function handleSubmit() {
-  agentContext.value?.openAgent(message.value)
+/** Keep exceptionally long paths and webhook names from crowding the question. */
+const MAX_OPERATION_PATH_LENGTH = 1024
+
+const handleSubmit = (): void => {
+  const question = message.value.trim()
+  if (!question) {
+    return
+  }
+
+  const httpMethod =
+    getPathItemOperationKey(method) === method ? method.toUpperCase() : method
+  const context = translate(
+    isWebhook ? 'agent.webhookContext' : 'agent.operationContext',
+    { method: httpMethod, path: truncate(path, MAX_OPERATION_PATH_LENGTH) },
+  )
+  agentContext.value?.openAgent(`${context}\n\n${question}`)
   message.value = ''
 }
 

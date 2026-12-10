@@ -128,6 +128,8 @@ export const zhCn = {
   agent: {
     askAi: '询问 AI',
     askAiAgent: '询问 AI 助手',
+    operationContext: '我想询问有关 {method} {path} 操作的问题。',
+    webhookContext: '我想询问有关 {path} Webhook（{method}）的问题。',
     send: '发送',
     close: '关闭客户端',
   },

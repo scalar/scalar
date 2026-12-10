@@ -666,6 +666,10 @@ export type ApiReferenceTranslations = {
   agent: {
     askAi: string
     askAiAgent: string
+    /** Preamble for an operation question. `{method}` is the HTTP method and `{path}` is the operation path. */
+    operationContext?: string
+    /** Preamble for a webhook question. `{method}` is the HTTP method and `{path}` is the webhook name. */
+    webhookContext?: string
     /** Accessible name of the button that sends the question typed into the Ask AI field. */
     send?: string
     close: string
