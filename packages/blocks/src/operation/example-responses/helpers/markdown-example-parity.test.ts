@@ -14,7 +14,7 @@ import { assert, describe, expect, it } from 'vitest'
 import { createSSRApp, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import { operationToHar } from '../../../code-example/helpers/operation-to-har/operation-to-har'
+import { operationToHar } from '../../../code-example/helpers/operation-to-har'
 import { REQUEST_BODY_COMPOSITION_INDEX_SYMBOL } from '../../../schema/request-body-composition-index'
 import RequestBody from '../../components/RequestBody.vue'
 import ExampleResponse from '../ExampleResponse.vue'
