@@ -19,7 +19,7 @@ const TOOLTIP_DELAY = 300
 const createAgent = (): ReturnType<typeof useAgent> => ({
   showAgent: ref(false),
   agentEnabled: computed(() => true),
-  prefilledMessage: ref(''),
+  submittedQuestion: ref(),
   openAgent: vi.fn(),
   closeAgent: () => undefined,
   toggleAgent: () => undefined,

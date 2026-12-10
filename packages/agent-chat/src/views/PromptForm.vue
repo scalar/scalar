@@ -9,7 +9,7 @@ import {
   ScalarIconPlus,
   ScalarIconX,
 } from '@scalar/icons'
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import ActionsDropdown from '@/components/ActionsDropdown.vue'
 import ApprovalSection from '@/components/ApprovalSection.vue'
@@ -19,11 +19,8 @@ import PaymentSection from '@/components/PaymentSection.vue'
 import SearchPopover from '@/components/SearchPopover.vue'
 import UploadSection from '@/components/UploadSection.vue'
 import { AgentErrorCodes } from '@/entities/error/constants'
-import { MAX_PROMPT_SIZE } from '@/entities/prompt/constants'
 import { useRequestApprovals } from '@/hooks/use-chat-approvals'
 import { useChatError } from '@/hooks/use-chat-error'
-import { useChatPendingClientToolParts } from '@/hooks/use-chat-pending-client-tool-parts'
-import { useUploadTmpDocument } from '@/hooks/use-upload-tmp-document'
 import { useState } from '@/state/state'
 
 const emit = defineEmits<{
@@ -36,11 +33,7 @@ defineExpose({ focusPrompt })
 const promptRef = useTemplateRef<HTMLTextAreaElement>('agentPrompt')
 
 const state = useState()
-
-const inputHasContent = computed(() => state.prompt.value.trim().length > 0)
-const promptTooLarge = computed(
-  () => state.prompt.value.trim().length > MAX_PROMPT_SIZE,
-)
+const { canAutoSend, hasPendingDocuments, submitDisabled, uploadState } = state
 
 /** Show free messages info only after at least one message has been sent and when no API key is set. */
 const showFreeMessagesInfo = computed(
@@ -99,48 +92,28 @@ watch(
 const { approvalRequiredParts, respondToRequestApprovals } =
   useRequestApprovals()
 
-const { pendingClientToolParts } = useChatPendingClientToolParts()
-
-const uploadTmpDoc = useUploadTmpDocument()
-
 function acceptTerms() {
   state.terms.accept()
 }
 
-const isPending = computed(() =>
-  Object.values(state.pendingDocuments).some(Boolean),
-)
+const cancelSubmittedQuestion = (): void => {
+  state.submittedQuestion.value = undefined
+}
 
-const submitDisabled = computed(() => {
-  const tooLarge = promptTooLarge.value
-  const missingInput = !inputHasContent.value
-  const awaitingApproval = approvalRequiredParts.value.length > 0
-  const pendingToolParts = pendingClientToolParts.value.length > 0
-
-  const isPreview = state.mode === 'preview'
-
-  const termsNotAccepted = isPreview && !state.terms.accepted.value
-  const uploadingTmpDoc = isPreview && !!uploadTmpDoc.uploadState.value
-  const isLoading = isPending.value
-
-  return (
-    tooLarge ||
-    missingInput ||
-    awaitingApproval ||
-    pendingToolParts ||
-    termsNotAccepted ||
-    uploadingTmpDoc ||
-    isLoading
-  )
-})
-
-function handleSubmit() {
+const handleSubmit = (): void => {
   if (submitDisabled.value) {
     return
   }
 
+  cancelSubmittedQuestion()
   emit('submit')
 }
+
+watchPostEffect(() => {
+  if (canAutoSend.value) {
+    handleSubmit()
+  }
+})
 
 const chatError = useChatError()
 </script>
@@ -148,8 +121,8 @@ const chatError = useChatError()
 <template>
   <div class="actionContainer">
     <UploadSection
-      v-if="uploadTmpDoc.uploadState.value || isPending"
-      :uploadState="uploadTmpDoc.uploadState.value ?? { type: 'loading' }" />
+      v-if="uploadState || hasPendingDocuments"
+      :uploadState="uploadState ?? { type: 'loading' }" />
     <ErrorMessageMessage
       v-if="chatError"
       :error="chatError" />
@@ -175,6 +148,7 @@ const chatError = useChatError()
         :disabled="state.loading.value"
         name="prompt"
         placeholder="Ask me anything…"
+        @input="cancelSubmittedQuestion"
         @keydown="handlePromptKeydown" />
       <div class="inputActionsContainer">
         <div class="inputActionsLeft">

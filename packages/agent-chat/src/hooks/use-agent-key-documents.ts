@@ -4,7 +4,7 @@ import { onMounted } from 'vue'
 import { useState } from '@/state/state'
 
 export function useAgentKeyDocuments() {
-  const { api, addDocument, mode, getAgentKey } = useState()
+  const { api, addDocument, mode, getAgentKey, agentKeyDocumentsReady } = useState()
   const { toast } = useToasts()
 
   onMounted(async () => {
@@ -12,6 +12,7 @@ export function useAgentKeyDocuments() {
       return
     }
 
+    // A failed initial load keeps auto-send disabled for this chat session so the user can review the draft and send it manually.
     const keyDocumentsResult = await api.getKeyDocuments()
 
     if (!keyDocumentsResult.success) {
@@ -19,8 +20,11 @@ export function useAgentKeyDocuments() {
       return
     }
 
-    keyDocumentsResult.data.documents.forEach(({ namespace, slug }) =>
-      addDocument({ namespace, slug, removable: false }),
+    const documents = await Promise.allSettled(
+      keyDocumentsResult.data.documents.map(({ namespace, slug }) =>
+        addDocument({ namespace, slug, removable: false }),
+      ),
     )
+    agentKeyDocumentsReady.value = documents.every((document) => document.status === 'fulfilled')
   })
 }

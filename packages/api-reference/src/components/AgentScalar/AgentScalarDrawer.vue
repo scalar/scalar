@@ -53,7 +53,7 @@ const { translate } = useLocalization()
         <AgentScalarChatInterface
           :agentScalarConfiguration
           :externalUrls
-          :prefilledMessage="agentContext?.prefilledMessage"
+          :submittedQuestion="agentContext?.submittedQuestion"
           :workspaceStore />
       </div>
       <ScalarIconButton

@@ -1,11 +1,15 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+
+import { useAgent } from '@/hooks/use-agent'
 
 import AgentScalarChatInterface from './AgentScalarChatInterface.vue'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
 
 describe('AgentScalarChatInterface', () => {
   it('does not mount chat for a plugin document with misleading built-in fields', async () => {
@@ -39,7 +43,7 @@ describe('AgentScalarChatInterface', () => {
     wrapper.unmount()
   })
 
-  it('clears the previous source question when switching from OpenAPI to AsyncAPI', async () => {
+  it.each(['before', 'after'])('discards a question when the source switches %s the drawer mounts', async (when) => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(new Response(JSON.stringify({ documents: [], results: [] }))),
     )
@@ -53,12 +57,17 @@ describe('AgentScalarChatInterface', () => {
       document: { asyncapi: '3.1.0', info: { title: 'Events', version: '1' }, channels: {} },
     })
     workspaceStore.update('x-scalar-active-document', 'http')
-    const prefilledMessage = ref('Explain GET /orders')
+    const { openAgent, submittedQuestion } = useAgent({
+      activeSource: () => workspaceStore.workspace['x-scalar-active-document'],
+    })
+    openAgent('Explain GET /orders')
+    if (when === 'before') {
+      workspaceStore.update('x-scalar-active-document', 'events')
+    }
     const wrapper = mount(AgentScalarChatInterface, {
       props: {
         workspaceStore,
-        prefilledMessage,
-        agentScalarConfiguration: { key: 'test-key' },
+        submittedQuestion,
         externalUrls: {
           apiBaseUrl: 'https://api.example.com',
           registryUrl: 'https://registry.example.com',
@@ -68,11 +77,14 @@ describe('AgentScalarChatInterface', () => {
       },
     })
     await flushPromises()
-    expect(wrapper.get('textarea').element.value).toBe('Explain GET /orders')
-    workspaceStore.update('x-scalar-active-document', 'events')
-    await flushPromises()
+    if (when === 'after') {
+      expect(wrapper.get('textarea').element.value).toBe('Explain GET /orders')
+      openAgent('What does this return?')
+      workspaceStore.update('x-scalar-active-document', 'events')
+      await flushPromises()
+    }
     expect(wrapper.get('textarea').element.value).toBe('')
-    prefilledMessage.value = 'Explain channel orders'
+    openAgent('Explain channel orders')
     await flushPromises()
     expect(wrapper.get('textarea').element.value).toBe('Explain channel orders')
     wrapper.unmount()
@@ -137,9 +149,12 @@ describe('AgentScalarChatInterface', () => {
     expect(sentTexts).toStrictEqual([['Explain this API'], ['Explain this API']])
     wrapper.unmount()
   })
-  it('sends structured selection for the uploaded preview document across source switches', async () => {
+  it('automatically sends after consent and indexing, with the current preview document on each source', async () => {
     vi.useFakeTimers()
-    localStorage.setItem('scalar/agent-terms-accepted', 'true')
+    let finishIndexing: (response: Response) => void = () => undefined
+    const firstUploadIndexed = new Promise<Response>((resolve) => {
+      finishIndexing = resolve
+    })
     const workspaceStore = createWorkspaceStore()
     await workspaceStore.addDocument({
       name: 'local-http',
@@ -150,6 +165,10 @@ describe('AgentScalarChatInterface', () => {
       document: { asyncapi: '3.1.0', info: { title: 'Events', version: '2' }, channels: {} },
     })
     workspaceStore.update('x-scalar-active-document', 'local-http')
+    const { openAgent, submittedQuestion } = useAgent({
+      activeSource: () => workspaceStore.workspace['x-scalar-active-document'],
+    })
+    openAgent('Explain this API')
     const uploads: string[] = []
     const documents = new Map<string, string>()
     const requests: {
@@ -166,6 +185,9 @@ describe('AgentScalarChatInterface', () => {
         const slug = `uploaded-${uploads.length}`
         documents.set(slug, document)
         return respond({ namespace: 'share', slug, url: `https://registry.example.com/share/apis/${slug}` })
+      }
+      if (path.endsWith('/embeddings/share/uploaded-1')) {
+        return firstUploadIndexed
       }
       if (path.includes('/embeddings/')) {
         return respond(null)
@@ -191,6 +213,7 @@ describe('AgentScalarChatInterface', () => {
     const wrapper = mount(AgentScalarChatInterface, {
       props: {
         workspaceStore,
+        submittedQuestion,
         externalUrls: {
           apiBaseUrl: 'https://api.example.com',
           registryUrl: 'https://registry.example.com',
@@ -200,17 +223,26 @@ describe('AgentScalarChatInterface', () => {
       },
     })
     try {
-      for (const source of ['local-http', 'local-events']) {
-        workspaceStore.update('x-scalar-active-document', source)
-        await flushPromises()
-        await vi.advanceTimersByTimeAsync(5_000)
-        await flushPromises()
-        await wrapper.get('textarea').setValue('Explain this API')
-        await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
-        await flushPromises()
-        expect(uploads.at(-1)).toBe(workspaceStore.exportActiveDocument('json'))
-        expect(wrapper.text()).not.toContain('Selected API description:')
-      }
+      await flushPromises()
+      expect(wrapper.get('textarea').element.value).toBe('Explain this API')
+      expect(uploads).toStrictEqual([])
+      expect(requests).toStrictEqual([])
+
+      await wrapper.get('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+      expect(uploads).toStrictEqual([workspaceStore.exportActiveDocument('json')])
+      expect(requests).toStrictEqual([])
+
+      finishIndexing(new Response('null'))
+      await flushPromises()
+      expect(requests).toHaveLength(1)
+
+      workspaceStore.update('x-scalar-active-document', 'local-events')
+      await flushPromises()
+      expect(uploads.at(-1)).toBe(workspaceStore.exportActiveDocument('json'))
+      expect(requests).toHaveLength(1)
+      openAgent('Explain this API')
+      await flushPromises()
       expect(requests.map(({ selectedDocument }) => selectedDocument)).toStrictEqual([
         { source: 'local-http', title: 'HTTP', format: 'OpenAPI', version: '1' },
         { source: 'local-events', title: 'Events', format: 'AsyncAPI', version: '2' },

@@ -9,11 +9,12 @@ import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { isAsyncApiDocument, isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { UIDataTypes, UIMessage } from 'ai'
 import { n } from 'neverpanic'
-import { type ComputedRef, type InjectionKey, type Ref, computed, inject, reactive, ref, watch } from 'vue'
+import { type ComputedRef, type InjectionKey, type Ref, computed, inject, reactive, ref, shallowRef, watch } from 'vue'
 
 import { type Api, createApi, createAuthorizationHeaders } from '@/api'
 import { URLS } from '@/consts/urls'
 import { createError } from '@/entities'
+import { MAX_PROMPT_SIZE } from '@/entities/prompt/constants'
 import type { ApiMetadata } from '@/entities/registry/document'
 import type {
   ASK_FOR_AUTHENTICATION_TOOL_NAME,
@@ -38,7 +39,7 @@ import { type UploadTmpDocumentState, removeTmpDocFromLocalStorage } from '@/hoo
 import { persistencePlugin } from '@/plugins/persistance'
 import { loadDocument } from '@/registry/add-documents-to-store'
 import { createDocumentName } from '@/registry/create-document-name'
-import type { ChatMode, SelectedDocument } from '@/types'
+import type { ChatMode, SelectedDocument, SubmittedQuestion } from '@/types'
 
 import { Chat, DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from './ai-sdk'
 
@@ -73,6 +74,11 @@ const { toast } = useToasts()
 type State = {
   pendingRequestIds: Ref<Set<string>>
   prompt: Ref<string>
+  submittedQuestion: Ref<SubmittedQuestion | undefined>
+  agentKeyDocumentsReady: Ref<boolean>
+  canAutoSend: ComputedRef<boolean>
+  submitDisabled: ComputedRef<boolean>
+  hasPendingDocuments: ComputedRef<boolean>
   chat: Chat<UIMessage<unknown, UIDataTypes, Tools>>
   workspaceStore: WorkspaceStore
   loading: ComputedRef<boolean>
@@ -168,6 +174,7 @@ export function createState({
   getActiveDocumentJson,
   getActiveDocumentSelection,
   prefilledMessageRef,
+  submittedQuestionRef,
   hideAddApi,
 }: {
   initialRegistryDocuments: { namespace: string; slug: string }[]
@@ -182,14 +189,18 @@ export function createState({
   getActiveDocumentJson?: () => string
   getActiveDocumentSelection?: () => SelectedDocument | undefined
   prefilledMessageRef?: Ref<string>
+  submittedQuestionRef?: Readonly<Ref<SubmittedQuestion | undefined>>
   hideAddApi?: boolean
 }): State {
   const prompt = ref<State['prompt']['value']>(prefilledMessageRef?.value ?? '')
+  const submittedQuestion = shallowRef<SubmittedQuestion>()
+  const agentKeyDocumentsReady = ref(mode !== 'full' || !getAgentKey)
   const registryDocuments = ref<ApiMetadata[]>([])
   const pendingDocuments = reactive<Record<string, boolean>>({})
   const curatedDocuments = ref<ApiMetadata[]>([])
   const proxyUrlRaw = ref<State['proxyUrlRaw']['value']>(URLS.DEFAULT_PROXY_URL)
   const proxyUrl = computed(() => proxyUrlRaw.value?.trim() || URLS.DEFAULT_PROXY_URL)
+  const uploadState = ref<UploadTmpDocumentState>()
   const uploadedTmpDocumentUrl = ref<string>()
   const terms = useTermsAndConditions()
 
@@ -230,10 +241,48 @@ export function createState({
       (chat.status === 'streaming' && !chat.lastMessage?.parts.some((part) => part.type === 'text')),
   )
 
+  const hasPendingDocuments = computed(() => Object.values(pendingDocuments).some(Boolean))
+
+  const hasPendingClientTools = computed(() =>
+    chat.messages.some((message) =>
+      message.parts.some(
+        (part) => part.type.startsWith('tool-') && 'state' in part && part.state === 'input-available',
+      ),
+    ),
+  )
+
+  const submitDisabled = computed(() => {
+    const promptLength = prompt.value.trim().length
+    const previewIsBlocked =
+      mode === 'preview' && (!terms.accepted.value || (!!uploadState.value && uploadState.value.type !== 'done'))
+
+    return (
+      promptLength === 0 ||
+      promptLength > MAX_PROMPT_SIZE ||
+      hasPendingClientTools.value ||
+      previewIsBlocked ||
+      hasPendingDocuments.value
+    )
+  })
+
+  const canAutoSend = computed(() => {
+    // Consent can arrive before the upload starts. Wait until the API context is available.
+    const waitingForPreviewDocument = mode === 'preview' && getActiveDocumentJson && !uploadedTmpDocumentUrl.value
+
+    return (
+      !!submittedQuestion.value &&
+      !submitDisabled.value &&
+      agentKeyDocumentsReady.value &&
+      chat.status !== 'submitted' &&
+      chat.status !== 'streaming' &&
+      !waitingForPreviewDocument
+    )
+  })
+
   watch(
     () => chat.status,
     () => {
-      if (chat.status === 'streaming') {
+      if (chat.status === 'streaming' && !submittedQuestion.value) {
         prompt.value = ''
       }
     },
@@ -241,10 +290,26 @@ export function createState({
 
   if (prefilledMessageRef) {
     watch(prefilledMessageRef, (val) => {
-      if (val) {
+      if (val && !submittedQuestion.value) {
         prompt.value = val
       }
     })
+  }
+
+  if (submittedQuestionRef) {
+    watch(
+      submittedQuestionRef,
+      (question) => {
+        const previous = submittedQuestion.value
+        submittedQuestion.value = question
+        if (question) {
+          prompt.value = question.text
+        } else if (previous?.text === prompt.value) {
+          prompt.value = ''
+        }
+      },
+      { immediate: true, flush: 'sync' },
+    )
   }
 
   const settingsModal = useModal()
@@ -369,6 +434,11 @@ export function createState({
   return {
     pendingRequestIds: ref(new Set<string>()),
     prompt,
+    submittedQuestion,
+    agentKeyDocumentsReady,
+    canAutoSend,
+    submitDisabled,
+    hasPendingDocuments,
     chat,
     workspaceStore,
     eventBus,
@@ -392,7 +462,7 @@ export function createState({
     getAccessToken,
     getAgentKey,
     api,
-    uploadState: ref<UploadTmpDocumentState>(),
+    uploadState,
     uploadedTmpDocumentUrl,
     curatedDocuments,
     getActiveDocumentJson,
