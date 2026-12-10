@@ -33,6 +33,43 @@ const renderText = (value: SchemaObject | boolean, depth = 0): string =>
 const schema = (value: Record<string, unknown>) => value as SchemaObject
 
 describe('render-schema', () => {
+  it('keeps positional annotations attached to reordered scalar and structured enum values', () => {
+    const target = schema({
+      enum: [0, -0, '0', { size: 2, tags: ['a', 'b'] }, false],
+      'x-enum-varnames': ['Zero', 'NegativeZero', 'StringZero', 'Tagged', 'False'],
+    })
+    const incoming = schema({
+      $ref: '#/components/schemas/Choices',
+      '$ref-value': target,
+      enum: [{ tags: ['a', 'b'], size: 2 }, '0', -0, 0, true, false],
+    })
+    const result = createSchemaRenderer().view(incoming)
+
+    expect(result.names).toEqual(['Tagged', 'StringZero', 'NegativeZero', 'Zero', undefined, 'False'])
+  })
+
+  it('reuses enum projections for non-enum suffixes of decorated reference chains', () => {
+    let reads = 0
+    const aliases = Array.from({ length: 60 }, (_, index) =>
+      schema({ $ref: '#/components/schemas/Next', description: 'Alias ' + index }),
+    )
+    const terminal = schema({ type: 'string' })
+    for (const [index, alias] of aliases.entries()) {
+      Object.defineProperty(alias, '$ref-value', {
+        get: () => {
+          reads++
+          return aliases[index + 1] ?? terminal
+        },
+      })
+    }
+    const renderer = createSchemaRenderer()
+    const enums = aliases.map((alias) => renderer.view(alias).enum)
+
+    expect(enums).toEqual(aliases.map(() => undefined))
+    // The shallow schema view also resolves each alias, so allow a constant number of reads per hop.
+    expect(reads).toBeLessThan(aliases.length * 8)
+  })
+
   it('preserves constraints beside a single-branch composition', () => {
     expect(render(schema({ allOf: [{ type: 'string', pattern: '^a' }], pattern: 'z$', minLength: 5 }))).toBe(
       '**All of:**\n\n- `string`, pattern: `^a`\n\nminLength: `5`, pattern: `z$`\n',

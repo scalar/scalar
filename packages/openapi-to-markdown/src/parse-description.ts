@@ -174,6 +174,21 @@ export const expandDescriptions = async (nodes: RootContent[], description: Desc
   // Replace from the end, so earlier positions in a shared sibling list stay valid.
   for (let index = found.length - 1; index >= 0; index--) {
     const { siblings, node } = found[index]!
-    siblings.splice(siblings.indexOf(node), 1, ...(parsed[index] as Nodes[]))
+    const position = siblings.indexOf(node)
+    const blocks = parsed[index] as Nodes[]
+    const previous = siblings[position - 1]
+    // A short description reads best on the line it describes, for example after an enum value.
+    if ((node as { inline?: boolean }).inline && previous?.type === 'paragraph' && blocks.length === 1) {
+      const only = blocks[0]!
+      if (only.type === 'paragraph') {
+        // Copy the paragraph rather than appending to it, since parsed descriptions are shared.
+        siblings.splice(position - 1, 2, {
+          ...previous,
+          children: [...previous.children, { type: 'text', value: ': ' }, ...only.children],
+        })
+        continue
+      }
+    }
+    siblings.splice(position, 1, ...blocks)
   }
 }

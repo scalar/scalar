@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import {
+  getEnumEntries,
+  readEnum,
+} from '@scalar/workspace-store/helpers/get-enum-entries'
 import { resolve } from '@scalar/workspace-store/resolve'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 import { computed, ref } from 'vue'
 
-import { formatStructuredValue } from './helpers/format-structured-value'
 import { useLocalization } from './localization'
 import SchemaEnumPropertyItem from './SchemaEnumPropertyItem.vue'
 import SchemaGlyphPuck from './SchemaGlyphPuck.vue'
@@ -60,33 +63,17 @@ const isExpanded = ref(false)
 
 /** Format visible values once for chips, rows, and description lookup. */
 const visibleEnumEntries = computed(() => {
-  const values =
+  const limit =
     shouldUseLongListDisplay.value && !isExpanded.value
-      ? enumValues.value.slice(0, INITIAL_VISIBLE_COUNT)
-      : enumValues.value
-  const schema = enumSchema.value
-  const descriptions =
-    schema?.['x-enumDescriptions'] ?? schema?.['x-enum-descriptions']
-  const varNames = schema?.['x-enum-varnames'] ?? schema?.['x-enumNames']
-
-  return values.map((enumValue, index) => {
-    const json = formatStructuredValue(enumValue)
-    const text = json ?? String(enumValue)
-    const varName = Array.isArray(varNames) ? varNames[index] : undefined
-
-    let description: string | undefined
-    if (Array.isArray(descriptions)) {
-      description = descriptions[index]
-    } else if (descriptions && Object.hasOwn(descriptions, text)) {
-      description = descriptions[text]
-    }
-
-    return {
-      label: varName ? `${text}${THIN_SPACE}=${THIN_SPACE}${varName}` : text,
-      description: description || undefined,
-      structured: json !== undefined,
-    }
-  })
+      ? INITIAL_VISIBLE_COUNT
+      : undefined
+  return getEnumEntries(readEnum(enumSchema.value), limit).map(
+    ({ label, name, description, structured }) => ({
+      label: name ? `${label}${THIN_SPACE}=${THIN_SPACE}${name}` : label,
+      description,
+      structured,
+    }),
+  )
 })
 
 /**

@@ -325,17 +325,18 @@ export const createDocumentRenderer = (
     )
     const renderModel = async (name: string, schema: (typeof models)[number][1], level: 1 | 3): Promise<void> => {
       const view = schemas.view(schema)
-      const summary = schemas.summarize(schema)
+      const { line, enumList } = schemas.summarize(schema)
       if (whole) {
         nodes.push(anchor(anchors.get('schema', name)))
       }
       nodes.push(heading(level, text(view.title ?? name)))
-      if (summary.length) {
-        nodes.push(paragraph(strong(text('Type:')), text('\u00a0'), ...summary))
+      if (line.length) {
+        nodes.push(paragraph(strong(text('Type:')), text('\u00a0'), ...line))
       }
       nodes.push(
         ...(await description(view.description)),
-        ...schemas.render(schema, 0, [], { hideDetails: true, name }),
+        ...(enumList ? [enumList] : []),
+        ...schemas.render(schema, 0, [], { hideDetails: true, name, enumOverride: enumList ? false : undefined }),
       )
       if (view.type === 'object' || hasAuthoredExamples(view)) {
         // A model page's own schema is bounded, so it gets a generated example even in linked mode.

@@ -343,7 +343,8 @@ const renderParameter = async (
     strong(inlineCode(parameter.name), ...(flags.length ? [text(` (${flags.join(', ')})`)] : [])),
   ]
   const schema = 'schema' in parameter ? parameter.schema : undefined
-  const summary = schema === undefined ? [] : schemas.summarize(schema)
+  const schemaSummary = schema === undefined ? undefined : schemas.summarize(schema)
+  const summary = schemaSummary?.line ?? []
   const add = (label: string, value: unknown): void => {
     if (value !== undefined) {
       summary.push(text(`${summary.length ? ', ' : ''}${label}: `), inlineCode(value))
@@ -374,7 +375,15 @@ const renderParameter = async (
     if (schemaDescription?.trim() !== parameter.description?.trim()) {
       blocks.push(...describe(schemaDescription))
     }
-    blocks.push(...(schemas.render(schema, 0, [], { hideDetails: true }) as ListItem['children']))
+    if (schemaSummary?.enumList) {
+      blocks.push(schemaSummary.enumList)
+    }
+    blocks.push(
+      ...(schemas.render(schema, 0, [], {
+        hideDetails: true,
+        enumOverride: schemaSummary?.enumList ? false : undefined,
+      }) as ListItem['children']),
+    )
   }
   if ('example' in parameter || 'examples' in parameter) {
     blocks.push(
