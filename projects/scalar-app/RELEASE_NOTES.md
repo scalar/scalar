@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.63 (2026-12-10)
+
+### Sticky request bar, Japanese locale, and literal variable support
+
+This release ships three notable improvements to the API client and reference experience: a persistent request bar in the modern layout, built-in Japanese translations, and a new option for teams whose APIs use double-brace syntax literally.
+
+- A sticky request bar now appears under each operation title in the modern layout, showing the method, path, and a Test button that stays visible as you scroll.
+- The Test button animates into the API client address bar when clicked, with a spinner shown while the client loads for the first time instead of a toast.
+- Set `interpolateRequestVariables: false` to send double-brace tokens such as `{{$guid}}` as literal text rather than substituting their values.
+- Japanese (`ja`) is now a built-in locale across API Reference, API Client, and schema blocks — no manual string overrides needed.
+- A race condition in the request editor that could discard a pending edit when reverting has been fixed.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1163)
+
 ## 1.1.62 (2026-12-08)
 
 ### Response field descriptions, faster large responses, and auth field fixes

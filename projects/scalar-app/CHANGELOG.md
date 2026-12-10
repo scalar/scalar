@@ -1,5 +1,9 @@
 # scalar-app
 
+## 1.1.63
+
+No changes in this release.
+
 ## 1.1.62
 
 No changes in this release.

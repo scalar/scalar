@@ -16,7 +16,7 @@
     "llm",
     "swagger"
   ],
-  "version": "1.7.19",
+  "version": "1.8.0",
   "engines": {
     "node": ">=22.19.0"
   },

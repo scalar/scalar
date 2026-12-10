@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.88.0 (2026-12-10)
+
+### Request bar, Open in menu, response links, Angular snippets and Japanese locale
+
+A redesigned modern layout pins each operation's method, path and Test button in a sticky bar under the title, with a row of action icons beside it. This release also adds OpenAPI response link rendering, Angular HttpClient code examples, built-in Japanese translations, and a new option to send double-brace variables as literal text.
+
+- A sticky request bar now shows the method, path and Test button under each operation's title, growing into the API Client when you open it.
+- A new Open in menu lets readers open an operation in ChatGPT, Claude, Perplexity, Grok or Cursor, and an MCP button copies the server URL or installs it in Cursor or VS Code.
+- OpenAPI response links and their parameter mappings are now shown in the response details, with direct navigation to linked operations.
+- Set `interpolateRequestVariables: false` to send double-brace tokens such as `{{$guid}}` as literal text instead of substituting their values.
+- Angular HttpClient is now a built-in code example target, and Japanese (`ja`) is now a built-in locale.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1880)
+
 ## 1.87.1 (2026-12-08)
 
 ### Operation block and faster large response rendering

@@ -1,5 +1,20 @@
 # @scalar/workspace-store
 
+## 0.80.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+- [#11479](https://github.com/scalar/scalar/pull/11479): refactor: move code sample generation (`operationToHar`, `getSnippet`, `getCustomCodeSamples`, `filterSelectedSecurity` and the new `generateCodeSample`) into `@scalar/workspace-store` so the Markdown renderer can share it with the API reference
+
+### Patch Changes
+
+- [#11481](https://github.com/scalar/scalar/pull/11481): List enum value names and descriptions in API Markdown, including linked discriminator branches and annotations on referenced request and response schemas. Share enum metadata lookup with the API reference.
+- [#11483](https://github.com/scalar/scalar/pull/11483): Preserve the declaring document’s base URL for relative OpenAPI 3.0 operation documentation links.
+- [#11469](https://github.com/scalar/scalar/pull/11469): Show OpenAPI response links and their parameter mappings in the response details. Open linked operations directly in API Reference when their targets are available.
+
 ## 0.79.4
 
 ### Patch Changes

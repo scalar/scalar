@@ -1,5 +1,22 @@
 # @scalar/java-integration
 
+## 0.13.0
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+
+### Patch Changes
+
+- [#11468](https://github.com/scalar/scalar/pull/11468): Add Angular HttpClient request examples. Select `angular/httpclient` to generate an injectable Angular service that sends the request.
+  Java integrations can select it with `ScalarTarget.ANGULAR` and `ScalarClient.HTTP_CLIENT`.
+
 ## 0.12.4
 
 ### Bundled API Reference

@@ -1,5 +1,17 @@
 # @scalar/openapi-to-markdown
 
+## 1.8.0
+
+### Minor Changes
+
+- [#11479](https://github.com/scalar/scalar/pull/11479): feat: show an operation's code samples in its Markdown. Authored samples (`x-codeSamples`, `x-scalar-examples` and similar) always appear, and the new `codeSamples` option prints the cURL request the API reference shows for operations that have none
+
+### Patch Changes
+
+- [#11481](https://github.com/scalar/scalar/pull/11481): List enum value names and descriptions in API Markdown, including linked discriminator branches and annotations on referenced request and response schemas. Share enum metadata lookup with the API reference.
+- [#11464](https://github.com/scalar/scalar/pull/11464): fix(openapi-to-markdown): render the external docs link of the API
+- [#11483](https://github.com/scalar/scalar/pull/11483): fix(openapi-to-markdown): render the external docs link of an operation
+
 ## 1.7.19
 
 ### Patch Changes

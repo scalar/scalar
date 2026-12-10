@@ -1,5 +1,12 @@
 # @scalar/snippetz
 
+## 0.12.0
+
+### Minor Changes
+
+- [#11468](https://github.com/scalar/scalar/pull/11468): Add Angular HttpClient request examples. Select `angular/httpclient` to generate an injectable Angular service that sends the request.
+  Java integrations can select it with `ScalarTarget.ANGULAR` and `ScalarClient.HTTP_CLIENT`.
+
 ## 0.11.1
 
 No changes in this release.

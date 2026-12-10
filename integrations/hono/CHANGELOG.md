@@ -1,5 +1,11 @@
 # @scalar/hono-api-reference
 
+## 0.12.31
+
+### Patch Changes
+
+- [#11461](https://github.com/scalar/scalar/pull/11461): fix: allow Hono v5 as a peer dependency
+
 ## 0.12.30
 
 ### Patch Changes

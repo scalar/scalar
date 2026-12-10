@@ -1,5 +1,11 @@
 # @scalar/void-server
 
+## 2.6.0
+
+### Minor Changes
+
+- [#11467](https://github.com/scalar/scalar/pull/11467): Upgrade Void Server to Hono 5 and require Node.js 22.12.0 or later.
+
 ## 2.5.32
 
 No changes in this release.

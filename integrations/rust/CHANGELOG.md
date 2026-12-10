@@ -1,5 +1,13 @@
 # scalar_api_reference
 
+## 0.2.38
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.0
+
+No changes in this release.
+
 ## 0.2.37
 
 ### Bundled API Reference

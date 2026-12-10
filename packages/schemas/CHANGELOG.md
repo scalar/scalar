@@ -1,5 +1,13 @@
 # @scalar/schemas
 
+## 0.24.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+
 ## 0.23.0
 
 ### Minor Changes

@@ -19,7 +19,7 @@
     "testing",
     "react"
   ],
-  "version": "2.0.79",
+  "version": "2.0.80",
   "engines": {
     "node": ">=22"
   },

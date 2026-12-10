@@ -1,5 +1,17 @@
 # @scalar/azure-functions
 
+## 1.5.0
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.0
+
+### Minor Changes
+
+- [#11472](https://github.com/scalar/scalar/pull/11472): Add an option to treat double-brace variables as literal text when editing and sending requests.
+
+  Fix a request editor save race so reverting a pending edit restores the original value.
+
 ## 1.4.4
 
 ### Bundled API Reference
