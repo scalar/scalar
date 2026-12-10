@@ -857,7 +857,7 @@ export async function createServerWorkspaceStore(
           // External fragments remain lazy and retain their original owning dialect.
           preserveReference: (ref) => !ref.startsWith('#'),
           treeShake: false,
-          plugins: [upgradeDocuments(loaded.openapi ?? loaded.swagger), ...loaders],
+          plugins: [upgradeDocuments(loaded.openapi ?? loaded.swagger), documentationLinks(), ...loaders],
         })
         compactUpgradeMetadata(data)
       }

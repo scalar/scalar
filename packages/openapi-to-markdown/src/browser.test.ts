@@ -1,4 +1,5 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { getDocumentationUrl } from '@scalar/workspace-store/helpers/documentation-url'
 import { getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -59,7 +60,7 @@ describe('browser', () => {
     expect(markdown).toContain('[Guide](https://api.example.com/v1/guide.html)')
   })
 
-  it('resolves an OpenAPI 3.0 operation guide against the referenced Path Item URL', async () => {
+  it('resolves OpenAPI 3.0 operation guides and preserves API link values', async () => {
     const pathItemUrl = 'https://api.example.com/v1/paths/pets.yaml'
     const pathItem = {
       get: {
@@ -79,7 +80,8 @@ describe('browser', () => {
       documentSource: 'https://api.example.com/v1/openapi.yaml',
       document: {
         openapi: '3.0.4',
-        info: { title: 'Pets API', version: '1' },
+        info: { title: 'Pets API', version: '1', termsOfService: './terms.html' },
+        externalDocs: { url: './api-guide.html' },
         paths: { '/pets': { $ref: './paths/pets.yaml' } },
       },
     })
@@ -91,6 +93,8 @@ describe('browser', () => {
     const markdown = await createMarkdownFromOpenApi(document, { operation: { path: '/pets', method: 'get' } })
 
     expect(markdown).toContain('List pets.\n\n[Pet guide](https://api.example.com/v1/paths/guide.html)')
+    expect(getDocumentationUrl(document.info.termsOfService, document.info)).toBe('./terms.html')
+    expect(getDocumentationUrl(document.externalDocs?.url, document.externalDocs)).toBe('./api-guide.html')
   })
 
   it('copies one resolved operation with its parameters, schemas, server and security', async () => {

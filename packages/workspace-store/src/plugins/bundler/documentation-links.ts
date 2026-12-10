@@ -1,3 +1,4 @@
+import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import { type LifecyclePlugin, visitDocumentNodes } from '@scalar/json-magic/bundle'
@@ -15,31 +16,37 @@ const usesDocumentationBases = (document: unknown): document is OpenApiDocument 
   !isAsyncApiDocument(document) &&
   /^3\.[012]\./.test(document['x-original-oas-version'] ?? document.openapi)
 
+const isOpenApi30 = (document: OpenApiDocument): boolean =>
+  (document['x-original-oas-version'] ?? document.openapi).startsWith('3.0.')
+
 const isWebOrigin = (origin: string): boolean => /^https?:\/\//i.test(origin)
 
-const visitLinks = (
-  node: Record<string, unknown>,
-  path: readonly string[],
-  visit: (owner: Record<string, unknown>, field: string, replace?: (owner: Record<string, unknown>) => void) => void,
-): void => {
-  const visitLinkObject = (parent: Record<string, unknown>, field: string): void => {
-    const owner = parent[field]
-    if (isObject(owner)) {
-      visit(getRaw(owner), 'url', (value) => {
-        getRaw(parent)[field] = value
-      })
-    }
+type LinkVisitor = (
+  owner: Record<string, unknown>,
+  field: string,
+  replace?: (owner: Record<string, unknown>) => void,
+) => void
+
+const visitLinkObject = (parent: Record<string, unknown>, field: string, visit: LinkVisitor): void => {
+  const owner = parent[field]
+  if (isObject(owner)) {
+    visit(getRaw(owner), 'url', (value) => {
+      getRaw(parent)[field] = value
+    })
   }
-  visitLinkObject(node, 'externalDocs')
+}
+
+const visitLinks = (node: Record<string, unknown>, path: readonly string[], visit: LinkVisitor): void => {
+  visitLinkObject(node, 'externalDocs', visit)
   if (path.length === 1 && path[0] === 'info') {
     visit(getRaw(node), 'termsOfService')
-    visitLinkObject(node, 'contact')
-    visitLinkObject(node, 'license')
+    visitLinkObject(node, 'contact', visit)
+    visitLinkObject(node, 'license', visit)
   }
 }
 
 const rememberBase =
-  (origin: string, preserveExisting = true): Parameters<typeof visitLinks>[2] =>
+  (origin: string, preserveExisting = true): LinkVisitor =>
   (owner, field, replace) => {
     const existing = owner[DOCUMENTATION_BASE_URI]
     if (typeof owner[field] !== 'string' || existing === origin || (preserveExisting && typeof existing === 'string')) {
@@ -72,8 +79,22 @@ export const documentationLinks = (): LifecyclePlugin => {
       if (parentBase) {
         chunkBases.set(getRaw(node), base)
       }
-      if (isWebOrigin(base)) {
-        visitLinks(node, path, rememberBase(base, inChunk === true))
+      if (!isWebOrigin(base)) {
+        return
+      }
+
+      const visit = rememberBase(base, inChunk === true)
+      if (!isOpenApi30(rootNode)) {
+        visitLinks(node, path, visit)
+        return
+      }
+
+      if (referenceContext === 'path-item') {
+        for (const [method, operation] of Object.entries(node)) {
+          if (isHttpMethod(method) && isObject(operation)) {
+            visitLinkObject(operation, 'externalDocs', visit)
+          }
+        }
       }
     },
   }
@@ -81,7 +102,7 @@ export const documentationLinks = (): LifecyclePlugin => {
 
 /** Restore bases for authored links and older workspace snapshots without relocating schemas. */
 export const prepareDocumentationLinks = (document: unknown, source?: string): void => {
-  if (!usesDocumentationBases(document)) {
+  if (!usesDocumentationBases(document) || isOpenApi30(document)) {
     return
   }
   const snapshotBase = getDocumentationBaseUri(document)

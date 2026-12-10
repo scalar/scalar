@@ -102,6 +102,36 @@ describe('documentation-links', () => {
     expect(getValueAtPath(editable, [...response, 'example'])).toStrictEqual(example)
   })
 
+  it('preserves operation guide bases when preparing OpenAPI 3.0 on the server', async () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json({
+        openapi: '3.0.4',
+        info: document.info,
+        externalDocs,
+        paths: {
+          '/result': { get: { externalDocs, responses: { '200': { description: 'OK' } } } },
+        },
+      }),
+    )
+    try {
+      const server = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: 'https://docs.example.test',
+        documents: [{ name: 'api', url: source }],
+        documentLoading: { allowPrivateNetworks: true },
+      })
+      const rendered = server.getResolvedDocument('api')
+      assert(isOpenApiDocument(rendered))
+      const operation = getResolvedRef(getPathItemOperation(rendered.paths?.['/result'], 'get'))
+
+      expect(destination(operation?.externalDocs)).toBe('https://api.example.test/v1/guide.html')
+      expect(destination(rendered.externalDocs)).toBe('./guide.html')
+      expect(getDocumentationUrl(rendered.info.termsOfService, rendered.info)).toBe('./terms.html')
+    } finally {
+      request.mockRestore()
+    }
+  })
+
   it('uses the final retrieval URL after a redirect', async () => {
     const result = Response.json(document)
     Object.defineProperties(result, {
