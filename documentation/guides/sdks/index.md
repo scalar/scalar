@@ -785,12 +785,12 @@ Choose one target or a dozen. Generation begins immediately, and each target get
 
   <scalar-step id="step-sample" title="Read the code before committing to anything">
 
-Every target has a **Staging** row in the SDK studio. Staging is the target's latest build, stored in the Scalar registry. Click **View code** on that row to read the generated files, the `api.md` reference, and the README before you link a repository of your own. To run the SDK locally, open the **Code** menu and download the build as a ZIP, or copy the `scalar sdk download` command.
+Every target has a **Staging** row in the SDK studio. Staging is the target's latest build, stored in the Scalar registry. Click **View code** on that row to read the generated files, the `api.md` reference, and the README before you link a repository of your own. To run the SDK locally, open the **Code** menu and download the build as a ZIP, or copy the [`scalar sdk download`](../cli/commands/sdk.md#download) command.
 
 <scalar-image
   src="/sdks/sdk-studio.png"
   src-dark="/sdks/sdk-studio-dark.png"
-  alt="The SDK studio with the files of a generated TypeScript SDK and its README open, above the Staging row and its View code button"
+  alt="The code view in the SDK studio: the files of a generated TypeScript SDK with its README open, above the Staging row and its View code button"
   size="full">
 </scalar-image>
 
