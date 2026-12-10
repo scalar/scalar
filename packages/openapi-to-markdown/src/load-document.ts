@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 
 import { parseJsonPointerSegments } from '@scalar/helpers/json/parse-json-pointer-segments'
 import { isObject } from '@scalar/helpers/object/is-object'
-import { type DocumentResolver, bundle } from '@scalar/json-magic/bundle'
+import { type DocumentResolver, bundle, visitDocumentNodes } from '@scalar/json-magic/bundle'
 import type { DocumentLoadOptions } from '@scalar/json-magic/bundle/plugins/node'
 import { convertToLocalRef } from '@scalar/json-magic/helpers/convert-to-local-ref'
 import { getId, getSchemas } from '@scalar/json-magic/helpers/get-schemas'
@@ -224,6 +224,14 @@ export type { DocumentLoadOptions } from '@scalar/json-magic/bundle/plugins/node
 const resolveNodeOpenApiDocument: DocumentResolver = (document, retrievalUri) =>
   resolveOpenApiDocument(document, isAbsolute(retrievalUri) ? pathToFileURL(retrievalUri).href : retrievalUri)
 
+/** Keep the author's URL for the Markdown label while carrying its base through bundling and coercion. */
+const rememberExternalDocsBase = (node: Record<string, unknown>, base: string): void => {
+  const { externalDocs } = node
+  if (isObject(externalDocs) && typeof externalDocs.url === 'string' && isHttpUrl(base)) {
+    node.externalDocs = { ...externalDocs, [DOCUMENTATION_BASE_URI]: base }
+  }
+}
+
 /** Coerce one plain document and keep references linked to shared targets. */
 export const loadDocument = async (
   input: OpenApiDocument | Record<string, unknown> | string,
@@ -246,6 +254,7 @@ export const loadDocument = async (
   const retrievalUri = origin ?? `${resolve(options.basePath ?? '.')}${sep}`
   const referenceOrigin = origin ?? (options.basePath === undefined ? undefined : retrievalUri)
   const entryIdentity = resolveNodeOpenApiDocument(raw, retrievalUri)
+  const documentationBase = entryIdentity?.baseUri ?? origin
   // Upgrade before indexing so reference resolution sees one consistent dialect.
   const declaredOpenapiVersion = typeof raw.openapi === 'string' ? raw.openapi : '2.0'
   const isThreeTwo = /^3\.2\.\d+$/.test(declaredOpenapiVersion)
@@ -268,6 +277,8 @@ export const loadDocument = async (
       hooks: {
         resolveDocument: (resource, retrievalUri) =>
           resource === upgraded ? entryIdentity : resolveNodeOpenApiDocument(resource, retrievalUri),
+        // Each external Path Item can come from a different document.
+        onBeforeNodeProcess: (node, { origin: source }) => rememberExternalDocsBase(node, source),
         onResolveError: (node) => errors.push(`Failed to resolve ${node.$ref}`),
       },
     })
@@ -281,6 +292,9 @@ export const loadDocument = async (
     }
   } else {
     await loadCodeSampleSources(document, referenceOrigin ?? '/', loader.plugins)
+    if (documentationBase && isHttpUrl(documentationBase)) {
+      visitDocumentNodes(document, documentationBase, rememberExternalDocsBase)
+    }
   }
 
   // URI requirements are not $ref fields, so they need the same alias pass as the workspace store.
@@ -308,7 +322,6 @@ export const loadDocument = async (
     coerced['x-scalar-original-source-url'] = origin
   }
 
-  const documentationBase = entryIdentity?.baseUri ?? origin
   // Exported Markdown can be published away from the description. Keep its web base without embedding local paths.
   if (coerced.externalDocs && documentationBase && isHttpUrl(documentationBase)) {
     Object.assign(coerced.externalDocs, { [DOCUMENTATION_BASE_URI]: documentationBase })
