@@ -14,7 +14,7 @@ If your API streams over WebSockets or pages by URL, that makes Rust a more comp
 ## What the generator targets for Rust
 
 <scalar-callout type="warning" icon="phosphor/regular/warning">
-  There is no public Rust sample yet. The pagination snippet below is the call shape documented in the pagination guide, with a placeholder for the request; the rest of this section describes behaviour all generated SDKs share. Generate a preview from your own document to read the real crate.
+  There is no public Rust sample yet. The pagination snippet below is the call shape documented in the pagination guide, with a placeholder for the request; the rest of this section describes behaviour all generated SDKs share. Generate a preview build from your own document to read the real crate.
 </scalar-callout>
 
 **Async pagination with a pager.** The [pagination guide](/products/sdk-generator/pagination) documents that a paginated Rust method gives you a pager you advance with `.await`:
@@ -25,7 +25,7 @@ let mut pager = request.paginate();
 let next = pager.next().await;
 ```
 
-For page-level control, the guide documents `Pager::next_page`. Treat the exact types (for example, whether items arrive wrapped in a `Result`) as something to confirm in your preview.
+For page-level control, the guide documents `Pager::next_page`. Treat the exact types (for example, whether items arrive wrapped in a `Result`) as something to confirm in your preview build.
 
 **The same API shape as every other target.** Resources and methods come from one configuration, with normalised verbs (`list`, `retrieve`, `create`) cased for Rust, so a support answer written for your TypeScript users maps onto the crate.
 
@@ -74,7 +74,7 @@ If you need control over the HTTP stack, a trait-based client for mocking, or a 
 | Status | Experimental | Stable |
 | HTTP stack | One generated client | `reqwest` (default), `reqwest-trait`, `hyper`, `hyper0x` |
 | Async | Async pager for paginated methods | `supportAsync` (default true with `reqwest`) |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | `oneOf` supported; `allOf` and `anyOf` marked unsupported |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | `oneOf` supported; `allOf` and `anyOf` marked unsupported |
 | Pagination | Pager, including next-page URLs | Not among the generator's documented options |
 | Retries | Built in, honours `Retry-After` | Add your own through `reqwest-middleware` |
 | crates.io release | Trusted publishing workflow generated into your repo | `Cargo.toml` generated; release process is yours |

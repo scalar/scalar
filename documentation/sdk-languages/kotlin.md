@@ -11,18 +11,18 @@ A dedicated Kotlin target lets the SDK use the language directly. If your users 
 ## What the generator targets for Kotlin
 
 <scalar-callout type="warning" icon="phosphor/regular/warning">
-  There is no public Kotlin sample yet, so this section describes the documented behaviour of the target and the conventions it aims for, not copied output. Generate a preview from your own document to read the real code before you commit to anything.
+  There is no public Kotlin sample yet, so this section describes the documented behaviour of the target and the conventions it aims for, not copied output. Generate a preview build from your own document to read the real code before you commit to anything.
 </scalar-callout>
 
 What is documented for the Kotlin target today:
 
 - **The same resource tree as every other target.** Your API's resources and methods (`timeOff.listAssignments`, and so on) come from the same configuration that drives the TypeScript, Python, and Go SDKs, with the same normalised verbs: `list`, `retrieve`, `create`.
 - **Pagination through an auto-pager.** The [pagination guide](/products/sdk-generator/pagination) documents `page.autoPager()` for walking every item and `page.hasNextPage()` for stepping through manually, shared with the Java target.
-- **The generator's shared feature set.** The SDK Generator's feature list (retries on network errors, 408, 409, 429, and 5xx with two attempts by default, `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and the parsed body) is written for all targets. Confirm how each one surfaces in Kotlin in your preview.
+- **The generator's shared feature set.** The SDK Generator's feature list (retries on network errors, 408, 409, 429, and 5xx with two attempts by default, `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and the parsed body) is written for all targets. Confirm how each one surfaces in Kotlin in your preview build.
 - **Authentication from your security schemes.** API keys, HTTP Basic and Bearer, OAuth 2.0, and OIDC, with an environment variable default for each credential.
 - **Docs for humans and agents.** A generated README, an `api.md` of every method, and an Agent Skill in `SKILL.md`.
 
-Beyond that, judge the preview by the things that make a Kotlin client feel native: nullable types for optional fields rather than wrapper objects, named and default arguments where Java would need a builder, and an API that reads naturally from coroutine code. Those are the questions worth asking of any Kotlin SDK, ours included, and the generated code is where you answer them.
+Beyond that, judge the preview build by the things that make a Kotlin client feel native: nullable types for optional fields rather than wrapper objects, named and default arguments where Java would need a builder, and an API that reads naturally from coroutine code. Those are the questions worth asking of any Kotlin SDK, ours included, and your preview build is where you answer them.
 
 ## Configure the target
 
@@ -42,7 +42,7 @@ Beyond that, judge the preview by the things that make a Kotlin client feel nati
 }
 ```
 
-`reverseDomain` is the Kotlin base package and the Maven group id. The artifact id comes from the SDK name. The Java target derives its coordinates the same way, so if you generate both, check the two artifact ids in your previews before the first release. The full option list is in the [Kotlin configuration](/products/sdk-generator/configuration/kotlin) reference.
+`reverseDomain` is the Kotlin base package and the Maven group id. The artifact id comes from the SDK name. The Java target derives its coordinates the same way, so if you generate both, check the two artifact ids in your preview builds before the first release. The full option list is in the [Kotlin configuration](/products/sdk-generator/configuration/kotlin) reference.
 
 ## Publishing to Maven Central
 
@@ -72,7 +72,7 @@ OpenAPI Generator's [`kotlin` generator](https://openapi-generator.tech/docs/gen
 | Status | Generally available | Stable |
 | HTTP stack | One generated client | Eight library options, including Ktor and Multiplatform |
 | Serialisation | Chosen by the generator | Moshi (default), Gson, Jackson, or kotlinx.serialization |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's feature table |
 | Pagination | `autoPager()` | Not among the generator's documented options |
 | Maven Central release | Signed Gradle publish generated into your repo | Build files generated; release process is yours |
 | Same config drives other languages | Yes | Separate generator run per language |
@@ -83,7 +83,7 @@ The deciding question is usually whether you want one tool keeping several SDKs 
 
 <scalar-detail title="Is Scalar's Kotlin SDK generator production ready?">
 
-Yes. Kotlin is generally available, alongside TypeScript, Python, Go, Java, Ruby, C#, PHP, Dart, C++, and the CLI. It is covered by end-to-end tests that generate, build, and run the SDK against a live server on every generator change. There is no public Kotlin sample yet, so generate a preview from your own document to read the real code.
+Yes. Kotlin is generally available, alongside TypeScript, Python, Go, Java, Ruby, C#, PHP, Dart, C++, and the CLI. It is covered by end-to-end tests that generate, build, and run the SDK against a live server on every generator change. There is no public Kotlin sample yet, so generate a preview build from your own document to read the real code.
 
 </scalar-detail>
 
@@ -101,7 +101,7 @@ Multiplatform is not a documented option of the Kotlin target today. If you need
 
 <scalar-detail title="Can I see generated Kotlin code before paying?">
 
-Yes. Every target's code is readable in the SDK studio as soon as its first build finishes, and every target is free during your trial. Generate one from your own OpenAPI document and read the code.
+Yes. Every target has a [preview build](/products/sdk-generator/managing#preview-builds) as soon as its first build finishes, and every target is free during your trial. Generate one from your own OpenAPI document, then read the code with **View code** in the dashboard or [`scalar sdk download`](/tools/cli/commands/sdk#download) from the CLI.
 
 </scalar-detail>
 

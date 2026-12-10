@@ -6,15 +6,15 @@ Scalar can generate a Swift package from your OpenAPI document and distribute it
 
 **Pagination is generated.** A paginated method returns a page you can iterate with `for try await item in client.x.list(...)`, or step through with `.pages`, `firstPage()`, `page.hasNextPage`, and `page.nextPage()`. Swift pages follow a next-page URL in a `bodyLink` field and advance from a cursor in a response header, but not from a `Link` header. The [pagination guide](/products/sdk-generator/pagination) lists which schemes each target follows.
 
-**Everything else follows the shared generator.** The Swift SDK is generated from the same configuration as your TypeScript, Python, and Go SDKs: the same resources, the same normalised method names (`list`, `retrieve`, `create`), and authentication from your security schemes (API keys, HTTP Basic and Bearer, OAuth 2.0, and OIDC). The SDK Generator's shared feature list also covers retries on temporary failures, `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and body. Because the target is experimental, confirm how each of these surfaces in Swift by reading your preview.
+**Everything else follows the shared generator.** The Swift SDK is generated from the same configuration as your TypeScript, Python, and Go SDKs: the same resources, the same normalised method names (`list`, `retrieve`, `create`), and authentication from your security schemes (API keys, HTTP Basic and Bearer, OAuth 2.0, and OIDC). The SDK Generator's shared feature list also covers retries on temporary failures, `Retry-After` support, a 60-second default timeout, and typed errors carrying status, headers, and body. Because the target is experimental, confirm how each of these surfaces in Swift by reading your preview build.
 
 ## What the generator targets for Swift
 
 <scalar-callout type="warning" icon="phosphor/regular/warning">
-  There is no public Swift sample yet, so this page does not show generated Swift code. Add the Swift target and open **View code** to read the real output, README, and `api.md`.
+  There is no public Swift sample yet, so this page does not show generated Swift code. Add the Swift target, then read its [preview build](/products/sdk-generator/managing#preview-builds) for the real output, README, and `api.md`: **View code** in the dashboard, or [`scalar sdk download`](/tools/cli/commands/sdk#download) from the CLI.
 </scalar-callout>
 
-A Swift SDK is judged by a short list of questions, and they are the ones to ask of the preview:
+A Swift SDK is judged by a short list of questions, and they are the ones to ask of the preview build:
 
 - Do calls use `async`/`await` and `throws`, so they fit structured concurrency without wrapping callbacks?
 - Are models value types conforming to `Codable`, with Swift property names mapped from your wire names?
@@ -68,7 +68,7 @@ That is a lot of choice, and for Swift today it makes OpenAPI Generator the more
 | Status | Experimental | Stable (`swift5` deprecated) |
 | HTTP client | Generated client | `URLSession` (default), Alamofire, or Vapor |
 | Response style | Set by the generator | `AsyncAwait`, `Combine`, `Result`, `RxSwift`, and more |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's feature table |
 | Pagination | Async page iterators | Not among the generator's documented options |
 | Release | Tagged on merge for SwiftPM, no secrets | Your own tagging process |
 | Same config drives other languages | Yes | Separate generator run per language |
@@ -97,7 +97,7 @@ Yes. A paginated method returns a page you iterate with `for try await`, or step
 
 <scalar-detail title="Can I use the generated Swift package in an iOS app?">
 
-It is a standard Swift package added through Swift Package Manager or Xcode. Check the supported platforms declared in the generated `Package.swift` in your preview before you rely on it.
+It is a standard Swift package added through Swift Package Manager or Xcode. Check the supported platforms declared in the generated `Package.swift` in your preview build before you rely on it.
 
 </scalar-detail>
 

@@ -785,7 +785,10 @@ Choose one target or a dozen. Generation begins immediately, and each target get
 
   <scalar-step id="step-sample" title="Read the code before committing to anything">
 
-Every target has a **Staging** row in the SDK studio. Staging is the target's latest build, stored in the Scalar registry. Click **View code** on that row to read the generated files, the `api.md` reference, and the README before you link a repository of your own. To run the SDK locally, open the **Code** menu and download the build as a ZIP, or copy the [`scalar sdk download`](../cli/commands/sdk.md#download) command.
+Every target's latest build is its [preview build](managing.md#preview-builds), stored in the Scalar registry. Read the generated code, the `api.md` reference, and the README before you link a repository of your own. There are two ways to open it:
+
+- **Dashboard:** in the SDK studio, click **View code** on the target's **Staging** row. The **Code** menu there downloads the build as a ZIP.
+- **CLI:** run `scalar sdk get --json` to find the build, then [`scalar sdk download`](../cli/commands/sdk.md#download) to save it as a ZIP. Both take `--json` and `--no-input`, so scripts and [AI agents](../cli/getting-started.md#ai-agents) can run them.
 
 <scalar-image
   src="/sdks/sdk-studio.png"

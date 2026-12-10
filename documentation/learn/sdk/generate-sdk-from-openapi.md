@@ -267,7 +267,7 @@ Every build also runs [diagnostics](/products/sdk-generator/diagnostics) against
 
   <scalar-step id="scalar-read" title="Read the output">
 
-In the SDK studio, click **View code** on a target's **Staging** row to open its latest build. Read the generated code, the `api.md` reference, and the README before you connect your own repository.
+Each target's latest build is its [preview build](/products/sdk-generator/managing#preview-builds). Read the generated code, the `api.md` reference, and the README before you connect your own repository: click **View code** on the target's **Staging** row in the SDK studio, or download the build with [`scalar sdk download`](/tools/cli/commands/sdk#download).
 
   </scalar-step>
 
