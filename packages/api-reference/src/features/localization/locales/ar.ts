@@ -128,6 +128,8 @@ export const ar = {
   agent: {
     askAi: 'اسأل الذكاء الاصطناعي',
     askAiAgent: 'اسأل وكيل الذكاء الاصطناعي',
+    operationContext: 'سؤالي عن العملية «{method} {path}».',
+    webhookContext: 'سؤالي عن الويب هوك «{path}» ({method}).',
     send: 'إرسال',
     close: 'إغلاق العميل',
   },

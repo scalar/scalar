@@ -130,6 +130,8 @@ export const de = {
   agent: {
     askAi: 'KI fragen',
     askAiAgent: 'KI-Agent fragen',
+    operationContext: 'Meine Frage bezieht sich auf die Operation {method} {path}.',
+    webhookContext: 'Meine Frage bezieht sich auf den Webhook {path} ({method}).',
     send: 'Senden',
     close: 'Client schließen',
   },

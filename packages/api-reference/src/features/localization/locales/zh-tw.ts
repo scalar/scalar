@@ -129,6 +129,8 @@ export const zhTw = {
   agent: {
     askAi: '詢問 AI',
     askAiAgent: '詢問 AI 助手',
+    operationContext: '我想詢問有關 {method} {path} 操作的問題。',
+    webhookContext: '我想詢問有關 {path} Webhook（{method}）的問題。',
     send: '傳送',
     close: '關閉用戶端',
   },

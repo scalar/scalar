@@ -129,6 +129,8 @@ export const ja = {
   agent: {
     askAi: 'AI に質問',
     askAiAgent: 'AI エージェントに質問',
+    operationContext: '操作 {method} {path} について質問します。',
+    webhookContext: 'Webhook {path}（{method}）について質問します。',
     send: '送信',
     close: 'AI エージェントを閉じる',
   },

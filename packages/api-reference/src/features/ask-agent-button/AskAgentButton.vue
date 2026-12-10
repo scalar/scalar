@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTooltip } from '@scalar/components/tooltip'
+import { truncate } from '@scalar/helpers/string/truncate'
 import { ScalarIconArrowUp, ScalarIconSparkle } from '@scalar/icons'
 import { getPathItemOperationKey } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { computed, ref, useTemplateRef } from 'vue'
@@ -20,6 +21,9 @@ const message = ref('')
 const inputRef = ref<HTMLInputElement>()
 const formRef = useTemplateRef<HTMLFormElement>('form')
 
+/** Keep exceptionally long paths and webhook names from crowding the question. */
+const MAX_OPERATION_PATH_LENGTH = 1024
+
 const handleSubmit = (): void => {
   const question = message.value.trim()
   if (!question) {
@@ -28,13 +32,11 @@ const handleSubmit = (): void => {
 
   const httpMethod =
     getPathItemOperationKey(method) === method ? method.toUpperCase() : method
-  const methodAndPath = `${httpMethod} ${path}`
-  const operation = isWebhook
-    ? `webhook ${methodAndPath}`
-    : `operation ${methodAndPath}`
-  agentContext.value?.openAgent(
-    `I'm asking about the ${operation}.\n\n${question}`,
+  const context = translate(
+    isWebhook ? 'agent.webhookContext' : 'agent.operationContext',
+    { method: httpMethod, path: truncate(path, MAX_OPERATION_PATH_LENGTH) },
   )
+  agentContext.value?.openAgent(`${context}\n\n${question}`)
   message.value = ''
 }
 

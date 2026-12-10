@@ -1,8 +1,9 @@
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 
+import { provideLocalization } from '@/features/localization'
 import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
 
 import AskAgentButton from './AskAgentButton.vue'
@@ -228,9 +229,9 @@ describe('AskAgentButton', () => {
 
   it.each([
     { props: { method: 'get', path: '/planets/{id}' }, operation: 'operation GET /planets/{id}' },
-    { props: { method: 'post', path: '/planets/{id}' }, operation: 'operation POST /planets/{id}' },
+    { props: { method: 'post', path: '/planets/{method}' }, operation: 'operation POST /planets/{method}' },
     { props: { method: 'copy', path: '/planets/{id}' }, operation: 'operation copy /planets/{id}' },
-    { props: { method: 'post', path: 'planet.created', isWebhook: true }, operation: 'webhook POST planet.created' },
+    { props: { method: 'post', path: 'planet.created', isWebhook: true }, operation: 'planet.created webhook (POST)' },
   ])('prefills the question with context for $operation', async ({ props, operation }) => {
     const agent = createAgent()
     const wrapper = mountButton(agent, document.body, props)
@@ -242,5 +243,44 @@ describe('AskAgentButton', () => {
 
     expect(agent.openAgent).toHaveBeenCalledExactlyOnceWith(`I'm asking about the ${operation}.\n\nWhat does this do?`)
     expect(field.value).toBe('')
+  })
+
+  it('uses the active reference locale for the preamble', async () => {
+    const agent = createAgent()
+    const wrapper = mount(
+      {
+        setup() {
+          provideLocalization({ locale: 'ja' })
+          return () => h(AskAgentButton, { method: 'get', path: '/planets' })
+        },
+      },
+      { attachTo: document.body, global: { provide: { [AGENT_CONTEXT_SYMBOL as symbol]: agent } } },
+    )
+
+    await typeQuestion(
+      wrapper.get<HTMLInputElement>('[aria-label="AI エージェントに質問"]').element,
+      '何を返しますか？',
+    )
+    wrapper.get<HTMLButtonElement>('[aria-label="送信"]').element.click()
+
+    expect(agent.openAgent).toHaveBeenCalledExactlyOnceWith(
+      '操作 GET /planets について質問します。\n\n何を返しますか？',
+    )
+  })
+
+  it.each([
+    { suffix: '', ellipsis: '' },
+    { suffix: '/{planet}', ellipsis: '…' },
+  ])('caps the operation path when it has an extra "$suffix" suffix', async ({ suffix, ellipsis }) => {
+    const agent = createAgent()
+    const path = `/${'a'.repeat(1023)}`
+    const wrapper = mountButton(agent, document.body, { method: 'get', path: path + suffix })
+
+    await typeQuestion(getField(wrapper), 'What does this do?')
+    wrapper.get<HTMLButtonElement>('[aria-label="Send"]').element.click()
+
+    expect(agent.openAgent).toHaveBeenCalledExactlyOnceWith(
+      `I'm asking about the operation GET ${path}${ellipsis}.\n\nWhat does this do?`,
+    )
   })
 })

@@ -98,6 +98,8 @@ export const en = {
   agent: {
     askAi: 'Ask AI',
     askAiAgent: 'Ask AI Agent',
+    operationContext: "I'm asking about the operation {method} {path}.",
+    webhookContext: "I'm asking about the {path} webhook ({method}).",
     send: 'Send',
     close: 'Close Client',
   },
