@@ -1,4 +1,5 @@
 import type { Context } from 'hono'
+import { routePath } from 'hono/route'
 
 import {
   LITERAL_PARAMETER_PREFIX,
@@ -27,7 +28,7 @@ const synthesizedSegment = new RegExp(`^:(${LITERAL_PARAMETER_PREFIX}\\d+)\\{`)
  * which needs the OpenAPI path key the request matched.
  */
 export const pathParameters = (context: Context): Record<string, string> => {
-  const synthesized = new Set([...context.req.routePath.matchAll(synthesizedParameter)].map(([, name]) => name))
+  const synthesized = new Set([...routePath(context).matchAll(synthesizedParameter)].map(([, name]) => name))
   const values = context.req.param()
   const declared = Object.fromEntries(Object.entries(values).filter(([name]) => !synthesized.has(name)))
   const pathKey = getMockedOperation(context)?.path

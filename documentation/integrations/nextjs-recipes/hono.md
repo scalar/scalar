@@ -5,7 +5,7 @@ Hono and `@hono/zod-openapi` can validate route data and generate an OpenAPI des
 In an App Router application, install:
 
 ```bash
-npm install @scalar/nextjs-api-reference hono@4 @hono/zod-openapi@1 zod@4
+npm install @scalar/nextjs-api-reference hono@5 @hono/vercel @hono/zod-openapi@1 zod@4
 ```
 
 Define the endpoint and its schema:
@@ -42,7 +42,7 @@ Connect Hono to Next.js:
 
 ```typescript
 // app/api/[[...route]]/route.ts
-import { handle } from 'hono/vercel'
+import { handle } from '@hono/vercel'
 import { api } from '../../lib/api'
 
 export const GET = handle(api)
