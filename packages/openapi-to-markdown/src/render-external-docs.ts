@@ -19,7 +19,7 @@ export const renderExternalDocs = (
   }
   const { url, description: label } = externalDocs
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
-  // The workspace annotates documentation links for OpenAPI 3.1 and 3.2.
+  // Older OpenAPI 3.0 workspaces may lack a stored documentation base.
   const sourceUrl = document['x-scalar-original-source-url']
   const baseUrl =
     getDocumentationBaseUri(externalDocs) ??

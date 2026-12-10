@@ -13,7 +13,7 @@ import type { OpenApiDocument } from '@/schemas/v3.2/strict/openapi-document'
 const usesDocumentationBases = (document: unknown): document is OpenApiDocument =>
   isOpenApiDocument(document) &&
   !isAsyncApiDocument(document) &&
-  /^3\.[12]\./.test(document['x-original-oas-version'] ?? document.openapi)
+  /^3\.[012]\./.test(document['x-original-oas-version'] ?? document.openapi)
 
 const isWebOrigin = (origin: string): boolean => /^https?:\/\//i.test(origin)
 

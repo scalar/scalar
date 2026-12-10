@@ -59,6 +59,40 @@ describe('browser', () => {
     expect(markdown).toContain('[Guide](https://api.example.com/v1/guide.html)')
   })
 
+  it('resolves an OpenAPI 3.0 operation guide against the referenced Path Item URL', async () => {
+    const pathItemUrl = 'https://api.example.com/v1/paths/pets.yaml'
+    const pathItem = {
+      get: {
+        description: 'List pets.',
+        externalDocs: { url: './guide.html', description: 'Pet guide' },
+        responses: { '200': { description: 'Found pets' } },
+      },
+    }
+    const store = createWorkspaceStore({
+      fetch: (input) => {
+        expect(String(input)).toBe(pathItemUrl)
+        return Promise.resolve(Response.json(pathItem))
+      },
+    })
+    await store.addDocument({
+      name: 'pets',
+      documentSource: 'https://api.example.com/v1/openapi.yaml',
+      document: {
+        openapi: '3.0.4',
+        info: { title: 'Pets API', version: '1' },
+        paths: { '/pets': { $ref: './paths/pets.yaml' } },
+      },
+    })
+    const document = store.workspace.documents.pets
+    if (!isOpenApiDocument(document)) {
+      throw new Error('Expected an OpenAPI document')
+    }
+
+    const markdown = await createMarkdownFromOpenApi(document, { operation: { path: '/pets', method: 'get' } })
+
+    expect(markdown).toContain('List pets.\n\n[Pet guide](https://api.example.com/v1/paths/guide.html)')
+  })
+
   it('copies one resolved operation with its parameters, schemas, server and security', async () => {
     const document = await loadDocument()
     const before = JSON.stringify(document)
