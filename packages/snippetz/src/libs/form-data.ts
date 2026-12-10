@@ -10,7 +10,11 @@ const hasTypedText = (params: MultipartParams): boolean =>
   params.some((param) => param.fileName === undefined && Boolean(param.contentType))
 
 /** Build FormData using real file bytes while preserving repeated multipart fields. */
-export const buildFormData = (params: MultipartParams, target: 'js' | 'node', variable = 'formData'): string[] => {
+export const buildFormData = (
+  params: MultipartParams,
+  target: 'js' | 'node' | 'ts',
+  variable = 'formData',
+): string[] => {
   const uploads = params.filter(
     (param) =>
       param.fileName !== undefined &&
@@ -23,7 +27,16 @@ export const buildFormData = (params: MultipartParams, target: 'js' | 'node', va
       lines.unshift("import { readFileSync } from 'node:fs';", '')
     } else {
       lines.push('// Select upload files with an <input type="file" multiple> element first.')
-      lines.push(`const files = document.querySelector('input[type="file"]').files;`)
+      lines.push(
+        target === 'ts'
+          ? `const files = document.querySelector<HTMLInputElement>('input[type="file"]')?.files;`
+          : `const files = document.querySelector('input[type="file"]').files;`,
+      )
+      if (target === 'ts') {
+        lines.push(
+          `if (!files || files.length < ${uploads.length}) throw new Error("Select the files before sending the request.");`,
+        )
+      }
     }
   }
   if (explicit) {
@@ -35,7 +48,9 @@ export const buildFormData = (params: MultipartParams, target: 'js' | 'node', va
   for (const param of params) {
     const name = JSON.stringify(param.name)
     const value = JSON.stringify(param.value ?? '')
-    const uploadContents = uploads.includes(param) ? `files[${uploads.indexOf(param)}]` : value
+    const uploadContents = uploads.includes(param)
+      ? `files[${uploads.indexOf(param)}]${target === 'ts' ? '!' : ''}`
+      : value
     const fileContents = target === 'node' ? `readFileSync(${JSON.stringify(param.fileName)})` : uploadContents
     if (explicit) {
       const filename = param.fileName !== undefined ? `; filename="${dispositionValue(param.fileName)}"` : ''

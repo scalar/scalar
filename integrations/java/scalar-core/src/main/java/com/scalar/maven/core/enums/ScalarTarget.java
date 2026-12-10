@@ -19,6 +19,11 @@ import com.fasterxml.jackson.annotation.JsonValue;
  */
 public enum ScalarTarget {
     /**
+     * Angular.
+     */
+    ANGULAR("angular"),
+
+    /**
      * C.
      */
     C("c"),

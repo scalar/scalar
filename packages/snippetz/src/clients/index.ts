@@ -1,5 +1,6 @@
 import type { Target } from '@scalar/types/snippetz'
 
+import { angularHttpclient } from '@/plugins/angular/httpclient'
 import { cLibcurl } from '@/plugins/c/libcurl'
 import { clojureCljhttp } from '@/plugins/clojure/clj_http'
 import { csharpHttpclient } from '@/plugins/csharp/httpclient'
@@ -45,137 +46,167 @@ import { swiftNsurlsession } from '@/plugins/swift/nsurlsession'
 /**
  * All available clients
  */
-export const clients: Target[] = [
+export const clients = [
   {
     key: 'c',
+    icon: 'programming-language-c',
     title: 'C',
     default: 'libcurl',
     clients: [cLibcurl],
   },
   {
     key: 'csharp',
+    icon: 'programming-language-csharp',
     title: 'C#',
     default: 'restsharp',
     clients: [csharpHttpclient, csharpRestsharp],
   },
   {
     key: 'clojure',
+    icon: 'programming-language-clojure',
     title: 'Clojure',
     default: 'clj_http',
     clients: [clojureCljhttp],
   },
   {
     key: 'dart',
+    icon: 'programming-language-dart',
     title: 'Dart',
     default: 'http',
     clients: [dartHttp],
   },
   {
     key: 'fsharp',
+    icon: 'programming-language-fsharp',
     title: 'F#',
     default: 'httpclient',
     clients: [fsharpHttpclient],
   },
   {
     key: 'go',
+    icon: 'programming-language-go',
     title: 'Go',
     default: 'native',
     clients: [goNative],
   },
   {
     key: 'http',
+    icon: 'programming-language-http',
     title: 'HTTP',
     default: 'http1.1',
     clients: [httpHttp11],
   },
   {
     key: 'java',
+    icon: 'programming-language-java',
     title: 'Java',
     default: 'unirest',
     clients: [javaAsynchttp, javaNethttp, javaOkhttp, javaUnirest],
   },
   {
     key: 'js',
+    icon: 'programming-language-javascript',
     title: 'JavaScript',
     default: 'fetch',
     clients: [jsFetch, jsAxios, jsOfetch, jsJquery, jsXhr],
   },
   {
     key: 'julia',
+    icon: 'programming-language-julia',
     title: 'Julia',
     default: 'http',
     clients: [juliaHttp],
   },
   {
     key: 'kotlin',
+    icon: 'programming-language-kotlin',
     title: 'Kotlin',
     default: 'okhttp',
     clients: [kotlinOkhttp],
   },
   {
     key: 'node',
+    icon: 'programming-language-node',
     title: 'Node.js',
     default: 'fetch',
     clients: [nodeFetch, nodeAxios, nodeOfetch, nodeUndici],
   },
   {
     key: 'objc',
+    icon: 'programming-language-objc',
     title: 'Objective-C',
     default: 'nsurlsession',
     clients: [objcNsurlsession],
   },
   {
     key: 'ocaml',
+    icon: 'programming-language-ocaml',
     title: 'OCaml',
     default: 'cohttp',
     clients: [ocamlCohttp],
   },
   {
     key: 'php',
+    icon: 'programming-language-php',
     title: 'PHP',
     default: 'curl',
     clients: [phpCurl, phpGuzzle, phpLaravel],
   },
   {
     key: 'powershell',
+    icon: 'programming-language-powershell',
     title: 'PowerShell',
     default: 'webrequest',
     clients: [powershellWebrequest, powershellRestmethod],
   },
   {
     key: 'python',
+    icon: 'programming-language-python',
     title: 'Python',
     default: 'python3',
     clients: [pythonPython3, pythonRequests, pythonAiohttp, pythonHttpxSync, pythonHttpxAsync],
   },
   {
     key: 'r',
+    icon: 'programming-language-r',
     title: 'R',
     default: 'httr2',
     clients: [rHttr2],
   },
   {
     key: 'ruby',
+    icon: 'programming-language-ruby',
     title: 'Ruby',
     default: 'native',
     clients: [rubyNative],
   },
   {
     key: 'rust',
+    icon: 'programming-language-rust',
     title: 'Rust',
     default: 'reqwest',
     clients: [rustReqwest],
   },
   {
     key: 'shell',
+    icon: 'programming-language-shell',
     title: 'Shell',
     default: 'curl',
     clients: [shellCurl, shellWget, shellHttpie],
   },
   {
     key: 'swift',
+    icon: 'programming-language-swift',
     title: 'Swift',
     default: 'nsurlsession',
     clients: [swiftNsurlsession],
   },
-]
+  {
+    key: 'angular',
+    language: 'typescript',
+    icon: 'programming-framework-angular',
+    title: 'Angular',
+    default: 'httpclient',
+    clients: [angularHttpclient],
+  },
+] satisfies (Target & { icon: `programming-${string}` })[]

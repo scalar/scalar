@@ -36,6 +36,11 @@
       "types": "./dist/clients/index.d.ts",
       "default": "./dist/clients/index.js"
     },
+    "./plugins/angular/httpclient": {
+      "import": "./dist/plugins/angular/httpclient/index.js",
+      "types": "./dist/plugins/angular/httpclient/index.d.ts",
+      "default": "./dist/plugins/angular/httpclient/index.js"
+    },
     "./plugins/c/libcurl": {
       "import": "./dist/plugins/c/libcurl/index.js",
       "types": "./dist/plugins/c/libcurl/index.d.ts",

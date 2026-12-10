@@ -1,0 +1,1 @@
+export { angularHttpclient } from './httpclient'

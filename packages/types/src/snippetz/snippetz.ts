@@ -43,6 +43,7 @@ export const GROUPED_CLIENTS = {
   rust: ['reqwest'],
   shell: ['curl', 'httpie', 'wget'],
   swift: ['nsurlsession'],
+  angular: ['httpclient'],
 } as const
 
 /**
@@ -104,6 +105,10 @@ export type Target = {
     key: K
     /** Human-readable name for the target. */
     title: string
+    /** Highlighting language when it differs from the target key. */
+    language?: TargetId | 'typescript'
+    /** Icon used to represent this target in a client selector. */
+    icon?: string
     /** The default client to use for this target. */
     default: ClientId<K>
     /** All available client plugins for this target. */

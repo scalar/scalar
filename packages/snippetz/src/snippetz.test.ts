@@ -13,6 +13,7 @@ import { snippetz } from './snippetz'
 
 describe('snippetz', () => {
   const headerAuthClients = new Set([
+    'angular/httpclient',
     'csharp/httpclient',
     'fsharp/httpclient',
     'http/http1.1',
@@ -215,6 +216,7 @@ describe('snippetz', () => {
 
   const uploadFile = 'photo file.bin'
   const uploadExpressions = {
+    'angular/httpclient': 'body: file',
     'c/libcurl': 'CURLOPT_READDATA, file',
     'clojure/clj_http': ':body (clojure.java.io/file "photo file.bin")',
     'csharp/httpclient': 'request.Content = new StreamContent(file)',
@@ -288,6 +290,8 @@ describe('snippetz', () => {
     expect(snippet).not.toContain(placeholder)
     if (target === 'js') {
       expect(snippet).toContain(`document.querySelector('input[type="file"]').files[0]`)
+    } else if (target === 'angular') {
+      expect(snippet).toContain(`document.querySelector<HTMLInputElement>('input[type="file"]')?.files?.item(0)`)
     } else {
       expect(snippet).toContain(uploadFile)
     }
@@ -382,6 +386,7 @@ describe('snippetz', () => {
       expect.arrayContaining([
         {
           key: 'node',
+          icon: 'programming-language-node',
           title: 'Node.js',
           default: 'fetch',
           clients: expect.arrayContaining([
@@ -395,6 +400,7 @@ describe('snippetz', () => {
         },
         {
           key: 'shell',
+          icon: 'programming-language-shell',
           title: 'Shell',
           default: 'curl',
           clients: expect.arrayContaining([
@@ -411,6 +417,7 @@ describe('snippetz', () => {
         },
         {
           key: 'python',
+          icon: 'programming-language-python',
           title: 'Python',
           default: 'python3',
           clients: expect.arrayContaining([
@@ -421,6 +428,21 @@ describe('snippetz', () => {
               client: 'requests',
             }),
           ]),
+        },
+        {
+          key: 'angular',
+          title: 'Angular',
+          icon: 'programming-framework-angular',
+          language: 'typescript',
+          default: 'httpclient',
+          clients: [
+            {
+              target: 'angular',
+              client: 'httpclient',
+              title: 'HttpClient',
+              generate: expect.any(Function),
+            },
+          ],
         },
       ]),
     )
