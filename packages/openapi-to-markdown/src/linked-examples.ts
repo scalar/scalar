@@ -6,6 +6,7 @@ import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { isObject } from '@scalar/helpers/object/is-object'
 import {
+  type RefNode,
   followReferenceChain,
   getResolvedRef,
   mergeSchemaReferenceChain,
@@ -33,6 +34,8 @@ export type LinkedExampleSettings = {
   /** The version the document declared before any upgrade, as the HTML passes it. */
   openapiVersion: string
   jsonSchemaDialect?: string
+  /** The XML response card suppresses its variant picker while a named example is selected. */
+  selectResponseVariant?: boolean
 }
 
 /** A generated example as the HTML server-renders it, cut to the rows it shows. */
@@ -165,11 +168,31 @@ const getResponseCompositionSelection = (media: MediaTypeObject): Record<string,
   return { [composition]: selected.index }
 }
 
+/** Picker traversal must stay bounded independently of schema example generation. */
+const MAX_PAYLOAD_PICKER_VISITS = 10_000
+const MAX_PAYLOAD_PICKER_DEPTH = 50
+
+type AllOfPickers = {
+  index: number
+  selection: Record<string, number>
+  hasObjectBody: boolean
+}
+
+/** Test the object portion of an allOf member after its compositions have been split into pickers. */
+const hasObjectBody = (schema: SchemaObject): boolean => {
+  const type = 'type' in schema ? schema.type : undefined
+  if (type !== undefined) {
+    return Array.isArray(type) ? type.includes('object') : type === 'object'
+  }
+  return 'properties' in schema || 'patternProperties' in schema || 'additionalProperties' in schema
+}
+
 /** Match the initial selections published by visible request body schema pickers. */
-const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): Record<string, number> => {
+const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): Record<string, number> | undefined => {
   const selection: Record<string, number> = {}
   const ancestors = new Set<CompositionSchema>()
   const ancestorReferences = new Set<string>()
+  let visitsLeft = MAX_PAYLOAD_PICKER_VISITS
   const isNonNull = (input: CompositionSchema): boolean => {
     const resolved = resolveCompositionSchema(input)
     return !isObject(resolved) || !('type' in resolved) || resolved.type !== 'null'
@@ -177,30 +200,39 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
   const seed = (
     input: CompositionSchema,
     path: string,
+    depth: number,
     showProperties: boolean,
-    nextChoiceIndex?: () => number,
-  ): void => {
+    group?: AllOfPickers,
+  ): boolean => {
+    if (depth > MAX_PAYLOAD_PICKER_DEPTH || visitsLeft-- <= 0) {
+      return false
+    }
+
     const reference = isObject(input) && '$ref' in input && typeof input.$ref === 'string' ? input.$ref : undefined
     if (ancestors.has(input) || (reference !== undefined && ancestorReferences.has(reference))) {
-      return
+      return true
     }
     const target = resolveCompositionSchema(input)
     if (!isObject(target)) {
-      return
+      return true
     }
 
     ancestors.add(input)
     if (reference !== undefined) {
       ancestorReferences.add(reference)
     }
+    if (group && hasObjectBody(target)) {
+      group.hasObjectBody = true
+    }
+
     for (const keyword of ['oneOf', 'anyOf'] as const) {
       const branches = target[keyword]
       if (!branches?.length) {
         continue
       }
-      if (nextChoiceIndex) {
-        // allOf renders choice members in order with their own indexed paths.
-        const index = nextChoiceIndex()
+      if (group) {
+        // Hidden inherited choices still occupy their ordinal in the HTML picker paths.
+        const index = group.index++
         const inherited = branches.some(
           (branch) =>
             isObject(branch) &&
@@ -209,7 +241,7 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
             ancestorReferences.has(branch.$ref),
         )
         if (!inherited) {
-          selection[`${path}.${index}.${keyword}`] = 0
+          group.selection[`${path}.${index}.${keyword}`] = 0
         }
       } else if (branches.filter(isNonNull).length >= 2) {
         // A direct nullable union with one remaining branch has no picker.
@@ -217,31 +249,41 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
       }
     }
 
-    if (showProperties) {
-      if ('properties' in target) {
-        for (const [name, property] of Object.entries(target.properties ?? {})) {
-          seed(property, `${path}.${name}`, false)
+    if (showProperties && 'properties' in target) {
+      for (const [name, property] of Object.entries(target.properties ?? {})) {
+        if (!seed(property, `${path}.${name}`, depth + 1, false)) {
+          return false
         }
       }
-      // Root allOf members render inline. Named object properties can keep their members collapsed.
-      // The schema renderer flattens a lone allOf member before mounting its pickers.
-      const members = nextChoiceIndex ? target.allOf : target.allOf?.filter(isNonNull)
-      let choiceIndex = 0
-      const next = nextChoiceIndex ?? (members && members.length > 1 ? () => choiceIndex++ : undefined)
-      for (const member of members ?? []) {
-        seed(member, path, true, next)
+    }
+
+    const allOf = target.allOf ?? []
+    if (allOf.length > visitsLeft) {
+      return false
+    }
+    const members = group ? allOf : allOf.filter(isNonNull)
+    // The HTML flattens a lone allOf member before mounting its pickers.
+    const nextGroup =
+      group ?? (members.length > 1 ? { index: 0, selection: {}, hasObjectBody: hasObjectBody(target) } : undefined)
+    for (const member of members) {
+      if (!seed(member, path, depth + 1, showProperties, nextGroup)) {
+        return false
       }
+    }
+
+    // A named field that mixes an object body and pickers keeps them in a collapsed panel.
+    // Choice-only groups still render inline and seed their indexed selections.
+    if (!group && nextGroup && (showProperties || !nextGroup.hasObjectBody)) {
+      Object.assign(selection, nextGroup.selection)
     }
     ancestors.delete(input)
     if (reference !== undefined) {
       ancestorReferences.delete(reference)
     }
+    return true
   }
 
-  if (schema) {
-    seed(schema, 'requestBody', true)
-  }
-  return selection
+  return schema === undefined || seed(schema, 'requestBody', 0, true) ? selection : undefined
 }
 
 /** Cut a long response example to the rows the HTML renders before it hydrates. */
@@ -261,9 +303,9 @@ const toServerRenderedRows = (value: string, lang: string): LinkedExample => {
 const getResponseExample = (
   media: MediaTypeObject,
   mediaType: string,
-  { openapiVersion, jsonSchemaDialect }: LinkedExampleSettings,
+  { openapiVersion, jsonSchemaDialect, selectResponseVariant = true }: LinkedExampleSettings,
 ): LinkedExample | undefined => {
-  const compositionSelection = getResponseCompositionSelection(media)
+  const compositionSelection = selectResponseVariant ? getResponseCompositionSelection(media) : undefined
   if (isXmlMediaType(mediaType)) {
     const { xml } = getXmlBodyExample(media.schema as SchemaObject | undefined, undefined, {
       mode: 'read',
@@ -332,6 +374,9 @@ const getPayloadExample = (
   }
   const schema = media.schema ?? media.itemSchema
   const compositionSelection = getPayloadCompositionSelection(schema)
+  if (!compositionSelection) {
+    return undefined
+  }
   if (isXmlMediaType(mediaType)) {
     const { xml } = getXmlBodyExample(media.schema as SchemaObject | undefined, undefined, {
       mode: 'write',
@@ -415,29 +460,19 @@ export const getLinkedExample = (
   settings: LinkedExampleSettings,
 ): LinkedExample | undefined => {
   const normalized = { ...media }
-  // The workspace store replaces boolean schemas, including reference targets, with objects
-  // before the HTML reads them.
+  // Replace only the boolean endpoint, keeping sibling keywords and reference names on each site.
   for (const key of ['schema', 'itemSchema'] as const) {
-    const schema: unknown = media[key]
-    const toObject = (value: boolean): Record<string, unknown> =>
-      value ? { __scalar_: '' } : { __scalar_: '', not: { __scalar_: '' } }
-    if (typeof schema === 'boolean') {
-      normalized[key] = toObject(schema) as SchemaObject
+    const references: RefNode<unknown>[] = []
+    const { value: target } = followReferenceChain(media[key], (reference) => references.push(reference))
+    if (typeof target !== 'boolean') {
       continue
     }
-    if (!isObject(schema)) {
-      continue
-    }
-    // The store normalizes the boolean at the end of the chain.
-    const { value: target } = followReferenceChain(schema)
-    if (typeof target === 'boolean') {
-      // The response card merges a reference's own keywords onto its target; the payload drops them.
-      const siblings =
-        settings.kind === 'response'
-          ? Object.fromEntries(Object.entries(schema).filter(([name]) => name !== '$ref'))
-          : {}
-      normalized[key] = { ...toObject(target), ...siblings } as SchemaObject
-    }
+    const schema = (target ? { __scalar_: '' } : { __scalar_: '', not: { __scalar_: '' } }) as SchemaObject
+    normalized[key] = references.reduceRight<NonNullable<MediaTypeObject['schema']>>(
+      (resolved, reference) =>
+        Object.defineProperty({ ...reference }, '$ref-value', { value: resolved }) as typeof resolved,
+      schema,
+    )
   }
   return settings.kind === 'response'
     ? getResponseExample(normalized, mediaType, settings)

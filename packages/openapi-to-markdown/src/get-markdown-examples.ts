@@ -170,14 +170,20 @@ export const getMarkdownExamples = (
     })
     if (linkedExample) {
       const firstExample = getResolvedRef(examples[0]![1] as ReferenceType<ExampleObject>)
-      // The response card falls back on unresolved examples. The webhook HAR builder also
-      // falls back when a named example has metadata but does not supply a payload.
-      const needsPayload =
-        linkedExample.kind === 'payload' &&
+      // XML responses and webhook payloads can generate from the schema when the selected
+      // Example Object has metadata but no value. A selected XML example still hides the variant picker.
+      const needsValue =
+        (linkedExample.kind === 'payload' || isXmlMediaType(mediaType)) &&
         firstExample?.externalValue === undefined &&
         getExampleValue(firstExample) === undefined
-      if (firstExample === undefined || needsPayload) {
-        return [...getGeneratedLinkedExample(source, mediaType, linkedExample), ...authored]
+      if (firstExample === undefined || needsValue) {
+        return [
+          ...getGeneratedLinkedExample(source, mediaType, {
+            ...linkedExample,
+            selectResponseVariant: firstExample === undefined,
+          }),
+          ...authored,
+        ]
       }
     }
     return authored

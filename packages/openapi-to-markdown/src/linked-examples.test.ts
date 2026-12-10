@@ -253,6 +253,43 @@ describe('linked-examples', () => {
     expect(page).toContain('{\n  "id": 1\n}')
   })
 
+  it('generates XML when a named response example has only metadata', async () => {
+    const api = document({
+      '/xml': {
+        get: {
+          responses: {
+            '200': {
+              description: 'OK',
+              content: {
+                'application/xml': {
+                  schema: { type: 'object', xml: { name: 'result' }, properties: { count: { type: 'integer' } } },
+                  examples: { preview: { summary: 'Preview' } },
+                },
+                'text/xml': {
+                  schema: {
+                    type: 'object',
+                    xml: { name: 'unselected' },
+                    oneOf: [{ type: 'null' }, { type: 'object', properties: { fromPicker: { type: 'integer' } } }],
+                  },
+                  examples: { preview: { summary: 'Preview' } },
+                },
+                'application/json': {
+                  schema: { type: 'object', properties: { count: { type: 'integer' } } },
+                  examples: { preview: { summary: 'Preview' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ operation: { path: '/xml', method: 'get' }, schemaReferences: generated })
+    expect(page).toContain('<result>\n  <count>1</count>\n</result>')
+    expect(page).toContain('<unselected/>')
+    expect(page).not.toContain('```json')
+  })
+
   it('cuts a long example to the rows the HTML server-renders', async () => {
     const wide = {
       type: 'object',
@@ -439,6 +476,37 @@ describe('linked-examples', () => {
       getLinkedExample({ schema: target } as never, 'application/octet-stream', { ...settings, kind: 'payload' })
         ?.value,
     ).toBe('@filename')
+  })
+
+  it('keeps sibling constraints on intermediate aliases to a boolean response schema', async () => {
+    const api = document(
+      { '/count': { get: { responses: { '200': { description: 'OK', content: json(reference('Alias')) } } } } },
+      { components: { schemas: { Alias: { ...reference('Any'), type: 'integer' }, Any: true } } },
+    )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ operation: { path: '/count', method: 'get' }, schemaReferences: generated })
+    expect(page).toContain('```json\n1\n```')
+  })
+
+  it('leaves out webhook examples when the allOf picker walk exceeds its budget', async () => {
+    const schemas: Record<string, unknown> = { Leaf: { type: 'string' } }
+    let next = reference('Leaf')
+    for (let index = 0; index < 14; index++) {
+      const name = `Level${index}`
+      schemas[name] = { allOf: [next, next] }
+      next = reference(name)
+    }
+    const api = document(
+      {},
+      {
+        webhooks: { event: { post: { requestBody: { content: json(next) } } } },
+        components: { schemas },
+      },
+    )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ webhook: { name: 'event', method: 'post' }, schemaReferences: generated })
+    expect(page).toContain('## Request body')
+    expect(page).not.toContain('**Generated example:**')
   })
 
   it('quietly leaves out examples of a densely shared graph', async () => {
