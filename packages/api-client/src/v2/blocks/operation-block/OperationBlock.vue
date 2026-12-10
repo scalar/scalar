@@ -125,6 +125,7 @@ import {
   buildRequest,
   createVariablesStoreForRequest,
   getEnvironmentVariables,
+  isRequestVariableInterpolationEnabled,
   requestFactory,
   resolveExecutableRequestUrl,
   type MergedSecuritySchemes,
@@ -143,6 +144,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   toValue,
   watch,
@@ -171,6 +173,7 @@ import { validatePathParameters } from '@/v2/blocks/operation-block/helpers/vali
 import { RequestBlock } from '@/v2/blocks/request-block'
 import { ResponseBlock } from '@/v2/blocks/response-block'
 import { type History } from '@/v2/blocks/scalar-address-bar-block'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import { useLocalization } from '@/v2/features/localization'
 import type { ModalProps } from '@/v2/features/modal/Modal.vue'
 import type { ClientLayout } from '@/v2/types/layout'
@@ -217,6 +220,10 @@ const {
 defineEmits<{ (e: 'retry:externalExamples'): void }>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = computed(() =>
+  isRequestVariableInterpolationEnabled(toValue(options)),
+)
+provide(REQUEST_VARIABLE_INTERPOLATION, interpolateRequestVariables)
 
 const openapiVersion = computed<string>(
   () => document['x-original-oas-version'] || document.openapi,
@@ -319,7 +326,10 @@ const getAddressBarUrl = (allowMissingRequestServerBase = true): string => {
   return resolveExecutableRequestUrl(
     request,
     getEnvironmentVariables(environment),
-    { allowMissingRequestServerBase },
+    {
+      allowMissingRequestServerBase,
+      interpolateRequestVariables: interpolateRequestVariables.value,
+    },
   )
 }
 
@@ -503,6 +513,7 @@ const handleExecute = async () => {
   // Build the fetch Request after hooks may have mutated the factory
   const built = buildRequest(requestBuilder, {
     envVariables,
+    interpolateRequestVariables: interpolateRequestVariables.value,
     allowMissingRequestServerBase: layout === 'modal',
     trustedLocalOrigins: toValue(options)?.trustedLocalOrigins,
   })

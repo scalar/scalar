@@ -33,6 +33,9 @@ export const baseConfigurationSchema = object({
   proxyUrl: optional(string(), {
     typeComment: 'URL to a request proxy for the API client',
   }),
+  interpolateRequestVariables: optional(boolean(), {
+    typeComment: 'Treat double-brace variables as literal text in request editors and outgoing requests when false.',
+  }),
   trustedLocalOrigins: optional(array(string()), {
     typeComment: 'HTTP(S) origins treated as local for API proxy routing and OAuth authorization.',
   }),

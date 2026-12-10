@@ -633,6 +633,7 @@ class TestGetScalarApiReference:
         config = ScalarConfig(
             openapi_url="/openapi.json",
             hide_test_request_button=True,
+            interpolate_request_variables=False,
             hide_search=True,
             force_dark_mode_state="dark",
             hide_dark_mode_toggle=True,
@@ -648,6 +649,7 @@ class TestGetScalarApiReference:
         html_content = response.content.decode()
 
         assert '"hideTestRequestButton": true' in html_content
+        assert '"interpolateRequestVariables": false' in html_content
         assert '"hideSearch": true' in html_content
         assert '"forceDarkModeState": "dark"' in html_content
         assert '"hideDarkModeToggle": true' in html_content

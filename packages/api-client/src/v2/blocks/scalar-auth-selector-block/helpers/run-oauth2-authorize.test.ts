@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { runOAuth2Authorize, storeOAuth2Tokens } from './run-oauth2-authorize'
 
 // authorizeOauth2 is mocked so the helper's token-routing is tested without a real OAuth round-trip.
-vi.mock('./oauth', () => ({ authorizeOauth2: vi.fn() }))
+vi.mock('./oauth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./oauth')>()),
+  authorizeOauth2: vi.fn(),
+}))
 
 import { authorizeOauth2 } from './oauth'
 

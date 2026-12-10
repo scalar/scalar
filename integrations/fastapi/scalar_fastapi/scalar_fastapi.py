@@ -353,6 +353,12 @@ def get_scalar_api_reference(
             """
         ),
     ] = False,
+    interpolate_request_variables: Annotated[
+        bool,
+        Doc(
+            "Treat double-brace variables as literal text when False. Defaults to True."
+        ),
+    ] = True,
     hide_models: Annotated[
         bool,
         Doc(
@@ -693,6 +699,9 @@ def get_scalar_api_reference(
 
     if hide_test_request_button:  # Default is False
         config["hideTestRequestButton"] = hide_test_request_button
+
+    if not interpolate_request_variables:
+        config["interpolateRequestVariables"] = False
 
     if hide_models:  # Default is False
         config["hideModels"] = hide_models

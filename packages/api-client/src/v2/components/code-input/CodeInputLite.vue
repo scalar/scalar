@@ -27,6 +27,7 @@ import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensi
 import { nanoid } from 'nanoid'
 import {
   computed,
+  inject,
   createApp,
   nextTick,
   onBeforeUnmount,
@@ -44,6 +45,7 @@ import { useLocalization } from '@/v2/features/localization'
 import type { ClientLayout } from '@/v2/types/layout'
 
 import type { CodeInputModelValue } from './CodeInput.vue'
+import { REQUEST_VARIABLE_INTERPOLATION } from './request-variable-interpolation'
 import { buildPillContext } from './helpers/build-pill-context'
 import { lookupVariableValue } from './helpers/lookup-variable-value'
 import { pillSignature } from './helpers/pill-signature'
@@ -80,6 +82,13 @@ const emit = defineEmits<{
 }>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = inject(
+  REQUEST_VARIABLE_INTERPOLATION,
+  undefined,
+)
+const variablesEnabled = computed(
+  () => withVariables && interpolateRequestVariables?.value !== false,
+)
 
 type Props = {
   modelValue: CodeInputModelValue
@@ -322,7 +331,7 @@ const renderModel = (text: string): void => {
   teardownPillTooltips()
   editor.replaceChildren()
 
-  if (!withVariables || !text.includes('{{')) {
+  if (!variablesEnabled.value || !text.includes('{{')) {
     if (text) {
       editor.appendChild(document.createTextNode(text))
     }
@@ -400,7 +409,7 @@ let lastEnvKey = ''
  */
 const computeEnvKey = (): string => {
   const color = environment?.color ?? ''
-  const flag = withVariables ? '1' : '0'
+  const flag = variablesEnabled.value ? '1' : '0'
   const variables = environment?.variables ?? []
   let vars = ''
   for (const v of variables) {
@@ -536,12 +545,16 @@ const contextFunctionDropdownItems = computed(() =>
 const displayVariablesDropdown = computed(
   (): boolean =>
     showDropdown.value &&
-    withVariables &&
+    variablesEnabled.value &&
     layout !== 'modal' &&
     (Boolean(environment) || withFakeData),
 )
 
 const updateDropdownVisibility = (): void => {
+  if (!variablesEnabled.value) {
+    showDropdown.value = false
+    return
+  }
   const editor = editorRef.value
   if (!editor) {
     return
@@ -596,7 +609,7 @@ const handleDropdownSelect = (item: string): void => {
   const nextCursor = from + `{{${item}}}`.length
 
   // Pill set changed — force a re-render and reposition the caret.
-  lastPillSignature = pillSignature(next, withVariables)
+  lastPillSignature = pillSignature(next, variablesEnabled.value)
   renderModel(next)
   setModelCaret(nextCursor)
 
@@ -630,7 +643,7 @@ const handleInput = (): void => {
   // live selection — important for IME composition and double-click select.
   // Also defer while composing; `handleCompositionEnd` re-runs this path so the
   // rebuild happens once the IME has committed its text.
-  const sig = pillSignature(text, withVariables)
+  const sig = pillSignature(text, variablesEnabled.value)
   if (!isComposing.value && sig !== lastPillSignature) {
     const caret = getModelCaret()
     lastPillSignature = sig
@@ -761,7 +774,7 @@ const handleEditorClick = (event: MouseEvent): void => {
 
 onMounted(() => {
   const initial = serializeValue(modelValue)
-  lastPillSignature = pillSignature(initial, withVariables)
+  lastPillSignature = pillSignature(initial, variablesEnabled.value)
   lastEnvKey = computeEnvKey()
   renderModel(initial)
   isEmpty.value = isBlankValue(initial)
@@ -785,7 +798,7 @@ watch(
     if (serializeEditor() === serialized) {
       return
     }
-    lastPillSignature = pillSignature(serialized, withVariables)
+    lastPillSignature = pillSignature(serialized, variablesEnabled.value)
     renderModel(serialized)
   },
 )
@@ -815,15 +828,18 @@ watch(
     if (serialized === '') {
       return
     }
-    lastPillSignature = pillSignature(serialized, withVariables)
+    lastPillSignature = pillSignature(serialized, variablesEnabled.value)
     renderModel(serialized)
   },
   { flush: 'sync' },
 )
 
 watch(
-  [() => environment, () => withVariables],
-  () => {
+  [() => environment, variablesEnabled],
+  ([, enabled], [, wasEnabled]) => {
+    if (!enabled) {
+      showDropdown.value = false
+    }
     // Env changes affect pill colour and `isDefined` opacity — rebuild.
     const envKey = computeEnvKey()
     if (envKey === lastEnvKey) {
@@ -833,10 +849,10 @@ watch(
     // Most rows are plain text; skip the DOM walk when there are no pills.
     // Pills introduced later flow through `handleInput` / the modelValue
     // watcher, which update `lastPillSignature`.
-    if (lastPillSignature === '') {
+    if (lastPillSignature === '' && enabled === wasEnabled) {
       return
     }
-    lastPillSignature = pillSignature(serializeEditor(), withVariables)
+    lastPillSignature = pillSignature(serializeEditor(), variablesEnabled.value)
     // Preserve the caret across the rebuild so editing does not jump to the
     // start when the environment changes mid-edit (mirrors `handleInput`).
     const caret = getModelCaret()
@@ -879,7 +895,7 @@ defineExpose({
     if (serializeEditor() === next) {
       return
     }
-    lastPillSignature = pillSignature(next, withVariables)
+    lastPillSignature = pillSignature(next, variablesEnabled.value)
     renderModel(next)
     isEmpty.value = isBlankValue(next)
   },
@@ -952,7 +968,7 @@ defineExpose({
       :aria-activedescendant="
         displayVariablesDropdown ? activeOptionId : undefined
       "
-      :aria-autocomplete="withVariables ? 'list' : undefined"
+      :aria-autocomplete="variablesEnabled ? 'list' : undefined"
       :aria-controls="displayVariablesDropdown ? listboxId : undefined"
       :aria-expanded="displayVariablesDropdown ? 'true' : undefined"
       :aria-invalid="error ? 'true' : undefined"
@@ -963,7 +979,7 @@ defineExpose({
       class="code-input-lite__editor"
       :contenteditable="readOnly ? 'false' : 'true'"
       :data-placeholder="placeholder"
-      :role="withVariables ? 'combobox' : 'textbox'"
+      :role="variablesEnabled ? 'combobox' : 'textbox'"
       spellcheck="false"
       @blur="handleBlur"
       @click="handleEditorClick"

@@ -18,6 +18,7 @@ import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref
 import { unpackProxyObject } from '@scalar/workspace-store/helpers/unpack-proxy'
 import {
   isAuthOptional,
+  isRequestVariableInterpolationEnabled,
   type MergedSecuritySchemes,
 } from '@scalar/workspace-store/request-example'
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
@@ -26,7 +27,7 @@ import type {
   SecurityRequirementObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, ref, useId } from 'vue'
+import { computed, provide, ref, useId } from 'vue'
 
 import DeleteRequestAuthModal from '@/v2/blocks/scalar-auth-selector-block/components/DeleteRequestAuthModal.vue'
 import type { OAuth2Options } from '@/v2/blocks/scalar-auth-selector-block/components/OAuth2.vue'
@@ -36,6 +37,7 @@ import {
   getSecuritySchemeOptions,
   type SecuritySchemeOption,
 } from '@/v2/blocks/scalar-auth-selector-block/helpers/security-scheme'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import { CollapsibleSection } from '@/v2/components/layout'
 import { useLocalization } from '@/v2/features/localization'
 
@@ -99,6 +101,10 @@ const {
 }>()
 
 const { translate, translations } = useLocalization()
+provide(
+  REQUEST_VARIABLE_INTERPOLATION,
+  computed(() => isRequestVariableInterpolationEnabled(options)),
+)
 
 const titleId = useId()
 const comboboxButtonRef = ref<typeof ScalarButtonType | null>(null)

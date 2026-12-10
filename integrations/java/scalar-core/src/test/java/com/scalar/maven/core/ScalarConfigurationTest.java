@@ -34,6 +34,17 @@ public class ScalarConfigurationTest {
     }
 
     @Test
+    void preservesExplicitFalseForRequestVariableInterpolation() {
+        var mapper = new ObjectMapper();
+        var properties = new ScalarProperties();
+        assertFalse(mapper.valueToTree(ScalarConfigurationMapper.map(properties)).has("interpolateRequestVariables"));
+
+        properties.setInterpolateRequestVariables(false);
+        var config = mapper.valueToTree(ScalarConfigurationMapper.map(properties));
+        assertEquals(false, config.get("interpolateRequestVariables").booleanValue());
+    }
+
+    @Test
     public void testMultipartNamingConfiguration() {
         var mapper = new ObjectMapper();
         var properties = new ScalarProperties();

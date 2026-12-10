@@ -37,6 +37,16 @@ public static partial class ScalarOptionsExtensions
     }
 
     /// <summary>
+    /// Treats double-brace variables as literal text when editing and sending requests.
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    public static TOptions DisableRequestVariableInterpolation<TOptions>(this TOptions options) where TOptions : ScalarOptions
+    {
+        options.InterpolateRequestVariables = false;
+        return options;
+    }
+
+    /// <summary>
     /// Hides the dark mode toggle from the API Reference.
     /// </summary>
     /// <param name="options">The options to configure.</param>

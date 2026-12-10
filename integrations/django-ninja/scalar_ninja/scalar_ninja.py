@@ -193,6 +193,11 @@ class ScalarConfig(BaseModel):
         description="Whether to show the 'Test Request' button. Default is False which means the test request button is shown.",
     )
 
+    interpolate_request_variables: bool = Field(
+        default=True,
+        description="Treat double-brace variables as literal text when False.",
+    )
+
     hide_models: bool = Field(
         default=False,
         description="Hide schema models and reusable AsyncAPI messages. Defaults to False.",
@@ -477,6 +482,9 @@ def get_scalar_api_reference(config: ScalarConfig) -> HttpResponse:
 
     if config.hide_test_request_button:  # Default is False
         js_config["hideTestRequestButton"] = config.hide_test_request_button
+
+    if not config.interpolate_request_variables:
+        js_config["interpolateRequestVariables"] = False
 
     if config.hide_models:  # Default is False
         js_config["hideModels"] = config.hide_models

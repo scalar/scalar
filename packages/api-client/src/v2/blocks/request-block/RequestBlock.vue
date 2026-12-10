@@ -21,6 +21,7 @@ import {
   getEnvironmentVariables,
   getResolvedUrl,
   getSchemaExampleFromBody,
+  isRequestVariableInterpolationEnabled,
   type MergedSecuritySchemes,
   type SecuritySchemeObjectSecret,
 } from '@scalar/workspace-store/request-example'
@@ -46,6 +47,7 @@ import { groupGlobalCookies } from '@/v2/blocks/request-block/helpers/group-glob
 import { getStructuredBodyCodec } from '@/v2/blocks/request-block/helpers/structured-body-codec'
 import { AuthSelector } from '@/v2/blocks/scalar-auth-selector-block'
 import type { OAuth2Options } from '@/v2/blocks/scalar-auth-selector-block/components/OAuth2.vue'
+import { REQUEST_VARIABLE_INTERPOLATION } from '@/v2/components/code-input/request-variable-interpolation'
 import {
   COLLAPSIBLE_SECTION_HEADING_LEVEL,
   type CollapsibleSectionHeadingLevel,
@@ -112,6 +114,7 @@ const {
   path,
   plugins,
   proxyUrl,
+  options,
   multipartNaming,
   requestBodyCompositionSelection,
   openapiVersion,
@@ -127,6 +130,10 @@ const {
 } = defineProps<RequestBlockProps>()
 
 const { translate } = useLocalization()
+const interpolateRequestVariables = computed(() =>
+  isRequestVariableInterpolationEnabled(options),
+)
+provide(REQUEST_VARIABLE_INTERPOLATION, interpolateRequestVariables)
 
 /** Base name for examples created by the "generate example from schema" button */
 const GENERATED_EXAMPLE_NAME = 'Generated from schema'
@@ -303,9 +310,10 @@ const headers = computed(() => [
 
 /** Resolved request URL, used to filter global cookies by their domain and path. */
 const requestCookieUrl = computed(() => {
-  const environmentVariables = getEnvironmentVariables(environment)
   const resolvedUrl = getResolvedUrl({ server, path })
-  return replaceEnvVariables(resolvedUrl, environmentVariables)
+  return interpolateRequestVariables.value
+    ? replaceEnvVariables(resolvedUrl, getEnvironmentVariables(environment))
+    : resolvedUrl
 })
 
 /**

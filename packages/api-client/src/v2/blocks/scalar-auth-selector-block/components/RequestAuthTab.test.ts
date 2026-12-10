@@ -4,7 +4,7 @@ import { type VueWrapper, mount } from '@vue/test-utils'
 import { assert, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
-import OAuth2 from '@/v2/blocks/scalar-auth-selector-block/components/OAuth2.vue'
+import OAuth2, { type OAuth2Options } from '@/v2/blocks/scalar-auth-selector-block/components/OAuth2.vue'
 import OpenIDConnect from '@/v2/blocks/scalar-auth-selector-block/components/OpenIDConnect.vue'
 import RequestAuthDataTableInput from '@/v2/blocks/scalar-auth-selector-block/components/RequestAuthDataTableInput.vue'
 import RequestAuthTab from '@/v2/blocks/scalar-auth-selector-block/components/RequestAuthTab.vue'
@@ -61,6 +61,7 @@ describe('RequestAuthTab', () => {
       environment: any
       server: any
       proxyUrl: string
+      options: OAuth2Options
     }> = {},
   ) => {
     const selectedSecuritySchemas = custom.selectedSecuritySchemas ?? {
@@ -85,6 +86,7 @@ describe('RequestAuthTab', () => {
         selectedSecuritySchemas,
         securitySchemes,
         eventBus,
+        options: custom.options,
         server: custom.server ?? baseServer,
       },
     })
@@ -1012,6 +1014,39 @@ describe('RequestAuthTab', () => {
         },
       })
       expect(rowControls(withToken)).toEqual(['Configure OAuth2', 'Refresh', 'Authorize via OAuth2'])
+    })
+
+    it('sends literal credentials from the bearer refresh shortcut when interpolation is disabled', async () => {
+      const customFetch = vi.fn<typeof fetch>(async () => Response.json({ access_token: 'new-token' }))
+      const wrapper = mountWithProps({
+        environment: { color: '#ffffff', variables: [{ name: 'client', value: 'resolved-client' }] },
+        options: { customFetch, interpolateRequestVariables: false },
+        securitySchemes: {
+          BearerAuth: { ...schemesWithOauth2.BearerAuth, 'x-scalar-secret-token': 'token' },
+          OAuth2: {
+            ...schemesWithOauth2.OAuth2,
+            flows: {
+              authorizationCode: {
+                ...schemesWithOauth2.OAuth2.flows.authorizationCode,
+                'x-scalar-secret-client-id': '{{client}}',
+                'x-scalar-secret-client-secret': '',
+                'x-scalar-secret-refresh-token': 'refresh-token',
+              },
+            },
+          },
+        },
+      })
+
+      try {
+        const refresh = wrapper.findAll('button').find((button) => button.text() === 'Refresh')
+        assert(refresh)
+        await refresh.trigger('click')
+        const formData = customFetch.mock.calls[0]?.[1]?.body
+        expect(formData).toBeInstanceOf(URLSearchParams)
+        expect(new URLSearchParams(formData?.toString()).get('client_id')).toBe('{{client}}')
+      } finally {
+        wrapper.unmount()
+      }
     })
 
     it('runs authorize against the bearer scheme on click', async () => {

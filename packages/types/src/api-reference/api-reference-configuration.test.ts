@@ -35,6 +35,15 @@ describe('api-reference-configuration', () => {
     )
   })
 
+  it.each([undefined, true, false])(
+    'preserves %s for request variable interpolation',
+    (interpolateRequestVariables) => {
+      expect(apiReferenceConfigurationSchema.parse({ interpolateRequestVariables }).interpolateRequestVariables).toBe(
+        interpolateRequestVariables,
+      )
+    },
+  )
+
   it('turns sidebar badges off by default and keeps them on when set', () => {
     expect(apiReferenceConfigurationSchema.parse({}).showBadgesInSidebar).toBe(false)
     expect(apiReferenceConfigurationSchema.parse({ showBadgesInSidebar: true }).showBadgesInSidebar).toBe(true)

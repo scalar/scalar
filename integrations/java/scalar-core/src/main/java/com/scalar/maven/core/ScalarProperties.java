@@ -153,6 +153,11 @@ public class ScalarProperties {
     private boolean hideTestRequestButton = false;
 
     /**
+     * Treats double-brace variables as literal text when false.
+     */
+    private Boolean interpolateRequestVariables;
+
+    /**
      * Whether dark mode is on or off initially.
      * Defaults to false (light mode).
      */
@@ -462,6 +467,14 @@ public class ScalarProperties {
 
     public void setHideTestRequestButton(boolean hideTestRequestButton) {
         this.hideTestRequestButton = hideTestRequestButton;
+    }
+
+    public Boolean getInterpolateRequestVariables() {
+        return interpolateRequestVariables;
+    }
+
+    public void setInterpolateRequestVariables(Boolean interpolateRequestVariables) {
+        this.interpolateRequestVariables = interpolateRequestVariables;
     }
 
     public boolean isDarkMode() {

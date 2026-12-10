@@ -124,6 +124,9 @@ public class ScalarConfiguration {
     @JsonProperty("hideTestRequestButton")
     private Boolean hideTestRequestButton;
 
+    @JsonProperty("interpolateRequestVariables")
+    private Boolean interpolateRequestVariables;
+
     @JsonProperty("darkMode")
     private Boolean darkMode;
 
@@ -296,6 +299,14 @@ public class ScalarConfiguration {
 
     public void setHideTestRequestButton(Boolean hideTestRequestButton) {
         this.hideTestRequestButton = hideTestRequestButton;
+    }
+
+    public Boolean getInterpolateRequestVariables() {
+        return interpolateRequestVariables;
+    }
+
+    public void setInterpolateRequestVariables(Boolean interpolateRequestVariables) {
+        this.interpolateRequestVariables = interpolateRequestVariables;
     }
 
     public Boolean getDarkMode() {

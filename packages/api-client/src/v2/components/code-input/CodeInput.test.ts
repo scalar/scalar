@@ -1,9 +1,10 @@
 import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 
 import CodeInput from './CodeInput.vue'
+import { REQUEST_VARIABLE_INTERPOLATION } from './request-variable-interpolation'
 
 const mockEnvironment: XScalarEnvironment = {
   color: '#ff0000',
@@ -14,6 +15,75 @@ const mockEnvironment: XScalarEnvironment = {
 }
 
 describe('CodeInput', () => {
+  it('switches between variable pills and literal text in the raw editor', async () => {
+    const modelValue = '{{ customer }}'
+    const interpolateRequestVariables = ref(true)
+    const wrapper = mount(CodeInput, {
+      attachTo: document.body,
+      props: { modelValue, environment: undefined, layout: 'modal' },
+      global: { provide: { [REQUEST_VARIABLE_INTERPOLATION]: interpolateRequestVariables } },
+    })
+
+    try {
+      await nextTick()
+      expect(wrapper.get('.cm-pill').text()).toBe('customer')
+
+      interpolateRequestVariables.value = false
+      await vi.waitFor(() => expect(wrapper.get('.cm-content').element.textContent).toBe(modelValue))
+
+      interpolateRequestVariables.value = true
+      await vi.waitFor(() => expect(wrapper.get('.cm-pill').text()).toBe('customer'))
+      expect(wrapper.vm.codeMirror?.state.doc.toString()).toBe(modelValue)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('does not intercept Backspace after literal closing braces', async () => {
+    const modelValue = 'literal}}'
+    const wrapper = mount(CodeInput, {
+      attachTo: document.body,
+      props: { modelValue, environment: undefined, layout: 'modal' },
+      global: { provide: { [REQUEST_VARIABLE_INTERPOLATION]: ref(false) } },
+    })
+
+    try {
+      await nextTick()
+      const view = wrapper.vm.codeMirror
+      if (!view) {
+        throw new Error('Expected the CodeMirror editor to be mounted')
+      }
+      view.dispatch({ selection: { anchor: modelValue.length } })
+      const backspace = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })
+      view.contentDOM.dispatchEvent(backspace)
+      expect(backspace.defaultPrevented).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('emits a reversion while the prior edit is awaiting a model update', async () => {
+    const modelValue = '{{customer}}'
+    const wrapper = mount(CodeInput, {
+      attachTo: document.body,
+      props: { modelValue, environment: undefined },
+    })
+
+    try {
+      await nextTick()
+      const view = wrapper.vm.codeMirror
+      if (!view) {
+        throw new Error('Expected the CodeMirror editor to be mounted')
+      }
+      view.dispatch({ changes: { from: modelValue.length - 1, to: modelValue.length } })
+      view.dispatch({ changes: { from: modelValue.length - 1, insert: '}' } })
+
+      expect(wrapper.emitted('update:modelValue')).toStrictEqual([['{{customer}'], [modelValue]])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('toggles request body wrapping while keeping keyboard focus and content', async () => {
     const wrapper = mount(CodeInput, {
       attachTo: document.body,

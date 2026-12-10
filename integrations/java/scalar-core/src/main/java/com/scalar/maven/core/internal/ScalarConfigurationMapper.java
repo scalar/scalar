@@ -35,6 +35,7 @@ public class ScalarConfigurationMapper {
         config.setShowBadgesInSidebar(properties.isShowBadgesInSidebar());
         config.setHideModels(properties.isHideModels());
         config.setHideTestRequestButton(properties.isHideTestRequestButton());
+        config.setInterpolateRequestVariables(properties.getInterpolateRequestVariables());
         config.setDarkMode(properties.isDarkMode());
         config.setHideDarkModeToggle(properties.isHideDarkModeToggle());
         config.setCustomCss(properties.getCustomCss());

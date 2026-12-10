@@ -709,6 +709,7 @@ const canGenerateExample = computed(() =>
             v-else
             class="group/code-block relative min-w-0 border-t">
             <CodeInput
+              :aria-label="title"
               class="px-3"
               content=""
               :environment="environment"

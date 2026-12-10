@@ -17,7 +17,6 @@ import type {
 import { canResetSecretField } from '@scalar/workspace-store/helpers/auth-secret-fields'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
-  getEnvironmentVariables,
   type MergedSecuritySchemes,
   type OAuthFlowsObjectSecret,
   type SecuritySchemeObjectSecret,
@@ -31,7 +30,10 @@ import type {
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { capitalize, computed, onMounted, ref } from 'vue'
 
-import { refreshOauth2Token } from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth'
+import {
+  getOAuthEnvironmentVariables,
+  refreshOauth2Token,
+} from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth'
 import { getVisibleOrderedFlowKeys } from '@/v2/blocks/scalar-auth-selector-block/helpers/oauth-flows'
 import {
   runOAuth2Authorize,
@@ -359,7 +361,7 @@ const handleAcquisitionRefresh = async (bearerName: string): Promise<void> => {
     target.flowType,
     proxyUrl,
     server,
-    getEnvironmentVariables(environment),
+    getOAuthEnvironmentVariables(environment, options),
     options?.customFetch,
     options?.trustedLocalOrigins,
   )

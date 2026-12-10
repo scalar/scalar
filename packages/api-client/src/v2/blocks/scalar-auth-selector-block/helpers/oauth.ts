@@ -4,8 +4,14 @@ import { isAllowedOAuthUrl } from '@scalar/helpers/url/is-allowed-oauth-url'
 import { isRelativePath } from '@scalar/helpers/url/is-relative-path'
 import { makeUrlAbsolute } from '@scalar/helpers/url/make-url-absolute'
 import { redirectToProxy } from '@scalar/helpers/url/redirect-to-proxy'
-import type { OAuthFlowsObjectSecret } from '@scalar/workspace-store/request-example'
-import { resolveServerUrlWithEnvironment } from '@scalar/workspace-store/request-example'
+import type { ApiClientConfiguration } from '@scalar/types/api-reference'
+import {
+  type OAuthFlowsObjectSecret,
+  getEnvironmentVariables,
+  isRequestVariableInterpolationEnabled,
+  resolveServerUrlWithEnvironment,
+} from '@scalar/workspace-store/request-example'
+import type { XScalarEnvironment } from '@scalar/workspace-store/schemas/extensions/document/x-scalar-environments'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { fromUint8Array } from 'js-base64'
 
@@ -23,6 +29,15 @@ type PKCEState = {
   codeChallenge: string
   codeChallengeMethod: string
 }
+
+/**
+ * An empty dictionary without inherited keys keeps every OAuth placeholder literal.
+ */
+export const getOAuthEnvironmentVariables = (
+  environment: XScalarEnvironment,
+  options?: Pick<ApiClientConfiguration, 'interpolateRequestVariables'>,
+): Record<string, string> =>
+  isRequestVariableInterpolationEnabled(options) ? getEnvironmentVariables(environment) : Object.create(null)
 
 type ActiveServerBase = { basePath: string } | { baseUrl: string } | Record<string, never>
 

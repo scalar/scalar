@@ -56,6 +56,7 @@ public class ScalarOptionsMapperTests
         configuration.HideModels.Should().BeNull();
         configuration.DocumentDownloadType.Should().BeNull();
         configuration.HideTestRequestButton.Should().BeNull();
+        configuration.InterpolateRequestVariables.Should().BeNull();
         configuration.DarkMode.Should().BeNull();
         configuration.ForceDarkModeState.Should().BeNull();
         configuration.HideDarkModeToggle.Should().BeNull();
@@ -94,6 +95,7 @@ public class ScalarOptionsMapperTests
             OperationTitleSource = OperationTitleSource.Path,
             HideModels = true,
             HideTestRequestButton = true,
+            InterpolateRequestVariables = false,
             DarkMode = false,
             ForceThemeMode = ThemeMode.Light,
             HideDarkModeToggle = true,
@@ -147,6 +149,7 @@ public class ScalarOptionsMapperTests
         configuration.HideModels.Should().BeTrue();
         configuration.DocumentDownloadType.Should().Be(DocumentDownloadType.None);
         configuration.HideTestRequestButton.Should().BeTrue();
+        configuration.InterpolateRequestVariables.Should().BeFalse();
         configuration.DarkMode.Should().BeFalse();
         configuration.HideDarkModeToggle.Should().BeTrue();
         configuration.CustomCss.Should().Be("*{}");
