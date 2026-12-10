@@ -111,8 +111,10 @@ You can edit generated files in your repository on `scalar-next`. Scalar perform
 
 ## Repository prerequisites
 
-- Branch protection on `scalar-next` and the default branch must allow the Scalar app and the `github-actions` bot to push, or be left unprotected. The default branch only ever advances by merging a release pull request, and `scalar-next` receives each released state back from the release workflow.
-- No Actions settings changes are required. The generated workflows declare their own permissions, and none of them opens a pull request, so *Allow GitHub Actions to create and approve pull requests* can stay off. `release-please.yml` asks for `pull-requests: write` only to update the labels on the release pull request it has just released; the release pull request itself is opened by the Scalar app.
+- Branch protection on `scalar-next` and the default branch must allow the Scalar app to push, or be left unprotected. The default branch only ever advances by merging a release pull request, and `scalar-next` receives each released state back from the Scalar app.
+- If a ruleset restricts creating tags (for example a `v*` tag rule with *Restrict creations*), add the Scalar app to that ruleset's bypass list. The Scalar app creates every release tag and GitHub Release; while a ruleset blocks it, a merged release pull request gets no tag, Release, or publish. Once the app is allowed through, the release is cut on the next push to `scalar-next` or the default branch.
+- The release workflow runs at the release tag. A GitHub environment the publish job uses has to admit `v*` tags: *Protected branches only* never admits a tag, so choose *Selected branches and tags* and add a `v*` tag rule. A published release also starts every other workflow in the tagged commit that runs on `release` or on a tag push, so remove any left over from a previous release setup, or it publishes each release a second time.
+- No Actions settings changes are required. The generated workflows declare their own permissions, and none of them opens a pull request, so *Allow GitHub Actions to create and approve pull requests* can stay off.
 
 ## Repository configuration
 

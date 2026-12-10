@@ -35,13 +35,13 @@ Scalar keeps a **release pull request** open from `scalar-next` against your def
 
   <scalar-step id="step-merge" title="Merge the release pull request">
 
-Merging runs `release-please.yml` on the default branch, which cuts the `vX.Y.Z` tag and creates the GitHub Release. The changelog already arrived with the release pull request.
+When the release pull request merges, the Scalar GitHub app cuts the `vX.Y.Z` tag and creates the GitHub Release, then merges the release back into `scalar-next`. The changelog already arrived with the release pull request. If a ruleset restricts creating tags in your repository, add the Scalar app to its bypass list (see [Repository prerequisites](github.md#repository-prerequisites)).
 
   </scalar-step>
 
   <scalar-step id="step-publish" title="The publish job publishes">
 
-In the same workflow run, the release is synced back to `scalar-next`, and the inline `publish` job then checks out the tag that was just cut and publishes the package to its registry. The publish step is idempotent: if that version is already on the registry, it is skipped, so re-runs never fail or double-publish.
+Publishing the GitHub Release runs `release-please.yml` from the tagged commit. Its `release` job confirms the release is one Scalar cut for this version on your default branch, and the inline `publish` job then checks out the tag and publishes the package to its registry. The publish step is idempotent: if that version is already on the registry, it is skipped, so re-runs never fail or double-publish.
 
   </scalar-step>
 </scalar-steps>
@@ -53,7 +53,7 @@ Every target with a linked repository gets its release machinery committed along
 | File | Trigger | What it does |
 | ---- | ------- | ------------ |
 | `.github/workflows/sdk-ci.yml` | `push`, `pull_request` | Installs dependencies and builds the SDK so every change is checked. |
-| `.github/workflows/release-please.yml` | `push` to the default branch | Cuts the tag and GitHub Release when a release pull request merges, publishes from its `publish` job, and syncs the release back to `scalar-next`. For a Dart target authenticating with OIDC, that job dispatches `sdk-release.yml` at the release tag instead of publishing itself. |
+| `.github/workflows/release-please.yml` | `release` published | Publishes the GitHub Release the Scalar app creates when a release pull request merges, from its `publish` job. It publishes nothing for a release Scalar did not cut. Any other workflow in the tagged commit that runs on a release or a tag push starts for each Scalar release too, so remove one left over from a previous release setup. For a Dart target authenticating with OIDC, that job dispatches `sdk-release.yml` at the release tag instead of publishing itself. |
 | `.github/workflows/release-title-edit.yml` | `pull_request` | Runs the `Release PR version` check, which holds a retitled release pull request pending until Scalar has re-rendered it at the new version. |
 | `.github/workflows/sdk-release.yml` | `workflow_dispatch` | Manually re-publishes an existing tag. For a Dart target authenticating with OIDC, it is also where every release publishes. Only generated when the target publishes at release time. |
 | `release-please-config.json`, `.release-please-manifest.json` | — | release-please's configuration and version state. The manifest is seeded once and then owned by your repository. |
@@ -152,17 +152,16 @@ Every release gets a `vX.Y.Z` tag, a GitHub Release, and an entry in the reposit
 
 ## Permissions
 
-The generated workflows request only the permissions they need. `release-please.yml` needs to write the tag and the Release:
+The generated workflows request only the permissions they need. `release-please.yml` writes nothing itself, because the Scalar GitHub app creates the tag and the Release:
 
 ```yaml
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 ```
 
-`pull-requests: write` is only used to update the labels on the release pull request that was just merged. None of the workflows opens a pull request: the Scalar GitHub app opens the release pull request and keeps it current.
+None of the workflows opens a pull request: the Scalar GitHub app opens the release pull request and keeps it current.
 
-Its `publish` job then narrows that down to the publishing floor:
+Its `publish` job then raises that to the publishing floor:
 
 ```yaml
 permissions:

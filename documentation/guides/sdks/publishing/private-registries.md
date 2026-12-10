@@ -29,10 +29,7 @@ Editing a generated workflow is not forbidden, but it costs you: when a later bu
 
 ## Choose a trigger that fires
 
-> [!IMPORTANT]
-> `on: release` and `on: push: tags:` do **not** work here. The release and the `vX.Y.Z` tag are both created by `release-please.yml` using the workflow's built-in `GITHUB_TOKEN`, and GitHub does not start workflow runs from events created by that token. A workflow on either trigger stays silent on release day with nothing in the Actions tab to explain why.
-
-Two triggers do work.
+The Scalar GitHub app creates the `vX.Y.Z` tag and the GitHub Release when a release pull request merges, so `on: release` and `on: push: tags:` both fire. They also fire for a tag or release anyone else makes, though, and a release runs the copy of the workflow in the tagged commit. The first trigger below fires only for Scalar releases.
 
 **The release commit** — the release pull request is merged by a person, so that push starts workflows normally. The release commit is the only thing that ever rewrites `.release-please-manifest.json`, which makes this precise. `main` here is your default branch, the one release pull requests merge into, which [`destinations.production.branch`](github.md#repository-configuration) configures. Replace it if yours is different.
 
@@ -43,7 +40,7 @@ on:
     paths: ['.release-please-manifest.json']
 ```
 
-**The release workflow finishing** — `workflow_run` fires on run completion whatever token drove the run. `Release Please` is the `name:` of the generated `release-please.yml`:
+**The release workflow finishing** — `workflow_run` fires on run completion whatever token drove the run. `Release Please` is the `name:` of the generated `release-please.yml`. That workflow runs on every published release and finishes green when it skips one the Scalar platform did not cut, so this trigger also fires for another generator's release or one made by hand: check the release yourself before publishing, or use the first trigger.
 
 ```yaml
 on:
@@ -255,7 +252,7 @@ If the public publish runs in a GitHub environment (`publish.<registry>.releaseE
 
 | What you see | Why |
 | ------------ | --- |
-| Nothing runs when a release merges | The workflow is on `on: release` or `on: push: tags:`. Use one of the [triggers that fire](#choose-a-trigger-that-fires). |
+| Nothing runs when a release merges | The workflow is on `on: release` or `on: push: tags:`, and no release was cut because a tag ruleset blocks the Scalar app. Add the app to the ruleset's bypass list (see [Repository prerequisites](github.md#repository-prerequisites)), or use one of the [triggers below](#choose-a-trigger-that-fires). |
 | Nothing runs, and the trigger looks right | `branches:` does not name your default branch, or the workflow has not reached your default branch yet. A `push` trigger runs the copy on the branch receiving the push, so the file has to land there through a release pull request first. |
 | The workflow disappeared after a build | It was committed to `scalar-generated` (or your `generatedBranch`), which is replaced on every build. Commit to `scalar-next`, or your `integrationBranch`. |
 | `401` or `403` from the registry | The secret is missing, misnamed, or lacks publish rights. Check it under **Settings → Secrets and variables → Actions**. |
