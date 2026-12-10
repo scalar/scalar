@@ -1,16 +1,15 @@
-import type { AvailableClient, ClientId, PluginConfiguration, TargetId } from '@scalar/snippetz'
+import type { AvailableClient } from '@scalar/snippetz'
 import type { MultipartNaming } from '@scalar/types/api-reference'
+import { generateCodeSample } from '@scalar/workspace-store/helpers/generate-code-sample'
+import { selectLinkedCodeSample } from '@scalar/workspace-store/helpers/get-custom-code-samples'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
 import type { XScalarCookie } from '@scalar/workspace-store/schemas/extensions/general/x-scalar-cookies'
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { encode } from 'js-base64'
 
 import { type CustomCodeSampleId, getCustomClientIds } from './generate-client-options'
-import { getSnippet } from './get-snippet'
-import { operationToHar } from './operation-to-har/operation-to-har'
-import { CookieSerializationError } from './operation-to-har/process-parameters'
+import { getDefaultHeaderOptions } from './operation-to-har'
 
 type GenerateCodeSnippetProps = {
   /** The selected client/language for code generation (e.g., 'node/fetch') or a custom code sample ID. */
@@ -46,33 +45,6 @@ type GenerateCodeSnippetProps = {
 }
 
 type GeneratedSnippet = { content: string | null; displayContent?: string }
-type BasicAuth = NonNullable<PluginConfiguration['auth']>
-
-const isBasicAuthScheme = (
-  scheme: SecuritySchemeObjectSecret,
-): scheme is Extract<SecuritySchemeObjectSecret, { type: 'http' }> & { scheme: 'basic' } =>
-  scheme.type === 'http' && scheme.scheme === 'basic'
-
-const credentialMask = '••••••••'
-const basicAuthPlaceholders = { username: 'username', password: 'password' }
-const placeholderPair = `${basicAuthPlaceholders.username}:${basicAuthPlaceholders.password}`
-
-/** Find synthetic credentials whose literal and encoded forms cannot match authored snippet content. */
-const createPreviewAuth = (content: string, auth: BasicAuth): { auth: BasicAuth; token: string } => {
-  // Keep Unicode usernames on the same serialization path as the original.
-  const usernamePrefix = /\P{ASCII}/u.test(auth.username) ? 'é' : ''
-  let marker = '_SCALAR_BASIC_'
-  let suffix = 1
-  while (true) {
-    const username = auth.username ? `${usernamePrefix}${marker}USER_` : ''
-    const password = auth.password ? `${marker}PASSWORD_` : ''
-    const token = encode(`${username}:${password}`)
-    if (!content.includes(marker) && !content.includes(token)) {
-      return { auth: { username, password }, token }
-    }
-    marker = `_SCALAR_BASIC_${suffix++}_`
-  }
-}
 
 const generateSnippet = (
   {
@@ -95,11 +67,11 @@ const generateSnippet = (
   }: GenerateCodeSnippetProps,
   includePreview: boolean,
 ): GeneratedSnippet => {
-  try {
-    if (!clientId) {
-      return { content: '' }
-    }
+  if (!clientId) {
+    return { content: '' }
+  }
 
+  try {
     // Use the selected custom example, matched by its language-keyed id
     if (clientId.startsWith('custom')) {
       const ids = getCustomClientIds(customCodeSamples)
@@ -112,27 +84,24 @@ const generateSnippet = (
       const content = getResolvedRef(operation.requestBody)?.content ?? {}
       const mediaType = contentType ?? Object.keys(content)[0]
       const exampleKey = example ?? Object.keys(content[mediaType ?? '']?.examples ?? {})[0]
-      const sample =
-        samples.find((sample) => sample.example === exampleKey && sample.contentType === mediaType) ??
-        samples.find((sample) => sample.example === exampleKey && sample.contentType === undefined)
+      const sample = selectLinkedCodeSample(samples, exampleKey, mediaType)
       return { content: typeof sample?.source === 'string' ? sample.source : null }
     }
+  } catch (error) {
+    console.error('[generateCodeSnippet]', error)
+    return { content: 'Error generating code snippet' }
+  }
 
-    const basicScheme = securitySchemes.find(isBasicAuthScheme)
-    const username = basicScheme?.['x-scalar-secret-username'] ?? ''
-    const password = basicScheme?.['x-scalar-secret-password'] ?? ''
-    const hasCredentials = Boolean(username || password)
-    const auth = hasCredentials ? { username, password } : basicAuthPlaceholders
-    const configuration = basicScheme ? { auth } : undefined
-
-    const harRequest = operationToHar({
+  const { ok, content, displayContent, error } = generateCodeSample(
+    {
+      clientId: clientId as AvailableClient,
       operation,
-      contentType,
       method,
       path,
-      server,
-      securitySchemes: basicScheme ? securitySchemes.filter((scheme) => !isBasicAuthScheme(scheme)) : securitySchemes,
       example,
+      contentType,
+      server,
+      securitySchemes,
       globalCookies,
       includeDefaultHeaders,
       openapiVersion,
@@ -140,46 +109,14 @@ const generateSnippet = (
       multipartNaming,
       requestBodyCompositionSelection,
       defaultDisabledParameters,
-    })
-
-    const [targetKey, clientKey] = clientId.split('/') as [TargetId, ClientId<TargetId>]
-    const hasAuthorizationHeader = harRequest.headers.some(({ name }) => name.toLowerCase() === 'authorization')
-    const [error, content] = getSnippet(targetKey, clientKey, harRequest, configuration)
-    if (error) {
-      console.error('[generateCodeSnippet]', error)
-      return { content: error.message }
-    }
-
-    if (
-      !includePreview ||
-      !basicScheme ||
-      hasAuthorizationHeader ||
-      (!hasCredentials && !content.includes(encode(placeholderPair)))
-    ) {
-      return { content }
-    }
-
-    // Generate the preview with synthetic credentials so language-specific escaping cannot reveal real values.
-    const { auth: previewAuth, token } = createPreviewAuth(content, auth)
-    const [, preview] = getSnippet(targetKey, clientKey, harRequest, { auth: previewAuth })
-    let displayContent = preview?.replaceAll(token, hasCredentials ? credentialMask : placeholderPair) ?? ''
-    if (previewAuth.username) {
-      const usernameDisplay = hasCredentials ? credentialMask : basicAuthPlaceholders.username
-      displayContent = displayContent
-        .replaceAll(encodeURIComponent(previewAuth.username), usernameDisplay)
-        .replaceAll(previewAuth.username, usernameDisplay)
-    }
-    if (previewAuth.password) {
-      displayContent = displayContent.replaceAll(
-        previewAuth.password,
-        hasCredentials ? credentialMask : basicAuthPlaceholders.password,
-      )
-    }
-    return displayContent === content ? { content } : { content, displayContent }
-  } catch (error) {
+      defaultHeaderOptions: getDefaultHeaderOptions(),
+    },
+    includePreview,
+  )
+  if (!ok) {
     console.error('[generateCodeSnippet]', error)
-    return { content: error instanceof CookieSerializationError ? error.message : 'Error generating code snippet' }
   }
+  return displayContent === undefined ? { content } : { content, displayContent }
 }
 
 /** Generate runnable source, or null when a linked sample is unavailable. */

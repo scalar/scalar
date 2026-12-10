@@ -2029,9 +2029,6 @@ importers:
       '@scalar/workspace-store':
         specifier: workspace:*
         version: link:../workspace-store
-      '@types/har-format':
-        specifier: ^1.2.16
-        version: 1.2.16
       '@vueuse/core':
         specifier: catalog:*
         version: 15.1.0(vue@3.5.47(typescript@6.0.3))

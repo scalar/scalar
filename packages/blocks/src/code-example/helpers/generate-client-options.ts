@@ -1,4 +1,5 @@
 import { AVAILABLE_CLIENTS, type AvailableClients, snippetz } from '@scalar/snippetz'
+import { getLinkedCodeSampleKey } from '@scalar/workspace-store/helpers/get-custom-code-samples'
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
 import { capitalize } from 'vue'
 
@@ -30,11 +31,7 @@ export const getCustomClientIds = (samples: XCodeSample[]): CustomCodeSampleId[]
 
   return samples.map((sample): CustomCodeSampleId => {
     const lang = (sample.lang || 'plaintext').toLowerCase()
-    const group = JSON.stringify([
-      lang,
-      sample.label ?? '',
-      typeof sample.group === 'string' ? sample.group.trim() : '',
-    ])
+    const group = getLinkedCodeSampleKey(sample)
     const existing = sample.example !== undefined ? linkedGroups.get(group) : undefined
     if (existing) {
       return existing

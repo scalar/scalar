@@ -99,7 +99,6 @@
     "@scalar/use-hooks": "workspace:*",
     "@scalar/use-toasts": "workspace:*",
     "@scalar/workspace-store": "workspace:*",
-    "@types/har-format": "^1.2.16",
     "@vueuse/core": "catalog:*",
     "js-base64": "catalog:*",
     "vue": "catalog:*"

@@ -101,6 +101,7 @@ export {
   restoreConventionalDefaultHeaderNames,
   restoreConventionalHeaderName,
 } from './context'
+export { filterSelectedSecurity } from './context/security/filter-selected-security'
 export { resolveCredentialPlaceholders } from './context/security/resolve-credential-placeholders'
 export {
   CONTEXT_FUNCTION_NAMES,
@@ -111,6 +112,8 @@ export {
   getContextFunctionComment,
   isContextFunctionName,
 } from './functions'
+export { type OperationToHarProps, operationToHar } from './har/operation-to-har'
+export { CookieSerializationError } from './har/process-parameters'
 export { createVariablesStoreForRequest } from './variable-store'
 export type { VariableEntry, VariablesStore } from './variable-store/types'
 export { getXmlBodyExample } from './xml/get-xml-body-example'

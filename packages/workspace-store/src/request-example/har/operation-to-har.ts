@@ -1,17 +1,11 @@
-import { isElectron } from '@scalar/helpers/general/is-electron'
 import type { MultipartNaming } from '@scalar/types/api-reference'
 import type { HarRequest } from '@scalar/types/snippetz'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import {
-  type SecuritySchemeObjectSecret,
-  filterGlobalCookie,
-  getDefaultHeaders,
-  restoreConventionalDefaultHeaderNames,
-} from '@scalar/workspace-store/request-example'
-import type { XScalarCookie } from '@scalar/workspace-store/schemas/extensions/general/x-scalar-cookies'
-import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
-import { APP_VERSION } from '@/constants'
+import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { type SecuritySchemeObjectSecret, filterGlobalCookie } from '@/request-example/builder'
+import { getDefaultHeaders, restoreConventionalDefaultHeaderNames } from '@/request-example/context'
+import type { XScalarCookie } from '@/schemas/extensions/general/x-scalar-cookies'
+import type { OperationObject, ServerObject } from '@/schemas/v3.2/strict/openapi-document'
 
 import { processBody } from './process-body'
 import { processParameters } from './process-parameters'
@@ -64,6 +58,11 @@ export type OperationToHarProps = {
    * @default false
    */
   defaultDisabledParameters?: boolean
+  /**
+   * Runtime details for the default headers. The desktop app adds a `User-Agent` with its version,
+   * which only the app knows, so callers pass it in.
+   */
+  defaultHeaderOptions?: { isElectron: boolean; appVersion: string }
 }
 
 /**
@@ -103,6 +102,7 @@ export const operationToHar = ({
   multipartNaming,
   requestBodyCompositionSelection,
   defaultDisabledParameters = false,
+  defaultHeaderOptions,
 }: OperationToHarProps): HarRequest => {
   const defaultHeaders = includeDefaultHeaders
     ? getDefaultHeaders({
@@ -111,7 +111,7 @@ export const operationToHar = ({
         exampleName: example ?? 'default',
         hideDisabledHeaders: true,
         hideOverriddenHeaders: true,
-        options: { isElectron: isElectron(), appVersion: APP_VERSION },
+        options: defaultHeaderOptions,
       })
     : {}
   const defaultHeadersWithConventionalNames = restoreConventionalDefaultHeaderNames(defaultHeaders)

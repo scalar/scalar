@@ -177,6 +177,35 @@ summaries when available. Missing parents and circular relationships fall back t
 headings. Tag selectors and operation tag metadata continue to use `name`; selecting
 one tag still exports only that tag and its directly tagged operations.
 
+Each operation shows the code samples its description ships with (`x-codeSamples`,
+`x-scalar-examples`, `x-stainless-snippets` and the ReadMe and Stainless formats), the
+same ones the API reference offers. Code files referenced by a sample use the same
+loading permissions as the API description. Webhooks have none.
+
+To also show the request the API reference prints for operations without their own
+samples, pass `codeSamples`. It prints the request with cURL, the reference's default
+client, using the same server, example and security selection, with placeholder
+credentials:
+
+```ts
+const markdown = await createMarkdownFromOpenApi(document, {
+  codeSamples: {
+    // Optional: the servers your reference configuration uses in place of the
+    // description's. Operation and path servers are then ignored, as in the reference.
+    servers: [{ url: 'https://api.example.com' }],
+    // Optional: the reference's `baseServerURL`, for relative server URLs.
+    baseServerUrl: 'https://example.com',
+  },
+})
+```
+
+Credentials stored in the description's security schemes are never printed; readers
+see the same placeholders the reference shows before they sign in. Other reference
+settings are not applied: a different default client, `preferredSecurityScheme` and
+configured security schemes still print the defaults. Relative servers use the URL
+the description was loaded from unless you provide a base URL explicitly. If neither
+is available, the sample uses a relative URL. The renderer omits a generated sample when the request needs an `externalValue` example.
+
 The package only generates Markdown. To produce HTML, pass the Markdown output to a
 Markdown renderer in your application.
 

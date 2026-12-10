@@ -1,7 +1,7 @@
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import { createDocumentRenderer } from './render-document'
-import { type OpenApiRenderOptions, selectDocument } from './select-document'
+import type { OpenApiRenderOptions } from './select-document'
 
 /**
  * Convert an OpenAPI document from the workspace store to Markdown in the browser.
@@ -11,4 +11,4 @@ import { type OpenApiRenderOptions, selectDocument } from './select-document'
 export const createMarkdownFromOpenApi = async (
   document: OpenApiDocument,
   options?: OpenApiRenderOptions,
-): Promise<string> => await createDocumentRenderer()(selectDocument(document, options), options)
+): Promise<string> => await createDocumentRenderer(document)(options)

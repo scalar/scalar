@@ -1,4 +1,6 @@
 // Re-export commonly used workspace-store helpers
+
+export { getCustomCodeSamples } from '@scalar/workspace-store/helpers/get-custom-code-samples'
 export { getResolvedRefDeep } from '@scalar/workspace-store/helpers/get-resolved-ref-deep'
 
 export { default as AsyncApiCodeExample } from './components/AsyncApiCodeExample.vue'
@@ -11,12 +13,11 @@ export { DEFAULT_CLIENT, type SelectedClientId, findClient, isClient, isSelected
 export { generateClientOptions, getCustomClientIds } from './helpers/generate-client-options'
 export { generateCodeSnippet, generateCodeSnippetWithPreview } from './helpers/generate-code-snippet'
 export { getClients } from './helpers/get-clients'
-export { getCustomCodeSamples } from './helpers/get-custom-code-samples'
 export { getGeneratedPayloadExample } from './helpers/get-generated-payload-example'
 export { getMessageExampleContent } from './helpers/get-message-example-content'
 export { getSecrets } from './helpers/get-secrets'
-export type { OperationToHarProps } from './helpers/operation-to-har/operation-to-har'
-export { operationToHar } from './helpers/operation-to-har/operation-to-har'
+export type { OperationToHarProps } from './helpers/operation-to-har'
+export { operationToHar } from './helpers/operation-to-har'
 export { type CreateCodeExampleOptions, createCodeExample } from './mount'
 export type { CreateAsyncApiCodeExampleOptions } from './mount-asyncapi'
 export type { ClientOption, ClientOptionGroup, CustomClientOption, CustomClientOptionGroup } from './types'

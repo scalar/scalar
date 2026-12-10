@@ -2,7 +2,7 @@ import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/stric
 
 import { type DocumentLoadOptions, loadDocument } from './load-document'
 import { createDocumentRenderer } from './render-document'
-import { type OpenApiRenderOptions, createDocumentLookup, selectDocument } from './select-document'
+import type { OpenApiRenderOptions } from './select-document'
 
 type AnyDocument = OpenApiDocument | Record<string, unknown> | string
 /** A resolved API description that can render multiple pages without loading it again. */
@@ -18,13 +18,7 @@ export const createOpenApiMarkdownRenderer = async (
   input: AnyDocument,
   options?: DocumentLoadOptions,
 ): Promise<OpenApiMarkdownRenderer> => {
-  const content = await loadDocument(input, options)
-
-  const renderDocument = createDocumentRenderer()
-  const lookup = createDocumentLookup(content)
-  const render = async (options?: OpenApiRenderOptions): Promise<string> =>
-    await renderDocument(selectDocument(content, options, lookup), options)
-  return { render }
+  return { render: createDocumentRenderer(await loadDocument(input, options)) }
 }
 
 /** Generate Markdown from an API description, optionally scoped to a single page. */

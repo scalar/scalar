@@ -171,6 +171,7 @@ import { freezeElement } from '@scalar/helpers/dom/freeze-element'
 import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import { type WorkspaceEventBus } from '@scalar/workspace-store/events'
+import { getCustomCodeSamples } from '@scalar/workspace-store/helpers/get-custom-code-samples'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import {
   getOperationExamples,
@@ -204,9 +205,8 @@ import { filterClientsByQuery } from '../helpers/filter-clients-by-query'
 import { findClient } from '../helpers/find-client'
 import { generateCodeSnippetWithPreview } from '../helpers/generate-code-snippet'
 import { getClients } from '../helpers/get-clients'
-import { getCustomCodeSamples } from '../helpers/get-custom-code-samples'
 import { getSecrets } from '../helpers/get-secrets'
-import { operationToHar } from '../helpers/operation-to-har/operation-to-har'
+import { operationToHar } from '../helpers/operation-to-har'
 import type {
   ClientOption,
   ClientOptionGroup,

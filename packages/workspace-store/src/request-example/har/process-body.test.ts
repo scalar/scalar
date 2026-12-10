@@ -1,15 +1,12 @@
 import { snippetz } from '@scalar/snippetz'
-import { createWorkspaceStore } from '@scalar/workspace-store/client'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { getExampleFromBody } from '@scalar/workspace-store/request-example'
-import { isOpenApiDocument } from '@scalar/workspace-store/schemas'
-import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
-import {
-  EncodingObjectSchema,
-  type SchemaObject,
-  SchemaObjectSchema,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { assert, describe, expect, it } from 'vitest'
+
+import { createWorkspaceStore } from '@/client'
+import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { getExampleFromBody } from '@/request-example/builder'
+import { isOpenApiDocument } from '@/schemas'
+import { coerceValue } from '@/schemas/typebox-coerce'
+import { EncodingObjectSchema, type SchemaObject, SchemaObjectSchema } from '@/schemas/v3.2/strict/openapi-document'
 
 import { processBody } from './process-body'
 

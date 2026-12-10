@@ -2,34 +2,30 @@ import { getStreamFormat } from '@scalar/helpers/http/is-streaming-content-type'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
 import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
-import type { HarRequest } from '@scalar/types/snippetz'
-import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { isFileSchema } from '@scalar/workspace-store/helpers/is-file-schema'
-import { serializeStreamExample } from '@scalar/workspace-store/helpers/serialize-stream-example'
-import { snapshotSchema } from '@scalar/workspace-store/helpers/snapshot-schema'
-import { unpackProxyObject } from '@scalar/workspace-store/helpers/unpack-proxy'
+import type { HarRequest, FormDataParam as Param } from '@scalar/types/snippetz'
+
+import { getExampleValue, getExplicitExampleText } from '@/helpers/get-example-value'
+import { getResolvedRef, mergeSiblingReferences } from '@/helpers/get-resolved-ref'
+import { isFileSchema } from '@/helpers/is-file-schema'
+import { serializeStreamExample } from '@/helpers/serialize-stream-example'
+import { snapshotSchema } from '@/helpers/snapshot-schema'
+import { unpackProxyObject } from '@/helpers/unpack-proxy'
 import {
-  buildRequestBody,
   coerceLeafValueToSchemaType,
   getExample,
   getExampleFromBody,
   getExampleFromSchema,
-  needsMultipartEncoding,
   resolveLeafSchema,
   serializeFormPropertyWithEncoding,
   serializeMultipartArray,
-  serializeMultipartBody,
-  usesAspNetFormNaming,
-} from '@scalar/workspace-store/request-example'
-import { resolve } from '@scalar/workspace-store/resolve'
-import type {
-  MediaTypeObject,
-  RequestBodyObject,
-  SchemaObject,
-} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { isArraySchema, isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import type { Param } from 'har-format'
+} from '@/request-example/builder'
+import { usesAspNetFormNaming } from '@/request-example/builder/body/aspnet-form-fields'
+import { needsMultipartEncoding } from '@/request-example/builder/body/build-multipart'
+import { buildRequestBody } from '@/request-example/builder/body/build-request-body'
+import { serializeMultipartBody } from '@/request-example/builder/body/encode-multipart-body'
+import { resolve } from '@/resolve'
+import type { MediaTypeObject, RequestBodyObject, SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
+import { isArraySchema, isObjectSchema } from '@/schemas/v3.2/strict/type-guards'
 
 import type { OperationToHarProps } from './operation-to-har'
 

@@ -24,7 +24,7 @@ import { type DocumentContext, formatOperationMethod, renderOperation } from './
 import { type SchemaView, type ShownSchema, createSchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
 import { getTagSections } from './render-tags'
-import type { OpenApiRenderOptions } from './select-document'
+import { type OpenApiRenderOptions, createDocumentLookup, selectDocument } from './select-document'
 
 const serialize = createMarkdownSerializer({
   bullet: '-',
@@ -78,13 +78,14 @@ const renderShownModel = async (
 }
 
 /** Build Markdown directly, retaining caches only for this immutable document snapshot. */
-export const createDocumentRenderer = (): ((
-  document: OpenApiDocument,
-  options?: OpenApiRenderOptions,
-) => Promise<string>) => {
+export const createDocumentRenderer = (
+  sourceDocument: OpenApiDocument,
+): ((options?: OpenApiRenderOptions) => Promise<string>) => {
   const descriptions = createDescriptionParser()
   const schemaRenderer = createSchemaRenderer()
-  return async (document, options = {}) => {
+  const lookup = createDocumentLookup(sourceDocument)
+  return async (options = {}) => {
+    const document = selectDocument(sourceDocument, options, lookup)
     const description = descriptions()
     const whole = [options.operation, options.webhook, options.model, options.tag, options.introduction].every(
       (selector) => selector === undefined,
@@ -311,6 +312,8 @@ export const createDocumentRenderer = (): ((
             examples,
             documentContext,
             level: single ? 1 : 3,
+            sourceDocument,
+            codeSamples: options.codeSamples,
           })),
         )
         await flush()

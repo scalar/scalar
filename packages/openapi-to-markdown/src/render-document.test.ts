@@ -142,7 +142,7 @@ describe('render-document', () => {
       paths: {},
     })
 
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
 
     expect(output.replaceAll('`', '')).toContain('Test API')
     expect(output.replaceAll('`', '')).toContain('OpenAPI Version:')
@@ -175,7 +175,7 @@ describe('render-document', () => {
       paths: {},
     })
 
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).toContain('Servers')
     expect(output.replaceAll('`', '')).toContain('https://test.com')
     expect(output.replaceAll('`', '')).toContain('Test server')
@@ -224,7 +224,7 @@ describe('render-document', () => {
         },
       },
     })
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).toContain('Operations')
     expect(output.replaceAll('`', '')).toContain('Get users')
     expect(output.replaceAll('`', '')).toContain('GET')
@@ -295,7 +295,7 @@ describe('render-document', () => {
       },
     })
 
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     const text = output.replaceAll('`', '')
 
     expect(text).toContain('## Path parameters\n\n- **reportId (required)**: string')
@@ -320,7 +320,7 @@ describe('render-document', () => {
         },
       },
     })
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).toContain('Deprecated')
     expect(output.replaceAll('`', '')).toContain('Deprecated operation')
   })
@@ -344,7 +344,7 @@ describe('render-document', () => {
       },
     })
 
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).not.toContain('Should not render')
     expect(output.replaceAll('`', '')).not.toContain('CONNECT')
     expect(output.replaceAll('`', '')).not.toContain('/tunnel')
@@ -365,7 +365,7 @@ describe('render-document', () => {
       },
       paths: {},
     })
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).toContain('Webhooks')
     expect(output.replaceAll('`', '')).toContain('New user webhook')
     expect(output.replaceAll('`', '')).toContain('newUser')
@@ -392,7 +392,7 @@ describe('render-document', () => {
       },
       paths: {},
     })
-    const output = await createDocumentRenderer()(content)
+    const output = await createDocumentRenderer(content)()
     expect(output.replaceAll('`', '')).toContain('Schemas')
     expect(output.replaceAll('`', '')).toContain('User')
     expect(output.replaceAll('`', '')).toContain('A user object')
