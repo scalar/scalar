@@ -9,9 +9,13 @@ import type {
   OperationObject,
   ResponseObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { assert, describe, expect, it } from 'vitest'
+import { ref } from 'vue'
 
 import { operationToHar } from '../../../code-example/helpers/operation-to-har/operation-to-har'
+import { REQUEST_BODY_COMPOSITION_INDEX_SYMBOL } from '../../../schema/request-body-composition-index'
+import Schema from '../../../schema/Schema.vue'
 import { getExampleContent } from './get-example-content'
 import { getResponseVariants } from './get-response-variants'
 import { getExampleResponseStatusCodes } from './has-response-content'
@@ -58,6 +62,77 @@ const getDefaultResponseExample = (
  * HTML reference generates, so the two stay in sync when either generator's options change.
  */
 describe('markdown-example-parity', () => {
+  it('uses the HTML request body selection for an allOf webhook payload', async () => {
+    const api = {
+      openapi: '3.2.0',
+      info: { title: 'Events', version: '1' },
+      webhooks: {
+        event: {
+          post: {
+            requestBody: {
+              content: {
+                'application/json': {
+                  schema: {
+                    allOf: [
+                      { description: 'Event payload' },
+                      {
+                        oneOf: [
+                          { type: 'null' },
+                          { type: 'object', properties: { id: { type: 'integer' } } },
+                          { type: 'string' },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    }
+    const store = createWorkspaceStore()
+    await store.addDocument({ name: 'events', document: api })
+    const document = store.workspace.documents.events as OpenApiDocument
+    const operation = getResolvedRef(getResolvedRef(document.webhooks?.event)?.post)
+    assert(operation)
+    const schema = getResolvedRef(getResolvedRef(operation.requestBody)?.content['application/json']?.schema)
+    assert(schema)
+
+    const selection = ref<Record<string, number>>({})
+    const wrapper = mount(Schema, {
+      props: {
+        schema,
+        name: 'Request body',
+        eventBus: null,
+        noncollapsible: true,
+        schemaContext: 'requestBody',
+        compositionPath: ['requestBody'],
+        options: {},
+      },
+      global: { provide: { [REQUEST_BODY_COMPOSITION_INDEX_SYMBOL as symbol]: selection } },
+    })
+    wrapper.unmount()
+    expect(selection.value['requestBody.0.oneOf']).toBe(0)
+
+    const payload = operationToHar({
+      operation,
+      method: 'post',
+      path: 'event',
+      openapiVersion: document.openapi,
+      requestBodyCompositionSelection: selection.value,
+    }).postData?.text
+    expect(payload).toBe('null')
+
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const markdown = await renderer.render({
+      webhook: { name: 'event', method: 'post' },
+      schemaReferences: { mode: 'linked', examples: 'generated' },
+    })
+    expect(markdown).toContain('```json\nnull\n```')
+  })
+
   it('prints every generated Galaxy example line that the HTML shows', async () => {
     // The HTML renders from the workspace store, so read its examples from the same document.
     const store = createWorkspaceStore()

@@ -89,7 +89,7 @@ describe('linked-examples', () => {
       operation: { path: '/users/{id}', method: 'put' },
       schemaReferences: generated,
     })
-    expect(page).not.toContain('**Example')
+    expect(page).not.toContain('**Generated example:**')
     expect(page).not.toContain('"nickname"')
   })
 
@@ -171,6 +171,47 @@ describe('linked-examples', () => {
     expect(page).toContain('"kind": null')
   })
 
+  it('seeds the indexed webhook selector for a choice inside allOf', async () => {
+    const schema = {
+      allOf: [
+        { description: 'Event payload' },
+        {
+          oneOf: [{ type: 'null' }, { type: 'object', properties: { id: { type: 'integer' } } }, { type: 'string' }],
+        },
+      ],
+    }
+    const api = document({}, { webhooks: { event: { post: { requestBody: { content: json(schema) } } } } })
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ webhook: { name: 'event', method: 'post' }, schemaReferences: generated })
+    expect(page).toContain('```json\nnull\n```')
+  })
+
+  it('generates the webhook payload when a named example has only metadata', async () => {
+    const api = document(
+      {},
+      {
+        webhooks: {
+          event: {
+            post: {
+              requestBody: {
+                content: {
+                  'application/json': {
+                    schema: { type: 'object', properties: { id: { type: 'integer' } } },
+                    examples: { first: { summary: 'An event' }, second: { value: false } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ webhook: { name: 'event', method: 'post' }, schemaReferences: generated })
+    expect(page).toContain('```json\n{\n  "id": 1\n}\n```')
+    expect(page).toContain('```json\nfalse\n```')
+  })
+
   it('shows a webhook payload for its first media type only, as the HTML does', async () => {
     const schema = { type: 'object', properties: { id: { type: 'integer' } } }
     const api = document(
@@ -191,23 +232,22 @@ describe('linked-examples', () => {
     expect(page).not.toContain('```xml')
   })
 
-  it('picks the first non-null variant of a root response union', async () => {
-    const api = document({
-      '/value': {
-        get: {
-          responses: {
-            '200': {
-              description: 'OK',
-              // An object-typed union would otherwise start from its first, null, variant.
-              content: json({
-                type: 'object',
-                anyOf: [{ type: 'null' }, { type: 'object', properties: { id: { type: 'integer' } } }],
-              }),
-            },
-          },
+  it.each([false, true])('picks the first non-null variant of a root response union (via alias: %s)', async (alias) => {
+    // An object-typed union would otherwise start from its first, null, variant.
+    const union = {
+      type: 'object',
+      anyOf: [{ type: 'null' }, { type: 'object', properties: { id: { type: 'integer' } } }],
+    }
+    const api = document(
+      {
+        '/value': {
+          get: { responses: { '200': { description: 'OK', content: json(alias ? reference('Alias') : union) } } },
         },
       },
-    })
+      {
+        components: { schemas: { Alias: { ...reference('Union'), description: 'An annotated alias' }, Union: union } },
+      },
+    )
     const renderer = await createOpenApiMarkdownRenderer(api)
     const page = await renderer.render({ operation: { path: '/value', method: 'get' }, schemaReferences: generated })
     expect(page).toContain('{\n  "id": 1\n}')
@@ -365,19 +405,26 @@ describe('linked-examples', () => {
     ).toStrictEqual({ value: 'null', lang: 'json' })
   })
 
-  it('reads a reference to a boolean schema the way the workspace store normalizes it', async () => {
+  it('follows a long chain of aliases to a boolean webhook schema', async () => {
     const api = document(
       {},
       {
         webhooks: {
           upload: { post: { requestBody: { content: { 'application/octet-stream': { schema: reference('Any') } } } } },
         },
-        components: { schemas: { Any: { $ref: '#/components/schemas/True' }, True: true } },
+        components: {
+          schemas: {
+            Any: reference('Alias0'),
+            ...Object.fromEntries(
+              Array.from({ length: 32 }, (_, index) => [`Alias${index}`, reference(`Alias${index + 1}`)]),
+            ),
+            Alias32: true,
+          },
+        },
       },
     )
     const renderer = await createOpenApiMarkdownRenderer(api)
     const page = await renderer.render({ webhook: { name: 'upload', method: 'post' }, schemaReferences: generated })
-    // Through a chain of references, too.
     expect(page).toContain('@filename')
   })
 
@@ -408,7 +455,7 @@ describe('linked-examples', () => {
     }
     const renderer = await createOpenApiMarkdownRenderer(api)
     const page = await renderer.render({ operation: { path: '/dense', method: 'get' }, schemaReferences: generated })
-    expect(page).not.toContain('**Example')
+    expect(page).not.toContain('**Generated example:**')
     expect(page).not.toContain('omitted')
   })
 
@@ -506,7 +553,7 @@ describe('linked-examples', () => {
     expect(example?.truncatedTo).toBe(undefined)
   })
 
-  it('getLinkedExample shows no payload for form or multipart bodies, as the HTML does', () => {
+  it('getLinkedExample omits generated form and multipart payloads', () => {
     const media = { schema: { type: 'object', properties: { a: { type: 'string' } } } } as const
     expect(getLinkedExample(media, 'multipart/form-data', { kind: 'payload', openapiVersion: '3.1.0' })).toBe(undefined)
     expect(getLinkedExample(media, 'multipart/mixed', { kind: 'payload', openapiVersion: '3.1.0' })).toBe(undefined)

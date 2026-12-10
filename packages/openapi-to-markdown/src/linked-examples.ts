@@ -5,11 +5,19 @@ import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { isObject } from '@scalar/helpers/object/is-object'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import {
+  followReferenceChain,
+  getResolvedRef,
+  mergeSchemaReferenceChain,
+} from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { isFileSchema } from '@scalar/workspace-store/helpers/is-file-schema'
 import { serializeStreamExample } from '@scalar/workspace-store/helpers/serialize-stream-example'
 import { getExampleFromSchema, getXmlBodyExample } from '@scalar/workspace-store/request-example'
-import type { MediaTypeObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  MediaTypeObject,
+  SchemaObject,
+  SchemaReferenceType,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 /**
  * Which example the HTML reference generates for a media type that has no authored one.
@@ -113,12 +121,18 @@ const binarySchemaMetadata = new Set([
   'xml',
 ])
 
+type CompositionSchema = SchemaReferenceType<SchemaObject> | boolean
+
+/** Read composition keywords across aliases without expanding the referenced schema graph. */
+const resolveCompositionSchema = (schema: CompositionSchema | undefined): SchemaObject | boolean | undefined =>
+  getResolvedRef(schema as SchemaObject | boolean | undefined, mergeSchemaReferenceChain)
+
 /**
  * The root union the response card picks a variant from, and its default variant.
  * Mirrors blocks `getResponseVariants`, which uses the first variant that is not `null`.
  */
 const getResponseCompositionSelection = (media: MediaTypeObject): Record<string, number> | undefined => {
-  const schema = getResolvedRef(media.schema ?? media.itemSchema, mergeSiblingReferences)
+  const schema = resolveCompositionSchema(media.schema ?? media.itemSchema)
   if (
     !isObject(schema) ||
     (Array.isArray(schema.examples) && schema.examples[0] !== undefined) ||
@@ -136,7 +150,10 @@ const getResponseCompositionSelection = (media: MediaTypeObject): Record<string,
   }
   // Boolean schemas are variants too; the HTML resolves them to schema objects.
   const options = variants.flatMap((variant, index) => {
-    const resolved: unknown = getResolvedRef(variant, mergeSiblingReferences)
+    if (getResolvedRef(variant) === undefined) {
+      return []
+    }
+    const resolved = resolveCompositionSchema(variant)
     return isObject(resolved) || typeof resolved === 'boolean' ? [{ index, resolved }] : []
   })
   if (options.length < 2) {
@@ -148,41 +165,81 @@ const getResponseCompositionSelection = (media: MediaTypeObject): Record<string,
   return { [composition]: selected.index }
 }
 
-/**
- * The HTML's request body schema seeds index 0 for each union it renders, before the payload is
- * generated. By default that is the root union and the unions of the root's own properties.
- */
-const getPayloadCompositionSelection = (schema: unknown): Record<string, number> => {
+/** Match the initial selections published by visible request body schema pickers. */
+const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): Record<string, number> => {
   const selection: Record<string, number> = {}
-  /**
-   * The HTML drops `null` branches before it renders a union, and renders one remaining branch
-   * as a plain nullable schema with no selector. Only a union left with two or more branches
-   * gets a selector, which seeds its index.
-   */
-  const seed = (value: unknown, path: string): void => {
-    const target = getResolvedRef(value as SchemaObject, mergeSiblingReferences)
+  const ancestors = new Set<CompositionSchema>()
+  const ancestorReferences = new Set<string>()
+  const isNonNull = (input: CompositionSchema): boolean => {
+    const resolved = resolveCompositionSchema(input)
+    return !isObject(resolved) || !('type' in resolved) || resolved.type !== 'null'
+  }
+  const seed = (
+    input: CompositionSchema,
+    path: string,
+    showProperties: boolean,
+    nextChoiceIndex?: () => number,
+  ): void => {
+    const reference = isObject(input) && '$ref' in input && typeof input.$ref === 'string' ? input.$ref : undefined
+    if (ancestors.has(input) || (reference !== undefined && ancestorReferences.has(reference))) {
+      return
+    }
+    const target = resolveCompositionSchema(input)
     if (!isObject(target)) {
       return
     }
+
+    ancestors.add(input)
+    if (reference !== undefined) {
+      ancestorReferences.add(reference)
+    }
     for (const keyword of ['oneOf', 'anyOf'] as const) {
-      const branches: unknown = target[keyword]
-      if (!Array.isArray(branches)) {
+      const branches = target[keyword]
+      if (!branches?.length) {
         continue
       }
-      const nonNull = branches.filter((branch) => {
-        const resolved: unknown = getResolvedRef(branch as SchemaObject, mergeSiblingReferences)
-        return !isObject(resolved) || resolved.type !== 'null'
-      })
-      if (nonNull.length >= 2) {
+      if (nextChoiceIndex) {
+        // allOf renders choice members in order with their own indexed paths.
+        const index = nextChoiceIndex()
+        const inherited = branches.some(
+          (branch) =>
+            isObject(branch) &&
+            '$ref' in branch &&
+            typeof branch.$ref === 'string' &&
+            ancestorReferences.has(branch.$ref),
+        )
+        if (!inherited) {
+          selection[`${path}.${index}.${keyword}`] = 0
+        }
+      } else if (branches.filter(isNonNull).length >= 2) {
+        // A direct nullable union with one remaining branch has no picker.
         selection[`${path}.${keyword}`] = 0
       }
     }
+
+    if (showProperties) {
+      if ('properties' in target) {
+        for (const [name, property] of Object.entries(target.properties ?? {})) {
+          seed(property, `${path}.${name}`, false)
+        }
+      }
+      // Root allOf members render inline. Named object properties can keep their members collapsed.
+      // The schema renderer flattens a lone allOf member before mounting its pickers.
+      const members = nextChoiceIndex ? target.allOf : target.allOf?.filter(isNonNull)
+      let choiceIndex = 0
+      const next = nextChoiceIndex ?? (members && members.length > 1 ? () => choiceIndex++ : undefined)
+      for (const member of members ?? []) {
+        seed(member, path, true, next)
+      }
+    }
+    ancestors.delete(input)
+    if (reference !== undefined) {
+      ancestorReferences.delete(reference)
+    }
   }
-  seed(schema, 'requestBody')
-  const resolved = getResolvedRef(schema as SchemaObject, mergeSiblingReferences)
-  const properties: unknown = isObject(resolved) && 'properties' in resolved ? resolved.properties : undefined
-  for (const [name, property] of Object.entries(isObject(properties) ? properties : {})) {
-    seed(property, `requestBody.${name}`)
+
+  if (schema) {
+    seed(schema, 'requestBody', true)
   }
   return selection
 }
@@ -371,11 +428,8 @@ export const getLinkedExample = (
     if (!isObject(schema)) {
       continue
     }
-    // Follow the whole reference chain; the store normalizes the boolean at its end.
-    let target: unknown = schema
-    for (let hops = 0; hops < 32 && isObject(target) && '$ref-value' in target; hops++) {
-      target = target['$ref-value']
-    }
+    // The store normalizes the boolean at the end of the chain.
+    const { value: target } = followReferenceChain(schema)
     if (typeof target === 'boolean') {
       // The response card merges a reference's own keywords onto its target; the payload drops them.
       const siblings =

@@ -369,8 +369,9 @@ const markdown = await renderer.render({
   as `4XX`, or `default`) gets the example the response card shows, with the same
   generator options, including the default variant of a root `oneOf` or `anyOf`.
 - A webhook page gets the payload of its first media type, formatted as the HTML
-  request card shows it. Multipart payloads, and `application/x-www-form-urlencoded`
-  ones, are left out, as the HTML shows none for them.
+  request card shows it. Markdown omits generated multipart payloads because their
+  boundaries vary between renders. It also omits generated
+  `application/x-www-form-urlencoded` form fields, which are represented as HAR parameters.
 - Parameters and headers stay authored-only, as in the HTML. So do operation request
   bodies: the HTML shows those only inside its generated code sample.
 - A response example over 100 lines, or over 8,192 characters and 29 lines, is cut to

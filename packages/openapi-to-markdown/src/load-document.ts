@@ -305,7 +305,7 @@ export const loadDocument = async (
   // upgraded before it reached us already records the version it was written in, so keep that one.
   const originalVersion = raw['x-original-oas-version']
   coerced['x-original-oas-version'] =
-    typeof originalVersion === 'string' && /^\d+\.\d+(?:\.\d+)?$/.test(originalVersion)
+    typeof originalVersion === 'string' && /^(?:2\.0|3\.\d+\.\d+)$/.test(originalVersion)
       ? originalVersion
       : declaredOpenapiVersion
   // Server URLs use the retrieval location even when the description declares a different $self.

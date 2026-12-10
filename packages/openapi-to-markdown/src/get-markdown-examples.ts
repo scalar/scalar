@@ -1,8 +1,14 @@
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
 import { isObject } from '@scalar/helpers/object/is-object'
+import { getExampleValue } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getExampleFromSchema, getXmlBodyExample } from '@scalar/workspace-store/request-example'
-import type { MediaTypeObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  ExampleObject,
+  MediaTypeObject,
+  ReferenceType,
+  SchemaObject,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 import { type LinkedExample, type LinkedExampleSettings, getLinkedExample } from './linked-examples'
 
@@ -162,10 +168,17 @@ export const getMarkdownExamples = (
       }
       return []
     })
-    // The HTML opens on the first named example. When that one cannot be resolved, it shows a
-    // generated example instead, and its picker still offers the others.
-    if (linkedExample && getResolvedRef(examples[0]![1]) === undefined) {
-      return [...getGeneratedLinkedExample(source, mediaType, linkedExample), ...authored]
+    if (linkedExample) {
+      const firstExample = getResolvedRef(examples[0]![1] as ReferenceType<ExampleObject>)
+      // The response card falls back on unresolved examples. The webhook HAR builder also
+      // falls back when a named example has metadata but does not supply a payload.
+      const needsPayload =
+        linkedExample.kind === 'payload' &&
+        firstExample?.externalValue === undefined &&
+        getExampleValue(firstExample) === undefined
+      if (firstExample === undefined || needsPayload) {
+        return [...getGeneratedLinkedExample(source, mediaType, linkedExample), ...authored]
+      }
     }
     return authored
   }

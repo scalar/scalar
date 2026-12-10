@@ -182,12 +182,13 @@ describe('load-document', () => {
   it('keeps the version a document recorded before it was upgraded', async () => {
     const info = { title: 'Versions', version: '1' }
     expect((await loadDocument({ openapi: '3.0.3', info, paths: {} }))['x-original-oas-version']).toBe('3.0.3')
-    const upgraded = await loadDocument({ openapi: '3.2.0', 'x-original-oas-version': '3.0.3', info, paths: {} })
-    expect(upgraded['x-original-oas-version']).toBe('3.0.3')
-    // A marker that is not a version falls back to the declared one.
-    for (const marker of ['', 'latest']) {
-      const marked = await loadDocument({ openapi: '3.1.0', 'x-original-oas-version': marker, info, paths: {} })
-      expect(marked['x-original-oas-version']).toBe('3.1.0')
+    for (const marker of ['2.0', '3.0.3']) {
+      const upgraded = await loadDocument({ openapi: '3.2.0', 'x-original-oas-version': marker, info, paths: {} })
+      expect(upgraded['x-original-oas-version']).toBe(marker)
+    }
+    for (const marker of ['', 'latest', '3.2', '4.0.0']) {
+      const marked = await loadDocument({ openapi: '3.2.0', 'x-original-oas-version': marker, info, paths: {} })
+      expect(marked['x-original-oas-version']).toBe('3.2.0')
     }
   })
 
@@ -214,6 +215,10 @@ describe('load-document', () => {
     expect(await current.render(selection)).toContain('serialized-value')
     const upgraded = await createOpenApiMarkdownRenderer({ ...api, 'x-original-oas-version': '3.0.3' })
     expect(await upgraded.render(selection)).not.toContain('serialized-value')
+
+    const incomplete = await createOpenApiMarkdownRenderer({ ...api, 'x-original-oas-version': '3.2' })
+    expect(await incomplete.render(selection)).toContain('serialized-value')
+    expect(await incomplete.render({ operation: selection.operation })).toContain('serialized-value')
   })
 
   it('retains optional discriminator semantics instead of inventing a default mapping', async () => {
