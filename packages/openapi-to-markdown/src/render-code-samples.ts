@@ -1,5 +1,6 @@
 import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { createAuthStore } from '@scalar/workspace-store/entities/auth'
 import { getPathItemServerTarget } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { generateCodeSample } from '@scalar/workspace-store/helpers/generate-code-sample'
@@ -22,6 +23,7 @@ import {
 } from '@scalar/workspace-store/request-example'
 import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/operation'
 import type {
+  MediaTypeObject,
   OpenApiDocument,
   OperationObject,
   PathItemObject,
@@ -94,7 +96,7 @@ const getSecuritySchemes = (document: OpenApiDocument): Record<string, SecurityS
 /** The server the reference's code example uses for this operation. */
 const getServer = (
   document: OpenApiDocument,
-  pathItem: PathItemObject,
+  path: string,
   operation: OperationObject,
   { servers, baseServerUrl }: Settings,
 ): ServerObject | null => {
@@ -107,13 +109,28 @@ const getServer = (
   // Configured servers replace the description's, so operation and path servers no longer apply.
   const scope = getOperationServerScope({
     configuredServers: servers,
-    pathItem: getPathItemServerTarget(pathItem),
+    // The original reference chain identifies the owner of the list and its selection.
+    pathItem: getPathItemServerTarget(getOwnEntry(document.paths, path)),
     operation,
   })
   if (scope.type === 'document') {
     return getSelectedServer(document, null, servers ?? null, getServers(servers ?? document.servers, options))
   }
   return prepareServerSelection(scope.target, options)
+}
+
+/** Resolve the media type used by the sample while leaving the source description untouched. */
+const resolveSampleContent = <T extends { content?: Record<string, MediaTypeObject> }>(
+  object: T,
+  openapiVersion: string,
+): T => {
+  const media = getFirstMediaType(object.content)
+  if (!media || !('$ref' in media[1])) {
+    return object
+  }
+  const [type, reference] = media
+  const resolved = resolveMediaType(reference, openapiVersion)
+  return resolved === reference ? object : { ...object, content: { ...object.content, [type]: resolved } }
 }
 
 /** Status codes and `default`, the keys the reference lists responses under. */
@@ -209,19 +226,15 @@ const generateSample = (
   document: OpenApiDocument,
   path: string,
   method: string,
-  pathItem: PathItemObject,
   operation: OperationObject,
   settings: Settings,
   openapiVersion: string,
 ): string | undefined => {
   const example = getExampleKey(operation, openapiVersion)
-  // The reference fetches external examples before printing them; Markdown cannot, so it shows
-  // nothing rather than empty or generated values under that example's name.
-  if (
-    getOperationExamples(operation, example).some(
-      (selected) => selected?.value === undefined && !!selected?.externalValue,
-    )
-  ) {
+  const [bodyExample, ...parameterExamples] = getOperationExamples(operation, example)
+  // A disabled parameter stays out of the request even if its external example is available.
+  const usedExamples = [bodyExample, ...parameterExamples.filter((selected) => selected?.['x-disabled'] !== true)]
+  if (usedExamples.some((selected) => selected?.value === undefined && !!selected?.externalValue)) {
     return undefined
   }
   const result = generateCodeSample(
@@ -231,7 +244,7 @@ const generateSample = (
       method,
       path,
       example,
-      server: getServer(document, pathItem, operation, settings),
+      server: getServer(document, path, operation, settings),
       securitySchemes: filterSelectedSecurity(document, operation, undefined, undefined, getSecuritySchemes(document)),
       includeDefaultHeaders: false,
       // Optional parameters stay out of the sample unless the description turns them on.
@@ -268,16 +281,20 @@ export const renderCodeSamples = (
     return []
   }
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
-  const request = { ...operation, parameters: combineParams(pathItem.parameters, operation.parameters) }
-  const body = getResolvedRef(request.requestBody)
-  const media = getFirstMediaType(body?.content)
-  // The named example selector and HAR converter both need the selected media type's payload.
-  if (body && media && '$ref' in media[1]) {
-    const [type, reference] = media
-    const resolved = resolveMediaType(reference, openapiVersion)
-    if (resolved !== reference) {
-      request.requestBody = { ...body, content: { ...body.content, [type]: resolved } }
+  const parameters = combineParams(pathItem.parameters, operation.parameters)?.map((reference) => {
+    const parameter = getResolvedRef(reference)
+    if (!parameter || !('content' in parameter)) {
+      return reference
     }
+    const resolved = resolveSampleContent(parameter, openapiVersion)
+    return resolved === parameter ? reference : resolved
+  })
+  const body = getResolvedRef(operation.requestBody)
+  const resolvedBody = body && resolveSampleContent(body, openapiVersion)
+  const request = {
+    ...operation,
+    parameters,
+    requestBody: resolvedBody === body ? operation.requestBody : resolvedBody,
   }
   const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(
     groupSamples(custom),
@@ -293,7 +310,7 @@ export const renderCodeSamples = (
   if (!authored.length && codeSamples) {
     let source: string | undefined
     try {
-      source = generateSample(document, path, method, pathItem, request, codeSamples, openapiVersion)
+      source = generateSample(document, path, method, request, codeSamples, openapiVersion)
     } catch {
       // One operation the generator cannot handle must not cost the rest of the page.
       source = undefined

@@ -244,6 +244,7 @@ export const loadDocument = async (
   // In-memory input has no retrieval URI. Keep the fallback directory's trailing separator
   // so relative identities resolve inside it rather than alongside it.
   const retrievalUri = origin ?? `${resolve(options.basePath ?? '.')}${sep}`
+  const referenceOrigin = origin ?? (options.basePath === undefined ? undefined : retrievalUri)
   const entryIdentity = resolveNodeOpenApiDocument(raw, retrievalUri)
   // Upgrade before indexing so reference resolution sees one consistent dialect.
   const declaredOpenapiVersion = typeof raw.openapi === 'string' ? raw.openapi : '2.0'
@@ -261,7 +262,7 @@ export const loadDocument = async (
       plugins: [...loader.plugins, codeSampleSources()],
       // Example payloads can contain literal $ref keys.
       traversal: 'document',
-      origin,
+      origin: referenceOrigin,
       treeShake: false,
       urlMap: isThreeTwo,
       hooks: {
@@ -279,11 +280,7 @@ export const loadDocument = async (
       schemas.set(entryIdentity.baseUri, '')
     }
   } else {
-    await loadCodeSampleSources(
-      document,
-      origin ?? (options.basePath === undefined ? '/' : retrievalUri),
-      loader.plugins,
-    )
+    await loadCodeSampleSources(document, referenceOrigin ?? '/', loader.plugins)
   }
 
   // URI requirements are not $ref fields, so they need the same alias pass as the workspace store.

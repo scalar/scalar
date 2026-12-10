@@ -204,7 +204,7 @@ see the same placeholders the reference shows before they sign in. Other referen
 settings are not applied: a different default client, `preferredSecurityScheme` and
 configured security schemes still print the defaults. Relative servers use the URL
 the description was loaded from unless you provide a base URL explicitly. If neither
-is available, the sample uses a relative URL. Examples given by `externalValue` produce no sample.
+is available, the sample uses a relative URL. The renderer omits a generated sample when the request needs an `externalValue` example.
 
 The package only generates Markdown. To produce HTML, pass the Markdown output to a
 Markdown renderer in your application.

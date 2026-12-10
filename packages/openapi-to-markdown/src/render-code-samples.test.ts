@@ -29,29 +29,44 @@ describe('render-code-samples', () => {
     expect(markdown).toContain('**shell:**\n\n```shell\ncurl https://example.com/apis\n```')
   })
 
-  it.each(['entry document', 'external path item'])('loads a referenced code file from the %s', async (location) => {
-    const basePath = await mkdtemp(join(tmpdir(), 'markdown-code-samples-'))
-    try {
-      const codeSource = 'console.log("$ref stays literal")'
-      const input = document({ 'x-codeSamples': [{ lang: 'javascript', source: { $ref: './list.js' } }] })
-      const entry = join(basePath, 'openapi.json')
-      if (location === 'external path item') {
-        const pathItems = join(basePath, 'paths')
-        await mkdir(pathItems)
-        await writeFile(join(pathItems, 'list.js'), codeSource)
-        await writeFile(join(pathItems, 'list.json'), JSON.stringify((input.paths as Record<string, unknown>)['/apis']))
-        input.paths = { '/apis': { $ref: './paths/list.json' } }
-      } else {
-        await writeFile(join(basePath, 'list.js'), codeSource)
-      }
-      await writeFile(entry, JSON.stringify(input))
+  it.each(['entry document', 'external path item', 'in-memory object', 'inline JSON'] as const)(
+    'loads a referenced code file from the %s',
+    async (location) => {
+      const basePath = await mkdtemp(join(tmpdir(), 'markdown-code-samples-'))
+      try {
+        const codeSource = 'console.log("$ref stays literal")'
+        const input = document({ 'x-codeSamples': [{ lang: 'javascript', source: { $ref: './list.js' } }] })
+        const entry = join(basePath, 'openapi.json')
+        if (location === 'external path item') {
+          const pathItems = join(basePath, 'paths')
+          await mkdir(pathItems)
+          await writeFile(join(pathItems, 'list.js'), codeSource)
+          await writeFile(
+            join(pathItems, 'list.json'),
+            JSON.stringify((input.paths as Record<string, unknown>)['/apis']),
+          )
+          input.paths = { '/apis': { $ref: './paths/list.json' } }
+        } else {
+          await writeFile(join(basePath, 'list.js'), codeSource)
+        }
+        await writeFile(entry, JSON.stringify(input))
 
-      const markdown = await createMarkdownFromOpenApi(entry, { codeSamples: {}, documentLoading: { basePath } })
-      expect(markdown).toContain(['```javascript', codeSource, '```'].join('\n'))
-    } finally {
-      await rm(basePath, { recursive: true, force: true })
-    }
-  })
+        const inputs = {
+          'entry document': entry,
+          'external path item': entry,
+          'in-memory object': input,
+          'inline JSON': JSON.stringify(input),
+        }
+        const markdown = await createMarkdownFromOpenApi(inputs[location], {
+          codeSamples: {},
+          documentLoading: { basePath },
+        })
+        expect(markdown).toContain(['```javascript', codeSource, '```'].join('\n'))
+      } finally {
+        await rm(basePath, { recursive: true, force: true })
+      }
+    },
+  )
 
   it('prefers SDK samples over generic ones, like the API reference', async () => {
     const markdown = await createMarkdownFromOpenApi(
@@ -416,6 +431,29 @@ describe('render-code-samples', () => {
       expect(await createMarkdownFromOpenApi(withExternal, { codeSamples: {} })).not.toContain('curl')
     })
 
+    it('prints cURL when the external parameter example is explicitly disabled', async () => {
+      const input = api({
+        security: [],
+        paths: {
+          '/bookings': {
+            get: {
+              parameters: [
+                {
+                  name: 'filter',
+                  in: 'query',
+                  schema: { type: 'string' },
+                  examples: { remote: { externalValue: 'https://example.com/filter.txt', 'x-disabled': true } },
+                },
+              ],
+              responses: { '200': { description: 'OK' } },
+            },
+          },
+        },
+      })
+      const markdown = await createMarkdownFromOpenApi(input, { codeSamples: {} })
+      expect(markdown).toContain('curl https://api.example.com/v1/bookings\n')
+    })
+
     it('follows the selected server, also on a single operation page', async () => {
       const document = api({
         servers: [{ url: 'https://a.example.com' }, { url: 'https://b.example.com' }],
@@ -448,6 +486,37 @@ describe('render-code-samples', () => {
       expect(markdown).toContain('curl https://api.example.com/bookings')
       expect(markdown).not.toContain('https://backup.example.com/bookings')
     })
+
+    it.each([{}, { operation: { path: '/bookings', method: 'get' } }] as const)(
+      'uses the selection on the referenced path item that owns the servers with selector %j',
+      async (selector) => {
+        const input = api({
+          openapi: '3.2.0',
+          security: [],
+          paths: {
+            '/bookings': {
+              $ref: '#/components/pathItems/Bookings',
+              'x-scalar-selected-server': 'https://backup.example.com',
+            },
+          },
+          components: {
+            pathItems: {
+              Bookings: {
+                servers: [
+                  { url: 'https://default.example.com' },
+                  { url: 'https://selected.example.com' },
+                  { url: 'https://backup.example.com' },
+                ],
+                'x-scalar-selected-server': 'https://selected.example.com',
+                get: { responses: { '200': { description: 'OK' } } },
+              },
+            },
+          },
+        })
+        const markdown = await createMarkdownFromOpenApi(input, { ...selector, codeSamples: {} })
+        expect(markdown).toContain('curl https://selected.example.com/bookings\n')
+      },
+    )
 
     it.each([
       { samples: {}, line: "--data 'target-payload'" },
@@ -482,6 +551,36 @@ describe('render-code-samples', () => {
       }
       const markdown = await createMarkdownFromOpenApi(input, { codeSamples: {} })
       expect(markdown).toContain(line)
+    })
+
+    it('prints a required query parameter whose content references a reusable media type', async () => {
+      const input = api({
+        openapi: '3.2.0',
+        security: [],
+        paths: {
+          '/bookings': {
+            get: {
+              parameters: [{ $ref: '#/components/parameters/Filter' }],
+              responses: { '200': { description: 'OK' } },
+            },
+          },
+        },
+        components: {
+          parameters: {
+            Filter: {
+              name: 'filter',
+              in: 'query',
+              required: true,
+              content: { 'text/plain': { $ref: '#/components/mediaTypes/Filter' } },
+            },
+          },
+          mediaTypes: {
+            Filter: { examples: { exact: { dataValue: 'somewhere' } } },
+          },
+        },
+      })
+      const markdown = await createMarkdownFromOpenApi(input, { codeSamples: {} })
+      expect(markdown).toContain("curl 'https://api.example.com/v1/bookings?filter=somewhere'\n")
     })
 
     it('includes path item parameters', async () => {
