@@ -124,7 +124,16 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, exampleBudget, level = 3, sourceDocument, codeSamples }: RenderContext,
+  {
+    description,
+    schemas,
+    examples,
+    documentContext,
+    exampleBudget,
+    level = 3,
+    sourceDocument,
+    codeSamples,
+  }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
