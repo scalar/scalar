@@ -114,7 +114,7 @@ Yes. Pagination is documented as an `await foreach` over `page.Paginate()`. Conf
 
 <scalar-detail title="How do I try the C# output?">
 
-Add the C# target in the dashboard. It gets a preview repository with the generated code, README, and `api.md`, and every target is free during your trial.
+Add the C# target in the dashboard and open **View code** to read the generated code, README, and `api.md`. Every target is free during your trial.
 
 </scalar-detail>
 

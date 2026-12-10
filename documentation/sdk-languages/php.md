@@ -118,7 +118,7 @@ Loop over the page with `foreach`, or call `pagingEachItem()`. For page-level co
 
 <scalar-detail title="Can I see the PHP output before committing?">
 
-Yes. Adding the PHP target creates a preview repository with the generated code, README, and `api.md`, and every target is free during your trial.
+Yes. Add the PHP target and open **View code** to read the generated code, README, and `api.md`. Every target is free during your trial.
 
 </scalar-detail>
 

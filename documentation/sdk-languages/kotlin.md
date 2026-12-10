@@ -22,7 +22,7 @@ What is documented for the Kotlin target today:
 - **Authentication from your security schemes.** API keys, HTTP Basic and Bearer, OAuth 2.0, and OIDC, with an environment variable default for each credential.
 - **Docs for humans and agents.** A generated README, an `api.md` of every method, and an Agent Skill in `SKILL.md`.
 
-Beyond that, judge the preview by the things that make a Kotlin client feel native: nullable types for optional fields rather than wrapper objects, named and default arguments where Java would need a builder, and an API that reads naturally from coroutine code. Those are the questions worth asking of any Kotlin SDK, ours included, and the preview repository is where you answer them.
+Beyond that, judge the preview by the things that make a Kotlin client feel native: nullable types for optional fields rather than wrapper objects, named and default arguments where Java would need a builder, and an API that reads naturally from coroutine code. Those are the questions worth asking of any Kotlin SDK, ours included, and the generated code is where you answer them.
 
 ## Configure the target
 
@@ -101,7 +101,7 @@ Multiplatform is not a documented option of the Kotlin target today. If you need
 
 <scalar-detail title="Can I see generated Kotlin code before paying?">
 
-Yes. Every target gets a preview repository as soon as you add it, and every target is free during your trial. Generate one from your own OpenAPI document and read the code.
+Yes. Every target's code is readable in the SDK studio as soon as its first build finishes, and every target is free during your trial. Generate one from your own OpenAPI document and read the code.
 
 </scalar-detail>
 
