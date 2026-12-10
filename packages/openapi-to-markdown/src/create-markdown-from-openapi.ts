@@ -20,7 +20,7 @@ export const createOpenApiMarkdownRenderer = async (
 ): Promise<OpenApiMarkdownRenderer> => {
   const content = await loadDocument(input, options)
 
-  const renderDocument = createDocumentRenderer()
+  const renderDocument = createDocumentRenderer(content)
   const lookup = createDocumentLookup(content)
   const render = async (options?: OpenApiRenderOptions): Promise<string> =>
     await renderDocument(selectDocument(content, options, lookup), options)

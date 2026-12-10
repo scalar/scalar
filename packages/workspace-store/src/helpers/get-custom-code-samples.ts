@@ -1,6 +1,23 @@
 import type { XCodeSample, XLanguageExample, XReadmeCodeSample } from '@/schemas/extensions/operation'
 import type { OperationObject } from '@/schemas/v3.2/strict/openapi-document'
 
+/** Identity shared by the variants of a linked sample in the reference picker and Markdown. */
+export const getLinkedCodeSampleKey = (sample: XCodeSample): string =>
+  JSON.stringify([
+    (sample.lang || 'plaintext').toLowerCase(),
+    sample.label ?? '',
+    typeof sample.group === 'string' ? sample.group.trim() : '',
+  ])
+
+/** Prefer the sample for the active media type, then the sample shared across media types. */
+export const selectLinkedCodeSample = (
+  samples: readonly XCodeSample[],
+  example: string | undefined,
+  mediaType: string | undefined,
+): XCodeSample | undefined =>
+  samples.find((sample) => sample.example === example && sample.contentType === mediaType) ??
+  samples.find((sample) => sample.example === example && sample.contentType === undefined)
+
 /** Turns a `{ language: source }` map (x-stainless-snippets) into code samples. */
 const fromSnippetMap = (snippets: Record<string, string> | undefined, label?: string): XCodeSample[] =>
   Object.entries(snippets ?? {}).map(([lang, source]) => ({ lang, source, ...(label ? { label } : {}) }))

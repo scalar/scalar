@@ -179,7 +179,8 @@ one tag still exports only that tag and its directly tagged operations.
 
 Each operation shows the code samples its description ships with (`x-codeSamples`,
 `x-scalar-examples`, `x-stainless-snippets` and the ReadMe and Stainless formats), the
-same ones the API reference offers. Webhooks have none.
+same ones the API reference offers. Code files referenced by a sample use the same
+loading permissions as the API description. Webhooks have none.
 
 To also show the request the API reference prints for operations without their own
 samples, pass `codeSamples`. It prints the request with cURL, the reference's default
@@ -201,8 +202,9 @@ const markdown = await createMarkdownFromOpenApi(document, {
 Credentials stored in the description's security schemes are never printed; readers
 see the same placeholders the reference shows before they sign in. Other reference
 settings are not applied: a different default client, `preferredSecurityScheme` and
-configured security schemes still print the defaults. Without a base URL, relative
-servers print a relative URL, and examples given by `externalValue` produce no sample.
+configured security schemes still print the defaults. Relative servers use the URL
+the description was loaded from unless you provide a base URL explicitly. If neither
+is available, the sample uses a relative URL. Examples given by `externalValue` produce no sample.
 
 The package only generates Markdown. To produce HTML, pass the Markdown output to a
 Markdown renderer in your application.

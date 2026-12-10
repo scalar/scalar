@@ -1,8 +1,13 @@
+import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { createAuthStore } from '@scalar/workspace-store/entities/auth'
 import { getPathItemServerTarget } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { generateCodeSample } from '@scalar/workspace-store/helpers/generate-code-sample'
-import { getCustomCodeSamples } from '@scalar/workspace-store/helpers/get-custom-code-samples'
+import {
+  getCustomCodeSamples,
+  getLinkedCodeSampleKey,
+  selectLinkedCodeSample,
+} from '@scalar/workspace-store/helpers/get-custom-code-samples'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { getOperationExamples } from '@scalar/workspace-store/helpers/operation-examples'
 import {
@@ -25,6 +30,7 @@ import type {
 import type { Heading, RootContent } from 'mdast'
 
 import { heading, paragraph, strong, text } from './markdown-nodes'
+import { resolveMediaType } from './render-operation-details'
 import type { CodeSampleOptions } from './select-document'
 
 type Settings = NonNullable<CodeSampleOptions['codeSamples']>
@@ -117,17 +123,18 @@ const isResponseKey = (key: string): boolean => key === 'default' || /^[1-5](?:\
  * The request example the reference starts with: the first response example's key when the
  * request shares it, otherwise the first request body example.
  */
-const getExampleKey = (operation: OperationObject): string => {
-  const content = getResolvedRef(operation.requestBody)?.content ?? {}
-  const bodyExamples = Object.keys(content[Object.keys(content)[0] ?? '']?.examples ?? {})
+const getExampleKey = (operation: OperationObject, openapiVersion: string): string => {
+  const body = getFirstMediaType(getResolvedRef(operation.requestBody)?.content)?.[1]
+  const bodyExamples = Object.keys(body?.examples ?? {})
   const keys = new Set(bodyExamples)
   for (const reference of operation.parameters ?? []) {
     const parameter = getResolvedRef(reference)
     if (!parameter) {
       continue
     }
-    const media = 'content' in parameter ? Object.values(parameter.content ?? {})[0] : undefined
-    for (const key of Object.keys({ ...getResolvedRef(media)?.examples, ...parameter.examples })) {
+    const media = 'content' in parameter ? getFirstMediaType(parameter.content)?.[1] : undefined
+    const examples = media ? resolveMediaType(media, openapiVersion).examples : undefined
+    for (const key of Object.keys({ ...examples, ...parameter.examples })) {
       keys.add(key)
     }
   }
@@ -136,9 +143,10 @@ const getExampleKey = (operation: OperationObject): string => {
     .filter(isResponseKey)
     .sort()
     .find((code) => getResolvedRef(responses[code]))
-  const responseContent = status ? (getResolvedRef(responses[status])?.content ?? {}) : {}
-  const responseMedia = getResolvedRef(responseContent[Object.keys(responseContent)[0] ?? ''])
-  const responseExample = Object.keys(responseMedia?.examples ?? {})[0]
+  const response = status ? getResolvedRef(responses[status]) : undefined
+  const responseMedia = getFirstMediaType(response?.content)?.[1]
+  const responseExamples = responseMedia ? resolveMediaType(responseMedia, openapiVersion).examples : undefined
+  const responseExample = Object.keys(responseExamples ?? {})[0]
   if (responseExample && keys.has(responseExample)) {
     return responseExample
   }
@@ -161,13 +169,16 @@ const groupSamples = ({ label, samples }: ReturnType<typeof getCustomCodeSamples
  * shows the sample for the example on display. Keep that one, in the position of the group's first
  * sample, and drop the group when none matches, as the reference shows no sample then.
  */
-const pickLinkedSamples = (samples: XCodeSample[], operation: OperationObject): XCodeSample[] => {
+const pickLinkedSamples = (
+  samples: XCodeSample[],
+  operation: OperationObject,
+  openapiVersion: string,
+): XCodeSample[] => {
   if (!samples.some((sample) => sample.example !== undefined)) {
     return samples
   }
-  const content = getResolvedRef(operation.requestBody)?.content ?? {}
-  const mediaType = Object.keys(content)[0]
-  const exampleKey = getExampleKey(operation)
+  const mediaType = getFirstMediaType(getResolvedRef(operation.requestBody)?.content)?.[0]
+  const exampleKey = getExampleKey(operation, openapiVersion)
   const groups = new Map<string, XCodeSample[]>()
   const order: (XCodeSample | string)[] = []
   for (const sample of samples) {
@@ -175,25 +186,20 @@ const pickLinkedSamples = (samples: XCodeSample[], operation: OperationObject): 
       order.push(sample)
       continue
     }
-    const group = JSON.stringify([
-      (sample.lang || 'plaintext').toLowerCase(),
-      sample.label ?? '',
-      typeof sample.group === 'string' ? sample.group.trim() : '',
-    ])
-    if (!groups.has(group)) {
-      groups.set(group, [])
-      order.push(group)
+    const key = getLinkedCodeSampleKey(sample)
+    const group = groups.get(key)
+    if (group) {
+      group.push(sample)
+    } else {
+      groups.set(key, [sample])
+      order.push(key)
     }
-    groups.get(group)!.push(sample)
   }
   return order.flatMap((entry) => {
     if (typeof entry !== 'string') {
       return [entry]
     }
-    const members = groups.get(entry) ?? []
-    const match =
-      members.find((sample) => sample.example === exampleKey && sample.contentType === mediaType) ??
-      members.find((sample) => sample.example === exampleKey && sample.contentType === undefined)
+    const match = selectLinkedCodeSample(groups.get(entry) ?? [], exampleKey, mediaType)
     return match ? [match] : []
   })
 }
@@ -206,30 +212,31 @@ const generateSample = (
   pathItem: PathItemObject,
   operation: OperationObject,
   settings: Settings,
+  openapiVersion: string,
 ): string | undefined => {
-  // The reference prints path item parameters together with the operation's own.
-  const merged = { ...operation, parameters: combineParams(pathItem.parameters, operation.parameters) }
-  const example = getExampleKey(merged)
+  const example = getExampleKey(operation, openapiVersion)
   // The reference fetches external examples before printing them; Markdown cannot, so it shows
   // nothing rather than empty or generated values under that example's name.
   if (
-    getOperationExamples(merged, example).some((selected) => selected?.value === undefined && !!selected?.externalValue)
+    getOperationExamples(operation, example).some(
+      (selected) => selected?.value === undefined && !!selected?.externalValue,
+    )
   ) {
     return undefined
   }
   const result = generateCodeSample(
     {
       clientId: DEFAULT_CLIENT,
-      operation: merged,
+      operation,
       method,
       path,
       example,
       server: getServer(document, pathItem, operation, settings),
-      securitySchemes: filterSelectedSecurity(document, merged, undefined, undefined, getSecuritySchemes(document)),
+      securitySchemes: filterSelectedSecurity(document, operation, undefined, undefined, getSecuritySchemes(document)),
       includeDefaultHeaders: false,
       // Optional parameters stay out of the sample unless the description turns them on.
       defaultDisabledParameters: true,
-      openapiVersion: document['x-original-oas-version'] || document.openapi,
+      openapiVersion,
       jsonSchemaDialect: document.jsonSchemaDialect,
     },
     true,
@@ -257,10 +264,26 @@ export const renderCodeSamples = (
 ): RootContent[] => {
   const custom = getCustomCodeSamples(operation)
   const authored = custom.samples
-  const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(groupSamples(custom), {
-    ...operation,
-    parameters: combineParams(pathItem.parameters, operation.parameters),
-  }).filter(
+  if (!authored.length && !codeSamples) {
+    return []
+  }
+  const openapiVersion = document['x-original-oas-version'] ?? document.openapi
+  const request = { ...operation, parameters: combineParams(pathItem.parameters, operation.parameters) }
+  const body = getResolvedRef(request.requestBody)
+  const media = getFirstMediaType(body?.content)
+  // The named example selector and HAR converter both need the selected media type's payload.
+  if (body && media && '$ref' in media[1]) {
+    const [type, reference] = media
+    const resolved = resolveMediaType(reference, openapiVersion)
+    if (resolved !== reference) {
+      request.requestBody = { ...body, content: { ...body.content, [type]: resolved } }
+    }
+  }
+  const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(
+    groupSamples(custom),
+    request,
+    openapiVersion,
+  ).filter(
     // The loader coerces malformed entries to an empty source, which has nothing to show.
     (sample): sample is typeof sample & { source: string } =>
       typeof sample.source === 'string' && !!sample.source.trim(),
@@ -270,7 +293,7 @@ export const renderCodeSamples = (
   if (!authored.length && codeSamples) {
     let source: string | undefined
     try {
-      source = generateSample(document, path, method, pathItem, operation, codeSamples)
+      source = generateSample(document, path, method, pathItem, request, codeSamples, openapiVersion)
     } catch {
       // One operation the generator cannot handle must not cost the rest of the page.
       source = undefined

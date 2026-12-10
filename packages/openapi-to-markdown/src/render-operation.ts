@@ -1,5 +1,6 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { isObject } from '@scalar/helpers/object/is-object'
+import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
   OpenApiDocument,
@@ -36,6 +37,8 @@ type RenderContext = {
   documentContext?: DocumentContext
   /** The heading level of the operation title: 1 on its own page, 3 inside a document. */
   level?: number
+  /** The source keeps server and security inheritance intact when rendering a selected page. */
+  sourceDocument?: OpenApiDocument
   /** Generate a request example when the operation has no authored code samples. */
   codeSamples?: CodeSampleOptions['codeSamples']
 }
@@ -115,7 +118,7 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, codeSamples }: RenderContext,
+  { description, schemas, examples, documentContext, level = 3, sourceDocument = document, codeSamples }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
@@ -261,7 +264,15 @@ export const renderOperation = async (
     }
   }
   if (!webhook) {
-    nodes.push(...renderCodeSamples(document, path, method, pathItem, operation, h(1), codeSamples))
+    const sourcePath = sourceDocument.paths?.[path]
+    const samplePath = sourceDocument === document ? pathItem : getResolvedPathItem(sourcePath)
+    const sampleOperation =
+      sourceDocument === document
+        ? operation
+        : getResolvedRef(getPathItemOperation(sourcePath, method), mergeSiblingReferences)
+    if (samplePath && sampleOperation) {
+      nodes.push(...renderCodeSamples(sourceDocument, path, method, samplePath, sampleOperation, h(1), codeSamples))
+    }
   }
   const responses = Object.entries(operation.responses ?? {}).flatMap(([status, reference]) => {
     const response: ResponseObject | undefined = getResolvedRef(reference, mergeSiblingReferences)

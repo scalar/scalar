@@ -1,6 +1,7 @@
 import type { AvailableClient } from '@scalar/snippetz'
 import type { MultipartNaming } from '@scalar/types/api-reference'
 import { generateCodeSample } from '@scalar/workspace-store/helpers/generate-code-sample'
+import { selectLinkedCodeSample } from '@scalar/workspace-store/helpers/get-custom-code-samples'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { SecuritySchemeObjectSecret } from '@scalar/workspace-store/request-example'
 import type { XScalarCookie } from '@scalar/workspace-store/schemas/extensions/general/x-scalar-cookies'
@@ -83,9 +84,7 @@ const generateSnippet = (
       const content = getResolvedRef(operation.requestBody)?.content ?? {}
       const mediaType = contentType ?? Object.keys(content)[0]
       const exampleKey = example ?? Object.keys(content[mediaType ?? '']?.examples ?? {})[0]
-      const sample =
-        samples.find((sample) => sample.example === exampleKey && sample.contentType === mediaType) ??
-        samples.find((sample) => sample.example === exampleKey && sample.contentType === undefined)
+      const sample = selectLinkedCodeSample(samples, exampleKey, mediaType)
       return { content: typeof sample?.source === 'string' ? sample.source : null }
     }
   } catch (error) {

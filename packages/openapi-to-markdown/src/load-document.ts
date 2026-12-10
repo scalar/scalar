@@ -14,7 +14,11 @@ import { upgrade } from '@scalar/openapi-upgrader'
 import { deepClone } from '@scalar/workspace-store/helpers/deep-clone'
 import { DOCUMENTATION_BASE_URI } from '@scalar/workspace-store/helpers/documentation-url'
 import { resolveSecurityRequirements } from '@scalar/workspace-store/helpers/resolve-security-requirements'
-import { resolveOpenApiDocument } from '@scalar/workspace-store/plugins/bundler'
+import {
+  codeSampleSources,
+  loadCodeSampleSources,
+  resolveOpenApiDocument,
+} from '@scalar/workspace-store/plugins/bundler'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   OpenAPIDocumentSchema,
@@ -254,7 +258,7 @@ export const loadDocument = async (
   if (entryIdentity || attachRefValues(upgraded, upgradedSchemas, { detectOnly: true })) {
     const errors: string[] = []
     document = await bundle(upgraded, {
-      plugins: loader.plugins,
+      plugins: [...loader.plugins, codeSampleSources()],
       // Example payloads can contain literal $ref keys.
       traversal: 'document',
       origin,
@@ -274,6 +278,12 @@ export const loadDocument = async (
     if (entryIdentity) {
       schemas.set(entryIdentity.baseUri, '')
     }
+  } else {
+    await loadCodeSampleSources(
+      document,
+      origin ?? (options.basePath === undefined ? '/' : retrievalUri),
+      loader.plugins,
+    )
   }
 
   // URI requirements are not $ref fields, so they need the same alias pass as the workspace store.
@@ -296,6 +306,10 @@ export const loadDocument = async (
   const coerced = coerceValue(OpenAPIDocumentSchema, document)
   // Rendering must use the declared version for features added after OpenAPI 3.1.
   coerced['x-original-oas-version'] = declaredOpenapiVersion
+  // Server URLs use the retrieval location even when the description declares a different $self.
+  if (origin && isHttpUrl(origin)) {
+    coerced['x-scalar-original-source-url'] = origin
+  }
 
   const documentationBase = entryIdentity?.baseUri ?? origin
   // Exported Markdown can be published away from the description. Keep its web base without embedding local paths.

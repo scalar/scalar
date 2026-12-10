@@ -411,4 +411,5 @@ export const removeExtraScalarKeys = (): LifecyclePlugin => {
   }
 }
 
+export { codeSampleSources, loadCodeSampleSources } from './code-sample-sources'
 export { openApiDocument, resolveOpenApiDocument } from './openapi-document'

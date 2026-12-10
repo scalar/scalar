@@ -78,10 +78,9 @@ const renderShownModel = async (
 }
 
 /** Build Markdown directly, retaining caches only for this immutable document snapshot. */
-export const createDocumentRenderer = (): ((
-  document: OpenApiDocument,
-  options?: OpenApiRenderOptions,
-) => Promise<string>) => {
+export const createDocumentRenderer = (
+  sourceDocument?: OpenApiDocument,
+): ((document: OpenApiDocument, options?: OpenApiRenderOptions) => Promise<string>) => {
   const descriptions = createDescriptionParser()
   const schemaRenderer = createSchemaRenderer()
   return async (document, options = {}) => {
@@ -311,6 +310,7 @@ export const createDocumentRenderer = (): ((
             examples,
             documentContext,
             level: single ? 1 : 3,
+            sourceDocument,
             codeSamples: options.codeSamples,
           })),
         )
