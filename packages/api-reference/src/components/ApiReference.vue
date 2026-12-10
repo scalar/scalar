@@ -201,7 +201,7 @@ import {
   type ClientLoadingStatus,
   REQUEST_BAR_THEME,
   type OperationPropertyLink,
-  RESPONSE_PROPERTY_TARGET,
+  OPERATION_PROPERTY_TARGET,
   SCHEMA_ANCHOR_PARAM,
   setOperationPropertyInUrl,
 } from '@scalar/blocks/operation/reference'
@@ -288,8 +288,8 @@ provideUseId(() => useId())
  * be called twice on one page, and two references must not share expansion.
  */
 const expansion = useSchemaExpansion(scrollTargetId)
-const responsePropertyTarget = shallowRef<OperationPropertyLink>()
-provide(RESPONSE_PROPERTY_TARGET, responsePropertyTarget)
+const operationPropertyTarget = shallowRef<OperationPropertyLink>()
+provide(OPERATION_PROPERTY_TARGET, operationPropertyTarget)
 
 // ---------------------------------------------------------------------------
 /**
@@ -548,14 +548,14 @@ if (
   )
   if (newPath) {
     const currentUrl = new URL(window.location.href)
-    const responseProperty = getOperationPropertyFromUrl(currentUrl, undefined)
+    const operationProperty = getOperationPropertyFromUrl(currentUrl, undefined)
     const schemaAnchor = currentUrl.searchParams.get(SCHEMA_ANCHOR_PARAM)
     const redirected =
-      responseProperty || schemaAnchor
+      operationProperty || schemaAnchor
         ? new URL(newPath, currentUrl)
         : undefined
     if (redirected) {
-      setOperationPropertyInUrl(redirected, responseProperty)
+      setOperationPropertyInUrl(redirected, operationProperty)
       if (schemaAnchor) {
         redirected.searchParams.set(SCHEMA_ANCHOR_PARAM, schemaAnchor)
       }
@@ -573,7 +573,7 @@ function syncSlugAndUrlWithDocument(
   slug: string,
   elementId: string | undefined,
   config: ApiReferenceConfigurationRaw,
-  responseProperty?: OperationPropertyLink,
+  operationProperty?: OperationPropertyLink,
   schemaAnchor = false,
 ) {
   // We create a new URL and go to the root element if an ID is not provided
@@ -581,7 +581,7 @@ function syncSlugAndUrlWithDocument(
     elementId || slug,
     config.pathRouting?.basePath ?? inferredHashBasePath.value,
     isMultiDocument.value,
-    responseProperty,
+    operationProperty,
     schemaAnchor,
   )
 
@@ -1221,11 +1221,11 @@ const scrollToLazyElement = (
   id: string,
   {
     focusTarget,
-    responseProperty,
+    operationProperty,
     schemaAnchor,
   }: {
     focusTarget?: boolean
-    responseProperty?: OperationPropertyLink
+    operationProperty?: OperationPropertyLink
     schemaAnchor?: boolean
   } = {},
 ): void => {
@@ -1235,9 +1235,9 @@ const scrollToLazyElement = (
     focusTarget,
     root: referenceLayout.value,
     schemaAnchor,
-    response: responseProperty && {
-      link: responseProperty,
-      target: responsePropertyTarget,
+    operationProperty: operationProperty && {
+      link: operationProperty,
+      target: operationPropertyTarget,
       root: referenceLayout.value,
     },
   })
@@ -1584,7 +1584,7 @@ const preloadDocumentsWhenIdle = () => {
 const changeSelectedDocument = async (
   slug: string,
   elementId?: string | undefined,
-  responseProperty?: OperationPropertyLink,
+  operationProperty?: OperationPropertyLink,
   schemaAnchor = false,
 ) => {
   const normalized = configList.value[slug]
@@ -1610,7 +1610,7 @@ const changeSelectedDocument = async (
     slug,
     elementId,
     config,
-    responseProperty,
+    operationProperty,
     schemaAnchor,
   )
 
@@ -1677,7 +1677,7 @@ const changeSelectedDocument = async (
     if (hydratedFirstTagId) {
       sidebarState.setExpanded(hydratedFirstTagId, false)
     }
-    scrollToLazyElement(scrollTargetId, { responseProperty, schemaAnchor })
+    scrollToLazyElement(scrollTargetId, { operationProperty, schemaAnchor })
   }
   // If there is no child element of the document specified and defaultOpenFirstTag is enabled, we expand the first tag
   else if (config.defaultOpenFirstTag) {
@@ -1830,7 +1830,7 @@ onBeforeMount(async () => {
     )
     await Promise.all(candidates.map((slug) => ensureDocumentLoaded(slug)))
 
-    const responseProperty = getOperationPropertyFromUrl(
+    const operationProperty = getOperationPropertyFromUrl(
       new URL(window.location.href),
       isMultiDocument.value ? undefined : activeSlug.value,
     )
@@ -1842,7 +1842,7 @@ onBeforeMount(async () => {
         ...candidates.map((slug) => `${slug}${INTRODUCTION_ENTRY_ID_SUFFIX}`),
       ],
       isMultiDocument.value,
-      responseProperty?.operationId,
+      operationProperty?.operationId,
       new URLSearchParams(window.location.search).has(SCHEMA_ANCHOR_PARAM),
     )
     inferredHashBasePath.value = prefix ? `#${prefix}` : undefined
@@ -2271,21 +2271,16 @@ eventBus.on('toggle:nav-item', ({ id, open }) => {
   sidebarState.setExpanded(id, open ?? !sidebarState.isExpanded(id))
 })
 
-eventBus.on(
-  'copy-url:nav-item',
-  ({ id, requestBodyProperty, responseProperty, schemaAnchor }) => {
-    const url = makeUrlFromId(
-      id,
-      basePath.value,
-      isMultiDocument.value,
-      requestBodyProperty
-        ? { ...requestBodyProperty, requestBody: true }
-        : responseProperty,
-      schemaAnchor,
-    )?.toString()
-    return url && copyToClipboard(url)
-  },
-)
+eventBus.on('copy-url:nav-item', ({ id, operationProperty, schemaAnchor }) => {
+  const url = makeUrlFromId(
+    id,
+    basePath.value,
+    isMultiDocument.value,
+    operationProperty,
+    schemaAnchor,
+  )?.toString()
+  return url && copyToClipboard(url)
+})
 
 // ---------------------------------------------------------------------------
 // History and scroll restoration
@@ -2299,7 +2294,7 @@ const handlePopState = (): void => {
   const id = getIdFromUrl(url, basePath.value, slugPrefix)
   if (id) {
     scrollToLazyElement(id, {
-      responseProperty: getOperationPropertyFromUrl(url, slugPrefix),
+      operationProperty: getOperationPropertyFromUrl(url, slugPrefix),
       schemaAnchor: url.searchParams.has(SCHEMA_ANCHOR_PARAM),
     })
   }

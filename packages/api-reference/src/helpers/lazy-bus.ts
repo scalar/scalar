@@ -260,7 +260,7 @@ type ScrollToLazyOptions = {
   schemaAnchor?: boolean
   focusTarget?: boolean
   root?: HTMLElement | null
-  response?: {
+  operationProperty?: {
     link: OperationPropertyLink
     target: ShallowRef<OperationPropertyLink | undefined>
     root: HTMLElement | null
@@ -293,22 +293,24 @@ export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
   getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, response, root: referenceRoot, schemaAnchor }: ScrollToLazyOptions = {},
+  { focusTarget = true, operationProperty, root: referenceRoot, schemaAnchor }: ScrollToLazyOptions = {},
 ): void => {
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
-  const owningOperation = response?.link.operationId
-  const responseTarget =
-    owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation) ? response.link : undefined
-  const rawId = responseTarget?.operationId ?? resolveNavigationId(id, getEntryById, schemaAnchor)
-  const item = getEntryById(responseTarget?.operationId ?? id)
+  const owningOperation = operationProperty?.link.operationId
+  const operationPropertyTarget =
+    owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation)
+      ? operationProperty.link
+      : undefined
+  const rawId = operationPropertyTarget?.operationId ?? resolveNavigationId(id, getEntryById, schemaAnchor)
+  const item = getEntryById(operationPropertyTarget?.operationId ?? id)
 
   const getOperation = (): HTMLElement | null =>
-    findScopedElement(rawId, response?.root ?? null, '[data-scalar-operation]')
+    findScopedElement(rawId, operationProperty?.root ?? null, '[data-scalar-operation]')
   // Keep the canonical field reachable while scroll stabilization outlives the incoming alias.
   let alternateTargetId: string | undefined
   const getTarget = (): HTMLElement | null => {
-    const root = responseTarget ? getOperation() : (referenceRoot ?? document)
+    const root = operationPropertyTarget ? getOperation() : (referenceRoot ?? document)
     if (!root) {
       return null
     }
@@ -334,8 +336,8 @@ export const scrollToLazy = (
   }
   const clearTarget = (): void => {
     clearScrollTarget(id)
-    if (response && response.target.value === responseTarget) {
-      response.target.value = undefined
+    if (operationProperty && operationProperty.target.value === operationPropertyTarget) {
+      operationProperty.target.value = undefined
     }
   }
   const stopTime = Date.now() + SCROLL_RETRY_MS
@@ -345,12 +347,12 @@ export const scrollToLazy = (
   // Publish the target so collapsible schema disclosures on the path can open
   // themselves. Schema properties are not in the navigation tree, so this is the
   // only way the scroll target inside a collapsed schema becomes reachable.
-  if (response) {
-    response.target.value = responseTarget
+  if (operationProperty) {
+    operationProperty.target.value = operationPropertyTarget
   }
   scrollTargetId.value = id
 
-  if (!responseTarget) {
+  if (!operationPropertyTarget) {
     addToPriorityQueue(id)
   }
   addToPriorityQueue(rawId)
@@ -386,7 +388,9 @@ export const scrollToLazy = (
   addParents(rawId)
 
   void nextTick(() => {
-    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
+    const getFallback = operationPropertyTarget
+      ? getOperation
+      : () => (rawId === id ? null : document.getElementById(rawId))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }

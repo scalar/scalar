@@ -48,14 +48,14 @@ describe('lazy-bus', () => {
     it('expands the operation whose path contains a response marker', () => {
       const dottedOperation = `${operationId}.responses.200.json`
       const expanded: string[] = []
-      const link = { mediaType: 'application/xml', operationId: dottedOperation }
+      const link = { kind: 'response' as const, mediaType: 'application/xml', operationId: dottedOperation }
       const target = shallowRef<OperationPropertyLink>()
 
       scrollToLazy(
         `${dottedOperation}.responses.200.name`,
         (id, value) => value && expanded.push(id),
         (id) => (id === operationId || id === dottedOperation ? { id } : undefined),
-        { response: { link, target, root: null } },
+        { operationProperty: { link, target, root: null } },
       )
 
       expect(expanded).toStrictEqual([dottedOperation])
@@ -78,7 +78,7 @@ describe('lazy-bus', () => {
       { suffix: 'body.customer', link: undefined },
       {
         suffix: 'responses.200.customer',
-        link: { mediaType: 'application/xml', operationId },
+        link: { kind: 'response' as const, mediaType: 'application/xml', operationId },
       },
     ])('uses the owning operation when another path starts with $suffix', ({ suffix, link }) => {
       const otherOperation = `${operationId}.${suffix}`
@@ -88,7 +88,7 @@ describe('lazy-bus', () => {
         `${otherOperation}.id`,
         (id, value) => value && expanded.push(id),
         (id) => (id === operationId || id === otherOperation ? { id } : undefined),
-        { response: link ? { link, target: shallowRef(), root: null } : undefined },
+        { operationProperty: link ? { link, target: shallowRef(), root: null } : undefined },
       )
 
       expect(expanded).toStrictEqual([operationId])
@@ -108,11 +108,11 @@ describe('lazy-bus', () => {
       property.scrollIntoView = vi.fn()
       root.append(duplicate, duplicateOwner, operation)
       document.body.append(root)
-      const link = { mediaType: 'application/xml', operationId }
+      const link = { kind: 'response' as const, mediaType: 'application/xml', operationId }
       const target = shallowRef<OperationPropertyLink>()
 
       try {
-        scrollToLazy(property.id, () => undefined, navigationTree(), { response: { link, target, root } })
+        scrollToLazy(property.id, () => undefined, navigationTree(), { operationProperty: { link, target, root } })
         await nextTick()
         expect(target.value).toBe(link)
         expect(duplicate.scrollIntoView).not.toHaveBeenCalled()

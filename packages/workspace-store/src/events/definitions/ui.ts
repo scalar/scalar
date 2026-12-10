@@ -279,13 +279,9 @@ export type UIEvents = {
   'copy-url:nav-item': NavigationItemPayload & {
     /** Use the current schema anchor when a legacy bookmark has the same spelling. */
     schemaAnchor?: boolean
-    /** Owning operation and selected media type for a request-body property link. */
-    requestBodyProperty?: {
-      operationId: string
-      mediaType: string
-    }
-    /** Owning operation and selected media type for a response property link. */
-    responseProperty?: {
+    /** The schema and media type shown when the operation property link was copied. */
+    operationProperty?: {
+      kind: 'request' | 'response'
       operationId: string
       mediaType: string
     }

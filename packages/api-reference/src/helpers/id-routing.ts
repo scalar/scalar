@@ -183,13 +183,13 @@ const stripFirstSegment = (id: string): string => {
  * @param id - The id to apply to the URL
  * @param basePath - The base path used in path routing
  * @param isMultiDocument - Whether the document is multi-document or single-document. Single-document documents will strip the document slug from the id
- * @param responseProperty - The operation and selected media type for a copied response property
+ * @param operationProperty - The operation and selected media type for a copied request or response property
  */
 export const makeUrlFromId = (
   _id: string,
   basePath: string | undefined,
   isMultiDocument: boolean,
-  responseProperty?: OperationPropertyLink,
+  operationProperty?: OperationPropertyLink,
   schemaAnchor = false,
 ): URL | undefined => {
   if (typeof window === 'undefined') {
@@ -209,9 +209,9 @@ export const makeUrlFromId = (
 
   setOperationPropertyInUrl(
     url,
-    responseProperty && {
-      ...responseProperty,
-      operationId: isMultiDocument ? responseProperty.operationId : stripFirstSegment(responseProperty.operationId),
+    operationProperty && {
+      ...operationProperty,
+      operationId: isMultiDocument ? operationProperty.operationId : stripFirstSegment(operationProperty.operationId),
     },
   )
 

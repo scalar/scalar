@@ -26,13 +26,10 @@ export {
 export { isResponseKey } from '../helpers/is-response-key'
 export { NAVIGATION_HREF } from '../helpers/navigation-href'
 export {
-  getOperationStability,
-  getOperationStabilityColor,
-  isOperationDeprecated,
-} from '../helpers/operation-stability'
-export {
+  OPERATION_PROPERTY_TARGET,
+  /** @deprecated Use OPERATION_PROPERTY_TARGET. Both names refer to the same injection key. */
+  OPERATION_PROPERTY_TARGET as RESPONSE_PROPERTY_TARGET,
   type OperationPropertyLink,
-  RESPONSE_PROPERTY_TARGET,
   SCHEMA_ANCHOR_PARAM,
   decodeSchemaAnchor,
   encodeSchemaAnchorForUrl,
@@ -40,7 +37,12 @@ export {
   findLegacySchemaAnchor,
   getOperationPropertyFromUrl,
   setOperationPropertyInUrl,
-} from '../helpers/response-property-target'
+} from '../helpers/operation-property-target'
+export {
+  getOperationStability,
+  getOperationStabilityColor,
+  isOperationDeprecated,
+} from '../helpers/operation-stability'
 export { default as ModernOperationLayout } from '../layouts/ModernLayout.vue'
 export { default as Section } from '../layouts/Section.vue'
 export { default as SectionContent } from '../layouts/SectionContent.vue'

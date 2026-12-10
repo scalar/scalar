@@ -24,9 +24,9 @@ import { useLocalization } from '../localization'
 
 import { resolveMediaType } from '../helpers/resolve-media-type'
 import {
-  RESPONSE_PROPERTY_TARGET,
+  OPERATION_PROPERTY_TARGET,
   withPropertyLinkMediaType,
-} from '../helpers/response-property-target'
+} from '../helpers/operation-property-target'
 import ContentTypeSelect from './ContentTypeSelect.vue'
 
 const { requestBody, options, document, breadcrumb, eventBus, scrollTargetId } =
@@ -69,7 +69,7 @@ const selectedContentType = computed<string>({
   },
 })
 
-const propertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
+const operationPropertyTarget = inject(OPERATION_PROPERTY_TARGET, undefined)
 const bodyAnchor = computed(() => breadcrumb?.join('.'))
 
 const schemaEventBus = computed((): WorkspaceEventBus | null => {
@@ -86,15 +86,15 @@ const schemaEventBus = computed((): WorkspaceEventBus | null => {
   return withPropertyLinkMediaType(eventBus, bodyAnchor.value, () => ({
     operationId,
     mediaType: selectedContentType.value,
-    requestBody: true,
+    kind: 'request',
   }))
 })
 
 watch(
   () => {
-    const target = propertyTarget?.value
+    const target = operationPropertyTarget?.value
     if (
-      target?.requestBody &&
+      target?.kind === 'request' &&
       target.operationId === breadcrumb?.[0] &&
       bodyAnchor.value &&
       scrollTargetId?.startsWith(`${bodyAnchor.value}.`) &&

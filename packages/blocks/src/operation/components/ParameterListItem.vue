@@ -36,9 +36,9 @@ import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links
 import type { OperationRendererProps } from '../types'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
 import {
-  RESPONSE_PROPERTY_TARGET,
+  OPERATION_PROPERTY_TARGET,
   withPropertyLinkMediaType,
-} from '../helpers/response-property-target'
+} from '../helpers/operation-property-target'
 
 import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
@@ -93,7 +93,7 @@ defineSlots<{
 }>()
 
 const { translate } = useLocalization()
-const responsePropertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
+const operationPropertyTarget = inject(OPERATION_PROPERTY_TARGET, undefined)
 
 const isResponse = computed<boolean>(() => !('in' in parameter))
 
@@ -367,6 +367,7 @@ const schemaEventBus = computed<WorkspaceEventBus | null>(() => {
   }
 
   return withPropertyLinkMediaType(parentBus, responseId, () => ({
+    kind: 'response',
     operationId,
     mediaType: selectedContentType.value,
   }))
@@ -374,10 +375,9 @@ const schemaEventBus = computed<WorkspaceEventBus | null>(() => {
 
 const targetResponseMediaType = computed<string | undefined>(() => {
   const responseId = responseAnchorId.value
-  const target = responsePropertyTarget?.value
+  const target = operationPropertyTarget?.value
   if (
-    !target ||
-    target.requestBody ||
+    target?.kind !== 'response' ||
     target.operationId !== breadcrumb?.[0] ||
     !isOnSchemaTargetPath(responseId, scrollTargetId)
   ) {
@@ -406,8 +406,8 @@ watch(
  */
 const isOnTargetPath = computed<boolean>(
   () =>
-    ((!responsePropertyTarget?.value ||
-      responsePropertyTarget.value.operationId === breadcrumb?.[0]) &&
+    ((!operationPropertyTarget?.value ||
+      operationPropertyTarget.value.operationId === breadcrumb?.[0]) &&
       isOnSchemaTargetPath(
         schemaBreadcrumb.value?.join('.'),
         scrollTargetId,
