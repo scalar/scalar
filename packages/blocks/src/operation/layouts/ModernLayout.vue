@@ -1058,6 +1058,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
  * it wraps (see `measureActions`).
  */
 .examples {
+  --operation-examples-height: calc(var(--refs-viewport-height) - 60px);
   --operation-actions-room: calc(
     var(--operation-actions-height, 32px) + var(--operation-request-gap) -
       var(--operation-examples-lift)
@@ -1071,6 +1072,18 @@ const { level: headingLevel } = useDocumentOutline('operation')
 
 .examples > * {
   position: relative;
+}
+
+/* Give each card its own height limit when both examples are present. */
+@media (width > 600px) {
+  .examples > :is(.operation-request-example, .operation-response-example) {
+    max-height: var(--operation-examples-height);
+  }
+
+  .examples:has(> .operation-request-example + .operation-response-example)
+    > :is(.operation-request-example, .operation-response-example) {
+    max-height: calc((var(--operation-examples-height) - 12px) / 2);
+  }
 }
 
 /*
@@ -1272,28 +1285,13 @@ const { level: headingLevel } = useDocumentOutline('operation')
       max-height: var(--operation-examples-height);
     }
 
-    .examples > :not(.operation-response-example) {
+    .operation-external-docs {
       flex-shrink: 0;
     }
 
-    .operation-request-example {
-      max-height: var(--operation-examples-height);
-    }
-
-    /* Let the request give back room for the docs link, even when there is no response card. */
-    .examples:has(> .operation-external-docs) .operation-request-example {
-      flex-shrink: 1;
-      min-height: 0;
-    }
-
-    /* A short request leaves room for the response. A long request still
-       leaves at least half the viewport budget for it. The response card
-       renders nothing without an example, so this asks for the card itself. */
-    .operation-request-example:has(+ .operation-response-example) {
-      max-height: calc((var(--operation-examples-height) - 12px) / 2);
-    }
-
-    .operation-response-example {
+    /* Leave room for the docs link when the example cards reach their height limits. */
+    .examples:has(> .operation-external-docs)
+      > :is(.operation-request-example, .operation-response-example) {
       min-height: 0;
     }
   }
