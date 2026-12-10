@@ -334,7 +334,8 @@ describe('Header', () => {
       },
     })
 
-    expect(wrapper.find('.property-required').exists()).toBe(shown)
+    const showsRequiredLabel = wrapper.findAll('*').some((element) => element.text() === 'required')
+    expect(showsRequiredLabel).toBe(shown)
     wrapper.unmount()
   })
 })
