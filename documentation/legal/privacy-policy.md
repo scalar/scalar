@@ -184,7 +184,7 @@ We use cookies (small text files placed on your device to track activity) and si
 
 We also permit third parties and service providers to use cookies and similar technologies for analytics purposes.
 
-You can manage Your cookie consent preferences in the cookie consent manager via Our website’s cookie banner. After initial consent choices have been made, you can update your consent choices by clicking <button class="cky-banner-element t-editor__anchor">this link</button> or clicking the link titled “Cookie Preferences” at the footer of the website. Additionally, You can manage Your preferences through Your browser settings, including blocking or deleting cookies. 
+You can manage Your cookie consent preferences in the cookie consent manager via Our website’s cookie banner. <span class="cookie-banner-only">After initial consent choices have been made, you can update your consent choices by clicking <button class="cky-banner-element t-editor__anchor">this link</button> or clicking the link titled “Cookie Preferences” at the footer of the website.</span> Additionally, You can manage Your preferences through Your browser settings, including blocking or deleting cookies. 
 
 If You have further questions about the use of cookies on the Site, please contact Us at [privacyinfo@scalar.com](mailto:privacyinfo@scalar.com).
 
