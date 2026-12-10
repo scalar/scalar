@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { CodeExample } from '../../code-example'
 import { getClients } from '../../code-example/helpers/get-clients'
-import { getCustomCodeSamples } from '../../code-example/helpers/get-custom-code-samples'
-import { operationToHar } from '../../code-example/helpers/operation-to-har/operation-to-har'
+import { getCustomCodeSamples } from '@scalar/workspace-store/helpers/get-custom-code-samples'
+import { operationToHar } from '../../code-example/helpers/operation-to-har'
 import {
   REQUEST_BODY_COMPOSITION_INDEX_SYMBOL,
   type RequestBodyCompositionSelection,
