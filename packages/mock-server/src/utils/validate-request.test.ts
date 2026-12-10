@@ -3,6 +3,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createMockServer } from '../create-mock-server'
+import { mapRepeatedValues } from './validate-request'
 
 /** Build a tiny document around a single operation for the route under test */
 const documentWith = (path: string, method: string, operation: OpenAPIV3_1.OperationObject) => ({
@@ -87,6 +88,13 @@ const postRecord = async (openapi: string, value: unknown, body: unknown): Promi
 }
 
 describe('validate-request', () => {
+  it('omits undefined query entries and keeps empty and repeated values', () => {
+    expect(mapRepeatedValues({ absent: undefined, empty: [''], tag: ['one', 'two'] })).toStrictEqual({
+      empty: '',
+      tag: ['one', 'two'],
+    })
+  })
+
   it('passes a valid request through to the normal mock response', async () => {
     const document = documentWith('/items', 'get', {
       parameters: [{ name: 'limit', in: 'query', required: true, schema: { type: 'integer' } }],
@@ -157,7 +165,9 @@ describe('validate-request', () => {
 
     const server = await createMockServer({ document, validateRequest: true })
 
-    expect((await server.request(valid)).status).toBe(200)
+    const accepted = await server.request(valid)
+    expect(accepted.status).toBe(200)
+    expect(await accepted.json()).toStrictEqual({ ok: true })
 
     const rejected = await server.request(invalid)
     expect(rejected.status).toBe(422)
@@ -464,6 +474,33 @@ describe('validate-request', () => {
     const invalid = await server.request('/items?g=200')
     expect(invalid.status).toBe(422)
     expect((await invalid.json()).violations[0]).toMatchObject({ location: 'query' })
+  })
+
+  it('distinguishes an omitted exploded query property from an empty value', async () => {
+    const document = documentWith('/items', 'get', {
+      parameters: [
+        {
+          name: 'filter',
+          in: 'query',
+          schema: {
+            type: 'object',
+            properties: { category: { type: 'string' }, tag: { type: 'string', minLength: 1 } },
+          },
+        },
+      ],
+    })
+
+    const server = await createMockServer({ document, validateRequest: true })
+
+    const omitted = await server.request('/items?category=books')
+    expect(omitted.status).toBe(200)
+    expect(await omitted.json()).toStrictEqual({ ok: true })
+
+    const empty = await server.request('/items?category=books&tag=')
+    expect(empty.status).toBe(422)
+    expect((await empty.json()).violations).toStrictEqual([
+      { location: 'query', path: '/filter/tag', message: 'filter/tag must NOT have fewer than 1 characters' },
+    ])
   })
 
   it('gathers exploded form object query params declared through anyOf composition', async () => {

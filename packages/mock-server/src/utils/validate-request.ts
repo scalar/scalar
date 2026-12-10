@@ -104,7 +104,7 @@ const IGNORED_HEADER_PARAMETERS = new Set(['accept', 'content-type', 'authorizat
  * Collapse Hono's query map for parameter validation. Omit missing values and keep repeated keys
  * as arrays so array-valued object properties retain all their values.
  */
-const mapRepeatedValues = (values: Record<string, string[] | undefined>): Record<string, string | string[]> => {
+export const mapRepeatedValues = (values: Record<string, string[] | undefined>): Record<string, string | string[]> => {
   const map: Record<string, string | string[]> = {}
   for (const [key, list] of Object.entries(values)) {
     if (list !== undefined) {
