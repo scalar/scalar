@@ -1,6 +1,5 @@
+import { isTypeObject } from '@scalar/workspace-store/helpers/is-type-object'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-
-import { isTypeObject } from './is-type-object'
 
 /**
  * Determines if the given schema is an empty object schema.

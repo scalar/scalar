@@ -4,7 +4,7 @@ import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/o
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 import { computed } from 'vue'
 
-import { isTypeObject } from './helpers/is-type-object'
+import { isTypeObject } from '@scalar/workspace-store/helpers/is-type-object'
 import { useLocalization } from './localization'
 
 const { value } = defineProps<{

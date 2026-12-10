@@ -11,9 +11,9 @@ import type {
 import { computed } from 'vue'
 
 import { resolveDynamicSchema } from './helpers/dynamic-scope'
-import { isTypeObject } from './helpers/is-type-object'
+import { isTypeObject } from '@scalar/workspace-store/helpers/is-type-object'
 import { getCycleKey } from './helpers/schema-cycle'
-import { sortPropertyNames } from './helpers/sort-property-names'
+import { sortPropertyNames } from '@scalar/workspace-store/helpers/sort-property-names'
 import SchemaProperty from './SchemaProperty.vue'
 import type { SchemaOptions, SchemaRenderingProps } from './types'
 

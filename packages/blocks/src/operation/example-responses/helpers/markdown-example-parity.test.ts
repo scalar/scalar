@@ -16,7 +16,7 @@ import { renderToString } from 'vue/server-renderer'
 
 import { operationToHar } from '../../../code-example/helpers/operation-to-har/operation-to-har'
 import { REQUEST_BODY_COMPOSITION_INDEX_SYMBOL } from '../../../schema/request-body-composition-index'
-import Schema from '../../../schema/Schema.vue'
+import RequestBody from '../../components/RequestBody.vue'
 import ExampleResponse from '../ExampleResponse.vue'
 import { getExampleContent } from './get-example-content'
 import { getResponseVariants } from './get-response-variants'
@@ -73,93 +73,114 @@ const getDefaultResponseExample = (
  * HTML reference generates, so the two stay in sync when either generator's options change.
  */
 describe('markdown-example-parity', () => {
+  const choice = {
+    oneOf: [{ type: 'null' }, { type: 'object', properties: { id: { type: 'integer' } } }, { type: 'string' }],
+  }
+  const inline = { allOf: [{ description: 'Event payload' }, choice] }
+  const field = (data: object) => ({ type: 'object', properties: { data } })
+  const wideProperties = Object.fromEntries(
+    Array.from({ length: 12 }, (_, index) => [`field${index}`, { type: 'integer' }]),
+  )
+  const wideValues = Object.fromEntries(Object.keys(wideProperties).map((name) => [name, 1]))
   it.each([
-    { location: 'root', wrapped: false, collapsed: false, key: 'requestBody.0.oneOf', expected: null },
+    { location: 'root', schema: inline, key: 'requestBody.0.oneOf', expected: null },
     {
       location: 'inline field',
-      wrapped: true,
-      collapsed: false,
+      schema: field(inline),
       key: 'requestBody.data.0.oneOf',
       expected: { data: null },
     },
     {
       location: 'collapsed field',
-      wrapped: true,
-      collapsed: true,
+      schema: field({ allOf: [{ type: 'object', properties: { common: { type: 'integer' } } }, choice] }),
       key: undefined,
       expected: { data: { common: 1, id: 1 } },
     },
-  ])(
-    'uses the HTML request body selection for an allOf webhook payload in a $location',
-    async ({ wrapped, collapsed, key, expected }) => {
-      const composition = {
+    {
+      location: 'merged scalar and object keywords',
+      schema: field({
         allOf: [
-          collapsed
-            ? { type: 'object', properties: { common: { type: 'integer' } } }
-            : { description: 'Event payload' },
-          {
-            oneOf: [{ type: 'null' }, { type: 'object', properties: { id: { type: 'integer' } } }, { type: 'string' }],
-          },
+          { type: ['null', 'string'] },
+          { additionalProperties: false },
+          { oneOf: [{ type: 'null' }, { type: 'string', const: 'named branch' }, { type: 'integer' }] },
         ],
-      }
-      const schema = wrapped ? { type: 'object', properties: { data: composition } } : composition
-      const api = {
-        openapi: '3.2.0',
-        info: { title: 'Events', version: '1' },
-        webhooks: {
-          event: {
-            post: {
-              requestBody: { content: { 'application/json': { schema } } },
-              responses: { '200': { description: 'OK' } },
-            },
+      }),
+      key: 'requestBody.data.0.oneOf',
+      expected: { data: {} },
+    },
+    {
+      location: 'field behind the request body disclosure',
+      schema: { type: 'object', properties: { ...wideProperties, zzChoice: choice } },
+      key: undefined,
+      expected: { ...wideValues, zzChoice: { id: 1 } },
+    },
+    {
+      location: 'field ordered before the request body disclosure',
+      schema: { type: 'object', properties: { ...wideProperties, zzChoice: { ...choice, 'x-order': 1 } } },
+      key: 'requestBody.zzChoice.oneOf',
+      expected: { ...wideValues, zzChoice: null },
+    },
+  ])('uses the HTML request body selection for the $location', async ({ schema, key, expected }) => {
+    const api = {
+      openapi: '3.2.0',
+      info: { title: 'Events', version: '1' },
+      webhooks: {
+        event: {
+          post: {
+            requestBody: { content: { 'application/json': { schema } } },
+            responses: { '200': { description: 'OK' } },
           },
         },
-      }
-      const store = createWorkspaceStore()
-      await store.addDocument({ name: 'events', document: api })
-      const document = store.workspace.documents.events as OpenApiDocument
-      const operation = getResolvedRef(getResolvedRef(document.webhooks?.event)?.post)
-      assert(operation)
-      const requestSchema = getResolvedRef(getResolvedRef(operation.requestBody)?.content['application/json']?.schema)
-      assert(requestSchema)
+      },
+    }
+    const store = createWorkspaceStore()
+    await store.addDocument({ name: 'events', document: api })
+    const document = store.workspace.documents.events as OpenApiDocument
+    const operation = getResolvedRef(getResolvedRef(document.webhooks?.event)?.post)
+    assert(operation)
+    const requestBody = getResolvedRef(operation.requestBody)
+    assert(requestBody)
 
-      const selection = ref<Record<string, number>>({})
-      const wrapper = mount(Schema, {
-        props: {
-          schema: requestSchema,
-          name: 'Request body',
-          eventBus: null,
-          noncollapsible: true,
-          schemaContext: 'requestBody',
-          compositionPath: ['requestBody'],
-          options: {},
+    const selection = ref<Record<string, number>>({})
+    const wrapper = mount(RequestBody, {
+      props: {
+        requestBody,
+        document,
+        eventBus: null,
+        options: {
+          orderRequiredPropertiesFirst: true,
+          orderSchemaPropertiesBy: 'alpha',
+          hideModels: false,
+          expandAllSchemaProperties: false,
+          schemaKeyboardNav: false,
         },
-        global: { provide: { [REQUEST_BODY_COMPOSITION_INDEX_SYMBOL as symbol]: selection } },
-      })
-      wrapper.unmount()
-      if (key) {
-        expect(selection.value[key]).toBe(0)
-      } else {
-        expect(selection.value).toStrictEqual({})
-      }
+      },
+      global: { provide: { [REQUEST_BODY_COMPOSITION_INDEX_SYMBOL as symbol]: selection } },
+    })
+    wrapper.unmount()
+    if (key) {
+      expect(selection.value[key]).toBe(0)
+    } else {
+      expect(selection.value).toStrictEqual({})
+    }
 
-      const payload = operationToHar({
-        operation,
-        method: 'post',
-        path: 'event',
-        openapiVersion: document.openapi,
-        requestBodyCompositionSelection: selection.value,
-      }).postData?.text
-      expect(payload).toBe(JSON.stringify(expected))
+    const payload = operationToHar({
+      operation,
+      method: 'post',
+      path: 'event',
+      openapiVersion: document.openapi,
+      requestBodyCompositionSelection: selection.value,
+    }).postData?.text
+    assert(payload !== undefined)
+    expect(JSON.parse(payload)).toStrictEqual(expected)
 
-      const renderer = await createOpenApiMarkdownRenderer(api)
-      const markdown = await renderer.render({
-        webhook: { name: 'event', method: 'post' },
-        schemaReferences: { mode: 'linked', examples: 'generated' },
-      })
-      expect(markdown).toContain(['```json', prettyPrintJson(JSON.stringify(expected)), '```'].join('\n'))
-    },
-  )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const markdown = await renderer.render({
+      webhook: { name: 'event', method: 'post' },
+      schemaReferences: { mode: 'linked', examples: 'generated' },
+    })
+    expect(markdown).toContain(['```json', prettyPrintJson(payload), '```'].join('\n'))
+  })
 
   it('prints the actual server-rendered rows of a long response example', async () => {
     const properties = Object.fromEntries(

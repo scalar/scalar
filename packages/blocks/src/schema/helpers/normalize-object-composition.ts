@@ -1,6 +1,6 @@
+import { isTypeObject } from '@scalar/workspace-store/helpers/is-type-object'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
-import { isTypeObject } from './is-type-object'
 import { partitionAllOfCompositions } from './partition-all-of-compositions'
 
 /** Display schemas may carry the nullable annotation produced by composition optimization. */

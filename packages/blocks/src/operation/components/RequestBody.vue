@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES } from '@scalar/workspace-store/helpers/sort-property-names'
 import { LinkButton, Schema, type SchemaRenderingProps } from '../../schema'
 import {
   getModelNameFromSchema,
@@ -50,7 +51,9 @@ const { translate } = useLocalization()
 const { level: headingLevel } = useDocumentOutline('operationSection')
 
 const maxVisibleProperties = computed(
-  (): number => options.maxVisibleRequestBodyProperties ?? 12,
+  (): number =>
+    options.maxVisibleRequestBodyProperties ??
+    DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES,
 )
 
 const mediaTypeSelection = defineModel<string>('selectedContentType', {

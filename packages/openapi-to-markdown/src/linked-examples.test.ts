@@ -488,6 +488,61 @@ describe('linked-examples', () => {
     expect(page).toContain('```json\n1\n```')
   })
 
+  it('normalizes boolean reference targets inside JSON and XML response schemas', async () => {
+    const schema = {
+      type: 'object',
+      xml: { name: 'result' },
+      properties: { value: reference('Alias'), approved: { type: 'boolean', example: false } },
+    }
+    const api = document(
+      {
+        '/count': {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema }, 'application/xml': { schema } },
+              },
+            },
+          },
+        },
+      },
+      {
+        openapi: '3.2.0',
+        components: { schemas: { Alias: { ...reference('Any'), type: 'integer' }, Any: true } },
+      },
+    )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ operation: { path: '/count', method: 'get' }, schemaReferences: generated })
+    expect(page).toContain('"value": 1')
+    expect(page).toContain('"approved": false')
+    expect(page).toContain('<Any>1</Any>')
+    expect(page).toContain('<approved>false</approved>')
+  })
+
+  it('charges variant inspections when an allOf reuses a wide choice', async () => {
+    const schemas: Record<string, unknown> = {
+      Choice: { oneOf: Array.from({ length: 64 }, (_, index) => ({ type: 'string', const: `variant ${index}` })) },
+    }
+    let next = reference('Choice')
+    for (let index = 0; index < 8; index++) {
+      const name = `Level${index}`
+      schemas[name] = { allOf: [next, next] }
+      next = reference(name)
+    }
+    const api = document(
+      {},
+      {
+        webhooks: { event: { post: { requestBody: { content: json(next) } } } },
+        components: { schemas },
+      },
+    )
+    const renderer = await createOpenApiMarkdownRenderer(api)
+    const page = await renderer.render({ webhook: { name: 'event', method: 'post' }, schemaReferences: generated })
+    expect(page).toContain('## Request body')
+    expect(page).not.toContain('**Generated example:**')
+  })
+
   it('leaves out webhook examples when the allOf picker walk exceeds its budget', async () => {
     const schemas: Record<string, unknown> = { Leaf: { type: 'string' } }
     let next = reference('Leaf')

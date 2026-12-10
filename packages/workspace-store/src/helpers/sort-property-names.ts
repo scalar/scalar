@@ -1,7 +1,9 @@
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
-import { resolve } from '@scalar/workspace-store/resolve'
-import type { DiscriminatorObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import { resolve } from '@/resolve'
+import type { DiscriminatorObject, SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
+
+import { getResolvedRef, mergeSchemaReferenceChain } from './get-resolved-ref'
 import { isTypeObject } from './is-type-object'
 
 /** Extract the type of properties */
@@ -11,6 +13,8 @@ type Options = Partial<
   Pick<ApiReferenceConfiguration, 'orderSchemaPropertiesBy' | 'orderRequiredPropertiesFirst'> & {
     hideReadOnly: boolean
     hideWriteOnly: boolean
+    /** Prepared schemas already carry resolved reference targets. */
+    linked: boolean
   }
 >
 
@@ -91,6 +95,7 @@ export const sortPropertyNames = (
   {
     hideReadOnly = false,
     hideWriteOnly = false,
+    linked = false,
     orderSchemaPropertiesBy = 'alpha',
     orderRequiredPropertiesFirst = true,
   }: Options = {},
@@ -109,6 +114,7 @@ export const sortPropertyNames = (
     discriminatorName === undefined ? '' : `!${discriminatorName}`,
     hideReadOnly,
     hideWriteOnly,
+    linked,
     orderSchemaPropertiesBy,
     orderRequiredPropertiesFirst,
   ].join('|')
@@ -138,13 +144,14 @@ export const sortPropertyNames = (
     const propertySchema = properties[name]
 
     if (shouldFilter) {
-      const resolved = resolve.schema(propertySchema)
+      const resolved = linked
+        ? getResolvedRef(propertySchema as SchemaObject | undefined, mergeSchemaReferenceChain)
+        : resolve.schema(propertySchema)
 
-      if (hideReadOnly && resolved?.readOnly === true) {
-        continue
-      }
-      if (hideWriteOnly && resolved?.writeOnly === true) {
-        continue
+      if (resolved && typeof resolved === 'object') {
+        if ((hideReadOnly && resolved.readOnly === true) || (hideWriteOnly && resolved.writeOnly === true)) {
+          continue
+        }
       }
     }
 
@@ -214,3 +221,6 @@ export const sortPropertyNames = (
 
   return names
 }
+
+/** Default number of request body properties displayed before its disclosure. */
+export const DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES = 12

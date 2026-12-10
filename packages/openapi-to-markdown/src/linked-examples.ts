@@ -5,14 +5,15 @@ import { isYamlMediaType } from '@scalar/helpers/http/is-yaml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { isObject } from '@scalar/helpers/object/is-object'
-import {
-  type RefNode,
-  followReferenceChain,
-  getResolvedRef,
-  mergeSchemaReferenceChain,
-} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { getResolvedRef, mergeSchemaReferenceChain } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { isFileSchema } from '@scalar/workspace-store/helpers/is-file-schema'
+import { isTypeObject } from '@scalar/workspace-store/helpers/is-type-object'
+import { normalizeLinkedBooleanSchema } from '@scalar/workspace-store/helpers/normalize-boolean-schemas'
 import { serializeStreamExample } from '@scalar/workspace-store/helpers/serialize-stream-example'
+import {
+  DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES,
+  sortPropertyNames,
+} from '@scalar/workspace-store/helpers/sort-property-names'
 import { getExampleFromSchema, getXmlBodyExample } from '@scalar/workspace-store/request-example'
 import type {
   MediaTypeObject,
@@ -172,19 +173,30 @@ const getResponseCompositionSelection = (media: MediaTypeObject): Record<string,
 const MAX_PAYLOAD_PICKER_VISITS = 10_000
 const MAX_PAYLOAD_PICKER_DEPTH = 50
 
+type ObjectRun = { type?: unknown } & Partial<Record<'properties' | 'patternProperties' | 'additionalProperties', true>>
+
 type AllOfPickers = {
   index: number
   selection: Record<string, number>
   hasObjectBody: boolean
+  objectRun: ObjectRun
 }
 
-/** Test the object portion of an allOf member after its compositions have been split into pickers. */
-const hasObjectBody = (schema: SchemaObject): boolean => {
-  const type = 'type' in schema ? schema.type : undefined
-  if (type !== undefined) {
-    return Array.isArray(type) ? type.includes('object') : type === 'object'
+/** Like the reference's allOf display, consecutive object members share one segment. */
+const appendObjectRun = (group: AllOfPickers, schema: SchemaObject): void => {
+  if ('type' in schema && schema.type !== undefined) {
+    group.objectRun.type ??= schema.type
   }
-  return 'properties' in schema || 'patternProperties' in schema || 'additionalProperties' in schema
+  for (const key of ['properties', 'patternProperties', 'additionalProperties'] as const) {
+    if (key in schema) {
+      group.objectRun[key] = true
+    }
+  }
+}
+
+const finishObjectRun = (group: AllOfPickers): void => {
+  group.hasObjectBody ||= isTypeObject(group.objectRun)
+  group.objectRun = {}
 }
 
 /** Match the initial selections published by visible request body schema pickers. */
@@ -214,6 +226,9 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
     }
     const target = resolveCompositionSchema(input)
     if (!isObject(target)) {
+      if (group && typeof target === 'boolean') {
+        finishObjectRun(group)
+      }
       return true
     }
 
@@ -221,8 +236,8 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
     if (reference !== undefined) {
       ancestorReferences.add(reference)
     }
-    if (group && hasObjectBody(target)) {
-      group.hasObjectBody = true
+    if (group) {
+      appendObjectRun(group, target)
     }
 
     for (const keyword of ['oneOf', 'anyOf'] as const) {
@@ -230,28 +245,58 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
       if (!branches?.length) {
         continue
       }
-      if (group) {
-        // Hidden inherited choices still occupy their ordinal in the HTML picker paths.
-        const index = group.index++
-        const inherited = branches.some(
-          (branch) =>
+      let inherited = false
+      let nonNull = 0
+      for (const branch of branches) {
+        if (visitsLeft-- <= 0) {
+          return false
+        }
+        if (group) {
+          inherited =
             isObject(branch) &&
             '$ref' in branch &&
             typeof branch.$ref === 'string' &&
-            ancestorReferences.has(branch.$ref),
-        )
+            ancestorReferences.has(branch.$ref)
+          if (inherited) {
+            break
+          }
+        } else if (isNonNull(branch) && ++nonNull === 2) {
+          // A direct nullable union with one remaining branch has no picker.
+          selection[`${path}.${keyword}`] = 0
+          break
+        }
+      }
+
+      if (group) {
+        // Hidden inherited choices still occupy their ordinal and do not split the object run.
+        const index = group.index++
         if (!inherited) {
+          finishObjectRun(group)
           group.selection[`${path}.${index}.${keyword}`] = 0
         }
-      } else if (branches.filter(isNonNull).length >= 2) {
-        // A direct nullable union with one remaining branch has no picker.
-        selection[`${path}.${keyword}`] = 0
       }
     }
 
     if (showProperties && 'properties' in target) {
-      for (const [name, property] of Object.entries(target.properties ?? {})) {
-        if (!seed(property, `${path}.${name}`, depth + 1, false)) {
+      const properties = target.properties ?? {}
+      const names = Object.keys(properties)
+      if (names.length > visitsLeft) {
+        return false
+      }
+      // The reference partitions plain request bodies after sorting and hiding read-only fields.
+      // Discriminator selectors stay whole, as do the members of an inline composition.
+      const visibleNames =
+        depth === 0 &&
+        names.length > DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES &&
+        isTypeObject(target) &&
+        !target.discriminator?.mapping
+          ? sortPropertyNames(target, target.discriminator, { hideReadOnly: true, linked: true }).slice(
+              0,
+              DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES,
+            )
+          : names
+      for (const name of visibleNames) {
+        if (!seed(properties[name]!, `${path}.${name}`, depth + 1, false)) {
           return false
         }
       }
@@ -261,10 +306,16 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
     if (allOf.length > visitsLeft) {
       return false
     }
+    if (!group) {
+      visitsLeft -= allOf.length
+    }
     const members = group ? allOf : allOf.filter(isNonNull)
     // The HTML flattens a lone allOf member before mounting its pickers.
-    const nextGroup =
-      group ?? (members.length > 1 ? { index: 0, selection: {}, hasObjectBody: hasObjectBody(target) } : undefined)
+    const nextGroup: AllOfPickers | undefined =
+      group ?? (members.length > 1 ? { index: 0, selection: {}, hasObjectBody: false, objectRun: {} } : undefined)
+    if (!group && nextGroup) {
+      appendObjectRun(nextGroup, target)
+    }
     for (const member of members) {
       if (!seed(member, path, depth + 1, showProperties, nextGroup)) {
         return false
@@ -273,8 +324,11 @@ const getPayloadCompositionSelection = (schema: CompositionSchema | undefined): 
 
     // A named field that mixes an object body and pickers keeps them in a collapsed panel.
     // Choice-only groups still render inline and seed their indexed selections.
-    if (!group && nextGroup && (showProperties || !nextGroup.hasObjectBody)) {
-      Object.assign(selection, nextGroup.selection)
+    if (!group && nextGroup) {
+      finishObjectRun(nextGroup)
+      if (showProperties || !nextGroup.hasObjectBody) {
+        Object.assign(selection, nextGroup.selection)
+      }
     }
     ancestors.delete(input)
     if (reference !== undefined) {
@@ -450,6 +504,9 @@ const getPayloadExample = (
   return { value: prettyPrintJson(text), lang: getPayloadLanguage(mediaType), size: text.length }
 }
 
+/** Cap the linked schema positions inspected before generation. */
+const MAX_LINKED_SCHEMA_POSITIONS = 50_000
+
 /**
  * Generate the example the HTML reference shows for a media type without authored examples,
  * with the HTML's own generator options, cut to what it server-renders.
@@ -460,19 +517,17 @@ export const getLinkedExample = (
   settings: LinkedExampleSettings,
 ): LinkedExample | undefined => {
   const normalized = { ...media }
-  // Replace only the boolean endpoint, keeping sibling keywords and reference names on each site.
+  // Match workspace normalization at every schema position without expanding shared references.
   for (const key of ['schema', 'itemSchema'] as const) {
-    const references: RefNode<unknown>[] = []
-    const { value: target } = followReferenceChain(media[key], (reference) => references.push(reference))
-    if (typeof target !== 'boolean') {
+    const schema = media[key]
+    if (schema === undefined) {
       continue
     }
-    const schema = (target ? { __scalar_: '' } : { __scalar_: '', not: { __scalar_: '' } }) as SchemaObject
-    normalized[key] = references.reduceRight<NonNullable<MediaTypeObject['schema']>>(
-      (resolved, reference) =>
-        Object.defineProperty({ ...reference }, '$ref-value', { value: resolved }) as typeof resolved,
-      schema,
-    )
+    const result = normalizeLinkedBooleanSchema(schema, MAX_LINKED_SCHEMA_POSITIONS)
+    if (result === undefined) {
+      return undefined
+    }
+    normalized[key] = result as MediaTypeObject[typeof key]
   }
   return settings.kind === 'response'
     ? getResponseExample(normalized, mediaType, settings)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES } from '@scalar/workspace-store/helpers/sort-property-names'
 import { ScalarTeleportRoot } from '@scalar/components/teleport'
 import { useClipboard } from '@scalar/use-hooks/useClipboard'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -81,7 +82,7 @@ const options = computed<OperationRendererProps['options']>(() => ({
   expandAllParameters: true,
   expandAllResponses: false,
   expandAllSchemaProperties: false,
-  maxVisibleRequestBodyProperties: 12,
+  maxVisibleRequestBodyProperties: DEFAULT_VISIBLE_REQUEST_BODY_PROPERTIES,
   orderRequiredPropertiesFirst: true,
   orderSchemaPropertiesBy: 'alpha',
   schemaKeyboardNav: false,
