@@ -9,7 +9,7 @@ import {
   ScalarIconPlus,
   ScalarIconX,
 } from '@scalar/icons'
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import ActionsDropdown from '@/components/ActionsDropdown.vue'
 import ApprovalSection from '@/components/ApprovalSection.vue'
@@ -120,7 +120,9 @@ const submitDisabled = computed(() => {
   const isPreview = state.mode === 'preview'
 
   const termsNotAccepted = isPreview && !state.terms.accepted.value
-  const uploadingTmpDoc = isPreview && !!uploadTmpDoc.uploadState.value
+  const uploadState = uploadTmpDoc.uploadState.value
+  const uploadingTmpDoc =
+    isPreview && !!uploadState && uploadState.type !== 'done'
   const isLoading = isPending.value
 
   return (
@@ -134,13 +136,44 @@ const submitDisabled = computed(() => {
   )
 })
 
-function handleSubmit() {
+const cancelSubmittedQuestion = (): void => {
+  state.submittedQuestion.value = undefined
+}
+
+const handleSubmit = (): void => {
   if (submitDisabled.value) {
     return
   }
 
+  cancelSubmittedQuestion()
   emit('submit')
 }
+
+// Only a question already submitted in the operation field can use this path.
+watchPostEffect(() => {
+  if (
+    !state.submittedQuestion.value ||
+    submitDisabled.value ||
+    !state.agentKeyDocumentsReady.value
+  ) {
+    return
+  }
+
+  if (state.chat.status === 'submitted' || state.chat.status === 'streaming') {
+    return
+  }
+
+  // Preview chat needs the uploaded API even before the upload has started after consent.
+  if (
+    state.mode === 'preview' &&
+    state.getActiveDocumentJson &&
+    !state.uploadedTmpDocumentUrl.value
+  ) {
+    return
+  }
+
+  handleSubmit()
+})
 
 const chatError = useChatError()
 </script>
@@ -175,6 +208,7 @@ const chatError = useChatError()
         :disabled="state.loading.value"
         name="prompt"
         placeholder="Ask me anything…"
+        @input="cancelSubmittedQuestion"
         @keydown="handlePromptKeydown" />
       <div class="inputActionsContainer">
         <div class="inputActionsLeft">

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { Chat, type SelectedDocument } from '@scalar/agent-chat'
+import {
+  Chat,
+  type SelectedDocument,
+  type SubmittedQuestion,
+} from '@scalar/agent-chat'
 import type {
   ApiReferenceConfigurationWithSource,
   ExternalUrls,
@@ -9,18 +13,18 @@ import {
   isAsyncApiDocument,
   isOpenApiDocument,
 } from '@scalar/workspace-store/schemas/type-guards'
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, shallowRef, watch, type Ref } from 'vue'
 
 const {
   agentScalarConfiguration,
   externalUrls,
   workspaceStore,
-  prefilledMessage,
+  submittedQuestion,
 } = defineProps<{
   agentScalarConfiguration?: ApiReferenceConfigurationWithSource['agent']
   externalUrls: ExternalUrls
   workspaceStore: WorkspaceStore
-  prefilledMessage?: Ref<string>
+  submittedQuestion?: Readonly<Ref<SubmittedQuestion | undefined>>
 }>()
 /** Only built-in API descriptions are supported by Ask AI. */
 const supportedDocument = computed(() => {
@@ -58,17 +62,18 @@ const sessionKey = computed(() =>
     agentScalarConfiguration?.key,
   ]),
 )
-const session = { prefilledMessage: ref(prefilledMessage?.value ?? '') }
+const session = { submittedQuestion: shallowRef(submittedQuestion?.value) }
 watch(
-  () => prefilledMessage?.value,
-  (message) => {
-    session.prefilledMessage.value = message ?? ''
+  () => submittedQuestion?.value,
+  (question) => {
+    session.submittedQuestion.value = question
   },
+  { flush: 'sync' },
 )
 watch(
   sessionKey,
   () => {
-    session.prefilledMessage.value = ''
+    session.submittedQuestion.value = undefined
   },
   { flush: 'sync' },
 )
@@ -90,7 +95,7 @@ watch(
     :hideAddApi="agentScalarConfiguration?.hideAddApi"
     :mode="agentScalarConfiguration?.key ? 'full' : 'preview'"
     :platformProxyUrl="externalUrls.proxyUrl"
-    :prefilledMessage="session.prefilledMessage"
     :registryDocuments="[]"
-    :registryUrl="externalUrls.registryUrl" />
+    :registryUrl="externalUrls.registryUrl"
+    :submittedQuestion="session.submittedQuestion" />
 </template>

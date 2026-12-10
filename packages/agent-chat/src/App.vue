@@ -3,7 +3,11 @@ import { provide, type Ref } from 'vue'
 
 import Chat from '@/Chat.vue'
 import { createState, STATE_SYMBOL, type RegistryDocument } from '@/state/state'
-import { type ChatMode, type SelectedDocument } from '@/types'
+import {
+  type ChatMode,
+  type SelectedDocument,
+  type SubmittedQuestion,
+} from '@/types'
 
 const {
   dashboardUrl,
@@ -18,6 +22,7 @@ const {
   getActiveDocumentSelection,
   isLoggedIn,
   prefilledMessage,
+  submittedQuestion,
   hideAddApi,
 } = defineProps<{
   registryDocuments: RegistryDocument[]
@@ -33,6 +38,8 @@ const {
   getActiveDocumentSelection?: () => SelectedDocument | undefined
   isLoggedIn?: Ref<boolean>
   prefilledMessage?: Ref<string>
+  /** Sends an explicitly submitted question when the chat and its API context are ready. */
+  submittedQuestion?: Readonly<Ref<SubmittedQuestion | undefined>>
   hideAddApi?: boolean
 }>()
 
@@ -45,6 +52,7 @@ const state = createState({
   getActiveDocumentSelection,
   initialRegistryDocuments: registryDocuments,
   prefilledMessageRef: prefilledMessage,
+  submittedQuestionRef: submittedQuestion,
   platformProxyUrl,
   registryUrl,
   baseUrl,

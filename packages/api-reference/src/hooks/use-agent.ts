@@ -1,6 +1,7 @@
+import type { SubmittedQuestion } from '@scalar/agent-chat'
 import { isLocalUrl } from '@scalar/helpers/url/is-local-url'
 import type { ComputedRef, Ref } from 'vue'
-import { type InjectionKey, computed, inject, ref } from 'vue'
+import { type InjectionKey, computed, inject, ref, shallowRef } from 'vue'
 
 type UseAgentOptions = {
   /** Optional. When provided, controls whether the agent UI is enabled (e.g. from doc config). Defaults to isLocalUrl. */
@@ -10,8 +11,8 @@ type UseAgentOptions = {
 type UseAgentReturn = {
   showAgent: Ref<boolean>
   agentEnabled: ComputedRef<boolean>
-  /** Ref used to pass a prefill message into the agent when opening. Cleared on close. */
-  prefilledMessage: Ref<string>
+  /** The question submitted from an operation. Cleared on close. */
+  submittedQuestion: Ref<SubmittedQuestion | undefined>
   openAgent: (message?: string) => void
   closeAgent: () => void
   toggleAgent: () => void
@@ -36,31 +37,32 @@ const agentStateRef: Ref<UseAgentReturn | null> = ref(null)
  */
 export function useAgent(options: UseAgentOptions): UseAgentReturn {
   const showAgent = ref(false)
-  const prefilledMessage = ref('')
+  const submittedQuestion = shallowRef<SubmittedQuestion>()
 
   const agentEnabled = options.agentEnabled ?? computed(() => isLocalUrl(window.location.href))
 
   const openAgent = (message?: string) => {
-    prefilledMessage.value = message ?? ''
+    const text = message?.trim()
+    submittedQuestion.value = text ? { text } : undefined
     showAgent.value = true
   }
 
   const closeAgent = () => {
     showAgent.value = false
-    prefilledMessage.value = ''
+    submittedQuestion.value = undefined
   }
 
   const toggleAgent = () => {
     showAgent.value = !showAgent.value
     if (!showAgent.value) {
-      prefilledMessage.value = ''
+      submittedQuestion.value = undefined
     }
   }
 
   const state: UseAgentReturn = {
     showAgent,
     agentEnabled,
-    prefilledMessage,
+    submittedQuestion,
     openAgent,
     closeAgent,
     toggleAgent,

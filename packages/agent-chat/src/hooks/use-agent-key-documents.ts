@@ -4,7 +4,7 @@ import { onMounted } from 'vue'
 import { useState } from '@/state/state'
 
 export function useAgentKeyDocuments() {
-  const { api, addDocument, mode, getAgentKey } = useState()
+  const { api, addDocument, mode, getAgentKey, agentKeyDocumentsReady } = useState()
   const { toast } = useToasts()
 
   onMounted(async () => {
@@ -19,8 +19,11 @@ export function useAgentKeyDocuments() {
       return
     }
 
-    keyDocumentsResult.data.documents.forEach(({ namespace, slug }) =>
-      addDocument({ namespace, slug, removable: false }),
+    await Promise.allSettled(
+      keyDocumentsResult.data.documents.map(({ namespace, slug }) =>
+        addDocument({ namespace, slug, removable: false }),
+      ),
     )
+    agentKeyDocumentsReady.value = true
   })
 }

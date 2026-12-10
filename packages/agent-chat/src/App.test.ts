@@ -46,6 +46,47 @@ describe('App', () => {
     },
   )
 
+  it('sends each operation submission once after the keyed documents load', async () => {
+    let finishLoading: (response: Response) => void = () => undefined
+    const keyDocuments = new Promise<Response>((resolve) => {
+      finishLoading = resolve
+    })
+    const sentQuestions: string[] = []
+    const submittedQuestion = ref({ text: 'Explain this operation' })
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) => {
+      const endpoint = String(url)
+      if (endpoint.endsWith('/registry/documents')) {
+        return keyDocuments
+      }
+      if (endpoint.endsWith('/chat')) {
+        const { messages } = JSON.parse(String(options?.body))
+        sentQuestions.push(messages.at(-1).parts[0].text)
+        return Promise.resolve(
+          new Response('data: [DONE]\n\n', {
+            headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+          }),
+        )
+      }
+      return Promise.resolve(new Response(JSON.stringify({ results: [] })))
+    })
+    const wrapper = mount(App, {
+      props: { ...props, mode: 'full', getAgentKey: () => 'test-key', submittedQuestion },
+    })
+    try {
+      await flushPromises()
+      expect(sentQuestions).toStrictEqual([])
+      finishLoading(Response.json({ documents: [] }))
+      await flushPromises()
+      expect(sentQuestions).toStrictEqual(['Explain this operation'])
+
+      submittedQuestion.value = { text: 'Explain this operation' }
+      await flushPromises()
+      expect(sentQuestions).toStrictEqual(['Explain this operation', 'Explain this operation'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('does not send a prefilled question before the user submits it', async () => {
     localStorage.setItem('scalar/agent-terms-accepted', 'true')
     const urls: string[] = []
