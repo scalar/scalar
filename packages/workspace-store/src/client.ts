@@ -47,7 +47,6 @@ import {
   isComposedDocumentHash,
   loadInlineDocument,
   loadOpenApiOverlays,
-  loadUrlWithRetrievalUri,
 } from '@/helpers/load-openapi-overlays'
 import { mergeObjects } from '@/helpers/merge-object'
 import { migrateServerSelections } from '@/helpers/migrate-server-selections'
@@ -212,18 +211,14 @@ function loadDocument(
   workspaceDocument: OverlaySource & {
     fetch?: WorkspaceDocumentMetaInput['fetch']
     response?: Response
-    captureRetrievalUri?: boolean
     snapshotInline?: boolean
     /** A file loader plugin for resolving local file references (for non browser environments) */
     fileLoader?: LoaderPlugin
   },
 ): Promise<DocumentLoadResult> {
   if ('url' in workspaceDocument) {
-    const { response, url, captureRetrievalUri } = workspaceDocument
+    const { response, url } = workspaceDocument
     const fetch = response ? () => Promise.resolve(response) : workspaceDocument.fetch
-    if (captureRetrievalUri) {
-      return loadUrlWithRetrievalUri(url, (transport) => fetchUrls({ fetch: transport }), fetch ?? globalThis.fetch)
-    }
     return fetchUrls({ fetch }).exec(url)
   }
 
@@ -1188,7 +1183,7 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
 
   const composeDocument = async (
     input: WorkspaceDocumentInput,
-    base: { data: Record<string, unknown>; raw: string; retrievalUri?: string },
+    base: { data: Record<string, unknown>; raw: string; retrievalUrl?: string },
     overlays: readonly OverlaySource[],
     fetch: WorkspaceDocumentInput['fetch'],
   ): ReturnType<typeof loadOpenApiOverlays> => {
@@ -1198,19 +1193,30 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
     if (findDocumentType(workspaceProps?.documentTypes, authoredDocument) || isAsyncApiDocument(authoredDocument)) {
       throw new Error('Overlays require an OpenAPI description')
     }
-    const captureRetrievalUri = usesDirectTransport(input)
+    const directTransport = usesDirectTransport(input)
     return await loadOpenApiOverlays(
-      { ...base, sourceUri: getOverlaySourceUri(input, base.retrievalUri ?? getDocumentSource(input)) },
+      {
+        ...base,
+        sourceUri: getOverlaySourceUri(
+          input,
+          getDocumentSource(input, directTransport ? base.retrievalUrl : undefined),
+        ),
+      },
       overlays,
       (source) =>
         loadDocument({
           ...source,
           fetch,
-          captureRetrievalUri,
           snapshotInline: true,
           fileLoader: workspaceProps?.fileLoader,
         }),
-      (source) => getOverlaySourceUri(source, 'document' in source ? source.documentSource : getDocumentSource(source)),
+      (source, retrievalUrl) =>
+        getOverlaySourceUri(
+          source,
+          'document' in source
+            ? source.documentSource
+            : getDocumentSource(source, directTransport ? retrievalUrl : undefined),
+        ),
     )
   }
 
@@ -1517,7 +1523,6 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
           const resolved = await loadDocument({
             ...input,
             fetch,
-            captureRetrievalUri: usesDirectTransport(input),
             snapshotInline: true,
             fileLoader: workspaceProps?.fileLoader,
           })
@@ -1525,7 +1530,10 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
             throw new Error('Failed to load the base OpenAPI description')
           }
           const result = await composeDocument(input, { ...resolved, data: resolved.data }, overlays, fetch)
-          return { ...result, documentSource: resolved.retrievalUri ?? getDocumentSource(input) }
+          return {
+            ...result,
+            documentSource: getDocumentSource(input, usesDirectTransport(input) ? resolved.retrievalUrl : undefined),
+          }
         } catch (error) {
           console.error('Failed to compose document', name, error)
           return undefined
@@ -2206,7 +2214,6 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
           await loadDocument({
             ...input,
             fetch,
-            captureRetrievalUri: overlayRebase && usesDirectTransport(input),
             snapshotInline: overlayRebase,
             fileLoader: workspaceProps?.fileLoader,
           }),
@@ -2252,7 +2259,10 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
       const newDocumentOrigin = composed?.document ?? deepClone(resolve.data)
       delete newDocumentOrigin[PLUGIN_DOCUMENT_TYPE_KEY]
 
-      const documentSource = getDocumentSource(input, resolve.retrievalUri ?? resolve.retrievalUrl)
+      const documentSource = getDocumentSource(
+        input,
+        !overlayRebase || usesDirectTransport(input) ? resolve.retrievalUrl : undefined,
+      )
       const applyInputConfiguration = (): void => {
         overrides[name] = input.overrides ?? {}
         extraDocumentConfigurations[name] = { fetch: input.fetch }

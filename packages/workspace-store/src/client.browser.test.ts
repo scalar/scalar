@@ -346,11 +346,16 @@ describe('client.browser', () => {
 
     const proxiedBase = `/proxy?scalar_url=${encodeURIComponent(url)}`
     const proxiedOverlay = `/proxy?scalar_url=${encodeURIComponent(overlayUrl)}`
-    const fetchDocument = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation((input) =>
-        Promise.resolve(Response.json(input === proxiedOverlay ? partnerOverlay : overlayBase)),
-      )
+    const fetchDocument = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const response = Response.json(input === proxiedOverlay ? partnerOverlay : overlayBase)
+      if (input === proxiedBase || input === proxiedOverlay) {
+        Object.defineProperties(response, {
+          url: { value: 'https://proxy.example.com/redirected' },
+          redirected: { value: true },
+        })
+      }
+      return Promise.resolve(response)
+    })
     try {
       const plain = await store.rebaseDocument({ name: 'plain', url })
       const composed = await store.rebaseDocument({ name: 'composed', url, overlays: [{ url: overlayUrl }] })

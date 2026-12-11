@@ -96,7 +96,7 @@ type DocumentLoading =
        * Loader plugins that replace the built-in URL and file loaders, for callers that apply their
        * own policy (timeouts, size limits, redirects, logging) to every external load.
        *
-       * The store then fetches and reads nothing itself: URL and file documents, external
+       * The store then fetches and reads nothing itself: URL and file documents, Overlays, external
        * references, URI security requirements, code sample sources and AsyncAPI schema resources
        * all go through the first loader whose `validate` accepts the location. Only plugins with
        * `type: 'loader'` are used. An empty array disables external loading. The store bundles
@@ -488,10 +488,10 @@ const createDocumentLoaders = (options: DocumentLoading | null = {}): DocumentLo
  * const loaders = createDocumentLoaders()
  *
  * // Resolve from URL
- * const urlDoc = await loadDocument({ name: 'api', url: 'https://api.example.com/openapi.json' }, loaders)
+ * const urlDoc = await loadDocument({ url: 'https://api.example.com/openapi.json' }, loaders)
  *
  * // Resolve direct document
- * const directDoc = await loadDocument({ name: 'inline', document: { openapi: '3.0.0', paths: {} } }, loaders)
+ * const directDoc = await loadDocument({ document: { openapi: '3.0.0', paths: {} } }, loaders)
  */
 function loadDocument(
   workspaceDocument: OverlaySource,
@@ -505,19 +505,19 @@ function loadDocument(
   return loadInlineDocument(workspaceDocument.document, compose)
 }
 
-const getDocumentSource = (source: OverlaySource): string | undefined => {
+const getDocumentSource = (source: OverlaySource, retrievalUrl?: string): string | undefined => {
   if ('url' in source) {
-    return source.url
+    return retrievalUrl ?? source.url
   }
   return 'path' in source ? source.path : source.documentSource
 }
 
 /** Resolves a retrieval URI for comparing Overlay and OpenAPI document identities. */
-const getOverlaySourceUri = (source: OverlaySource): string | undefined => {
-  if ('path' in source) {
+const getOverlaySourceUri = (source: OverlaySource, retrievalUrl?: string): string | undefined => {
+  if (!('url' in source) && 'path' in source) {
     return getOverlayFileUri(source.path)
   }
-  return getDocumentSource(source)?.split('#', 1)[0]
+  return getDocumentSource(source, retrievalUrl)?.split('#', 1)[0]
 }
 
 /**
@@ -969,7 +969,7 @@ export async function createServerWorkspaceStore(
           throw new Error('Overlays require an OpenAPI description')
         }
         const composed = await loadOpenApiOverlays(
-          { ...document, data: loaded, sourceUri: document.retrievalUri ?? getOverlaySourceUri(input) },
+          { ...document, data: loaded, sourceUri: getOverlaySourceUri(input, document.retrievalUrl) },
           input.overlays,
           (source) => loadDocument(source, documentLoaders, true),
           getOverlaySourceUri,
@@ -979,7 +979,7 @@ export async function createServerWorkspaceStore(
       const isThreeTwo = typeof loaded.openapi === 'string' && /^3\.2\.\d+$/.test(loaded.openapi)
       // URI resolution adds working aliases; keep the caller's authored object unchanged.
       const data: Record<string, unknown> = JSON.parse(JSON.stringify(loaded))
-      const origin = document.retrievalUri ?? document.retrievalUrl ?? getDocumentSource(input)
+      const origin = getDocumentSource(input, document.retrievalUrl)
       const loaders = documentLoaders.plugins
       if (loaded.swagger === '2.0' || (typeof loaded.openapi === 'string' && loaded.openapi.startsWith('3.0.'))) {
         await bundle(data, {
