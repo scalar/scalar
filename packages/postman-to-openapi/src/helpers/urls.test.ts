@@ -38,6 +38,13 @@ describe('urls', () => {
     expect(normalizePath('/users/:userId/posts/:postId')).toBe('/users/{userId}/posts/{postId}')
   })
 
+  it('keeps colons inside a path segment literal', () => {
+    expect(normalizePath('/v1/operations:batchGet')).toBe('/v1/operations:batchGet')
+    expect(normalizePath('/v1/{project}/jobs/:jobId:cancel')).toBe('/v1/{project}/jobs/{jobId}:cancel')
+    expect(normalizePath('/at/10:30')).toBe('/at/10:30')
+    expect(normalizePath(':id/posts')).toBe('{id}/posts')
+  })
+
   it('generates matching structural signatures for paths that differ by parameter names', () => {
     expect(getPathStructuralSignature('/applications/{applicationId}')).toBe('/applications/{*}')
     expect(getPathStructuralSignature('/applications/{fakeAppId}')).toBe('/applications/{*}')

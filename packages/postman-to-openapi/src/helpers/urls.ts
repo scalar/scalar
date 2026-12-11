@@ -47,8 +47,11 @@ export function extractPathFromUrl(url: string | undefined): string {
 /**
  * Normalizes a path by converting colon-style parameters to curly brace style
  * e.g., '/users/:id' becomes '/users/{id}'
+ *
+ * Postman only treats a colon at the start of a path segment as a path variable,
+ * so colons inside a segment (e.g. '/operations:batchGet' or '/at/10:30') stay literal.
  */
-export const normalizePath = (path: string): string => path.replace(/:(\w+)/g, '{$1}')
+export const normalizePath = (path: string): string => path.replace(/(^|\/):(\w+)/g, '$1{$2}')
 
 type CollectionVariableLookup = ReadonlyMap<string, string>
 
