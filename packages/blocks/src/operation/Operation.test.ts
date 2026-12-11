@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
 
 import { CLIENT_LAUNCHER_SYMBOL, type ClientLauncher, type ClientLoadingStatus } from './client-launcher'
+import OperationResponses from './components/OperationResponses.vue'
 import Operation from './Operation.vue'
 
 /**
@@ -44,6 +45,67 @@ const methodColor = (wrapper: VueWrapper): string =>
 describe('Operation', () => {
   afterEach(() => {
     document.body.classList.remove('dark-mode')
+  })
+
+  it('follows the host URL for a linked response in a standalone operation block', async () => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'catalog',
+      document: {
+        openapi: '3.2.0',
+        info: { title: 'Star catalog', version: '1' },
+        paths: {
+          '/stars': {
+            post: {
+              responses: {
+                '201': {
+                  description: 'Created',
+                  links: { ListStars: { operationId: 'listStars' } },
+                },
+              },
+            },
+            get: { operationId: 'listStars', responses: { '200': { description: 'OK' } } },
+          },
+        },
+      },
+    })
+    const wrapper = mount(Operation, {
+      props: {
+        store,
+        path: '/stars',
+        method: 'post',
+        navigationHref: (id) => `/guides/catalog#${encodeURIComponent(id)}`,
+      },
+    })
+
+    try {
+      const responses = wrapper.getComponent(OperationResponses)
+      const status = responses.get('button[aria-expanded]')
+      expect(status.text()).toContain('201')
+      await status.trigger('click')
+      const linksToggle = responses.findAll('button[aria-labelledby]').find((button) => {
+        const labelId = button.attributes('aria-labelledby')
+        return responses.find(`[id="${labelId}"]`).text() === 'Links'
+      })
+      expect(linksToggle).toBeDefined()
+      await linksToggle?.trigger('click')
+
+      const link = wrapper.get('a[href="/guides/catalog#catalog%2FGET%2Fstars"]')
+      expect(link.text()).toBe('ListStars')
+      let preventedByBlock: boolean | undefined
+      link.element.addEventListener(
+        'click',
+        (event) => {
+          preventedByBlock = event.defaultPrevented
+          event.preventDefault()
+        },
+        { once: true },
+      )
+      await link.trigger('click')
+      expect(preventedByBlock).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('picks a readable color for the method of the request bar again when the color mode changes', async () => {

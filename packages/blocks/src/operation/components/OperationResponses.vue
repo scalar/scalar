@@ -22,6 +22,8 @@ const { responses } = defineProps<
     breadcrumb?: string[]
     collapsableItems?: boolean
     eventBus: WorkspaceEventBus | null
+    navigationHref?: (id: string) => string
+    nativeResponseLinkNavigation?: boolean
     /** The document the operation belongs to, used to resolve schema references for display */
     document?: OpenApiDocument
     options: Pick<
@@ -84,6 +86,8 @@ const { level: headingLevel } = useDocumentOutline('operationSection')
         :eventBus
         :expansion="expansion"
         :name="status"
+        :nativeResponseLinkNavigation
+        :navigationHref
         :options
         :parameter="response"
         :scrollTargetId="scrollTargetId"

@@ -209,7 +209,6 @@ import { useDocumentEnvironment } from '@/helpers/use-document-environment'
 import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
 import { useIntersection } from '@scalar/blocks/shared'
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
 import { useRegisteredHeaderOffset } from '@/hooks/use-registered-header-offset'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
 import { persistencePlugin } from '@/plugins/persistence-plugin'
@@ -484,9 +483,9 @@ const basePath = computed(
   () => mergedConfig.value.pathRouting?.basePath ?? inferredHashBasePath.value,
 )
 
-provide(NAVIGATION_HREF, (id: string): string =>
-  makeHrefFromId(id, basePath.value, isMultiDocument.value),
-)
+/** Builds navigation URLs for the active reference routing configuration. */
+const getNavigationHref = (id: string): string =>
+  makeHrefFromId(id, basePath.value, isMultiDocument.value)
 
 /**
  * Builds the href for a sidebar item so the sidebar renders real anchor tags.
@@ -494,8 +493,7 @@ provide(NAVIGATION_HREF, (id: string): string =>
  * Rendering anchors (instead of buttons) lets search engines crawl the
  * navigation, and lets users open entries in a new tab.
  */
-const getSidebarItemHref = (item: Item): string =>
-  makeHrefFromId(item.id, basePath.value, isMultiDocument.value)
+const getSidebarItemHref = (item: Item): string => getNavigationHref(item.id)
 
 // ---------------------------------------------------------------------------
 /** Navigation State Handling */
@@ -3010,6 +3008,7 @@ const sidebarCta = computed((): SidebarCta => {
           "
           :infoSectionId
           :items="sidebarItems"
+          :navigationHref="getNavigationHref"
           :options="runtimeConfig"
           :scrollTargetId="scrollTargetId"
           :xScalarDefaultClient="

@@ -4,8 +4,6 @@ import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
-
 import { getOperationReply } from './helpers/get-operation-reply'
 import Message from './Message.vue'
 import OperationReply from './OperationReply.vue'
@@ -104,6 +102,7 @@ describe('OperationReply', () => {
         },
         level: 4,
         eventBus,
+        navigationHref: (id: string): string => `/reference/${id}`,
         reply: {
           channel: { title: 'Replies', id: 'doc/channel/replies' },
           address: '$message.header#/replyTo',
@@ -112,7 +111,6 @@ describe('OperationReply', () => {
           messages: [{ title: 'Result', id: 'doc/channel/replies/message/result' }],
         },
       },
-      global: { provide: { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } },
     })
     expect(wrapper.text()).toContain('Dynamic address')
     expect(wrapper.text()).toContain('$message.header#/replyTo')

@@ -9,7 +9,7 @@ import { OperationPath } from '@scalar/blocks/shared'
 import { SpecificationExtension } from '@/features/specification-extension'
 import { SectionHeaderTag } from '@/components/Section'
 import type { HeadingLevel } from '@/features/document-outline'
-import { useNavigationHref } from '@/hooks/use-navigation-href'
+import { getNavigationAnchorHref } from '@/helpers/get-navigation-anchor-href'
 
 import type { AsyncApiSchemaRenderOptions } from './helpers/async-api-render-options'
 import type { OperationReply } from './helpers/get-operation-reply'
@@ -18,6 +18,7 @@ import Message from './Message.vue'
 const {
   reply,
   eventBus,
+  navigationHref = getNavigationAnchorHref,
   level,
   document,
   options,
@@ -28,13 +29,12 @@ const {
     options?: Partial<AsyncApiSchemaRenderOptions>
     reply: OperationReply
     eventBus: WorkspaceEventBus | null
+    navigationHref?: (id: string) => string
     level: HeadingLevel
     /** Shared navigation expansion state for canonical reply messages. */
     expandedItems?: Record<string, boolean>
   } & SchemaRenderingProps
 >()
-
-const href = useNavigationHref()
 
 /** Preserve native modified-click navigation while ordinary clicks reveal lazy content. */
 const navigate = (event: MouseEvent, id: string): void => {
@@ -66,7 +66,7 @@ const navigate = (event: MouseEvent, id: string): void => {
               <a
                 v-if="reply.channel.id"
                 class="text-c-2 hover:text-c-1 rounded underline focus-visible:outline"
-                :href="href(reply.channel.id)"
+                :href="navigationHref(reply.channel.id)"
                 @click="navigate($event, reply.channel.id)">
                 {{ reply.channel.title }}
               </a>
@@ -121,7 +121,7 @@ const navigate = (event: MouseEvent, id: string): void => {
             <a
               v-if="message.id"
               class="text-c-2 hover:text-c-1 underline"
-              :href="href(message.id)"
+              :href="navigationHref(message.id)"
               @click="navigate($event, message.id)"
               >{{ message.title }}</a
             >

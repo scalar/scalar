@@ -30,6 +30,7 @@ const {
   headingLevel,
   // An absent Boolean prop would otherwise force light mode.
   darkMode = undefined,
+  navigationHref,
   onTestRequest,
 } = defineProps<OperationProps>()
 
@@ -187,6 +188,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
         :expansion
         :isWebhook="false"
         :method
+        :navigationHref
         :options
         :path
         :pathValue="getResolvedPathItem(context.pathValue)"

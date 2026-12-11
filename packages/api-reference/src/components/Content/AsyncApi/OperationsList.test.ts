@@ -4,8 +4,6 @@ import type { TraversedAsyncApiOperation } from '@scalar/workspace-store/schemas
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
-
 import OperationsList from './OperationsList.vue'
 
 const operation = {
@@ -36,8 +34,7 @@ enableAutoUnmount(afterEach)
 describe('OperationsList', () => {
   it('uses the configured router for operation links', () => {
     const wrapper = mount(OperationsList, {
-      props,
-      global: { provide: { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } },
+      props: { ...props, navigationHref: (id: string): string => `/reference/${id}` },
     })
 
     expect(wrapper.get('a').attributes('href')).toBe(`/reference/${operation.id}`)

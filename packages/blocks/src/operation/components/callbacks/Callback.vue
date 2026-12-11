@@ -32,6 +32,8 @@ const {
     name: string
     url: string
     eventBus: WorkspaceEventBus | null
+    navigationHref?: (id: string) => string
+    nativeResponseLinkNavigation?: boolean
     /** The document the callback belongs to, used to resolve schema references for display */
     document?: OpenApiDocument
     /** Breadcrumb of this callback, making its body and responses addressable */
@@ -141,6 +143,8 @@ const toggle = (): void => {
         :document
         :eventBus
         :expansion="expansion"
+        :nativeResponseLinkNavigation
+        :navigationHref
         :options
         :responses="callback.responses"
         :scrollTargetId="scrollTargetId"

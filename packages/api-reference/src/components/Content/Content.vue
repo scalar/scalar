@@ -137,6 +137,7 @@ const {
     items: TraversedEntryType[]
     expandedItems: Record<string, boolean>
     eventBus: WorkspaceEventBus
+    navigationHref?: (id: string) => string
     environment: XScalarEnvironment
     /** Heading id generator for Markdown headings */
     headingSlugGenerator: (heading: Heading) => string
@@ -503,6 +504,7 @@ provideDocumentOutline('document')
         :eventBus
         :expandedItems
         :expansion="expansion"
+        :navigationHref
         :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
@@ -521,6 +523,7 @@ provideDocumentOutline('document')
         :eventBus
         :expandedItems
         :expansion="expansion"
+        :navigationHref
         :options
         :scrollTargetId="scrollTargetId"
         :specificationExtension="specificationExtension" />

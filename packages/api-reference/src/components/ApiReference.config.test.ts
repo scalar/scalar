@@ -152,6 +152,66 @@ const createBasicDocument = (title = 'Test API') => ({
 })
 
 describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
+  it.each(['modern', 'classic'] as const)(
+    'builds response-link URLs for operations and webhooks in the %s layout',
+    async (layout) => {
+      const wrapper = mountComponent({
+        props: {
+          configuration: {
+            layout,
+            pathRouting: { basePath: '/reference' },
+            urlRouting: false,
+            defaultOpenAllTags: true,
+            expandAllResponses: true,
+            expandAllSchemaProperties: true,
+            content: {
+              openapi: '3.1.0',
+              info: { title: 'Star catalog', version: '1' },
+              paths: {
+                '/stars': {
+                  post: {
+                    responses: {
+                      '201': { description: 'Created', links: { StarCreated: { operationId: 'starCreated' } } },
+                    },
+                  },
+                },
+              },
+              webhooks: {
+                starCreated: {
+                  post: {
+                    operationId: 'starCreated',
+                    responses: {
+                      '200': { description: 'OK', links: { CreateStar: { operationRef: '#/paths/~1stars/post' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      await flushPromises()
+
+      if (layout === 'classic') {
+        const toggles = wrapper.findAll('[data-scalar-operation] .section-accordion-button')
+        expect(toggles).toHaveLength(2)
+        for (const toggle of toggles) {
+          await toggle.trigger('click')
+        }
+        await flushPromises()
+      }
+
+      const getResponseHref = (name: string): string | undefined =>
+        wrapper
+          .findAll('a')
+          .find((link) => link.text() === name)
+          ?.attributes('href')
+
+      expect(getResponseHref('StarCreated')).toBe('/reference/webhook/POST/starcreated')
+      expect(getResponseHref('CreateStar')).toBe('/reference/POST/stars')
+    },
+  )
+
   it.each([undefined, false, true])(
     'shows built-in clients with SDK installation only when enabled (%s)',
     async (enabled) => {

@@ -36,6 +36,7 @@ const {
   headerId?: string
   isCollapsed?: boolean
   eventBus: WorkspaceEventBus | null
+  navigationHref?: (id: string) => string
 }>()
 defineSlots<{
   actions?: () => unknown
@@ -96,6 +97,7 @@ const hasChannels = computed(
         <SectionColumn v-if="!hasChannels">
           <OperationsList
             :eventBus="eventBus"
+            :navigationHref
             :tag="tag" />
         </SectionColumn>
       </SectionColumns>
