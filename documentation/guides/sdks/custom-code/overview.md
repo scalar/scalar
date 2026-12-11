@@ -4,7 +4,7 @@ Generated SDKs rarely cover every need. You might add a convenience method, twea
 
 This works on any target [linked to a GitHub repository](../publishing/github.md).
 
-A generated CLI can also take commands of its own, written in TypeScript beside the generated ones and checked by the CLI's own build. That is experimental, and for now is built with the generator's own command line rather than by Scalar; see [CLI Commands](cli.md).
+A generated CLI can also take commands of its own, written in TypeScript beside the generated ones and checked by the CLI's own build. That is experimental, and for now is built with the generator's own command line rather than by Scalar; see [Code Extensions](../code-extensions/overview.md).
 
 ## How it works
 

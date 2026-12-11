@@ -25,6 +25,7 @@ Select as many SDKs or CLIs as you need, or choose one target to start. Once you
 
 Once created, you will be redirected to the SDK overview page. From there you can:
 
+- [Read the preview build](managing.md#preview-builds) of each target, in the dashboard or from the CLI
 - [Build, version, and download](managing.md) your SDK
 - [Configure](configuration.md) each target
 - [Link a GitHub repository](publishing/github.md) and [publish to a registry](publishing/overview.md)

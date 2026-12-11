@@ -109,15 +109,17 @@ if err != nil {
     return err // the signature did not verify, or the body did not decode
 }
 
-switch e := event.AsUnion().(type) {
-case acme.WidgetCreatedWebhookEvent:
-    fmt.Println(e.Widget.ID)
-case acme.WidgetDeletedWebhookEvent:
+switch event.Type {
+case "widget.created":
+    fmt.Println(event.AsWidgetCreatedWebhookEvent().Widget.ID)
+case "widget.deleted":
 }
 
 // Or check the signature alone, against an explicit secret and clock.
 err = client.Webhooks.VerifySignature(payload, r.Header, secret, time.Now())
 ```
+
+This is the `v2` Go code style, which a generated config selects. A Go SDK in the `v1` style (a config that leaves `targets.go.options.codeStyle` unset) matches the event with a type switch on `event.AsUnion()` instead, as in `case acme.WidgetCreatedWebhookEvent:`.
 
   </scalar-tab>
   <scalar-tab title="Ruby">

@@ -1,23 +1,23 @@
-# CLI Commands
+# CLI
 
 > [!WARNING]
-> Experimental: `targets.cli.customCode` may change in a later release, before it is stable.
+> Experimental: `targets.cli.codeExtensions` may change in a later release, before it is stable.
 
-Most custom code is an edit to the generated files, carried forward on every build by a three-way merge (see [Overview](overview.md)). A generated CLI can also take commands that are not edits at all: commands of your own, written in TypeScript, that sit beside the generated ones in the same tree.
+A code extension for a generated CLI adds commands of your own, written in TypeScript, that sit beside the generated ones in the same tree. They are not edits to generated files, so a regeneration never conflicts with them (see [Overview](overview.md)).
 
 You write one TypeScript file and name it in the config. Commands, their handlers and the packages they import are code, not config, so the config only says where the file is and what it depends on.
 
-Builds that Scalar runs for you do not take custom commands yet. For now a CLI with custom code is built with the generator's own command line (`scalar-sdk-generator generate`).
+Builds that Scalar runs for you do not take code extensions yet. For now a CLI with code extensions is built with the generator's own command line (`scalar-sdk-generator generate`).
 
 ## Configuration
 
-Add `customCode` to the CLI target:
+Add `codeExtensions` to the CLI target:
 
 ```json
 {
   "targets": {
     "cli": {
-      "customCode": {
+      "codeExtensions": {
         "implementation": "commands/index.ts",
         "dependencies": {
           "escape-string-regexp": "^5.0.0"
@@ -28,31 +28,31 @@ Add `customCode` to the CLI target:
 }
 ```
 
-- **`implementation`** is the file, relative to the custom folder. It ends in `.ts` and is not a test or declaration file.
-- **`dependencies`** lists the npm packages the custom code imports, each with a version constraint. They are merged into the CLI's `package.json`. A package the CLI already depends on (`commander`, `ansis`, `yaml`, `typescript`, `@types/node`, and `ws` and `@types/ws` in a CLI that uses WebSockets) is refused, since the generator owns its version.
-- **`dir`** moves the custom folder out of the CLI repository (see below).
+- **`implementation`** is the file, relative to the extensions folder. It ends in `.ts` and is not a test or declaration file.
+- **`dependencies`** lists the npm packages the extension code imports, each with a version constraint. They are merged into the CLI's `package.json`. A package the CLI already depends on (`commander`, `ansis`, `yaml`, `typescript`, `@types/node`, and `ws` and `@types/ws` in a CLI that uses WebSockets) is refused, since the generator owns its version.
+- **`dir`** moves the extensions folder out of the CLI repository (see below).
 
-The [configuration reference](../configuration/cli.md#customcode) lists every rule for each key.
+The [configuration reference](../configuration/cli.md#codeextensions) lists every rule for each key.
 
-## Where the custom folder lives
+## Where the extensions folder lives
 
-By default the folder is `custom/` at the root of the CLI repository, beside the generated `src/`. The generator never writes to it, so it is yours the same way any file you add to the repository is.
+By default the folder is `extensions/` at the root of the CLI repository, beside the generated `src/`. The generator never writes to it, so it is yours the same way any file you add to the repository is.
 
-Set `dir` to keep the folder beside your Scalar config instead, for example when the config lives in another repository. The path is relative to the config file's directory. Each build copies the folder's files into the CLI repository's `custom/` byte for byte, so relative imports between them resolve the same way in both places. Test files (`*.test.ts`, `*.spec.ts` and anything under `__tests__/`) stay where they are: they are neither copied nor built into the CLI.
+Set `dir` to keep the folder beside your Scalar config instead, for example when the config lives in another repository. The path is relative to the config file's directory. Each build copies the folder's files into the CLI repository's `extensions/` byte for byte, so relative imports between them resolve the same way in both places. Test files (`*.test.ts`, `*.spec.ts` and anything under `__tests__/`) stay where they are: they are neither copied nor built into the CLI.
 
-The copied `custom/` then belongs to the generator, like every other generated file. Each build replaces it with exactly the files `dir` holds: an edit made directly to a copy is overwritten, and a file `dir` no longer has, or one added only to the copy, is deleted. Make your changes in `dir`. The copy carries a `custom/.scalar-copy` file saying so, which marks the folder as the generator's. If you later drop `dir` to keep the custom code in the CLI repository, the next build deletes that file, and `custom/` is yours from then on.
+The copied `extensions/` then belongs to the generator, like every other generated file. Each build replaces it with exactly the files `dir` holds: an edit made directly to a copy is overwritten, and a file `dir` no longer has, or one added only to the copy, is deleted. Make your changes in `dir`. The copy carries an `extensions/.scalar-copy` file saying so, which marks the folder as the generator's. If you later drop `dir` to keep the extension code in the CLI repository, the next build deletes that file, and `extensions/` is yours from then on.
 
-A target uses one layout. Setting `dir`, or passing `--custom-code` (below), while the CLI repository also has a `custom/` folder holding files but no `.scalar-copy` fails with `CliCustomCode/TwoLayouts`, and nothing is deleted. Move those files into `dir`, or delete `custom/` so the generator can copy `dir` there.
+A target uses one layout. Setting `dir`, or passing `--code-extensions` (below), while the CLI repository also has an `extensions/` folder holding files but no `.scalar-copy` fails with `CliCodeExtensions/TwoLayouts`, and nothing is deleted. Move those files into `dir`, delete `extensions/` so the generator can copy `dir` there, or drop `dir` and `--code-extensions` to keep the CLI repository's own folder.
 
 Generation fails with one of these codes when it cannot read the folder:
 
 | Code | Cause |
 | --- | --- |
-| `CliCustomCode/MissingFile` | The file `implementation` names does not exist. |
-| `CliCustomCode/UnsafePath` | A path is absolute, leaves its folder, or uses a reserved folder name, in any letter case. |
-| `CliCustomCode/Symlink` | The folder is, or contains, a symbolic link. |
-| `CliCustomCode/TooLarge` | A file is over 1 MiB, the folder is over 20 MiB, or it holds more than 2,000 files and folders. |
-| `CliCustomCode/TwoLayouts` | `dir` or `--custom-code` is set and the CLI repository has its own `custom/` folder: one with files but no `.scalar-copy`. |
+| `CliCodeExtensions/MissingFile` | The file `implementation` names does not exist. |
+| `CliCodeExtensions/UnsafePath` | A path is absolute, leaves its folder, or uses a reserved folder name, in any letter case. |
+| `CliCodeExtensions/Symlink` | The folder is, or contains, a symbolic link. |
+| `CliCodeExtensions/TooLarge` | A file is over 1 MiB, the folder is over 20 MiB, or it holds more than 2,000 files and folders. |
+| `CliCodeExtensions/TwoLayouts` | `dir` or `--code-extensions` is set and the CLI repository has its own `extensions/` folder: one with files but no `.scalar-copy`. |
 
 ## Writing commands
 
@@ -82,7 +82,7 @@ export const generateCommands: GenerateCommands = (cli) => {
 }
 ```
 
-`#cli` is the one supported import from the CLI's internals. It holds the chain, the `Ctx` type, `CliError`, and the `parseInteger` and `parseNumber` parsers. `#sdk` is the embedded SDK's public client, and `#custom/*` a file in the custom folder. A command's parent may be a generated group, as `widgets` is above. A path that is already taken fails when the program is built. The exception is a chain that says `.replaces()`: it takes over the generated command at that path, and the SDK method stays. The names of the CLI's own commands (`help`, `completion`, `context`, `environments`, `upgrade`, `uninstall`, `login` and `logout`) are refused as a top-level command or alias, even in a CLI that does not register them.
+`#cli` is the one supported import from the CLI's internals. It holds the chain, the `Ctx` type, `CliError`, and the `parseInteger` and `parseNumber` parsers. `#sdk` is the embedded SDK's public client, and `#extensions/*` a file in the extensions folder. A command's parent may be a generated group, as `widgets` is above. A path that is already taken fails when the program is built. The exception is a chain that says `.replaces()`: it takes over the generated command at that path, and the SDK method stays. The names of the CLI's own commands (`help`, `completion`, `context`, `environments`, `upgrade`, `uninstall`, `login` and `logout`) are refused as a top-level command or alias, even in a CLI that does not register them.
 
 The chain decides what the handler's `ctx` has, and the CLI's own `tsc` checks each handler against its chain:
 
@@ -112,11 +112,11 @@ export default async (ctx: Ctx<{ client: 'required' }>) => {
 }
 ```
 
-A group that only custom code creates, such as `document` for `document validate`, has no description of its own. `cli.group('document', 'Work with API descriptions')` gives it one, shown in `--help`, shell completions and `context`. A generated group takes its description from the config's `resources`, and the CLI's own `auth` group keeps its own, so describing either fails when the program is built, and so do a path that is a command, a group described twice, and a group with no command under it or only hidden ones.
+A group that only extension code creates, such as `document` for `document validate`, has no description of its own. `cli.group('document', 'Work with API descriptions')` gives it one, shown in `--help`, shell completions and `context`. A generated group takes its description from the config's `resources`, and the CLI's own `auth` group keeps its own, so describing either fails when the program is built, and so do a path that is a command, a group described twice, and a group with no command under it or only hidden ones.
 
 For what the chain cannot express, `cli.program` is the Commander root. Commands added there still appear in help, the man pages and the README.
 
-To start a command, set `targets.cli.customCode` first, then run `scalar-sdk-generator custom-code add cli "<command path>"`. `-c` names the config (`scalar-sdk.config.json` by default). With `dir`, the stub goes in that folder; without it, in the `custom/` folder of the CLI repository `-o` names (the current directory by default). It writes a lazy handler stub that compiles. If the custom-code file is missing, it writes that too, with the command's chain in it. If the file exists, it is left alone and the command prints the chain to add inside `generateCommands`.
+To start a command, set `targets.cli.codeExtensions` first, then run `scalar-sdk-generator code-extensions add cli "<command path>"`. `-c` names the config (`scalar-sdk.config.json` by default). With `dir`, the stub goes in that folder; without it, in the `extensions/` folder of the CLI repository `-o` names (the current directory by default). It writes a lazy handler stub that compiles. If the extension file is missing, it writes that too, with the command's chain in it. If the file exists, it is left alone and the command prints the chain to add inside `generateCommands`.
 
 ## Hooks
 
@@ -166,16 +166,16 @@ A default cannot supply a credential or a secret flag; use `cli.clientOptions` o
 The generator never parses or runs your code while it compiles your API. Before it writes the CLI, it builds and runs a temporary copy of it in separate processes, and fails generation if any step fails:
 
 1. Install the dependencies, your `dependencies` included.
-2. Run the CLI's build. Its `tsc` type-checks every custom file except tests.
-3. Import the compiled custom-code file in a fresh process.
+2. Run the CLI's build. Its `tsc` type-checks every extension file except tests.
+3. Import the compiled extension file in a fresh process.
 4. List the command tree the CLI now has, and run `--help` for the program and for each custom command.
 
 The help, man pages, README, `SKILL.md` and shell completions are then rendered from that live tree, so custom commands are documented beside the generated ones.
 
 Nothing is written to the CLI repository until every step has passed, so a failing build leaves the repository as it was. The copy installs with the lockfile and package-manager config (`.npmrc`, `.yarnrc.yml`, `bunfig.toml`, `pnpm-workspace.yaml`) the repository holds, along with a committed Yarn release and plugins (`.yarn/releases`, `.yarn/plugins`) and patches (`.yarn/patches`, `patches/`). A file those configs name anywhere else, such as an `.npmrc` `cafile`, is not copied. The copy updates a lockfile that a new dependency made stale only there: refresh the repository's own after the run. The copy is deleted afterwards: the generator writes the CLI's sources and leaves installing and building them to the repository's own tooling.
 
-The command tree is recorded in `scalar-sdk.cli-context.json`, at the CLI repository's root, with a hash of everything the build read: the generated sources, your custom files, the dependency constraints, and the repository's lockfile and package-manager config. Commit it with the rest of the build. A later run with the same inputs renders from the recorded tree and skips the install and the build. Without a lockfile, delete the file to build again against a newly published version of a dependency.
+The command tree is recorded in `scalar-sdk.cli-context.json`, at the CLI repository's root, with a hash of everything the build read: the generated sources, your extension files, the dependency constraints, and the repository's lockfile and package-manager config. Commit it with the rest of the build. A later run with the same inputs renders from the recorded tree and skips the install and the build. Without a lockfile, delete the file to build again against a newly published version of a dependency.
 
-For a single run, `scalar-sdk-generator generate --custom-code <dir>` reads the custom folder from `<dir>` instead of `dir`. It is copied into the CLI repository's `custom/` as `dir` is.
+For a single run, `scalar-sdk-generator generate --code-extensions <dir>` reads the extensions folder from `<dir>` instead of `dir`. It is copied into the CLI repository's `extensions/` as `dir` is.
 
-With `dir` or `--custom-code`, `generate --check` writes nothing and compares the CLI repository's `custom/` with the folder it is copied from. It reports each copy that differs, each file only the copy has, and each file the copy lacks, all of which the next build would undo, and exits with status 1 when there is any. Edit the folder `dir` or `--custom-code` names instead.
+With `dir` or `--code-extensions`, `generate --check` writes nothing and compares the CLI repository's `extensions/` with the folder it is copied from. It reports each copy that differs, each file only the copy has, and each file the copy lacks, all of which the next build would undo, and exits with status 1 when there is any. Edit the folder `dir` or `--code-extensions` names instead.
