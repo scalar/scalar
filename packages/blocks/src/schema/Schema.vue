@@ -13,6 +13,10 @@ import ScreenReader from '../shared/ScreenReader.vue'
 import { resolveDynamicSchema } from './helpers/dynamic-scope'
 import { inferDiscriminatorMappingComposition } from './helpers/get-compositions-to-render'
 import { isEmptySchemaObject } from './helpers/is-empty-schema-object'
+import {
+  matchesSchemaField,
+  SCHEMA_FIELD_TARGET,
+} from './helpers/schema-field-link'
 import { isOnSchemaTargetPath } from './helpers/is-on-schema-target-path'
 import { isTypeObject } from './helpers/is-type-object'
 import { mergeAllOfSchemas } from './helpers/merge-all-of-schemas'
@@ -48,6 +52,8 @@ const {
   additionalPropertyCount,
   discriminator,
   breadcrumb,
+  legacyBreadcrumb,
+  alternateBreadcrumb,
   hideModelNames: hideModelNamesProp = false,
   options,
   schemaContext,
@@ -187,8 +193,13 @@ const shouldForceExpand = computed(
  * disclosures is what makes deep links to collapsed (hidden) properties work
  * without forcing every schema open via `expandAllSchemaProperties`.
  */
-const isOnTargetPath = computed((): boolean =>
-  isOnSchemaTargetPath(toNodeKey(breadcrumb), scrollTargetId ?? ''),
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
+const isOnTargetPath = computed(
+  (): boolean =>
+    matchesSchemaField(schemaFieldTarget?.value, breadcrumb) ||
+    matchesSchemaField(schemaFieldTarget?.value, alternateBreadcrumb) ||
+    isOnSchemaTargetPath(toNodeKey(breadcrumb), scrollTargetId ?? '') ||
+    isOnSchemaTargetPath(toNodeKey(alternateBreadcrumb), scrollTargetId ?? ''),
 )
 
 /**
@@ -468,6 +479,7 @@ const toggle = (): void => {
         <!-- Variant selector inferred from a discriminator mapping -->
         <SchemaComposition
           v-if="inferredDiscriminatorComposition"
+          :alternateBreadcrumb
           :breadcrumb
           :compact
           composition="oneOf"
@@ -478,6 +490,7 @@ const toggle = (): void => {
           :expansion="expansion"
           :hideHeading
           :hideModelNames
+          :legacyBreadcrumb
           :level="level"
           :name="name"
           :options
@@ -488,6 +501,7 @@ const toggle = (): void => {
         <!-- Object properties -->
         <SchemaObjectProperties
           v-else-if="isTypeObject(resolvedSchema)"
+          :alternateBreadcrumb
           :breadcrumb
           :compact
           :compositionPath="compositionPath"
@@ -497,6 +511,7 @@ const toggle = (): void => {
           :expansion="expansion"
           :hideHeading
           :hideModelNames
+          :legacyBreadcrumb
           :level="level + 1"
           :options
           :schema="resolvedSchema"
@@ -507,6 +522,7 @@ const toggle = (): void => {
         <template v-else>
           <SchemaProperty
             v-if="resolvedSchema"
+            :alternateBreadcrumb
             :breadcrumb
             :compact
             :compositionPath="compositionPath"
@@ -516,6 +532,7 @@ const toggle = (): void => {
             :expansion="expansion"
             :hideHeading
             :hideModelNames
+            :legacyBreadcrumb
             :level
             :options
             :schema="resolvedSchema"

@@ -5,7 +5,8 @@ import {
   getIdFromHashBasePath,
   getIdFromPath,
   getIdFromUrl,
-  getResponsePropertyFromUrl,
+  getOperationPropertyFromUrl,
+  getSchemaFieldFromUrl,
   getSchemaParamsFromId,
   makeHrefFromId,
   makeUrlFromId,
@@ -633,12 +634,24 @@ describe('makeUrlFromId', () => {
     const operationId = 'doc/GET/orders.responses.200.json'
     const id = `${operationId}.responses.200.order.name`
     const mediaType = 'application/vnd.example+json; profile="https://example.com/a~b?[q]#x"'
-    const responseProperty = { operationId, mediaType }
+    const responseProperty = { kind: 'response' as const, operationId, mediaType }
     const url = makeUrlFromId(id, basePath, false, responseProperty)!
 
     expect(getIdFromUrl(url, basePath, 'doc')).toBe(id)
-    expect(getResponsePropertyFromUrl(url, 'doc')).toStrictEqual(responseProperty)
+    expect(getOperationPropertyFromUrl(url, 'doc')).toStrictEqual(responseProperty)
     expect(url.searchParams.get('view')).toBe('compact')
+  })
+
+  it.each([
+    [undefined, false, '/#GET/files%3A%3Alatest::body.items.xmlOnly@application/xml'],
+    ['#host::shell', true, '/#host%3A%3Ashell/doc/GET/files%3A%3Alatest::body.items.xmlOnly@application/xml'],
+    ['/docs', false, '/docs/GET/files::latest#::body.items.xmlOnly@application/xml'],
+  ] as const)('round-trips the field fragment with base path %s', (basePath, multiDocument, suffix) => {
+    const field = { ownerId: 'doc/GET/files::latest', path: 'body.items.xmlOnly', mediaType: 'application/xml' }
+    const url = makeUrlFromId(field.ownerId, basePath, multiDocument, undefined, true, field)!
+
+    expect(url.href).toBe(`https://example.com${suffix}`)
+    expect(getSchemaFieldFromUrl(url, basePath, multiDocument ? undefined : 'doc')).toStrictEqual(field)
   })
 
   it('leaves an existing property name intact and clears media state on unrelated navigation', () => {
@@ -1385,6 +1398,10 @@ describe('resolveHashPrefix', () => {
     ['app/docs/custom-heading', ['doc/custom-heading'], false, 'app/docs'],
     ['app/tag/parent/tag/child', ['doc/tag/child', 'doc/tag/parent/tag/child'], false, 'app'],
     ['docs/api-spec/tag/users/GET/users.responses.200.name', ['doc/tag/users/GET/users'], false, 'docs/api-spec'],
+    ['models/Customer.details.~p-email', ['doc/models/Customer'], false, ''],
+    ['host/models/Customer.body.v2.details.~p-email', ['doc/models/Customer.body.v2'], false, 'host'],
+    ['GET/files.body.json.responses.200.details.~p-email', ['doc/GET/files', 'doc/GET/files.body.json'], false, ''],
+    ['docs/api-spec/doc/models/Customer.v2.details.~p-email', ['doc/models/Customer.v2'], true, 'docs/api-spec'],
     ['tag/users-extra', ['doc/tag/users'], false, 'tag/users-extra'],
     ['docs/my api/tag/users', ['doc/tag/users'], false, 'docs/my api'],
   ])('resolves %s against known navigation IDs', (hash, ids, multi, expected) => {

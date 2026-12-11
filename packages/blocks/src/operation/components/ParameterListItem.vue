@@ -19,10 +19,7 @@ import {
   ScalarMarkdownSummary,
 } from '@scalar/components/markdown'
 import { ScalarWrappingText } from '@scalar/components/wrapping-text'
-import type {
-  ApiReferenceEvents,
-  WorkspaceEventBus,
-} from '@scalar/workspace-store/events'
+import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getXBadges } from '@scalar/workspace-store/schemas/extensions/get-x-badges'
 import type {
   OpenApiDocument,
@@ -38,7 +35,10 @@ import { resolveMediaType } from '../helpers/resolve-media-type'
 import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links'
 import type { OperationRendererProps } from '../types'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
-import { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
+import {
+  OPERATION_PROPERTY_TARGET,
+  withPropertyLinkMediaType,
+} from '../helpers/operation-property-target'
 
 import ContentTypeSelect from './ContentTypeSelect.vue'
 import Headers from './Headers.vue'
@@ -93,7 +93,7 @@ defineSlots<{
 }>()
 
 const { translate } = useLocalization()
-const responsePropertyTarget = inject(RESPONSE_PROPERTY_TARGET, undefined)
+const operationPropertyTarget = inject(OPERATION_PROPERTY_TARGET, undefined)
 
 const isResponse = computed<boolean>(() => !('in' in parameter))
 
@@ -366,40 +366,18 @@ const schemaEventBus = computed<WorkspaceEventBus | null>(() => {
     return parentBus
   }
 
-  return {
-    ...parentBus,
-    emit: (...[event, payload, emitOptions]) => {
-      if (
-        event === 'copy-url:nav-item' &&
-        payload &&
-        typeof payload === 'object' &&
-        'id' in payload &&
-        typeof payload.id === 'string' &&
-        payload.id.startsWith(`${responseId}.`)
-      ) {
-        parentBus.emit(
-          event,
-          {
-            ...payload,
-            responseProperty: {
-              operationId,
-              mediaType: selectedContentType.value,
-            },
-          },
-          emitOptions,
-        )
-        return
-      }
-      parentBus.emit<keyof ApiReferenceEvents>(event, payload, emitOptions)
-    },
-  }
+  return withPropertyLinkMediaType(parentBus, responseId, () => ({
+    kind: 'response',
+    operationId,
+    mediaType: selectedContentType.value,
+  }))
 })
 
 const targetResponseMediaType = computed<string | undefined>(() => {
   const responseId = responseAnchorId.value
-  const target = responsePropertyTarget?.value
+  const target = operationPropertyTarget?.value
   if (
-    !target ||
+    target?.kind !== 'response' ||
     target.operationId !== breadcrumb?.[0] ||
     !isOnSchemaTargetPath(responseId, scrollTargetId)
   ) {
@@ -428,8 +406,8 @@ watch(
  */
 const isOnTargetPath = computed<boolean>(
   () =>
-    ((!responsePropertyTarget?.value ||
-      responsePropertyTarget.value.operationId === breadcrumb?.[0]) &&
+    ((!operationPropertyTarget?.value ||
+      operationPropertyTarget.value.operationId === breadcrumb?.[0]) &&
       isOnSchemaTargetPath(
         schemaBreadcrumb.value?.join('.'),
         scrollTargetId,
@@ -448,18 +426,11 @@ const disclosureNavigationKey = ref<number>(0)
 const trackDisclosureOpen = (open: boolean): void => {
   disclosureOpen.value = open
 }
-watch(
-  [isOnTargetPath, targetResponseMediaType],
-  ([onTargetPath, mediaType]) => {
-    if (
-      (childParameters || mediaType) &&
-      onTargetPath &&
-      !disclosureOpen.value
-    ) {
-      disclosureNavigationKey.value++
-    }
-  },
-)
+watch([isOnTargetPath, targetResponseMediaType], ([onTargetPath]) => {
+  if (isRailedPanel.value && onTargetPath && !disclosureOpen.value) {
+    disclosureNavigationKey.value++
+  }
+})
 
 /**
  * The anchor id for a collapsible item's own row. The schema renders without

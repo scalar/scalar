@@ -28,7 +28,18 @@ const setup = async (store = createWorkspaceStore()) => {
             description: 'Create an account in this group.',
             requestBody: {
               content: {
-                'application/json': { schema: { type: 'object', properties: { email: { type: 'string' } } } },
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      email: { type: 'string' },
+                      contacts: {
+                        type: 'array',
+                        items: { type: 'object', properties: { name: { type: 'string' } } },
+                      },
+                    },
+                  },
+                },
               },
             },
             responses: {
@@ -75,6 +86,27 @@ describe('mount', () => {
     }
     expect(element.childElementCount).toBe(0)
   })
+
+  it.each(['#create-user.body.contacts.~items.~p-name', '#create-user::body.contacts.name'])(
+    'reveals and focuses the embedded operation field linked by %s',
+    async (fragment) => {
+      const { element, ...options } = await setup()
+      const previousUrl = window.location.href
+      document.body.append(element)
+      const target = 'create-user.body.contacts.~items.~p-name'
+      window.history.replaceState(null, '', fragment)
+      const { destroy } = createOperation(element, { ...options, id: 'create-user' })
+      try {
+        await flushPromises()
+        expect(document.activeElement?.id).toBe(target)
+        expect(document.activeElement?.textContent?.trim()).toBe('name')
+      } finally {
+        destroy()
+        element.remove()
+        window.history.replaceState(null, '', previousUrl)
+      }
+    },
+  )
 
   it('passes the selected operation to the host when Test Request is activated', async () => {
     const { element, ...options } = await setup()

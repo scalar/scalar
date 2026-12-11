@@ -10,14 +10,45 @@ import {
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
 import { useMutationObserver, useTimeoutFn } from '@vueuse/core'
-import { computed, onScopeDispose, provide, ref, useId } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onScopeDispose,
+  provide,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { generateClientOptions } from '../code-example/helpers/generate-client-options'
 import { useSchemaExpansion } from '../schema/expansion'
+import {
+  findSchemaFieldTarget,
+  formatSchemaFieldFragment,
+  getSchemaFieldOperationProperty,
+  getSchemaFieldScrollTarget,
+  parseSchemaFieldFragment,
+  SCHEMA_FIELD_TARGET,
+  type SchemaFieldLink,
+} from '../schema/helpers/schema-field-link'
 import { getOperationPath } from '../shared/get-operation-path'
 import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
 import { CLIENT_LAUNCHER_SYMBOL } from './client-launcher'
+import {
+  decodeSchemaAnchor,
+  encodeSchemaAnchorForUrl,
+  findLegacySchemaAnchor,
+  findAlternateSchemaAnchor,
+  getOperationPropertyFromUrl,
+  type OperationPropertyLink,
+  OPERATION_PROPERTY_TARGET,
+  SCHEMA_ANCHOR_PARAM,
+  setOperationPropertyInUrl,
+} from './helpers/operation-property-target'
 import OperationRenderer from './OperationRenderer.vue'
 import { REQUEST_BAR_THEME } from './request-bar-context'
 import type { OperationProps, OperationRendererProps } from './types'
@@ -103,7 +134,77 @@ const { copyToClipboard } = useClipboard({
     clearAnchorCopyStatus()
   },
 })
-const expansion = useSchemaExpansion(ref(''))
+const scrollTargetId = ref('')
+const expansion = useSchemaExpansion(scrollTargetId)
+const operationPropertyTarget = shallowRef<OperationPropertyLink>()
+provide(OPERATION_PROPERTY_TARGET, operationPropertyTarget)
+const schemaFieldTarget = shallowRef<SchemaFieldLink>()
+provide(SCHEMA_FIELD_TARGET, schemaFieldTarget)
+const operationRoot = useTemplateRef<HTMLElement>('operationRoot')
+
+const scrollToFragment = async (): Promise<void> => {
+  const url = new URL(window.location.href)
+  const legacyProperty = getOperationPropertyFromUrl(url)
+  const field =
+    legacyProperty || url.searchParams.has(SCHEMA_ANCHOR_PARAM)
+      ? undefined
+      : parseSchemaFieldFragment(url.hash.slice(1))
+  schemaFieldTarget.value =
+    field?.ownerId === operationId.value ? field : undefined
+  const target = schemaFieldTarget.value
+    ? getSchemaFieldScrollTarget(schemaFieldTarget.value)
+    : decodeSchemaAnchor(url.hash.slice(1))
+  if (!target.startsWith(`${operationId.value}.`)) {
+    scrollTargetId.value = ''
+    operationPropertyTarget.value = undefined
+    return
+  }
+
+  operationPropertyTarget.value = schemaFieldTarget.value
+    ? getSchemaFieldOperationProperty(schemaFieldTarget.value)
+    : legacyProperty
+  scrollTargetId.value = target
+  await nextTick()
+  if (scrollTargetId.value !== target) {
+    return
+  }
+
+  const root = operationRoot.value
+  if (!root) {
+    return
+  }
+  if (schemaFieldTarget.value) {
+    const element = findSchemaFieldTarget(root)
+    element?.scrollIntoView?.({ block: 'start' })
+    element?.focus({ preventScroll: true })
+    return
+  }
+
+  const canonical = Array.from(root.querySelectorAll<HTMLElement>('[id]')).find(
+    (element) => element.id === target,
+  )
+  const legacy = url.searchParams.has(SCHEMA_ANCHOR_PARAM)
+    ? undefined
+    : findLegacySchemaAnchor(root, target)
+  const element = target.includes('.~')
+    ? (legacy ?? canonical ?? findAlternateSchemaAnchor(root, target))
+    : (canonical ?? legacy ?? findAlternateSchemaAnchor(root, target))
+  element?.scrollIntoView?.({ block: 'start' })
+  element?.focus({ preventScroll: true })
+}
+
+const onHashChange = (): void => {
+  void scrollToFragment()
+}
+
+onMounted(() => {
+  watch([context, operationId], onHashChange, {
+    immediate: true,
+    flush: 'post',
+  })
+  window.addEventListener('hashchange', onHashChange)
+  onScopeDispose(() => window.removeEventListener('hashchange', onHashChange))
+})
 
 if (headingLevel !== undefined) {
   provideDocumentOutline('operation', headingLevel)
@@ -150,12 +251,32 @@ const subscriptions = [
       })
     }
   }),
-  eventBus.on('copy-url:nav-item', ({ id: targetId }) => {
-    const url = new URL(window.location.href)
-    url.hash = targetId
-    anchorCopyStatus.value = ''
-    void copyToClipboard(url.href)
-  }),
+  eventBus.on(
+    'copy-url:nav-item',
+    ({ id: targetId, operationProperty, schemaAnchor, schemaField }) => {
+      const url = new URL(window.location.href)
+      const legacyAnchor = schemaAnchor
+        ? encodeSchemaAnchorForUrl(targetId)
+        : targetId
+      url.hash = schemaField
+        ? formatSchemaFieldFragment({
+            ...schemaField,
+            mediaType: operationProperty?.mediaType,
+          })
+        : legacyAnchor
+      if (schemaAnchor && !schemaField) {
+        url.searchParams.set(SCHEMA_ANCHOR_PARAM, '1')
+      } else {
+        url.searchParams.delete(SCHEMA_ANCHOR_PARAM)
+      }
+      setOperationPropertyInUrl(
+        url,
+        schemaField ? undefined : operationProperty,
+      )
+      anchorCopyStatus.value = ''
+      void copyToClipboard(url.href)
+    },
+  ),
 ]
 onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
 </script>
@@ -163,6 +284,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
 <template>
   <div
     v-if="context"
+    ref="operationRoot"
     class="scalar-app references-container operation-container"
     :class="{
       'light-mode': darkMode === false,
@@ -190,6 +312,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
         :options
         :path
         :pathValue="getResolvedPathItem(context.pathValue)"
+        :scrollTargetId
         :securitySchemes
         :selectedClient="store.workspace['x-scalar-default-client']"
         :selectedExample="store.workspace['x-scalar-default-example']"

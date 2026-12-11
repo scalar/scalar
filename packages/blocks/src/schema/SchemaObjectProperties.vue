@@ -243,6 +243,7 @@ const getAdditionalPropertiesValue = (
     <SchemaProperty
       v-for="row in rows"
       :key="row.name"
+      :alternateBreadcrumb
       :badges="row.badges"
       :breadcrumb
       :compact
@@ -256,6 +257,7 @@ const getAdditionalPropertiesValue = (
       :expansion="expansion"
       :hideHeading
       :hideModelNames
+      :legacyBreadcrumb
       :level
       :name="row.name"
       :options="options"
@@ -271,8 +273,10 @@ const getAdditionalPropertiesValue = (
     <SchemaProperty
       v-for="[key, property] in Object.entries(schema.patternProperties)"
       :key="key"
+      :alternateBreadcrumb
       :badges="getXBadges(property)"
       :breadcrumb
+      breadcrumbScope="~pattern"
       :compact
       :compositionPath="compositionPath"
       :compositionPathSegment="key"
@@ -284,6 +288,7 @@ const getAdditionalPropertiesValue = (
       :expansion="expansion"
       :hideHeading
       :hideModelNames="hideModelNames"
+      :legacyBreadcrumb
       :level
       :name="key"
       :options="options"
@@ -296,8 +301,10 @@ const getAdditionalPropertiesValue = (
   <!-- additionalProperties -->
   <template v-if="isTypeObject(schema) && schema.additionalProperties">
     <SchemaProperty
+      :alternateBreadcrumb
       :badges="getXBadges(schema.additionalProperties)"
       :breadcrumb
+      breadcrumbScope="~additional"
       :compact
       :compositionPath="compositionPath"
       :compositionPathSegment="
@@ -313,6 +320,7 @@ const getAdditionalPropertiesValue = (
       :expansion="expansion"
       :hideHeading
       :hideModelNames
+      :legacyBreadcrumb
       :level
       :name="
         getAdditionalPropertiesName(

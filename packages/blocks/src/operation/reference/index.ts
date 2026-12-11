@@ -1,5 +1,14 @@
 /** @internal Renderer integration for Scalar API Reference. */
 export {
+  SCHEMA_FIELD_TARGET,
+  type SchemaFieldLink,
+  findSchemaFieldTarget,
+  formatSchemaFieldFragment,
+  getSchemaFieldOperationProperty,
+  getSchemaFieldScrollTarget,
+  parseSchemaFieldFragment,
+} from '../../schema/helpers/schema-field-link'
+export {
   CLIENT_LAUNCHER_SYMBOL,
   type ClientLauncher,
   type ClientLoadingStatus,
@@ -26,11 +35,23 @@ export {
 export { isResponseKey } from '../helpers/is-response-key'
 export { NAVIGATION_HREF } from '../helpers/navigation-href'
 export {
+  OPERATION_PROPERTY_TARGET,
+  /** @deprecated Use OPERATION_PROPERTY_TARGET. Both names refer to the same injection key. */
+  OPERATION_PROPERTY_TARGET as RESPONSE_PROPERTY_TARGET,
+  type OperationPropertyLink,
+  SCHEMA_ANCHOR_PARAM,
+  decodeSchemaAnchor,
+  encodeSchemaAnchorForUrl,
+  findAlternateSchemaAnchor,
+  findLegacySchemaAnchor,
+  getOperationPropertyFromUrl,
+  setOperationPropertyInUrl,
+} from '../helpers/operation-property-target'
+export {
   getOperationStability,
   getOperationStabilityColor,
   isOperationDeprecated,
 } from '../helpers/operation-stability'
-export { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
 export { default as ModernOperationLayout } from '../layouts/ModernLayout.vue'
 export { default as Section } from '../layouts/Section.vue'
 export { default as SectionContent } from '../layouts/SectionContent.vue'

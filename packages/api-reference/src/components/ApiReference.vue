@@ -160,15 +160,15 @@ import {
   serializeHydrationState,
 } from '@/helpers/hydration-state'
 import {
-  type ResponsePropertyLink,
+  getIdFromHash,
+  getSchemaFieldFromUrl,
   getIdFromUrl,
-  getResponsePropertyFromUrl,
+  getOperationPropertyFromUrl,
   makeHrefFromId,
   makeUrlFromId,
   matchesBasePath,
   redirectUrl,
   resolveHashPrefix,
-  setResponsePropertyInUrl,
   type WebhookRedirectSource,
 } from '@/helpers/id-routing'
 import {
@@ -201,7 +201,14 @@ import {
   CLIENT_LAUNCHER_SYMBOL,
   type ClientLoadingStatus,
   REQUEST_BAR_THEME,
-  RESPONSE_PROPERTY_TARGET,
+  type OperationPropertyLink,
+  OPERATION_PROPERTY_TARGET,
+  SCHEMA_FIELD_TARGET,
+  type SchemaFieldLink,
+  getSchemaFieldOperationProperty,
+  getSchemaFieldScrollTarget,
+  SCHEMA_ANCHOR_PARAM,
+  setOperationPropertyInUrl,
 } from '@scalar/blocks/operation/reference'
 import { safeDeepClone } from '@/helpers/safe-deep-clone'
 import { toStoreDocumentTypes } from '@/helpers/to-store-document-types'
@@ -286,8 +293,10 @@ provideUseId(() => useId())
  * be called twice on one page, and two references must not share expansion.
  */
 const expansion = useSchemaExpansion(scrollTargetId)
-const responsePropertyTarget = shallowRef<ResponsePropertyLink>()
-provide(RESPONSE_PROPERTY_TARGET, responsePropertyTarget)
+const operationPropertyTarget = shallowRef<OperationPropertyLink>()
+provide(OPERATION_PROPERTY_TARGET, operationPropertyTarget)
+const schemaFieldTarget = shallowRef<SchemaFieldLink>()
+provide(SCHEMA_FIELD_TARGET, schemaFieldTarget)
 
 // ---------------------------------------------------------------------------
 /**
@@ -332,10 +341,11 @@ if (
       idFromUrl,
       configList.value[apiParam].config.pathRouting?.basePath,
       isMultiDocument.value,
-      getResponsePropertyFromUrl(
+      getOperationPropertyFromUrl(
         url,
         isMultiDocument.value ? undefined : apiParam,
       ),
+      url.searchParams.has(SCHEMA_ANCHOR_PARAM),
     )
     if (newUrl) {
       newUrl.searchParams.delete('api')
@@ -545,12 +555,17 @@ if (
   )
   if (newPath) {
     const currentUrl = new URL(window.location.href)
-    const responseProperty = getResponsePropertyFromUrl(currentUrl, undefined)
-    const redirected = responseProperty
-      ? new URL(newPath, currentUrl)
-      : undefined
+    const operationProperty = getOperationPropertyFromUrl(currentUrl, undefined)
+    const schemaAnchor = currentUrl.searchParams.get(SCHEMA_ANCHOR_PARAM)
+    const redirected =
+      operationProperty || schemaAnchor
+        ? new URL(newPath, currentUrl)
+        : undefined
     if (redirected) {
-      setResponsePropertyInUrl(redirected, responseProperty)
+      setOperationPropertyInUrl(redirected, operationProperty)
+      if (schemaAnchor) {
+        redirected.searchParams.set(SCHEMA_ANCHOR_PARAM, schemaAnchor)
+      }
     }
     window.history.replaceState({}, '', redirected ?? newPath)
   }
@@ -565,14 +580,16 @@ function syncSlugAndUrlWithDocument(
   slug: string,
   elementId: string | undefined,
   config: ApiReferenceConfigurationRaw,
-  responseProperty?: ResponsePropertyLink,
+  operationProperty?: OperationPropertyLink,
+  schemaAnchor = false,
 ) {
   // We create a new URL and go to the root element if an ID is not provided
   const url = makeUrlFromId(
     elementId || slug,
     config.pathRouting?.basePath ?? inferredHashBasePath.value,
     isMultiDocument.value,
-    responseProperty,
+    operationProperty,
+    schemaAnchor,
   )
 
   if (config.urlRouting !== false && url) {
@@ -1211,19 +1228,37 @@ const scrollToLazyElement = (
   id: string,
   {
     focusTarget,
-    responseProperty,
-  }: { focusTarget?: boolean; responseProperty?: ResponsePropertyLink } = {},
+    operationProperty,
+    schemaAnchor,
+    schemaField,
+  }: {
+    focusTarget?: boolean
+    operationProperty?: OperationPropertyLink
+    schemaAnchor?: boolean
+    schemaField?: SchemaFieldLink
+  } = {},
 ): void => {
   setBreadcrumb(id)
   sidebarState.setSelected(id)
-  _scrollToLazy(id, sidebarState.setExpanded, sidebarState.getEntryById, {
-    focusTarget,
-    response: responseProperty && {
-      link: responseProperty,
-      target: responsePropertyTarget,
+  _scrollToLazy(
+    schemaField ? getSchemaFieldScrollTarget(schemaField) : id,
+    sidebarState.setExpanded,
+    sidebarState.getEntryById,
+    {
+      schemaField: schemaField && {
+        link: schemaField,
+        target: schemaFieldTarget,
+      },
+      focusTarget,
       root: referenceLayout.value,
+      schemaAnchor,
+      operationProperty: operationProperty && {
+        link: operationProperty,
+        target: operationPropertyTarget,
+        root: referenceLayout.value,
+      },
     },
-  })
+  )
 }
 
 /**
@@ -1567,7 +1602,9 @@ const preloadDocumentsWhenIdle = () => {
 const changeSelectedDocument = async (
   slug: string,
   elementId?: string | undefined,
-  responseProperty?: ResponsePropertyLink,
+  operationProperty?: OperationPropertyLink,
+  schemaAnchor = false,
+  field?: SchemaFieldLink,
 ) => {
   const normalized = configList.value[slug]
 
@@ -1588,7 +1625,17 @@ const changeSelectedDocument = async (
   const onDocumentSelectPromise = config.onDocumentSelect?.()
 
   // Set the active slug and update any routing
-  syncSlugAndUrlWithDocument(slug, elementId, config, responseProperty)
+  if (field) {
+    activeSlug.value = slug
+  } else {
+    syncSlugAndUrlWithDocument(
+      slug,
+      elementId,
+      config,
+      operationProperty,
+      schemaAnchor,
+    )
+  }
 
   // Sync the modal to the new document without naming an operation. Leaving path and
   // method out resolves them to the document's first operation instead of a route that
@@ -1608,8 +1655,16 @@ const changeSelectedDocument = async (
   // Now that the navigation is available, canonicalize a legacy webhook deep link:
   // old ids dropped the dot in the event name (`account-holdercreated`), so rewrite
   // the URL and the scroll target to the current slug before we scroll to it.
-  let scrollTargetId = elementId
+  const schemaField =
+    field &&
+    (elementId === field.ownerId ||
+      !sidebarState.getEntryById(elementId ?? '')) &&
+    sidebarState.getEntryById(field.ownerId)
+      ? field
+      : undefined
+  let scrollTargetId = schemaField?.ownerId ?? elementId
   if (
+    !schemaField &&
     config.urlRouting !== false &&
     elementId &&
     typeof window !== 'undefined'
@@ -1653,7 +1708,13 @@ const changeSelectedDocument = async (
     if (hydratedFirstTagId) {
       sidebarState.setExpanded(hydratedFirstTagId, false)
     }
-    scrollToLazyElement(scrollTargetId, { responseProperty })
+    scrollToLazyElement(scrollTargetId, {
+      operationProperty: schemaField
+        ? getSchemaFieldOperationProperty(schemaField)
+        : operationProperty,
+      schemaAnchor,
+      schemaField,
+    })
   }
   // If there is no child element of the document specified and defaultOpenFirstTag is enabled, we expand the first tag
   else if (config.defaultOpenFirstTag) {
@@ -1796,7 +1857,9 @@ onBeforeMount(async () => {
     basePath.value === undefined &&
     window.location.hash
   ) {
-    const hash = decodeURIComponent(window.location.hash.slice(1))
+    const hashUrl = new URL(window.location.href)
+    const hash = getIdFromHash(hashUrl, undefined)
+    const field = getSchemaFieldFromUrl(hashUrl, undefined, undefined)
     // Only load documents that could be named in the link, plus the default document.
     const segments = new Set(hash.split('/'))
     const candidates = Object.keys(configList.value).filter(
@@ -1806,20 +1869,34 @@ onBeforeMount(async () => {
     )
     await Promise.all(candidates.map((slug) => ensureDocumentLoaded(slug)))
 
-    const responseProperty = getResponsePropertyFromUrl(
+    const operationProperty = getOperationPropertyFromUrl(
       new URL(window.location.href),
       isMultiDocument.value ? undefined : activeSlug.value,
     )
-    const prefix = resolveHashPrefix(
-      hash,
-      [
-        ...sidebarState.index.value.keys(),
-        // Heading-first descriptions still render a document-start section outside the sidebar.
-        ...candidates.map((slug) => `${slug}${INTRODUCTION_ENTRY_ID_SUFFIX}`),
-      ],
-      isMultiDocument.value,
-      responseProperty?.operationId,
-    )
+    const navigationIds = [
+      ...sidebarState.index.value.keys(),
+      // Heading-first descriptions still render a document-start section outside the sidebar.
+      ...candidates.map((slug) => `${slug}${INTRODUCTION_ENTRY_ID_SUFFIX}`),
+    ]
+    const fieldPrefix =
+      field &&
+      resolveHashPrefix(
+        field.ownerId,
+        navigationIds,
+        isMultiDocument.value,
+        undefined,
+        true,
+      )
+    const prefix =
+      field && fieldPrefix !== field.ownerId
+        ? fieldPrefix
+        : resolveHashPrefix(
+            hash,
+            navigationIds,
+            isMultiDocument.value,
+            operationProperty?.operationId,
+            hashUrl.searchParams.has(SCHEMA_ANCHOR_PARAM),
+          )
     inferredHashBasePath.value = prefix ? `#${prefix}` : undefined
 
     if (isMultiDocument.value) {
@@ -1836,7 +1913,9 @@ onBeforeMount(async () => {
   await changeSelectedDocument(
     activeSlug.value,
     url && getIdFromUrl(url, basePath.value, slugPrefix),
-    url && getResponsePropertyFromUrl(url, slugPrefix),
+    url && getOperationPropertyFromUrl(url, slugPrefix),
+    url?.searchParams.has(SCHEMA_ANCHOR_PARAM),
+    url && getSchemaFieldFromUrl(url, basePath.value, slugPrefix),
   )
 
   // Warm up the remaining documents in the background so switching between them is instant
@@ -2245,15 +2324,20 @@ eventBus.on('toggle:nav-item', ({ id, open }) => {
   sidebarState.setExpanded(id, open ?? !sidebarState.isExpanded(id))
 })
 
-eventBus.on('copy-url:nav-item', ({ id, responseProperty }) => {
-  const url = makeUrlFromId(
-    id,
-    basePath.value,
-    isMultiDocument.value,
-    responseProperty,
-  )?.toString()
-  return url && copyToClipboard(url)
-})
+eventBus.on(
+  'copy-url:nav-item',
+  ({ id, operationProperty, schemaAnchor, schemaField }) => {
+    const url = makeUrlFromId(
+      id,
+      basePath.value,
+      isMultiDocument.value,
+      operationProperty,
+      schemaAnchor,
+      schemaField,
+    )?.toString()
+    return url && copyToClipboard(url)
+  },
+)
 
 // ---------------------------------------------------------------------------
 // History and scroll restoration
@@ -2265,9 +2349,20 @@ const handlePopState = (): void => {
   const url = new URL(window.location.href)
   const slugPrefix = isMultiDocument.value ? undefined : activeSlug.value
   const id = getIdFromUrl(url, basePath.value, slugPrefix)
-  if (id) {
+  const field = getSchemaFieldFromUrl(url, basePath.value, slugPrefix)
+  if (
+    field &&
+    (id === field.ownerId || !sidebarState.getEntryById(id)) &&
+    sidebarState.getEntryById(field.ownerId)
+  ) {
+    scrollToLazyElement(field.ownerId, {
+      operationProperty: getSchemaFieldOperationProperty(field),
+      schemaField: field,
+    })
+  } else if (id) {
     scrollToLazyElement(id, {
-      responseProperty: getResponsePropertyFromUrl(url, slugPrefix),
+      operationProperty: getOperationPropertyFromUrl(url, slugPrefix),
+      schemaAnchor: url.searchParams.has(SCHEMA_ANCHOR_PARAM),
     })
   }
 }

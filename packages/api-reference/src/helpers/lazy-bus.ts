@@ -1,9 +1,16 @@
+import {
+  type OperationPropertyLink,
+  type SchemaFieldLink,
+  findAlternateSchemaAnchor,
+  findLegacySchemaAnchor,
+  findSchemaFieldTarget,
+} from '@scalar/blocks/operation/reference'
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { watchDebounced } from '@vueuse/core'
 import { nanoid } from 'nanoid'
 import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 
-import { type ResponsePropertyLink, getSchemaParamsFromId } from './id-routing'
+import { findNavigationOwner, getSchemaParamsFromId } from './id-routing'
 import { getScrollContainers, getVisibleScrollport } from './scroll-containers'
 
 /**
@@ -252,10 +259,13 @@ export function useLazyBus(id: string) {
 
 /** Options for navigating to an element and restoring its view state. */
 type ScrollToLazyOptions = {
+  schemaAnchor?: boolean
+  schemaField?: { link: SchemaFieldLink; target: ShallowRef<SchemaFieldLink | undefined> }
   focusTarget?: boolean
-  response?: {
-    link: ResponsePropertyLink
-    target: ShallowRef<ResponsePropertyLink | undefined>
+  root?: HTMLElement | null
+  operationProperty?: {
+    link: OperationPropertyLink
+    target: ShallowRef<OperationPropertyLink | undefined>
     root: HTMLElement | null
   }
 }
@@ -286,30 +296,65 @@ export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
   getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, response }: ScrollToLazyOptions = {},
+  { focusTarget = true, operationProperty, root: referenceRoot, schemaAnchor, schemaField }: ScrollToLazyOptions = {},
 ): void => {
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
-  const owningOperation = response?.link.operationId
-  const responseTarget =
-    owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation) ? response.link : undefined
-  const rawId = responseTarget?.operationId ?? resolveNavigationId(id, getEntryById).rawId
-  const item = getEntryById(responseTarget?.operationId ?? id)
+  const owningOperation = operationProperty?.link.operationId
+  const operationPropertyTarget =
+    owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation)
+      ? operationProperty.link
+      : undefined
+  const rawId =
+    schemaField?.link.ownerId ??
+    operationPropertyTarget?.operationId ??
+    resolveNavigationId(id, getEntryById, schemaAnchor)
+  const item = getEntryById(schemaField || operationPropertyTarget ? rawId : id)
 
   const getOperation = (): HTMLElement | null =>
-    findScopedElement(rawId, response?.root ?? null, '[data-scalar-operation]')
+    findScopedElement(rawId, operationProperty?.root ?? null, '[data-scalar-operation]')
+  // Keep the canonical field reachable while scroll stabilization outlives the incoming alias.
+  let alternateTargetId: string | undefined
   const getTarget = (): HTMLElement | null => {
-    if (!responseTarget) {
-      return document.getElementById(id)
+    const root = operationPropertyTarget ? getOperation() : (referenceRoot ?? document)
+    if (!root) {
+      return null
     }
 
-    const operation = getOperation()
-    return operation && findScopedElement(id, operation)
+    const getCanonical = (anchor: string) =>
+      root instanceof HTMLElement ? findScopedElement(anchor, root) : document.getElementById(anchor)
+    if (schemaField) {
+      const field = (alternateTargetId ? getCanonical(alternateTargetId) : null) ?? findSchemaFieldTarget(root)
+      if (field) {
+        alternateTargetId = field.id
+      }
+      return field
+    }
+
+    const element =
+      getCanonical(id) ??
+      (alternateTargetId ? getCanonical(alternateTargetId) : null) ??
+      findAlternateSchemaAnchor(root, id) ??
+      null
+    if (element && element.id !== id) {
+      alternateTargetId = element.id
+    }
+    if (schemaAnchor) {
+      return element
+    }
+    return (
+      (id.includes('.~')
+        ? (findLegacySchemaAnchor(root, id) ?? element)
+        : (element ?? findLegacySchemaAnchor(root, id))) ?? null
+    )
   }
   const clearTarget = (): void => {
     clearScrollTarget(id)
-    if (response && response.target.value === responseTarget) {
-      response.target.value = undefined
+    if (schemaField && schemaField.target.value === schemaField.link) {
+      schemaField.target.value = undefined
+    }
+    if (operationProperty && operationProperty.target.value === operationPropertyTarget) {
+      operationProperty.target.value = undefined
     }
   }
   const stopTime = Date.now() + SCROLL_RETRY_MS
@@ -319,12 +364,15 @@ export const scrollToLazy = (
   // Publish the target so collapsible schema disclosures on the path can open
   // themselves. Schema properties are not in the navigation tree, so this is the
   // only way the scroll target inside a collapsed schema becomes reachable.
-  if (response) {
-    response.target.value = responseTarget
+  if (operationProperty) {
+    operationProperty.target.value = operationPropertyTarget
+  }
+  if (schemaField) {
+    schemaField.target.value = schemaField.link
   }
   scrollTargetId.value = id
 
-  if (!responseTarget) {
+  if (!operationPropertyTarget) {
     addToPriorityQueue(id)
   }
   addToPriorityQueue(rawId)
@@ -360,53 +408,20 @@ export const scrollToLazy = (
   addParents(rawId)
 
   void nextTick(() => {
-    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
+    const getFallback = operationPropertyTarget
+      ? getOperation
+      : () => (rawId === id ? null : document.getElementById(rawId))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }
 
-/**
- * Find the navigation entry a schema-property anchor belongs to.
- *
- * `getSchemaParamsFromId` splits on operation markers (`.body.`, `.responses.`),
- * so it lands on the operation for a plain property anchor. Three shapes need
- * more than that split, and all three are handled by trimming dot segments from
- * the right until the navigation tree recognises one:
- *
- * - model and AsyncAPI message anchors (`…/models/Planet.name`) carry no marker
- *   at all, so the split returns the whole id
- * - a callback anchor continues past the marker
- *   (`…/post.callbacks.<name>.<url>.<method>.responses.200.id`), so the split
- *   stops at a segment that is not a navigation entry
- * - a callback url expression can hold a marker of its own
- *   (`{$request.query.q}`), so the split can stop mid-expression
- *
- * Trying the full id first keeps a model whose own name contains a dot
- * resolving, and the untrimmed `rawId` stays the fallback when nothing matches.
- */
-const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown): { rawId: string } => {
-  const { rawId } = getSchemaParamsFromId(id)
-
-  if (getEntryById(rawId)) {
-    return { rawId }
-  }
-
-  let candidate = rawId
-
-  while (true) {
-    const lastDot = candidate.lastIndexOf('.')
-
-    if (lastDot === -1) {
-      return { rawId }
-    }
-
-    candidate = candidate.slice(0, lastDot)
-
-    if (getEntryById(candidate)) {
-      return { rawId: candidate }
-    }
-  }
-}
+const resolveNavigationId = (
+  id: string,
+  getEntryById: (id: string) => unknown,
+  schemaAnchor: boolean | undefined,
+): string =>
+  findNavigationOwner(id, (candidate) => (getEntryById(candidate) ? candidate : undefined), schemaAnchor) ??
+  getSchemaParamsFromId(id).rawId
 
 /** Fixed and sticky headers register for offset calculations with this attribute. */
 export const SCROLL_HEADER_ATTRIBUTE = 'data-scalar-scroll-header'

@@ -48,6 +48,11 @@ import {
 } from './helpers/get-compositions-to-render'
 import { getEnumValues } from './helpers/get-enum-values'
 import { getPropertyDescriptionKey } from './helpers/get-property-description'
+import { encodeSchemaAnchorSegment } from './helpers/encode-schema-anchor-segment'
+import {
+  matchesSchemaField,
+  SCHEMA_FIELD_TARGET,
+} from './helpers/schema-field-link'
 import { getRefName } from './helpers/get-ref-name'
 import { typeSignatureInlinesEnum } from './helpers/get-type-signature-tokens'
 import { hasComplexArrayItems } from './helpers/has-complex-array-items'
@@ -102,6 +107,8 @@ const props = withDefaults(
       modelName?: string | null
       variant?: 'additionalProperties' | 'patternProperties'
       breadcrumb?: string[]
+      /** Structural scope for schema rows whose names are synthetic or patterns. */
+      breadcrumbScope?: '~pattern' | '~additional'
       eventBus: WorkspaceEventBus | null
       options: SchemaOptions
       /** Enum values for property names (from JSON Schema propertyNames keyword). */
@@ -167,17 +174,47 @@ const hasObjectComposition = computed((): boolean => {
   )
 })
 
-const childBreadcrumb = computed<string[] | undefined>(() =>
-  props.breadcrumb
-    ? // A named property extends the breadcrumb with its own name. A nameless
-      // container (e.g. a response object, rendered without a name to avoid a
-      // duplicate heading) passes its breadcrumb straight through so its
-      // properties stay linkable.
-      props.name
-      ? [...props.breadcrumb, props.name]
-      : props.breadcrumb
-    : undefined,
-)
+const childBreadcrumb = computed<string[] | undefined>(() => {
+  const { breadcrumb, breadcrumbScope, depth, name, options } = props
+  if (!name || !breadcrumb) {
+    return breadcrumb
+  }
+
+  // Explicit host links use authored paths, including AsyncAPI correlation IDs.
+  if (options.linkablePropertyPath) {
+    return [...breadcrumb, name]
+  }
+
+  const encoded = encodeSchemaAnchorSegment(name)
+  const segment = depth > 0 || encoded !== name ? `~p-${encoded}` : name
+  return breadcrumbScope
+    ? [...breadcrumb, breadcrumbScope, segment]
+    : [...breadcrumb, segment]
+})
+
+const childLegacyBreadcrumb = computed((): string[] | undefined => {
+  const { breadcrumb, breadcrumbScope, legacyBreadcrumb, name, options } = props
+  if (!name || options.linkablePropertyPath) {
+    return legacyBreadcrumb
+  }
+  const previous = legacyBreadcrumb ?? breadcrumb
+  return previous &&
+    (legacyBreadcrumb ||
+      breadcrumbScope ||
+      childBreadcrumb.value?.at(-1) !== name)
+    ? [...previous, name]
+    : undefined
+})
+
+const childAlternateBreadcrumb = computed((): string[] | undefined => {
+  const { breadcrumb, alternateBreadcrumb } = props
+  return breadcrumb && alternateBreadcrumb
+    ? [
+        ...alternateBreadcrumb,
+        ...(childBreadcrumb.value?.slice(breadcrumb.length) ?? []),
+      ]
+    : undefined
+})
 
 const currentCompositionPath = computed<string[]>(() =>
   props.compositionPathSegment
@@ -190,36 +227,37 @@ const arrayItemsCompositionPath = computed<string[]>(() => [
   'items',
 ])
 
-const shouldHaveLink = computed((): boolean => {
-  const target = props.options.linkablePropertyPath
-  const path = childBreadcrumb.value
-  return (
-    props.level <= 2 ||
-    Boolean(
-      target &&
-      path &&
-      target.length === path.length &&
-      target.every((segment, index) => segment === path[index]),
-    )
-  )
-})
-
-/**
- * Whether the name gets a deep link (an anchor id and a trailing copy button).
- *
- * Mirrors the condition `WithBreadcrumb` renders its anchor under. Without a link that
- * component only passes its slot through, yet every named row still paid to mount it
- * (a localization inject and an unread label computed), and most rows have no link: any
- * row deeper than level 2, and every row on surfaces that pass no breadcrumb at all
- * (models, the classic layout, AsyncAPI). So the template mounts `WithBreadcrumb` only
- * for linked rows and renders the same name span directly for the rest. Both branches
- * carry an identical copy of the span, comments included: the template comments are
- * DOM nodes in development builds, so the two copies must stay byte-for-byte in step.
- */
-const hasBreadcrumbLink = computed(
-  (): boolean =>
-    shouldHaveLink.value && (childBreadcrumb.value?.length ?? 0) > 0,
+/** Only headings that already shipped receive an alias for the previous URL. */
+const legacyAnchorId = computed((): string | undefined =>
+  props.level <= 2 && props.name && childLegacyBreadcrumb.value
+    ? childLegacyBreadcrumb.value.join('.')
+    : undefined,
 )
+
+const legacyAliasOnly = computed(
+  (): boolean =>
+    !!legacyAnchorId.value &&
+    (legacyAnchorId.value.includes('.~') ||
+      !!childBreadcrumb.value?.some(
+        (part) => part === '~pattern' || part === '~additional',
+      )),
+)
+
+/** Hosts with a specific deeper target retain their existing link policy. */
+const anchorId = computed((): string | undefined => {
+  const path = childBreadcrumb.value
+  if (!props.name || !path?.length) {
+    return undefined
+  }
+
+  const target = props.options.linkablePropertyPath
+  return !target ||
+    props.level <= 2 ||
+    (target.length === path.length &&
+      target.every((segment, index) => segment === path[index]))
+    ? path.join('.')
+    : undefined
+})
 
 /**
  * The array schema used for item inspection, with a `$dynamicRef` item bound to its concrete type.
@@ -559,6 +597,8 @@ const objectChildProps = computed(() =>
     ? {
         ...sharedChildProps.value,
         breadcrumb: childBreadcrumb.value,
+        legacyBreadcrumb: childLegacyBreadcrumb.value,
+        alternateBreadcrumb: childAlternateBreadcrumb.value,
         compositionPath: currentCompositionPath.value,
         cycleKey: props.cycleKey,
         schema: objectSchemaForChildren.value,
@@ -568,14 +608,19 @@ const objectChildProps = computed(() =>
     : null,
 )
 
-/**
- * The array branch: the items schema. Deliberately no breadcrumb — items are
- * not a named property, so they extend no anchor path.
- */
+/** The structural item segment keeps the containing array on the path to its fields. */
 const arrayChildProps = computed(() =>
   shouldRenderArrayOfObjects.value && resolvedArrayItems.value
     ? {
         ...sharedChildProps.value,
+        breadcrumb:
+          childBreadcrumb.value?.length && !props.options.linkablePropertyPath
+            ? [...childBreadcrumb.value, '~items']
+            : undefined,
+        alternateBreadcrumb: childAlternateBreadcrumb.value && [
+          ...childAlternateBreadcrumb.value,
+          '~items',
+        ],
         compositionPath: arrayItemsCompositionPath.value,
         cycleKey: arrayItemsCycleKey.value,
         schema: resolve.schema(resolvedArrayItems.value),
@@ -594,6 +639,8 @@ const treeChildProps = computed(() => {
     ? {
         ...sharedChildProps.value,
         breadcrumb: childBreadcrumb.value,
+        legacyBreadcrumb: childLegacyBreadcrumb.value,
+        alternateBreadcrumb: childAlternateBreadcrumb.value,
         compositionPath: currentCompositionPath.value,
         cycleKey,
         schema: optimizedValue.value,
@@ -718,6 +765,36 @@ const anonymousTreeKey = useId()
 const treeNodeKey = computed(
   (): string =>
     toNodeKey(childBreadcrumb.value) || `~anonymous-${anonymousTreeKey}`,
+)
+
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
+const isFragmentTarget = computed((): boolean =>
+  [childBreadcrumb.value, childAlternateBreadcrumb.value].some((path) =>
+    matchesSchemaField(schemaFieldTarget?.value, path, true),
+  ),
+)
+
+// An incoming URL can spell an ancestor differently from its canonical key.
+watch(
+  () => {
+    const target = props.scrollTargetId
+    const matches =
+      target &&
+      [childLegacyBreadcrumb.value, childAlternateBreadcrumb.value].some(
+        (path) => path?.length && target.startsWith(`${toNodeKey(path)}.`),
+      )
+    const matchesField = [
+      childBreadcrumb.value,
+      childAlternateBreadcrumb.value,
+    ].some((path) => matchesSchemaField(schemaFieldTarget?.value, path))
+    return matches || matchesField ? treeNodeKey.value : undefined
+  },
+  (key) => {
+    if (key) {
+      expansion.setExpanded(key, true)
+    }
+  },
+  { immediate: true },
 )
 
 /**
@@ -1112,8 +1189,12 @@ const onBeforeMatch = (): void => {
         v-if="name"
         #name>
         <WithBreadcrumb
-          v-if="hasBreadcrumbLink"
-          :breadcrumb="childBreadcrumb">
+          v-if="anchorId"
+          :alternateAnchorId="childAlternateBreadcrumb?.join('.')"
+          :anchorId
+          :fragmentTarget="isFragmentTarget"
+          :legacyAliasOnly
+          :legacyAnchorId="legacyAnchorId">
           <!-- The ONLY node the gutter toggle's aria-labelledby points at.
                A plain inline span, never `display: contents`: the name is what
                a pointer aims at and what a test measures, and a box-less
@@ -1195,10 +1276,13 @@ const onBeforeMatch = (): void => {
           :schema="treeChildSchema as SchemaObject" />
       </template>
       <template
-        v-if="name && shouldHaveLink && childBreadcrumb"
+        v-if="name && anchorId"
         #trailing>
         <CopyLinkButton
-          :anchorId="childBreadcrumb.join('.')"
+          :anchorId
+          :breadcrumb="
+            options.linkablePropertyPath ? undefined : childBreadcrumb
+          "
           :eventBus="eventBus"
           :propertyName="name" />
       </template>
@@ -1305,6 +1389,7 @@ const onBeforeMatch = (): void => {
     <SchemaComposition
       v-for="compositionData in compositionsToRender"
       :key="compositionData.composition"
+      :alternateBreadcrumb="childAlternateBreadcrumb"
       :breadcrumb="childBreadcrumb"
       :compact="compact"
       :composition="compositionData.composition"
@@ -1315,6 +1400,7 @@ const onBeforeMatch = (): void => {
       :expansion="expansion"
       :hideHeading="hideHeading"
       :hideModelNames
+      :legacyBreadcrumb="childLegacyBreadcrumb"
       :level="level"
       :name="name"
       :noncollapsible="noncollapsible"
