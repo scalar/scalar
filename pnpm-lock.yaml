@@ -1430,6 +1430,9 @@ importers:
       '@scalar/json-magic':
         specifier: workspace:*
         version: link:../json-magic
+      '@scalar/localization':
+        specifier: workspace:*
+        version: link:../localization
       '@scalar/openapi-types':
         specifier: workspace:*
         version: link:../openapi-types

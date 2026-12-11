@@ -20,10 +20,12 @@ const {
   externalUrls,
   workspaceStore,
   submittedQuestion,
+  visible = true,
 } = defineProps<{
   agentScalarConfiguration?: ApiReferenceConfigurationWithSource['agent']
   externalUrls: ExternalUrls
   workspaceStore: WorkspaceStore
+  visible?: boolean
   submittedQuestion?: Readonly<Ref<SubmittedQuestion | undefined>>
 }>()
 /** Only built-in API descriptions are supported by Ask AI. */
@@ -85,7 +87,9 @@ watch(
     :key="sessionKey"
     :baseUrl="externalUrls.apiBaseUrl"
     :dashboardUrl="externalUrls.dashboardUrl"
-    :getActiveDocumentJson="() => documentJson"
+    :getActiveDocumentJson="
+      agentScalarConfiguration?.key ? undefined : () => documentJson
+    "
     :getActiveDocumentSelection="() => selectedDocument"
     :getAgentKey="
       agentScalarConfiguration?.key
@@ -97,5 +101,6 @@ watch(
     :platformProxyUrl="externalUrls.proxyUrl"
     :registryDocuments="[]"
     :registryUrl="externalUrls.registryUrl"
-    :submittedQuestion="session.submittedQuestion" />
+    :submittedQuestion="session.submittedQuestion"
+    :visible />
 </template>
