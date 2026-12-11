@@ -115,6 +115,64 @@ describe('lazy-bus', () => {
       expect(expanded).toStrictEqual([operationId])
     })
 
+    it('waits for the property when an authored anchor inside the same operation has its ID', async () => {
+      vi.useFakeTimers()
+      const root = document.createElement('main')
+      const operation = document.createElement('section')
+      const authored = document.createElement('a')
+      const property = document.createElement('button')
+      operation.id = operationId
+      operation.setAttribute('data-scalar-operation', '')
+      authored.id = property.id = `${operationId}.responses.200.name`
+      authored.setAttribute('data-scalar-markdown-anchor', '')
+      authored.scrollIntoView = vi.fn()
+      property.scrollIntoView = vi.fn()
+      operation.append(authored)
+      root.append(operation)
+      document.body.append(root)
+      const link = { mediaType: 'application/json', operationId }
+      const target = shallowRef<ResponsePropertyLink>()
+
+      try {
+        scrollToLazy(property.id, () => undefined, navigationTree(), { response: { link, target, root } })
+        await nextTick()
+        expect(authored.scrollIntoView).not.toHaveBeenCalled()
+
+        operation.append(property)
+        vi.advanceTimersToNextFrame()
+        expect(document.activeElement).toBe(property)
+        expect(property.scrollIntoView).toHaveBeenCalled()
+        expect(authored.scrollIntoView).not.toHaveBeenCalled()
+      } finally {
+        root.remove()
+        vi.useRealTimers()
+      }
+    })
+
+    it('uses the rendered document heading when an authored anchor has its ID', async () => {
+      vi.useFakeTimers()
+      const root = document.createElement('main')
+      const authored = document.createElement('div')
+      const heading = document.createElement('h2')
+      authored.id = heading.id = 'tag/pets'
+      authored.setAttribute('data-scalar-markdown-anchor', '')
+      authored.scrollIntoView = vi.fn()
+      heading.scrollIntoView = vi.fn()
+      root.append(authored, heading)
+      document.body.append(root)
+
+      try {
+        scrollToLazy(heading.id, () => undefined, navigationTree(), { root })
+        await nextTick()
+        vi.advanceTimersToNextFrame()
+        expect(heading.scrollIntoView).toHaveBeenCalled()
+        expect(authored.scrollIntoView).not.toHaveBeenCalled()
+      } finally {
+        root.remove()
+        vi.useRealTimers()
+      }
+    })
+
     it('waits for the property inside its operation when another section has the same ID', async () => {
       vi.useFakeTimers()
       const operation = document.createElement('section')

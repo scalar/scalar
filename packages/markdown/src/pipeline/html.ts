@@ -257,8 +257,13 @@ const srcsetUrls = (value: string): string[] => {
  * Serializes the attributes the schema allows on `tag`, escaped. The first of
  * duplicate names wins, as in the HTML parser. A `null` value is a bare attribute.
  */
-export const sanitizeAttributes = (tag: string, attrs: [name: string, value: string | null][]): string => {
+export const sanitizeAttributes = (
+  tag: string,
+  attrs: [name: string, value: string | null][],
+  markAuthoredAnchors = false,
+): string => {
   let s = ''
+  let authoredAnchor = false
   const seen = new Set<string>()
   const tagAttrs = getOwnEntry(TAG_ATTRS, tag)
   const classRule = getOwnEntry(CLASS_RULES, tag)
@@ -281,9 +286,11 @@ export const sanitizeAttributes = (tag: string, attrs: [name: string, value: str
     if (Object.hasOwn(PROTOCOLS, name) && !isSafeUrl(v, name)) continue
     // Not in the schema's protocol list, but every candidate is a URL, so check them like `src`.
     if (name === 'srcset' && !srcsetUrls(decodeHtml(v, true)).every((url) => isSafeUrl(url, 'src', true))) continue
+    if (name === 'id' || (tag === 'a' && name === 'name')) authoredAnchor = true
     s += value === null ? ` ${name}` : ` ${name}="${escapeRawAttr(v)}"`
   }
-  return s
+  // The marker is generated here and never read from the author's attributes.
+  return markAuthoredAnchors && authoredAnchor ? s + ' data-scalar-markdown-anchor=""' : s
 }
 
 /**
@@ -303,6 +310,7 @@ export const highlightSafely = (highlight: Highlighter, code: string, lang: stri
 
 export type WriterOptions = {
   tags: Set<string>
+  markAuthoredAnchors?: boolean
   /**
    * Highlights raw `<pre><code>` blocks, as `rehypeHighlight` did when it ran
    * over the whole tree. Code blocks written in Markdown are highlighted by the
@@ -793,7 +801,7 @@ export class Writer {
       else if (!VOID.has(tag) && !RAW_TEXT.has(tag)) this.stack.push({ tag, id: this.nextId++, hidden: true })
       return
     }
-    let s = sanitizeAttributes(tag, attrs)
+    let s = sanitizeAttributes(tag, attrs, this.options.markAuthoredAnchors)
     if (tag === 'input') s = ' type="checkbox"' + s + ' disabled'
     if (tag === 'a') {
       const href = attrs.find(([n]) => n === 'href')?.[1]

@@ -109,11 +109,17 @@ The serializer was also checked directly against upstream, on all 927,560 trees 
 
 **Round trips** (`copy-roundtrip.mjs`). For 100,000 random trees, and the trees the description path makes from 24,216 random and 5,081 real Markdown files, `parse(serialize(tree))` is compared with the tree, with the pipeline's parser and with remark, ignoring `spread` and how text is split. Nothing came back with markup the tree did not have (raw HTML, or a link or image to a new URL): 0 for both parsers on every corpus. What does not round-trip is what upstream does not round-trip either, with the same counts for both parsers: text with a literal URL or email becomes an autolink to itself (GFM finds them in decoded text, so no escape stops them), emphasis that cannot open next to other emphasis stays text, and markup is lost or moved but none gained (1,100 trees, 2,044 descriptions), where the document's structure cannot be written as GFM.
 
-**Security** (`copy-security.mjs`). The 6,582 sanitizer vectors in 21 description contexts (the 16 of `sanitizer-run.mjs` plus code blocks in table cells, emphasis, headings and paragraphs, and blocks in cells), and in 5 kinds of value the packages build nodes from directly (inline code, also with blank lines, text, headings, links). The Markdown is checked with `problems()` after `htmlFromMarkdown`, with `problems()` after rendering it with the sanitizer off, and as trees from both parsers (no `html` or image node, every URL allowed by `safeUrl`):
+**Security** (`copy-security.mjs`). The harness places the supplied sanitizer vectors in 21 description contexts (the 16 of `sanitizer-run.mjs` plus code blocks in table cells, emphasis, headings and paragraphs, and blocks in cells), and in 5 kinds of value the packages build nodes from directly (inline code, also with blank lines, text, headings, links). The Markdown is checked with `problems()` after `htmlFromMarkdown`, with `problems()` after rendering it with the sanitizer off, and as trees from both parsers (no `html` or image node, every URL allowed by `safeUrl`):
 
-The unsanitized lane uses the internal conformance renderer and checks a benign control before
-processing inputs. The previous run used the public renderer, which always enables sanitization.
-Its unsanitized counts have been withdrawn.
+The unsanitized lane uses the internal conformance renderer and checks a control before processing
+inputs. The earlier run used the public renderer, which always enables sanitization. Those counts
+are withdrawn.
+
+The current converter must finish with zero violations and conversion errors. The comparison
+against the old converter is diagnostic. The same command checks complete OpenAPI and AsyncAPI
+exports with Marked and Chromium. It verifies the generated anchors, removal of authored HTML and
+images, and preservation of literal code in a table. Chromium runs with JavaScript and network
+requests blocked.
 
 ### Speed
 

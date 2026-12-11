@@ -67,6 +67,28 @@ describe('markdown', () => {
     expect(html.trim()).toEqual('<h1 id="example-heading">Example Heading</h1>')
   })
 
+  it('marks authored anchor targets and keeps generated heading IDs and local links', () => {
+    const markdown = '# Guide\n\n[Local](#note)\n\n<div id="note">Note</div>\n\n<a name="appendix">Appendix</a>'
+
+    expect(
+      htmlFromMarkdown(markdown, {
+        markAuthoredAnchors: true,
+        transformType: 'heading',
+        transform: (node) => {
+          node.data = { hProperties: { id: 'guide' } }
+          return node
+        },
+      }),
+    ).toBe(
+      [
+        '<h1 id="guide">Guide</h1>',
+        '<p><a href="#note">Local</a></p>',
+        '<div id="note" data-scalar-markdown-anchor="">Note</div>',
+        '<p><a name="appendix" data-scalar-markdown-anchor="">Appendix</a></p>',
+      ].join('\n'),
+    )
+  })
+
   it('resolves raw and reference links without overriding explicit anchors', () => {
     const markdown = [
       '[Reference][local] <a href="&#35;SETUP" title="Install &amp; run">Raw</a> [Explicit](#custom)',

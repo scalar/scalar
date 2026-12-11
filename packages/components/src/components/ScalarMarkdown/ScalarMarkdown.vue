@@ -48,6 +48,7 @@ const html = computed(() => {
 
   return htmlFromMarkdown(markdown, {
     removeTags: withImages ? [] : ['img', 'picture'],
+    markAuthoredAnchors: true,
     transform: localHeadingLinks?.transformHeading ?? transform,
     transformType,
     resolveHeadingLink:

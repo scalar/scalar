@@ -127,6 +127,19 @@ describe('mdast-from-html', () => {
     expect(table?.type).toBe('table')
   })
 
+  it('preserves the whitespace boundary after adjacent inline elements', () => {
+    const inline = '<span> </span>'.repeat(2_000)
+    expect(mdastFromHtml(`<p>Start${inline}<em>next</em>${inline}</p>`).children).toStrictEqual([
+      {
+        type: 'paragraph',
+        children: [
+          { type: 'text', value: 'Start ' },
+          { type: 'emphasis', children: [{ type: 'text', value: 'next' }] },
+        ],
+      },
+    ])
+  })
+
   it('clamps a column span to the HTML table limit', () => {
     const [table] = mdastFromHtml('<table><tr><th colspan="1001">Heading</th></tr></table>').children
     expect(table?.type === 'table' && table.children[0]?.children.length).toBe(1000)

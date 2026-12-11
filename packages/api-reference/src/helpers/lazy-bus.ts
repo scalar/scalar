@@ -283,16 +283,17 @@ type ScrollToLazyOptions = {
 const findScopedElement = (id: string, root: HTMLElement | null, selector = '[id]'): HTMLElement | null => {
   const tree = root?.getRootNode()
   const documentRoot = tree instanceof ShadowRoot ? tree : document
+  const isNavigationTarget = (element: HTMLElement): boolean =>
+    element.matches(selector) && !element.hasAttribute('data-scalar-markdown-anchor')
   const element = documentRoot.getElementById(id)
-  if (!element || ((!root || root.contains(element)) && element.matches(selector))) {
+  if (!element || ((!root || root.contains(element)) && isNavigationTarget(element))) {
     return element
   }
 
-  return (
-    Array.from((root ?? documentRoot).querySelectorAll<HTMLElement>(selector)).find(
-      (candidate) => candidate.id === id,
-    ) ?? null
-  )
+  for (const candidate of (root ?? documentRoot).querySelectorAll<HTMLElement>(selector)) {
+    if (candidate.id === id && isNavigationTarget(candidate)) return candidate
+  }
+  return null
 }
 
 /**
@@ -323,7 +324,7 @@ export const scrollToLazy = (
     findScopedElement(rawId, response?.root ?? root, '[data-scalar-operation]')
   const getTarget = (): HTMLElement | null => {
     if (hasOperationTarget && rawId === id) return getOperation()
-    if (!responseTarget && !hasOperationTarget) return document.getElementById(id)
+    if (!responseTarget && !hasOperationTarget) return findScopedElement(id, root)
 
     const operation = getOperation()
     return operation && findScopedElement(id, operation)
@@ -383,7 +384,7 @@ export const scrollToLazy = (
 
   void nextTick(() => {
     const getFallback =
-      responseTarget || hasOperationTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
+      responseTarget || hasOperationTarget ? getOperation : () => (rawId === id ? null : findScopedElement(rawId, root))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }

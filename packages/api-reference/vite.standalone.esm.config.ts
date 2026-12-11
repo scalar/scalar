@@ -9,7 +9,7 @@ import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js'
 import { hasModuleSideEffects } from '../../tooling/scripts/vite-lib-config.ts'
 import packageJson from './package.json' with { type: 'json' }
 import { createEsmEntry } from './src/standalone/lib/create-esm-entry.ts'
-import { licenseBanner, parserNotice, productBanner } from './standalone-license-banners.ts'
+import { licenseBanner, markdownNotice, parserNotice, productBanner } from './standalone-license-banners.ts'
 
 const { version } = packageJson
 
@@ -78,7 +78,11 @@ export default defineConfig({
         // whereas vite-plugin-banner rewrites the file after the map is emitted.
         banner: (chunk): string => {
           const banner = chunk.isEntry ? licenseBanner : productBanner
-          return chunk.moduleIds.some((id) => id.includes('/node_modules/pbkit/')) ? banner + parserNotice : banner
+          const parser = chunk.moduleIds.some((id) => id.includes('/node_modules/pbkit/')) ? parserNotice : ''
+          const markdown = chunk.moduleIds.some((id) => /\/markdown\/(src|dist)\/convert\//.test(id))
+            ? markdownNotice
+            : ''
+          return banner + parser + markdown
         },
         // Keep the `/*!` license banner through minification. Vite defaults oxc to
         // `legalComments: 'none'`, which would otherwise strip it.

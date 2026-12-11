@@ -17,11 +17,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
+import { checkCopyDocuments } from './copy-security-documents.mjs'
 import { OUT } from './paths.mjs'
 import { problems } from './security.mjs'
 
 const [vectorsPath = `${OUT}sanitizer-vectors.json`, only] = process.argv.slice(2)
 const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8'))
+assert(vectors.length > 0, 'The security corpus must contain at least one case')
+assert(only === undefined || only === 'old' || only === 'new', 'Expected old or new')
 const sides = { old: await import(`${OUT}copy-old.mjs`), new: await import(`${OUT}copy-new.mjs`) }
 /** The checks render and parse with both sides' code, so both are loaded; `only` limits which side serializes. */
 const serializing = only ? { [only]: sides[only] } : sides
@@ -185,3 +188,15 @@ for (const name of Object.keys(results)) {
   if (mine.length) console.log(name, 'first hit:', JSON.stringify(mine[0], null, 2))
 }
 writeFileSync(`${OUT}copy-security.json`, JSON.stringify({ results, hits }, null, 1))
+
+// The old side is a diagnostic baseline and may report historical violations.
+if (serializing.new) {
+  const failedChecks = [results.new, results['new, values']].flatMap((run) =>
+    ['sanitized', 'unsanitized', 'ourTree', 'remarkTree', 'threw'].filter((check) => run[check] > 0),
+  )
+  if (failedChecks.length) {
+    console.error('Copy as Markdown security checks failed:', [...new Set(failedChecks)].join(', '))
+    process.exitCode = 1
+  }
+  await checkCopyDocuments(sides.new, (html) => problems(html, REMOVED).filter((error) => !FIDELITY.test(error)))
+}

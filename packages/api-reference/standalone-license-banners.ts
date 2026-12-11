@@ -28,3 +28,6 @@ export const licenseBanner = `${productBanner}/*!\n${readFileSync(resolve(import
 
 /** Legal comment with the upstream notices for the bundled parser. */
 export const parserNotice = `/*!\n${readFileSync(resolve(import.meta.dirname, 'THIRD_PARTY_NOTICES'), 'utf8')}*/\n`
+
+/** Notices for the upstream utilities ported into the Markdown converters. */
+export const markdownNotice = `/*!\n${readFileSync(resolve(import.meta.dirname, '../markdown/THIRD_PARTY_NOTICES'), 'utf8')}*/\n`

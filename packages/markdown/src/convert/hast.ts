@@ -182,7 +182,12 @@ const SKIPPABLE = new Set(
 )
 
 type WhiteSpace = 'normal' | 'pre' | 'nowrap' | 'pre-wrap'
-type MinifyState = { whitespace: WhiteSpace; before?: boolean; after?: boolean }
+type MinifyState = {
+  whitespace: WhiteSpace
+  before?: boolean
+  after?: boolean
+  boundaries: WeakMap<HastNode, boolean | undefined>
+}
 type MinifyResult = { stripAtStart: boolean; remove: boolean }
 
 const inferWhiteSpace = (node: HastNode | HastRoot, whitespace: WhiteSpace): WhiteSpace => {
@@ -210,44 +215,50 @@ const inferWhiteSpace = (node: HastNode | HastRoot, whitespace: WhiteSpace): Whi
 
 const collapse = (value: string): string => value.replace(/[\t\n\v\f\r ]+/g, ' ')
 
-/** Whether the whitespace at the end of a node can go: what follows starts a block (or nothing does). */
-const collapsableAfter = (nodes: HastNode[], index: number, after: boolean | undefined): boolean | undefined => {
-  while (++index < nodes.length) {
-    const node = nodes[index]!
-    let result: boolean | undefined
-    if (node.type === 'element') {
-      if (isElement(node, CONTENT)) result = false
-      else if (isElement(node, BLOCKS)) result = true
-      else if (!SKIPPABLE.has(node.tagName) && !('hidden' in node.properties)) {
-        result = collapsableAfter(node.children, -1, undefined)
-      }
-    } else if (!isWhitespace(node.value)) {
-      result = false
+/** First significant content in a node, or undefined when it does not affect adjoining whitespace. */
+const whitespaceBoundary = (
+  node: HastNode,
+  boundaries: WeakMap<HastNode, boolean | undefined>,
+): boolean | undefined => {
+  if (boundaries.has(node)) return boundaries.get(node)
+
+  let boundary: boolean | undefined
+  if (node.type === 'text') {
+    if (!isWhitespace(node.value)) boundary = false
+  } else if (isElement(node, CONTENT)) boundary = false
+  else if (isElement(node, BLOCKS)) boundary = true
+  else if (!SKIPPABLE.has(node.tagName) && !('hidden' in node.properties)) {
+    for (const child of node.children) {
+      boundary = whitespaceBoundary(child, boundaries)
+      if (boundary !== undefined) break
     }
-    if (typeof result === 'boolean') return result
   }
-  return after
+
+  boundaries.set(node, boundary)
+  return boundary
 }
 
 const minifyAll = (parent: HastParent, state: MinifyState): MinifyResult => {
   let before = state.before
   const after = state.after
   const children = parent.children
-  for (let index = 0; index < children.length; index++) {
-    const result = minify(children[index]!, {
-      ...state,
-      after: collapsableAfter(children, index, after),
-      before,
-    })
-    if (result.remove) {
-      children.splice(index, 1)
-      index--
-    } else {
-      before = result.stripAtStart
-    }
-    const child = children[index]
-    if (child && isElement(child, CONTENT)) before = false
+  // Capture the original following content before the forward pass edits its whitespace.
+  const following: (boolean | undefined)[] = new Array(children.length)
+  let boundary = after
+  for (let index = children.length - 1; index >= 0; index--) {
+    following[index] = boundary
+    boundary = whitespaceBoundary(children[index]!, state.boundaries) ?? boundary
   }
+
+  let kept = 0
+  for (const [index, child] of children.entries()) {
+    const result = minify(child, { ...state, after: following[index], before })
+    if (!result.remove) {
+      children[kept++] = child
+      before = isElement(child, CONTENT) ? false : result.stripAtStart
+    }
+  }
+  children.length = kept
   return { stripAtStart: Boolean(before || after), remove: false }
 }
 
@@ -279,7 +290,7 @@ const minify = (node: HastNode | HastRoot, state: MinifyState): MinifyResult => 
 
 /** Collapses whitespace as a browser would render it, in place. */
 export const minifyWhitespace = (tree: HastRoot): void => {
-  minify(tree, { whitespace: 'normal' })
+  minify(tree, { whitespace: 'normal', boundaries: new WeakMap() })
 }
 
 // hast-util-to-text

@@ -527,32 +527,30 @@ const tidyLineEnding = (value: string): string => {
 /** Merges adjacent text and trims it at the edges of paragraphs and headings, as `toMdast` does last. */
 const tidy = (parent: Parents): void => {
   const nodes = parent.children as Nodes[]
-  let index = 0
-  while (index >= 0 && index < nodes.length) {
-    const node = nodes[index]!
+  let kept = 0
+  for (let index = 0; index < nodes.length; ) {
+    const node = nodes[index++]!
     if (node.type !== 'text') {
       if ('children' in node) tidy(node)
+      nodes[kept++] = node
+      continue
+    }
+
+    const values = [node.value]
+    while (true) {
+      const next = nodes[index]
+      if (next?.type !== 'text') break
+      values.push(next.value)
       index++
-      continue
     }
-    const previous = nodes[index - 1]
-    if (previous?.type === 'text') {
-      previous.value += node.value
-      nodes.splice(index, 1)
-      index--
-      continue
-    }
-    node.value = tidyLineEnding(node.value)
+    node.value = tidyLineEnding(values.join(''))
     if (parent.type === 'heading' || parent.type === 'paragraph' || parent.type === 'root') {
-      if (!index) node.value = trimStart(node.value, '\t ')
-      if (index === nodes.length - 1) node.value = trimEnd(node.value, '\t ')
+      if (!kept) node.value = trimStart(node.value, '\t ')
+      if (index === nodes.length) node.value = trimEnd(node.value, '\t ')
     }
-    if (!node.value) {
-      nodes.splice(index, 1)
-      continue
-    }
-    index++
+    if (node.value) nodes[kept++] = node
   }
+  nodes.length = kept
 }
 
 /**

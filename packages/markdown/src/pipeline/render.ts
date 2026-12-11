@@ -23,6 +23,7 @@ export type RenderOptions = {
   highlight?: Highlighter
   /** Extra class for highlighted `<code>` elements, such as `custom-scroll`. */
   codeClassName?: string
+  markAuthoredAnchors?: boolean
   /** Parses text found inside raw HTML tags such as `<p>`, or returns `null` to keep it as text. */
   inlineInHtml: (text: string) => Inline[] | null
   unsafe?: boolean
@@ -389,6 +390,7 @@ export const render = (root: Root, o: RenderOptions): string => {
     tags: o.tags,
     highlight: o.highlight,
     codeClassName: o.codeClassName,
+    markAuthoredAnchors: o.markAuthoredAnchors,
     unsafe: o.unsafe,
     inline: (text, w) => {
       const nodes = o.inlineInHtml(text)

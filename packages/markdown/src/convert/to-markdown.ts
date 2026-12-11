@@ -468,9 +468,11 @@ const inlineCode: Handler<InlineCode> = (node, _, state) => {
   // span reads as a space anyway, so it is written as one. `mdast-util-to-markdown` only replaces
   // a line ending before block syntax, which a blank line in the code (`a\n\n\n<img>`) defeats.
   let value = (node.value || '').replace(/\r\n|\r|\n/g, ' ')
-  let sequence = '`'
-  // A fence one longer than any run of backticks of that length inside.
-  while (new RegExp(`(^|[^\`])${sequence}([^\`]|$)`).test(value)) sequence += '`'
+  // A code span can use the shortest run length that is absent from its content.
+  const runs = new Set(Array.from(value.matchAll(/`+/g), ([run]) => run.length))
+  let length = 1
+  while (runs.has(length)) length++
+  const sequence = '`'.repeat(length)
   // Padding, so a leading or trailing backtick or space survives.
   if (/[^ ]/.test(value) && ((/^ /.test(value) && / $/.test(value)) || /^`|`$/.test(value))) {
     value = ` ${value} `
@@ -479,7 +481,12 @@ const inlineCode: Handler<InlineCode> = (node, _, state) => {
   // A pipe after an even number of backslashes still ends the cell, so an odd run before one gets
   // another backslash. `mdast-util-to-markdown` only adds the one, so `\|` in code split the cell.
   if (state.stack.includes('tableCell')) {
-    value = value.replace(/(\\*)\|/g, (_, slashes: string) => `${slashes}${slashes.length % 2 ? '\\' : ''}\\|`)
+    // Consume a run even when there is no pipe, so it is only scanned once.
+    value = value.replace(/\\+(\|)?|\|/g, (run: string, pipe?: string) => {
+      if (!pipe) return run === '|' ? '\\|' : run
+      const slashes = run.slice(0, -1)
+      return `${slashes}${slashes.length % 2 ? '\\' : ''}\\|`
+    })
   }
   return sequence + value + sequence
 }
@@ -685,13 +692,6 @@ const tableCell = (node: TableCell, state: State): string => {
   return value
 }
 
-const tableRow = (node: TableRow, state: State): string[] => {
-  const exit = enter(state, 'tableRow')
-  const cells = node.children.map((cell) => tableCell(cell, state))
-  exit()
-  return cells
-}
-
 // Column alignment copies the widest cell's width into every row, including empty cells.
 const MAX_PADDED_TABLE_LENGTH = 1_000_000
 
@@ -699,48 +699,58 @@ const MAX_PADDED_TABLE_LENGTH = 1_000_000
  * `markdown-table` with the options `mdast-util-gfm-table` gives it: padded cells and delimiters
  * aligned to the widest cell, with `:` where a column is aligned.
  */
-const markdownTable = (rows: string[][], align: Table['align'], state: State): string | undefined => {
-  let columns = 0
-  const widths: number[] = []
-  for (const row of rows) {
-    columns = Math.max(columns, row.length)
-    row.forEach((cell, column) => {
-      if (widths[column] === undefined || cell.length > widths[column]!) widths[column] = cell.length
-    })
-  }
+const markdownTable = (nodes: TableRow[], align: Table['align'], state: State): string | undefined => {
+  const rowBudget = Math.floor(state.remainingPaddedTableLength / (nodes.length + 1))
+  const columns = nodes.reduce((width, row) => Math.max(width, row.children.length), 0)
+  // Even an empty cell needs the delimiter, two spaces and a pipe in each row.
+  if (2 + 4 * columns > rowBudget) return undefined
+
   const alignments = Array.from({ length: columns }, (_, column) => {
     const value = align?.[column]
     const c = typeof value === 'string' ? value.charAt(0).toLowerCase() : ''
     return c === 'c' || c === 'l' || c === 'r' ? c : ''
   })
-  // Check before allocating either the padded rows or their delimiter.
-  const rowWidth = widths.reduce((total, width, column) => {
-    const code = alignments[column]
-    return total + Math.max(width, code === 'c' ? 3 : code ? 2 : 1) + 3
-  }, 2)
-  const paddedLength = rowWidth * (rows.length + 1)
-  if (paddedLength > state.remainingPaddedTableLength) return undefined
-  state.remainingPaddedTableLength -= paddedLength
+  const widths: number[] = alignments.map((code) => (code === 'c' ? 3 : code ? 2 : 1))
+  let rowWidth = widths.reduce((total, width) => total + width + 3, 2)
+  if (rowWidth > rowBudget) return undefined
+
+  const rows: string[][] = []
+  for (const node of nodes) {
+    const exit = enter(state, 'tableRow')
+    const row: string[] = []
+    for (const [column, cell] of node.children.entries()) {
+      const value = tableCell(cell, state)
+      const width = widths[column]!
+      if (value.length > width) {
+        rowWidth += value.length - width
+        if (rowWidth > rowBudget) {
+          exit()
+          return undefined
+        }
+        widths[column] = value.length
+      }
+      row.push(value)
+    }
+    exit()
+    rows.push(row)
+  }
+  state.remainingPaddedTableLength -= rowWidth * (nodes.length + 1)
 
   const delimiter: string[] = []
-  const delimiterSizes: number[] = []
   for (let column = 0; column < columns; column++) {
     const code = alignments[column]
     const before = code === 'c' || code === 'l' ? ':' : ''
     const after = code === 'c' || code === 'r' ? ':' : ''
     const size = Math.max(1, (widths[column] ?? 0) - before.length - after.length)
     delimiter[column] = before + '-'.repeat(size) + after
-    const total = before.length + size + after.length
-    if (widths[column] === undefined || total > widths[column]!) widths[column] = total
-    delimiterSizes[column] = total
   }
   const matrix = rows.length ? [rows[0]!, delimiter, ...rows.slice(1)] : [delimiter]
   return matrix
-    .map((row, index) => {
+    .map((row) => {
       let line = ''
       for (let column = 0; column < columns; column++) {
         const cell = row[column] ?? ''
-        const size = (widths[column] ?? 0) - (index === 1 ? delimiterSizes[column]! : cell.length)
+        const size = widths[column]! - cell.length
         const code = alignments[column]
         let before = ''
         let after = ''
@@ -766,14 +776,14 @@ const tableAsCode = (rows: TableRow[], state: State): string =>
 
 const table: Handler<Table> = (node, _, state) => {
   const exit = enter(state, 'table')
-  const rows = node.children.map((row) => tableRow(row, state))
+  const value = markdownTable(node.children, node.align, state)
   exit()
-  return markdownTable(rows, node.align, state) ?? tableAsCode(node.children, state)
+  return value ?? tableAsCode(node.children, state)
 }
 
 /** A row or cell outside a table, which a tree built by hand can have: as `mdast-util-gfm-table` writes them. */
 const looseTableRow: Handler<TableRow> = (node, _, state) => {
-  const value = markdownTable([tableRow(node, state)], undefined, state)
+  const value = markdownTable([node], undefined, state)
   return value === undefined ? tableAsCode([node], state) : value.slice(0, value.indexOf('\n'))
 }
 const looseTableCell: Handler<TableCell> = (node, _, state) => tableCell(node, state)

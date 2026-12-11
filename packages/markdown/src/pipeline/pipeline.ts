@@ -26,6 +26,8 @@ export type HtmlFromMarkdownOptions = {
   transform?: (node: Node) => Node
   transformType?: string
   resolveHeadingLink?: HeadingLinkResolver
+  /** Mark authored HTML anchors so the host can distinguish them from its navigation targets. */
+  markAuthoredAnchors?: boolean
   highlight?: Highlighter
   /** Extra class for highlighted `<code>` elements. */
   codeClassName?: string
@@ -77,6 +79,7 @@ export const htmlFromMarkdown = (markdown: string, options?: HtmlFromMarkdownOpt
     tags,
     highlight: options?.highlight,
     codeClassName: options?.codeClassName,
+    markAuthoredAnchors: options?.markAuthoredAnchors,
     inlineInHtml,
     unsafe: options?.unsafe,
   })

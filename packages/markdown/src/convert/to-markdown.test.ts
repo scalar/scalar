@@ -109,6 +109,13 @@ describe('to-markdown', () => {
     expect(comparable(parseMarkdown(serialize(tree)))).toStrictEqual(comparable(tree))
   })
 
+  it('round-trips long runs of backslashes in a table code span', () => {
+    const sample = '\\'.repeat(4_000)
+    const tree = parseMarkdown(`| Code |\n| - |\n| \`${sample}\` |`)
+
+    expect(comparable(parseMarkdown(serialize(tree)))).toStrictEqual(comparable(tree))
+  })
+
   it('uses fenced text when column alignment would exceed the output budget', () => {
     const heading = 'a'.repeat(20_000)
     const rows = Array.from({ length: 50 }, () => 'value')
