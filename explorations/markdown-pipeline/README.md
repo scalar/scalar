@@ -111,14 +111,9 @@ The serializer was also checked directly against upstream, on all 927,560 trees 
 
 **Security** (`copy-security.mjs`). The 6,582 sanitizer vectors in 21 description contexts (the 16 of `sanitizer-run.mjs` plus code blocks in table cells, emphasis, headings and paragraphs, and blocks in cells), and in 5 kinds of value the packages build nodes from directly (inline code, also with blank lines, text, headings, links). The Markdown is checked with `problems()` after `htmlFromMarkdown`, with `problems()` after rendering it with the sanitizer off, and as trees from both parsers (no `html` or image node, every URL allowed by `safeUrl`):
 
-| | outputs | sanitized | unsanitized | pipeline tree | remark tree |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| old, descriptions | 59,102 | 0 | 12,616 | 15,897 | 15,820 |
-| **new, descriptions** | 57,798 | **0** | **0** | **0** | **0** |
-| old, values | 32,910 | – | 5,011 | 6,286 | 6,270 |
-| **new, values** | 32,910 | – | **0** | **0** | **0** |
-
-The old pipeline's hits are all upstream serializer gaps, which the port closes where upstream's output does not parse back: blocks inside inline content are written inline (a code block in an HTML table cell came back as raw HTML), line endings in code spans are written as spaces (a blank line in an inline code value ended the paragraph), empty and adjacent code spans are dropped or joined, inline nodes in a list item or the root go into paragraphs (HTML list text got no inline escapes), blank lines in text and line endings in titles are character references, a URL starting with `<` gets angle brackets, `:` in an upper case `HTTPS://` is escaped, a pipe after a backslash in a code span in a table cell gets another backslash, and a table, an HTML block, or a list that cannot interrupt a paragraph gets a blank line in a tight list. Every one has a unit test in `packages/markdown/src/convert/to-markdown.test.ts`.
+The unsanitized lane uses the internal conformance renderer and checks a benign control before
+processing inputs. The previous run used the public renderer, which always enables sanitization.
+Its unsanitized counts have been withdrawn.
 
 ### Speed
 

@@ -1,7 +1,9 @@
+import { parseMarkdown } from '@scalar/markdown'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { isOpenApiDocument } from '@scalar/workspace-store/schemas'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { Nodes } from 'mdast'
 import { describe, expect, it } from 'vitest'
 
 import { createMarkdownFromOpenApi } from './browser'
@@ -64,6 +66,48 @@ describe('browser', () => {
     expect(markdown).not.toContain('Pet created event')
     expect(markdown).not.toContain('unrelatedProperty')
     expect(JSON.stringify(document)).toBe(before)
+  })
+
+  it('keeps only generated anchors and preserves code and links in copied HTML tables', async () => {
+    const store = createWorkspaceStore()
+    const url = 'https://example.com/a|b'
+    await store.addDocument({
+      name: 'example',
+      document: {
+        openapi: '3.2.0',
+        info: {
+          title: 'Example API',
+          version: '1',
+          description: [
+            '<p><span id="authored">Intro text</span><img src="/diagram.svg"></p>',
+            '',
+            '<table><tr><th>Link</th><th>Sample</th></tr>',
+            `<tr><td><a href="${url}">${url}</a></td><td><pre>&lt;em&gt;sample&lt;/em&gt;</pre></td></tr></table>`,
+          ].join('\n'),
+        },
+        paths: {},
+        servers: [{ url: 'https://api.example.com' }],
+      },
+    })
+    const document = store.workspace.documents.example
+    if (!isOpenApiDocument(document)) throw new Error('Expected an OpenAPI document')
+
+    const tree = parseMarkdown(await createMarkdownFromOpenApi(document))
+    const markup = (node: Nodes): string[] => {
+      if (node.type === 'html') return [node.value]
+      if (node.type === 'image' || node.type === 'imageReference') return [node.type]
+      return 'children' in node ? node.children.flatMap(markup) : []
+    }
+    expect(markup(tree)).toStrictEqual(['<a id="scalar-context-global-servers">', '</a>'])
+    const cells = tree.children.find((node) => node.type === 'table')?.children[1]?.children
+    expect(
+      cells?.map((cell) =>
+        cell.children.map((node) => {
+          if (node.type === 'link') return node.url
+          return node.type === 'inlineCode' ? node.value : node.type
+        }),
+      ),
+    ).toStrictEqual([[url], ['<em>sample</em>']])
   })
 
   it('copies a selected webhook without unrelated operations', async () => {

@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
+import { parseMarkdown } from '@scalar/markdown'
+import type { Nodes } from 'mdast'
 import { describe, expect, it } from 'vitest'
 
 import { createMarkdownFromAsyncApi as browserMarkdown } from './browser'
@@ -15,6 +17,45 @@ const minimal = { asyncapi: '3.1.0', info: { title: 'Events', version: '1' } }
 describe('index', () => {
   it('renders a minimal introduction exactly', async () => {
     expect(await createMarkdownFromAsyncApi(minimal)).toBe('# Events\n\n- **version:** `1`\n- **asyncapi:** `3.1.0`\n')
+  })
+
+  it('keeps only generated anchors and preserves code and links in copied HTML tables', async () => {
+    const url = 'https://example.com/a|b'
+    const input = {
+      ...minimal,
+      info: {
+        ...minimal.info,
+        description: [
+          '<p><span id="authored">Intro text</span><img src="/diagram.svg"></p>',
+          '',
+          '<table><tr><th>Link</th><th>Sample</th></tr>',
+          `<tr><td><a href="${url}">${url}</a></td><td><pre>&lt;em&gt;sample&lt;/em&gt;</pre></td></tr></table>`,
+        ].join('\n'),
+        tags: [{ name: 'Archive' }],
+      },
+    }
+
+    const tree = parseMarkdown(await browserMarkdown(input))
+    const markup = (node: Nodes): string[] => {
+      if (node.type === 'html') return [node.value]
+      if (node.type === 'image' || node.type === 'imageReference') return [node.type]
+      return 'children' in node ? node.children.flatMap(markup) : []
+    }
+    expect(markup(tree)).toStrictEqual([
+      '<a id="scalar-section-tags">',
+      '</a>',
+      '<a id="scalar-section-archive">',
+      '</a>',
+    ])
+    const cells = tree.children.find((node) => node.type === 'table')?.children[1]?.children
+    expect(
+      cells?.map((cell) =>
+        cell.children.map((node) => {
+          if (node.type === 'link') return node.url
+          return node.type === 'inlineCode' ? node.value : node.type
+        }),
+      ),
+    ).toStrictEqual([[url], ['<em>sample</em>']])
   })
 
   it('produces the same output from objects, JSON and YAML', async () => {

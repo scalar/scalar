@@ -40,7 +40,7 @@ import {
   toText,
 } from './hast'
 
-type State = { inTable: boolean; qNesting: number }
+type State = { inTable: boolean; qNesting: number; remainingTableCells: number }
 type Result = Nodes | Nodes[] | undefined
 type Handler = (state: State, node: HastElement) => Result
 
@@ -356,11 +356,20 @@ const q: Handler = (state, node): Nodes[] => {
   return contents
 }
 
+// Limit the rectangular expansion before a compact source table can allocate a dense grid.
+const MAX_TABLE_CELLS = 100_000
+
+/** Read a positive HTML table span and apply the table model's attribute limit. */
+const tableSpan = (value: string | undefined, limit: number): number => {
+  const digits = /^[\t\n\f\r ]*\+?(\d+)/.exec(value ?? '')?.[1]
+  return Math.min(Number(digits) || 1, limit)
+}
+
 const tableCell: Handler = (state, node): TableCell => {
   const result: TableCell = { type: 'tableCell', children: all(state, node) as PhrasingContent[] }
-  const rowSpan = numberProperty(node.properties.rowspan)
-  const colSpan = numberProperty(node.properties.colspan)
-  if (rowSpan || colSpan) result.data = { rowSpan, colSpan } as TableCell['data']
+  const rowSpan = tableSpan(node.properties.rowspan, 65_534)
+  const colSpan = tableSpan(node.properties.colspan, 1_000)
+  if (rowSpan > 1 || colSpan > 1) result.data = { rowSpan, colSpan } as TableCell['data']
   return result
 }
 
@@ -400,43 +409,52 @@ const inspect = (node: HastElement): { align: Table['align'] & unknown[]; headle
   return info
 }
 
-const table: Handler = (state, node): Table | Text => {
+const table: Handler = (state, node): Table | Text | Code => {
   // GFM tables do not nest, so an inner table becomes its text.
   if (state.inTable) return { type: 'text', value: toText(node) }
   state.inTable = true
   const { align, headless } = inspect(node)
   const rows = toSpecificContent(all(state, node), createRow)
+  state.inTable = false
   if (headless) rows.unshift(createRow())
-  for (const row of rows) row.children = toSpecificContent(row.children, createCell)
+  const maxColumns = Math.floor(state.remainingTableCells / Math.max(1, rows.length))
+  let generatedCells = 0
+  const asCode = (): Code => {
+    state.remainingTableCells -= generatedCells
+    return { type: 'code', lang: null, meta: null, value: toText(node) }
+  }
+  if (maxColumns < 1) return asCode()
+
   let columns = 1
-  rows.forEach((row, rowIndex) => {
-    const cells = row.children
-    // A plain loop: spans insert cells into this row while it runs, and those are visited too.
-    for (let cellIndex = 0; cellIndex < cells.length; cellIndex++) {
-      const cell = cells[cellIndex]!
-      if (!cell.data) continue
-      const data = cell.data as { rowSpan?: unknown; colSpan?: unknown }
-      const colSpan = Number.parseInt(String(data.colSpan), 10) || 1
-      const rowSpan = Number.parseInt(String(data.rowSpan), 10) || 1
-      // Spanned cells become empty cells, so the columns still line up.
-      if (colSpan > 1 || rowSpan > 1) {
-        for (let otherRow = rowIndex; otherRow < rowIndex + rowSpan && rows[otherRow]; otherRow++) {
-          for (let column = cellIndex; column < cellIndex + colSpan; column++) {
-            if (otherRow !== rowIndex || column !== cellIndex) {
-              rows[otherRow]!.children.splice(column, 0, { type: 'tableCell', children: [] })
-            }
-          }
-        }
+  for (const row of rows) {
+    row.children = toSpecificContent(row.children, createCell)
+    if (row.children.length > maxColumns) return asCode()
+    columns = Math.max(columns, row.children.length)
+  }
+  for (const [rowIndex, row] of rows.entries()) {
+    // Spanned cells are inserted into the current row and also visited by this loop.
+    for (let cellIndex = 0; cellIndex < row.children.length; cellIndex++) {
+      const cell = row.children[cellIndex]!
+      const data = cell.data as { rowSpan: number; colSpan: number } | undefined
+      if (!data) continue
+      const endRow = Math.min(rowIndex + data.rowSpan, rows.length)
+      for (let otherRow = rowIndex; otherRow < endRow; otherRow++) {
+        const cells = rows[otherRow]!.children
+        const occupied = otherRow === rowIndex ? 1 : 0
+        const extra = data.colSpan - occupied
+        if (cells.length + extra > maxColumns) return asCode()
+        cells.splice(cellIndex + occupied, 0, ...Array.from({ length: extra }, createCell))
+        generatedCells += extra
+        columns = Math.max(columns, cells.length)
       }
       delete cell.data
     }
-    if (cells.length > columns) columns = cells.length
-  })
+  }
   for (const row of rows) {
-    while (row.children.length < columns) row.children.push({ type: 'tableCell', children: [] })
+    while (row.children.length < columns) row.children.push(createCell())
   }
   while (align.length < columns) align.push(null)
-  state.inTable = false
+  state.remainingTableCells -= columns * rows.length
   return { type: 'table', align, children: rows }
 }
 
@@ -546,7 +564,8 @@ const tidy = (parent: Parents): void => {
 export const mdastFromHtml = (html: string): Root => {
   const tree = parseHtml(html)
   minifyWhitespace(tree)
-  const root: Root = { type: 'root', children: wrap(all({ inTable: false, qNesting: 0 }, tree)) }
+  const state: State = { inTable: false, qNesting: 0, remainingTableCells: MAX_TABLE_CELLS }
+  const root: Root = { type: 'root', children: wrap(all(state, tree)) }
   tidy(root)
   return root
 }

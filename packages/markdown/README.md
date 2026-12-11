@@ -61,6 +61,10 @@ The package root keeps the unified-based `parseMarkdown`, `mdastFromHtml` and `c
 - `mdastFromHtml` sanitizes its input with the renderer's allowlist, builds a tree with the renderer's HTML tokenizer, and converts it as `rehype-remark` does. It is meant for HTML that `htmlFromMarkdown` wrote: other HTML is made safe, but only parsed as well as a stack of open elements can.
 - `createMarkdownSerializer` is a port of `mdast-util-to-markdown` and its GFM extensions (tables, strikethrough, task lists, footnotes, autolink literals), with `remark-stringify`'s defaults. It takes the `bullet` and `join` options and handles the nodes those two packages build and parse. It throws on any other node, such as `image`, `definition` or `linkReference`, rather than writing something it was not checked for. Its output is byte for byte upstream's (`mdast-util-to-markdown` 2.1.2), except where upstream's does not parse back to the tree and can leave raw HTML behind: blocks inside inline content (a code block in an HTML table cell) are written inline, line endings in code spans are written as spaces, blank lines in text and line endings in link titles as character references, URLs that start with `<` in angle brackets, and a table, or a list that cannot interrupt a paragraph, gets a blank line in a tight list. Text never turns into raw HTML, emphasis or links, with one exception that remark shares: GFM finds autolink literals in decoded text, so text such as `www.example.com` comes back as a link to itself.
 
+The serializer expects a trusted tree. Validate link destinations before serialization and reserve
+HTML nodes for trusted generated markup. API Reference cleans descriptions before serialization.
+Tables that exceed the conversion or formatting budget are written as fenced text.
+
 ## Community
 
 We are API nerds. You too? Let's chat on Discord: <https://discord.gg/scalar>

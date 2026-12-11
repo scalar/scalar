@@ -1178,6 +1178,7 @@ const scrollToLazyElement = (
   sidebarState.setSelected(id)
   _scrollToLazy(id, sidebarState.setExpanded, sidebarState.getEntryById, {
     focusTarget,
+    root: referenceLayout.value,
     response: responseProperty && {
       link: responseProperty,
       target: responsePropertyTarget,

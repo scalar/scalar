@@ -127,6 +127,24 @@ describe('mdast-from-html', () => {
     expect(table?.type).toBe('table')
   })
 
+  it('clamps a column span to the HTML table limit', () => {
+    const [table] = mdastFromHtml('<table><tr><th colspan="1001">Heading</th></tr></table>').children
+    expect(table?.type === 'table' && table.children[0]?.children.length).toBe(1000)
+  })
+
+  it('preserves oversized tables as text without constructing the padded grid', () => {
+    const rows = '<tr><td>Row</td></tr>'.repeat(100)
+    const tree = mdastFromHtml(`<table><tr><th colspan="1000">Heading</th></tr>${rows}</table>`)
+    expect(tree.children).toStrictEqual([
+      {
+        type: 'code',
+        lang: null,
+        meta: null,
+        value: ['Heading', ...Array.from({ length: 100 }, () => 'Row')].join('\n'),
+      },
+    ])
+  })
+
   it('collapses whitespace as a browser renders it', () => {
     expect(mdastFromHtml('<p>\n  a\n  <em> b </em>  c\n</p>').children).toStrictEqual([
       {

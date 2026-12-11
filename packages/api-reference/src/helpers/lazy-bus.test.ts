@@ -41,6 +41,39 @@ describe('lazy-bus', () => {
   }
 
   describe('scrollToLazy', () => {
+    it('waits for the Scalar operation when an earlier element has the same ID', async () => {
+      vi.useFakeTimers()
+      const root = document.createElement('div')
+      const earlier = document.createElement('button')
+      const operation = document.createElement('button')
+      earlier.id = operation.id = operationId
+      operation.setAttribute('data-scalar-operation', '')
+      earlier.scrollIntoView = vi.fn()
+      operation.scrollIntoView = vi.fn()
+      root.append(earlier)
+      document.body.append(root)
+
+      try {
+        scrollToLazy(
+          operationId,
+          () => undefined,
+          (id) => (id === operationId ? { id, type: 'operation' } : undefined),
+          { root },
+        )
+        await nextTick()
+        expect(earlier.scrollIntoView).not.toHaveBeenCalled()
+
+        root.append(operation)
+        vi.advanceTimersToNextFrame()
+        expect(document.activeElement).toBe(operation)
+        expect(operation.scrollIntoView).toHaveBeenCalled()
+        expect(earlier.scrollIntoView).not.toHaveBeenCalled()
+      } finally {
+        root.remove()
+        vi.useRealTimers()
+      }
+    })
+
     it('expands the operation behind a request-body anchor', () => {
       expect(expandedIdsFor(`${operationId}.body.name`)).toContain(operationId)
     })

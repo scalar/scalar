@@ -81,6 +81,7 @@ type State = SerializerState & {
   join: Join[]
   bulletCurrent: string | undefined
   bulletLastUsed: string | undefined
+  remainingPaddedTableLength: number
   /** Set by emphasis and strong: the characters next to them that must be encoded for them to form. */
   attentionEncodeSurroundingInfo: { before: boolean; after: boolean } | undefined
 }
@@ -494,7 +495,7 @@ const html: Handler<Html> = (node) => node.value || ''
 html.peek = () => '<'
 
 /** `<url>` when the text is the URL itself and an autolink can hold it. */
-const formatLinkAsAutolink = (node: Link): boolean => {
+const formatLinkAsAutolink = (node: Link, state: State): boolean => {
   const raw = toString(node)
   return Boolean(
     node.url &&
@@ -503,13 +504,15 @@ const formatLinkAsAutolink = (node: Link): boolean => {
       node.children[0]!.type === 'text' &&
       (raw === node.url || `mailto:${raw}` === node.url) &&
       /^[a-z][a-z+.-]+:/i.test(node.url) &&
+      // GFM splits cells before it parses angle-bracket autolinks.
+      (!state.stack.includes('tableCell') || !raw.includes('|')) &&
       // biome-ignore lint/suspicious/noControlCharactersInRegex: Autolinks cannot hold control characters, so a URL with one gets a resource link.
       !/[\0- <>\u007F]/.test(node.url),
   )
 }
 
 const link: Handler<Link> = (node, _, state) => {
-  if (formatLinkAsAutolink(node)) {
+  if (formatLinkAsAutolink(node, state)) {
     // Escapes do not work in an autolink, so it is not phrasing.
     const stack = state.stack.splice(0)
     const exit = enter(state, 'autolink')
@@ -542,7 +545,7 @@ const link: Handler<Link> = (node, _, state) => {
   exit()
   return `${value})`
 }
-link.peek = (node) => (formatLinkAsAutolink(node) ? '<' : '[')
+link.peek = (node, _, state) => (formatLinkAsAutolink(node, state) ? '<' : '[')
 
 /** The length of the longest run of `character` in `value`, for a code fence that cannot close early. */
 const longestStreak = (value: string, character: string): number => {
@@ -689,14 +692,18 @@ const tableRow = (node: TableRow, state: State): string[] => {
   return cells
 }
 
+// Column alignment copies the widest cell's width into every row, including empty cells.
+const MAX_PADDED_TABLE_LENGTH = 1_000_000
+
 /**
  * `markdown-table` with the options `mdast-util-gfm-table` gives it: padded cells and delimiters
  * aligned to the widest cell, with `:` where a column is aligned.
  */
-const markdownTable = (rows: string[][], align: Table['align']): string => {
-  const columns = Math.max(0, ...rows.map((row) => row.length))
+const markdownTable = (rows: string[][], align: Table['align'], state: State): string | undefined => {
+  let columns = 0
   const widths: number[] = []
   for (const row of rows) {
+    columns = Math.max(columns, row.length)
     row.forEach((cell, column) => {
       if (widths[column] === undefined || cell.length > widths[column]!) widths[column] = cell.length
     })
@@ -706,6 +713,15 @@ const markdownTable = (rows: string[][], align: Table['align']): string => {
     const c = typeof value === 'string' ? value.charAt(0).toLowerCase() : ''
     return c === 'c' || c === 'l' || c === 'r' ? c : ''
   })
+  // Check before allocating either the padded rows or their delimiter.
+  const rowWidth = widths.reduce((total, width, column) => {
+    const code = alignments[column]
+    return total + Math.max(width, code === 'c' ? 3 : code ? 2 : 1) + 3
+  }, 2)
+  const paddedLength = rowWidth * (rows.length + 1)
+  if (paddedLength > state.remainingPaddedTableLength) return undefined
+  state.remainingPaddedTableLength -= paddedLength
+
   const delimiter: string[] = []
   const delimiterSizes: number[] = []
   for (let column = 0; column < columns; column++) {
@@ -741,17 +757,24 @@ const markdownTable = (rows: string[][], align: Table['align']): string => {
     .join('\n')
 }
 
+/** Use a fenced text block when preserving the table grid would exceed the output budget. */
+const tableAsCode = (rows: TableRow[], state: State): string =>
+  code({ type: 'code', value: rows.map((row) => row.children.map(toString).join('\t')).join('\n') }, undefined, state, {
+    before: '\n',
+    after: '\n',
+  })
+
 const table: Handler<Table> = (node, _, state) => {
   const exit = enter(state, 'table')
   const rows = node.children.map((row) => tableRow(row, state))
   exit()
-  return markdownTable(rows, node.align)
+  return markdownTable(rows, node.align, state) ?? tableAsCode(node.children, state)
 }
 
 /** A row or cell outside a table, which a tree built by hand can have: as `mdast-util-gfm-table` writes them. */
 const looseTableRow: Handler<TableRow> = (node, _, state) => {
-  const value = markdownTable([tableRow(node, state)], undefined)
-  return value.slice(0, value.indexOf('\n'))
+  const value = markdownTable([tableRow(node, state)], undefined, state)
+  return value === undefined ? tableAsCode([node], state) : value.slice(0, value.indexOf('\n'))
 }
 const looseTableCell: Handler<TableCell> = (node, _, state) => tableCell(node, state)
 
@@ -785,6 +808,9 @@ const getHandler = (type: Nodes['type']): Handler | undefined =>
 /**
  * Creates a function that serializes an mdast tree to GitHub Flavored Markdown.
  *
+ * Validate URLs before serialization and supply HTML nodes only for trusted markup. The
+ * serializer preserves HTML nodes verbatim and escapes URLs for Markdown syntax.
+ *
  * Build it once and reuse it, as the options are checked and the handlers set up only once.
  */
 export const createMarkdownSerializer = (options?: MarkdownSerializerOptions): ((tree: Root) => string) => {
@@ -801,6 +827,7 @@ export const createMarkdownSerializer = (options?: MarkdownSerializerOptions): (
       join,
       bulletCurrent: undefined,
       bulletLastUsed: undefined,
+      remainingPaddedTableLength: MAX_PADDED_TABLE_LENGTH,
       attentionEncodeSurroundingInfo: undefined,
     }
     const result = handle(tree, undefined, state, { before: '\n', after: '\n' })

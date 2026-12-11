@@ -103,6 +103,21 @@ describe('to-markdown', () => {
     expect(parseMarkdown(markdown)).toStrictEqual(parseMarkdown('| a |\n| - |\n| x \\| `y \\| z` |'))
   })
 
+  it('keeps link destinations and labels containing pipes inside their table cell', () => {
+    const url = 'https://example.com/a|b'
+    const tree = mdastFromHtml(`<table><tr><th>Link</th></tr><tr><td><a href="${url}">${url}</a></td></tr></table>`)
+    expect(comparable(parseMarkdown(serialize(tree)))).toStrictEqual(comparable(tree))
+  })
+
+  it('uses fenced text when column alignment would exceed the output budget', () => {
+    const heading = 'a'.repeat(20_000)
+    const rows = Array.from({ length: 50 }, () => 'value')
+    const tree = parseMarkdown(`| ${heading} |\n| - |\n${rows.map((row) => `| ${row} |`).join('\n')}`)
+    expect(parseMarkdown(serialize(tree)).children).toStrictEqual([
+      { type: 'code', lang: null, meta: null, value: [heading, ...rows].join('\n') },
+    ])
+  })
+
   it('writes task list items and footnotes', () => {
     expect(serialize(parseMarkdown('- [x] done\n- [ ] todo\n\nText[^1].\n\n[^1]: Note\n    more'))).toBe(
       '* [x] done\n* [ ] todo\n\nText[^1].\n\n[^1]: Note\n    more\n',

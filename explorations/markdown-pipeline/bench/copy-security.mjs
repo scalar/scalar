@@ -14,6 +14,7 @@
  *
  *   node bench/copy-security.mjs [vectors.json] [old | new]
  */
+import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { OUT } from './paths.mjs'
@@ -24,6 +25,11 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8'))
 const sides = { old: await import(`${OUT}copy-old.mjs`), new: await import(`${OUT}copy-new.mjs`) }
 /** The checks render and parse with both sides' code, so both are loaded; `only` limits which side serializes. */
 const serializing = only ? { [only]: sides[only] } : sides
+
+const renderWithoutSanitizing = (markdown) => sides.new.renderForConformance(markdown, { unsafe: true })
+const control = '<mark>sanitizer control</mark>'
+assert.equal(sides.new.htmlFromMarkdown(control).includes('<mark>'), false)
+assert.equal(renderWithoutSanitizing(control).includes('<mark>'), true)
 
 const CONTEXTS = {
   raw: (v) => v,
@@ -114,9 +120,7 @@ for (const [name, side] of Object.entries(serializing)) {
         sanitized: problems(sides.new.htmlFromMarkdown(markdown, { removeTags: REMOVED }), REMOVED).filter(
           (e) => !FIDELITY.test(e),
         ),
-        unsanitized: problems(sides.new.htmlFromMarkdown(markdown, { unsafe: true }), REMOVED).filter(
-          (e) => !FIDELITY.test(e),
-        ),
+        unsanitized: problems(renderWithoutSanitizing(markdown), REMOVED).filter((e) => !FIDELITY.test(e)),
         ourTree: treeProblems(sides.new.parseMarkdown(markdown)),
         remarkTree: treeProblems(sides.old.parseMarkdown(markdown)),
       }
@@ -160,9 +164,7 @@ for (const [name, side] of Object.entries(serializing)) {
         continue
       }
       const found = {
-        unsanitized: problems(sides.new.htmlFromMarkdown(markdown, { unsafe: true }), REMOVED).filter(
-          (e) => !FIDELITY.test(e),
-        ),
+        unsanitized: problems(renderWithoutSanitizing(markdown), REMOVED).filter((e) => !FIDELITY.test(e)),
         ourTree: treeProblems(sides.new.parseMarkdown(markdown)),
         remarkTree: treeProblems(sides.old.parseMarkdown(markdown)),
       }

@@ -271,6 +271,7 @@ export function useLazyBus(id: string) {
 /** Options for navigating to an element and restoring its view state. */
 type ScrollToLazyOptions = {
   focusTarget?: boolean
+  root?: HTMLElement | null
   response?: {
     link: ResponsePropertyLink
     target: ShallowRef<ResponsePropertyLink | undefined>
@@ -303,8 +304,10 @@ const findScopedElement = (id: string, root: HTMLElement | null, selector = '[id
 export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
-  getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, response }: ScrollToLazyOptions = {},
+  getEntryById: (
+    id: string,
+  ) => { id: string; type?: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
+  { focusTarget = true, root = null, response }: ScrollToLazyOptions = {},
 ): void => {
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
@@ -314,12 +317,13 @@ export const scrollToLazy = (
   const rawId = responseTarget?.operationId ?? resolveNavigationId(id, getEntryById).rawId
   const item = getEntryById(responseTarget?.operationId ?? id)
 
+  const entryType = item?.type ?? (rawId !== id ? getEntryById(rawId)?.type : undefined)
+  const hasOperationTarget = entryType === 'operation' || entryType === 'webhook'
   const getOperation = (): HTMLElement | null =>
-    findScopedElement(rawId, response?.root ?? null, '[data-scalar-operation]')
+    findScopedElement(rawId, response?.root ?? root, '[data-scalar-operation]')
   const getTarget = (): HTMLElement | null => {
-    if (!responseTarget) {
-      return document.getElementById(id)
-    }
+    if (hasOperationTarget && rawId === id) return getOperation()
+    if (!responseTarget && !hasOperationTarget) return document.getElementById(id)
 
     const operation = getOperation()
     return operation && findScopedElement(id, operation)
@@ -378,7 +382,8 @@ export const scrollToLazy = (
   addParents(rawId)
 
   void nextTick(() => {
-    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
+    const getFallback =
+      responseTarget || hasOperationTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }
