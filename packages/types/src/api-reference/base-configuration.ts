@@ -126,7 +126,6 @@ export const baseConfigurationSchema = z.object({
         'fastify',
         'mars',
         'laserwave',
-        'halloween',
         'none',
       ]),
       z.string(),

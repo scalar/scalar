@@ -158,10 +158,14 @@ describe('galaxy-scalar-com', () => {
     })
 
     it('renders the processed registry document and published ESM build in production', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-04-15T12:00:00Z'))
       vi.stubGlobal('GALAXY_IS_PRODUCTION', true)
       vi.resetModules()
 
       try {
+        const cdnImport =
+          "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'"
         const { configureApiReference: configureProduction } = await import('./galaxy-scalar-com')
         const { Scalar: renderScalar } =
           await vi.importActual<typeof import('@scalar/hono-api-reference')>('@scalar/hono-api-reference')
@@ -180,16 +184,21 @@ describe('galaxy-scalar-com', () => {
         expect(response.status).toBe(200)
         expect(html).toContain('"showDefaultClientsWithSdkInstallation": true')
         expect(html).toContain('<script type="module">')
-        expect(html).toContain(
-          "import { createApiReference } from 'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'",
-        )
+        expect(html).toContain(cdnImport)
+
+        vi.setSystemTime(new Date('2026-10-15T12:00:00Z'))
+        const themedHtml = await (await app.request('/')).text()
+
+        expect(themedHtml).toContain(cdnImport)
+        expect(themedHtml).toContain('"theme": "halloween"')
+        expect(themedHtml).toContain('/scalar/themes/halloween.js')
       } finally {
         vi.unstubAllGlobals()
         vi.resetModules()
       }
     })
 
-    it.each(['/scalar/standalone.esm.js', '/scalar/chunks/vendor-example.js'])(
+    it.each(['/scalar/standalone.esm.js', '/scalar/chunks/vendor-example.js', '/scalar/themes/halloween.js'])(
       'serves %s through the Pages assets binding',
       async (path) => {
         const app = new Hono()
@@ -208,26 +217,43 @@ describe('galaxy-scalar-com', () => {
     )
 
     it.each([
-      ['2026-10-01T00:00:00Z', 'halloween'],
-      ['2026-10-31T23:59:59Z', 'halloween'],
-      ['2026-09-30T23:59:59Z', 'default'],
-      ['2026-11-01T00:00:00Z', 'default'],
-    ])('picks the theme for the current date (%s uses %s)', (isoDate, theme) => {
+      '2026-02-14T12:00:00Z',
+      '2026-03-14T12:00:00Z',
+      '2026-07-15T12:00:00Z',
+      '2026-09-13T12:00:00Z',
+      '2026-09-30T23:59:59Z',
+      '2026-11-01T00:00:00Z',
+      '2026-12-01T12:00:00Z',
+    ])('uses the default theme without a plugin on %s', (isoDate) => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date(isoDate))
       configureApiReference(mockApp as Hono)
 
-      expect(resolveConfiguration().theme).toBe(theme)
+      const config = resolveConfiguration()
+      expect(config.theme).toBe('default')
+      expect(config.pluginUrls).toBeUndefined()
+    })
+
+    it.each(['2026-10-01T00:00:00Z', '2026-10-31T23:59:59Z'])('loads the Halloween plugin on %s', (date) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(date))
+      configureApiReference(mockApp as Hono)
+
+      const config = resolveConfiguration()
+      expect(config.theme).toBe('halloween')
+      expect(config.pluginUrls).toStrictEqual(['/scalar/themes/halloween.js'])
     })
 
     it('picks the theme in the visitor time zone', () => {
-      // 03:00 UTC on November 1 is still Halloween evening in New York.
+      // 03:00 UTC on November 1 is still October 31 in New York.
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2026-11-01T03:00:00Z'))
       configureApiReference(mockApp as Hono)
 
       expect(resolveConfiguration().theme).toBe('default')
-      expect(resolveConfiguration(requestFrom('America/New_York')).theme).toBe('halloween')
+      const localConfig = resolveConfiguration(requestFrom('America/New_York'))
+      expect(localConfig.theme).toBe('halloween')
+      expect(localConfig.pluginUrls).toStrictEqual(['/scalar/themes/halloween.js'])
     })
 
     it('renders the seasonal theme into the page', async () => {
@@ -245,8 +271,9 @@ describe('galaxy-scalar-com', () => {
       const afterHalloween = await (await app.request('/')).text()
 
       expect(duringHalloween).toContain('"theme": "halloween"')
+      expect(duringHalloween).toContain('/scalar/themes/halloween.js')
       expect(afterHalloween).toContain('"theme": "default"')
-      expect(afterHalloween).not.toContain('"theme": "halloween"')
+      expect(afterHalloween).not.toContain('/scalar/themes/halloween.js')
     })
 
     it('includes the AsyncAPI document as a source', () => {
