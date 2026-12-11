@@ -3,4 +3,4 @@
 '@scalar/blocks': patch
 ---
 
-Let the keyboard reach the path of the request bar in Safari, where a long path scrolls sideways on a narrow screen.
+Make overflowing request paths reachable with Tab and scrollable with the arrow keys in Safari. Tab skips paths that fit.
