@@ -103,15 +103,15 @@ test.describe('layout', () => {
       await page.setViewportSize({ width: 561, height: 900 })
       await page.goto(`${example}#tag/baskets/GET/baskets`)
 
-      const card = page.getByRole('region', { name: /^Status: 200/ })
-      const footer = card.locator('.response-card-footer')
       for (const [status, label] of [
         ['200', firstExample],
         ['201', firstVariant],
       ] as const) {
-        const tab = card.getByRole('tab', { name: new RegExp(`^Status: ${status}`) })
+        const tab = page.getByRole('tab', { name: `Status: ${status} ${description}`, exact: true })
         await tab.press('Enter')
         await expect(tab).toHaveAttribute('aria-selected', 'true')
+
+        const footer = page.locator('.response-card-footer').filter({ has: page.getByText(label, { exact: true }) })
         await expect(footer.getByRole('button')).toHaveText(label)
         await expect(footer.getByText(description, { exact: true })).toBeVisible()
         await expect.poll(() => footer.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
