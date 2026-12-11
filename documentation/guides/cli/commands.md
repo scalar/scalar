@@ -78,14 +78,14 @@ Manage shared schemas in the Scalar Registry.
 
 ## [scalar sdk](commands/sdk.md)
 
-Manage Scalar SDKs (Enterprise only).
+Manage Scalar SDKs.
 
 - [`scalar sdk list`](commands/sdk.md#list): List SDKs in a team namespace
 - [`scalar sdk get`](commands/sdk.md#get): Inspect SDK metadata, API source, versions, and build status
 - [`scalar sdk create`](commands/sdk.md#create): Create an SDK in the namespace of its source API
 - [`scalar sdk update`](commands/sdk.md#update): Update SDK metadata
 - [`scalar sdk delete`](commands/sdk.md#delete): Delete an SDK
-- [`scalar sdk build`](commands/sdk.md#build): Start an SDK build
+- [`scalar sdk build`](commands/sdk.md#build): Start an SDK build and optionally wait for the ZIP
 - [`scalar sdk download`](commands/sdk.md#download): Download a generated SDK or CLI build as a ZIP
 
 ## [scalar access-group](commands/access-group.md)
