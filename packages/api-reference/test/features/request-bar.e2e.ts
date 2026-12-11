@@ -298,6 +298,42 @@ test.describe('request bar', () => {
     expect(copyBox.x - (await lettersEnd(path))).toBeGreaterThan(15)
   })
 
+  for (const arrow of ['ArrowRight', 'ArrowLeft'] as const) {
+    test(`tabs to an overflowing path and scrolls it with ${arrow}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 })
+      const example = await serveExample({ content: longPathContent })
+      await page.goto(example)
+
+      const operation = page.getByRole('region', { name: 'List movements', exact: true })
+      const path = operation.locator('.operation-request-bar-path')
+      const copy = operation.getByRole('button', { name: 'Copy endpoint URL', exact: true })
+
+      // Safari needs the explicit Tab stop even though Chromium can focus the scroller on its own.
+      await expect(path).toHaveAttribute('tabindex', '0')
+      await operation.getByRole('button', { name: 'Copy as Markdown', exact: true }).focus()
+      await page.keyboard.press('Tab')
+      await expect(path).toBeFocused()
+
+      // Give each direction its own page so the browser can start a fresh keyboard scroll.
+      const left = arrow === 'ArrowLeft'
+      const startingPosition = await path.evaluate((element, left) => {
+        element.scrollTo({ left: left ? element.scrollWidth : 0, behavior: 'instant' })
+        return element.scrollLeft
+      }, left)
+      const distanceScrolled = (): Promise<number> =>
+        path.evaluate(
+          (element, { left, startingPosition }) =>
+            left ? startingPosition - element.scrollLeft : element.scrollLeft - startingPosition,
+          { left, startingPosition },
+        )
+      await page.keyboard.press(arrow)
+      await expect.poll(distanceScrolled).toBeGreaterThan(0)
+
+      await page.keyboard.press('Tab')
+      await expect(copy).toBeFocused()
+    })
+  }
+
   test('puts a long translated Test label under the path, as wide as the bar, at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     const label = 'Try this endpoint in the interactive API client'
@@ -509,6 +545,23 @@ test.describe('request bar', () => {
     await page.keyboard.press('Tab')
     await expect(testRequest).not.toBeFocused()
     await expect(copy).toHaveCSS('opacity', '0')
+  })
+
+  test('skips a path when only the space reserved for the copy button overflows', async ({ page }) => {
+    const { operation, bar, copy } = await openReadProject(page)
+    const path = bar.locator('.operation-request-bar-path')
+    const textWidth = Math.ceil((await lettersEnd(path)) - (await path.boundingBox())!.x)
+    await path.evaluate((element, width) => {
+      element.style.maxWidth = `${width}px`
+    }, textWidth + 2)
+
+    const widths = await path.evaluate((element) => ({ visible: element.clientWidth, scrollable: element.scrollWidth }))
+    expect(widths.visible).toBeGreaterThan(textWidth)
+    expect(widths.scrollable).toBeGreaterThan(widths.visible)
+
+    await operation.getByRole('button', { name: 'Copy as Markdown', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(copy).toBeFocused()
   })
 
   test('copies the path and announces it', async ({ page, context }) => {
