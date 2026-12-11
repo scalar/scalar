@@ -152,6 +152,7 @@ import SearchButton from '@/features/Search/components/SearchButton.vue'
 import { buildModelsIndex } from '@/helpers/build-models-index'
 import { getSystemModePreference } from '@/helpers/color-mode'
 import { downloadDocument } from '@/helpers/download'
+import { findNavigationTarget } from '@/helpers/find-navigation-target'
 import { getDownloadFilename } from '@/helpers/get-download-filename'
 import { hasDocumentChanges } from '@/helpers/has-document-changes'
 import {
@@ -2541,8 +2542,7 @@ const findReadingAnchor = (): Element | null => {
   }
 
   const selectedId = sidebarState.selectedItem.value
-  const section = selectedId ? documentRoot?.getElementById(selectedId) : null
-  return section && content.contains(section) ? section : null
+  return selectedId ? findNavigationTarget(selectedId, content) : null
 }
 
 /**

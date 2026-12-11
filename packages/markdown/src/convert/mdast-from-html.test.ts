@@ -145,6 +145,45 @@ describe('mdast-from-html', () => {
     expect(table?.type === 'table' && table.children[0]?.children.length).toBe(1000)
   })
 
+  it('keeps columns in order when row spans from different rows meet in a short row', () => {
+    const [table] = mdastFromHtml(
+      '<table><tr><th colspan="2" rowspan="3">A</th><th>B</th><th rowspan="3">C</th></tr>' +
+        '<tr><td rowspan="2">D</td><td>E</td></tr><tr><td>F</td><td>G</td></tr></table>',
+    ).children
+
+    if (table?.type !== 'table') throw new Error('Expected a Markdown table')
+    expect(table.children.map((row) => row.children.map((cell) => cell.children))).toStrictEqual(
+      [
+        ['A', '', 'B', 'C', '', ''],
+        ['', '', 'D', '', 'E', ''],
+        ['', '', '', 'F', '', 'G'],
+      ].map((row) => row.map((value) => (value ? [{ type: 'text', value }] : []))),
+    )
+  })
+
+  it('expands many column spans without dropping the cells of the next row', () => {
+    const count = 4_000
+    const spans = '<th colspan="2" rowspan="2">Top</th>'.repeat(count)
+    const [table] = mdastFromHtml(`<table><tr>${spans}</tr><tr><td>Bottom</td></tr></table>`).children
+
+    if (table?.type !== 'table') throw new Error('Expected a Markdown table')
+    expect(table.children[0]?.children).toHaveLength(2 * count + 1)
+    expect(table.children[1]?.children).toHaveLength(2 * count + 1)
+    expect(table.children[1]?.children.at(-1)?.children).toStrictEqual([{ type: 'text', value: 'Bottom' }])
+  })
+
+  it('preserves row and cell separators around empty groups in nested table text', () => {
+    const emptyGroups = '<tbody></tbody>'.repeat(4_000)
+    const [table] = mdastFromHtml(
+      '<table><tr><th>Part</th></tr><tr><td><table><tbody><tr><td>A</td><td>B</td></tr></tbody>' +
+        emptyGroups +
+        '<tbody><tr><td>C</td></tr></tbody></table></td></tr></table>',
+    ).children
+
+    if (table?.type !== 'table') throw new Error('Expected a Markdown table')
+    expect(table.children[1]?.children[0]?.children).toStrictEqual([{ type: 'text', value: 'A\tB\nC' }])
+  })
+
   it('preserves oversized tables as text without constructing the padded grid', () => {
     const rows = '<tr><td>Row</td></tr>'.repeat(100)
     const tree = mdastFromHtml(`<table><tr><th colspan="1000">Heading</th></tr>${rows}</table>`)

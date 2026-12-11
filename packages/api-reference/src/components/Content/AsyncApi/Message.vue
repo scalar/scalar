@@ -35,6 +35,7 @@ import { useDocumentOutline } from '@/features/document-outline'
 import { SpecificationExtension } from '@/features/specification-extension'
 import { useSpecificationExtensions } from '@/features/specification-extension/use-specification-extensions'
 import { createAsyncApiSchemaAdapter } from '@/helpers/create-async-api-schema-adapter'
+import { findNavigationTarget } from '@/helpers/find-navigation-target'
 import { useIntersection } from '@/hooks/use-intersection'
 
 import AsyncApiDocumentation from './AsyncApiDocumentation.vue'
@@ -217,7 +218,7 @@ const onCorrelationLink = (event: MouseEvent): void => {
   localScrollTarget.value = id
   expansion?.commitPath(id)
   void nextTick(() => {
-    const target = section.value?.ownerDocument.getElementById(id)
+    const target = section.value && findNavigationTarget(id, section.value)
     target?.scrollIntoView({ block: 'start' })
     target?.focus({ preventScroll: true })
   })

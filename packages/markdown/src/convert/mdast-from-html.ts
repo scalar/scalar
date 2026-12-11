@@ -409,6 +409,38 @@ const inspect = (node: HastElement): { align: Table['align'] & unknown[]; headle
   return info
 }
 
+type CellInsertion = { column: number; count: number }
+
+/** Replay insertions in reverse. A prefix-count tree locates each still-free column without shifting cells. */
+const insertSpannedCells = (cells: TableCell[], insertions: CellInsertion[], width: number): TableCell[] => {
+  if (insertions.length === 0) return cells
+
+  const result = Array<TableCell>(width)
+  const free = new Int32Array(width + 1)
+  for (let index = 1; index <= width; index++) free[index] = index & -index
+  const firstStep = 2 ** Math.floor(Math.log2(width))
+  for (let index = insertions.length - 1; index >= 0; index--) {
+    const { column, count } = insertions[index]!
+    for (let cell = 0; cell < count; cell++) {
+      let rank = column
+      let position = 0
+      for (let step = firstStep; step > 0; step >>= 1) {
+        const next = position + step
+        if (next <= width && free[next]! <= rank) {
+          rank -= free[next]!
+          position = next
+        }
+      }
+      result[position] = createCell()
+      for (let slot = position + 1; slot <= width; slot += slot & -slot) free[slot]!--
+    }
+  }
+
+  let original = 0
+  for (let index = 0; index < width; index++) result[index] ??= cells[original++]!
+  return result
+}
+
 const table: Handler = (state, node): Table | Text | Code => {
   // GFM tables do not nest, so an inner table becomes its text.
   if (state.inTable) return { type: 'text', value: toText(node) }
@@ -426,29 +458,41 @@ const table: Handler = (state, node): Table | Text | Code => {
   if (maxColumns < 1) return asCode()
 
   let columns = 1
+  const widths: number[] = []
+  const pending: CellInsertion[][] = []
   for (const row of rows) {
     row.children = toSpecificContent(row.children, createCell)
     if (row.children.length > maxColumns) return asCode()
+    widths.push(row.children.length)
+    pending.push([])
     columns = Math.max(columns, row.children.length)
   }
   for (const [rowIndex, row] of rows.entries()) {
-    // Spanned cells are inserted into the current row and also visited by this loop.
-    for (let cellIndex = 0; cellIndex < row.children.length; cellIndex++) {
-      const cell = row.children[cellIndex]!
+    const cells = insertSpannedCells(row.children, pending[rowIndex]!, widths[rowIndex]!)
+    const expanded: TableCell[] = []
+    for (const cell of cells) {
+      const column = expanded.length
+      expanded.push(cell)
       const data = cell.data as { rowSpan: number; colSpan: number } | undefined
       if (!data) continue
       const endRow = Math.min(rowIndex + data.rowSpan, rows.length)
       for (let otherRow = rowIndex; otherRow < endRow; otherRow++) {
-        const cells = rows[otherRow]!.children
-        const occupied = otherRow === rowIndex ? 1 : 0
-        const extra = data.colSpan - occupied
-        if (cells.length + extra > maxColumns) return asCode()
-        cells.splice(cellIndex + occupied, 0, ...Array.from({ length: extra }, createCell))
+        const width = widths[otherRow]!
+        const extra = data.colSpan - (otherRow === rowIndex ? 1 : 0)
+        if (width + extra > maxColumns) return asCode()
+        if (otherRow === rowIndex) {
+          for (let copy = 0; copy < extra; copy++) expanded.push(createCell())
+        } else {
+          // A span beyond a short row used to append at its end.
+          pending[otherRow]!.push({ column: Math.min(column, width), count: extra })
+        }
+        widths[otherRow] = width + extra
         generatedCells += extra
-        columns = Math.max(columns, cells.length)
+        columns = Math.max(columns, width + extra)
       }
       delete cell.data
     }
+    row.children = expanded
   }
   for (const row of rows) {
     while (row.children.length < columns) row.children.push(createCell())

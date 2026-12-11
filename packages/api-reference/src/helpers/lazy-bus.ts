@@ -3,6 +3,7 @@ import { watchDebounced } from '@vueuse/core'
 import { nanoid } from 'nanoid'
 import { type ShallowRef, computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 
+import { findNavigationTarget } from './find-navigation-target'
 import { type ResponsePropertyLink, getSchemaParamsFromId } from './id-routing'
 import { getScrollContainers, getVisibleScrollport } from './scroll-containers'
 
@@ -279,23 +280,6 @@ type ScrollToLazyOptions = {
   }
 }
 
-/** Find an anchor inside its owner when another mounted section has the same ID. */
-const findScopedElement = (id: string, root: HTMLElement | null, selector = '[id]'): HTMLElement | null => {
-  const tree = root?.getRootNode()
-  const documentRoot = tree instanceof ShadowRoot ? tree : document
-  const isNavigationTarget = (element: HTMLElement): boolean =>
-    element.matches(selector) && !element.hasAttribute('data-scalar-markdown-anchor')
-  const element = documentRoot.getElementById(id)
-  if (!element || ((!root || root.contains(element)) && isNavigationTarget(element))) {
-    return element
-  }
-
-  for (const candidate of (root ?? documentRoot).querySelectorAll<HTMLElement>(selector)) {
-    if (candidate.id === id && isNavigationTarget(candidate)) return candidate
-  }
-  return null
-}
-
 /**
  * Scroll to a possibly lazy-loaded element. Expands parents and adds target (and
  * parents) to the priority queue, then scrolls after Vue has flushed.
@@ -321,13 +305,13 @@ export const scrollToLazy = (
   const entryType = item?.type ?? (rawId !== id ? getEntryById(rawId)?.type : undefined)
   const hasOperationTarget = entryType === 'operation' || entryType === 'webhook'
   const getOperation = (): HTMLElement | null =>
-    findScopedElement(rawId, response?.root ?? root, '[data-scalar-operation]')
+    findNavigationTarget(rawId, response?.root ?? root, '[data-scalar-operation]')
   const getTarget = (): HTMLElement | null => {
     if (hasOperationTarget && rawId === id) return getOperation()
-    if (!responseTarget && !hasOperationTarget) return findScopedElement(id, root)
+    if (!responseTarget && !hasOperationTarget) return findNavigationTarget(id, root)
 
     const operation = getOperation()
-    return operation && findScopedElement(id, operation)
+    return operation && findNavigationTarget(id, operation)
   }
   const clearTarget = (): void => {
     clearScrollTarget(id)
@@ -384,7 +368,9 @@ export const scrollToLazy = (
 
   void nextTick(() => {
     const getFallback =
-      responseTarget || hasOperationTarget ? getOperation : () => (rawId === id ? null : findScopedElement(rawId, root))
+      responseTarget || hasOperationTarget
+        ? getOperation
+        : () => (rawId === id ? null : findNavigationTarget(rawId, root))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }

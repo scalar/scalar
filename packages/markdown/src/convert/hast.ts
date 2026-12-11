@@ -327,17 +327,6 @@ const isCell = (node: HastElement): boolean => node.tagName === 'td' || node.tag
 const isRowOrRowGroupWithRow = (node: HastElement): boolean =>
   isRow(node) || (isRowGroup(node) && node.children.some((child) => child.type === 'element' && isRow(child)))
 
-const hasAfter = (parent: HastParent, index: number, test: (node: HastElement) => boolean): boolean => {
-  while (++index < parent.children.length) {
-    const child = parent.children[index]!
-    if (child.type === 'element' && test(child)) return true
-  }
-  return false
-}
-
-const inferRowAfter = (parent: HastParent, index: number, rowAfter: boolean | undefined): boolean | undefined =>
-  parent.type === 'element' && parent.tagName === 'table' ? hasAfter(parent, index, isRowOrRowGroupWithRow) : rowAfter
-
 const collectText = (node: HastText): TextItem[] => {
   const value = node.value.replace(/[؜‎‏‪-‮⁦-⁩]/g, '')
   const lines: string[] = []
@@ -377,7 +366,7 @@ const collectText = (node: HastText): TextItem[] => {
   return result
 }
 
-type TextInfo = { whitespace: WhiteSpace; rowAfter: boolean | undefined }
+type TextInfo = { whitespace: WhiteSpace; rowAfter: boolean; siblingRowAfter: boolean; cellAfter: boolean }
 
 /** A loop rather than `push(...items)`, which fails past the engine's argument limit on long text. */
 const append = (list: TextItem[], items: TextItem[]): void => {
@@ -385,7 +374,7 @@ const append = (list: TextItem[], items: TextItem[]): void => {
 }
 
 const renderedTextCollection = (node: HastNode, index: number, parent: HastParent, info: TextInfo): TextItem[] => {
-  if (node.type === 'element') return collectElement(node, index, parent, info)
+  if (node.type === 'element') return collectElement(node, info)
   if (
     /^[\t\n\f\r ]+$/.test(node.value) &&
     parent.type === 'element' &&
@@ -403,9 +392,8 @@ const renderedTextCollection = (node: HastNode, index: number, parent: HastParen
   return info.whitespace === 'normal' ? collectText(node) : [node.value]
 }
 
-const collectElement = (node: HastElement, position: number, parent: HastParent, info: TextInfo): TextItem[] => {
+const collectElement = (node: HastElement, info: TextInfo): TextItem[] => {
   const whitespace = inferWhiteSpace(node, info.whitespace)
-  const inTable = node.tagName === 'table' || isRowGroup(node)
   const items: TextItem[] = []
   if (
     NOT_RENDERED.has(node.tagName) ||
@@ -417,7 +405,7 @@ const collectElement = (node: HastElement, position: number, parent: HastParent,
   let prefix: number | undefined
   let suffix: TextItem | undefined
   if (node.tagName === 'br') suffix = FORCED_LINE_FEED
-  else if (isRow(node) && (info.rowAfter || hasAfter(parent, position, isRow))) suffix = FORCED_LINE_FEED
+  else if (isRow(node) && (info.rowAfter || info.siblingRowAfter)) suffix = FORCED_LINE_FEED
   else if (node.tagName === 'p') {
     prefix = 2
     suffix = 2
@@ -425,19 +413,37 @@ const collectElement = (node: HastElement, position: number, parent: HastParent,
     prefix = 1
     suffix = 1
   }
-  node.children.forEach((child, index) => {
-    append(
-      items,
-      renderedTextCollection(child, index, node, {
-        rowAfter: inTable ? inferRowAfter(node, index, info.rowAfter) : undefined,
-        whitespace,
-      }),
-    )
-  })
-  if (isCell(node) && hasAfter(parent, position, isCell)) items.push(FORCED_TAB)
+  collectChildren(items, node, whitespace, info.rowAfter)
+  if (isCell(node) && info.cellAfter) items.push(FORCED_TAB)
   if (prefix) items.unshift(prefix)
   if (suffix) items.push(suffix)
   return items
+}
+
+/** Locate the last relevant siblings once, so empty row groups do not cause repeated scans. */
+const collectChildren = (items: TextItem[], parent: HastElement, whitespace: WhiteSpace, rowAfter: boolean): void => {
+  const children = parent.children
+  let lastRow = -1
+  let lastCell = -1
+  let lastRowOrGroup = -1
+  for (const [index, child] of children.entries()) {
+    if (child.type !== 'element') continue
+    if (isRow(child)) lastRow = index
+    if (isCell(child)) lastCell = index
+    if (parent.tagName === 'table' && isRowOrRowGroupWithRow(child)) lastRowOrGroup = index
+  }
+  const rowAfterGroup = isRowGroup(parent) && rowAfter
+  children.forEach((child, index) => {
+    append(
+      items,
+      renderedTextCollection(child, index, parent, {
+        whitespace,
+        rowAfter: rowAfterGroup || index < lastRowOrGroup,
+        siblingRowAfter: index < lastRow,
+        cellAfter: index < lastCell,
+      }),
+    )
+  })
 }
 
 /** `hast-util-to-text`: the text of an element as `innerText` would give it. */
@@ -447,18 +453,8 @@ export const toText = (tree: HastElement): string => {
     tree.tagName !== 'table' &&
     !BLOCK_OR_CAPTION.has(tree.tagName) &&
     !TABLE_PARTS.has(tree.tagName)
-  const inTable = tree.tagName === 'table' || isRowGroup(tree)
-  const whitespace = inferWhiteSpace(tree, 'normal')
   const results: TextItem[] = []
-  tree.children.forEach((child, index) => {
-    append(
-      results,
-      renderedTextCollection(child, index, tree, {
-        rowAfter: inTable ? inferRowAfter(tree, index, undefined) : undefined,
-        whitespace,
-      }),
-    )
-  })
+  collectChildren(results, tree, inferWhiteSpace(tree, 'normal'), false)
   let force = false
   const result: string[] = []
   let count = inline ? -1 : undefined

@@ -504,6 +504,46 @@ describe('Message', () => {
     expect(wrapper.get(`[id="${MESSAGE_ID}.headers.correlationId"]`).text()).toBe('correlationId')
   })
 
+  it('focuses the inline correlation field even when the description contains the same ID', async () => {
+    const targetId = 'reply-correlation-0.payload.id'
+    const wrapper = mount(Message, {
+      attachTo: document.body,
+      global: { config: { idPrefix: 'correlation' } },
+      props: {
+        message: createMessage(),
+        eventBus: createWorkspaceEventBus(),
+        inline: true,
+        hideExamples: true,
+        document: createDocument({
+          description: `<p id="${targetId}" tabindex="-1">Description details</p>`,
+          correlationId: { location: '$message.payload#/id' },
+          payload: { type: 'object', properties: { id: { type: 'string' } } },
+        }),
+      },
+    })
+
+    try {
+      await wrapper.get('button[aria-expanded="false"]').trigger('click')
+      const description = wrapper.get<HTMLElement>('[data-scalar-markdown-anchor]').element
+      const target = wrapper.get<HTMLElement>(`[id="${targetId}"]:not([data-scalar-markdown-anchor])`).element
+      const scrollDescription = vi.fn()
+      const scrollTarget = vi.fn()
+      description.scrollIntoView = scrollDescription
+      target.scrollIntoView = scrollTarget
+
+      const link = wrapper.get<HTMLAnchorElement>(`a[href="#${targetId}"]`)
+      expect(link.text()).toBe('$message.payload#/id')
+      link.element.focus()
+      await link.trigger('click')
+
+      expect(document.activeElement).toBe(target)
+      expect(scrollTarget).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
+      expect(scrollDescription).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it.each(['allOf', 'oneOf', 'anyOf'])('links fields rendered from a single %s branch', async (composition) => {
     const targetId = `${MESSAGE_ID}.payload.id`
     const wrapper = mount(Message, {
