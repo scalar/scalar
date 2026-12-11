@@ -9,6 +9,18 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.64 (2026-12-11)
+
+### New seasonal theme plugins and framework logo compatibility fix
+
+This release introduces opt-in special theme plugins for holidays and occasions, and fixes framework logo resolution to stay compatible with updated API Reference integration identifiers.
+
+- Five new opt-in themes are available as plugins: Hot Dog Day, Pi Day, Programmer's Day, Valentine's Day, and Winter Holidays — each importable from `@scalar/themes/plugins/<slug>` or loadable via `pluginUrls`.
+- Halloween moves from the built-in presets to its own plugin at `@scalar/themes/plugins/halloween`; existing configurations using `theme: 'halloween'` continue to work.
+- Framework logo lookup is now compatible with the new API Reference integration identifiers.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1164)
+
 ## 1.1.63 (2026-12-10)
 
 ### Sticky request bar, Japanese locale, and literal variable support

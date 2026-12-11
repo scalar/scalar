@@ -1,5 +1,11 @@
 # @scalar/api-reference
 
+## 1.88.1
+
+### Patch Changes
+
+- [#11495](https://github.com/scalar/scalar/pull/11495): Make overflowing request paths reachable with Tab and scrollable with the arrow keys in Safari. Tab skips paths that fit.
+
 ## 1.88.0
 
 ### Minor Changes

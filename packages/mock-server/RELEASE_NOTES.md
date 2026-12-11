@@ -9,6 +9,12 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.22.1 (2026-12-11)
+
+### Polish and bug fixes shipped
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/mock-server/CHANGELOG.md#0221)
+
 ## 0.22.0 (2026-12-10)
 
 ### createMockServer() now returns a Hono 5 application

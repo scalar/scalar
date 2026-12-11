@@ -1,5 +1,9 @@
 # @scalar/sveltekit
 
+## 0.3.49
+
+No changes in this release.
+
 ## 0.3.48
 
 No changes in this release.

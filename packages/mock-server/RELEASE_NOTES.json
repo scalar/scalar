@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.22.1",
+    "date": "2026-12-11",
+    "title": "Polish and bug fixes shipped",
+    "content": [
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/mock-server/CHANGELOG.md#0221",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-10",
     "title": "createMockServer() now returns a Hono 5 application",

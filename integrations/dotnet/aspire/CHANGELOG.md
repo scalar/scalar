@@ -1,5 +1,13 @@
 # @scalar/aspire
 
+## 1.6.1
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.1
+
+No changes in this release.
+
 ## 1.6.0
 
 ### Bundled API Reference
