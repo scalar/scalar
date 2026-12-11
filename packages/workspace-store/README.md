@@ -66,6 +66,7 @@ location or the accepted load fails, the store skips the document, keeps the ref
 or marks the schema resources as failed. The custom loader wrapper warns when `validate` or `exec`
 throws, `exec` rejects, or the result is invalid. The warning identifies the phase or invalid field
 and omits URL credentials, query strings, and fragments along with returned or thrown values.
+Fetch and unresolved reference warnings also omit those URL components.
 
 `allowPrivateNetworks` and `basePath` only configure the built-in loaders, so they cannot be combined
 with `loaders`. The built-in private-network block and base-path confinement do not apply to your

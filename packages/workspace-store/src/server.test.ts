@@ -333,11 +333,16 @@ describe('create-server-store', () => {
       ])
     })
 
-    it('accepts a resolved document proxy from a loader', async () => {
+    it('loads a resolved document proxy with a recursive schema', async () => {
+      const node = {
+        type: 'object',
+        properties: { child: { $ref: '#/components/schemas/Node' } },
+      }
+      const authored = { ...loadingDocument, components: { schemas: { Node: node } } }
       const source = await createServerWorkspaceStore({
         mode: 'ssr',
         baseUrl: '/docs',
-        documents: [{ name: 'source', document: loadingDocument }],
+        documents: [{ name: 'source', document: authored }],
       })
       const data = source.getResolvedDocument('source')
       const url = 'https://example.com/openapi.json'
@@ -345,10 +350,51 @@ describe('create-server-store', () => {
         mode: 'ssr',
         baseUrl: '/docs',
         documents: [{ name: 'loaded', url }],
-        documentLoading: { loaders: [fixedLoader(url, { [url]: data }, [])] },
+        documentLoading: {
+          loaders: [
+            {
+              type: 'loader',
+              validate: (location) => location === url,
+              exec: () => Promise.resolve({ ok: true, data, raw: JSON.stringify(authored) }),
+            },
+          ],
+        },
       })
 
-      expect(store.getWorkspace().documents.loaded?.info.title).toBe(loadingDocument.info.title)
+      const document = getRaw(store.getResolvedDocument('loaded'))
+      assert(document && isOpenApiDocument(document))
+      expect(document.components?.schemas?.Node).toStrictEqual(node)
+    })
+
+    it('preserves YAML timestamps loaded through the supplied fetch adapter', async () => {
+      const yaml = [
+        '%YAML 1.1',
+        '---',
+        'openapi: 3.2.0',
+        'info: { title: Dates, version: "1" }',
+        'components:',
+        '  schemas:',
+        '    Timestamp:',
+        '      type: string',
+        '      format: date-time',
+        '      default: 2026-01-02T03:04:05Z',
+        '      examples: [2026-01-02T03:04:05Z]',
+      ].join('\n')
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'api', url: 'https://example.com/openapi.yaml' }],
+        documentLoading: { loaders: [fetchUrls({ fetch: async () => new Response(yaml) })] },
+      })
+
+      const document = getRaw(store.getResolvedDocument('api'))
+      assert(document && isOpenApiDocument(document))
+      expect(document.components?.schemas?.Timestamp).toStrictEqual({
+        type: 'string',
+        format: 'date-time',
+        default: '2026-01-02T03:04:05.000Z',
+        examples: ['2026-01-02T03:04:05.000Z'],
+      })
     })
 
     it('uses the final retrieval URL as the base for relative references', async () => {
@@ -382,18 +428,32 @@ describe('create-server-store', () => {
       expect(requested).toStrictEqual(['https://example.com/redirected/pets.json'])
     })
 
-    it('keeps an external reference when the supplied fetch loader receives an empty response', async () => {
-      const ref = 'https://example.com/pets.json'
-      const store = await createServerWorkspaceStore({
-        mode: 'ssr',
-        baseUrl: '/docs',
-        documents: [{ name: 'api', document: { ...loadingDocument, paths: { '/pets': { $ref: ref } } } }],
-        documentLoading: { loaders: [fetchUrls({ fetch: async () => new Response('') })] },
-      })
+    it.each([
+      ['an empty response', 200, 'Loader returned an invalid data field for "https://example.com/pets.json"'],
+      ['an HTTP error', 403, '[WARN] Fetch failed with status 403 for URL: "https://example.com/pets.json"'],
+    ])('keeps the reference and redacts warnings when the supplied fetch receives %s', async (_, status, message) => {
+      const ref = 'https://user:password@example.com/pets.json?signature=secret'
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        const store = await createServerWorkspaceStore({
+          mode: 'ssr',
+          baseUrl: '/docs',
+          documents: [{ name: 'api', document: { ...loadingDocument, paths: { '/pets': { $ref: ref } } } }],
+          documentLoading: { loaders: [fetchUrls({ fetch: async () => new Response('', { status }) })] },
+        })
 
-      const document = getRaw(store.getResolvedDocument('api'))
-      assert(document && isOpenApiDocument(document))
-      expect(document.paths?.['/pets']).toStrictEqual({ $ref: ref })
+        const document = getRaw(store.getResolvedDocument('api'))
+        assert(document && isOpenApiDocument(document))
+        expect(document.paths?.['/pets']).toStrictEqual({ $ref: ref })
+        expect(warn.mock.calls).toStrictEqual([
+          [message],
+          [
+            'Failed to resolve external reference "https://example.com/pets.json". The reference may be invalid, inaccessible, or missing a loader for this type of reference.',
+          ],
+        ])
+      } finally {
+        warn.mockRestore()
+      }
     })
 
     it('skips documents that no supplied loader accepts or loads, without falling back to the built-in loaders', async () => {

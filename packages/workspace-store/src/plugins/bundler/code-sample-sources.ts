@@ -7,9 +7,9 @@ import {
   type ResolveResult,
   resolveReferencePath,
 } from '@scalar/json-magic/bundle'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 
 import { forEachPathItemOperation } from '@/helpers/for-each-path-item-operation'
-import { formatLoadLocation } from '@/helpers/format-load-location'
 import { resolveOpenApiDocument } from '@/plugins/bundler/openapi-document'
 import type { PathItemObject } from '@/schemas/v3.2/strict/path-item'
 

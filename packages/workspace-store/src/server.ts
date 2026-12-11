@@ -9,6 +9,7 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
 import { type LoaderPlugin, bundle, extensions as bundleExtensions } from '@scalar/json-magic/bundle'
 import { fetchUrls, readFiles } from '@scalar/json-magic/bundle/plugins/node'
 import { escapeJsonPointer } from '@scalar/json-magic/helpers/escape-json-pointer'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 import { unescapeJsonPointer } from '@scalar/json-magic/helpers/unescape-json-pointer'
 import { createMagicProxy, getRaw } from '@scalar/json-magic/magic-proxy'
 import { upgrade } from '@scalar/openapi-upgrader'
@@ -32,7 +33,6 @@ import { createChunkWriter } from '@/helpers/create-chunk-writer'
 import { deepClone } from '@/helpers/deep-clone'
 import { encodeChunkName } from '@/helpers/encode-chunk-name'
 import { forEachPathItemOperation, getResolvedPathItem } from '@/helpers/for-each-path-item-operation'
-import { formatLoadLocation } from '@/helpers/format-load-location'
 import { keyOf } from '@/helpers/general'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { mergeObjects } from '@/helpers/merge-object'
@@ -430,10 +430,12 @@ const failSafeLoader = (loader: LoaderPlugin): LoaderPlugin => ({
         return { ok: false }
       }
 
+      // Match the inline document's JSON representation and skip virtual magic-proxy properties.
+      const copy = textLoad ? data : JSON.parse(JSON.stringify(data, (_key, value: unknown) => getRaw(value)))
       return {
         ok: true,
         raw,
-        data: textLoad ? data : deepClone(data),
+        data: copy,
         ...(typeof retrievalUrl === 'string' ? { retrievalUrl } : {}),
       }
     } catch {
