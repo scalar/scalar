@@ -170,6 +170,7 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
               paths: {
                 '/stars': {
                   post: {
+                    summary: 'Create a star',
                     responses: {
                       '201': { description: 'Created', links: { StarCreated: { operationId: 'starCreated' } } },
                     },
@@ -180,6 +181,7 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
                 starCreated: {
                   post: {
                     operationId: 'starCreated',
+                    summary: 'Star created webhook',
                     responses: {
                       '200': { description: 'OK', links: { CreateStar: { operationRef: '#/paths/~1stars/post' } } },
                     },
@@ -193,10 +195,13 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
       await flushPromises()
 
       if (layout === 'classic') {
-        const toggles = wrapper.findAll('[data-scalar-operation] .section-accordion-button')
-        expect(toggles).toHaveLength(2)
-        for (const toggle of toggles) {
-          await toggle.trigger('click')
+        for (const title of ['Create a star', 'Star created webhook']) {
+          const toggle = wrapper.findAll('[data-scalar-operation] button[aria-labelledby]').find((button) => {
+            const label = document.getElementById(button.attributes('aria-labelledby'))
+            return label?.textContent?.includes(title)
+          })
+          expect(toggle?.attributes('aria-expanded')).toBe('false')
+          await toggle?.trigger('click')
         }
         await flushPromises()
       }

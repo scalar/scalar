@@ -1,5 +1,6 @@
 import { consoleErrorSpy, consoleWarnSpy, resetConsoleSpies } from '@scalar/helpers/testing/console-spies'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { createNavigation } from '@scalar/workspace-store/navigation'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { OpenAPIDocumentSchema, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -740,6 +741,39 @@ describe('ModernLayout', () => {
 
     expect(stuckHeight(wrapper)).toBe('136px')
     expect(responsesRendered).toBe(1)
+  })
+
+  it('routes response-link clicks through the host event bus in an embedded layout', async () => {
+    const document = {
+      ...openApiDocument,
+      paths: { '/widgets': { get: { operationId: 'getWidgets' } } },
+    }
+    document['x-scalar-navigation'] = createNavigation('widgets', document)
+    const eventBus = createWorkspaceEventBus()
+    const navigate = vi.fn()
+    eventBus.on('scroll-to:nav-item', navigate)
+
+    const wrapper = mountLayout({
+      embedded: true,
+      document,
+      eventBus,
+      navigationHref: (id) => `/guides/${id}`,
+      operation: {
+        ...operation,
+        responses: {
+          '200': {
+            description: 'OK',
+            links: { ListWidgets: { operationId: 'getWidgets' } },
+          },
+        },
+      },
+      options: { ...props.options, expandAllResponses: true, expandAllSchemaProperties: true },
+    })
+
+    const link = wrapper.get('a[href="/guides/widgets/GET/widgets"]')
+    expect(link.text()).toBe('ListWidgets')
+    await link.trigger('click')
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ id: 'widgets/GET/widgets' })
   })
 
   it('renders the same markup on the server as the browser does before it measures', async () => {

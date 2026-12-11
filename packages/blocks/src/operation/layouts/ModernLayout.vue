@@ -98,6 +98,7 @@ const {
     document?: OpenApiDocument
     /** Whether the layout sits in its own embedding container. */
     embedded?: boolean
+    nativeResponseLinkNavigation?: boolean
     /** Inline clipboard result for the standalone block. */
     anchorCopyStatus?: string
   } & SchemaRenderingProps
@@ -616,7 +617,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :document
               :eventBus
               :expansion="expansion"
-              :nativeResponseLinkNavigation="embedded"
+              :nativeResponseLinkNavigation
               :navigationHref
               :options
               :responses="operation.responses"
@@ -633,7 +634,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
                 :document
                 :eventBus
                 :expansion="expansion"
-                :nativeResponseLinkNavigation="embedded"
+                :nativeResponseLinkNavigation
                 :navigationHref
                 :options
                 :path
