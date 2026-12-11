@@ -34,7 +34,7 @@ Setting up publishing: [Go publishing guide](../publishing/go.md). How releases 
 
 **Type:** `string`
 
-Go package name, and a module-path fallback. It names the `package <name>` clause in every generated file, normalized to a Go identifier (`Acme` becomes `acme`, `pagination-api` becomes `paginationapi`), and it is how users spell every call (`acme.NewClient(...)`), so renaming it on a published SDK breaks their code. The module path normally comes from `destinations.production.repo`, or from `goModulePathOverride`; this is only the fallback for a target that sets neither. Defaults to `clientSettings.defaultClientName`, then the SDK name.
+Go package name, and a module-path fallback. It names the `package <name>` clause in every generated file, normalized to a Go identifier (`Acme` becomes `acme`, `pagination-api` becomes `paginationapi`), and it is how users spell every call (`acme.NewClient(...)`), so renaming it on a published SDK breaks their code. The module path normally comes from `destinations.production.repo`, or from `goModulePathOverride`; this is only the fallback for a target that sets neither, and only when it is a legal Go module path (`/`-separated elements of `A-Za-z0-9._~+-`, each starting with a letter or digit); otherwise the module path falls back to the SDK name. Defaults to `clientSettings.defaultClientName`, then the SDK name.
 
 ## destinations
 
@@ -89,7 +89,11 @@ Go module path for `go.mod` and every generated import, when it must differ from
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+A release on a channel is always a prerelease version. A stable one — from a `Release-As` footer, a retitled release PR or a hand-edited manifest — is refused at every point it could be released: the release PR's version check fails (make it a required status check), the Scalar platform does not cut its tag or GitHub Release, the release workflow fails instead of publishing a stable release the platform cut before it refused them, and every publish stops before anything is uploaded. So nothing is uploaded to a registry's stable line (npm `latest`, a stable PyPI, RubyGems, Maven, NuGet, crates.io or pub.dev version). Go, SwiftPM and Composer read the version from the tag itself, so a stable tag that exists anyway, cut by hand or by the platform before it refused them, is a release there and has to be deleted. Homebrew has no prerelease line, so a CLI on a channel does not publish to its tap at all — no tap update, no tap-token check, and no `brew install` in its README — and the tap stays with the stable line.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 
@@ -103,7 +107,7 @@ Go generation options: which Go code style the SDK uses, and whether the per-ser
 
 **Type:** `"v1" | "v2"`
 
-Which Go code style the SDK is generated in. `v1` (the default) types every parameter as `param.Field[T]`, keeps response metadata in a separate struct of `apijson.Field`, and represents unions as interfaces with `AsUnion()`. `v2` types an optional or nullable scalar parameter as `param.Opt[T]` and other parameters as plain Go types, inlines response metadata as a `JSON` struct of `respjson.Field`, and represents unions as structs with `As<Variant>()` and `AsAny()` accessors. The two styles export different root helpers (`F`, `Null`, `Raw` and `FileParam` against `Opt`, `Ptr`, `Time` and `File`), so switching a published SDK in either direction is a breaking change for its users. Set `v2` only for a Go SDK with no published users, or in a major release. A config generated for you leaves this unset, so new projects start on `v1`.
+Which Go code style the SDK is generated in. `v1` (the default) types every parameter as `param.Field[T]`, keeps response metadata in a separate struct of `apijson.Field`, and represents unions as interfaces with `AsUnion()`. `v2` types an optional or nullable scalar parameter as `param.Opt[T]` and other parameters as plain Go types, inlines response metadata as a `JSON` struct of `respjson.Field`, and represents unions as structs with `As<Variant>()` and `AsAny()` accessors. The two styles export different root helpers (`F`, `Null`, `Raw` and `FileParam` against `Opt`, `Ptr`, `Time` and `File`), so switching a published SDK in either direction is a breaking change for its users. Set `v2` only for a Go SDK with no published users, or in a major release. A config generated for you sets `v2`, so new projects start on it; a config that leaves this unset still generates `v1`.
 
 **Default:** `"v1"`
 
@@ -131,7 +135,7 @@ Heading of this target's generated README, overriding the SDK-wide `readme.title
 
 **Type:** `"automatic" | "manual"`
 
-When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at the staging playground until you promote it.
+When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at staging until you promote it.
 
 This changes when the push happens, never what is generated: a `manual` target still gets the GitHub Actions, release-please configuration, and versioning policy that `destinations.production` turns on. A target with no production destination is never pushed, whatever this is set to.
 

@@ -91,7 +91,7 @@ A schema referenced from multiple places is not declared as a model.
 
 **When it fires**
 
-A component schema is referenced from three or more places but is not declared as a model, so the type is re-expanded inline at every use.
+A component schema is referenced from three or more places, or an object, union or enum component is rendered three or more times inline because it sits inside other repeated undeclared schemas, and is not declared as a model, so the type is re-expanded at every use. Components marked `x-scalar-ignore` or `x-fern-ignore` are never reported. A finding raised by rendered copies alone carries a `copies` count and only an unsafe fix, since declaring the model moves a type a published SDK already generates.
 
 **Changing or silencing it**
 
@@ -122,7 +122,7 @@ A target does not give a model its own name, because the target reserves that na
 
 **When it fires**
 
-A target reserves the model's name, so it declares the model under another one: Java and Kotlin rename a model that would shadow an implicit import (`Error` becomes `ErrorModel`), and Ruby leaves out the gem-root alias for a name such as `Error` or `Client`.
+A target reserves the model's name, so it declares the model under another one: Java, Kotlin, Python, Rust, Swift, Go and C++ rename a model that would clash with a built-in, an implicit import, a macro or a runtime type (`Error` becomes `ErrorModel`), TypeScript and Dart number one (`Array` becomes `Array2`, `List` becomes `List2`), C# moves one named after a runtime type or an inherited member to a name its owner picks (`Task` becomes `PetTask`, `SharedTask` or `Task2`), and Ruby leaves out the gem-root alias for a name such as `Error` or `Client`.
 
 **Changing or silencing it**
 
