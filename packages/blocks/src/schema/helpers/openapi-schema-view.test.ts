@@ -36,7 +36,12 @@ describe('openapi-schema-view', () => {
     ['https://json-schema.org/draft/2019-09/schema', '2019-09'],
     ['https://json-schema.org/draft/2020-12/schema', '2020-12'],
     ['https://spec.openapis.org/oas/3.1/dialect/base', '2020-12'],
+    ['https://spec.openapis.org/oas/3.1/dialect/2024-10-25', '2020-12'],
+    ['https://spec.openapis.org/oas/3.1/dialect/2024-11-10#', '2020-12'],
     ['https://spec.openapis.org/oas/3.2/dialect/base', '2020-12'],
+    ['https://spec.openapis.org/oas/3.2/dialect/2025-09-17', '2020-12'],
+    ['https://spec.openapis.org/oas/3.2/dialect/2026-02-26', '2020-12'],
+    ['https://spec.openapis.org/oas/3.2/dialect/2026-02-27', 'unsupported'],
     ['https://example.com/custom', 'unsupported'],
   ])('uses document dialect %s', (jsonSchemaDialect, expected) => {
     const view = openApiSchemaView(condition, document({ jsonSchemaDialect })) as ConstraintSchema
@@ -85,7 +90,7 @@ describe('openapi-schema-view', () => {
 
   it('allows a known schema dialect to override an unknown document default', () => {
     const view = openApiSchemaView(
-      schema({ ...condition, $schema: 'https://json-schema.org/draft/2020-12/schema' }),
+      schema({ ...condition, $schema: 'https://spec.openapis.org/oas/3.2/dialect/2026-02-26' }),
       document({ jsonSchemaDialect: 'https://example.com/custom' }),
     )
     expect(hasSchemaConstraints(view)).toBe(true)
@@ -136,21 +141,33 @@ describe('openapi-schema-view', () => {
     expect(JSON.stringify(segments)).not.toContain('unrelated')
   })
 
-  it('ignores reference siblings in Draft-07', () => {
+  it('keeps display annotations and ignores constraint siblings on Draft-07 references', () => {
+    const annotations = {
+      title: 'Annotated reference',
+      description: 'Use this identifier to find an account.',
+      deprecated: true,
+      readOnly: true,
+      writeOnly: false,
+      examples: ['account-1'],
+    }
     const view = resolve.schema(
       openApiSchemaView(
         schema({
           $schema: 'http://json-schema.org/draft-07/schema#',
           $ref: '#/target',
-          '$ref-value': { type: 'string' },
+          '$ref-value': { type: 'string', title: 'Target title' },
+          ...annotations,
+          type: 'number',
+          maxLength: 0,
           ...condition,
         }),
         document(),
       ),
     )
     expect(hasSchemaConstraints(view)).toBe(false)
-    expect(view).toMatchObject({ type: 'string' })
+    expect(view).toMatchObject({ type: 'string', ...annotations, [schemaDialect]: '2020-12' })
     expect(view).not.toHaveProperty('if')
+    expect(view).not.toHaveProperty('maxLength')
   })
   it.each(['minContains', 'maxContains'])('does not apply orphan %s to a referenced contains', (keyword) => {
     const view = openApiSchemaView(

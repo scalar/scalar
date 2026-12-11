@@ -77,6 +77,42 @@ const mountResponses = (
 }
 
 describe('OperationResponses', () => {
+  it('reveals contains constraints on a top-level array response', async () => {
+    const { wrapper } = mountResponses(
+      {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'array',
+                items: { type: 'string' },
+                contains: { type: 'string', const: 'priority' },
+                minContains: 0,
+                maxContains: 2,
+              },
+            },
+          },
+        },
+      },
+      { collapsableItems: true, expandAllSchemaProperties: false },
+    )
+    await wrapper.get('button[aria-expanded="false"]').trigger('click')
+
+    const toggle = wrapper.findAll('button[aria-labelledby]').find((button) => {
+      const labelId = button.attributes('aria-labelledby')
+      return wrapper.find(`[id="${labelId}"]`).text() === 'Matching items: 0–2'
+    })!
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('priority')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get(`[id="${toggle.attributes('aria-controls')}"]`).text()).toContain('priority')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('priority')
+  })
+
   it('reveals link details on a response with no body and navigates to the documented operation', async () => {
     const annotatedLink = {
       $ref: '#/components/links/ReadStar',

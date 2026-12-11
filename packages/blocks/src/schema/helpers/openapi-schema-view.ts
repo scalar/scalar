@@ -4,21 +4,39 @@ import { retainDynamicRefTarget } from '@scalar/workspace-store/helpers/dynamic-
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
-import { type ConstraintSchema, schemaDialect } from '../constraint-metadata'
+import { type ConstraintSchema, constraintSiblingKeys, schemaDialect } from '../constraint-metadata'
 import { unwrapForRead } from './unwrap-for-read'
 
 type Dialect = NonNullable<ConstraintSchema[typeof schemaDialect]>
+
+// Only published dialect IDs opt into 2020-12 semantics. The OAI lists them at https://spec.openapis.org/oas/.
+const openApiDialectUris = new Set([
+  'https://spec.openapis.org/oas/3.1/dialect/base',
+  'https://spec.openapis.org/oas/3.1/dialect/2024-10-25',
+  'https://spec.openapis.org/oas/3.1/dialect/2024-11-10',
+  'https://spec.openapis.org/oas/3.2/dialect/base',
+  'https://spec.openapis.org/oas/3.2/dialect/2025-09-17',
+  'https://spec.openapis.org/oas/3.2/dialect/2026-02-26',
+])
+
+const draft07ReferenceDisplayKeys = new Set<PropertyKey>([
+  '$ref',
+  '$ref-value',
+  'title',
+  'description',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'examples',
+])
+const referenceWrapperKeys = new Set([...draft07ReferenceDisplayKeys, '$global', '$status', 'example', 'default'])
 
 const dialectFromUri = (uri: unknown): Dialect => {
   if (typeof uri !== 'string') return 'unsupported'
   const normalized = uri.replace(/#$/, '')
   if (/^https?:\/\/json-schema.org\/draft-07\/schema$/.test(normalized)) return 'draft-07'
   if (normalized === 'https://json-schema.org/draft/2019-09/schema') return '2019-09'
-  if (
-    normalized === 'https://json-schema.org/draft/2020-12/schema' ||
-    normalized === 'https://spec.openapis.org/oas/3.1/dialect/base' ||
-    normalized === 'https://spec.openapis.org/oas/3.2/dialect/base'
-  )
+  if (normalized === 'https://json-schema.org/draft/2020-12/schema' || openApiDialectUris.has(normalized))
     return '2020-12'
   return 'unsupported'
 }
@@ -114,46 +132,20 @@ const createAdapter = (document: OpenApiDocument): ((schema: SchemaObject) => Sc
       // The target belongs to its own resource, not the resource containing the reference.
       child('$ref-value', () => adapt(source['$ref-value'], referenceDialect(source.$ref)))
       if (dialect === 'draft-07') {
-        // Draft-07 treats a reference as indirection and ignores all siblings.
+        // Draft-07 ignores siblings during validation. Keep descriptive annotations
+        // for the display while letting the target supply the constraints and dialect.
         for (const key of Reflect.ownKeys(view)) {
-          if (key !== '$ref' && key !== '$ref-value') delete view[key]
+          if (!draft07ReferenceDisplayKeys.has(key)) delete view[key]
         }
         return view
       }
       // Pure reference wrappers must not override the target's dialect during resolution.
-      if (
-        Object.keys(source).every((key) =>
-          [
-            '$ref',
-            '$ref-value',
-            '$global',
-            '$status',
-            'title',
-            'description',
-            'deprecated',
-            'readOnly',
-            'writeOnly',
-            'example',
-            'examples',
-            'default',
-          ].includes(key),
-        )
-      ) {
+      if (Object.keys(source).every((key) => referenceWrapperKeys.has(key))) {
         delete view[schemaDialect]
       } else {
         const target = getResolvedRef(view['$ref-value']) as ConstraintSchema | undefined
         if (
-          ![
-            'if',
-            'then',
-            'else',
-            'contains',
-            'minContains',
-            'maxContains',
-            'dependencies',
-            'dependentRequired',
-            'dependentSchemas',
-          ].some((key) => key in source) &&
+          !constraintSiblingKeys.some((key) => key in source) &&
           (!target?.[schemaDialect] || target[schemaDialect] === dialect)
         )
           return view

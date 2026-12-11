@@ -17,3 +17,16 @@ export type ConstraintSchema = SchemaObject & {
   contains?: SchemaReferenceType<SchemaObject> | boolean
   dependencies?: Record<string, string[] | SchemaReferenceType<SchemaObject> | boolean>
 }
+
+/** Keywords whose groups must stay separate across a reference boundary. */
+export const constraintSiblingKeys = [
+  'if',
+  'then',
+  'else',
+  'contains',
+  'minContains',
+  'maxContains',
+  'dependencies',
+  'dependentRequired',
+  'dependentSchemas',
+] as const satisfies readonly (keyof ConstraintSchema)[]
