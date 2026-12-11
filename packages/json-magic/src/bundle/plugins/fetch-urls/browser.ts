@@ -1,6 +1,7 @@
 import { createLimiter } from '@scalar/helpers/general/create-limiter'
 
 import type { LoaderPlugin, ResolveResult } from '@/bundle'
+import { formatLoadLocation } from '@/helpers/format-load-location'
 import { isHttpUrl } from '@/helpers/is-http-url'
 import { normalize } from '@/helpers/normalize'
 
@@ -52,10 +53,12 @@ const fetchUrl = async (
       console.warn(`[WARN] We only support JSON/YAML formats, received ${contentType}`)
     }
 
-    console.warn(`[WARN] Fetch failed with status ${result.status} ${result.statusText} for URL: ${url}`)
+    console.warn(`[WARN] Fetch failed with status ${result.status} for URL: ${JSON.stringify(formatLoadLocation(url))}`)
     return { ok: false }
   } catch {
-    console.warn(`[WARN] Failed to ${options?.parseAs === 'text' ? 'load text' : 'parse JSON/YAML'} from URL: ${url}`)
+    console.warn(
+      `[WARN] Failed to ${options?.parseAs === 'text' ? 'load text' : 'parse JSON/YAML'} from URL: ${JSON.stringify(formatLoadLocation(url))}`,
+    )
     return { ok: false }
   }
 }

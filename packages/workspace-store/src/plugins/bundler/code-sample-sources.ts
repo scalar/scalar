@@ -7,6 +7,7 @@ import {
   type ResolveResult,
   resolveReferencePath,
 } from '@scalar/json-magic/bundle'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 
 import { forEachPathItemOperation } from '@/helpers/for-each-path-item-operation'
 import { resolveOpenApiDocument } from '@/plugins/bundler/openapi-document'
@@ -136,11 +137,11 @@ const createSourceLoader = (): SourceLoader => {
           if (result?.ok) {
             sample.source = result.raw
           } else {
-            console.warn(`Unable to load code sample from "${url}"`)
+            console.warn(`Unable to load code sample from ${JSON.stringify(formatLoadLocation(url))}`)
           }
         } catch {
           // Retaining the reference keeps a failed download distinct from an authored empty sample.
-          console.warn(`Unable to load code sample from "${reference}"`)
+          console.warn(`Unable to load code sample from ${JSON.stringify(formatLoadLocation(reference))}`)
         }
       }
     }

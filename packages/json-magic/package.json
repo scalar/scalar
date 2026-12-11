@@ -56,6 +56,11 @@
       "types": "./dist/helpers/escape-json-pointer.d.ts",
       "default": "./dist/helpers/escape-json-pointer.js"
     },
+    "./helpers/format-load-location": {
+      "import": "./dist/helpers/format-load-location.js",
+      "types": "./dist/helpers/format-load-location.d.ts",
+      "default": "./dist/helpers/format-load-location.js"
+    },
     "./helpers/convert-to-local-ref": {
       "import": "./dist/helpers/convert-to-local-ref.js",
       "types": "./dist/helpers/convert-to-local-ref.d.ts",

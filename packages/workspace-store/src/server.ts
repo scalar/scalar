@@ -9,6 +9,7 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
 import { type LoaderPlugin, bundle, extensions as bundleExtensions } from '@scalar/json-magic/bundle'
 import { fetchUrls, readFiles } from '@scalar/json-magic/bundle/plugins/node'
 import { escapeJsonPointer } from '@scalar/json-magic/helpers/escape-json-pointer'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 import { unescapeJsonPointer } from '@scalar/json-magic/helpers/unescape-json-pointer'
 import { createMagicProxy, getRaw } from '@scalar/json-magic/magic-proxy'
 import { upgrade } from '@scalar/openapi-upgrader'
@@ -70,17 +71,58 @@ type ObjectDoc = { document: Record<string, unknown> } & WorkspaceDocumentMetaIn
 
 type WorkspaceDocumentInput = UrlDoc | ObjectDoc | FileDoc
 
+/**
+ * How the store loads URL and file documents and everything they reference externally.
+ *
+ * Either configure the built-in loaders with `allowPrivateNetworks` and `basePath`, or supply your
+ * own `loaders`. The two settings only configure the built-in loaders, so they cannot be combined
+ * with `loaders`.
+ */
+type DocumentLoading =
+  | {
+      /** Allow private-network requests only for trusted input. Defaults to false. */
+      allowPrivateNetworks?: boolean
+      /** Approved directory for local files. File access is disabled when omitted. */
+      basePath?: string
+      loaders?: undefined
+    }
+  | {
+      allowPrivateNetworks?: never
+      basePath?: never
+      /**
+       * Loader plugins that replace the built-in URL and file loaders, for callers that apply their
+       * own policy (timeouts, size limits, redirects, logging) to every external load.
+       *
+       * The store then fetches and reads nothing itself: URL and file documents, external
+       * references, URI security requirements, code sample sources and AsyncAPI schema resources
+       * all go through the first loader whose `validate` accepts the location. Only plugins with
+       * `type: 'loader'` are used. An empty array disables external loading. The store bundles
+       * external references in OpenAPI 3.2 and can load external parameters during OpenAPI 2.0
+       * upgrades to identify and convert body or form parameters. External path items in OpenAPI
+       * 2.0 and 3.0 stay lazy. External `$ref`s in OpenAPI 3.1 and AsyncAPI remain unresolved on
+       * the server. Code sample sources and AsyncAPI schema resources are still loaded.
+       *
+       * The built-in private-network block and `basePath` confinement do not apply. These loaders
+       * are responsible for any network and file rules.
+       *
+       * If `validate` returns `false` or throws, the next loader is tried. To refuse a location,
+       * have the first matching loader return `true` from `validate` and `{ ok: false }` from
+       * `exec`. The first matching loader's result is final for that load.
+       *
+       * A successful `exec` returns `{ ok: true, data, raw }` with a string `raw` and defined
+       * parsed `data`. Code sample sources and AsyncAPI schema resources use `{ parseAs: 'text' }`
+       * and can return `data: undefined`. The wrapper warns about thrown errors, rejections,
+       * and invalid results with a location stripped of URL credentials, query strings, and fragments.
+       */
+      loaders: readonly LoaderPlugin[]
+    }
+
 type CreateServerWorkspaceStoreBase = {
   documents: WorkspaceDocumentInput[]
   meta?: WorkspaceMeta
   navigationOptions?: NavigationOptions
   /** Permissions applied to initial documents, later additions, and external references. */
-  documentLoading?: {
-    /** Allow private-network requests only for trusted input. Defaults to false. */
-    allowPrivateNetworks?: boolean
-    /** Approved directory for local files. File access is disabled when omitted. */
-    basePath?: string
-  }
+  documentLoading?: DocumentLoading
   /**
    * Sends the sparse document in its compact form, for documents large enough that the sparse
    * document is itself a cost.
@@ -344,6 +386,87 @@ export function externalizePathReferences(
 
 type ServerWorkspace = Omit<Workspace, 'activeDocument'>
 
+/** The loaders one document is loaded with: every external load the store performs uses only these. */
+type DocumentLoaders = {
+  /** Loader plugins for external references, code sample sources and AsyncAPI schema resources. */
+  plugins: LoaderPlugin[]
+  /** Loads a `url` or `path` document input. */
+  load: (input: Pick<UrlDoc, 'url'> | Pick<FileDoc, 'path'>) => ReturnType<LoaderPlugin['exec']>
+}
+
+/**
+ * Treat malformed custom loader results as failed loads so references remain available for retry.
+ * Copy parsed results because bundling rewrites references in place, and callers may cache them.
+ */
+const failSafeLoader = (loader: LoaderPlugin): LoaderPlugin => ({
+  type: 'loader',
+  validate: (value) => {
+    try {
+      return loader.validate(value)
+    } catch {
+      console.warn(`Loader validate failed for ${JSON.stringify(formatLoadLocation(value))}`)
+      return false
+    }
+  },
+  exec: async (value, options) => {
+    try {
+      const result: unknown = await loader.exec(value, options)
+      if (!isObjectLike(result) || typeof result.ok !== 'boolean') {
+        console.warn(`Loader returned an invalid result for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
+      }
+      if (!result.ok) {
+        return typeof result.status === 'number' ? { ok: false, status: result.status } : { ok: false }
+      }
+
+      const { raw, data, retrievalUrl } = result
+      if (typeof raw !== 'string') {
+        console.warn(`Loader returned an invalid raw field for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
+      }
+      const textLoad = options?.parseAs === 'text'
+      if (!textLoad && data === undefined) {
+        console.warn(`Loader returned an invalid data field for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
+      }
+
+      // Match the inline document's JSON representation and skip virtual magic-proxy properties.
+      const copy = textLoad ? data : JSON.parse(JSON.stringify(data, (_key, value: unknown) => getRaw(value)))
+      return {
+        ok: true,
+        raw,
+        data: copy,
+        ...(typeof retrievalUrl === 'string' ? { retrievalUrl } : {}),
+      }
+    } catch {
+      console.warn(`Loader exec failed for ${JSON.stringify(formatLoadLocation(value))}`)
+      return { ok: false }
+    }
+  },
+})
+
+/** The one place that decides between the caller's loaders and the built-in ones. */
+const createDocumentLoaders = (options: DocumentLoading | null = {}): DocumentLoaders => {
+  // JavaScript callers can pass `null`, which has always meant the defaults.
+  const { loaders, allowPrivateNetworks, basePath } = options ?? {}
+  if (loaders) {
+    // The bundler only uses loader plugins, so every other load site skips anything else as well.
+    const plugins = loaders.filter((plugin) => plugin.type === 'loader').map(failSafeLoader)
+    const loadLocation = (location: string): ReturnType<LoaderPlugin['exec']> =>
+      plugins.find((plugin) => plugin.validate(location))?.exec(location) ?? Promise.resolve({ ok: false })
+    return { plugins, load: (input) => loadLocation('url' in input ? input.url : input.path) }
+  }
+
+  const urlLoader = fetchUrls({ blockPrivateNetworks: !allowPrivateNetworks })
+  const fileLoader = basePath === undefined ? undefined : readFiles({ basePath })
+  return {
+    plugins: [urlLoader, ...(fileLoader ? [fileLoader] : [])],
+    // A `url` input is only ever fetched and a `path` input only ever read, never the other way round.
+    load: (input) =>
+      'url' in input ? urlLoader.exec(input.url) : (fileLoader?.exec(input.path) ?? Promise.resolve({ ok: false })),
+  }
+}
+
 /**
  * Resolves a workspace document from various input sources (URL, local file, or direct document object).
  *
@@ -351,33 +474,28 @@ type ServerWorkspace = Omit<Workspace, 'activeDocument'>
  *   - A URL to fetch the document from
  *   - A local file path to read the document from
  *   - A direct document object
+ *   An input with more than one source loads from `url`, else from `path`; `document` is used only
+ *   when neither is present.
+ * @param loaders - The loaders from `createDocumentLoaders`, which load `url` and `path` inputs
  * @returns A promise that resolves to an object containing:
  *   - ok: boolean indicating if the resolution was successful
  *   - data: The resolved document data
  *
  * @example
+ * const loaders = createDocumentLoaders()
+ *
  * // Resolve from URL
- * const urlDoc = await loadDocument({ name: 'api', url: 'https://api.example.com/openapi.json' })
+ * const urlDoc = await loadDocument({ name: 'api', url: 'https://api.example.com/openapi.json' }, loaders)
  *
  * // Resolve direct document
- * const directDoc = await loadDocument({
- *   name: 'inline',
- *   document: { openapi: '3.0.0', paths: {} }
- * })
+ * const directDoc = await loadDocument({ name: 'inline', document: { openapi: '3.0.0', paths: {} } }, loaders)
  */
 function loadDocument(
   workspaceDocument: WorkspaceDocumentInput,
-  options: CreateServerWorkspaceStoreBase['documentLoading'] = {},
+  loaders: DocumentLoaders,
 ): ReturnType<LoaderPlugin['exec']> {
-  if ('url' in workspaceDocument) {
-    return fetchUrls({ blockPrivateNetworks: !options.allowPrivateNetworks }).exec(workspaceDocument.url)
-  }
-
-  if ('path' in workspaceDocument) {
-    if (options.basePath === undefined) {
-      return Promise.resolve({ ok: false })
-    }
-    return readFiles({ basePath: options.basePath }).exec(workspaceDocument.path)
+  if ('url' in workspaceDocument || 'path' in workspaceDocument) {
+    return loaders.load(workspaceDocument)
   }
 
   return Promise.resolve({
@@ -398,6 +516,8 @@ export type ServerWorkspaceStore = {
    * - `url`: fetch and parse an OpenAPI or AsyncAPI document from a remote URL
    * - `path`: read and parse an OpenAPI or AsyncAPI document from the filesystem
    * - `document`: use an in-memory OpenAPI or AsyncAPI object directly
+   *
+   * An input with more than one of these loads from `url`, else from `path`, and ignores `document`.
    *
    * If loading fails, the document is not added.
    *
@@ -831,7 +951,8 @@ export async function createServerWorkspaceStore(
     const assetsBeforeAdd = getOwnEntry(assets, input.name)
 
     try {
-      const document = await loadDocument(input, workspaceProps.documentLoading)
+      const documentLoaders = createDocumentLoaders(workspaceProps.documentLoading)
+      const document = await loadDocument(input, documentLoaders)
 
       if (!document.ok) {
         console.warn(`Failed to load document "${input.name}"`)
@@ -844,11 +965,7 @@ export async function createServerWorkspaceStore(
       const data: Record<string, unknown> = JSON.parse(JSON.stringify(loaded))
       const fileOrigin = 'path' in input ? input.path : undefined
       const origin = 'url' in input ? (document.retrievalUrl ?? input.url) : fileOrigin
-      const options = workspaceProps.documentLoading
-      const loaders = [
-        fetchUrls({ blockPrivateNetworks: !options?.allowPrivateNetworks }),
-        ...(options?.basePath === undefined ? [] : [readFiles({ basePath: options.basePath })]),
-      ]
+      const loaders = documentLoaders.plugins
       if (loaded.swagger === '2.0' || (typeof loaded.openapi === 'string' && loaded.openapi.startsWith('3.0.'))) {
         await bundle(data, {
           origin,

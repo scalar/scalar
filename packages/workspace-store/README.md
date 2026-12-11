@@ -39,6 +39,56 @@ For trusted local development inputs, `documentLoading.allowPrivateNetworks: tru
 network URLs and redirects. Configure these permissions in the application, never from untrusted
 request parameters. The approved directory also applies to references in remote documents.
 
+#### Custom loaders
+
+To apply your own policy to every external load (timeouts, size limits, redirect and network rules,
+or a record of what was requested), pass `documentLoading.loaders`. These are `@scalar/json-magic`
+loader plugins, the same kind `fetchUrls` and `readFiles` return. They replace the built-in loaders,
+so the store performs no fetch or file read of its own: URL and file documents, external references,
+URI security requirements, code sample sources, and AsyncAPI schema resources (Protobuf imports, RAML
+includes and libraries) all go through the first loader whose `validate` accepts the location. Only
+plugins with `type: 'loader'` are used. An empty array disables external loading.
+
+The store bundles external references in OpenAPI 3.2 and resolves its URI security requirements.
+When upgrading OpenAPI 2.0, it can also load external parameters to identify and convert body or form
+parameters. External path items in OpenAPI 2.0 and 3.0 remain available for the client to resolve on
+demand. External `$ref`s in OpenAPI 3.1 and AsyncAPI remain unresolved on the server. The server still
+loads code sample sources for every OpenAPI version and AsyncAPI schema resources.
+
+When `validate` returns `false` or throws, the store tries the next loader. To refuse a location,
+have the first matching loader return `true` from `validate` and `{ ok: false }` from `exec`. The
+first matching loader's result is final for that load.
+
+A successful `exec` returns `{ ok: true, data, raw }` with the source text in `raw`. Document loads
+require defined parsed `data`. Code sample sources and AsyncAPI schema resources request
+`{ parseAs: 'text' }` and use `raw`, so their `data` can be `undefined`. If no loader accepts the
+location or the accepted load fails, the store skips the document, keeps the reference unresolved,
+or marks the schema resources as failed. The custom loader wrapper warns when `validate` or `exec`
+throws, `exec` rejects, or the result is invalid. The warning identifies the phase or invalid field
+and omits URL credentials, query strings, and fragments along with returned or thrown values.
+Fetch and unresolved reference warnings also omit those URL components.
+
+`allowPrivateNetworks` and `basePath` only configure the built-in loaders, so they cannot be combined
+with `loaders`. The built-in private-network block and base-path confinement do not apply to your
+loaders, which are responsible for any network and file rules.
+
+A document input with more than one source loads from `url`, else from `path`, and ignores `document`,
+with or without custom loaders.
+
+```ts
+import { fetchUrls } from '@scalar/json-magic/bundle/plugins/node'
+
+const store = await createServerWorkspaceStore({
+  mode: 'ssr',
+  baseUrl: '/docs',
+  documents: [{ name: 'api', url: 'https://example.com/openapi.json' }],
+  documentLoading: {
+    // `fetchWithPolicy` is your own transport, which enforces your network rules.
+    loaders: [fetchUrls({ fetch: fetchWithPolicy })],
+  },
+})
+```
+
 #### Usage
 
 Create a new store in SSR mode

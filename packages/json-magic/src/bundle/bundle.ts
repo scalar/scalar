@@ -3,6 +3,7 @@ import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-p
 import { isObject } from '@scalar/helpers/object/is-object'
 import { preventPollution } from '@scalar/helpers/object/prevent-pollution'
 
+import { formatLoadLocation } from '@/helpers/format-load-location'
 import { getId } from '@/helpers/get-schemas'
 import { getValueByPath } from '@/helpers/get-value-by-path'
 import { isFilePath } from '@/helpers/is-file-path'
@@ -1839,7 +1840,7 @@ export const bundleDocument = async (
         return
       }
       return console.warn(
-        `Failed to resolve external reference "${resolvedPath}". The reference may be invalid, inaccessible, or missing a loader for this type of reference.`,
+        `Failed to resolve external reference ${JSON.stringify(formatLoadLocation(resolvedPath))}. The reference may be invalid, inaccessible, or missing a loader for this type of reference.`,
       )
     }
 
