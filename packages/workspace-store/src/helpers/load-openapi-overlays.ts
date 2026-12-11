@@ -1,5 +1,6 @@
 import { generateHash } from '@scalar/helpers/string/generate-hash'
 import { type LoaderPlugin, resolveReferencePath } from '@scalar/json-magic/bundle'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 
 import type { OverlayDiagnostic } from '@/helpers/compose-openapi-overlays'
 import { deepClone } from '@/helpers/deep-clone'
@@ -54,7 +55,7 @@ export const loadOpenApiOverlays = async (
     const result = await load(source)
     const sourceUri = getSourceUri(source, result.ok ? result.retrievalUrl : undefined)
     if (!result.ok) {
-      throw new Error(`Failed to load Overlay ${index + 1}${sourceUri ? ` (${sourceUri})` : ''}`)
+      throw new Error(`Failed to load Overlay ${index + 1}${sourceUri ? ` (${formatLoadLocation(sourceUri)})` : ''}`)
     }
     loadedOverlays.push({ document: result.data, sourceUri, raw: result.raw })
   }

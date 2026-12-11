@@ -110,6 +110,43 @@ describe('create-server-store', () => {
     }
   })
 
+  it('uses the configured loader and its retrieval URLs for both the description and its Overlay', async () => {
+    const url = 'https://example.test/base'
+    const overlayUrl = 'https://example.test/partner'
+    const requests: string[] = []
+    const loader: LoaderPlugin = {
+      type: 'loader',
+      validate: (location) => location === url || location === overlayUrl,
+      exec: (location) => {
+        requests.push(location)
+        const isBase = location === url
+        const data = isBase ? overlayBase : partnerOverlay
+        return Promise.resolve({
+          ok: true,
+          data,
+          raw: JSON.stringify(data),
+          retrievalUrl: isBase
+            ? 'https://example.test/specs/openapi.yaml'
+            : 'https://example.test/specs/overlays/partner.yaml',
+        })
+      },
+    }
+
+    const store = await createServerWorkspaceStore({
+      mode: 'ssr',
+      baseUrl: '/docs',
+      documentLoading: { loaders: [loader] },
+      documents: [{ name: 'partner', url, overlays: [{ url: overlayUrl }] }],
+    })
+
+    expect(requests).toStrictEqual([url, overlayUrl])
+    expect(getOpenApiServerDocument(store, 'partner')?.tags?.map(({ name }) => name)).toStrictEqual([
+      'Public',
+      'Partner',
+    ])
+    expect(store.get('#/partner/operations/~1internal/get')).toBeUndefined()
+  })
+
   it('requires the same file permissions for an Overlay as for the base description', async () => {
     const store = await createServerWorkspaceStore({
       mode: 'ssr',

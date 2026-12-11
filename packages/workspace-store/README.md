@@ -44,9 +44,9 @@ request parameters. The approved directory also applies to references in remote 
 To apply your own policy to every external load (timeouts, size limits, redirect and network rules,
 or a record of what was requested), pass `documentLoading.loaders`. These are `@scalar/json-magic`
 loader plugins, the same kind `fetchUrls` and `readFiles` return. They replace the built-in loaders,
-so the store performs no fetch or file read of its own: URL and file documents, external references,
-URI security requirements, code sample sources, and AsyncAPI schema resources (Protobuf imports, RAML
-includes and libraries) all go through the first loader whose `validate` accepts the location. Only
+so the store performs no fetch or file read of its own. URL and file documents, Overlays, external
+references, URI security requirements, code sample sources, and AsyncAPI schema resources (Protobuf
+imports, RAML includes and libraries) go through the first loader whose `validate` accepts the location. Only
 plugins with `type: 'loader'` are used. An empty array disables external loading.
 
 The store bundles external references in OpenAPI 3.2 and resolves its URI security requirements.

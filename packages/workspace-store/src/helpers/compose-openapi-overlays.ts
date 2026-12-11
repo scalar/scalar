@@ -3,6 +3,7 @@ import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { getValueAtPath } from '@scalar/helpers/object/get-value-at-path'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { preventPollution } from '@scalar/helpers/object/prevent-pollution'
+import { formatLoadLocation } from '@scalar/json-magic/helpers/format-load-location'
 import type { JSONPathNode, JSONPathQuery, JSONValue } from 'json-p3'
 
 import { type OverlayCompositionLimits, createOverlayCompositionBudget } from '@/helpers/overlay-composition-budget'
@@ -87,7 +88,9 @@ const checkOverlayIdentity = (
   const baseUri = baseSelf === undefined ? baseSourceUri : new URL(baseSelf, baseSourceUri).href
   const targetIdentity = getIdentity(new URL(extendsUri, overlayIdentity))
   if (!baseUri || getIdentity(new URL(baseUri)) !== targetIdentity) {
-    throw new Error(`"extends" resolves to "${targetIdentity}", which does not identify the base description`)
+    throw new Error(
+      `"extends" resolves to "${formatLoadLocation(targetIdentity)}", which does not identify the base description`,
+    )
   }
 }
 
@@ -359,7 +362,7 @@ export const composeOpenApiOverlays = (
 
   const diagnostics: OverlayDiagnostic[] = []
   for (const [overlayIndex, { document: overlay, sourceUri }] of overlays.entries()) {
-    const context = `Overlay ${overlayIndex + 1}${sourceUri ? ` (${sourceUri})` : ''}`
+    const context = `Overlay ${overlayIndex + 1}${sourceUri ? ` (${formatLoadLocation(sourceUri)})` : ''}`
     try {
       if (!isObject(overlay)) {
         throw new Error('An Overlay must be an object')
