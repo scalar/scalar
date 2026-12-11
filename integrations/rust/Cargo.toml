@@ -38,6 +38,7 @@ optional = true
 
 [dependencies.actix-web]
 version = "4.18.2"
+default-features = false
 optional = true
 
 [dependencies.warp]
@@ -49,6 +50,9 @@ features = ["server"]
 version = "1.51.6"
 features = ["full"]
 optional = true
+
+[dev-dependencies]
+actix-web = { version = "4.18.2", default-features = false, features = ["macros"] }
 
 [[example]]
 name = "axum"
