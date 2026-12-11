@@ -215,7 +215,6 @@ watchPostEffect((onCleanup) => {
     pathOverflows.value = text.offsetWidth > scroller.clientWidth
   }
 
-  measure()
   if (typeof ResizeObserver !== 'undefined') {
     onCleanup(observePathSize([scroller, text], measure))
   }
