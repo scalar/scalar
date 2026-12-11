@@ -59,8 +59,8 @@ export type OperationRendererProps = {
   selectedExample: WorkspaceStore['workspace']['x-scalar-default-example']
   /** The event bus */
   eventBus: WorkspaceEventBus
-  /** Builds the host URL for a resolved response-link navigation ID. */
-  navigationHref?: (id: string) => string
+  /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
+  navigationHref?: (id: string) => string | undefined
   /** The auth store */
   authStore: AuthStore
   /**
@@ -86,8 +86,8 @@ export type OperationProps = {
   headingLevel?: HeadingLevel
   /** Force light or dark mode. When omitted, inherit the host's color mode. */
   darkMode?: boolean
-  /** Builds the host URL for a resolved response-link navigation ID. */
-  navigationHref?: (id: string) => string
+  /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
+  navigationHref?: (id: string) => string | undefined
   /** Handle Test Request in the host application. */
   onTestRequest?: (request: {
     path: string

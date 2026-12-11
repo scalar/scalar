@@ -47,12 +47,7 @@ const {
   navigationHref,
 } = defineProps<
   OperationRendererProps &
-    SchemaRenderingProps & {
-      embedded?: boolean
-      anchorCopyStatus?: string
-      /** Use native link navigation when the block has no router listening on its event bus. */
-      nativeResponseLinkNavigation?: boolean
-    }
+    SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
 >()
 
 defineSlots<{
@@ -166,8 +161,7 @@ const layoutProps = computed(
     <ModernLayout
       v-bind="layoutProps"
       :anchorCopyStatus
-      :embedded
-      :nativeResponseLinkNavigation>
+      :embedded>
       <template
         v-if="$slots.actions"
         #actions>

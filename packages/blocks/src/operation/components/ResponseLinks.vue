@@ -4,7 +4,7 @@ import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, useId } from 'vue'
+import { computed, inject, useId } from 'vue'
 
 import {
   type SchemaExpansionStore,
@@ -15,6 +15,8 @@ import {
 import type { ResolvedResponseLink } from '../helpers/get-resolved-response-links'
 import { getResponseLinkTarget } from '../helpers/get-response-link-target'
 import { useLocalization } from '../localization'
+import { STANDALONE_OPERATION_EVENT_BUS } from '../operation-event-bus-context'
+import type { OperationRendererProps } from '../types'
 
 import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
 
@@ -34,11 +36,12 @@ const {
   expandAllSchemaProperties?: boolean
   expansion?: SchemaExpansionStore
   links: ResolvedResponseLink[]
-  navigationHref?: (id: string) => string
+  navigationHref?: OperationRendererProps['navigationHref']
   schemaKeyboardNav?: boolean
 }>()
 
 const { translate } = useLocalization()
+const standaloneEventBus = inject(STANDALONE_OPERATION_EVENT_BUS, null)
 const expansion = expansionProp ?? useSchemaExpansion()
 const anonymousKey = useId()
 const nodeKey = computed(() =>
@@ -62,6 +65,7 @@ const items = computed(() => {
       navigationHref && document
         ? getResponseLinkTarget(document, resolved)
         : undefined
+    const href = target ? navigationHref?.(target) : undefined
 
     const metadata = Object.entries(link.parameters ?? {}).map(
       ([label, value]) => ({
@@ -85,12 +89,12 @@ const items = computed(() => {
       })
     }
 
-    return { name, link, target, metadata }
+    return { name, link, target, href, metadata }
   })
 })
 
 const navigate = (event: MouseEvent, id: string): void => {
-  if (eventBus && isPlainLeftClick(event)) {
+  if (eventBus && eventBus !== standaloneEventBus && isPlainLeftClick(event)) {
     event.preventDefault()
     eventBus.emit('scroll-to:nav-item', { id })
   }
@@ -109,12 +113,12 @@ const navigate = (event: MouseEvent, id: string): void => {
       class="m-0 min-w-0 list-none space-y-2 p-0 [overflow-wrap:anywhere]"
       role="list">
       <li
-        v-for="{ name, link, target, metadata } in items"
+        v-for="{ name, link, target, href, metadata } in items"
         :key="name">
         <a
-          v-if="target && navigationHref"
+          v-if="target && href"
           class="text-c-1 font-code inline-block min-h-6 max-w-full rounded py-0.5 text-sm font-bold underline focus-visible:outline"
-          :href="navigationHref(target)"
+          :href
           @click="navigate($event, target)">
           {{ name }}
         </a>

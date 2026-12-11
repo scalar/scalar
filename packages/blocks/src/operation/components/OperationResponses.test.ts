@@ -153,6 +153,31 @@ describe('OperationResponses', () => {
     expect(response.attributes('aria-expanded')).toBe('false')
   })
 
+  it.each([undefined, ''])('renders a resolved link as text when its host URL is %j', async (href) => {
+    const { wrapper, navigated } = mountResponses({
+      '200': {
+        links: {
+          ReadStar: { operationId: 'getStar', description: 'Read the created star.' },
+          Webhook: { operationRef: '#/webhooks/star~1created/post' },
+        },
+      },
+    })
+    await wrapper.setProps({
+      navigationHref: (id) => (id.includes('/stars/{id}') ? href : '/reference/star-created'),
+    })
+
+    const list = wrapper.get('ul[aria-labelledby]')
+    const links = list.findAll('a[href]')
+    expect(links.map((link) => link.text())).toStrictEqual(['Webhook'])
+    expect(links[0]?.attributes('href')).toBe('/reference/star-created')
+    const unlinked = list.get('li')
+    expect(unlinked.text()).toContain('ReadStar')
+    expect(unlinked.text()).toContain('Read the created star.')
+    expect(unlinked.get('code').text()).toBe('getStar')
+    await unlinked.trigger('click')
+    expect(navigated).toStrictEqual([])
+  })
+
   it('follows URI fragment pointers to documented paths, additional operations, and webhooks', () => {
     const { wrapper } = mountResponses({
       '200': {

@@ -63,9 +63,7 @@ const {
     name: string
     breadcrumb?: string[]
     eventBus: WorkspaceEventBus | null
-    navigationHref?: (id: string) => string
-    /** Standalone blocks use the anchor for navigation while retaining the event bus for schema actions. */
-    nativeResponseLinkNavigation?: boolean
+    navigationHref?: OperationRendererProps['navigationHref']
     collapsableItems?: boolean
     /** Flattened fields of a deep-object query parameter. */
     childParameters?: ParameterObject[]
@@ -721,7 +719,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           v-if="responseLinks.length"
           :breadcrumb="responseBreadcrumb"
           :document
-          :eventBus="nativeResponseLinkNavigation ? null : eventBus"
+          :eventBus
           :expandAllSchemaProperties="options.expandAllSchemaProperties"
           :expansion="expansion"
           :links="responseLinks"
