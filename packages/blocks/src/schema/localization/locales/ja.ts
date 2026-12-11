@@ -1,5 +1,15 @@
 export const ja = {
   schema: {
+    conditionalConstraints: '条件付き制約',
+    constraintIf: 'このスキーマに一致する場合',
+    constraintThen: '適用する制約',
+    constraintElse: '一致しない場合の制約',
+    containsMatchingItems: '一致する項目数: {minimum}～{maximum}',
+    containsConstraint: '一致する項目が少なくとも 1 件必要です',
+    dependencyConstraint: '{name} が存在する場合',
+    requiredProperties: '必須プロパティ: {names}',
+    noAdditionalConstraint: '追加の制約はありません。',
+
     noAllowedValues: 'この enum 制約を満たす値はありません。',
     example: '例',
     examples: '例',
