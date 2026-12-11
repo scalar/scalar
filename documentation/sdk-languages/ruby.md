@@ -77,7 +77,7 @@ OpenAPI Generator's [`ruby` generator](https://openapi-generator.tech/docs/gener
 | HTTP library | One generated client | Typhoeus (default), Faraday, or HTTPX |
 | Client shape | `Warp::Client.new`, resources as methods | One `*Api` class per tag |
 | Method names | Normalised verbs: `list`, `retrieve`, `create` | Derived from `operationId` |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your schemas in the preview repository | Marked unsupported in the generator's feature table |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's feature table |
 | Pagination | Generated page objects with block iteration | Not among the generator's documented options |
 | RubyGems release | Workflow and release PR generated into your repo | Gemspec generated; release process is yours |
 

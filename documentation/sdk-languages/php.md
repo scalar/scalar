@@ -29,7 +29,7 @@ Note the escaped backslash in JSON. A third option, `composerRepositoryUrl`, poi
 ## What the generator targets for PHP
 
 <scalar-callout type="warning" icon="phosphor/regular/warning">
-  There is no public PHP sample yet. The iteration code below is the call shape documented in the pagination guide; the rest of this section describes behaviour every generated SDK shares. Generate a preview from your own OpenAPI document to read the actual output.
+  There is no public PHP sample yet. The iteration code below is the call shape documented in the pagination guide; the rest of this section describes behaviour every generated SDK shares. Generate a preview build from your own OpenAPI document to read the actual output.
 </scalar-callout>
 
 **Pages you can `foreach`.** The [pagination guide](/products/sdk-generator/pagination) documents that a PHP page is iterable, so walking every item is ordinary PHP:
@@ -44,7 +44,7 @@ The page also exposes `$page->pagingEachItem()` for walking items explicitly, an
 
 **A resource tree, not one class per tag.** Resources and methods come from the same configuration as the TypeScript, Python, and Go SDKs, with the same normalised verbs (`list`, `retrieve`, `create`), so documentation and support answers translate across languages.
 
-**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default: network errors, 408, 409, 429, 5xx) with `Retry-After` support, a 60-second default timeout, typed errors carrying status, headers, and body, and credentials from your security schemes with environment variable defaults. Confirm how each surfaces in PHP in your preview.
+**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default: network errors, 408, 409, 429, 5xx) with `Retry-After` support, a 60-second default timeout, typed errors carrying status, headers, and body, and credentials from your security schemes with environment variable defaults. Confirm how each surfaces in PHP in your preview build.
 
 **Next-page URLs are followed.** If your API returns a complete next-page URL rather than a cursor token, the PHP target re-issues the request against that URL, whether the field is declared with `location: bodyLink` or left in the body of a `cursorUrl` scheme. It also follows a next-page link in a `Link` header.
 
@@ -83,7 +83,7 @@ If you want the SDK to sit on Guzzle specifically, OpenAPI Generator is the prac
 | Status | Generally available | Stable (with `php-nextgen` in beta) |
 | HTTP client | Generated client | Guzzle, or PSR-18 (beta) |
 | Client shape | Resource tree from one client | One `*Api` class per tag |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's feature table |
 | Pagination | Iterable pages | Not among the generator's documented options |
 | Packagist release | Tagged on merge, no secrets | Your own tagging process |
 | Same config drives other languages | Yes | Separate generator run per language |
@@ -94,7 +94,7 @@ For more on that decision, see [OpenAPI Generator alternatives](/alternatives/op
 
 <scalar-detail title="Is the PHP SDK generator production ready?">
 
-Yes. PHP is generally available and runs through the same end-to-end tests as the other GA targets. There is no public PHP sample yet, so generate a preview from your own document before you publish it.
+Yes. PHP is generally available and runs through the same end-to-end tests as the other GA targets. There is no public PHP sample yet, so generate a preview build from your own document before you publish it.
 
 </scalar-detail>
 
@@ -118,7 +118,7 @@ Loop over the page with `foreach`, or call `pagingEachItem()`. For page-level co
 
 <scalar-detail title="Can I see the PHP output before committing?">
 
-Yes. Adding the PHP target creates a preview repository with the generated code, README, and `api.md`, and every target is free during your trial.
+Yes. Add the PHP target, then read its [preview build](/products/sdk-generator/managing#preview-builds): the generated code, README, and `api.md`. In the dashboard, click **View code** on the target's Staging row. From the CLI, run [`scalar sdk download`](/tools/cli/commands/sdk#download). Every target is free during your trial.
 
 </scalar-detail>
 

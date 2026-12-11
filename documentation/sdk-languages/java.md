@@ -35,7 +35,7 @@ The artifact is `dev.warp:warp-java`, added in Gradle with `implementation("dev.
 
 **Pagination through `autoPager()`.** A list method returns a page type (here `TimeOffListAssignmentsPage`). Call `autoPager()` to stream items across pages, or check `page.hasNextPage()` to step through manually.
 
-**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (two by default, covering network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, and typed errors that expose status, headers, and the parsed body. Check the generated README in your preview repository for the exact class and method names before you document them for users.
+**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (two by default, covering network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, and typed errors that expose status, headers, and the parsed body. Check the generated README in your preview build for the exact class and method names before you document them for users.
 
 ## Configure the target
 
@@ -88,7 +88,7 @@ PetApi apiInstance = new PetApi(defaultClient);
 | HTTP stack | One generated client | Choose from more than a dozen libraries |
 | Client shape | `WarpClient.builder()`, resource tree | `ApiClient` + `Configuration` + one `*Api` class per tag |
 | Params | Immutable builder objects | Method arguments |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your schemas in the preview repository | Marked unsupported in the generator's [feature table](https://openapi-generator.tech/docs/generators/java) |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's [feature table](https://openapi-generator.tech/docs/generators/java) |
 | Pagination | `autoPager()` | Not among the generator's documented options |
 | Maven Central release | Signed Gradle publish generated into your repo | Build files generated; release process is yours |
 

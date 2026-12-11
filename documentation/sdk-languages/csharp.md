@@ -16,7 +16,7 @@ The same OpenAPI document your app serves at `/openapi/v1.json` is the input for
 ## What the generator targets for C#
 
 <scalar-callout type="warning" icon="phosphor/regular/warning">
-  There is no public C# sample yet. The call shapes below come from the documented pagination behaviour of the C# target; everything else in this section describes shared generator behaviour. Generate a preview from your own document to see real output.
+  There is no public C# sample yet. The call shapes below come from the documented pagination behaviour of the C# target; everything else in this section describes shared generator behaviour. Generate a preview build from your own document to see real output.
 </scalar-callout>
 
 **Async all the way down.** The [pagination guide](/products/sdk-generator/pagination) documents how a C# list method is consumed. Walking every item across pages is an `await foreach` over an async stream:
@@ -32,7 +32,7 @@ To step through one page at a time, the page exposes `page.HasNext()` and `page.
 
 **Resource tree and naming.** Resources and methods come from the same configuration as every other target, with normalised verbs (`List`, `Retrieve`, `Create`) cased for C#.
 
-**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default, for network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, idempotency keys, and typed errors exposing status, headers, and the parsed body. Confirm how each surfaces in C# by reading your preview.
+**The generator's shared feature set.** The SDK Generator's feature list covers retries on temporary failures (twice by default, for network errors, 408, 409, 429, and 5xx), `Retry-After` support, a 60-second default timeout, idempotency keys, and typed errors exposing status, headers, and the parsed body. Confirm how each surfaces in C# by reading your preview build.
 
 **Authentication.** API keys in a header, query, or cookie; HTTP Basic and Bearer; OAuth 2.0 and OIDC, each with an environment variable default.
 
@@ -79,7 +79,7 @@ If you need a Unity client, .NET Framework support, or tight Generic Host integr
 | Status | Generally available | Stable |
 | HTTP and DI | One generated client | `generichost` (default), `httpclient`, `restsharp`, `unityWebRequest` |
 | Target frameworks | Set by the generator | Configurable; default `net10.0` |
-| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview | Marked unsupported in the generator's feature table |
+| `oneOf` / `anyOf` / `allOf` | Lowered into typed unions; check your preview build | Marked unsupported in the generator's feature table |
 | Pagination | `await foreach` over `Paginate()` | Not among the generator's documented options |
 | NuGet release | OIDC trusted publishing workflow generated into your repo | Project files generated; release process is yours |
 | Same config drives other languages | Yes | Separate generator run per language |
@@ -90,7 +90,7 @@ For a broader look at when OpenAPI Generator is the right tool, read [OpenAPI Ge
 
 <scalar-detail title="Is the C# SDK generator production ready?">
 
-Yes. C# is generally available and runs through the same end-to-end tests as the other GA targets. There is no public C# sample yet, so generate a preview from your own document before you ship it.
+Yes. C# is generally available and runs through the same end-to-end tests as the other GA targets. There is no public C# sample yet, so generate a preview build from your own document before you ship it.
 
 </scalar-detail>
 
@@ -108,13 +108,13 @@ Yes. The document produced by `Microsoft.AspNetCore.OpenApi` (or Swashbuckle, or
 
 <scalar-detail title="Does the generated C# SDK support async and await?">
 
-Yes. Pagination is documented as an `await foreach` over `page.Paginate()`. Confirm the rest of the async surface in your preview.
+Yes. Pagination is documented as an `await foreach` over `page.Paginate()`. Confirm the rest of the async surface in your preview build.
 
 </scalar-detail>
 
 <scalar-detail title="How do I try the C# output?">
 
-Add the C# target in the dashboard. It gets a preview repository with the generated code, README, and `api.md`, and every target is free during your trial.
+Add the C# target, then read its [preview build](/products/sdk-generator/managing#preview-builds): the generated code, README, and `api.md`. In the dashboard, click **View code** on the target's Staging row. From the CLI, run [`scalar sdk download`](/tools/cli/commands/sdk#download). Every target is free during your trial.
 
 </scalar-detail>
 

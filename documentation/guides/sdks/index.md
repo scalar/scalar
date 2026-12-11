@@ -785,12 +785,15 @@ Choose one target or a dozen. Generation begins immediately, and each target get
 
   <scalar-step id="step-sample" title="Read the code before committing to anything">
 
-Every target gets a preview repository, provisioned automatically. Browse the generated code, the `api.md` reference, and the README before you wire up a repository of your own. The SDK studio shows each target's generated reference next to the configuration that produced it, with a link to its preview repository.
+Every target's latest build is its [preview build](managing.md#preview-builds), stored in the Scalar registry. Read the generated code, the `api.md` reference, and the README before you link a repository of your own. There are two ways to open it:
+
+- **Dashboard:** in the SDK studio, click **View code** on the target's **Staging** row. The **Code** menu there downloads the build as a ZIP.
+- **CLI:** run `scalar sdk get --json` to find the build, then [`scalar sdk download`](../cli/commands/sdk.md#download) to save it as a ZIP. Both take `--json` and `--no-input`, so scripts and [AI agents](../cli/getting-started.md#ai-agents) can run them.
 
 <scalar-image
   src="/sdks/sdk-studio.png"
   src-dark="/sdks/sdk-studio-dark.png"
-  alt="The SDK studio showing a generated TypeScript SDK's operations, installation command, and configuration, with its preview repository ready to view"
+  alt="The code view in the SDK studio: the files of a generated TypeScript SDK with its README open, above the Staging row and its View code button"
   size="full">
 </scalar-image>
 
