@@ -191,14 +191,19 @@ const shouldRenderRequestBody = computed(
       <SectionHeaderTag
         class="request-body-title flex!"
         :level="headingLevel">
-        <slot name="title" />
+        <slot name="title" />{{ ' ' }}
         <span
           v-if="schemaLabel"
-          class="text-c-2 text-xs leading-none font-normal"
+          class="text-c-2 min-w-0 leading-none font-normal wrap-anywhere"
+          :class="
+            modelLink
+              ? 'font-code text-(length:--scalar-mini) normal-case'
+              : 'text-xs'
+          "
           data-testid="request-body-schema-name">
-          <span class="text-c-3 mx-1.5">·</span>
           <LinkButton
             v-if="eventBus && modelLink?.schemaKey && modelLinkable"
+            class="text-start"
             @click="
               eventBus.emit('scroll-to:model-by-name', {
                 name: modelLink.schemaKey,
