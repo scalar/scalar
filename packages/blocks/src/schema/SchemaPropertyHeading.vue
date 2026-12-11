@@ -16,14 +16,12 @@ import Badge from '../shared/Badge.vue'
 import LinkButton from './LinkButton.vue'
 import { getSchemaType } from './helpers/get-schema-type'
 import { getDisplayTypeSignatureTokens } from './helpers/get-type-signature-tokens'
-import {
-  isModelLinkable,
-  type ModelLinkOptions,
-} from './helpers/is-model-linkable'
+import type { ModelLinkOptions } from './helpers/is-model-linkable'
 import {
   getModelNameWithArray,
   type SchemaModelName,
 } from './helpers/schema-name'
+import { useModelLink } from './helpers/use-model-link'
 import { useLocalization } from './localization'
 import {
   protobufFieldNumber,
@@ -53,8 +51,7 @@ const props = withDefaults(
     withExamples?: boolean
     hideModelNames?: boolean
     /**
-     * Config for deciding whether a model name links to the models section. When the section or
-     * the referenced model is hidden there is nothing to scroll to, so the name renders as plain text.
+     * The source used to resolve model links and whether this view has a models section to scroll to.
      */
     modelLinkOptions?: ModelLinkOptions
     /** Display and navigation metadata supplied by the containing row. */
@@ -308,9 +305,14 @@ const modelLink = computed<SchemaModelName | null>(() => {
   return getModelNameWithArray(props.value)
 })
 
-/** Whether the model name links to the models section, or renders as plain text. */
-const modelLinkable = computed(() =>
-  isModelLinkable(modelLink.value?.schemaKey, props.modelLinkOptions ?? {}),
+const {
+  href: modelHref,
+  canScroll: canScrollToModel,
+  navigate: navigateToModel,
+} = useModelLink(
+  () => modelLink.value?.schemaKey,
+  () => props.modelLinkOptions,
+  () => props.eventBus,
 )
 
 /**
@@ -503,12 +505,9 @@ const patternValue = computed(() => {
              `Type:string`. -->
         <span class="screenreader-only"> {{ translate('schema.type') }}: </span>
         <LinkButton
-          v-if="props.eventBus && modelLink?.schemaKey && modelLinkable"
-          @click="
-            props.eventBus.emit('scroll-to:model-by-name', {
-              name: modelLink.schemaKey,
-            })
-          ">
+          v-if="modelHref || canScrollToModel"
+          :href="modelHref"
+          @click="navigateToModel">
           <span
             v-if="signatureTokens.length"
             class="property-type-signature schema-type-signature">

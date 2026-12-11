@@ -4,11 +4,11 @@ import {
   getModelNameFromSchema,
   getTypeSignatureTokens,
   inferDiscriminatorMappingComposition,
-  isModelLinkable,
   isTypeObject,
   reduceNamesToObject,
   sortPropertyNames,
 } from '../../schema/helpers'
+import { useModelLink } from '../../schema/helpers/use-model-link'
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -90,19 +90,15 @@ const schemaLabel = computed((): string | undefined =>
     : modelLink.value?.label,
 )
 
-/** Whether the model name links to the models section, or renders as plain text. */
-const modelNavigation = computed(() => {
-  const schemaKey = modelLink.value?.schemaKey
-  if (
-    !eventBus ||
-    !schemaKey ||
-    !isModelLinkable(schemaKey, { hideModels: options.hideModels, document })
-  ) {
-    return null
-  }
-
-  return { eventBus, schemaKey }
-})
+const {
+  href: modelHref,
+  canScroll: canScrollToModel,
+  navigate: navigateToModel,
+} = useModelLink(
+  () => modelLink.value?.schemaKey,
+  () => ({ hideModels: options.hideModels, document }),
+  () => eventBus,
+)
 
 /**
  * Splits wide request bodies without opening nested properties.
@@ -202,19 +198,16 @@ const shouldRenderRequestBody = computed(
           v-if="schemaLabel"
           class="min-w-0 leading-none font-normal wrap-anywhere normal-case"
           :class="
-            modelNavigation
+            modelHref || canScrollToModel
               ? 'schema-type-signature font-code'
               : 'text-c-2 text-xs'
           "
           data-testid="request-body-schema-name">
           <LinkButton
-            v-if="modelNavigation"
+            v-if="modelHref || canScrollToModel"
             class="text-start"
-            @click="
-              modelNavigation.eventBus.emit('scroll-to:model-by-name', {
-                name: modelNavigation.schemaKey,
-              })
-            ">
+            :href="modelHref"
+            @click="navigateToModel">
             {{ schemaLabel }}
           </LinkButton>
           <template v-else>{{ schemaLabel }}</template>
