@@ -1,5 +1,14 @@
 /** @internal Renderer integration for Scalar API Reference. */
 export {
+  SCHEMA_FIELD_TARGET,
+  type SchemaFieldLink,
+  findSchemaFieldTarget,
+  formatSchemaFieldFragment,
+  getSchemaFieldOperationProperty,
+  getSchemaFieldScrollTarget,
+  parseSchemaFieldFragment,
+} from '../../schema/helpers/schema-field-link'
+export {
   CLIENT_LAUNCHER_SYMBOL,
   type ClientLauncher,
   type ClientLoadingStatus,

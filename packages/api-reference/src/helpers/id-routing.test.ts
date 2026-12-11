@@ -6,6 +6,7 @@ import {
   getIdFromPath,
   getIdFromUrl,
   getOperationPropertyFromUrl,
+  getSchemaFieldFromUrl,
   getSchemaParamsFromId,
   makeHrefFromId,
   makeUrlFromId,
@@ -639,6 +640,18 @@ describe('makeUrlFromId', () => {
     expect(getIdFromUrl(url, basePath, 'doc')).toBe(id)
     expect(getOperationPropertyFromUrl(url, 'doc')).toStrictEqual(responseProperty)
     expect(url.searchParams.get('view')).toBe('compact')
+  })
+
+  it.each([
+    [undefined, false, '/#GET/files%3A%3Alatest::body.items.xmlOnly@application/xml'],
+    ['#host::shell', true, '/#host%3A%3Ashell/doc/GET/files%3A%3Alatest::body.items.xmlOnly@application/xml'],
+    ['/docs', false, '/docs/GET/files::latest#::body.items.xmlOnly@application/xml'],
+  ] as const)('round-trips the field fragment with base path %s', (basePath, multiDocument, suffix) => {
+    const field = { ownerId: 'doc/GET/files::latest', path: 'body.items.xmlOnly', mediaType: 'application/xml' }
+    const url = makeUrlFromId(field.ownerId, basePath, multiDocument, undefined, true, field)!
+
+    expect(url.href).toBe(`https://example.com${suffix}`)
+    expect(getSchemaFieldFromUrl(url, basePath, multiDocument ? undefined : 'doc')).toStrictEqual(field)
   })
 
   it('leaves an existing property name intact and clears media state on unrelated navigation', () => {

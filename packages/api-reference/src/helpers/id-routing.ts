@@ -1,8 +1,11 @@
 import {
   type OperationPropertyLink,
   SCHEMA_ANCHOR_PARAM,
+  type SchemaFieldLink,
   decodeSchemaAnchor,
   encodeSchemaAnchorForUrl,
+  formatSchemaFieldFragment,
+  parseSchemaFieldFragment,
   getOperationPropertyFromUrl as readOperationPropertyFromUrl,
   setOperationPropertyInUrl,
 } from '@scalar/blocks/operation/reference'
@@ -159,6 +162,26 @@ export const getIdFromUrl = (url: string | URL, basePath: string | undefined, sl
     : getIdFromPath(url, basePath, slugPrefix)
 }
 
+/** Read the field suffix from a hash route or the fragment of a path route. */
+export const getSchemaFieldFromUrl = (
+  url: URL,
+  basePath: string | undefined,
+  slugPrefix: string | undefined,
+): SchemaFieldLink | undefined => {
+  if (url.searchParams.has(SCHEMA_ANCHOR_PARAM) || readOperationPropertyFromUrl(url)) {
+    return undefined
+  }
+  const field = parseSchemaFieldFragment(url.hash.slice(1))
+  if (!field) {
+    return undefined
+  }
+  if (typeof basePath === 'string' && !isHashBasePath(basePath)) {
+    return field.ownerId ? undefined : { ...field, ownerId: getIdFromPath(url, basePath, slugPrefix) }
+  }
+  const ownerId = basePath ? stripBasePathPrefix(field.ownerId, sanitizeHashBasePath(basePath)) : field.ownerId
+  return ownerId ? { ...field, ownerId: applySlugPrefix(ownerId, slugPrefix) } : undefined
+}
+
 /**
  * Strips the first segment from an id and preserves trailing slashes
  * Used in single-document mode where the document slug is not needed in the URL
@@ -191,6 +214,7 @@ export const makeUrlFromId = (
   isMultiDocument: boolean,
   operationProperty?: OperationPropertyLink,
   schemaAnchor = false,
+  schemaField?: SchemaFieldLink,
 ): URL | undefined => {
   if (typeof window === 'undefined') {
     return undefined
@@ -200,6 +224,25 @@ export const makeUrlFromId = (
   const relativeId = isMultiDocument ? _id : stripFirstSegment(_id)
   const id = schemaAnchor ? encodeSchemaAnchorForUrl(relativeId) : relativeId
   const url = new URL(window.location.href)
+
+  if (schemaField) {
+    url.searchParams.delete(SCHEMA_ANCHOR_PARAM)
+    setOperationPropertyInUrl(url, undefined)
+    const ownerId = isMultiDocument
+      ? schemaField.ownerId
+      : schemaField.ownerId.slice(schemaField.ownerId.indexOf('/') + 1)
+    const pathRouting = typeof basePath === 'string' && !isHashBasePath(basePath)
+    if (pathRouting) {
+      url.pathname = `${sanitizeBasePath(basePath)}/${encodeSchemaAnchorForUrl(ownerId)}`
+    }
+    const hashPrefix = basePath && isHashBasePath(basePath) ? sanitizeHashBasePath(basePath) : undefined
+    url.hash = formatSchemaFieldFragment({
+      ...schemaField,
+      ownerId: pathRouting ? '' : [hashPrefix, ownerId].filter(Boolean).join('/'),
+      mediaType: operationProperty?.mediaType ?? schemaField.mediaType,
+    })
+    return url
+  }
 
   if (schemaAnchor) {
     url.searchParams.set(SCHEMA_ANCHOR_PARAM, '1')
@@ -222,6 +265,9 @@ export const makeUrlFromId = (
     } else {
       const base = sanitizeBasePath(basePath)
       url.pathname = `${base}/${id}`
+      if (url.hash.startsWith('#::')) {
+        url.hash = ''
+      }
     }
   } else {
     url.hash = id

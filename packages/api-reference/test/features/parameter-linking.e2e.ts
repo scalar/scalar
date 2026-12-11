@@ -261,6 +261,8 @@ test('restores a secondary request media type when reopening a copied nested lin
   await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
 
   const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(new URL(copied).hash).toBe('#POST/files::body.items.xmlOnly@application/xml')
+  expect(new URL(copied).search).toBe('')
   const fresh = await context.newPage()
   await fresh.goto(copied)
   await expect(fresh.getByRole('button', { name: 'Selected Content Type: application/xml' }).first()).toBeVisible()

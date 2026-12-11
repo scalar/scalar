@@ -123,7 +123,11 @@ test.describe('schema rendering', () => {
       await model.getByRole('button', { name: 'Copy link to email', exact: true }).press('Enter')
       await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
       const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()))
-      expect(copied.hash).toContain(inline ? '~oneOf-d-staff~2fadmin~2ev2' : '~oneOf-r-')
+      expect(copied.hash).toBe(
+        inline
+          ? '#models/Team::members(oneOf=staff%2Fadmin%2Ev2).profile.email'
+          : '#models/Team::members(oneOf-ref=Staff).profile.email',
+      )
 
       const reversed = await serveExample({ content: content(true) })
       copied.host = new URL(reversed).host
