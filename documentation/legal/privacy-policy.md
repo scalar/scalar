@@ -1,7 +1,7 @@
 Privacy Policy
 ==============
 
-Last updated: March 5th, 2026
+Last updated: December 11th, 2026
 
 At API Documentation Inc., (dba, Scalar) ("We," "Us," or "Our"), safeguarding Your privacy is Our top priority. This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You. This Privacy Notice does not apply to Your use of any third-party sites linked to this website.
 
@@ -28,6 +28,8 @@ You can jump to particular topics by going to the headings below:
 [Retention of Your Personal Data](#retention-of-your-personal-data)
 
 [Transfer of Your Personal Data](#transfer-of-your-personal-data)
+
+[Data Privacy Framework Compliance and International Data Transfers](#data-privacy-framework-compliance-and-international-data-transfers)
 
 [General Privacy Rights](#general-privacy-rights)
 
@@ -256,6 +258,32 @@ Your information, including Personal Data, is processed by Scalar and primarily 
 Your consent to this Privacy Policy followed by Your submission of such information represents Your agreement to that transfer.
 
 Scalar will take all reasonable steps to ensure your data is handled securely and in accordance with this Privacy Policy. We will not transfer your personal data to any organization or country unless adequate protections are in place, including safeguards for the security of your data and other personal information. Where required by law, we implement appropriate measures for international data transfers, such as Standard Contractual Clauses, adherence to industry best practices, and compliance with applicable regulations to ensure your personal data remains protected even when transferred outside these jurisdictions.
+
+Data Privacy Framework Compliance and International Data Transfers
+-------------------------------------------------------------------
+
+Scalar complies with the EU-U.S. Data Privacy Framework (EU-U.S. DPF) and the UK Extension to the EU-U.S. DPF, and the Swiss-U.S. Data Privacy Framework (Swiss-U.S. DPF) as set forth by the U.S. Department of Commerce. Scalar has certified to the U.S. Department of Commerce that it adheres to the EU-U.S. Data Privacy Framework Principles (EU-U.S. DPF Principles) with regard to the processing of personal data received from the European Union and the United Kingdom in reliance on the EU-U.S. DPF and the UK Extension to the EU-U.S. DPF. Scalar has certified to the U.S. Department of Commerce that it adheres to the Swiss-U.S. Data Privacy Framework Principles (Swiss-U.S. DPF Principles) with regard to the processing of personal data received from Switzerland in reliance on the Swiss-U.S. DPF. If there is any conflict between the terms in this privacy policy and the EU-U.S. DPF Principles and/or the Swiss-U.S. DPF Principles, the Principles shall govern. To learn more about the Data Privacy Framework (DPF) program, and to view our certification, please visit [https://www.dataprivacyframework.gov/](https://www.dataprivacyframework.gov/).
+
+In compliance with the EU-U.S. DPF and the UK Extension to the EU-U.S. DPF and the Swiss-U.S. DPF, Scalar commits to resolve DPF Principles-related complaints about our collection and use of your personal information. EU and UK individuals and Swiss individuals with inquiries or complaints regarding our handling of personal data received in reliance on the EU-U.S. DPF and the UK Extension to the EU-U.S. DPF, and the Swiss-U.S. DPF should first contact Scalar at: [privacyinfo@scalar.com](mailto:privacyinfo@scalar.com).
+
+In compliance with the EU-U.S. DPF and the UK Extension to the EU-U.S. DPF and the Swiss-U.S. DPF, Scalar commits to cooperate and comply respectively with the advice of the panel established by the EU data protection authorities (DPAs) and the UK Information Commissioner’s Office (ICO) and the Swiss Federal Data Protection and Information Commissioner (FDPIC) with regard to unresolved complaints concerning our handling of personal data received in reliance on the EU-U.S. DPF and the UK Extension to the EU-U.S. DPF and the Swiss-U.S. DPF.
+
+Scalar respects your rights to limit the use and disclosure of your personal data. In accordance with the Data Privacy Framework (DPF) Principles, we offer these options.
+
+You have the right to choose (opt out) whether your personal information is:
+
+*   Disclosed to third parties for purposes other than those described in this policy; or
+    
+*   Used for purposes materially different from those for which it was originally collected or subsequently authorized by you.
+    
+
+To exercise your opt-out rights, you may contact us via the contact information listed below.
+
+The Federal Trade Commission has investigatory and enforcement power over Scalar’s compliance with the EU-U.S. DPF, the UK Extension to the EU- U.S. DPF and the Swiss-U.S. Data Privacy Framework.
+
+Under certain conditions, individuals may invoke binding arbitration to resolve disputes regarding Scalar’s compliance with the Data Privacy Framework (DPF) Principles. Scalar is committed to arbitrating claims in accordance with Annex I of the DPF Principles, provided that the individual has delivered notice to Scalar and followed the conditions set forth in Annex I of Principles.
+
+Scalar is committed to protecting personal information in accordance with the Data Privacy Framework (DPF) Principles. In cases where Scalar transfers personal information to a third party, Scalar remains responsible under the DPF Principles if the third party processes such information in a manner inconsistent with the DPF Principles, unless Scalar can demonstrate that it is not responsible for the event giving rise to the damage.
 
 General Privacy Rights
 -----------------------
@@ -727,7 +755,7 @@ You have the right under this Privacy Policy, and by law if You are within the E
 Exercising of Your GDPR Data Protection Rights
 ------------------------------------------------
 
-You may exercise Your rights of access, rectification, cancellation and opposition by contacting Us at privacyinfor@scalar.com. Please note that we may ask You to verify Your identity before responding to such requests. If You make a request, We will try our best to respond to You as soon as possible.
+You may exercise Your rights of access, rectification, cancellation and opposition by contacting Us at privacyinfo@scalar.com. Please note that we may ask You to verify Your identity before responding to such requests. If You make a request, We will try our best to respond to You as soon as possible.
 
 You have the right to complain to a Data Protection Authority about Our collection and use of Your Personal Data. For more information, if You are in the European Economic Area (EEA), please contact Your local data protection authority in the EEA.
 
