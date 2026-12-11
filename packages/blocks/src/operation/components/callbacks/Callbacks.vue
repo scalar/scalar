@@ -23,8 +23,7 @@ const { path, callbacks, breadcrumb } = defineProps<
     path: string
     callbacks: NonNullable<OperationObject['callbacks']>
     eventBus: WorkspaceEventBus | null
-    navigationHref?: (id: string) => string
-    nativeResponseLinkNavigation?: boolean
+    navigationHref?: OperationRendererProps['navigationHref']
     /** Breadcrumb of the owning operation; extended per callback below */
     breadcrumb?: string[]
     /** The document the callbacks belong to, used to resolve schema references for display */
@@ -122,7 +121,6 @@ const flattenedCallbacks = computed<CallbackType[]>(() => {
       :expansion="expansion"
       :method
       :name
-      :nativeResponseLinkNavigation
       :navigationHref
       :options
       :path
