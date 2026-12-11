@@ -13,6 +13,7 @@ import {
 import { computed, toRef } from 'vue'
 
 import Badge from '../shared/Badge.vue'
+import LinkButton from './LinkButton.vue'
 import { getSchemaType } from './helpers/get-schema-type'
 import { getDisplayTypeSignatureTokens } from './helpers/get-type-signature-tokens'
 import {
@@ -501,10 +502,8 @@ const patternValue = computed(() => {
              between two elements, so a single-line label would read
              `Type:string`. -->
         <span class="screenreader-only"> {{ translate('schema.type') }}: </span>
-        <button
+        <LinkButton
           v-if="props.eventBus && modelLink?.schemaKey && modelLinkable"
-          class="text-c-2 hover:text-c-1 underline"
-          type="button"
           @click="
             props.eventBus.emit('scroll-to:model-by-name', {
               name: modelLink.schemaKey,
@@ -512,7 +511,7 @@ const patternValue = computed(() => {
           ">
           <span
             v-if="signatureTokens.length"
-            class="property-type-signature text-c-2 text-(length:--scalar-mini)">
+            class="property-type-signature schema-type-signature">
             <template
               v-for="(token, index) in signatureTokens"
               :key="index">
@@ -531,10 +530,10 @@ const patternValue = computed(() => {
               >
             </template>
           </span>
-        </button>
+        </LinkButton>
         <span
           v-else-if="signatureTokens.length"
-          class="property-type-signature text-c-2 text-(length:--scalar-mini)">
+          class="property-type-signature schema-type-signature">
           <template
             v-for="(token, index) in signatureTokens"
             :key="index">

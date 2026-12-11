@@ -13,6 +13,11 @@
 
 /* Shared schema tree controls and rails */
 @import "./schema-tree.css";
+
+/* Type signatures in schema rows and linked model names in request body headings. */
+@utility schema-type-signature {
+  @apply text-c-2 text-(length:--scalar-mini);
+}
 /**
  * Visually hides content while leaving it available to assistive technology.
  * A shared utility rather than a style scoped to ScreenReader.vue, so the

@@ -2,6 +2,7 @@ import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   OpenAPIDocumentSchema,
+  type RequestBodyObject,
   type SchemaObject,
   SchemaObjectSchema,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -294,6 +295,20 @@ describe('RequestBody', () => {
     expect(wrapper.text()).toContain('Pet')
   })
 
+  const referencedRequestBody = {
+    content: {
+      'application/json': {
+        schema: {
+          '$ref': '#/components/schemas/CreateUserRequest',
+          '$ref-value': {
+            type: 'object',
+            properties: { email: { type: 'string' } },
+          },
+        },
+      },
+    },
+  } satisfies RequestBodyObject
+
   it('shows the referenced model beside Body and opens it when selected', async () => {
     const eventBus = createWorkspaceEventBus()
     const navigateToModel = vi.fn()
@@ -303,21 +318,7 @@ describe('RequestBody', () => {
       props: {
         eventBus,
         options: defaultRequestOptions,
-        requestBody: {
-          content: {
-            'application/json': {
-              schema: {
-                '$ref': '#/components/schemas/CreateUserRequest',
-                '$ref-value': {
-                  type: 'object',
-                  properties: {
-                    email: { type: 'string' },
-                  },
-                },
-              },
-            },
-          },
-        },
+        requestBody: referencedRequestBody,
       },
       slots: {
         title: 'Body',
@@ -331,6 +332,21 @@ describe('RequestBody', () => {
     expect(modelButton.text()).toBe('CreateUserRequest')
     await modelButton.trigger('click')
     expect(navigateToModel).toHaveBeenCalledExactlyOnceWith({ name: 'CreateUserRequest' })
+  })
+
+  it('shows the model name as plain text when navigation is unavailable', () => {
+    const wrapper = mount(RequestBody, {
+      props: {
+        eventBus: null,
+        options: defaultRequestOptions,
+        requestBody: referencedRequestBody,
+      },
+      slots: { title: 'Body' },
+    })
+
+    const heading = wrapper.get('h1')
+    expect(heading.text()).toMatch(/^Body\s+CreateUserRequest$/)
+    expect(heading.find('button, a[href], [role="button"], [role="link"]').exists()).toBe(false)
   })
 
   it('does not display schema model name when not available', () => {
@@ -498,19 +514,7 @@ describe('RequestBody', () => {
           ...defaultRequestOptions,
           hideModels: true,
         },
-        requestBody: {
-          content: {
-            'application/json': {
-              schema: {
-                $ref: '#/components/schemas/CreateUserRequest',
-                type: 'object',
-                properties: {
-                  email: { type: 'string' },
-                },
-              } as any,
-            },
-          },
-        },
+        requestBody: referencedRequestBody,
       },
       slots: {
         title: 'Body',
@@ -534,19 +538,7 @@ describe('RequestBody', () => {
             schemas: { CreateUserRequest: { type: 'object', 'x-internal': true } },
           },
         }),
-        requestBody: {
-          content: {
-            'application/json': {
-              schema: {
-                $ref: '#/components/schemas/CreateUserRequest',
-                type: 'object',
-                properties: {
-                  email: { type: 'string' },
-                },
-              } as any,
-            },
-          },
-        },
+        requestBody: referencedRequestBody,
       },
       slots: {
         title: 'Body',
