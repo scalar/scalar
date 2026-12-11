@@ -4,6 +4,7 @@ import type { XCodeSample } from '@scalar/workspace-store/schemas/extensions/ope
 import { capitalize } from 'vue'
 
 import type { ClientOption, ClientOptionGroup } from '../types'
+import { getBuiltInClientLanguage } from './get-client-language'
 
 /** Type of custom code sample IDs */
 export type CustomCodeSampleId = `custom/${string}`
@@ -72,7 +73,7 @@ export const generateClientOptions = (allowedClients: AvailableClients = AVAILAB
 
         return {
           id,
-          lang: plugin.client === 'curl' ? 'curl' : (group.language ?? group.key),
+          lang: getBuiltInClientLanguage(group.language ?? group.key, plugin.client),
           title: `${capitalize(group.title)} ${plugin.title}`,
           label: plugin.title,
           targetKey: group.key,

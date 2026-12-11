@@ -1,7 +1,7 @@
 import { operationTranslations } from '@scalar/blocks/operation/reference'
-import { schemaTranslations } from '@scalar/blocks/schema'
 import { externalExampleTranslations } from '@scalar/blocks/shared'
-import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
+
+import type { ReferenceTranslations } from '../translations'
 
 export const en = {
   common: {
@@ -77,7 +77,6 @@ export const en = {
   response: {
     ...operationTranslations.response,
   },
-  schema: schemaTranslations['en'].schema,
   externalExample: externalExampleTranslations['en'].externalExample,
   download: {
     openapi: 'Download OpenAPI Document',
@@ -245,4 +244,4 @@ export const en = {
     authentication: 'authentication',
     scopes: 'OAuth scopes',
   },
-} satisfies ApiReferenceTranslations
+} satisfies ReferenceTranslations

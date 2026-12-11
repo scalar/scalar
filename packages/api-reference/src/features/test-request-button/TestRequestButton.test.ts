@@ -9,10 +9,10 @@ import { ScalarLoading } from '@scalar/components/loading'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
 import type { ApiReferenceLocalization } from '@scalar/types/api-reference'
 import { type VueWrapper, mount } from '@vue/test-utils'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ref, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 
-import { provideLocalization } from '@/features/localization'
+import { loadLocale, provideLocalization } from '@/features/localization'
 import { localeTranslations } from '@/features/localization/translations'
 
 import { createClientLauncher } from './client-launcher'
@@ -248,9 +248,13 @@ describe('TestRequestButton', () => {
 
   it.each(Object.keys(localeTranslations) as (keyof typeof localeTranslations)[])(
     'keeps the short label inside the accessible name in %s',
-    (locale) => {
+    async (locale) => {
+      await loadLocale(locale)
+      const source = localeTranslations[locale]
+      const translations = typeof source === 'function' ? await source() : source
       const button = mountShortIn({ locale }).get('button').element
-      const label = localeTranslations[locale].operation.test
+      const label = translations.operation.test
+      assert(label !== undefined, 'The built-in locale must define a short Test Request label')
 
       expect(getVisibleLabel(button)).toBe(label)
       // A visitor who speaks to the browser says what the button shows, so the name has to hold it.

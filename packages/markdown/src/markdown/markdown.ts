@@ -14,6 +14,7 @@ import remarkRehype from 'remark-rehype'
 import remarkStringify from 'remark-stringify'
 import { type Plugin, type Processor, unified } from 'unified'
 import { SKIP, visit } from 'unist-util-visit'
+import type { VFile } from 'vfile'
 
 import { rehypeAlert } from '../rehype-alert'
 
@@ -133,6 +134,15 @@ type HtmlFromMarkdownOptions = {
   transformType?: string
   /** Resolve a decoded fragment without its leading hash to a heading ID in the description. */
   resolveHeadingLink?: (fragment: string) => string | undefined
+  /**
+   * Called with the language of each code block that rendered as plain text
+   * because its grammar is not registered yet, once per language.
+   *
+   * Grammars are not bundled with this package, so load the language (for
+   * example with `loadLanguage` from `@scalar/highlight/lazy`) and render again
+   * to highlight it.
+   */
+  onMissingLanguage?: (lang: string) => void
 }
 
 /** Resolve rendered links, including Markdown reference links, once all heading IDs are known. */
@@ -308,7 +318,10 @@ export const createHtmlFromMarkdown = (
     const tagNames = [...(defaultSchema.tagNames ?? []), ...allowTags].filter((t) => !removeTags.includes(t))
 
     if (options?.transform || options?.resolveHeadingLink) {
-      return createProcessor(tagNames, options, highlight).processSync(markdown).toString()
+      return reportMissingLanguages(
+        createProcessor(tagNames, options, highlight).processSync(markdown),
+        options.onMissingLanguage,
+      )
     }
 
     const key = [[...removeTags].sort().join(','), [...allowTags].sort().join(',')].join('|')
@@ -320,8 +333,17 @@ export const createHtmlFromMarkdown = (
       processorCache.set(key, processor)
     }
 
-    return processor.processSync(markdown).toString()
+    return reportMissingLanguages(processor.processSync(markdown), options?.onMissingLanguage)
   }
+}
+
+/** Hands the languages the highlighter could not highlight to the caller, and returns the HTML. */
+const reportMissingLanguages = (file: VFile, onMissingLanguage: ((lang: string) => void) | undefined): string => {
+  for (const lang of file.data.missingLanguages ?? []) {
+    onMissingLanguage?.(lang)
+  }
+
+  return file.toString()
 }
 
 /**

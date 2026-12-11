@@ -6,7 +6,7 @@ import { type DOMWrapper, type VueWrapper, enableAutoUnmount, flushPromises, mou
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type MaybeRefOrGetter, defineComponent, h } from 'vue'
 
-import { provideLocalization } from '@/features/localization'
+import { loadLocale, provideLocalization } from '@/features/localization'
 
 // The bar is attached to the page in every test, so it has to leave again
 enableAutoUnmount(afterEach)
@@ -214,6 +214,7 @@ describe('OperationRequestBar', () => {
   })
 
   it('names its controls in the language of the reference', async () => {
+    await loadLocale('de')
     const wrapper = mountBar({ localization: { locale: 'de' } })
     await flushPromises()
 

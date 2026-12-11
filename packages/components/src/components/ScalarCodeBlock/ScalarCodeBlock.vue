@@ -1,23 +1,4 @@
 <script lang="ts">
-import { languages, registerLanguage } from '@scalar/highlight/all'
-
-/**
- * Registers every bundled grammar, once per module rather than once per block.
- *
- * `@scalar/highlight/all` already registers them when it is evaluated, so a
- * bare `import '@scalar/highlight/all'` reads like enough. It is not: that is a
- * side-effect-only import of an external package, and the library build drops
- * it from the emitted module. Storybook hid this because it compiles from
- * source, while the API reference consumes `dist` and lost highlighting
- * entirely — every block fell back to escaped, unscoped text.
- *
- * Registering from a named import keeps a binding the bundler can see used, so
- * the module survives. It lives in this block rather than in `<script setup>`
- * because setup runs for every instance, and a page of API reference renders
- * hundreds of code blocks.
- */
-registerLanguage(...languages)
-
 /**
  * Scalar Code Block component
  *
@@ -43,9 +24,11 @@ import {
 import { ScalarIconCaretDown, ScalarIconCaretRight } from '@scalar/icons'
 import { plainTextFromMarkdown } from '@scalar/markdown'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onServerPrefetch, ref, useId, watch } from 'vue'
 
 import ScalarCopyBackdrop from '@/components/ScalarCopy/ScalarCopyBackdrop.vue'
+import { ensureGrammar, preloadGrammars } from '@/helpers/load-grammar'
+
 import ScalarCodeAnnotation from './ScalarCodeAnnotation.vue'
 
 import { ScalarCodeBlockCopy } from '../ScalarCodeBlock'
@@ -138,11 +121,15 @@ const prettyContent = computed(
   () => prettyPrintedContent ?? prettyPrintJson(content ?? ''),
 )
 const language = computed(() => lang.trim())
+// Server markup needs the grammar before it renders. Each client renderer can also request it.
+onServerPrefetch(() => preloadGrammars([language.value]))
+
 const languageClass = computed(
   () => `language-${canonicalName(language.value)}`,
 )
 
 const highlightedCode = computed(() => {
+  ensureGrammar(language.value)
   const html = syntaxHighlight(prettyContent.value, {
     lang: language.value,
     lineNumbers: lineNumbers,
@@ -195,6 +182,7 @@ const annotateLine = computed(() => {
 
   const offsets = annotatedLineOffsets.value
   const lines = sourceLines.value
+  ensureGrammar(language.value)
   const lang = language.value
   const partsByLine = new Map<number, AnnotatedPart[] | undefined>()
   const plainDescriptions = new Map<string, string>()
@@ -254,14 +242,17 @@ const isVirtual = computed(
 const { highlightedDocument, revision } = useCodeHighlighting({
   enabled: () => isVirtual.value,
   code: () => prettyContent.value,
-  lang: () => language.value,
+  lang: () => {
+    ensureGrammar(language.value)
+    return language.value
+  },
   foldable: () => foldable,
   sourceLines: () => sourceLines.value,
 })
 const foldRanges = computed(() =>
   isVirtual.value
     ? highlightedDocument.value?.ranges
-    : foldable
+    : foldable && ensureGrammar(language.value)
       ? getCodeFoldRanges(prettyContent.value, language.value)
       : undefined,
 )
@@ -281,14 +272,15 @@ watch(annotationsByOffset, () => {
   activeAnnotation.value = undefined
 })
 
-const highlightedLines = computed(() =>
-  !isVirtual.value && renderedAsRows.value
+const highlightedLines = computed(() => {
+  ensureGrammar(language.value)
+  return !isVirtual.value && renderedAsRows.value
     ? syntaxHighlightLines(prettyContent.value, {
         lang: language.value,
         maskCredentials: hideCredentials,
       })
-    : [],
-)
+    : []
+})
 
 const expandedLines = computed(() => {
   if (!folded.value.size) return undefined

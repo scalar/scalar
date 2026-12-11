@@ -3,7 +3,7 @@ import { type VueWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/t
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, h, ref } from 'vue'
 
-import { provideLocalization } from '@/features/localization'
+import { loadLocale, provideLocalization } from '@/features/localization'
 import { AGENT_CONTEXT_SYMBOL, type useAgent } from '@/hooks/use-agent'
 
 import AskAgentButton from './AskAgentButton.vue'
@@ -246,6 +246,7 @@ describe('AskAgentButton', () => {
   })
 
   it('uses the active reference locale for the preamble', async () => {
+    await loadLocale('ja')
     const agent = createAgent()
     const wrapper = mount(
       {

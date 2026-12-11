@@ -1,3 +1,4 @@
+import { loadLocale } from '@scalar/localization'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
@@ -209,7 +210,8 @@ describe('RequestBody', () => {
   it.each([
     [1, '1 weitere Eigenschaft anzeigen'],
     [2, '2 weitere Eigenschaften anzeigen'],
-  ])('localizes the overflow label for %s hidden properties', (count, label) => {
+  ])('localizes the overflow label for %s hidden properties', async (count, label) => {
+    await loadLocale('de')
     const wrapper = mount(
       defineComponent({
         setup() {

@@ -4,7 +4,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
-import { provideLocalization } from '@/v2/features/localization'
+import { loadLocale, provideLocalization } from '@/v2/features/localization'
 
 import ResponseBodyStreaming from './ResponseBodyStreaming.vue'
 
@@ -12,6 +12,7 @@ enableAutoUnmount(afterEach)
 
 describe('ResponseBodyStreaming', () => {
   it('localizes the NDJSON byte count, units, and transcript actions as the locale changes', async () => {
+    await loadLocale('fr')
     const { readable, writable } = new TransformStream<Uint8Array>()
     const reader = readable.getReader()
     const writer = writable.getWriter()

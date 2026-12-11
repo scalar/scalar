@@ -22,7 +22,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { type Ref, computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 import { GENERATE_SDK_CONTEXT_SYMBOL, type GenerateSdkContext } from '@/features/generate-sdk/use-generate-sdk'
-import { provideLocalization } from '@/features/localization'
+import { loadLocale, provideLocalization } from '@/features/localization'
 import { createClientLauncher } from '@/features/test-request-button/client-launcher'
 
 import ClassicLayout from './ClassicLayout.vue'
@@ -203,6 +203,7 @@ describe('ClassicLayout', () => {
     { name: 'classic', Layout: ClassicLayout },
     { name: 'modern', Layout: ModernLayout },
   ])('localizes request examples and missing linked samples in the $name layout', async ({ Layout }) => {
+    await Promise.all([loadLocale('de'), loadLocale('fr')])
     const localization = ref<ApiReferenceLocalization>({ locale: 'de' })
     const wrapper = mount(
       defineComponent({

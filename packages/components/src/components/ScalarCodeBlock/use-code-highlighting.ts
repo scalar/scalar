@@ -10,7 +10,7 @@ type HighlightedDocument = {
   highlighter: ReturnType<typeof createLineHighlighter>
   ranges: ReadonlyMap<number, number> | undefined
   length: number
-  firstScreenEnd: number
+  position: number
 }
 
 const INITIAL_LINES = 40
@@ -53,11 +53,13 @@ export const useCodeHighlighting = ({
         break
       }
     }
+    // The first rows also need to be ready when server prefetch loads a grammar.
+    const position = highlighter.advance(Math.min(firstScreenEnd, SLICE_LENGTH))
     return {
       highlighter,
       ranges: collector?.ranges,
       length: text.length,
-      firstScreenEnd: Math.min(firstScreenEnd, SLICE_LENGTH),
+      position,
     }
   })
 
@@ -68,8 +70,8 @@ export const useCodeHighlighting = ({
       if (!document) {
         return
       }
-      const { highlighter, length, firstScreenEnd } = document
-      let position = highlighter.advance(firstScreenEnd)
+      const { highlighter, length } = document
+      let position = document.position
       if (position >= length || typeof window === 'undefined') {
         return
       }

@@ -16,7 +16,9 @@ export default {}
 <script setup lang="ts">
 import { htmlFromMarkdown } from '@scalar/markdown'
 import { useBindCx } from '@scalar/use-hooks/useBindCx'
-import { computed, useTemplateRef } from 'vue'
+import { computed, onServerPrefetch, useTemplateRef } from 'vue'
+
+import { ensureGrammar, preloadGrammars } from '@/helpers/load-grammar'
 
 import { createMarkdownHeadingLinks } from './createMarkdownHeadingLinks'
 import type { ScalarMarkdownProps } from './types'
@@ -39,14 +41,16 @@ defineOptions({ inheritAttrs: false })
 const templateRef = useTemplateRef('div')
 defineExpose({ el: templateRef })
 
-const html = computed(() => {
+/** The rendered HTML, and the languages of the code blocks that still wait on a grammar */
+const rendered = computed(() => {
   const markdown = value ?? ''
   const localHeadingLinks =
     withAnchors && transformType === 'heading'
       ? createMarkdownHeadingLinks(markdown, anchorPrefix, transform)
       : undefined
+  const missingLanguages: string[] = []
 
-  return htmlFromMarkdown(markdown, {
+  const html = htmlFromMarkdown(markdown, {
     removeTags: withImages ? [] : ['img', 'picture'],
     transform: localHeadingLinks?.transformHeading ?? transform,
     transformType,
@@ -56,8 +60,22 @@ const html = computed(() => {
             headingLinks?.get(slug) ??
             localHeadingLinks?.resolveHeadingLink(slug)
         : undefined,
+    onMissingLanguage: (lang) => {
+      missingLanguages.push(lang)
+      // Starts the grammar download and re-runs this computed once it arrives
+      ensureGrammar(lang)
+    },
   })
+
+  return { html, missingLanguages }
 })
+
+const html = computed(() => rendered.value.html)
+
+// Server rendering waits for the grammars the document uses, so the page is highlighted as it
+// always was. The preload bumps the counter `rendered` subscribed to while it waited, so the
+// render after this prefetch runs it again with the grammars loaded.
+onServerPrefetch(() => preloadGrammars(rendered.value.missingLanguages))
 useMarkdownRenderHooks(
   templateRef,
   () => value ?? '',

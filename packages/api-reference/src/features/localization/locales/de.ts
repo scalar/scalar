@@ -1,6 +1,6 @@
-import { schemaTranslations } from '@scalar/blocks/schema'
 import { externalExampleTranslations } from '@scalar/blocks/shared'
-import type { ApiReferenceTranslations } from '@scalar/types/api-reference'
+
+import type { ReferenceTranslations } from '../translations'
 
 export const de = {
   common: {
@@ -102,7 +102,6 @@ export const de = {
     showSchema: 'Schema anzeigen',
     status: 'Status',
   },
-  schema: schemaTranslations['de'].schema,
   externalExample: externalExampleTranslations['de'].externalExample,
   download: {
     openapi: 'OpenAPI-Dokument herunterladen',
@@ -290,4 +289,4 @@ export const de = {
     requires: 'Erfordert',
     scopes: 'OAuth-Scopes',
   },
-} satisfies ApiReferenceTranslations
+} satisfies ReferenceTranslations
