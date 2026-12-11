@@ -9,7 +9,7 @@ import { OperationPath } from '@scalar/blocks/shared'
 import { SpecificationExtension } from '@/features/specification-extension'
 import { SectionHeaderTag } from '@/components/Section'
 import type { HeadingLevel } from '@/features/document-outline'
-import { useNavigationHref } from '@/hooks/use-navigation-href'
+import { useNavigationUrl } from '@/hooks/use-navigation-url'
 
 import type { AsyncApiSchemaRenderOptions } from './helpers/async-api-render-options'
 import type { OperationReply } from './helpers/get-operation-reply'
@@ -34,7 +34,7 @@ const {
   } & SchemaRenderingProps
 >()
 
-const href = useNavigationHref()
+const getNavigationUrl = useNavigationUrl()
 
 /** Preserve native modified-click navigation while ordinary clicks reveal lazy content. */
 const navigate = (event: MouseEvent, id: string): void => {
@@ -66,7 +66,7 @@ const navigate = (event: MouseEvent, id: string): void => {
               <a
                 v-if="reply.channel.id"
                 class="text-c-2 hover:text-c-1 rounded underline focus-visible:outline"
-                :href="href(reply.channel.id)"
+                :href="getNavigationUrl(reply.channel.id)"
                 @click="navigate($event, reply.channel.id)">
                 {{ reply.channel.title }}
               </a>
@@ -121,7 +121,7 @@ const navigate = (event: MouseEvent, id: string): void => {
             <a
               v-if="message.id"
               class="text-c-2 hover:text-c-1 underline"
-              :href="href(message.id)"
+              :href="getNavigationUrl(message.id)"
               @click="navigate($event, message.id)"
               >{{ message.title }}</a
             >

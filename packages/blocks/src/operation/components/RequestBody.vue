@@ -4,11 +4,11 @@ import {
   getModelNameFromSchema,
   getTypeSignatureTokens,
   inferDiscriminatorMappingComposition,
-  isModelLinkable,
   isTypeObject,
   reduceNamesToObject,
   sortPropertyNames,
 } from '../../schema/helpers'
+import { useModelLink } from '../../schema/helpers/use-model-link'
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -25,7 +25,7 @@ import { useLocalization } from '../localization'
 import { resolveMediaType } from '../helpers/resolve-media-type'
 import ContentTypeSelect from './ContentTypeSelect.vue'
 
-const { requestBody, options, document } = defineProps<
+const { requestBody, options, document, eventBus } = defineProps<
   {
     breadcrumb?: string[]
     requestBody?: RequestBodyObject
@@ -90,12 +90,14 @@ const schemaLabel = computed((): string | undefined =>
     : modelLink.value?.label,
 )
 
-/** Whether the model name links to the models section, or renders as plain text. */
-const modelLinkable = computed(() =>
-  isModelLinkable(modelLink.value?.schemaKey, {
-    hideModels: options.hideModels,
-    document,
-  }),
+const {
+  href: modelHref,
+  canScroll: canScrollToModel,
+  navigate: navigateToModel,
+} = useModelLink(
+  () => modelLink.value?.schemaKey,
+  () => ({ hideModels: options.hideModels, document }),
+  () => eventBus,
 )
 
 /**
@@ -198,12 +200,9 @@ const shouldRenderRequestBody = computed(
           data-testid="request-body-schema-name">
           <span class="text-c-3 mx-1.5">·</span>
           <LinkButton
-            v-if="eventBus && modelLink?.schemaKey && modelLinkable"
-            @click="
-              eventBus.emit('scroll-to:model-by-name', {
-                name: modelLink.schemaKey,
-              })
-            ">
+            v-if="modelHref || canScrollToModel"
+            :href="modelHref"
+            @click="navigateToModel">
             {{ schemaLabel }}
           </LinkButton>
           <template v-else>{{ schemaLabel }}</template>

@@ -1,10 +1,10 @@
+import { NAVIGATION_URLS } from '@scalar/blocks/operation'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { TraversedAsyncApiOperation } from '@scalar/workspace-store/schemas/navigation'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
+import { shallowRef } from 'vue'
 
 import OperationsList from './OperationsList.vue'
 
@@ -36,8 +36,10 @@ enableAutoUnmount(afterEach)
 describe('OperationsList', () => {
   it('uses the configured router for operation links', () => {
     const wrapper = mount(OperationsList, {
+      global: {
+        provide: { [NAVIGATION_URLS]: shallowRef(new Map([[operation.id, `/reference/${operation.id}`]])) },
+      },
       props,
-      global: { provide: { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } },
     })
 
     expect(wrapper.get('a').attributes('href')).toBe(`/reference/${operation.id}`)

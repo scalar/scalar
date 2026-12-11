@@ -1,7 +1,7 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 
 import { createOperation } from './mount'
 
@@ -34,6 +34,7 @@ const setup = async (store = createWorkspaceStore()) => {
             responses: {
               '201': {
                 description: 'User created',
+                links: { ListUsers: { operationId: 'listUsers' } },
                 content: { 'application/json': { example: { userId: 42 } } },
               },
               '400': {
@@ -42,6 +43,7 @@ const setup = async (store = createWorkspaceStore()) => {
               },
             },
           },
+          get: { operationId: 'listUsers' },
         },
       },
     },
@@ -74,6 +76,37 @@ describe('mount', () => {
       destroy()
     }
     expect(element.childElementCount).toBe(0)
+  })
+
+  it('shares the host URL map with the mounted operation', async () => {
+    const { element, ...options } = await setup()
+    const navigationUrls = shallowRef(new Map<string, string>())
+    const { destroy } = createOperation(element, { ...options, navigationUrls })
+    try {
+      const status = Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')).find((button) =>
+        button.textContent?.includes('201'),
+      )
+      expect(status?.getAttribute('aria-expanded')).toBe('false')
+      status?.click()
+      await nextTick()
+      const linksToggle = Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')).find(
+        (button) => {
+          const labelId = button.getAttribute('aria-labelledby')
+          return labelId && element.querySelector(`[id="${labelId}"]`)?.textContent === 'Links'
+        },
+      )
+      expect(linksToggle?.getAttribute('aria-expanded')).toBe('false')
+      linksToggle?.click()
+      await nextTick()
+      expect(element.textContent).toContain('ListUsers')
+      expect(element.querySelector('a[href="/guides/users"]')).toBeNull()
+
+      navigationUrls.value = new Map([['users/GET/users/{group}', '/guides/users']])
+      await nextTick()
+      expect(element.querySelector('a[href="/guides/users"]')?.textContent?.trim()).toBe('ListUsers')
+    } finally {
+      destroy()
+    }
   })
 
   it('passes the selected operation to the host when Test Request is activated', async () => {

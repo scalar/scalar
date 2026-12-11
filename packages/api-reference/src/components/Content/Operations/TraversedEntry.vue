@@ -41,6 +41,7 @@ const {
   document,
   authStore,
   entries,
+  eventBus,
   options,
   insideTagContainer = false,
 } = defineProps<
@@ -108,6 +109,10 @@ const {
     ) => string | undefined
   } & SchemaRenderingProps
 >()
+
+const navigateResponseLink = (id: string): void => {
+  eventBus.emit('scroll-to:nav-item', { id })
+}
 
 /**
  * Type guards for different entry types
@@ -209,6 +214,7 @@ function getPathValue(
         :isCollapsed="!expandedItems[entry.id]"
         :isWebhook="isWebhook(entry)"
         :method="entry.method"
+        :onResponseLinkNavigate="navigateResponseLink"
         :openInPrompt="openInPrompt?.(entry)"
         :options="options"
         :path="isWebhook(entry) ? entry.name : entry.path"

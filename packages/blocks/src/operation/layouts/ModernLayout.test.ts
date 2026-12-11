@@ -1,5 +1,6 @@
 import { consoleErrorSpy, consoleWarnSpy, resetConsoleSpies } from '@scalar/helpers/testing/console-spies'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { createNavigation } from '@scalar/workspace-store/navigation'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import type { OperationObject, ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { OpenAPIDocumentSchema, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -10,6 +11,7 @@ import { renderToString } from 'vue/server-renderer'
 
 import type { RequiredSecurity } from '../helpers/get-required-security'
 import { provideLocalization } from '../localization'
+import { NAVIGATION_URLS } from '../navigation-urls'
 import ModernLayout from './ModernLayout.vue'
 
 enableAutoUnmount(afterEach)
@@ -740,6 +742,56 @@ describe('ModernLayout', () => {
 
     expect(stuckHeight(wrapper)).toBe('136px')
     expect(responsesRendered).toBe(1)
+  })
+
+  it('leaves response-link clicks to the browser when an embedded layout has no navigation handler', async () => {
+    const document = {
+      ...openApiDocument,
+      paths: { '/widgets': { get: { operationId: 'getWidgets' } } },
+    }
+    document['x-scalar-navigation'] = createNavigation('widgets', document)
+    const eventBus = createWorkspaceEventBus()
+    const navigate = vi.fn()
+    eventBus.on('scroll-to:nav-item', navigate)
+
+    const wrapper = mount(ModernLayout, {
+      global: {
+        provide: {
+          [NAVIGATION_URLS]: ref(new Map([['widgets/GET/widgets', '/guides/widgets/GET/widgets']])),
+        },
+      },
+      props: {
+        ...props,
+        embedded: true,
+        document,
+        eventBus,
+        operation: {
+          ...operation,
+          responses: {
+            '200': {
+              description: 'OK',
+              links: { ListWidgets: { operationId: 'getWidgets' } },
+            },
+          },
+        },
+        options: { ...props.options, expandAllResponses: true, expandAllSchemaProperties: true },
+      },
+    })
+
+    const link = wrapper.get('a[href="/guides/widgets/GET/widgets"]')
+    expect(link.text()).toBe('ListWidgets')
+    let intercepted: boolean | undefined
+    link.element.addEventListener(
+      'click',
+      (event) => {
+        intercepted = event.defaultPrevented
+        event.preventDefault()
+      },
+      { once: true },
+    )
+    await link.trigger('click')
+    expect(intercepted).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('renders the same markup on the server as the browser does before it measures', async () => {

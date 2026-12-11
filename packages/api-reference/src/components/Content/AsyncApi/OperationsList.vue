@@ -12,7 +12,7 @@ import type { TraversedAsyncApiOperation } from '@scalar/workspace-store/schemas
 import { computed } from 'vue'
 
 import { useLocalization } from '@/features/localization'
-import { useNavigationHref } from '@/hooks/use-navigation-href'
+import { useNavigationUrl } from '@/hooks/use-navigation-url'
 
 import { pickHeading } from './helpers/pick-heading'
 import { resolveAsyncApiOperation } from './helpers/resolve-async-api-nodes'
@@ -25,6 +25,7 @@ const { operations, document, eventBus } = defineProps<{
 }>()
 
 const { translate } = useLocalization()
+const getNavigationUrl = useNavigationUrl()
 
 /** Match the title shown in each operation section, including trait titles. */
 const entries = computed(() =>
@@ -45,8 +46,6 @@ const entries = computed(() =>
     }
   }),
 )
-const href = useNavigationHref()
-
 const navigate = (event: MouseEvent, id: string): void => {
   if (!eventBus || !isPlainLeftClick(event)) {
     return
@@ -73,7 +72,7 @@ const navigate = (event: MouseEvent, id: string): void => {
           :key="operation.id">
           <a
             class="text-c-1 font-code group flex cursor-pointer items-baseline gap-3 text-sm leading-[1.55] no-underline"
-            :href="href(operation.id)"
+            :href="getNavigationUrl(operation.id)"
             @click="navigate($event, operation.id)">
             <span
               class="w-16 shrink-0 text-right uppercase"

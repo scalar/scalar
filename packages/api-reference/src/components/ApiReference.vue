@@ -26,6 +26,11 @@ import { provideUseId } from '@headlessui/vue'
 import { OpenApiClientButton } from '@scalar/api-client/blocks/operation-block'
 import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
 import { initializeWorkspaceEventHandlers } from '@scalar/api-client/v2/workspace-events'
+import { NAVIGATION_URLS } from '@scalar/blocks/operation'
+import {
+  buildModelsIndex,
+  MODEL_NAVIGATION,
+} from '@scalar/blocks/schema/helpers'
 import { useSchemaExpansion } from '@scalar/blocks/schema/expansion'
 import {
   ScalarColorModeToggleButton,
@@ -150,7 +155,7 @@ import {
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
 import { createClientLauncher } from '@/features/test-request-button/client-launcher'
-import { buildModelsIndex } from '@/helpers/build-models-index'
+import { buildNavigationUrls } from '@/helpers/build-navigation-urls'
 import { getSystemModePreference } from '@/helpers/color-mode'
 import { downloadDocument } from '@/helpers/download'
 import { getDownloadFilename } from '@/helpers/get-download-filename'
@@ -163,7 +168,6 @@ import {
   type ResponsePropertyLink,
   getIdFromUrl,
   getResponsePropertyFromUrl,
-  makeHrefFromId,
   makeUrlFromId,
   matchesBasePath,
   redirectUrl,
@@ -209,7 +213,6 @@ import { useDocumentEnvironment } from '@/helpers/use-document-environment'
 import { AGENT_CONTEXT_SYMBOL, useAgent } from '@/hooks/use-agent'
 import { useConfiguredServers } from '@/hooks/use-configured-servers'
 import { useIntersection } from '@scalar/blocks/shared'
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
 import { useRegisteredHeaderOffset } from '@/hooks/use-registered-header-offset'
 import { createPluginManager, PLUGIN_MANAGER_SYMBOL } from '@/plugins'
 import { persistencePlugin } from '@/plugins/persistence-plugin'
@@ -483,19 +486,6 @@ const inferredHashBasePath = ref<string>()
 const basePath = computed(
   () => mergedConfig.value.pathRouting?.basePath ?? inferredHashBasePath.value,
 )
-
-provide(NAVIGATION_HREF, (id: string): string =>
-  makeHrefFromId(id, basePath.value, isMultiDocument.value),
-)
-
-/**
- * Builds the href for a sidebar item so the sidebar renders real anchor tags.
- *
- * Rendering anchors (instead of buttons) lets search engines crawl the
- * navigation, and lets users open entries in a new tab.
- */
-const getSidebarItemHref = (item: Item): string =>
-  makeHrefFromId(item.id, basePath.value, isMultiDocument.value)
 
 // ---------------------------------------------------------------------------
 /** Navigation State Handling */
@@ -1067,6 +1057,19 @@ const unfilteredSidebarItems = computed<TraversedEntry[]>(
     )?.children ?? [],
 )
 
+/** Keep URLs for all loaded targets, including entries temporarily hidden by sidebar filters. */
+const navigationUrls = computed(() =>
+  buildNavigationUrls(
+    unfilteredSidebarItems.value,
+    basePath.value,
+    isMultiDocument.value,
+  ),
+)
+provide(NAVIGATION_URLS, navigationUrls)
+
+const getSidebarItemHref = (item: Item): string | undefined =>
+  navigationUrls.value.get(item.id)
+
 /** We get the sub items for the sidebar based on the configuration/document slug */
 const sidebarItems = computed<TraversedEntry[]>(() => {
   const config = mergedConfig.value
@@ -1296,11 +1299,17 @@ defineExpose({
  *
  * @see https://github.com/scalar/scalar/issues/9854
  */
-const modelsIndex = computed(() => buildModelsIndex(sidebarItems.value))
+const modelNavigation = computed(() => {
+  const document = workspaceStore.workspace.activeDocument
+  return {
+    document: isOpenApiDocument(document) ? document : undefined,
+    ids: buildModelsIndex(sidebarItems.value),
+  }
+})
+provide(MODEL_NAVIGATION, modelNavigation)
 
 eventBus.on('scroll-to:model-by-name', ({ name }) => {
-  /** Find the model in the models index */
-  const model = modelsIndex.value[name]
+  const model = modelNavigation.value.ids.get(name)
 
   if (model) {
     scrollToLazyElement(model)
@@ -2978,8 +2987,6 @@ const sidebarCta = computed((): SidebarCta => {
            list can never drift from what the sidebar would show. -->
       <CrawlerNav
         v-if="showCrawlerNav"
-        :basePath="basePath"
-        :isMultiDocument="isMultiDocument"
         :items="sidebarItems"
         :options="sidebarOptions" />
 

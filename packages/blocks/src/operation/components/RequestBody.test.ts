@@ -1,4 +1,5 @@
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { createNavigation } from '@scalar/workspace-store/navigation'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   OpenAPIDocumentSchema,
@@ -6,11 +7,12 @@ import {
   SchemaObjectSchema,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, onTestFinished } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { defineComponent, h, shallowRef } from 'vue'
 
 import { Schema } from '../../schema'
 import { provideLocalization } from '../../schema/localization'
+import { NAVIGATION_URLS } from '../navigation-urls'
 import { OperationSpecificationExtension } from './OperationSpecificationExtension'
 import RequestBody from './RequestBody.vue'
 
@@ -476,6 +478,55 @@ describe('RequestBody', () => {
 
     const schema = wrapper.findComponent(Schema)
     expect(schema.props('hideModelNames')).toBe(false)
+  })
+
+  it('follows the host URL when the request body has no local models section', async () => {
+    const eventBus = createWorkspaceEventBus()
+    const navigate = vi.fn()
+    eventBus.on('scroll-to:model-by-name', navigate)
+    const document = coerceValue(OpenAPIDocumentSchema, {
+      openapi: '3.2.0',
+      info: { title: 'Catalog', version: '1' },
+      components: { schemas: { Planet: { type: 'object' } } },
+    })
+    document['x-scalar-navigation'] = createNavigation('catalog', document)
+    const wrapper = mount(RequestBody, {
+      global: {
+        provide: {
+          [NAVIGATION_URLS]: shallowRef(new Map([['catalog/models/Planet', '/guides/catalog/planets']])),
+        },
+      },
+      props: {
+        document,
+        eventBus,
+        options: { ...defaultRequestOptions, hideModels: true },
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Planet', '$ref-value': { type: 'object' } },
+            },
+          },
+        },
+      },
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const link = wrapper.get('[data-testid="request-body-schema-name"] a')
+    expect(link.text()).toBe('Planet')
+    expect(link.attributes('href')).toBe('/guides/catalog/planets')
+    let prevented: boolean | undefined
+    link.element.addEventListener(
+      'click',
+      (event) => {
+        prevented = event.defaultPrevented
+        event.preventDefault()
+      },
+      { once: true },
+    )
+
+    await link.trigger('click')
+    expect(prevented).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('renders the model name as plain text when hideModels is enabled', () => {
