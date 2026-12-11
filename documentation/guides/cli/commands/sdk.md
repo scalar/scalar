@@ -2,7 +2,7 @@
 
 # scalar sdk
 
-Manage Scalar SDKs (Enterprise only).
+Manage Scalar SDKs.
 
 | Command | Description |
 | --- | --- |
@@ -11,7 +11,7 @@ Manage Scalar SDKs (Enterprise only).
 | [`scalar sdk create`](#create) | Create an SDK in the namespace of its source API |
 | [`scalar sdk update`](#update) | Update SDK metadata |
 | [`scalar sdk delete`](#delete) | Delete an SDK |
-| [`scalar sdk build`](#build) | Start an SDK build |
+| [`scalar sdk build`](#build) | Start an SDK build and optionally wait for the ZIP |
 | [`scalar sdk download`](#download) | Download a generated SDK or CLI build as a ZIP |
 
 ## list
@@ -104,7 +104,7 @@ scalar sdk delete [options]
 
 ## build
 
-Start an SDK build.
+Start an SDK build and optionally wait for the ZIP.
 
 ```bash
 scalar sdk build [options]
@@ -114,7 +114,10 @@ scalar sdk build [options]
 
 | Option | Description |
 | --- | --- |
-| `--json` | Output the mutation result as JSON without prompting. |
+| `--json` | Output the build result as JSON without prompting. |
+| `--wait` | Wait for SDK generation to finish. |
+| `--timeout <seconds>` | Timeout for --wait in seconds (default: 600). |
+| `-o, --output <path>` | ZIP file to create for a single target with --wait (never overwrites). |
 | `-s, --slug <slug>` | SDK slug. |
 | `-n, --namespace <namespace>` | Team namespace. |
 | `--version <version>` | API description version to build (defaults to its latest version). |
