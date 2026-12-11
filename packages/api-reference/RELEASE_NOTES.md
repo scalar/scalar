@@ -9,6 +9,17 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.88.1 (2026-12-11)
+
+### Keyboard and scroll access for long request paths in Safari
+
+On narrow screens, request paths in the operation bar can overflow and scroll sideways. Safari did not expose that scrollable region to keyboard users, making the end of long paths unreachable without a pointer. This release fixes that.
+
+- Overflowing request paths are now reachable via Tab and scrollable with the arrow keys in Safari.
+- Paths that fit within the bar are skipped by Tab so they do not add unnecessary stops to the focus order.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1881)
+
 ## 1.88.0 (2026-12-10)
 
 ### Request bar, Open in menu, response links, Angular snippets and Japanese locale

@@ -1,5 +1,11 @@
 # @scalar/json-magic
 
+## 0.24.5
+
+### Patch Changes
+
+- [#11201](https://github.com/scalar/scalar/pull/11201): Remove credentials, query strings, and fragments from fetch and unresolved reference warnings.
+
 ## 0.24.4
 
 ### Patch Changes

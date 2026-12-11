@@ -1,5 +1,13 @@
 # @scalar/java-integration
 
+## 0.13.1
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.1
+
+No changes in this release.
+
 ## 0.13.0
 
 ### Bundled API Reference

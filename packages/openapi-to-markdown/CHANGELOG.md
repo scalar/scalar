@@ -1,5 +1,11 @@
 # @scalar/openapi-to-markdown
 
+## 1.8.1
+
+### Patch Changes
+
+- [#11496](https://github.com/scalar/scalar/pull/11496): fix(openapi-to-markdown): resolve relative tag external docs links
+
 ## 1.8.0
 
 ### Minor Changes
