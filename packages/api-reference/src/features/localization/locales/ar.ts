@@ -1,5 +1,3 @@
-import { externalExampleTranslations } from '@scalar/blocks/shared'
-
 import type { ReferenceTranslations } from '../translations'
 
 export const ar = {
@@ -100,7 +98,6 @@ export const ar = {
     showSchema: 'عرض المخطط',
     status: 'الحالة',
   },
-  externalExample: externalExampleTranslations['ar'].externalExample,
   download: {
     openapi: 'تنزيل مستند OpenAPI',
     asyncapi: 'تنزيل مستند AsyncAPI',

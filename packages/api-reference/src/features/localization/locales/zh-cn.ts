@@ -1,5 +1,3 @@
-import { externalExampleTranslations } from '@scalar/blocks/shared'
-
 import type { ReferenceTranslations } from '../translations'
 
 export const zhCn = {
@@ -100,7 +98,6 @@ export const zhCn = {
     showSchema: '显示 Schema',
     status: '状态',
   },
-  externalExample: externalExampleTranslations['zh-CN'].externalExample,
   download: {
     openapi: '下载 OpenAPI 文档',
     asyncapi: '下载 AsyncAPI 文档',

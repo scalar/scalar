@@ -102,7 +102,19 @@ export default defineConfig({
         // renders that icon — the typical API only references a handful of them
         // out of the catalog, so this nets a smaller real-world page weight than
         // bundling them all into a single ~125 KB chunk.
-        codeSplitting: true,
+        codeSplitting: {
+          groups: [
+            {
+              debugName: 'locale dictionaries',
+              name: (id) => {
+                // The reference, client and schema dictionaries for a locale load together.
+                // Keep one chunk per locale so those dictionaries compress together.
+                const locale = /[\\/]localization[\\/]locales[\\/](?!en\.)([\w-]+)\.[jt]s$/.exec(id)?.[1]
+                return locale ? `locale-${locale}` : null
+              },
+            },
+          ],
+        },
         // Vite forces `minifyWhitespace: false` for ES library builds, so we bypass
         // it by enabling Rolldown's native minifier on the output. This produces a
         // fully-minified bundle equivalent to what UMD already gets from Rolldown.

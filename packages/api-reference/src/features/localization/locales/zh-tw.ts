@@ -1,5 +1,3 @@
-import { externalExampleTranslations } from '@scalar/blocks/shared'
-
 import type { ReferenceTranslations } from '../translations'
 
 /** Built-in API Reference translations for zh-TW. */
@@ -101,7 +99,6 @@ export const zhTw = {
     showSchema: '顯示結構描述',
     status: '狀態',
   },
-  externalExample: externalExampleTranslations['zh-TW'].externalExample,
   download: {
     openapi: '下載 OpenAPI 文件',
     asyncapi: '下載 AsyncAPI 文件',

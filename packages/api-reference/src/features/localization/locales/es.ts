@@ -1,5 +1,3 @@
-import { externalExampleTranslations } from '@scalar/blocks/shared'
-
 import type { ReferenceTranslations } from '../translations'
 
 export const es = {
@@ -101,7 +99,6 @@ export const es = {
     showSchema: 'Mostrar esquema',
     status: 'Estado',
   },
-  externalExample: externalExampleTranslations['es'].externalExample,
   download: {
     openapi: 'Descargar documento OpenAPI',
     asyncapi: 'Descargar documento AsyncAPI',

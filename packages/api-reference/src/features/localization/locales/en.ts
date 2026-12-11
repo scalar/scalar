@@ -1,5 +1,4 @@
 import { operationTranslations } from '@scalar/blocks/operation/reference'
-import { externalExampleTranslations } from '@scalar/blocks/shared'
 
 import type { ReferenceTranslations } from '../translations'
 
@@ -77,7 +76,6 @@ export const en = {
   response: {
     ...operationTranslations.response,
   },
-  externalExample: externalExampleTranslations['en'].externalExample,
   download: {
     openapi: 'Download OpenAPI Document',
     asyncapi: 'Download AsyncAPI Document',
