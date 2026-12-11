@@ -366,7 +366,8 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.m2/repository
-          key: maven-${{ runner.os }}-${{ runner.arch }}-java-build-test-${{ matrix.spring-boot }}-${{ env.JAVA_SPRING_BOOT_3_VERSION }}-${{ hashFiles('integrations/java/**/pom.xml') }}
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java-build-test-${{ matrix.spring-boot }}-${{ matrix.spring-boot == '3' && env.JAVA_SPRING_BOOT_3_VERSION || 'pom' }}-${{ hashFiles('integrations/java/**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-${{ runner.arch }}-java-build-test-${{ matrix.spring-boot }}-
       - name: Run Maven tests
         working-directory: integrations/java
         env:
@@ -405,6 +406,7 @@ jobs:
         with:
           path: ~/.m2/repository
           key: maven-${{ runner.os }}-${{ runner.arch }}-java-release-smoke-test-${{ env.JAVA_SPRING_BOOT_3_VERSION }}-${{ hashFiles('integrations/java/**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-${{ runner.arch }}-java-release-smoke-test-
       - name: Test release JARs on Spring Boot 3
         working-directory: integrations/java
         run: |
