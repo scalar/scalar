@@ -195,9 +195,14 @@ watchPostEffect(() => {
           class="operation-request-bar-method"
           :method
           property="--operation-request-bar-method-color" />
+        <!--
+          Safari does not let the keyboard reach a box that scrolls, as Chrome and Firefox do, so the
+          path takes the focus itself. Measuring whether it scrolls would need an observer for each bar.
+        -->
         <span
           class="operation-request-bar-path"
-          :class="{ 'operation-request-bar-path--deprecated': deprecated }">
+          :class="{ 'operation-request-bar-path--deprecated': deprecated }"
+          tabindex="0">
           <template
             v-for="(segment, index) in segments"
             :key="index">
@@ -431,8 +436,8 @@ watchPostEffect(() => {
   display: none;
 }
 /*
- * A browser lets the keyboard reach a path that scrolls. Its fades would cut a ring of its own, so the
- * bar draws the ring, as the address bar of the client does while its path has the focus.
+ * The keyboard reaches the path, which scrolls on a narrow screen. Its fades would cut a ring of its own,
+ * so the bar draws the ring, as the address bar of the client does while its path has the focus.
  */
 .operation-request-bar-path:focus-visible {
   outline: none;

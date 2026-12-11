@@ -101,6 +101,15 @@ describe('OperationRequestBar', () => {
     expect(addEventListener.mock.calls.map(([type]) => type)).not.toContain('resize')
   })
 
+  it('lets the keyboard reach the path, which scrolls on a narrow screen', () => {
+    const wrapper = mountBar()
+    const path = wrapper.get<HTMLElement>('.operation-request-bar-path')
+
+    path.element.focus()
+
+    expect(document.activeElement).toBe(path.element)
+  })
+
   it('copies the path with the Clipboard API where there is one', async () => {
     const writeText = stubClipboard(vi.fn().mockResolvedValue(undefined))
     const wrapper = mountBar()
