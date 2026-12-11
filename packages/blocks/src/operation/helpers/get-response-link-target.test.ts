@@ -114,10 +114,13 @@ describe('get-response-link-target', () => {
     expect(getResponseLinkTarget(document, link)).toBe(starTarget)
   })
 
-  it('refreshes its targets when navigation is replaced', () => {
-    const document = reactive(createDocument())
+  it('refreshes its targets when a navigation chunk arrives or is replaced', () => {
+    const { 'x-scalar-navigation': navigation, ...loadedOperationData } = createDocument()
+    const document = reactive<OpenApiDocument>(loadedOperationData)
     const link = { name: 'Star', link: { operationId: 'getStar' } }
 
+    expect(getResponseLinkTarget(document, link)).toBeUndefined()
+    document['x-scalar-navigation'] = navigation
     expect(getResponseLinkTarget(document, link)).toBe(starTarget)
     document['x-scalar-navigation'] = createNavigation('new-catalog', document)
     expect(getResponseLinkTarget(document, link)).toBe('new-catalog/GET/stars/{id}')

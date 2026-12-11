@@ -11,7 +11,7 @@ import {
   prepareServerSelection,
 } from '@scalar/workspace-store/request-example'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed } from 'vue'
+import { computed, provide, toRef } from 'vue'
 
 import type { SchemaRenderingProps } from '../schema'
 
@@ -22,6 +22,7 @@ import {
 import { OperationSpecificationExtension } from './components/OperationSpecificationExtension'
 import type { OperationRendererProps } from './types'
 import ModernLayout from './layouts/ModernLayout.vue'
+import { RESPONSE_LINK_NAVIGATE } from './response-link-navigation'
 
 const {
   specificationExtension = OperationSpecificationExtension,
@@ -45,6 +46,7 @@ const {
   selectedExample,
   getMarkdown,
   navigationHref,
+  onResponseLinkNavigate,
 } = defineProps<
   OperationRendererProps &
     SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
@@ -60,6 +62,11 @@ defineSlots<{
   copyMcpUrl?: () => unknown
   layout?: (props: InstanceType<typeof ModernLayout>['$props']) => unknown
 }>()
+
+provide(
+  RESPONSE_LINK_NAVIGATE,
+  toRef(() => onResponseLinkNavigate),
+)
 
 /**
  * Operation from the new workspace store, ensure we are de-reference

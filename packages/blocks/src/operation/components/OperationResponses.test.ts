@@ -3,9 +3,10 @@ import { createNavigation } from '@scalar/workspace-store/navigation'
 import type { OpenApiDocument, OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 
 import { type SchemaExpansionStore, createSchemaExpansionStore } from '../../schema/expansion'
+import { RESPONSE_LINK_NAVIGATE } from '../response-link-navigation'
 import OperationResponses from './OperationResponses.vue'
 
 enableAutoUnmount(afterEach)
@@ -50,9 +51,15 @@ const mountResponses = (
 ) => {
   const eventBus = createWorkspaceEventBus()
   const navigated: string[] = []
-  eventBus.on('scroll-to:nav-item', ({ id }) => navigated.push(id))
 
   const wrapper = mount(OperationResponses, {
+    global: {
+      provide: {
+        [RESPONSE_LINK_NAVIGATE]: ref((id: string): void => {
+          navigated.push(id)
+        }),
+      },
+    },
     props: {
       responses,
       breadcrumb: ['op'],

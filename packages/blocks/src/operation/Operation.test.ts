@@ -60,7 +60,11 @@ describe('Operation', () => {
     document.body.classList.remove('dark-mode')
   })
 
-  it('follows the host URL for a linked response in a standalone operation block', async () => {
+  it.each([
+    { mode: 'follows the host URL', intercept: false },
+    { mode: 'calls the host navigation handler', intercept: true },
+  ])('$mode for a linked response in an operation block', async ({ intercept }) => {
+    const navigate = vi.fn()
     const store = createWorkspaceStore()
     await store.addDocument({
       name: 'catalog',
@@ -87,6 +91,7 @@ describe('Operation', () => {
         store,
         path: '/stars',
         method: 'post',
+        onResponseLinkNavigate: intercept ? navigate : undefined,
         navigationHref: (id) => `/guides/catalog#${encodeURIComponent(id)}`,
       },
     })
@@ -115,7 +120,8 @@ describe('Operation', () => {
         { once: true },
       )
       await link.trigger('click')
-      expect(preventedByBlock).toBe(false)
+      expect(preventedByBlock).toBe(intercept)
+      expect(navigate.mock.calls).toStrictEqual(intercept ? [['catalog/GET/stars']] : [])
     } finally {
       wrapper.unmount()
     }

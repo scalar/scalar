@@ -61,6 +61,8 @@ export type OperationRendererProps = {
   eventBus: WorkspaceEventBus
   /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
   navigationHref?: (id: string) => string | undefined
+  /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
+  onResponseLinkNavigate?: (id: string) => void
   /** The auth store */
   authStore: AuthStore
   /**
@@ -88,6 +90,8 @@ export type OperationProps = {
   darkMode?: boolean
   /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
   navigationHref?: (id: string) => string | undefined
+  /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
+  onResponseLinkNavigate?: (id: string) => void
   /** Handle Test Request in the host application. */
   onTestRequest?: (request: {
     path: string

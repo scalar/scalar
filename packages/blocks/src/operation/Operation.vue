@@ -18,7 +18,6 @@ import { getOperationPath } from '../shared/get-operation-path'
 import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
 import { CLIENT_LAUNCHER_SYMBOL } from './client-launcher'
-import { STANDALONE_OPERATION_EVENT_BUS } from './operation-event-bus-context'
 import OperationRenderer from './OperationRenderer.vue'
 import { REQUEST_BAR_THEME } from './request-bar-context'
 import type { OperationProps, OperationRendererProps } from './types'
@@ -32,6 +31,7 @@ const {
   // An absent Boolean prop would otherwise force light mode.
   darkMode = undefined,
   navigationHref,
+  onResponseLinkNavigate,
   onTestRequest,
 } = defineProps<OperationProps>()
 
@@ -93,7 +93,6 @@ const options = computed<OperationRendererProps['options']>(() => ({
 
 const clientOptions = generateClientOptions()
 const eventBus = createWorkspaceEventBus()
-provide(STANDALONE_OPERATION_EVENT_BUS, eventBus)
 const anchorCopyStatus = ref('')
 const { start: clearAnchorCopyStatus } = useTimeoutFn(
   () => (anchorCopyStatus.value = ''),
@@ -191,6 +190,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
         :isWebhook="false"
         :method
         :navigationHref
+        :onResponseLinkNavigate
         :options
         :path
         :pathValue="getResolvedPathItem(context.pathValue)"

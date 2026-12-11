@@ -719,7 +719,6 @@ const triggerAnchorId = computed<string | undefined>(() =>
           v-if="responseLinks.length"
           :breadcrumb="responseBreadcrumb"
           :document
-          :eventBus
           :expandAllSchemaProperties="options.expandAllSchemaProperties"
           :expansion="expansion"
           :links="responseLinks"
