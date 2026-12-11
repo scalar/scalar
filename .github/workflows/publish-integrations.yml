@@ -285,7 +285,7 @@ jobs:
       - name: Publish packages
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json
+        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
 
   aspire-docker-publish:
     if: inputs.published == 'true' && inputs.aspire_package_changed == 'true' && inputs.dotnet_build_passed == 'true'
@@ -441,7 +441,7 @@ jobs:
       - name: Publish Scalar.Aspire NuGet package
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json
+        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
 
   azure-functions-pack:
     if: inputs.published == 'true' && inputs.azure_functions_package_changed == 'true' && inputs.dotnet_build_passed == 'true'
@@ -533,7 +533,7 @@ jobs:
       - name: Publish package
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json
+        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
 
   rust-publish:
     if: inputs.published == 'true' && inputs.rust_package_changed == 'true' && inputs.rust_build_passed == 'true'
@@ -584,7 +584,23 @@ jobs:
           sed -i "0,/^version = \".*\"/{s/^version = \".*\"/version = \"$VERSION\"/}" Cargo.toml
           cat Cargo.toml | grep version
 
+      # crates.io rejects a version that already exists, so skip publishing when
+      # a previous attempt of this workflow run already released it.
+      - name: Check if version is already on crates.io
+        id: crates-io
+        env:
+          VERSION: ${{ steps.package-version.outputs.VERSION }}
+        run: |
+          if curl --silent --show-error --fail --retry 3 https://index.crates.io/sc/al/scalar_api_reference \
+            | jq --exit-status --arg version "$VERSION" 'select(.vers == $version)' > /dev/null; then
+            echo "scalar_api_reference@$VERSION is already published, skipping."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to crates.io
+        if: steps.crates-io.outputs.published != 'true'
         working-directory: integrations/rust
         run: cargo publish --allow-dirty
         env:

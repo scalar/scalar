@@ -528,6 +528,8 @@ jobs:
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           attestations: true
+          # Re-running a Main workflow must not fail on files an earlier attempt already uploaded.
+          skip-existing: true
 
   django-ninja-pack:
     if: |
@@ -592,6 +594,8 @@ jobs:
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           attestations: true
+          # Re-running a Main workflow must not fail on files an earlier attempt already uploaded.
+          skip-existing: true
 
   # Desktop build via ToDesktop when scalar-app's version bumped on this
   # commit. Hoisted out of release.yml for the same reason as
