@@ -125,6 +125,13 @@ describe('to-markdown', () => {
     ])
   })
 
+  it.each(['\\[x] Example', '&#91;x] Example', '[&#120;] Example', '[x\\] Example', '[x]&#32;Example'])(
+    'keeps %s literal when copying a list',
+    (example) => {
+      expect(serialize(parseMarkdown('- ' + example))).toBe('* \\[x] Example\n')
+    },
+  )
+
   it('writes task list items and footnotes', () => {
     expect(serialize(parseMarkdown('- [x] done\n- [ ] todo\n\nText[^1].\n\n[^1]: Note\n    more'))).toBe(
       '* [x] done\n* [ ] todo\n\nText[^1].\n\n[^1]: Note\n    more\n',
@@ -321,18 +328,26 @@ describe('to-markdown', () => {
     expect(html(parseMarkdown(serialize(root(item))))).toBe(false)
   })
 
-  it('keeps a pipe after a backslash in code from ending a table cell', () => {
-    const tree = root({
-      type: 'table',
-      align: [null],
-      children: [
-        { type: 'tableRow', children: [{ type: 'tableCell', children: [{ type: 'inlineCode', value: '\\|<b>' }] }] },
-      ],
-    })
-    const html = (node: Nodes): boolean => node.type === 'html' || ('children' in node && node.children.some(html))
+  it.each([1, 3])('preserves %i backslashes before a pipe as literal fenced text', (count) => {
+    const slashes = '\\'.repeat(count)
+    const tree = mdastFromHtml(
+      `<table><tr><th>Regex</th><th>Field</th></tr><tr><td><code>${slashes}|&lt;b&gt;</code></td><td>Keep</td></tr></table>`,
+    )
 
-    expect(serialize(tree)).toBe('| `\\\\\\|<b>` |\n| --------- |\n')
-    expect(html(parseMarkdown(serialize(tree)))).toBe(false)
+    expect(parseMarkdown(serialize(tree)).children).toStrictEqual([
+      { type: 'code', lang: null, meta: null, value: `Regex\tField\n${slashes}|<b>\tKeep` },
+    ])
+  })
+
+  it('keeps representable table code in the grid after a fenced fallback', () => {
+    const odd = mdastFromHtml('<table><tr><th><code>\\|</code></th></tr></table>')
+    const even = mdastFromHtml('<table><tr><th><code>\\\\|</code></th></tr></table>')
+    const tree = root(...odd.children, ...even.children)
+
+    expect(parseMarkdown(serialize(tree)).children).toStrictEqual([
+      { type: 'code', lang: null, meta: null, value: '\\|' },
+      ...even.children,
+    ])
   })
 
   it('separates an HTML block from what follows, and gives a stray list item a list', () => {

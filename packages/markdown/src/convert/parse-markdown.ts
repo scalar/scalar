@@ -3,8 +3,7 @@ import type { Nodes, Root } from 'mdast'
 import { BlockParser } from '../pipeline/blocks'
 
 /**
- * Copies the parser's tree into plain mdast: without `position`, which nothing that converts
- * Markdown reads, and without the parser's own bookkeeping (`trailing` on breaks).
+ * Copy the tree without source positions or the renderer's separate footnote index.
  *
  * Footnote identifiers are lower case, as `mdast-util-gfm-footnote` makes them. The parser keeps
  * them upper case, which is what CommonMark's case folding compares.
@@ -12,7 +11,7 @@ import { BlockParser } from '../pipeline/blocks'
 const standard = (node: Record<string, unknown>): Nodes => {
   const copy: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(node)) {
-    if (key === 'position' || key === 'trailing' || key === 'footnotes') continue
+    if (key === 'position' || key === 'footnotes') continue
     copy[key] = key === 'children' ? (value as Record<string, unknown>[]).map(standard) : value
   }
   if (

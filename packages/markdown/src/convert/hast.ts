@@ -11,6 +11,7 @@
 import { decodeHtml } from '../pipeline/entities'
 import { DEFAULT_TAGS, type TokenSink, VOID, Writer, tokenize } from '../pipeline/html'
 
+/** Decoded text in a sanitized HTML fragment. */
 export type HastText = { type: 'text'; value: string }
 /** Attributes by name, decoded. A boolean attribute such as `checked` is present with an empty value. */
 export type HastElement = {
@@ -19,8 +20,11 @@ export type HastElement = {
   properties: Record<string, string>
   children: HastNode[]
 }
+/** The fragment can contain several top-level elements and text nodes. */
 export type HastRoot = { type: 'root'; children: HastNode[] }
+/** A child retained by the HTML sanitizer. */
 export type HastNode = HastText | HastElement
+/** Containers that can receive children while the fragment is parsed. */
 export type HastParent = HastRoot | HastElement
 
 const TAGS = new Set(DEFAULT_TAGS)
@@ -164,6 +168,7 @@ const PHRASING_ELEMENTS = new Set(
     ' ',
   ),
 )
+/** Identify inline HTML content when grouping nodes into Markdown paragraphs. */
 export const isPhrasingElement = (node: HastNode): boolean =>
   node.type === 'text' || isElement(node, PHRASING_ELEMENTS) || isElement(node, EMBEDDED)
 

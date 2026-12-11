@@ -10,4 +10,4 @@ Copy as Markdown uses the parser and HTML tokenizer from `htmlFromMarkdown` thro
 
 The copied Markdown also no longer contains raw HTML or links where the old serializer let escaped text through: code blocks inside HTML table cells, emphasis or headings, text before the first item of an HTML list, inline code values with blank lines, empty and adjacent code spans, link URLs that start with `<`, upper case `HTTPS://` text, and link text that a table or nested list in a tight list cut off.
 
-Preserve links inside Markdown table cells and use fenced text when a table reaches the conversion or formatting budget.
+Keep escaped checkbox markers as literal text while preserving task lists. Preserve links inside Markdown table cells and use fenced text when a table reaches the conversion or formatting budget or a pipe would change the backslashes in a code example.

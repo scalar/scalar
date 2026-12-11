@@ -3,7 +3,7 @@
  * commonmark.js), plus GFM tables, task list items and footnote definitions.
  */
 import { CLOSETAG, type Inline, InlineParser, OPENTAG, type Refs, normalizeLabel, unescapeString } from './inline'
-import { trim, trimEnd } from './text'
+import { trim, trimEnd, trimStart } from './text'
 
 type Kind =
   | 'root'
@@ -758,20 +758,16 @@ export class BlockParser {
           let checked: boolean | null = null
           const first = children[0]
           const head = first?.type === 'paragraph' ? first.children[0] : undefined
-          // A task marker needs whitespace after it and content after that. Trailing spaces
-          // before a line ending count as that whitespace, though they became a hard break.
-          const m = head?.type === 'text' ? /^\[([ \txX])\](?:[ \t\n]+|$)/.exec(head.value) : null
-          const next = first?.type === 'paragraph' ? first.children[1] : undefined
-          const spaced = m?.[0].length !== 3 || (next?.type === 'break' && next.trailing === true)
-          if (
-            head?.type === 'text' &&
-            m &&
-            spaced &&
-            (head.value.length > m[0].length || (first as { children: Inline[] }).children.length > 1)
-          ) {
-            checked = m[1] === 'x' || m[1] === 'X'
-            head.value = head.value.slice(m[0].length)
-            if (!head.value) (first as { children: Inline[] }).children.shift()
+          // Only literal brackets and whitespace in the source can mark a task. Inline
+          // parsing has already decoded escaped brackets and character references.
+          const marker = /^\[([ \txX])\](?=[ \t\n])/.exec(item.children[0]?.content ?? '')
+          if (marker && first?.type === 'paragraph' && head?.type === 'text') {
+            const rest = trimStart(head.value.slice(marker[0].length), ' \t\n')
+            if (rest || first.children.length > 1) {
+              checked = marker[1] === 'x' || marker[1] === 'X'
+              if (rest) head.value = rest
+              else first.children.shift()
+            }
           }
           // An item is spread when a blank line separates its children.
           let spread = false

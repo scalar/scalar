@@ -10,8 +10,7 @@ export type Inline =
   | { type: 'text'; value: string }
   | { type: 'emphasis' | 'strong' | 'delete'; children: Inline[] }
   | { type: 'inlineCode'; value: string }
-  /** `trailing` marks a break made by trailing spaces, which may follow a task marker; a backslash break may not. */
-  | { type: 'break'; trailing?: true }
+  | { type: 'break' }
   | { type: 'html'; value: string }
   | { type: 'link'; url: string; title: string | null; children: Inline[] }
   | { type: 'image'; url: string; title: string | null; alt: string }
@@ -295,7 +294,7 @@ export class InlineParser {
     if (last?.type === 'text' && last.value!.endsWith(' ')) {
       const hard = last.value!.endsWith('  ')
       last.value = trimEnd(last.value!, ' ')
-      append(block, hard ? { type: 'break', value: '  ' } : text('\n'))
+      append(block, hard ? { type: 'break' } : text('\n'))
     } else append(block, text('\n'))
     while (this.s[this.pos] === ' ' || this.s[this.pos] === '\t') this.pos++
   }
@@ -1184,7 +1183,7 @@ const toMdast = (parent: N, literals: boolean, normalize: (url: string) => strin
         out.push({ type: c.type, value: c.value! })
         break
       case 'break':
-        out.push(c.value ? { type: 'break', trailing: true } : { type: 'break' })
+        out.push({ type: 'break' })
         break
       case 'footnoteReference':
         out.push({ type: 'footnoteReference', identifier: c.identifier!, label: c.value! })

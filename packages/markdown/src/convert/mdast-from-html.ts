@@ -39,28 +39,11 @@ import {
   parseHtml,
   toText,
 } from './hast'
+import { isPhrasing } from './is-phrasing'
 
 type State = { inTable: boolean; qNesting: number; remainingTableCells: number }
 type Result = Nodes | Nodes[] | undefined
 type Handler = (state: State, node: HastElement) => Result
-
-/** `mdast-util-phrasing`. */
-const PHRASING = new Set([
-  'break',
-  'delete',
-  'emphasis',
-  'footnote',
-  'footnoteReference',
-  'image',
-  'imageReference',
-  'inlineCode',
-  'inlineMath',
-  'link',
-  'linkReference',
-  'strong',
-  'text',
-])
-const isPhrasing = (node: Nodes): boolean => PHRASING.has(node.type)
 
 const all = (state: State, parent: HastParent): Nodes[] => {
   const results: Nodes[] = []

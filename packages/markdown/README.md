@@ -63,7 +63,9 @@ The package root keeps the unified-based `parseMarkdown`, `mdastFromHtml` and `c
 
 The serializer expects a trusted tree. Validate link destinations before serialization and reserve
 HTML nodes for trusted generated markup. API Reference cleans descriptions before serialization.
-Tables that exceed the conversion or formatting budget are written as fenced text.
+Tables are written as fenced text when they exceed the conversion or formatting budget or when
+a code span contains an odd number of backslashes before a pipe. This keeps examples such as
+`\|` intact when the Markdown is parsed again.
 
 ## Community
 

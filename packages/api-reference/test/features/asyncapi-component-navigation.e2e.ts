@@ -39,6 +39,70 @@ test('keeps a single modern section anchor and moves focus into the opened group
   await expect(page.locator(`[id="${siblingId}"]`)).toHaveCount(1)
 })
 
+test('follows an inline reply correlation link by keyboard when the description shares the field ID', async ({
+  page,
+}) => {
+  const example = await serveExample({
+    content: {
+      asyncapi: '3.1.0',
+      info: { title: 'Order events', version: '1' },
+      channels: {
+        orders: { address: 'orders', messages: { request: { title: 'Order requested' } } },
+        responses: {
+          address: 'responses',
+          messages: {
+            confirmation: {
+              title: 'Order confirmed',
+              description: '<p id="details" tabindex="-1">Confirmation details</p>',
+              correlationId: { location: '$message.payload#/id' },
+              payload: { type: 'object', properties: { id: { type: 'string', description: 'Order identifier' } } },
+            },
+          },
+        },
+      },
+      operations: {
+        createOrder: {
+          action: 'send',
+          title: 'Create order',
+          channel: { $ref: '#/channels/orders' },
+          reply: {
+            channel: { $ref: '#/channels/responses' },
+            messages: [{ $ref: '#/channels/responses/messages/confirmation' }],
+          },
+        },
+      },
+    },
+  })
+  await page.goto(example)
+
+  const operation = page.getByRole('region', { name: 'Create order', exact: true })
+  const reply = operation.getByRole('region', { name: 'Order confirmed', exact: true })
+  const disclosure = reply.getByRole('button', { name: 'Order confirmed', exact: true })
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+  await disclosure.focus()
+  await page.keyboard.press('Enter')
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+
+  const link = reply.getByRole('link', { name: '$message.payload#/id', exact: true })
+  // Inline reply IDs depend on Vue's instance counter. Match the rendered ID without hardcoding it.
+  const targetId = decodeURIComponent((await link.getAttribute('href'))!.slice(1))
+  const description = reply.getByText('Confirmation details', { exact: true })
+  await description.evaluate((element, id) => {
+    element.id = id
+  }, targetId)
+  const field = reply.getByRole('listitem').locator('[id="' + targetId + '"]')
+
+  await page.keyboard.press('Tab')
+  await expect(reply.getByRole('button', { name: 'Copy link', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await test.info().attach('correlation-link', { body: await reply.screenshot(), contentType: 'image/png' })
+  await page.keyboard.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(field).toBeInViewport()
+  await test.info().attach('correlation-field', { body: await reply.screenshot(), contentType: 'image/png' })
+})
+
 test('opens a classic component section from a deep link with an accurate expanded state', async ({ page }) => {
   const example = await serveExample({ content, defaultOpenFirstTag: false, layout: 'classic' })
   await page.goto(`${example}#~components/messages`)

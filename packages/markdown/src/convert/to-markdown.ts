@@ -39,6 +39,7 @@ import type {
 } from 'mdast'
 
 import { unescapeString } from '../pipeline/inline'
+import { isPhrasing } from './is-phrasing'
 import { type ConstructName, UNSAFE, encodeCharacterReference, patternInScope, safe as safeFor } from './unsafe'
 
 /** What the serializer exposes to `join` handlers. */
@@ -82,6 +83,7 @@ type State = SerializerState & {
   bulletCurrent: string | undefined
   bulletLastUsed: string | undefined
   remainingPaddedTableLength: number
+  tableCell?: { requiresFence: boolean }
   /** Set by emphasis and strong: the characters next to them that must be encoded for them to form. */
   attentionEncodeSurroundingInfo: { before: boolean; after: boolean } | undefined
 }
@@ -108,23 +110,6 @@ const toString = (node: Nodes): string => {
   if ('children' in node) return node.children.map(toString).join('')
   return ''
 }
-
-/** `mdast-util-phrasing`: the types `root` treats as inline content. */
-const PHRASING = new Set([
-  'break',
-  'delete',
-  'emphasis',
-  'footnote',
-  'footnoteReference',
-  'image',
-  'imageReference',
-  'inlineCode',
-  'inlineMath',
-  'link',
-  'linkReference',
-  'strong',
-  'text',
-])
 
 /** Prefixes every line, as `indentLines` does; `map` gets the line, its index and whether it is empty. */
 const indentLines = (value: string, map: (line: string, index: number, blank: boolean) => string): string => {
@@ -189,7 +174,7 @@ const handle = (node: Nodes, parent: Parents | undefined, state: State, info: In
  * a line break, and a code block becomes a code span. `mdast-util-to-markdown` writes the blocks.
  */
 const inlineContent = (nodes: Nodes[]): Nodes[] => {
-  if (nodes.every((node) => PHRASING.has(node.type) || node.type === 'html')) return codeSpans(nodes)
+  if (nodes.every((node) => isPhrasing(node) || node.type === 'html')) return codeSpans(nodes)
   const out: Nodes[] = []
   let afterBlock = false
   const add = (content: Nodes[], block: boolean): void => {
@@ -199,7 +184,7 @@ const inlineContent = (nodes: Nodes[]): Nodes[] => {
     afterBlock = block
   }
   for (const node of nodes) {
-    if (PHRASING.has(node.type) || node.type === 'html') add([node], false)
+    if (isPhrasing(node) || node.type === 'html') add([node], false)
     else if (node.type === 'code') add([{ type: 'inlineCode', value: node.value }], true)
     else if ('children' in node) add(inlineContent(node.children), true)
     // A thematic break has no inline form, and goes.
@@ -307,7 +292,7 @@ const between = (left: RootContent, right: RootContent, parent: Parents, state: 
  */
 const flowContent = (parent: Parents): RootContent[] => {
   const nodes = parent.children as RootContent[]
-  if (parent.type === 'list' || !nodes.some((node) => PHRASING.has(node.type) || node.type === 'listItem')) return nodes
+  if (parent.type === 'list' || !nodes.some((node) => isPhrasing(node) || node.type === 'listItem')) return nodes
   const out: RootContent[] = []
   for (const node of nodes) {
     const last = out.at(-1)
@@ -319,7 +304,7 @@ const flowContent = (parent: Parents): RootContent[] => {
         wrappedLists.add(list)
         out.push(list)
       }
-    } else if (!PHRASING.has(node.type)) out.push(node)
+    } else if (!isPhrasing(node)) out.push(node)
     else if (last?.type === 'paragraph' && wrapped.has(last)) last.children.push(node as PhrasingContent)
     else {
       const paragraph: Paragraph = { type: 'paragraph', children: [node as PhrasingContent] }
@@ -477,15 +462,14 @@ const inlineCode: Handler<InlineCode> = (node, _, state) => {
   if (/[^ ]/.test(value) && ((/^ /.test(value) && / $/.test(value)) || /^`|`$/.test(value))) {
     value = ` ${value} `
   }
-  // A pipe would end a table cell, and inside a cell the table's own escape applies to code too.
-  // A pipe after an even number of backslashes still ends the cell, so an odd run before one gets
-  // another backslash. `mdast-util-to-markdown` only adds the one, so `\|` in code split the cell.
-  if (state.stack.includes('tableCell')) {
-    // Consume a run even when there is no pipe, so it is only scanned once.
+  const cell = state.tableCell
+  if (cell) {
+    // GFM removes one backslash before a pipe, but only odd runs keep the pipe in
+    // the cell. An odd literal run therefore needs the table's fenced fallback.
     value = value.replace(/\\+(\|)?|\|/g, (run: string, pipe?: string) => {
       if (!pipe) return run === '|' ? '\\|' : run
-      const slashes = run.slice(0, -1)
-      return `${slashes}${slashes.length % 2 ? '\\' : ''}\\|`
+      if ((run.length - 1) % 2) cell.requiresFence = true
+      return '\\' + run
     })
   }
   return sequence + value + sequence
@@ -683,13 +667,16 @@ const associationId = (node: FootnoteReference | FootnoteDefinition): string =>
   node.label || !node.identifier ? node.label || '' : unescapeString(node.identifier)
 
 /** A cell's content, with the pipes and line endings that would break the row escaped. */
-const tableCell = (node: TableCell, state: State): string => {
+const tableCell = (node: TableCell, state: State): string | undefined => {
+  const cell = { requiresFence: false }
+  state.tableCell = cell
   const exit = enter(state, 'tableCell')
   const subexit = enter(state, 'phrasing')
   const value = containerPhrasing(node, state, { before: '|', after: '|' })
   subexit()
   exit()
-  return value
+  state.tableCell = undefined
+  return cell.requiresFence ? undefined : value
 }
 
 // Column alignment copies the widest cell's width into every row, including empty cells.
@@ -720,6 +707,10 @@ const markdownTable = (nodes: TableRow[], align: Table['align'], state: State): 
     const row: string[] = []
     for (const [column, cell] of node.children.entries()) {
       const value = tableCell(cell, state)
+      if (value === undefined) {
+        exit()
+        return undefined
+      }
       const width = widths[column]!
       if (value.length > width) {
         rowWidth += value.length - width
@@ -767,7 +758,7 @@ const markdownTable = (nodes: TableRow[], align: Table['align'], state: State): 
     .join('\n')
 }
 
-/** Use a fenced text block when preserving the table grid would exceed the output budget. */
+/** Use a fenced text block when a grid would change literal code or exceed the output budget. */
 const tableAsCode = (rows: TableRow[], state: State): string =>
   code({ type: 'code', value: rows.map((row) => row.children.map(toString).join('\t')).join('\n') }, undefined, state, {
     before: '\n',
@@ -786,7 +777,8 @@ const looseTableRow: Handler<TableRow> = (node, _, state) => {
   const value = markdownTable([node], undefined, state)
   return value === undefined ? tableAsCode([node], state) : value.slice(0, value.indexOf('\n'))
 }
-const looseTableCell: Handler<TableCell> = (node, _, state) => tableCell(node, state)
+const looseTableCell: Handler<TableCell> = (node, _, state) =>
+  tableCell(node, state) ?? tableAsCode([{ type: 'tableRow', children: [node] }], state)
 
 const HANDLERS: { [K in Nodes['type']]?: Handler<Extract<Nodes, { type: K }>> } = {
   blockquote,
