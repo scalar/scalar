@@ -63,7 +63,6 @@ const {
     name: string
     breadcrumb?: string[]
     eventBus: WorkspaceEventBus | null
-    navigationHref?: OperationRendererProps['navigationHref']
     collapsableItems?: boolean
     /** Flattened fields of a deep-object query parameter. */
     childParameters?: ParameterObject[]
@@ -722,7 +721,6 @@ const triggerAnchorId = computed<string | undefined>(() =>
           :expandAllSchemaProperties="options.expandAllSchemaProperties"
           :expansion="expansion"
           :links="responseLinks"
-          :navigationHref
           :schemaKeyboardNav="options.schemaKeyboardNav" />
       </component>
     </Disclosure>

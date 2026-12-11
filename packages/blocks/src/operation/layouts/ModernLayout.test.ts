@@ -11,6 +11,7 @@ import { renderToString } from 'vue/server-renderer'
 
 import type { RequiredSecurity } from '../helpers/get-required-security'
 import { provideLocalization } from '../localization'
+import { NAVIGATION_URLS } from '../navigation-urls'
 import ModernLayout from './ModernLayout.vue'
 
 enableAutoUnmount(afterEach)
@@ -753,21 +754,28 @@ describe('ModernLayout', () => {
     const navigate = vi.fn()
     eventBus.on('scroll-to:nav-item', navigate)
 
-    const wrapper = mountLayout({
-      embedded: true,
-      document,
-      eventBus,
-      navigationHref: (id) => `/guides/${id}`,
-      operation: {
-        ...operation,
-        responses: {
-          '200': {
-            description: 'OK',
-            links: { ListWidgets: { operationId: 'getWidgets' } },
-          },
+    const wrapper = mount(ModernLayout, {
+      global: {
+        provide: {
+          [NAVIGATION_URLS]: ref(new Map([['widgets/GET/widgets', '/guides/widgets/GET/widgets']])),
         },
       },
-      options: { ...props.options, expandAllResponses: true, expandAllSchemaProperties: true },
+      props: {
+        ...props,
+        embedded: true,
+        document,
+        eventBus,
+        operation: {
+          ...operation,
+          responses: {
+            '200': {
+              description: 'OK',
+              links: { ListWidgets: { operationId: 'getWidgets' } },
+            },
+          },
+        },
+        options: { ...props.options, expandAllResponses: true, expandAllSchemaProperties: true },
+      },
     })
 
     const link = wrapper.get('a[href="/guides/widgets/GET/widgets"]')

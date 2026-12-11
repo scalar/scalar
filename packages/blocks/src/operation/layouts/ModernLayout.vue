@@ -620,7 +620,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :document
               :eventBus
               :expansion="expansion"
-              :navigationHref
               :options
               :responses="operation.responses"
               :scrollTargetId="scrollTargetId"
@@ -636,7 +635,6 @@ const { level: headingLevel } = useDocumentOutline('operation')
                 :document
                 :eventBus
                 :expansion="expansion"
-                :navigationHref
                 :options
                 :path
                 :scrollTargetId="scrollTargetId"

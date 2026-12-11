@@ -1,8 +1,9 @@
+import { NAVIGATION_URLS } from '@scalar/blocks/operation'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { TraversedOperation, TraversedWebhook } from '@scalar/workspace-store/schemas/navigation'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 
 import OperationsListItem from './OperationsListItem.vue'
 
@@ -206,7 +207,10 @@ describe('OperationsListItem', () => {
     const operation = createMockOperation()
 
     const wrapper = mount(OperationsListItem, {
-      props: { operation, eventBus: null, navigationHref: (id: string): string => `/reference/${id}` },
+      global: {
+        provide: { [NAVIGATION_URLS]: shallowRef(new Map([[operation.id, '/reference/test-operation-1']])) },
+      },
+      props: { operation, eventBus: null },
     })
 
     expect(wrapper.find('a.endpoint').attributes('href')).toBe('/reference/test-operation-1')

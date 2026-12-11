@@ -50,7 +50,6 @@ const {
       | 'modelsSectionLabel'
     >
     eventBus: WorkspaceEventBus
-    navigationHref?: (id: string) => string
     level?: number
   } & SchemaRenderingProps
 >()
@@ -124,7 +123,6 @@ const resolvedEntries = computed(() =>
       :isCollapsed="!expandedItems[entry.id]"
       :layout="options.layout"
       :level="level"
-      :navigationHref
       :options="options"
       :scrollTargetId="scrollTargetId"
       :specificationExtension="specificationExtension" />
@@ -138,7 +136,6 @@ const resolvedEntries = computed(() =>
       :isCollapsed="!expandedItems[entry.id]"
       :layout="options.layout"
       :moreThanOneTag="entries.filter(isTag).length > 1"
-      :navigationHref
       :nested="options.layout === 'classic' && level !== 0"
       :tag="entry">
       <template v-if="entry.children?.length">
@@ -149,7 +146,6 @@ const resolvedEntries = computed(() =>
           :expandedItems="expandedItems"
           :expansion="expansion"
           :level="level + 1"
-          :navigationHref
           :options="options"
           :scrollTargetId="scrollTargetId"
           :specificationExtension="specificationExtension" />
@@ -164,7 +160,6 @@ const resolvedEntries = computed(() =>
       :expandedItems="expandedItems"
       :expansion="expansion"
       :level="level + 1"
-      :navigationHref
       :options="options"
       :scrollTargetId="scrollTargetId"
       :specificationExtension="specificationExtension" />
@@ -184,7 +179,6 @@ const resolvedEntries = computed(() =>
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="level + 1"
-        :navigationHref
         :options="options"
         :scrollTargetId="scrollTargetId"
         :specificationExtension="specificationExtension" />
@@ -206,7 +200,6 @@ const resolvedEntries = computed(() =>
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="level + 1"
-        :navigationHref
         :options="options"
         :scrollTargetId="scrollTargetId"
         :specificationExtension="specificationExtension" />

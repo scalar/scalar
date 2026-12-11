@@ -342,7 +342,6 @@ const isOpeningClient = computed<boolean>(
             :document
             :eventBus
             :expansion="expansion"
-            :navigationHref
             :options
             :responses="operation.responses"
             :scrollTargetId="scrollTargetId"
@@ -359,7 +358,6 @@ const isOpeningClient = computed<boolean>(
             :document
             :eventBus
             :expansion="expansion"
-            :navigationHref
             :options
             :path
             :scrollTargetId="scrollTargetId"

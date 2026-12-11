@@ -100,7 +100,6 @@ const {
     expandedItems: Record<string, boolean>
     /** The event bus for the handling all events. */
     eventBus: WorkspaceEventBus
-    navigationHref?: (id: string) => string
     /**
      * Makes the prompt Open in hands the apps for each operation and webhook, for a host that
      * publishes a page of its own for them (see `openInPrompt` on the operation).
@@ -215,7 +214,6 @@ function getPathValue(
         :isCollapsed="!expandedItems[entry.id]"
         :isWebhook="isWebhook(entry)"
         :method="entry.method"
-        :navigationHref
         :onResponseLinkNavigate="navigateResponseLink"
         :openInPrompt="openInPrompt?.(entry)"
         :options="options"
@@ -243,7 +241,6 @@ function getPathValue(
       :isCollapsed="!expandedItems[entry.id]"
       :layout="options.layout"
       :moreThanOneTag="entries.filter(isTag).length > 1"
-      :navigationHref
       :nested="insideTagContainer"
       :tag="entry">
       <template v-if="'children' in entry && entry.children?.length">
@@ -258,7 +255,6 @@ function getPathValue(
           :expansion="expansion"
           :insideTagContainer="true"
           :level="level + 1"
-          :navigationHref
           :openInPrompt
           :options
           :scrollTargetId="scrollTargetId"
@@ -292,7 +288,6 @@ function getPathValue(
         :expansion="expansion"
         :insideTagContainer="insideTagContainer"
         :level="level + 1"
-        :navigationHref
         :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
@@ -322,7 +317,6 @@ function getPathValue(
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="level + 1"
-        :navigationHref
         :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
