@@ -108,14 +108,16 @@ const dependencies = computed(() =>
       :scrollTargetId
       :specificationExtension>
       <template #label>
-        <template
-          v-for="(part, index) in dependencyLabelParts"
-          :key="index">
-          <span
-            v-if="index"
-            class="font-code text-c-1"
-            >{{ name }}</span>{{ part }}
-        </template>
+        <span class="text-c-2 font-normal">
+          <template
+            v-for="(part, index) in dependencyLabelParts"
+            :key="index">
+            <span
+              v-if="index"
+              class="font-code text-c-1 font-bold"
+              >{{ name }}</span>{{ part }}
+          </template>
+        </span>
       </template>
     </SchemaConstraint>
   </div>

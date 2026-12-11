@@ -16,6 +16,7 @@ import { useLocalization } from './localization'
 import Schema from './Schema.vue'
 import SchemaGutterToggle from './SchemaGutterToggle.vue'
 import SchemaRailPanel from './SchemaRailPanel.vue'
+import SchemaRequiredProperties from './SchemaRequiredProperties.vue'
 import type { SchemaOptions, SchemaRenderingProps } from './types'
 
 const {
@@ -83,9 +84,10 @@ const views = computed(() =>
 )
 </script>
 <template>
-  <div class="relative py-1 text-sm">
+  <div
+    class="relative grid grid-cols-[minmax(0,1fr)] py-[var(--schema-row-pad,6px)] text-sm">
     <SchemaGutterToggle
-      class="absolute start-[calc(0px_-_var(--schema-toggle-half,12px)_-_var(--schema-gutter,16px))] top-3.5 -translate-y-1/2"
+      class="absolute start-[calc(0px_-_var(--schema-toggle-half,12px)_-_var(--schema-gutter,16px))] top-2.5 z-[1] col-start-1 row-start-1 -translate-y-1/2 print:hidden"
       :fallbackLabel="label"
       :nameId="labelId"
       :open
@@ -94,46 +96,32 @@ const views = computed(() =>
       @toggle="toggle" />
     <span
       :id="labelId"
-      class="text-c-2 block min-h-5 cursor-pointer text-left leading-5 wrap-anywhere"
+      class="text-c-1 col-start-1 row-start-1 min-h-5 cursor-pointer text-left leading-5 font-bold wrap-anywhere"
       @click="toggle">
       <slot name="label">{{ label }}</slot>
     </span>
     <SchemaRailPanel
       v-if="open"
       :id="panelId"
-      class="-ms-[var(--schema-gutter,16px)] ps-[calc(var(--schema-gutter,16px)*2)]!"
+      class="mt-1.5 mb-0.5"
       closeOnRail
       :depth="depth + 1"
       @close="toggle">
-      <p
+      <SchemaRequiredProperties
         v-if="requiredProperties !== undefined"
-        class="text-c-2 py-1">
-        {{
-          requiredProperties.length
-            ? translate('schema.requiredProperties', {
-                names: requiredProperties.join(', '),
-              })
-            : translate('schema.noAdditionalConstraint')
-        }}
-      </p>
+        :names="requiredProperties" />
       <div
         v-for="(branch, index) in views"
         :key="branch.key"
-        :class="{ 'mt-3': index > 0 }">
+        :class="{ 'mt-1': index > 0 }">
         <p
           v-if="branch.label"
-          class="text-c-1 py-1 font-medium">
+          class="text-c-2 text-xs leading-4 font-medium">
           {{ branch.label }}
         </p>
-        <p
+        <SchemaRequiredProperties
           v-if="branch.required?.length"
-          class="text-c-2 py-1">
-          {{
-            translate('schema.requiredProperties', {
-              names: branch.required.join(', '),
-            })
-          }}
-        </p>
+          :names="branch.required" />
         <p
           v-if="branch.cyclic"
           class="text-c-2 py-1">
