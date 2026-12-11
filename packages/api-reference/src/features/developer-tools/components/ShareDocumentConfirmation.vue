@@ -4,7 +4,7 @@ import { ScalarModal, type ModalState } from '@scalar/components/modal'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { safeRun } from '@scalar/helpers/types/safe-run'
 import { ScalarIconFileText } from '@scalar/icons'
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 
 import { useLocalization } from '@/features/localization'
 
@@ -14,6 +14,7 @@ const { state, document } = defineProps<{
 }>()
 const emit = defineEmits<{ confirm: [] }>()
 const { translate } = useLocalization()
+const descriptionId = useId()
 // Keep the translated sentence intact while rendering the brand as a safe link.
 const descriptionParts = computed(() =>
   translate('developerTools.confirmShareDescription').split('Scalar'),
@@ -38,8 +39,8 @@ const confirm = (): void => {
 
 <template>
   <ScalarModal
-    bodyClass="p-5 pt-4 overflow-y-auto"
-    class="[&_.scalar-modal-header]:px-5 [&_.scalar-modal-header]:pt-5 [&_.scalar-modal-header]:text-lg"
+    :aria-describedby="descriptionId"
+    bodyClass="overflow-y-auto"
     size="xs"
     :state
     :title="translate('developerTools.confirmShareTitle')">
@@ -59,7 +60,9 @@ const confirm = (): void => {
           >
         </span>
       </div>
-      <p class="text-c-2">
+      <p
+        :id="descriptionId"
+        class="text-c-2">
         <template
           v-for="(part, index) in descriptionParts"
           :key="index">

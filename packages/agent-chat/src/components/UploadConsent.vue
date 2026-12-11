@@ -4,12 +4,15 @@ import { ScalarModal, useModal } from '@scalar/components/modal'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { safeRun } from '@scalar/helpers/types/safe-run'
 import { ScalarIconFileText } from '@scalar/icons'
-import { computed, watch } from 'vue'
+import { computed, useId, watch } from 'vue'
+
+import { URLS } from '@/consts/urls'
 
 import { useState } from '@/state/state'
 
 const { uploadConsent, uploadState, terms, mode } = useState()
 const modal = useModal()
+const descriptionId = useId()
 const confirm = (): void => {
   if (mode === 'preview') {
     terms.accept()
@@ -42,8 +45,8 @@ watch(
 
 <template>
   <ScalarModal
-    bodyClass="p-5 pt-4 overflow-y-auto"
-    class="[&_.scalar-modal-header]:px-5 [&_.scalar-modal-header]:pt-5 [&_.scalar-modal-header]:text-lg"
+    :aria-describedby="descriptionId"
+    bodyClass="overflow-y-auto"
     size="xs"
     :state="modal"
     title="Upload API description?"
@@ -62,7 +65,9 @@ watch(
           >
         </span>
       </div>
-      <p class="text-c-2">
+      <p
+        :id="descriptionId"
+        class="text-c-2">
         Ask AI uploads this API description to
         <a
           class="underline"
@@ -72,6 +77,26 @@ watch(
           >Scalar</a
         >. Anyone with the link can access it. It is automatically deleted after
         7 days.
+      </p>
+      <p
+        v-if="mode === 'preview' && !terms.accepted.value"
+        class="text-c-2 mt-2">
+        By continuing, you agree to Scalar’s
+        <a
+          class="underline"
+          :href="URLS.TERMS_AND_CONDITIONS"
+          rel="noopener noreferrer"
+          target="_blank"
+          >Terms</a
+        >
+        and
+        <a
+          class="underline"
+          :href="URLS.PRIVACY_POLICY"
+          rel="noopener noreferrer"
+          target="_blank"
+          >Privacy Policy</a
+        >.
       </p>
       <div class="mt-5 flex flex-wrap justify-end gap-2">
         <ScalarButton

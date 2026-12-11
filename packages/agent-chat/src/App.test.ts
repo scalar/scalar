@@ -374,6 +374,79 @@ describe('App', () => {
     expect(urls.some((url) => url.includes('/upload/'))).toBe(false)
   })
 
+  it('lets an agent-key user send a question after declining to upload the local description', async () => {
+    const keyDocument = { openapi: '3.1.0', info: { title: 'Key API', version: '1' }, paths: {} }
+    const metadata = {
+      id: 'key-api',
+      namespace: 'key',
+      slug: 'api',
+      title: 'Key API',
+      currentVersion: '1',
+      logoUrl: null,
+    }
+    const uploads: string[] = []
+    const chatRequests: unknown[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) => {
+      const endpoint = new URL(String(url))
+      switch (endpoint.pathname) {
+        case '/core/share/upload/apis':
+          uploads.push(String(options?.body))
+          return Promise.resolve(new Response(null, { status: 400 }))
+        case '/vector/registry/documents':
+          return Promise.resolve(Response.json({ documents: [metadata] }))
+        case '/vector/registry/document/key/api':
+          return Promise.resolve(Response.json(metadata))
+        case '/@key/apis/api/latest':
+          return Promise.resolve(Response.json(keyDocument))
+        case '/vector/openapi/chat': {
+          const { registryDocuments, messages } = JSON.parse(String(options?.body))
+          chatRequests.push({
+            documents: registryDocuments.map(({ namespace, slug }: { namespace: string; slug: string }) => ({
+              namespace,
+              slug,
+            })),
+            parts: messages.at(-1).parts,
+          })
+          return Promise.resolve(
+            new Response('data: [DONE]\n\n', {
+              headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+            }),
+          )
+        }
+        default:
+          return Promise.resolve(Response.json({ results: [] }))
+      }
+    })
+    const wrapper = mount(App, {
+      props: {
+        ...props,
+        mode: 'full',
+        getAgentKey: () => 'test-key',
+        getActiveDocumentJson: () =>
+          JSON.stringify({
+            openapi: '3.1.0',
+            info: { title: 'Local API', version: '2' },
+            paths: {},
+          }),
+        submittedQuestion: ref({ text: 'Explain this API' }),
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Key API')
+
+    await clickConfirmation('Cancel')
+    expect(chatRequests).toStrictEqual([])
+
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(chatRequests).toStrictEqual([
+      { documents: [{ namespace: 'key', slug: 'api' }], parts: [{ type: 'text', text: 'Explain this API' }] },
+    ])
+    expect(uploads).toStrictEqual([])
+    expect(document.querySelector('dialog[open]')).toBeNull()
+  })
+
   it('requires only upload confirmation for a first-time visitor', async () => {
     const requests: string[] = []
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {

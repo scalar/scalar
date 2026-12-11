@@ -24,6 +24,7 @@ const {
   prefilledMessage,
   submittedQuestion,
   hideAddApi,
+  visible = true,
 } = defineProps<{
   registryDocuments: RegistryDocument[]
   registryUrl: string
@@ -42,6 +43,8 @@ const {
   /** Takes precedence over `prefilledMessage` and sends once the chat and its API context are ready. */
   submittedQuestion?: Readonly<Ref<SubmittedQuestion | undefined>>
   hideAddApi?: boolean
+  /** Whether the chat is visible and can present upload confirmation. */
+  visible?: boolean
 }>()
 
 defineEmits<{
@@ -77,7 +80,9 @@ defineExpose<ChatExposed>({
 </script>
 
 <template>
-  <Chat @uploadApi="$emit('uploadApi')" />
+  <Chat
+    :visible
+    @uploadApi="$emit('uploadApi')" />
 </template>
 
 <style scoped></style>

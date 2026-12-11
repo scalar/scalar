@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
 import { initializeWorkspaceEventHandlers } from '@scalar/api-client/v2/workspace-events'
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import { useAgentKeyDocuments } from '@/hooks/use-agent-key-documents'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
@@ -13,6 +13,8 @@ import {
 import { useState } from '@/state/state'
 import Layout from '@/views/Layout.vue'
 import Settings from '@/views/Settings/Settings.vue'
+
+const { visible } = defineProps<{ visible: boolean }>()
 
 defineEmits<{
   (e: 'uploadApi'): void
@@ -28,6 +30,9 @@ const {
   mode,
   addDocument,
   getActiveDocumentJson,
+  uploadConsent,
+  uploadState,
+  uploadedTmpDocumentUrl,
 } = useState()
 
 const clientModalRef = useTemplateRef<HTMLElement>('clientModal')
@@ -73,9 +78,25 @@ onMounted(async () => {
 })
 
 const { uploadTempDocument } = useUploadTmpDocument()
-if (getActiveDocumentJson) {
-  void uploadTempDocument(getActiveDocumentJson(), true)
-}
+// A source change recreates this session even while the reference drawer is closed.
+watch(
+  () => visible,
+  (isVisible) => {
+    if (!isVisible) {
+      uploadConsent.respond(false)
+      return
+    }
+
+    if (
+      getActiveDocumentJson &&
+      !uploadState.value &&
+      !uploadedTmpDocumentUrl.value
+    ) {
+      void uploadTempDocument(getActiveDocumentJson(), true)
+    }
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => {
   void chat.stop()
 })

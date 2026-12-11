@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ScalarButton } from '@scalar/components/button'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarLoading } from '@scalar/components/loading'
 import { ScalarTooltip } from '@scalar/components/tooltip'
@@ -136,7 +135,9 @@ const handleSubmit = (): void => {
   }
 
   cancelSubmittedQuestion()
-  if (uploadState.value?.type === 'cancelled') {
+  // Full-mode sessions with an agent key already have API context they can use.
+  const canUseAgentKey = state.mode === 'full' && !!state.getAgentKey?.()
+  if (uploadState.value?.type === 'cancelled' && !canUseAgentKey) {
     requestUpload()
     return
   }
@@ -156,16 +157,11 @@ const chatError = useChatError()
 <template>
   <UploadConsent />
   <div class="actionContainer">
-    <ScalarButton
-      v-if="uploadState?.type === 'error' && state.uploadConsent.document.value"
-      class="m-2"
-      variant="outlined"
-      @click="requestUpload">
-      Try upload again
-    </ScalarButton>
     <UploadSection
       v-if="showUploadStatus || hasPendingDocuments"
-      :uploadState="uploadState ?? { type: 'loading' }" />
+      :canRetry="!!state.uploadConsent.document.value"
+      :uploadState="uploadState ?? { type: 'loading' }"
+      @retry="requestUpload" />
     <ErrorMessageMessage
       v-if="chatError"
       :error="chatError" />
