@@ -252,8 +252,12 @@ describe('async-api-schema-resources', () => {
     const prepare = async (
       files: Record<string, string>,
       exec: LoaderPlugin['exec'] = (uri) =>
-        Promise.resolve(Object.hasOwn(files, uri) ? { ok: true, data: files[uri]!, raw: files[uri]! } : { ok: false }),
-    ): Promise<{ requested: string[]; user: unknown; account: unknown }> => {
+        Promise.resolve(Object.hasOwn(files, uri) ? { ok: true, data: undefined, raw: files[uri]! } : { ok: false }),
+    ): Promise<{
+      requested: string[]
+      user: ReturnType<typeof resolveAsyncApiSchema>
+      account: ReturnType<typeof resolveAsyncApiSchema>
+    }> => {
       const requested: string[] = []
       const server = await createServerWorkspaceStore({
         mode: 'ssr',
@@ -308,8 +312,9 @@ describe('async-api-schema-resources', () => {
       ['rejects', (): ReturnType<LoaderPlugin['exec']> => Promise.reject(new Error('Timed out'))],
     ])('marks schema resources as failed when the supplied loader %s', async (_, exec) => {
       const { requested, user: userSchema, account } = await prepare({}, exec)
-      expect(userSchema).toMatchObject({ resources: { origin, files: {}, failed: true } })
-      expect(account).toMatchObject({ resources: { origin, files: {}, failed: true } })
+      assert(userSchema?.kind === 'source' && account?.kind === 'source')
+      expect(userSchema.resources).toStrictEqual({ origin, files: {}, failed: true })
+      expect(account.resources).toStrictEqual({ origin, files: {}, failed: true })
       expect(requested).toContain('https://example.test/types/user.proto')
       expect(requested).toContain('https://example.test/schemas/user.raml')
     })
@@ -331,9 +336,9 @@ describe('async-api-schema-resources', () => {
       })
       const loaded = server.getResolvedDocument('test')
       assert(loaded && isAsyncApiDocument(loaded))
-      expect(resolveAsyncApiSchema(getResolvedAsyncApiRef(loaded.components)?.schemas?.User)).toMatchObject({
-        resources: { origin: '/', files: {}, failed: true },
-      })
+      const resource = resolveAsyncApiSchema(getResolvedAsyncApiRef(loaded.components)?.schemas?.User)
+      assert(resource?.kind === 'source')
+      expect(resource.resources).toStrictEqual({ origin: '/', files: {}, failed: true })
     })
   })
 

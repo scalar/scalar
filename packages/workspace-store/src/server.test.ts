@@ -17,6 +17,7 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWorkspaceStore } from '@/client'
 import { getPathItemOperation } from '@/helpers/for-each-path-item-operation'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
+import { getResolvedSecurityScheme } from '@/helpers/get-resolved-security-scheme'
 import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas'
 import { extensions } from '@/schemas/extensions'
 import type { TraversedDocument, TraversedEntry } from '@/schemas/navigation'
@@ -238,6 +239,9 @@ describe('create-server-store', () => {
       'resolves undefined': () => Promise.resolve(undefined as never),
       'resolves null': () => Promise.resolve(null as never),
       'resolves a string': () => Promise.resolve('not a result' as never),
+      'omits parsed data': () => Promise.resolve({ ok: true, raw: '' } as never),
+      'omits raw text': () => Promise.resolve({ ok: true, data: loadingDocument } as never),
+      'returns non-string raw text': () => Promise.resolve({ ok: true, data: loadingDocument, raw: 42 } as never),
     }
 
     beforeEach(() => {
@@ -278,6 +282,118 @@ describe('create-server-store', () => {
       ])
       expect(fetchUrls).not.toHaveBeenCalled()
       expect(readFiles).not.toHaveBeenCalled()
+    })
+
+    it('resolves nested references independently when two documents share a cached path item', async () => {
+      const requested: string[] = []
+      const schema = { type: 'string' }
+      const cachedPathItem = {
+        get: {
+          responses: {
+            '200': {
+              description: 'OK',
+              content: { 'application/json': { schema: { $ref: './pet.json' } } },
+            },
+          },
+        },
+      }
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [],
+        documentLoading: {
+          loaders: [
+            fixedLoader(
+              'https://example.com/',
+              { 'https://example.com/pets.json': cachedPathItem, 'https://example.com/pet.json': schema },
+              requested,
+            ),
+          ],
+        },
+      })
+
+      for (const name of ['first', 'second']) {
+        await store.addDocument({
+          name,
+          document: { ...loadingDocument, paths: { '/pets': { $ref: 'https://example.com/pets.json' } } },
+        })
+        const document = store.getResolvedDocument(name)
+        assert(document && isOpenApiDocument(document))
+        const operation = getResolvedRef(getResolvedRef(document.paths?.['/pets'])?.get)
+        const response = getResolvedRef(operation?.responses?.['200'])
+        expect(getRaw(getResolvedRef(response?.content?.['application/json']?.schema))).toStrictEqual(schema)
+      }
+
+      expect(cachedPathItem.get.responses['200'].content['application/json'].schema.$ref).toBe('./pet.json')
+      expect(requested).toStrictEqual([
+        'https://example.com/pets.json',
+        'https://example.com/pet.json',
+        'https://example.com/pets.json',
+        'https://example.com/pet.json',
+      ])
+    })
+
+    it('accepts a resolved document proxy from a loader', async () => {
+      const source = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'source', document: loadingDocument }],
+      })
+      const data = source.getResolvedDocument('source')
+      const url = 'https://example.com/openapi.json'
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'loaded', url }],
+        documentLoading: { loaders: [fixedLoader(url, { [url]: data }, [])] },
+      })
+
+      expect(store.getWorkspace().documents.loaded?.info.title).toBe(loadingDocument.info.title)
+    })
+
+    it('uses the final retrieval URL as the base for relative references', async () => {
+      const url = 'https://example.com/openapi.json'
+      const retrievalUrl = 'https://example.com/redirected/openapi.json'
+      const data = { ...loadingDocument, paths: { '/pets': { $ref: './pets.json' } } }
+      const requested: string[] = []
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'api', url }],
+        documentLoading: {
+          loaders: [
+            {
+              type: 'loader',
+              validate: (location) => location === url,
+              exec: () => Promise.resolve({ ok: true, data, raw: JSON.stringify(data), retrievalUrl }),
+            },
+            fixedLoader(
+              'https://example.com/redirected/',
+              { 'https://example.com/redirected/pets.json': { get: { summary: 'List pets' } } },
+              requested,
+            ),
+          ],
+        },
+      })
+
+      const document = store.getResolvedDocument('api')
+      assert(document && isOpenApiDocument(document))
+      expect(getResolvedRef(getResolvedRef(document.paths?.['/pets'])?.get)?.summary).toBe('List pets')
+      expect(requested).toStrictEqual(['https://example.com/redirected/pets.json'])
+    })
+
+    it('keeps an external reference when the supplied fetch loader receives an empty response', async () => {
+      const ref = 'https://example.com/pets.json'
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'api', document: { ...loadingDocument, paths: { '/pets': { $ref: ref } } } }],
+        documentLoading: { loaders: [fetchUrls({ fetch: async () => new Response('') })] },
+      })
+
+      const document = getRaw(store.getResolvedDocument('api'))
+      assert(document && isOpenApiDocument(document))
+      expect(document.paths?.['/pets']).toStrictEqual({ $ref: ref })
     })
 
     it('skips documents that no supplied loader accepts or loads, without falling back to the built-in loaders', async () => {
@@ -357,7 +473,13 @@ describe('create-server-store', () => {
         },
       })
 
-      expect(JSON.stringify(getRaw(store.getResolvedDocument('api')))).toContain('X-Key')
+      const document = store.getResolvedDocument('api')
+      assert(document && isOpenApiDocument(document))
+      expect(getResolvedSecurityScheme(document.components?.securitySchemes?.[key])).toStrictEqual({
+        type: 'apiKey',
+        in: 'header',
+        name: 'X-Key',
+      })
       expect(requested).toStrictEqual(['https://example.com/auth.json'])
       expect(fetchUrls).not.toHaveBeenCalled()
     })
@@ -387,7 +509,7 @@ describe('create-server-store', () => {
                   }
                   return Promise.resolve(
                     value.endsWith('.py')
-                      ? { ok: true, data: source, raw: source }
+                      ? { ok: true, data: undefined, raw: source }
                       : { ok: true, data: document, raw: JSON.stringify(document) },
                   )
                 },
@@ -431,9 +553,10 @@ describe('create-server-store', () => {
           },
         })
 
-        // The upgrade bundle preserves external references for the client to resolve on demand.
-        expect(Object.keys(store.getWorkspace().documents)).toStrictEqual(['api'])
-        expect(JSON.stringify(getRaw(store.getResolvedDocument('api')))).toContain('./pets.json')
+        // The upgrade bundle preserves external path items for the client to resolve on demand.
+        const document = getRaw(store.getResolvedDocument('api'))
+        assert(document && isOpenApiDocument(document))
+        expect(document.paths?.['/pets']).toStrictEqual({ $ref: './pets.json' })
         expect(requested).toStrictEqual(['https://example.com/openapi.json'])
         expect(fetchUrls).not.toHaveBeenCalled()
       },
@@ -478,8 +601,14 @@ describe('create-server-store', () => {
         },
       })
 
-      expect(Object.keys(store.getWorkspace().documents)).toStrictEqual(['api'])
-      expect(JSON.stringify(getRaw(store.getResolvedDocument('api')))).toContain(authored)
+      const resolved = getRaw(store.getResolvedDocument('api'))
+      assert(resolved && isOpenApiDocument(resolved))
+      if (reference === 'security requirement') {
+        expect(resolved.security).toStrictEqual([{ [authored]: [] }])
+        expect(resolved.components?.securitySchemes?.[authored]).toBeUndefined()
+      } else {
+        expect(resolved.paths?.['/pets']).toStrictEqual({ $ref: authored })
+      }
       expect(requested.includes(target)).toBe(failure !== 'throws while validating')
       expect(fetchUrls).not.toHaveBeenCalled()
     })
@@ -544,7 +673,65 @@ describe('create-server-store', () => {
       expect(requested).toStrictEqual(['https://example.com/openapi.json'])
     })
 
-    it.each(['rejects', 'throws while validating'])(
+    it('stops at the first matching loader when it reports a failure', async () => {
+      const exec = vi.fn(failures.rejects!)
+      const store = await createServerWorkspaceStore({
+        mode: 'ssr',
+        baseUrl: '/docs',
+        documents: [{ name: 'api', url: 'https://example.com/openapi.json' }],
+        documentLoading: {
+          loaders: [
+            { type: 'loader', validate: () => true, exec: () => Promise.resolve({ ok: false }) },
+            { type: 'loader', validate: () => true, exec },
+          ],
+        },
+      })
+
+      expect(store.getWorkspace().documents).toStrictEqual({})
+      expect(exec).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['throws while validating', 'Loader validate failed'],
+      ['rejects', 'Loader exec failed'],
+      ['returns an invalid result', 'Loader returned an invalid raw field'],
+    ])('redacts credentials and payloads from diagnostics when a loader %s', async (failure, message) => {
+      const url = 'https://user:password@example.com/openapi.json?signature=secret#fragment'
+      const payload = { headers: { authorization: 'secret' }, body: 'private API description' }
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        await createServerWorkspaceStore({
+          mode: 'ssr',
+          baseUrl: '/docs',
+          documents: [{ name: 'api', url }],
+          documentLoading: {
+            loaders: [
+              {
+                type: 'loader',
+                validate: () => {
+                  if (failure === 'throws while validating') {
+                    throw new Error(JSON.stringify(payload))
+                  }
+                  return true
+                },
+                exec: () =>
+                  failure === 'rejects'
+                    ? Promise.reject(new Error(JSON.stringify(payload)))
+                    : Promise.resolve({ ok: true, data: payload, raw: payload } as never),
+              },
+            ],
+          },
+        })
+        expect(warn.mock.calls).toStrictEqual([
+          [`${message} for "https://example.com/openapi.json"`],
+          ['Failed to load document "api"'],
+        ])
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
+    it.each(['rejects', 'throws while validating', 'omits raw text', 'returns non-string raw text'])(
       'keeps a code sample reference whose loader %s',
       async (failure) => {
         const sample = 'https://example.com/sample.py'
@@ -569,7 +756,7 @@ describe('create-server-store', () => {
                 },
                 exec: (value) =>
                   value === sample
-                    ? failures.rejects!()
+                    ? failures[failure]!()
                     : Promise.resolve({ ok: true, data: document, raw: JSON.stringify(document) }),
               },
             ],

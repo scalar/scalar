@@ -6,12 +6,7 @@ import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { parseJsonPointerSegments } from '@scalar/helpers/json/parse-json-pointer-segments'
 import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObjectLike } from '@scalar/helpers/object/is-object'
-import {
-  type LoaderPlugin,
-  type ResolveResult,
-  bundle,
-  extensions as bundleExtensions,
-} from '@scalar/json-magic/bundle'
+import { type LoaderPlugin, bundle, extensions as bundleExtensions } from '@scalar/json-magic/bundle'
 import { fetchUrls, readFiles } from '@scalar/json-magic/bundle/plugins/node'
 import { escapeJsonPointer } from '@scalar/json-magic/helpers/escape-json-pointer'
 import { unescapeJsonPointer } from '@scalar/json-magic/helpers/unescape-json-pointer'
@@ -37,6 +32,7 @@ import { createChunkWriter } from '@/helpers/create-chunk-writer'
 import { deepClone } from '@/helpers/deep-clone'
 import { encodeChunkName } from '@/helpers/encode-chunk-name'
 import { forEachPathItemOperation, getResolvedPathItem } from '@/helpers/for-each-path-item-operation'
+import { formatLoadLocation } from '@/helpers/format-load-location'
 import { keyOf } from '@/helpers/general'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { mergeObjects } from '@/helpers/merge-object'
@@ -100,24 +96,23 @@ type DocumentLoading =
        * The store then fetches and reads nothing itself: URL and file documents, external
        * references, URI security requirements, code sample sources and AsyncAPI schema resources
        * all go through the first loader whose `validate` accepts the location. Only plugins with
-       * `type: 'loader'` are used. An empty array disables external loading. External references
-       * to other documents are loaded only where the store bundles them: OpenAPI 3.2 documents.
-       * OpenAPI 2.0 and 3.0 documents keep them for the client to resolve, and the server store does
-       * not load the external `$ref`s of OpenAPI 3.1 or AsyncAPI documents at all; code sample
-       * sources and AsyncAPI schema resources are still loaded.
+       * `type: 'loader'` are used. An empty array disables external loading. The store bundles
+       * external references in OpenAPI 3.2 and can load external parameters during OpenAPI 2.0
+       * upgrades to identify and convert body or form parameters. External path items in OpenAPI
+       * 2.0 and 3.0 stay lazy. External `$ref`s in OpenAPI 3.1 and AsyncAPI remain unresolved on
+       * the server. Code sample sources and AsyncAPI schema resources are still loaded.
        *
-       * The built-in private-network block and `basePath` confinement do not apply: these loaders
+       * The built-in private-network block and `basePath` confinement do not apply. These loaders
        * are responsible for any network and file rules.
        *
-       * `exec` resolves `{ ok: true, data, raw }` with the parsed content in `data` and the source
-       * text in `raw`, or `{ ok: false }` when the location cannot be loaded. Code sample sources
-       * and AsyncAPI schema resources call it with `{ parseAs: 'text' }` and read the text from
-       * `raw`. A `validate` that throws counts as that loader not accepting the location, so the
-       * next loader is tried. A load fails when no loader accepts the location, or when the
-       * accepting loader resolves `{ ok: false }` or anything that is not a result, or throws or
-       * rejects: the document is skipped, the reference stays unresolved, or the schema resources
-       * are marked as failed, and a thrown error or invalid result is logged. To make a refusal
-       * final, supply a single loader or make each `validate` total.
+       * If `validate` returns `false` or throws, the next loader is tried. To refuse a location,
+       * have the first matching loader return `true` from `validate` and `{ ok: false }` from
+       * `exec`. The first matching loader's result is final for that load.
+       *
+       * A successful `exec` returns `{ ok: true, data, raw }` with a string `raw` and defined
+       * parsed `data`. Code sample sources and AsyncAPI schema resources use `{ parseAs: 'text' }`
+       * and can return `data: undefined`. The wrapper warns about thrown errors, rejections,
+       * and invalid results with a location stripped of URL credentials, query strings, and fragments.
        */
       loaders: readonly LoaderPlugin[]
     }
@@ -400,32 +395,51 @@ type DocumentLoaders = {
 }
 
 /**
- * Makes a caller's loader fail the way the built-in loaders do: they never throw, they resolve
- * `{ ok: false }`. The bundler does not guard `exec` or check its result, so without this a
- * rejection (a timeout, say) would drop the whole document at some load sites and only mark a
- * failure at others.
+ * Treat malformed custom loader results as failed loads so references remain available for retry.
+ * Copy parsed results because bundling rewrites references in place, and callers may cache them.
  */
 const failSafeLoader = (loader: LoaderPlugin): LoaderPlugin => ({
   type: 'loader',
   validate: (value) => {
     try {
       return loader.validate(value)
-    } catch (error) {
-      console.warn(`Loader failed to validate "${value}"`, error)
+    } catch {
+      console.warn(`Loader validate failed for ${JSON.stringify(formatLoadLocation(value))}`)
       return false
     }
   },
   exec: async (value, options) => {
     try {
       const result: unknown = await loader.exec(value, options)
-      if (isObjectLike(result) && typeof result.ok === 'boolean') {
-        return result as ResolveResult
+      if (!isObjectLike(result) || typeof result.ok !== 'boolean') {
+        console.warn(`Loader returned an invalid result for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
       }
-      console.warn(`Loader returned an invalid result for "${value}"`, result)
-    } catch (error) {
-      console.warn(`Failed to load "${value}"`, error)
+      if (!result.ok) {
+        return typeof result.status === 'number' ? { ok: false, status: result.status } : { ok: false }
+      }
+
+      const { raw, data, retrievalUrl } = result
+      if (typeof raw !== 'string') {
+        console.warn(`Loader returned an invalid raw field for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
+      }
+      const textLoad = options?.parseAs === 'text'
+      if (!textLoad && data === undefined) {
+        console.warn(`Loader returned an invalid data field for ${JSON.stringify(formatLoadLocation(value))}`)
+        return { ok: false }
+      }
+
+      return {
+        ok: true,
+        raw,
+        data: textLoad ? data : deepClone(data),
+        ...(typeof retrievalUrl === 'string' ? { retrievalUrl } : {}),
+      }
+    } catch {
+      console.warn(`Loader exec failed for ${JSON.stringify(formatLoadLocation(value))}`)
+      return { ok: false }
     }
-    return { ok: false }
   },
 })
 
