@@ -87,7 +87,7 @@ describe('Operation', () => {
         const labelId = button.attributes('aria-labelledby')
         return responses.find(`[id="${labelId}"]`).text() === 'Links'
       })
-      expect(linksToggle).toBeDefined()
+      expect(linksToggle?.attributes('aria-expanded')).toBe('false')
       await linksToggle?.trigger('click')
 
       const link = wrapper.get('a[href="/guides/catalog#catalog%2FGET%2Fstars"]')

@@ -188,6 +188,7 @@ onScopeDispose(() => subscriptions.forEach((unsubscribe) => unsubscribe()))
         :expansion
         :isWebhook="false"
         :method
+        nativeResponseLinkNavigation
         :navigationHref
         :options
         :path
