@@ -1,0 +1,58 @@
+{
+  "name": "@scalar/angular",
+  "description": "Scalar API Reference for Angular applications",
+  "license": "MIT",
+  "author": "Scalar (https://github.com/scalar)",
+  "homepage": "https://github.com/scalar/scalar",
+  "bugs": "https://github.com/scalar/scalar/issues/new/choose",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scalar/scalar.git",
+    "directory": "packages/angular"
+  },
+  "keywords": [
+    "angular",
+    "api",
+    "documentation",
+    "openapi",
+    "scalar"
+  ],
+  "version": "0.0.0",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build": "ngc -p tsconfig.json",
+    "test": "pnpm build && vitest run",
+    "types:check": "ngc -p tsconfig.test.json --noEmit"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "files": [
+    "dist",
+    "style.css",
+    "CHANGELOG.md"
+  ],
+  "dependencies": {
+    "@scalar/api-reference": "workspace:*",
+    "@scalar/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/compiler": "catalog:*",
+    "@angular/compiler-cli": "catalog:*",
+    "@angular/core": "catalog:*",
+    "@angular/platform-browser": "catalog:*"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.2"
+  }
+}

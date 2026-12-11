@@ -138,6 +138,7 @@ export const baseConfigurationSchema = z.object({
   _integration: z
     .enum([
       'adonisjs',
+      'angular',
       'astro',
       'docusaurus',
       'dotnet',

@@ -3,50 +3,42 @@ import { ScalarIcon } from '@scalar/components/icon'
 import type { ApiReferenceConfiguration } from '@scalar/types/api-reference'
 import { computed } from 'vue'
 
-const props = defineProps<{
+const { integration } = defineProps<{
   integration: string | null
 }>()
 
-/** All available framework logos */
-const availableIntegrationIcons: Exclude<
-  ApiReferenceConfiguration['_integration'],
-  null | undefined | 'html'
->[] = [
-  'adonisjs',
-  'astro',
-  'dotnet',
-  'elysiajs',
-  'express',
-  'fastapi',
-  'fastify',
-  'go',
-  'hono',
-  'laravel',
-  'litestar',
-  'nestjs',
-  'nextjs',
-  'nitro',
-  'nuxt',
-  'platformatic',
-  'react',
-  'rust',
-  'svelte',
-]
+/** Framework logos available in ScalarIcon. */
+const availableIntegrationIcons = [
+  'Adonisjs',
+  'Astro',
+  'Dotnet',
+  'Elysiajs',
+  'Express',
+  'Fastapi',
+  'Fastify',
+  'Go',
+  'Hono',
+  'Laravel',
+  'Litestar',
+  'Nestjs',
+  'Nextjs',
+  'Nitro',
+  'Nuxt',
+  'Platformatic',
+  'React',
+  'Rust',
+  'Svelte',
+] satisfies Capitalize<
+  Exclude<ApiReferenceConfiguration['_integration'], null | undefined | 'html'>
+>[]
 
-/** Icon for the @scalar/api-reference integration the user is coming from */
 const integrationIcon = computed(() => {
-  const defaultIcon = 'Openapi' as const
-  const integration = props.integration?.toLocaleLowerCase()
+  const name = integration?.toLocaleLowerCase()
 
-  if (!integration) {
-    return defaultIcon
-  }
-
-  const capitalized = integration.charAt(0).toUpperCase() + integration.slice(1)
-
-  return availableIntegrationIcons.includes(integration as any)
-    ? (capitalized as Capitalize<(typeof availableIntegrationIcons)[number]>)
-    : defaultIcon
+  return (
+    availableIntegrationIcons.find((logo) => logo.toLowerCase() === name) ??
+    'Openapi'
+  )
 })
 </script>
 

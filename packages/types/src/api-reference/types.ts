@@ -407,6 +407,7 @@ export type BaseConfiguration = {
   /** Integration type identifier */
   _integration?:
     | 'adonisjs'
+    | 'angular'
     | 'astro'
     | 'docusaurus'
     | 'dotnet'
