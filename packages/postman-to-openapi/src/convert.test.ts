@@ -1087,6 +1087,41 @@ describe('convert', () => {
     ])
   })
 
+  it('keeps colons inside path segments literal', () => {
+    const collection: PostmanCollection = {
+      info: {
+        name: 'Test API',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [
+        {
+          name: 'Batch get operations',
+          request: {
+            method: 'POST',
+            url: { raw: 'https://api.example.com/v1/operations:batchGet' },
+          },
+        },
+        {
+          name: 'Cancel job',
+          request: {
+            method: 'POST',
+            url: {
+              raw: 'https://api.example.com/v1/jobs/:jobId:cancel',
+              variable: [{ key: 'jobId', value: '123' }],
+            },
+          },
+        },
+      ],
+    }
+
+    const result = convert(collection)
+
+    expect(Object.keys(result.paths ?? {})).toEqual(['/v1/operations:batchGet', '/v1/jobs/{jobId}:cancel'])
+    expect(result.paths?.['/v1/jobs/{jobId}:cancel']?.post?.parameters).toEqual([
+      expect.objectContaining({ name: 'jobId', in: 'path', required: true }),
+    ])
+  })
+
   it('handles paths with colons correctly when placing servers at operation level', () => {
     const collection: PostmanCollection = {
       info: {
@@ -1118,8 +1153,7 @@ describe('convert', () => {
     const result = convert(collection)
 
     // With multiple paths, the server for /api:v1/users should be at operation level
-    // The path will be normalized, so :v1 becomes {v1}, but the delimiter fix ensures
-    // that paths with colons don't break the operation key splitting
+    // The delimiter fix ensures that paths with colons do not break the operation key splitting
     const pathKeys = Object.keys(result.paths || {})
     expect(pathKeys.length).toBeGreaterThan(0)
 
