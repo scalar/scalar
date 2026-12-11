@@ -19,6 +19,11 @@ describe('_worker', () => {
       logLevel: 'error',
       experimental: { disableExperimentalWarning: true, disableDevRegistry: true, watch: false },
     })
+
+    // Initialize the mock servers within the setup timeout so the socket deadline measures message delivery.
+    const warmupResponse = await state.worker.fetch('/openapi.json')
+    expect(warmupResponse.status).toBe(200)
+    await warmupResponse.arrayBuffer()
   }, 60_000)
 
   afterAll(async () => {
