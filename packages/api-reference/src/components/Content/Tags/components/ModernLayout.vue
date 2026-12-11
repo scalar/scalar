@@ -23,7 +23,6 @@ const {
   moreThanOneTag: boolean
   isCollapsed: boolean
   eventBus: WorkspaceEventBus | null
-  navigationHref?: (id: string) => string
   /** Whether this tag sits inside a parent tag's container (drops its own padding). */
   nested?: boolean
 }>()
@@ -79,7 +78,6 @@ const { level: headingLevel } = useDocumentOutline('tag')
       :headerId="headerId"
       :headingLevel
       :isCollapsed="isCollapsed"
-      :navigationHref
       :tag="tag">
       <template
         v-if="$slots.actions"

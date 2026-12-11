@@ -3,4 +3,4 @@
 "@scalar/api-reference": patch
 ---
 
-Pass a `navigationHref` callback to supply host URLs for OpenAPI response links. Return `undefined` for any target that should appear as plain text. Pass `onResponseLinkNavigate` to handle ordinary clicks in the host router. Migrate calls that provided `NAVIGATION_HREF` to the new prop.
+Supply host URLs for OpenAPI response links with the `NAVIGATION_URLS` provider from `@scalar/blocks/operation`. The map uses generated navigation IDs as keys and is shared with the host's sidebar. Omit a target to display it as plain text. Pass `onResponseLinkNavigate` to handle ordinary clicks in the host router. Migrate custom hosts from `NAVIGATION_HREF` to the URL map.

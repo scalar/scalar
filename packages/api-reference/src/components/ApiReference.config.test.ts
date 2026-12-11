@@ -1,5 +1,6 @@
 import * as apiClientModalModule from '@scalar/api-client/modal'
 import { type ClientOptionGroup, CodeExample } from '@scalar/blocks/code-example'
+import { ScalarSidebar } from '@scalar/sidebar'
 import type { TraversedEntry, TraversedTag } from '@scalar/workspace-store/schemas/navigation'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -215,6 +216,11 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
       const operationLink = findLink('CreateStar')
       expect(webhookLink?.attributes('href')).toBe('/reference/webhook/POST/starcreated')
       expect(operationLink?.attributes('href')).toBe('/reference/POST/stars')
+      if (layout === 'modern') {
+        const sidebar = wrapper.getComponent(ScalarSidebar)
+        expect(sidebar.get('a[href="/reference/webhook/POST/starcreated"]').text()).toContain('Star created webhook')
+        expect(sidebar.get('a[href="/reference/POST/stars"]').text()).toContain('Create a star')
+      }
 
       await webhookLink?.trigger('click')
       await operationLink?.trigger('click')

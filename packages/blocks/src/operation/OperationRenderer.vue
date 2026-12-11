@@ -45,7 +45,6 @@ const {
   selectedClient,
   selectedExample,
   getMarkdown,
-  navigationHref,
   onResponseLinkNavigate,
 } = defineProps<
   OperationRendererProps &
@@ -144,7 +143,6 @@ const layoutProps = computed(
       getMarkdown,
       isWebhook,
       method,
-      navigationHref,
       operation: operation.value,
       options,
       path,

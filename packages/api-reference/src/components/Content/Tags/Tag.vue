@@ -14,7 +14,6 @@ const { tag, layout, moreThanOneTag } = defineProps<{
   moreThanOneTag: boolean
   isCollapsed: boolean
   eventBus: WorkspaceEventBus | null
-  navigationHref?: (id: string) => string
   /** Whether this tag sits inside a parent tag's container (drops its own padding). */
   nested?: boolean
 }>()
@@ -48,7 +47,6 @@ defineSlots<{
       :isCollapsed="isCollapsed"
       :layout="layout"
       :moreThanOneTag="moreThanOneTag"
-      :navigationHref
       :nested="nested"
       :showDefaultTagHeader="!!asyncApiDocument"
       :tag="tag">

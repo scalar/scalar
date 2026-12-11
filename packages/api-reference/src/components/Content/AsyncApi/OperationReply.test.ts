@@ -1,8 +1,10 @@
+import { NAVIGATION_URLS } from '@scalar/blocks/operation'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { shallowRef } from 'vue'
 
 import { getOperationReply } from './helpers/get-operation-reply'
 import Message from './Message.vue'
@@ -94,6 +96,16 @@ describe('OperationReply', () => {
     const selected: string[] = []
     eventBus.on('scroll-to:nav-item', ({ id }) => selected.push(id))
     const wrapper = mount(OperationReply, {
+      global: {
+        provide: {
+          [NAVIGATION_URLS]: shallowRef(
+            new Map([
+              ['doc/channel/replies', '/reference/doc/channel/replies'],
+              ['doc/channel/replies/message/result', '/reference/doc/channel/replies/message/result'],
+            ]),
+          ),
+        },
+      },
       props: {
         document: {
           asyncapi: '3.1.0',
@@ -102,7 +114,6 @@ describe('OperationReply', () => {
         },
         level: 4,
         eventBus,
-        navigationHref: (id: string): string => `/reference/${id}`,
         reply: {
           channel: { title: 'Replies', id: 'doc/channel/replies' },
           address: '$message.header#/replyTo',

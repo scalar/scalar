@@ -54,7 +54,6 @@ const {
     operation: TraversedAsyncApiOperation
     document: AsyncApiDocument
     eventBus: WorkspaceEventBus | null
-    navigationHref?: (id: string) => string
     options?: Partial<OperationOptions>
     /** Map of navigation item id to expanded state, shared with the sidebar. */
     expandedItems?: Record<string, boolean>
@@ -293,7 +292,6 @@ const messagesHeadingLevel = Math.min(6, headingLevel + 1) as HeadingLevel
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="messagesHeadingLevel"
-        :navigationHref
         :options="options"
         :reply="reply"
         :scrollTargetId="scrollTargetId"

@@ -15,7 +15,7 @@ import type { ResolvedResponseLink } from '../helpers/get-resolved-response-link
 import { getResponseLinkTarget } from '../helpers/get-response-link-target'
 import { useLocalization } from '../localization'
 import { RESPONSE_LINK_NAVIGATE } from '../response-link-navigation'
-import type { OperationRendererProps } from '../types'
+import { NAVIGATION_URLS } from '../navigation-urls'
 
 import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
 
@@ -25,7 +25,6 @@ const {
   expandAllSchemaProperties,
   expansion: expansionProp,
   links,
-  navigationHref,
   schemaKeyboardNav,
 } = defineProps<{
   breadcrumb?: string[]
@@ -33,11 +32,11 @@ const {
   expandAllSchemaProperties?: boolean
   expansion?: SchemaExpansionStore
   links: ResolvedResponseLink[]
-  navigationHref?: OperationRendererProps['navigationHref']
   schemaKeyboardNav?: boolean
 }>()
 
 const { translate } = useLocalization()
+const navigationUrls = inject(NAVIGATION_URLS, undefined)
 const onResponseLinkNavigate = inject(RESPONSE_LINK_NAVIGATE, null)
 const expansion = expansionProp ?? useSchemaExpansion()
 const anonymousKey = useId()
@@ -56,13 +55,14 @@ const formatValue = (value: unknown): string =>
     : String(value)
 
 const items = computed(() => {
+  const urls = navigationUrls?.value
   return links.map((resolved) => {
     const { name, link } = resolved
     const target =
-      navigationHref && document
+      urls?.size && document
         ? getResponseLinkTarget(document, resolved)
         : undefined
-    const href = target ? navigationHref?.(target) : undefined
+    const href = target ? urls?.get(target) : undefined
 
     const metadata = Object.entries(link.parameters ?? {}).map(
       ([label, value]) => ({

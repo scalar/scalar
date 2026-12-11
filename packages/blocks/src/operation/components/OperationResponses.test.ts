@@ -1,11 +1,12 @@
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
-import { createNavigation } from '@scalar/workspace-store/navigation'
+import { createNavigation, getOperationEntries } from '@scalar/workspace-store/navigation'
 import type { OpenApiDocument, OperationObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 
 import { type SchemaExpansionStore, createSchemaExpansionStore } from '../../schema/expansion'
+import { NAVIGATION_URLS } from '../navigation-urls'
 import { RESPONSE_LINK_NAVIGATE } from '../response-link-navigation'
 import OperationResponses from './OperationResponses.vue'
 
@@ -51,10 +52,14 @@ const mountResponses = (
 ) => {
   const eventBus = createWorkspaceEventBus()
   const navigated: string[] = []
+  const navigation = document['x-scalar-navigation']
+  const entries = navigation ? [...getOperationEntries(navigation).values()].flat() : []
+  const navigationUrls = ref(new Map(entries.map(({ id }) => [id, `/reference/${id}`])))
 
   const wrapper = mount(OperationResponses, {
     global: {
       provide: {
+        [NAVIGATION_URLS]: routing ? navigationUrls : undefined,
         [RESPONSE_LINK_NAVIGATE]: ref((id: string): void => {
           navigated.push(id)
         }),
@@ -65,7 +70,6 @@ const mountResponses = (
       breadcrumb: ['op'],
       document,
       eventBus,
-      navigationHref: routing ? (id: string): string => `/reference/${id}` : undefined,
       expansion,
       options: {
         expandAllSchemaProperties,
@@ -77,7 +81,7 @@ const mountResponses = (
       collapsableItems,
     },
   })
-  return { wrapper, navigated }
+  return { wrapper, navigated, navigationUrls }
 }
 
 describe('OperationResponses', () => {
@@ -161,7 +165,7 @@ describe('OperationResponses', () => {
   })
 
   it.each([undefined, ''])('renders a resolved link as text when its host URL is %j', async (href) => {
-    const { wrapper, navigated } = mountResponses({
+    const { wrapper, navigated, navigationUrls } = mountResponses({
       '200': {
         links: {
           ReadStar: { operationId: 'getStar', description: 'Read the created star.' },
@@ -169,9 +173,12 @@ describe('OperationResponses', () => {
         },
       },
     })
-    await wrapper.setProps({
-      navigationHref: (id) => (id.includes('/stars/{id}') ? href : '/reference/star-created'),
-    })
+    const webhookId = [...navigationUrls.value.keys()].find((id) => id.includes('/webhook/'))!
+    navigationUrls.value = new Map([[webhookId, '/reference/star-created']])
+    if (href !== undefined) {
+      navigationUrls.value.set('catalog/tag/catalog/show-GET-/stars/{id}', href)
+    }
+    await nextTick()
 
     const list = wrapper.get('ul[aria-labelledby]')
     const links = list.findAll('a[href]')

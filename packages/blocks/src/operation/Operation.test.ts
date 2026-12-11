@@ -5,6 +5,7 @@ import { ref, shallowRef } from 'vue'
 
 import { CLIENT_LAUNCHER_SYMBOL, type ClientLauncher, type ClientLoadingStatus } from './client-launcher'
 import OperationResponses from './components/OperationResponses.vue'
+import { NAVIGATION_URLS } from './navigation-urls'
 import Operation from './Operation.vue'
 
 /**
@@ -74,12 +75,16 @@ describe('Operation', () => {
       },
     })
     const wrapper = mount(Operation, {
+      global: {
+        provide: {
+          [NAVIGATION_URLS]: ref(new Map([['catalog/GET/stars', '/guides/catalog#catalog%2FGET%2Fstars']])),
+        },
+      },
       props: {
         store,
         path: '/stars',
         method: 'post',
         onResponseLinkNavigate: intercept ? navigate : undefined,
-        navigationHref: (id) => `/guides/catalog#${encodeURIComponent(id)}`,
       },
     })
 

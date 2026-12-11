@@ -98,6 +98,25 @@ The request bar stays in view while its operation scrolls, and in a wide block t
 
 The block reads the variable from the element you mount it in or any element around it, so a block in its own scrolling panel can use a different value. API Reference reads the same variable (see [Fixed and sticky headers](../../themes.md#fixed-and-sticky-headers)). Blocks do not detect headers registered with `data-scalar-scroll-header`.
 
+## Response links
+
+Share your host's navigation URLs with Operation blocks using `NAVIGATION_URLS`.
+Key the map by the generated navigation IDs so each link can use the same URL
+as the host sidebar. A target with no URL appears as plain text. If routes
+change, replace the ref's value with the updated map.
+
+```ts
+import { NAVIGATION_URLS } from '@scalar/blocks/operation'
+import { provide, shallowRef } from 'vue'
+
+const navigationUrls = shallowRef(new Map([['catalog/GET/products', '/guides/catalog/products']]))
+provide(NAVIGATION_URLS, navigationUrls)
+```
+
+When mounting with `createOperation`, pass the map or ref as `navigationUrls`.
+Pass `onResponseLinkNavigate` if your router handles ordinary link clicks. The
+handler receives the generated navigation ID.
+
 ## Test Request
 
 Provide `onTestRequest` when mounting to show the button. The handler receives `path` and `method`, plus `exampleName` and `requestBodyCompositionSelection` when applicable. The composition selection maps request body schema paths to the chosen `oneOf` or `anyOf` variant index.

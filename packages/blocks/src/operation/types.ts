@@ -59,8 +59,6 @@ export type OperationRendererProps = {
   selectedExample: WorkspaceStore['workspace']['x-scalar-default-example']
   /** The event bus */
   eventBus: WorkspaceEventBus
-  /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
-  navigationHref?: (id: string) => string | undefined
   /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
   onResponseLinkNavigate?: (id: string) => void
   /** The auth store */
@@ -88,8 +86,6 @@ export type OperationProps = {
   headingLevel?: HeadingLevel
   /** Force light or dark mode. When omitted, inherit the host's color mode. */
   darkMode?: boolean
-  /** Returns the host URL for a resolved response-link navigation ID, or undefined to display it as text. */
-  navigationHref?: (id: string) => string | undefined
   /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
   onResponseLinkNavigate?: (id: string) => void
   /** Handle Test Request in the host application. */
