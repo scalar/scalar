@@ -123,6 +123,20 @@ describe('ApiReference.color-mode', () => {
     expect(document.body.className).toBe('light-mode')
   })
 
+  it('restores the saved theme when the embed clears its initial forced mode', async () => {
+    localStorage.setItem('colorMode', 'light')
+    const root = createShadowRoot()
+    const wrapper = await mountReference(root, { forceDarkModeState: 'dark' })
+
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('dark')
+
+    await wrapper.setProps({ configuration: { content, showDeveloperTools: 'never' } })
+    await flushPromises()
+
+    expect(getRenderedMode(root, '.scalar-api-reference')).toBe('light')
+    expect(localStorage.getItem('colorMode')).toBe('light')
+  })
+
   it('keeps the class and the popups on the body of a normal page', async () => {
     const reference = await mountReference(document, { darkMode: true })
     const popup = document.getElementById('popup')

@@ -27,6 +27,7 @@ export default {}
 </script>
 
 <script setup lang="ts">
+import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { cva, useBindCx } from '@scalar/use-hooks/useBindCx'
 import { ref, watchPostEffect } from 'vue'
 
@@ -82,6 +83,14 @@ const dialogRef = ref<HTMLDialogElement | null>(null)
 const showModal = (element: HTMLDialogElement): void => {
   if (typeof element.showModal === 'function') {
     element.showModal()
+    // WebKit can leave focus on the page body when a modal opens in a shadow root.
+    // Apply the authored autofocus target when native focusing did not reach the dialog.
+    const root = element.getRootNode()
+    if (isShadowRoot(root) && !element.contains(root.activeElement)) {
+      element.querySelector<HTMLElement>('[autofocus]')?.focus({
+        preventScroll: true,
+      })
+    }
   } else {
     element.setAttribute('open', '')
   }

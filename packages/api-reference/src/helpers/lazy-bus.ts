@@ -252,6 +252,7 @@ export function useLazyBus(id: string) {
 
 /** Options for navigating to an element and restoring its view state. */
 type ScrollToLazyOptions = {
+  root?: Document | ShadowRoot
   focusTarget?: boolean
   response?: {
     link: ResponsePropertyLink
@@ -286,7 +287,7 @@ export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
   getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, response }: ScrollToLazyOptions = {},
+  { root = document, focusTarget = true, response }: ScrollToLazyOptions = {},
 ): void => {
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
@@ -300,7 +301,7 @@ export const scrollToLazy = (
     findScopedElement(rawId, response?.root ?? null, '[data-scalar-operation]')
   const getTarget = (): HTMLElement | null => {
     if (!responseTarget) {
-      return document.getElementById(id)
+      return root.getElementById(id)
     }
 
     const operation = getOperation()
@@ -360,7 +361,7 @@ export const scrollToLazy = (
   addParents(rawId)
 
   void nextTick(() => {
-    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : document.getElementById(rawId))
+    const getFallback = responseTarget ? getOperation : () => (rawId === id ? null : root.getElementById(rawId))
     tryScroll(id, stopTime, hold, getFallback, focusTarget)
   })
 }
@@ -412,6 +413,13 @@ const resolveNavigationId = (id: string, getEntryById: (id: string) => unknown):
 export const SCROLL_HEADER_ATTRIBUTE = 'data-scalar-scroll-header'
 export const SCROLL_HEADER_SELECTOR = `[${SCROLL_HEADER_ATTRIBUTE}]`
 
+/** Include registered host headers that can cover a reference inside a shadow root. */
+const getRegisteredHeaders = (element: HTMLElement): HTMLElement[] => {
+  const root = element.getRootNode()
+  const scopes = isShadowRoot(root) ? [element.ownerDocument, root] : [element.ownerDocument]
+  return scopes.flatMap((scope) => Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)))
+}
+
 /** Reads the scroll margin resolved by the browser. */
 const getScrollMarginTop = (element: HTMLElement): number =>
   Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).scrollMarginTop ?? '') || 0
@@ -453,7 +461,7 @@ const getCoveringHeaders = (
   element: HTMLElement,
   scrollportTop: number,
   {
-    headers = element.ownerDocument.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR),
+    headers = getRegisteredHeaders(element),
     requireCenter = true,
     targetRects = [element.getBoundingClientRect()],
     getHeaderRects = (header) => [header.getBoundingClientRect()],
@@ -564,23 +572,17 @@ const getVisibleHeadingMargin = (
   const bounds = container?.getBoundingClientRect()
   const scale = bounds && container?.offsetHeight ? bounds.height / container.offsetHeight || 1 : 1
   const { visibleTop, visibleBottom } = getVisibleScrollport(heading)
-  const root = heading.getRootNode()
-  const headers = [document, ...(isShadowRoot(root) ? [root] : [])].flatMap((scope) =>
-    Array.from(scope.querySelectorAll<HTMLElement>(SCROLL_HEADER_SELECTOR)),
-  )
-  const coveringHeaders = getCoveringHeaders(heading, visibleTop, { headers, targetRects: [rect] }).flatMap(
-    (header) => {
-      const { pointerEvents, opacity } = view.getComputedStyle(header.element)
-      const pointerTransparent = pointerEvents === 'none'
-      if (
-        pointerTransparent &&
-        (opacity === '0' || header.element.checkVisibility?.({ opacityProperty: true }) === false)
-      ) {
-        return []
-      }
-      return [{ ...header, pointerTransparent }]
-    },
-  )
+  const coveringHeaders = getCoveringHeaders(heading, visibleTop, { targetRects: [rect] }).flatMap((header) => {
+    const { pointerEvents, opacity } = view.getComputedStyle(header.element)
+    const pointerTransparent = pointerEvents === 'none'
+    if (
+      pointerTransparent &&
+      (opacity === '0' || header.element.checkVisibility?.({ opacityProperty: true }) === false)
+    ) {
+      return []
+    }
+    return [{ ...header, pointerTransparent }]
+  })
   const x = rect.left + rect.width / 2
   const isCovered = coveringHeaders.some(({ element: header, rect: bounds, pointerTransparent }) => {
     // Sample the overlap, so a thin bar over the top of a title cannot pass a center-only check.
