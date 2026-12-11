@@ -11,6 +11,17 @@
   display: none;
 }
 
+/* Cookie preferences
+
+   CookieYes only handles clicks on `.cky-banner-element` in the regions its
+   banner targets (set in the CookieYes dashboard). cookie-preferences.js adds
+   `cookie-banner-active` once it does, so everyone else never sees a button
+   that does nothing, or the `.cookie-banner-only` text that points to one. */
+html:not(.cookie-banner-active) .cky-banner-element,
+html:not(.cookie-banner-active) .cookie-banner-only {
+  display: none;
+}
+
 /* Header */
 
 /* Divider between the header dropdowns and the auth links.
