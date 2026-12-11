@@ -117,7 +117,10 @@ const showUploadStatus = computed(
 watch(showUploadConsent, async (visible) => {
   if (!visible) {
     await nextTick()
-    focusPrompt()
+    // Restore composer focus after a choice, but leave focus with the host if the drawer closed.
+    if (!showUploadConsent.value && uploadState.value) {
+      focusPrompt()
+    }
   }
 })
 
@@ -136,8 +139,7 @@ const handleSubmit = (): void => {
 
   cancelSubmittedQuestion()
   // Full-mode sessions with an agent key already have API context they can use.
-  const canUseAgentKey = state.mode === 'full' && !!state.getAgentKey?.()
-  if (uploadState.value?.type === 'cancelled' && !canUseAgentKey) {
+  if (uploadState.value?.type === 'cancelled' && !state.canUseAgentKey()) {
     requestUpload()
     return
   }

@@ -349,6 +349,44 @@ describe('App', () => {
       }
     },
   )
+  it('asks again after the drawer closes while consent is pending', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(Response.json({ results: [] })))
+    const wrapper = mount(App, {
+      props: {
+        ...props,
+        getActiveDocumentJson: () => '{}',
+        prefilledMessage: ref('Explain this API'),
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const dialog = () => document.querySelector('dialog[open]')
+    const composer = wrapper.get('textarea').element
+
+    expect(dialog()?.textContent).toContain('Upload API description?')
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+    expect(dialog()).toBeNull()
+
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    expect(dialog()?.textContent).toContain('Upload API description?')
+    expect(wrapper.get('textarea').element).toBe(composer)
+    expect(composer.value).toBe('Explain this API')
+
+    await clickConfirmation('Cancel')
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(dialog()?.textContent).toContain('Upload API description?')
+    expect(fetchMock.mock.calls.filter(([url]) => /\/upload\/|\/chat$/.test(String(url)))).toStrictEqual([])
+  })
+
   it('does not upload or send a question after upload confirmation is cancelled', async () => {
     localStorage.setItem('scalar/agent-terms-accepted', 'true')
     const urls: string[] = []

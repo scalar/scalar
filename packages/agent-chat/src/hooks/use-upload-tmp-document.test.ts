@@ -43,14 +43,14 @@ describe('use-upload-tmp-document', () => {
     expect(fixture.state?.uploadState.value?.type).toBe('awaiting-consent')
     expect(fixture.state?.uploadConsent.document.value).toBe('{}')
     expect(fetchMock).not.toHaveBeenCalled()
-    fixture.state?.uploadConsent.respond(false)
+    fixture.state?.uploadConsent.respond('declined')
     await cancelled
     expect(fixture.state?.uploadState.value).toStrictEqual({ type: 'cancelled' })
     expect(fetchMock).not.toHaveBeenCalled()
 
     const accepted = fixture.upload?.('{}', true)
     expect(fetchMock).not.toHaveBeenCalled()
-    fixture.state?.uploadConsent.respond(true)
+    fixture.state?.uploadConsent.respond('accepted')
     await accepted
     expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       'https://api.example.com/core/share/upload/apis?source=agent',

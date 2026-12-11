@@ -83,7 +83,7 @@ watch(
   () => visible,
   (isVisible) => {
     if (!isVisible) {
-      uploadConsent.respond(false)
+      uploadConsent.respond('dismissed')
       return
     }
 

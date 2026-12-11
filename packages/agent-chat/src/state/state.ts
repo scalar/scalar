@@ -77,6 +77,7 @@ type State = {
   prompt: Ref<string>
   submittedQuestion: Ref<SubmittedQuestion | undefined>
   agentKeyDocumentsReady: Ref<boolean>
+  canUseAgentKey: () => boolean
   canAutoSend: ComputedRef<boolean>
   submitDisabled: ComputedRef<boolean>
   hasPendingDocuments: ComputedRef<boolean>
@@ -196,7 +197,8 @@ export function createState({
 }): State {
   const prompt = ref<State['prompt']['value']>(prefilledMessageRef?.value ?? '')
   const submittedQuestion = shallowRef<SubmittedQuestion>()
-  const agentKeyDocumentsReady = ref(mode !== 'full' || !getAgentKey)
+  const canUseAgentKey = (): boolean => mode === 'full' && !!getAgentKey?.()
+  const agentKeyDocumentsReady = ref(!canUseAgentKey())
   const registryDocuments = ref<ApiMetadata[]>([])
   const pendingDocuments = reactive<Record<string, boolean>>({})
   const curatedDocuments = ref<ApiMetadata[]>([])
@@ -441,6 +443,7 @@ export function createState({
     prompt,
     submittedQuestion,
     agentKeyDocumentsReady,
+    canUseAgentKey,
     canAutoSend,
     submitDisabled,
     hasPendingDocuments,

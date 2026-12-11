@@ -7,17 +7,18 @@ import { ScalarIconFileText } from '@scalar/icons'
 import { computed, useId, watch } from 'vue'
 
 import { URLS } from '@/consts/urls'
-
+import { useUploadConsentLocalization } from '@/localization/upload-consent'
 import { useState } from '@/state/state'
 
 const { uploadConsent, uploadState, terms, mode } = useState()
+const { translate } = useUploadConsentLocalization()
 const modal = useModal()
 const descriptionId = useId()
 const confirm = (): void => {
   if (mode === 'preview') {
     terms.accept()
   }
-  uploadConsent.respond(true)
+  uploadConsent.respond('accepted')
 }
 const info = computed(() => {
   const result = safeRun<unknown>(() =>
@@ -31,9 +32,44 @@ const info = computed(() => {
     title:
       typeof data.title === 'string' && data.title
         ? data.title
-        : 'API description',
+        : translate('agentUploadConsent.fallbackDocumentTitle'),
     version: typeof data.version === 'string' ? data.version : '',
   }
+})
+
+const links = computed<
+  Record<string, { label: string; href: string } | undefined>
+>(() => ({
+  '{scalar}': { label: 'Scalar', href: 'https://scalar.com' },
+  '{terms}': {
+    label: translate('agentUploadConsent.terms'),
+    href: URLS.TERMS_AND_CONDITIONS,
+  },
+  '{privacyPolicy}': {
+    label: translate('agentUploadConsent.privacyPolicy'),
+    href: URLS.PRIVACY_POLICY,
+  },
+}))
+
+const paragraphs = computed(() => {
+  const messages = [
+    {
+      id: descriptionId,
+      text: translate('agentUploadConsent.description'),
+    },
+  ]
+  if (mode === 'preview' && !terms.accepted.value) {
+    messages.push({
+      id: '',
+      text: translate('agentUploadConsent.agreement'),
+    })
+  }
+  return messages.map(({ id, text }) => ({
+    id,
+    parts: text
+      .split(/(\{scalar\}|\{terms\}|\{privacyPolicy\})/)
+      .map((part) => ({ text: part, link: links.value[part] })),
+  }))
 })
 
 watch(
@@ -49,8 +85,8 @@ watch(
     bodyClass="overflow-y-auto"
     size="xs"
     :state="modal"
-    title="Upload API description?"
-    @close="uploadConsent.respond(false)">
+    :title="translate('agentUploadConsent.title')"
+    @close="uploadConsent.respond('declined')">
     <div class="text-sm leading-relaxed">
       <div class="text-c-2 mb-3 flex items-start gap-2">
         <ScalarIconFileText
@@ -66,46 +102,35 @@ watch(
         </span>
       </div>
       <p
-        :id="descriptionId"
-        class="text-c-2">
-        Ask AI uploads this API description to
-        <a
-          class="underline"
-          href="https://scalar.com"
-          rel="noopener noreferrer"
-          target="_blank"
-          >Scalar</a
-        >. Anyone with the link can access it. It is automatically deleted after
-        7 days.
-      </p>
-      <p
-        v-if="mode === 'preview' && !terms.accepted.value"
-        class="text-c-2 mt-2">
-        By continuing, you agree to Scalar’s
-        <a
-          class="underline"
-          :href="URLS.TERMS_AND_CONDITIONS"
-          rel="noopener noreferrer"
-          target="_blank"
-          >Terms</a
-        >
-        and
-        <a
-          class="underline"
-          :href="URLS.PRIVACY_POLICY"
-          rel="noopener noreferrer"
-          target="_blank"
-          >Privacy Policy</a
-        >.
+        v-for="paragraph in paragraphs"
+        :id="paragraph.id || undefined"
+        :key="paragraph.id"
+        class="text-c-2"
+        :class="{ 'mt-2': !paragraph.id }">
+        <template
+          v-for="(part, index) in paragraph.parts"
+          :key="index">
+          <a
+            v-if="part.link"
+            class="underline"
+            :href="part.link.href"
+            rel="noopener noreferrer"
+            target="_blank">
+            {{ part.link.label }}
+          </a>
+          <template v-else>{{ part.text }}</template>
+        </template>
       </p>
       <div class="mt-5 flex flex-wrap justify-end gap-2">
         <ScalarButton
           autofocus
           variant="outlined"
-          @click="uploadConsent.respond(false)">
-          Cancel
+          @click="uploadConsent.respond('declined')">
+          {{ translate('agentUploadConsent.cancel') }}
         </ScalarButton>
-        <ScalarButton @click="confirm"> Upload and continue </ScalarButton>
+        <ScalarButton @click="confirm">
+          {{ translate('agentUploadConsent.confirm') }}
+        </ScalarButton>
       </div>
     </div>
   </ScalarModal>

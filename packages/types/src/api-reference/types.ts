@@ -674,6 +674,19 @@ export type ApiReferenceTranslations = {
     send?: string
     close: string
   }
+  /** Copy for the upload confirmation in Ask AI. */
+  agentUploadConsent?: {
+    title: string
+    fallbackDocumentTitle: string
+    /** Includes the link to Scalar at `{scalar}`. */
+    description: string
+    /** Includes links at `{terms}` and `{privacyPolicy}`. */
+    agreement: string
+    terms: string
+    privacyPolicy: string
+    cancel: string
+    confirm: string
+  }
   mcp: {
     generate: string
     connect: string
@@ -841,8 +854,8 @@ export type ApiReferenceTranslations = {
 type TranslationDotPaths<T, Prefix extends string = ''> = {
   [Key in keyof T & string]: T[Key] extends string | undefined
     ? `${Prefix}${Key}`
-    : T[Key] extends Record<string, unknown>
-      ? TranslationDotPaths<T[Key], `${Prefix}${Key}.`>
+    : NonNullable<T[Key]> extends Record<string, unknown>
+      ? TranslationDotPaths<NonNullable<T[Key]>, `${Prefix}${Key}.`>
       : never
 }[keyof T & string]
 

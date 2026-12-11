@@ -64,14 +64,13 @@ export function useUploadTmpDocument() {
         type: 'awaiting-consent',
       }
 
-      const accepted = await state.uploadConsent.request(document)
+      const consent = await state.uploadConsent.request(document)
       if (controller.signal.aborted) {
         return
       }
-      if (!accepted) {
-        uploadState.value = {
-          type: 'cancelled',
-        }
+      if (consent !== 'accepted') {
+        // Closing the drawer interrupts the prompt without declining the upload.
+        uploadState.value = consent === 'declined' ? { type: 'cancelled' } : undefined
         return
       }
       uploadState.value = { type: 'uploading' }

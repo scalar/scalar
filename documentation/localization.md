@@ -81,6 +81,11 @@ change.
 }
 ```
 
+## Ask AI upload confirmation
+
+Use `localization.translations.agentUploadConsent` to customize the confirmation copy. The dialog
+ships in English, Simplified Chinese, and Traditional Chinese. Keep `{scalar}` in `description` and
+`{terms}` and `{privacyPolicy}` in `agreement` so the dialog can render the links.
 
 ## API Client
 
