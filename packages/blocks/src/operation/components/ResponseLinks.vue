@@ -2,7 +2,6 @@
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
-import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { computed, inject, useId } from 'vue'
 
@@ -15,7 +14,7 @@ import {
 import type { ResolvedResponseLink } from '../helpers/get-resolved-response-links'
 import { getResponseLinkTarget } from '../helpers/get-response-link-target'
 import { useLocalization } from '../localization'
-import { STANDALONE_OPERATION_EVENT_BUS } from '../operation-event-bus-context'
+import { RESPONSE_LINK_NAVIGATE } from '../response-link-navigation'
 import type { OperationRendererProps } from '../types'
 
 import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
@@ -23,7 +22,6 @@ import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
 const {
   breadcrumb,
   document,
-  eventBus,
   expandAllSchemaProperties,
   expansion: expansionProp,
   links,
@@ -32,7 +30,6 @@ const {
 } = defineProps<{
   breadcrumb?: string[]
   document?: OpenApiDocument
-  eventBus: WorkspaceEventBus | null
   expandAllSchemaProperties?: boolean
   expansion?: SchemaExpansionStore
   links: ResolvedResponseLink[]
@@ -41,7 +38,7 @@ const {
 }>()
 
 const { translate } = useLocalization()
-const standaloneEventBus = inject(STANDALONE_OPERATION_EVENT_BUS, null)
+const onResponseLinkNavigate = inject(RESPONSE_LINK_NAVIGATE, null)
 const expansion = expansionProp ?? useSchemaExpansion()
 const anonymousKey = useId()
 const nodeKey = computed(() =>
@@ -94,9 +91,10 @@ const items = computed(() => {
 })
 
 const navigate = (event: MouseEvent, id: string): void => {
-  if (eventBus && eventBus !== standaloneEventBus && isPlainLeftClick(event)) {
+  const handleClick = onResponseLinkNavigate?.value
+  if (handleClick && !event.defaultPrevented && isPlainLeftClick(event)) {
     event.preventDefault()
-    eventBus.emit('scroll-to:nav-item', { id })
+    handleClick(id)
   }
 }
 </script>

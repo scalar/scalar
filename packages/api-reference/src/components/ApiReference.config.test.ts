@@ -153,12 +153,13 @@ const createBasicDocument = (title = 'Test API') => ({
 
 describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
   it.each(['modern', 'classic'] as const)(
-    'builds response-link URLs for operations and webhooks in the %s layout',
+    'routes response links for operations and webhooks in the %s layout',
     async (layout) => {
       const wrapper = mountComponent({
         props: {
           configuration: {
             layout,
+            slug: 'catalog',
             pathRouting: { basePath: '/reference' },
             urlRouting: false,
             defaultOpenAllTags: true,
@@ -206,14 +207,21 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
         await flushPromises()
       }
 
-      const getResponseHref = (name: string): string | undefined =>
-        wrapper
-          .findAll('a')
-          .find((link) => link.text() === name)
-          ?.attributes('href')
+      const navigate = vi.fn()
+      wrapper.vm.eventBus.on('scroll-to:nav-item', navigate)
 
-      expect(getResponseHref('StarCreated')).toBe('/reference/webhook/POST/starcreated')
-      expect(getResponseHref('CreateStar')).toBe('/reference/POST/stars')
+      const findLink = (name: string) => wrapper.findAll('a[href]').find((link) => link.text() === name)
+      const webhookLink = findLink('StarCreated')
+      const operationLink = findLink('CreateStar')
+      expect(webhookLink?.attributes('href')).toBe('/reference/webhook/POST/starcreated')
+      expect(operationLink?.attributes('href')).toBe('/reference/POST/stars')
+
+      await webhookLink?.trigger('click')
+      await operationLink?.trigger('click')
+      expect(navigate.mock.calls).toStrictEqual([
+        [{ id: 'catalog/webhook/POST/starcreated' }],
+        [{ id: 'catalog/POST/stars' }],
+      ])
     },
   )
 

@@ -743,7 +743,7 @@ describe('ModernLayout', () => {
     expect(responsesRendered).toBe(1)
   })
 
-  it('routes response-link clicks through the host event bus in an embedded layout', async () => {
+  it('leaves response-link clicks to the browser when an embedded layout has no navigation handler', async () => {
     const document = {
       ...openApiDocument,
       paths: { '/widgets': { get: { operationId: 'getWidgets' } } },
@@ -772,8 +772,18 @@ describe('ModernLayout', () => {
 
     const link = wrapper.get('a[href="/guides/widgets/GET/widgets"]')
     expect(link.text()).toBe('ListWidgets')
+    let intercepted: boolean | undefined
+    link.element.addEventListener(
+      'click',
+      (event) => {
+        intercepted = event.defaultPrevented
+        event.preventDefault()
+      },
+      { once: true },
+    )
     await link.trigger('click')
-    expect(navigate).toHaveBeenCalledExactlyOnceWith({ id: 'widgets/GET/widgets' })
+    expect(intercepted).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('renders the same markup on the server as the browser does before it measures', async () => {
