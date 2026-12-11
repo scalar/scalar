@@ -15,14 +15,12 @@ import { computed, toRef } from 'vue'
 import Badge from '../shared/Badge.vue'
 import { getSchemaType } from './helpers/get-schema-type'
 import { getDisplayTypeSignatureTokens } from './helpers/get-type-signature-tokens'
-import {
-  isModelLinkable,
-  type ModelLinkOptions,
-} from './helpers/is-model-linkable'
+import type { ModelLinkOptions } from './helpers/is-model-linkable'
 import {
   getModelNameWithArray,
   type SchemaModelName,
 } from './helpers/schema-name'
+import { useModelLink } from './helpers/use-model-link'
 import { useLocalization } from './localization'
 import {
   protobufFieldNumber,
@@ -52,8 +50,7 @@ const props = withDefaults(
     withExamples?: boolean
     hideModelNames?: boolean
     /**
-     * Config for deciding whether a model name links to the models section. When the section or
-     * the referenced model is hidden there is nothing to scroll to, so the name renders as plain text.
+     * The source used to resolve model links and whether this view has a models section to scroll to.
      */
     modelLinkOptions?: ModelLinkOptions
     /** Display and navigation metadata supplied by the containing row. */
@@ -307,9 +304,14 @@ const modelLink = computed<SchemaModelName | null>(() => {
   return getModelNameWithArray(props.value)
 })
 
-/** Whether the model name links to the models section, or renders as plain text. */
-const modelLinkable = computed(() =>
-  isModelLinkable(modelLink.value?.schemaKey, props.modelLinkOptions ?? {}),
+const {
+  href: modelHref,
+  canScroll: canScrollToModel,
+  navigate: navigateToModel,
+} = useModelLink(
+  () => modelLink.value?.schemaKey,
+  () => props.modelLinkOptions,
+  () => props.eventBus,
 )
 
 /**
@@ -501,15 +503,13 @@ const patternValue = computed(() => {
              between two elements, so a single-line label would read
              `Type:string`. -->
         <span class="screenreader-only"> {{ translate('schema.type') }}: </span>
-        <button
-          v-if="props.eventBus && modelLink?.schemaKey && modelLinkable"
-          class="text-c-2 hover:text-c-1 underline"
-          type="button"
-          @click="
-            props.eventBus.emit('scroll-to:model-by-name', {
-              name: modelLink.schemaKey,
-            })
-          ">
+        <component
+          :is="modelHref ? 'a' : 'button'"
+          v-if="modelHref || canScrollToModel"
+          class="text-c-2 hover:text-c-1 rounded underline focus-visible:outline"
+          :href="modelHref"
+          :type="modelHref ? undefined : 'button'"
+          @click="navigateToModel">
           <span
             v-if="signatureTokens.length"
             class="property-type-signature text-c-2 text-(length:--scalar-mini)">
@@ -531,7 +531,7 @@ const patternValue = computed(() => {
               >
             </template>
           </span>
-        </button>
+        </component>
         <span
           v-else-if="signatureTokens.length"
           class="property-type-signature text-c-2 text-(length:--scalar-mini)">

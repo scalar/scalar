@@ -231,6 +231,48 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
     },
   )
 
+  it('shares the sidebar model URL with the request body and preserves its scroll action', async () => {
+    const wrapper = mountComponent({
+      props: {
+        configuration: {
+          layout: 'modern',
+          slug: 'catalog',
+          pathRouting: { basePath: '/reference' },
+          urlRouting: false,
+          defaultOpenAllTags: true,
+          generateModelSlug: ({ name }: { name: string }): string => name.toLowerCase(),
+          content: {
+            openapi: '3.2.0',
+            info: { title: 'Star catalog', version: '1' },
+            paths: {
+              '/stars': {
+                post: {
+                  requestBody: {
+                    content: { 'application/json': { schema: { $ref: '#/components/schemas/Star' } } },
+                  },
+                  responses: { '201': { description: 'Created' } },
+                },
+              },
+            },
+            components: { schemas: { Star: { type: 'object', properties: { name: { type: 'string' } } } } },
+          },
+        },
+      },
+    })
+    await flushPromises()
+
+    const model = wrapper.get('[data-testid="request-body-schema-name"] a')
+    expect(model.text()).toBe('Star')
+    expect(model.attributes('href')).toBe('/reference/models/star')
+    const sidebar = wrapper.getComponent(ScalarSidebar)
+    expect(sidebar.get('a[href="/reference/models/star"]').text()).toBe('Star')
+
+    const onModelScroll = vi.fn()
+    wrapper.vm.eventBus.on('scroll-to:model-by-name', onModelScroll)
+    await model.trigger('click')
+    expect(onModelScroll).toHaveBeenCalledExactlyOnceWith({ name: 'Star' })
+  })
+
   it.each([undefined, false, true])(
     'shows built-in clients with SDK installation only when enabled (%s)',
     async (enabled) => {

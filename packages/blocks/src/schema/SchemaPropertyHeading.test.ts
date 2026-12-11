@@ -1,9 +1,12 @@
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import { createNavigation } from '@scalar/workspace-store/navigation'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import { OpenAPIDocumentSchema, SchemaObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { shallowRef } from 'vue'
 
+import { NAVIGATION_URLS } from '../operation/navigation-urls'
 import { type ProtobufSchema, protobufFieldNumber, protobufPresence } from './protobuf-metadata'
 import { type RecursiveSchema, schemaRecursiveTarget } from './recursive-metadata'
 import SchemaPropertyHeading from './SchemaPropertyHeading.vue'
@@ -1162,6 +1165,52 @@ describe('SchemaPropertyHeading', () => {
       await link.trigger('click')
 
       expect(handler).toHaveBeenCalledWith({ name: 'Planet' })
+    })
+
+    it('uses the host URL for a tagged model and scrolls on an ordinary click', async () => {
+      const eventBus = createWorkspaceEventBus()
+      const navigate = vi.fn()
+      eventBus.on('scroll-to:model-by-name', navigate)
+      const document = coerceValue(OpenAPIDocumentSchema, {
+        openapi: '3.2.0',
+        info: { title: 'Catalog', version: '1' },
+        tags: [{ name: 'Celestial' }],
+        components: { schemas: { Planet: { type: 'object', 'x-tags': ['Celestial'] } } },
+      })
+      document['x-scalar-navigation'] = createNavigation('catalog', document)
+      const url = '/guides/catalog/planets'
+      const wrapper = mount(SchemaPropertyHeading, {
+        global: {
+          provide: {
+            [NAVIGATION_URLS]: shallowRef(new Map([['catalog/tag/celestial/models/Planet', url]])),
+          },
+        },
+        props: {
+          value: coerceValue(SchemaObjectSchema, { type: 'object' }),
+          modelName: 'Planet',
+          modelLinkOptions: { document },
+          eventBus,
+        },
+      })
+
+      try {
+        const link = wrapper.get('a[href]')
+        expect(link.text()).toBe('Planet')
+        expect(link.attributes('href')).toBe(url)
+        const prevented: boolean[] = []
+        link.element.addEventListener('click', (event) => {
+          prevented.push(event.defaultPrevented)
+          event.preventDefault()
+        })
+
+        await link.trigger('click', { ctrlKey: true })
+        expect(navigate).not.toHaveBeenCalled()
+        await link.trigger('click')
+        expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'Planet' })
+        expect(prevented).toStrictEqual([false, true])
+      } finally {
+        wrapper.unmount()
+      }
     })
 
     it('renders the model name as plain tokens when it cannot link', () => {

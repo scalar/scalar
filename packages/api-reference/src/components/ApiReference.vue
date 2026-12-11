@@ -27,6 +27,10 @@ import { OpenApiClientButton } from '@scalar/api-client/blocks/operation-block'
 import { useLazyApiClient } from '@scalar/api-client/modal/use-lazy-api-client'
 import { initializeWorkspaceEventHandlers } from '@scalar/api-client/v2/workspace-events'
 import { NAVIGATION_URLS } from '@scalar/blocks/operation'
+import {
+  buildModelsIndex,
+  MODEL_NAVIGATION,
+} from '@scalar/blocks/schema/helpers'
 import { useSchemaExpansion } from '@scalar/blocks/schema/expansion'
 import {
   ScalarColorModeToggleButton,
@@ -151,7 +155,6 @@ import {
 import DocumentSelector from '@/features/multiple-documents/DocumentSelector.vue'
 import SearchButton from '@/features/Search/components/SearchButton.vue'
 import { createClientLauncher } from '@/features/test-request-button/client-launcher'
-import { buildModelsIndex } from '@/helpers/build-models-index'
 import { buildNavigationUrls } from '@/helpers/build-navigation-urls'
 import { getSystemModePreference } from '@/helpers/color-mode'
 import { downloadDocument } from '@/helpers/download'
@@ -1296,11 +1299,17 @@ defineExpose({
  *
  * @see https://github.com/scalar/scalar/issues/9854
  */
-const modelsIndex = computed(() => buildModelsIndex(sidebarItems.value))
+const modelNavigation = computed(() => {
+  const document = workspaceStore.workspace.activeDocument
+  return {
+    document: isOpenApiDocument(document) ? document : undefined,
+    ids: buildModelsIndex(sidebarItems.value),
+  }
+})
+provide(MODEL_NAVIGATION, modelNavigation)
 
 eventBus.on('scroll-to:model-by-name', ({ name }) => {
-  /** Find the model in the models index */
-  const model = modelsIndex.value[name]
+  const model = modelNavigation.value.ids.get(name)
 
   if (model) {
     scrollToLazyElement(model)
