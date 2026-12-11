@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
 import { type SchemaExpansionStore, createSchemaExpansionStore } from '../../schema/expansion'
-import { NAVIGATION_HREF } from '../helpers/navigation-href'
 import OperationResponses from './OperationResponses.vue'
 
 enableAutoUnmount(afterEach)
@@ -59,6 +58,7 @@ const mountResponses = (
       breadcrumb: ['op'],
       document,
       eventBus,
+      navigationHref: routing ? (id: string): string => `/reference/${id}` : undefined,
       expansion,
       options: {
         expandAllSchemaProperties,
@@ -68,9 +68,6 @@ const mountResponses = (
         schemaKeyboardNav: false,
       },
       collapsableItems,
-    },
-    global: {
-      provide: routing ? { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } : {},
     },
   })
   return { wrapper, navigated }

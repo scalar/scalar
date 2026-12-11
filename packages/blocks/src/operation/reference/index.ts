@@ -24,7 +24,6 @@ export {
   getRequiredSecurity,
 } from '../helpers/get-required-security'
 export { isResponseKey } from '../helpers/is-response-key'
-export { NAVIGATION_HREF } from '../helpers/navigation-href'
 export {
   getOperationStability,
   getOperationStabilityColor,

@@ -16,6 +16,7 @@ import OperationsListItem from './OperationsListItem.vue'
 const { tag } = defineProps<{
   tag: TraversedTag
   eventBus: WorkspaceEventBus | null
+  navigationHref?: (id: string) => string
 }>()
 const { translate } = useLocalization()
 
@@ -47,6 +48,7 @@ const operationsAndWebhooks = computed(() => {
             v-for="operationOrWebhook in operationsAndWebhooks"
             :key="operationOrWebhook.id"
             :eventBus="eventBus"
+            :navigationHref
             :operation="operationOrWebhook" />
         </ul>
       </ScalarCardSection>

@@ -64,6 +64,7 @@ const {
     layout: 'classic' | 'modern'
     isCollapsed: boolean
     eventBus: WorkspaceEventBus | null
+    navigationHref?: (id: string) => string
     options?: Partial<ParameterListOptions>
     /** Map of navigation item id to expanded state, shared with the sidebar. */
     expandedItems?: Record<string, boolean>
@@ -237,6 +238,7 @@ const { level: headingLevel } = useDocumentOutline('channel')
       :eventBus="eventBus"
       :expandedItems="expandedItems"
       :expansion="expansion"
+      :navigationHref
       :operation="operation"
       :options="options"
       :scrollTargetId="scrollTargetId"
@@ -342,6 +344,7 @@ const { level: headingLevel } = useDocumentOutline('channel')
               :channelTitle="headingText"
               :document="document"
               :eventBus="eventBus"
+              :navigationHref
               :operations="operations" />
           </SectionColumn>
         </SectionColumns>
@@ -352,6 +355,7 @@ const { level: headingLevel } = useDocumentOutline('channel')
           :eventBus="eventBus"
           :expandedItems="expandedItems"
           :expansion="expansion"
+          :navigationHref
           :operation="operation"
           :options="options"
           :scrollTargetId="scrollTargetId"

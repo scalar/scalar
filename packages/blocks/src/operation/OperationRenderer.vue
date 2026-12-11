@@ -44,6 +44,7 @@ const {
   selectedClient,
   selectedExample,
   getMarkdown,
+  navigationHref,
 } = defineProps<
   OperationRendererProps &
     SchemaRenderingProps & { embedded?: boolean; anchorCopyStatus?: string }
@@ -136,6 +137,7 @@ const layoutProps = computed(
       getMarkdown,
       isWebhook,
       method,
+      navigationHref,
       operation: operation.value,
       options,
       path,
