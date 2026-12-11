@@ -197,8 +197,8 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
       if (layout === 'classic') {
         for (const title of ['Create a star', 'Star created webhook']) {
           const toggle = wrapper.findAll('[data-scalar-operation] button[aria-labelledby]').find((button) => {
-            const label = document.getElementById(button.attributes('aria-labelledby'))
-            return label?.textContent?.includes(title)
+            const labelId = button.attributes('aria-labelledby')
+            return labelId ? document.getElementById(labelId)?.textContent?.includes(title) : false
           })
           expect(toggle?.attributes('aria-expanded')).toBe('false')
           await toggle?.trigger('click')
