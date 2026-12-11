@@ -187,14 +187,14 @@ catalogs:
       specifier: 4.0.191
       version: 4.0.191
     '@angular/compiler':
-      specifier: 22.0.2
-      version: 22.0.2
+      specifier: 22.1.0
+      version: 22.1.0
     '@angular/compiler-cli':
       specifier: 22.0.2
       version: 22.0.2
     '@angular/core':
-      specifier: 22.0.2
-      version: 22.0.2
+      specifier: 22.1.0
+      version: 22.1.0
     '@angular/platform-browser':
       specifier: 22.0.2
       version: 22.0.2
@@ -1515,16 +1515,16 @@ importers:
     devDependencies:
       '@angular/compiler':
         specifier: catalog:*
-        version: 22.0.2
+        version: 22.1.0
       '@angular/compiler-cli':
         specifier: catalog:*
-        version: 22.0.2(@angular/compiler@22.0.2)(supports-color@11.0.0)(typescript@6.0.3)
+        version: 22.0.2(@angular/compiler@22.1.0)(supports-color@11.0.0)(typescript@6.0.3)
       '@angular/core':
         specifier: catalog:*
-        version: 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)
+        version: 22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2)
       '@angular/platform-browser':
         specifier: catalog:*
-        version: 22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))
+        version: 22.0.2(@angular/common@22.0.2(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))
 
   packages/api-client:
     dependencies:
@@ -3863,15 +3863,15 @@ packages:
       typescript:
         optional: true
 
-  '@angular/compiler@22.0.2':
-    resolution: {integrity: sha512-5G+h/4/iCfqdTBsSgjB46Oe4oC6jXutCpFc5JYWRpnJWsbp3UfwRhwGVWIV1DBPnR8H/3QZzteRP1jINiH5+hg==}
+  '@angular/compiler@22.1.0':
+    resolution: {integrity: sha512-WCmuPnuXgqnqrkbrwqQRyldi1k3rlzNLVDl8ntINF7XWuJh0KfQLEkRK0FCCmBztWJkbGug4RBVnKTWlKhRzCQ==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
 
-  '@angular/core@22.0.2':
-    resolution: {integrity: sha512-YMs6OZNeXh4tg67ePwSRN426WYvjqGdjxEwLrdOONKAruOmJAzW/Tqe328k/4SHfdbJTR87GPpRi5FzVP43DRA==}
+  '@angular/core@22.1.0':
+    resolution: {integrity: sha512-X5UaMuOCI4HAvSQIs3QtM+5e0Cni16DRaHUIL3BIBd4ZQNnSH3pZ25TsKQ8Jlu/3hAQ9rzV278kNQcecooGJ7g==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/compiler': 22.0.2
+      '@angular/compiler': 22.1.0
       rxjs: ^6.5.3 || ^7.4.0
       zone.js: ~0.15.0 || ~0.16.0
     peerDependenciesMeta:
@@ -21568,15 +21568,15 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@angular/common@22.0.2(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
-      '@angular/core': 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)
+      '@angular/core': 22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@angular/compiler-cli@22.0.2(@angular/compiler@22.0.2)(supports-color@11.0.0)(typescript@6.0.3)':
+  '@angular/compiler-cli@22.0.2(@angular/compiler@22.1.0)(supports-color@11.0.0)(typescript@6.0.3)':
     dependencies:
-      '@angular/compiler': 22.0.2
+      '@angular/compiler': 22.1.0
       '@babel/core': 7.29.0(supports-color@11.0.0)
       '@jridgewell/sourcemap-codec': 1.6.0
       chokidar: 5.0.0
@@ -21590,21 +21590,21 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@angular/compiler@22.0.2':
+  '@angular/compiler@22.1.0':
     dependencies:
       tslib: 2.9.1
 
-  '@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)':
+  '@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2)':
     dependencies:
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
-      '@angular/compiler': 22.0.2
+      '@angular/compiler': 22.1.0
 
-  '@angular/platform-browser@22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))':
+  '@angular/platform-browser@22.0.2(@angular/common@22.0.2(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))':
     dependencies:
-      '@angular/common': 22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@angular/core': 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)
+      '@angular/common': 22.0.2(@angular/core@22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.1.0(@angular/compiler@22.1.0)(rxjs@7.8.2)
       tslib: 2.9.1
 
   '@antfu/install-pkg@2.1.0':
