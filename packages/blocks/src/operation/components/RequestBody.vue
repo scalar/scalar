@@ -25,7 +25,7 @@ import { useLocalization } from '../localization'
 import { resolveMediaType } from '../helpers/resolve-media-type'
 import ContentTypeSelect from './ContentTypeSelect.vue'
 
-const { requestBody, options, document } = defineProps<
+const { requestBody, options, document, eventBus } = defineProps<
   {
     breadcrumb?: string[]
     requestBody?: RequestBodyObject
@@ -91,12 +91,18 @@ const schemaLabel = computed((): string | undefined =>
 )
 
 /** Whether the model name links to the models section, or renders as plain text. */
-const modelLinkable = computed(() =>
-  isModelLinkable(modelLink.value?.schemaKey, {
-    hideModels: options.hideModels,
-    document,
-  }),
-)
+const modelNavigation = computed(() => {
+  const schemaKey = modelLink.value?.schemaKey
+  if (
+    !eventBus ||
+    !schemaKey ||
+    !isModelLinkable(schemaKey, { hideModels: options.hideModels, document })
+  ) {
+    return null
+  }
+
+  return { eventBus, schemaKey }
+})
 
 /**
  * Splits wide request bodies without opening nested properties.
@@ -194,19 +200,19 @@ const shouldRenderRequestBody = computed(
         <slot name="title" />{{ ' ' }}
         <span
           v-if="schemaLabel"
-          class="text-c-2 min-w-0 leading-none font-normal wrap-anywhere"
+          class="min-w-0 leading-none font-normal wrap-anywhere normal-case"
           :class="
-            modelLink
-              ? 'font-code text-(length:--scalar-mini) normal-case'
-              : 'text-xs'
+            modelNavigation
+              ? 'schema-type-signature font-code'
+              : 'text-c-2 text-xs'
           "
           data-testid="request-body-schema-name">
           <LinkButton
-            v-if="eventBus && modelLink?.schemaKey && modelLinkable"
+            v-if="modelNavigation"
             class="text-start"
             @click="
-              eventBus.emit('scroll-to:model-by-name', {
-                name: modelLink.schemaKey,
+              modelNavigation.eventBus.emit('scroll-to:model-by-name', {
+                name: modelNavigation.schemaKey,
               })
             ">
             {{ schemaLabel }}
