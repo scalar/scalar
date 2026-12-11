@@ -16,6 +16,7 @@ const loadDocument = async (openapi = '3.1.1'): Promise<OpenApiDocument> => {
       openapi,
       info: { title: 'Example API', version: '1' },
       externalDocs: { url: './guide.html', description: 'Guide' },
+      tags: [{ name: 'pets', externalDocs: { url: './pets.html', description: ' ' } }],
       servers: [{ url: 'https://api.example.com' }],
       security: [{ apiKey: [] }],
       paths: {
@@ -59,6 +60,16 @@ describe('browser', () => {
 
     expect(markdown).toContain('[Guide](https://api.example.com/v1/guide.html)')
   })
+
+  it.each(['3.0.4', '3.1.1'])(
+    'resolves tag external docs against the workspace source for OpenAPI %s',
+    async (openapi) => {
+      const markdown = await createMarkdownFromOpenApi(await loadDocument(openapi))
+
+      // A blank description falls back to the link as written.
+      expect(markdown).toContain('### pets\n\n[./pets.html](https://api.example.com/v1/pets.html)\n')
+    },
+  )
 
   it('resolves OpenAPI 3.0 operation guides and preserves API link values', async () => {
     const pathItemUrl = 'https://api.example.com/v1/paths/pets.yaml'

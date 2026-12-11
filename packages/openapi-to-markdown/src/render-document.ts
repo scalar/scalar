@@ -275,9 +275,7 @@ export const createDocumentRenderer = (
         nodes.push(heading(2, text('Tags')))
         for (const { tag, title } of getTagSections(document.tags, openapiVersion)) {
           nodes.push(heading(3, text(title)), ...(await description(tag.description)))
-          if (tag.externalDocs) {
-            nodes.push(paragraph(link(tag.externalDocs.url, tag.externalDocs.description ?? tag.externalDocs.url)))
-          }
+          nodes.push(...renderExternalDocs(document, tag.externalDocs))
         }
       }
       await flush()
