@@ -13,6 +13,10 @@ import ScreenReader from '../shared/ScreenReader.vue'
 import { resolveDynamicSchema } from './helpers/dynamic-scope'
 import { inferDiscriminatorMappingComposition } from './helpers/get-compositions-to-render'
 import { isEmptySchemaObject } from './helpers/is-empty-schema-object'
+import {
+  matchesSchemaField,
+  SCHEMA_FIELD_TARGET,
+} from './helpers/schema-field-link'
 import { isOnSchemaTargetPath } from './helpers/is-on-schema-target-path'
 import { isTypeObject } from './helpers/is-type-object'
 import { mergeAllOfSchemas } from './helpers/merge-all-of-schemas'
@@ -189,8 +193,11 @@ const shouldForceExpand = computed(
  * disclosures is what makes deep links to collapsed (hidden) properties work
  * without forcing every schema open via `expandAllSchemaProperties`.
  */
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
 const isOnTargetPath = computed(
   (): boolean =>
+    matchesSchemaField(schemaFieldTarget?.value, breadcrumb) ||
+    matchesSchemaField(schemaFieldTarget?.value, alternateBreadcrumb) ||
     isOnSchemaTargetPath(toNodeKey(breadcrumb), scrollTargetId ?? '') ||
     isOnSchemaTargetPath(toNodeKey(alternateBreadcrumb), scrollTargetId ?? ''),
 )

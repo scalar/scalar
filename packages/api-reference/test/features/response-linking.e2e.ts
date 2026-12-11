@@ -88,9 +88,10 @@ test.describe('response linking with multiple media types', () => {
       await responses.getByRole('button', { name: 'Copy link to xmlOnlyField', exact: true }).press('Enter')
       await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
       const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
-      const parameters = new URL(copiedUrl).searchParams
-      expect(parameters.get('scalar-response-media-type')).toBe('application/xml')
-      expect(parameters.get('scalar-response-operation')).toBe(`GET${path}`)
+      const copied = new URL(copiedUrl)
+      const target = 'responses.200.xmlOnlyField'
+      expect(copied.hash).toBe(`${routing === 'path' ? '#' : `#GET${path}`}::${target}@application/xml`)
+      expect(copied.search).toBe('')
 
       const freshPage = await context.newPage()
       await freshPage.goto(copiedUrl)
@@ -107,6 +108,20 @@ test.describe('response linking with multiple media types', () => {
       await expect.poll(() => isUncovered(xmlProperty)).toBe(true)
       await expect(freshPage.locator('[id$=".responses.200.xmlOnlyField"]')).toBeFocused()
       await expect(freshPage.getByRole('button', { name: 'Copy XML code' })).toBeVisible()
+
+      const legacyUrl = new URL(example)
+      legacyUrl.searchParams.set('scalar-response-operation', `GET${path}`)
+      legacyUrl.searchParams.set('scalar-response-media-type', 'application/xml')
+      if (routing === 'path') {
+        legacyUrl.pathname = `/docs/GET${path}.${target}`
+      } else {
+        legacyUrl.hash = `GET${path}.${target}`
+      }
+      const legacyPage = await context.newPage()
+      await legacyPage.goto(legacyUrl.href)
+      await expect(legacyPage.getByRole('button', { name: 'Selected Content Type: application/xml' })).toBeVisible()
+      await expect(legacyPage.locator('[tabindex="-1"]:focus')).toHaveText('xmlOnlyField')
+      await legacyPage.close()
 
       if (routing === 'hash') {
         // Opening the same link in an already-rendered operation must reopen
@@ -354,12 +369,22 @@ test.describe('nested response property links', () => {
         await expect(target).toHaveText('email')
       }
 
-      const legacyCollision = new URL(copiedUrl)
-      legacyCollision.searchParams.delete('scalar-schema-anchor')
-      await page.goto(legacyCollision.href)
+      const encodedPath = operationPath.replaceAll('%', '%25')
+      const previewAnchor = `GET${encodedPath}.responses.200.${literalField}`
+      const previewUrl = new URL(example)
+      if (routing === 'path') {
+        previewUrl.pathname = `/docs/${previewAnchor}`
+      } else {
+        previewUrl.hash = previewAnchor
+      }
+      previewUrl.searchParams.set('scalar-schema-anchor', '1')
+      await page.goto(previewUrl.href)
+      await expect(page.locator('[tabindex="-1"]:focus')).toHaveText('email')
+
+      previewUrl.searchParams.delete('scalar-schema-anchor')
+      await page.goto(previewUrl.href)
       await expect(page.locator('[tabindex="-1"]:focus')).toHaveText(literalField)
 
-      const encodedPath = operationPath.replaceAll('%', '%25')
       const legacyUrl =
         routing === 'path'
           ? `${example}/docs/GET${encodedPath}.responses.200.status`

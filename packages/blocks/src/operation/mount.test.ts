@@ -87,23 +87,26 @@ describe('mount', () => {
     expect(element.childElementCount).toBe(0)
   })
 
-  it('reveals and focuses a bookmarked array field in an embedded operation', async () => {
-    const { element, ...options } = await setup()
-    const previousUrl = window.location.href
-    document.body.append(element)
-    const target = 'create-user.body.contacts.~items.~p-name'
-    window.history.replaceState(null, '', `#${target}`)
-    const { destroy } = createOperation(element, { ...options, id: 'create-user' })
-    try {
-      await flushPromises()
-      expect(document.activeElement?.id).toBe(target)
-      expect(document.activeElement?.textContent?.trim()).toBe('name')
-    } finally {
-      destroy()
-      element.remove()
-      window.history.replaceState(null, '', previousUrl)
-    }
-  })
+  it.each(['#create-user.body.contacts.~items.~p-name', '#create-user::body.contacts.name'])(
+    'reveals and focuses the embedded operation field linked by %s',
+    async (fragment) => {
+      const { element, ...options } = await setup()
+      const previousUrl = window.location.href
+      document.body.append(element)
+      const target = 'create-user.body.contacts.~items.~p-name'
+      window.history.replaceState(null, '', fragment)
+      const { destroy } = createOperation(element, { ...options, id: 'create-user' })
+      try {
+        await flushPromises()
+        expect(document.activeElement?.id).toBe(target)
+        expect(document.activeElement?.textContent?.trim()).toBe('name')
+      } finally {
+        destroy()
+        element.remove()
+        window.history.replaceState(null, '', previousUrl)
+      }
+    },
+  )
 
   it('passes the selected operation to the host when Test Request is activated', async () => {
     const { element, ...options } = await setup()

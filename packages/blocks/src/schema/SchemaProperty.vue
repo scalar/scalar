@@ -49,6 +49,10 @@ import {
 import { getEnumValues } from './helpers/get-enum-values'
 import { getPropertyDescriptionKey } from './helpers/get-property-description'
 import { encodeSchemaAnchorSegment } from './helpers/encode-schema-anchor-segment'
+import {
+  matchesSchemaField,
+  SCHEMA_FIELD_TARGET,
+} from './helpers/schema-field-link'
 import { getRefName } from './helpers/get-ref-name'
 import { typeSignatureInlinesEnum } from './helpers/get-type-signature-tokens'
 import { hasComplexArrayItems } from './helpers/has-complex-array-items'
@@ -763,7 +767,14 @@ const treeNodeKey = computed(
     toNodeKey(childBreadcrumb.value) || `~anonymous-${anonymousTreeKey}`,
 )
 
-// A pre-existing URL can spell an ancestor differently from its canonical key.
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
+const isFragmentTarget = computed((): boolean =>
+  [childBreadcrumb.value, childAlternateBreadcrumb.value].some((path) =>
+    matchesSchemaField(schemaFieldTarget?.value, path, true),
+  ),
+)
+
+// An incoming URL can spell an ancestor differently from its canonical key.
 watch(
   () => {
     const target = props.scrollTargetId
@@ -772,7 +783,11 @@ watch(
       [childLegacyBreadcrumb.value, childAlternateBreadcrumb.value].some(
         (path) => path?.length && target.startsWith(`${toNodeKey(path)}.`),
       )
-    return matches ? treeNodeKey.value : undefined
+    const matchesField = [
+      childBreadcrumb.value,
+      childAlternateBreadcrumb.value,
+    ].some((path) => matchesSchemaField(schemaFieldTarget?.value, path))
+    return matches || matchesField ? treeNodeKey.value : undefined
   },
   (key) => {
     if (key) {
@@ -1177,6 +1192,7 @@ const onBeforeMatch = (): void => {
           v-if="anchorId"
           :alternateAnchorId="childAlternateBreadcrumb?.join('.')"
           :anchorId
+          :fragmentTarget="isFragmentTarget"
           :legacyAliasOnly
           :legacyAnchorId="legacyAnchorId">
           <!-- The ONLY node the gutter toggle's aria-labelledby points at.
@@ -1264,6 +1280,9 @@ const onBeforeMatch = (): void => {
         #trailing>
         <CopyLinkButton
           :anchorId
+          :breadcrumb="
+            options.linkablePropertyPath ? undefined : childBreadcrumb
+          "
           :eventBus="eventBus"
           :propertyName="name" />
       </template>

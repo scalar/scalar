@@ -20,6 +20,10 @@ import {
 } from './discriminator-metadata'
 import { getDiscriminatorValues } from './helpers/get-discriminator-values'
 import { getSchemaVariantAnchorKeys } from './helpers/get-schema-variant-anchor-keys'
+import {
+  matchesSchemaField,
+  SCHEMA_FIELD_TARGET,
+} from './helpers/schema-field-link'
 import { getSchemaType } from './helpers/get-schema-type'
 import { partitionAllOfCompositions } from './helpers/partition-all-of-compositions'
 import { type CompositionKeyword } from './helpers/schema-composition'
@@ -258,10 +262,11 @@ const choiceBreadcrumb = computed((): string[] | undefined => {
   return [...props.breadcrumb, `~${props.composition}-${key}`]
 })
 
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
 const choiceTarget = computed(
   (): { option: ScalarListboxOption; breadcrumb: string[] } | undefined => {
     const target = props.scrollTargetId
-    if (!hasBranchLinks.value || !target || props.composition === 'allOf') {
+    if (!hasBranchLinks.value || props.composition === 'allOf') {
       return undefined
     }
 
@@ -269,8 +274,28 @@ const choiceTarget = computed(
       if (!base) {
         continue
       }
+      const field = schemaFieldTarget?.value
+      if (field) {
+        for (const [index, keys] of choiceAnchorKeys.value.entries()) {
+          const option = listboxOptions.value[index]
+          const key = keys.find((candidate) =>
+            matchesSchemaField(field, [
+              ...base,
+              `~${props.composition}-${candidate}`,
+            ]),
+          )
+          if (option && key !== undefined) {
+            return {
+              option,
+              breadcrumb: [...base, `~${props.composition}-${key}`],
+            }
+          }
+        }
+        continue
+      }
+
       const prefix = `${base.join('.')}.~${props.composition}-`
-      if (target.startsWith(prefix)) {
+      if (target?.startsWith(prefix)) {
         const key = target.slice(prefix.length).split('.', 1)[0]
         const option = listboxOptions.value.find((_, index) =>
           choiceAnchorKeys.value[index]?.includes(key ?? ''),

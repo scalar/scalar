@@ -1,11 +1,17 @@
 <script setup lang="ts">
-const { anchorId, legacyAnchorId, legacyAliasOnly, alternateAnchorId } =
-  defineProps<{
-    anchorId: string
-    legacyAnchorId?: string
-    legacyAliasOnly?: boolean
-    alternateAnchorId?: string
-  }>()
+const {
+  anchorId,
+  legacyAnchorId,
+  legacyAliasOnly,
+  alternateAnchorId,
+  fragmentTarget,
+} = defineProps<{
+  anchorId: string
+  fragmentTarget?: boolean
+  legacyAnchorId?: string
+  legacyAliasOnly?: boolean
+  alternateAnchorId?: string
+}>()
 </script>
 
 <template>
@@ -16,6 +22,7 @@ const { anchorId, legacyAnchorId, legacyAliasOnly, alternateAnchorId } =
     :id="anchorId"
     class="static scroll-mt-24"
     :data-scalar-schema-alternate-anchor="alternateAnchorId"
+    :data-scalar-schema-field-target="fragmentTarget ? '' : undefined"
     tabindex="-1">
     <div
       v-if="legacyAnchorId"

@@ -25,6 +25,15 @@ import {
 
 import { generateClientOptions } from '../code-example/helpers/generate-client-options'
 import { useSchemaExpansion } from '../schema/expansion'
+import {
+  findSchemaFieldTarget,
+  formatSchemaFieldFragment,
+  getSchemaFieldOperationProperty,
+  getSchemaFieldScrollTarget,
+  parseSchemaFieldFragment,
+  SCHEMA_FIELD_TARGET,
+  type SchemaFieldLink,
+} from '../schema/helpers/schema-field-link'
 import { getOperationPath } from '../shared/get-operation-path'
 import { subscribeSelections } from '../shared/subscribe-selections'
 import { provideDocumentOutline } from '../shared/use-document-outline'
@@ -129,18 +138,31 @@ const scrollTargetId = ref('')
 const expansion = useSchemaExpansion(scrollTargetId)
 const operationPropertyTarget = shallowRef<OperationPropertyLink>()
 provide(OPERATION_PROPERTY_TARGET, operationPropertyTarget)
+const schemaFieldTarget = shallowRef<SchemaFieldLink>()
+provide(SCHEMA_FIELD_TARGET, schemaFieldTarget)
 const operationRoot = useTemplateRef<HTMLElement>('operationRoot')
 
 const scrollToFragment = async (): Promise<void> => {
   const url = new URL(window.location.href)
-  const target = decodeSchemaAnchor(url.hash.slice(1))
+  const legacyProperty = getOperationPropertyFromUrl(url)
+  const field =
+    legacyProperty || url.searchParams.has(SCHEMA_ANCHOR_PARAM)
+      ? undefined
+      : parseSchemaFieldFragment(url.hash.slice(1))
+  schemaFieldTarget.value =
+    field?.ownerId === operationId.value ? field : undefined
+  const target = schemaFieldTarget.value
+    ? getSchemaFieldScrollTarget(schemaFieldTarget.value)
+    : decodeSchemaAnchor(url.hash.slice(1))
   if (!target.startsWith(`${operationId.value}.`)) {
     scrollTargetId.value = ''
     operationPropertyTarget.value = undefined
     return
   }
 
-  operationPropertyTarget.value = getOperationPropertyFromUrl(url)
+  operationPropertyTarget.value = schemaFieldTarget.value
+    ? getSchemaFieldOperationProperty(schemaFieldTarget.value)
+    : legacyProperty
   scrollTargetId.value = target
   await nextTick()
   if (scrollTargetId.value !== target) {
@@ -151,6 +173,13 @@ const scrollToFragment = async (): Promise<void> => {
   if (!root) {
     return
   }
+  if (schemaFieldTarget.value) {
+    const element = findSchemaFieldTarget(root)
+    element?.scrollIntoView?.({ block: 'start' })
+    element?.focus({ preventScroll: true })
+    return
+  }
+
   const canonical = Array.from(root.querySelectorAll<HTMLElement>('[id]')).find(
     (element) => element.id === target,
   )
@@ -224,15 +253,26 @@ const subscriptions = [
   }),
   eventBus.on(
     'copy-url:nav-item',
-    ({ id: targetId, operationProperty, schemaAnchor }) => {
+    ({ id: targetId, operationProperty, schemaAnchor, schemaField }) => {
       const url = new URL(window.location.href)
-      url.hash = schemaAnchor ? encodeSchemaAnchorForUrl(targetId) : targetId
-      if (schemaAnchor) {
+      const legacyAnchor = schemaAnchor
+        ? encodeSchemaAnchorForUrl(targetId)
+        : targetId
+      url.hash = schemaField
+        ? formatSchemaFieldFragment({
+            ...schemaField,
+            mediaType: operationProperty?.mediaType,
+          })
+        : legacyAnchor
+      if (schemaAnchor && !schemaField) {
         url.searchParams.set(SCHEMA_ANCHOR_PARAM, '1')
       } else {
         url.searchParams.delete(SCHEMA_ANCHOR_PARAM)
       }
-      setOperationPropertyInUrl(url, operationProperty)
+      setOperationPropertyInUrl(
+        url,
+        schemaField ? undefined : operationProperty,
+      )
       anchorCopyStatus.value = ''
       void copyToClipboard(url.href)
     },

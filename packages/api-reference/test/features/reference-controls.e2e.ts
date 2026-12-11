@@ -254,7 +254,7 @@ test.describe('reference controls', () => {
       await expect(shipping).toBeFocused()
 
       const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
-      expect(new URL(copiedUrl).hash).toBe('#models/Order.~p-shipping~2eaddress')
+      expect(new URL(copiedUrl).hash).toBe('#models/Order::shipping%2Eaddress')
 
       const freshPage = await context.newPage()
       await freshPage.goto(copiedUrl)

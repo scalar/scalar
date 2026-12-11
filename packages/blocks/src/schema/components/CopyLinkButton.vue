@@ -3,6 +3,7 @@ import { ScalarIconHash } from '@scalar/icons'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { computed } from 'vue'
 
+import { getSchemaFieldPath } from '../helpers/schema-field-link'
 import { useLocalization } from '../localization'
 
 /**
@@ -12,9 +13,10 @@ import { useLocalization } from '../localization'
  * as the LAST child of the heading: inside `WithBreadcrumb`, which wraps the
  * name, it would come before the type in the tab order (WCAG 2.4.3).
  */
-const { anchorId, propertyName } = defineProps<{
+const { anchorId, breadcrumb, propertyName } = defineProps<{
   /** The anchor this button copies a link to */
   anchorId: string
+  breadcrumb?: string[]
   /**
    * Full property name used in the accessible label.
    * Names can contain dots, which also separate segments in the anchor ID.
@@ -60,6 +62,12 @@ const copyLinkLabel = computed(() =>
         eventBus?.emit('copy-url:nav-item', {
           id: anchorId,
           schemaAnchor: true,
+          ...(breadcrumb?.[0] && {
+            schemaField: {
+              ownerId: breadcrumb[0],
+              path: getSchemaFieldPath(breadcrumb),
+            },
+          }),
         })
     ">
     <ScalarIconHash

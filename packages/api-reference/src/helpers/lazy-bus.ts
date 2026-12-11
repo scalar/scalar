@@ -1,7 +1,9 @@
 import {
   type OperationPropertyLink,
+  type SchemaFieldLink,
   findAlternateSchemaAnchor,
   findLegacySchemaAnchor,
+  findSchemaFieldTarget,
 } from '@scalar/blocks/operation/reference'
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { watchDebounced } from '@vueuse/core'
@@ -258,6 +260,7 @@ export function useLazyBus(id: string) {
 /** Options for navigating to an element and restoring its view state. */
 type ScrollToLazyOptions = {
   schemaAnchor?: boolean
+  schemaField?: { link: SchemaFieldLink; target: ShallowRef<SchemaFieldLink | undefined> }
   focusTarget?: boolean
   root?: HTMLElement | null
   operationProperty?: {
@@ -293,7 +296,7 @@ export const scrollToLazy = (
   id: string,
   setExpanded: (id: string, value: boolean) => void,
   getEntryById: (id: string) => { id: string; parent?: { id: string }; children?: { id: string }[] } | undefined,
-  { focusTarget = true, operationProperty, root: referenceRoot, schemaAnchor }: ScrollToLazyOptions = {},
+  { focusTarget = true, operationProperty, root: referenceRoot, schemaAnchor, schemaField }: ScrollToLazyOptions = {},
 ): void => {
   // Even a rendered destination can move while sections above it finish rendering.
   cancelActiveScroll?.()
@@ -302,8 +305,11 @@ export const scrollToLazy = (
     owningOperation && id.startsWith(`${owningOperation}.`) && getEntryById(owningOperation)
       ? operationProperty.link
       : undefined
-  const rawId = operationPropertyTarget?.operationId ?? resolveNavigationId(id, getEntryById, schemaAnchor)
-  const item = getEntryById(operationPropertyTarget?.operationId ?? id)
+  const rawId =
+    schemaField?.link.ownerId ??
+    operationPropertyTarget?.operationId ??
+    resolveNavigationId(id, getEntryById, schemaAnchor)
+  const item = getEntryById(schemaField || operationPropertyTarget ? rawId : id)
 
   const getOperation = (): HTMLElement | null =>
     findScopedElement(rawId, operationProperty?.root ?? null, '[data-scalar-operation]')
@@ -317,6 +323,14 @@ export const scrollToLazy = (
 
     const getCanonical = (anchor: string) =>
       root instanceof HTMLElement ? findScopedElement(anchor, root) : document.getElementById(anchor)
+    if (schemaField) {
+      const field = (alternateTargetId ? getCanonical(alternateTargetId) : null) ?? findSchemaFieldTarget(root)
+      if (field) {
+        alternateTargetId = field.id
+      }
+      return field
+    }
+
     const element =
       getCanonical(id) ??
       (alternateTargetId ? getCanonical(alternateTargetId) : null) ??
@@ -336,6 +350,9 @@ export const scrollToLazy = (
   }
   const clearTarget = (): void => {
     clearScrollTarget(id)
+    if (schemaField && schemaField.target.value === schemaField.link) {
+      schemaField.target.value = undefined
+    }
     if (operationProperty && operationProperty.target.value === operationPropertyTarget) {
       operationProperty.target.value = undefined
     }
@@ -349,6 +366,9 @@ export const scrollToLazy = (
   // only way the scroll target inside a collapsed schema becomes reachable.
   if (operationProperty) {
     operationProperty.target.value = operationPropertyTarget
+  }
+  if (schemaField) {
+    schemaField.target.value = schemaField.link
   }
   scrollTargetId.value = id
 
