@@ -393,7 +393,7 @@ const exampleContent = computed(() => exampleResult.value.content)
       :tabindex="isDescriptionScrollable ? 0 : undefined">
       <ExamplePicker
         v-if="hasMultipleExamples"
-        class="response-example-selector px-0"
+        class="response-example-selector h-auto px-0"
         :examples="currentResponseContent?.examples"
         :label="translate('response.exampleResponses')"
         :modelValue="selectedExampleKey"
@@ -401,7 +401,7 @@ const exampleContent = computed(() => exampleResult.value.content)
       <ExamplePicker
         v-if="responseVariants && !showSchema"
         :aria-label="translate('schema.schema')"
-        class="response-example-selector px-0"
+        class="response-example-selector h-auto px-0"
         data-testid="response-variant-picker"
         :examples="responseVariants.examples"
         :modelValue="currentVariantKey"
