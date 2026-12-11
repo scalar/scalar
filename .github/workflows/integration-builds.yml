@@ -360,8 +360,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'maven'
-          cache-dependency-path: 'integrations/java/**/pom.xml'
+          cache-jdk: true
+      # The Spring Boot variants and smoke tests resolve different dependencies.
+      - name: Cache Maven dependencies
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java-build-test-${{ matrix.spring-boot }}-${{ matrix.spring-boot == '3' && env.JAVA_SPRING_BOOT_3_VERSION || 'pom' }}-${{ hashFiles('integrations/java/**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-${{ runner.arch }}-java-build-test-${{ matrix.spring-boot }}-
       - name: Run Maven tests
         working-directory: integrations/java
         env:
@@ -394,8 +400,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-          cache: 'maven'
-          cache-dependency-path: 'integrations/java/**/pom.xml'
+          cache-jdk: true
+      - name: Cache Maven dependencies
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java-release-smoke-test-${{ env.JAVA_SPRING_BOOT_3_VERSION }}-${{ hashFiles('integrations/java/**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-${{ runner.arch }}-java-release-smoke-test-
       - name: Test release JARs on Spring Boot 3
         working-directory: integrations/java
         run: |

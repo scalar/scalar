@@ -12,7 +12,7 @@ outputs:
     description: 'integrations/dotnet/**'
     value: ${{ steps.set-outputs.outputs.dotnet_changed }}
   java_changed:
-    description: 'integrations/java/**'
+    description: 'Java integration sources or the integration builds workflow'
     value: ${{ steps.set-outputs.outputs.java_changed }}
   fastapi_changed:
     description: 'integrations/fastapi/**'
@@ -84,6 +84,7 @@ runs:
             - integrations/dotnet/**
           java_integration:
             - integrations/java/**
+            - .github/workflows/integration-builds.yml
           fastapi_integration:
             - integrations/fastapi/**
           rust_integration:
