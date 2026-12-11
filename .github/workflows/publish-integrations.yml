@@ -285,7 +285,12 @@ jobs:
       - name: Publish packages
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push 'nupkgs/*.nupkg' -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+
+      - name: Publish symbol packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'nupkgs/*.snupkg' -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
 
   aspire-docker-publish:
     if: inputs.published == 'true' && inputs.aspire_package_changed == 'true' && inputs.dotnet_build_passed == 'true'
@@ -533,7 +538,12 @@ jobs:
       - name: Publish package
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkgs/*.nupkg -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push 'nupkgs/*.nupkg' -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+
+      - name: Publish symbol package
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'nupkgs/*.snupkg' -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
 
   rust-publish:
     if: inputs.published == 'true' && inputs.rust_package_changed == 'true' && inputs.rust_build_passed == 'true'
@@ -588,11 +598,13 @@ jobs:
       # a previous attempt of this workflow run already released it.
       - name: Check if version is already on crates.io
         id: crates-io
+        shell: bash
         env:
           VERSION: ${{ steps.package-version.outputs.VERSION }}
         run: |
-          if curl --silent --show-error --fail --retry 3 https://index.crates.io/sc/al/scalar_api_reference \
-            | jq --exit-status --arg version "$VERSION" 'select(.vers == $version)' > /dev/null; then
+          if curl --silent --show-error --fail --retry 3 --max-time 10 --retry-max-time 30 \
+            https://index.crates.io/sc/al/scalar_api_reference \
+            | jq --exit-status --slurp --arg version "$VERSION" 'any(.[]; .vers == $version)' > /dev/null; then
             echo "scalar_api_reference@$VERSION is already published, skipping."
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
