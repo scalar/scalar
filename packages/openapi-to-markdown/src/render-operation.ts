@@ -1,6 +1,10 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { isObject } from '@scalar/helpers/object/is-object'
-import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import {
+  forEachPathItemOperation,
+  getPathItemOperation,
+  getResolvedPathItem,
+} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
 import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
   OpenApiDocument,
@@ -319,6 +323,41 @@ export const renderOperation = async (
         })),
       )
     }
+  }
+  nodes.push(...(await renderCallbacks(operation.callbacks, description, h)))
+  return nodes
+}
+
+/** Out-of-band requests the API sends back: each callback by name, with its method, expression and summary. */
+const renderCallbacks = async (
+  callbacks: OperationObject['callbacks'],
+  description: DescriptionParser,
+  h: (offset: number) => Heading['depth'],
+): Promise<RootContent[]> => {
+  const nodes: RootContent[] = []
+  for (const [name, reference] of Object.entries(callbacks ?? {})) {
+    const callback = getResolvedRef(reference, mergeSiblingReferences)
+    const requests: { method: string; expression: string; operation: OperationObject }[] = []
+    for (const [expression, pathItem] of Object.entries(callback ?? {})) {
+      forEachPathItemOperation(pathItem, (method, operation) => {
+        requests.push({ method, expression, operation: getResolvedRef(operation, mergeSiblingReferences) })
+      })
+    }
+    if (!requests.length) {
+      continue
+    }
+    if (!nodes.length) {
+      nodes.push(heading(h(1), text('Callbacks')))
+    }
+    const items: ListItem[] = []
+    for (const { method, expression, operation } of requests) {
+      const line: PhrasingContent[] = [inlineCode(formatOperationMethod(method)), text(' '), inlineCode(expression)]
+      if (operation.summary) {
+        line.push(text(`: ${operation.summary}`))
+      }
+      items.push(item(paragraph(...line), ...((await description(operation.description)) as ListItem['children'])))
+    }
+    nodes.push(heading(h(2), text(name)), list(items))
   }
   return nodes
 }
