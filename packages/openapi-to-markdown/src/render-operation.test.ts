@@ -264,6 +264,45 @@ describe('render-operation', () => {
     expect(markdown).toContain('[Item guide](https://api.example.com/v2/items.html)')
   })
 
+  it('lists the callbacks of an operation', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Hooks', version: '1' },
+        paths: {
+          '/subscriptions': {
+            post: {
+              summary: 'Subscribe',
+              callbacks: {
+                onEvent: {
+                  '{$request.body#/callbackUrl}': {
+                    post: {
+                      summary: 'Event happened',
+                      description: 'Sent for every event.',
+                      responses: { '200': { description: 'OK' } },
+                    },
+                  },
+                },
+                onDone: { $ref: '#/components/callbacks/Done' },
+              },
+              responses: { '201': { description: 'Created' } },
+            },
+          },
+        },
+        components: {
+          callbacks: {
+            Done: { '{$request.body#/doneUrl}': { put: { responses: { '204': { description: 'Received' } } } } },
+          },
+        },
+      },
+      { operation: { path: '/subscriptions', method: 'post' } },
+    )
+    expect(markdown).toContain(
+      '## Callbacks\n\n### onEvent\n\n- `POST` `{$request.body#/callbackUrl}`: Event happened\n\n  Sent for every event.\n',
+    )
+    expect(markdown).toContain('### onDone\n\n- `PUT` `{$request.body#/doneUrl}`\n')
+  })
+
   it('lists parameters by location with their type on one line', async () => {
     const markdown = await page()
     expect(markdown).toContain('## Path parameters\n\n- **`tunnel_id` (required)**: `string`\n')
