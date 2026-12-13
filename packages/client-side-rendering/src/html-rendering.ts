@@ -133,6 +133,8 @@ export function renderApiReference(
   const title = escapeHtml(pageTitle ?? 'Scalar API Reference')
 
   const unwrapped = Array.isArray(givenConfig) ? givenConfig[0] : givenConfig
+  const locale = unwrapped?.localization?.locale
+  const lang = escapeHtmlAttribute((typeof locale === 'string' && locale.trim().replaceAll('_', '-')) || 'en')
   // `bundle` may also arrive inside the config object (integrations spread unknown options into it),
   // so read it from there too and keep it out of the config that gets serialized to the client.
   const { customCss, theme, bundle: configBundle, ...rest } = (unwrapped ?? {}) as Record<string, unknown>
@@ -149,7 +151,7 @@ export function renderApiReference(
   const cspNonceMeta = nonce ? `\n    <meta property="csp-nonce" content="${escapeHtmlAttribute(nonce)}" />` : ''
 
   return `<!doctype html>
-<html>
+<html lang="${lang}">
   <head>
     <title>${title}</title>
     <meta charset="utf-8" />

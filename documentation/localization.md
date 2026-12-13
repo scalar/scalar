@@ -46,6 +46,9 @@ base language — for example `es-MX` resolves to `es`, and `zh-Hans` resolves t
 locales fall back to English. `zh-TW`, including case and underscore variants such as `zh-tw` and
 `zh_TW`, selects Traditional Chinese. Other Chinese locale values continue to resolve to `zh-CN`.
 
+When a CDN integration serves a standalone HTML page, the page declares the configured locale
+in its `lang` attribute. If you omit the locale, it declares English (`en`).
+
 ### `direction`
 
 The text direction: `'ltr'`, `'rtl'`, or `'auto'`. With `'auto'` (or when omitted) the direction is

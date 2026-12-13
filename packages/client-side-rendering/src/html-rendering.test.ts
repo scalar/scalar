@@ -89,6 +89,18 @@ describe('html-rendering', () => {
   })
 
   describe('renderApiReference', () => {
+    it('sets the document language to English by default', () => {
+      expect(renderApiReference({ config: {} })).toContain('<html lang="en">')
+    })
+
+    it.each([
+      ['fr', 'fr'],
+      ['zh_TW', 'zh-TW'],
+    ])('uses the configured locale %s as the document language %s', (locale, lang) => {
+      const html = renderApiReference({ config: { localization: { locale } } })
+      expect(html).toContain(`<html lang="${lang}">`)
+    })
+
     it('returns HTML document with the default ESM build and custom theme', () => {
       const html = renderApiReference({ config: { customCss: 'body { color: red }' } })
       expect(html).toContain('<!doctype html>')
@@ -412,7 +424,7 @@ describe('html-rendering', () => {
 
       // Check that HTML structure is correct
       expect(html).toContain('<!doctype html>')
-      expect(html).toContain('<html>')
+      expect(html).toContain('<html lang="en">')
       expect(html).toContain('</html>')
 
       // Check that head contains required elements
