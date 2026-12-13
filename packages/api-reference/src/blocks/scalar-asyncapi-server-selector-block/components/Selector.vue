@@ -3,9 +3,10 @@ import { ScalarButton } from '@scalar/components/button'
 import { ScalarListbox } from '@scalar/components/listbox'
 import { ScalarIconCaretDown } from '@scalar/icons'
 import type { AsyncApiServerEntry } from '@scalar/workspace-store/channel-example'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import { useLocalization } from '@/features/localization'
+import { useHorizontalOverflow } from '@/hooks/use-horizontal-overflow'
 
 const { target, servers, selectedServer } = defineProps<{
   /** The selected server */
@@ -39,6 +40,12 @@ const serverOptions = computed(() =>
 
 const selectedServerLabel = computed(() =>
   selectedServer ? getServerLabel(selectedServer) : '',
+)
+
+const serverScroller = useTemplateRef<HTMLElement>('serverScroller')
+const serverOverflows = useHorizontalOverflow(
+  serverScroller,
+  () => selectedServerLabel.value,
 )
 
 const selectedServerOption = computed(() =>
@@ -79,6 +86,13 @@ defineExpose({
     v-else
     class="text-c-1 flex h-auto w-full items-center gap-0.75 !rounded-b-xl px-3 py-1.5 text-base leading-[20px] whitespace-nowrap">
     <span class="sr-only">{{ translate('server.label') }}:</span>
-    <span class="overflow-x-auto">{{ selectedServerLabel }}</span>
+    <span
+      ref="serverScroller"
+      :aria-label="serverOverflows ? translate('server.label') : undefined"
+      class="min-w-0 overflow-x-auto focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-(--scalar-focus-color)"
+      :role="serverOverflows ? 'group' : undefined"
+      :tabindex="serverOverflows ? 0 : undefined">
+      {{ selectedServerLabel }}
+    </span>
   </div>
 </template>
