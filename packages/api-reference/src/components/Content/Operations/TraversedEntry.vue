@@ -139,9 +139,19 @@ const isEndpoint = (
 ): entry is TraversedOperation | TraversedWebhook =>
   isOperation(entry) || isWebhook(entry)
 
+/**
+ * Description entries (the introduction and its headings) are rendered by the introduction above
+ * the content, so there is nothing to render for them here. Wrapping them in a lazy placeholder
+ * would only reserve empty space above the first tag until the lazy bus reaches it, which shifts
+ * the page once it collapses (#11513).
+ */
+const renderedEntries = computed(() =>
+  entries.filter((entry) => entry['type'] !== 'text'),
+)
+
 const isLastEndpointBeforeSection = (index: number): boolean => {
-  const entry = entries[index]
-  const next = entries[index + 1]
+  const entry = renderedEntries.value[index]
+  const next = renderedEntries.value[index + 1]
 
   if (options.layout !== 'classic' || level !== 0 || !entry || !next) {
     return false
@@ -189,7 +199,7 @@ function getPathValue(
   <!-- The key must be joined with the layout to force a re-render when the layout changes -->
   <!-- Without this we get a timing issue where the lazy bus is reset and the element is not rendered -->
   <Lazy
-    v-for="(entry, index) in entries"
+    v-for="(entry, index) in renderedEntries"
     :id="entry.id"
     :key="`${entry.id}-${options.layout}`"
     :class="{ 'mb-12': isLastEndpointBeforeSection(index) }"
