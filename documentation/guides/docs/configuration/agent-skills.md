@@ -1,6 +1,13 @@
 # Agent Skills
 
-You can install a reusable Scalar Docs skill for coding agents with the [`skills`](https://www.npmjs.com/package/skills) CLI.
+You can install a reusable
+
+| asdasd | asdasdasd |     |
+| ------ | --------- | --- |
+|        |           |     |
+|        |           |     |
+
+Scalar Docs skill for coding agents with the `skills` CLI.
 
 ## Install the Scalar Docs skill
 
