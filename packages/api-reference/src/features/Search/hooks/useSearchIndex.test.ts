@@ -1,11 +1,47 @@
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
-import { describe, expect, it } from 'vitest'
-import { reactive } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { reactive, ref } from 'vue'
 
 import { useSearchIndex } from './useSearchIndex'
 
 describe('useSearchIndex', () => {
+  it('defers indexing until search opens and reuses the index until the document changes', () => {
+    const open = ref(false)
+    const title = ref('Overview')
+    const readDocument = vi.fn(
+      () =>
+        ({
+          'x-scalar-navigation': {
+            children: [{ type: 'text', id: 'overview', title: title.value }],
+          },
+        }) as unknown as AsyncApiDocument,
+    )
+    const { results } = useSearchIndex(readDocument, undefined, undefined, open)
+
+    expect(results.value).toEqual([])
+    expect(readDocument).not.toHaveBeenCalled()
+
+    open.value = true
+    expect(results.value[0]?.item.title).toBe(title.value)
+    expect(readDocument).toHaveBeenCalledTimes(1)
+
+    open.value = false
+    expect(results.value).toEqual([])
+    open.value = true
+    expect(results.value[0]?.item.title).toBe(title.value)
+    expect(readDocument).toHaveBeenCalledTimes(1)
+
+    open.value = false
+    title.value = 'Updated overview'
+    expect(results.value).toEqual([])
+    expect(readDocument).toHaveBeenCalledTimes(1)
+
+    open.value = true
+    expect(results.value[0]?.item.title).toBe(title.value)
+    expect(readDocument).toHaveBeenCalledTimes(2)
+  })
+
   it('initializes with empty search state and watches for items changes', () => {
     const { query, results } = useSearchIndex({
       'x-scalar-navigation': {

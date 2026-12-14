@@ -29,6 +29,7 @@ export function useSearchIndex(
     webhooks: 'Webhooks',
     introduction: 'Introduction',
   },
+  enabled: MaybeRefOrGetter<boolean> = true,
 ) {
   const searchIndex = computed<FuseData[]>(() =>
     createSearchIndex(toValue(document), {
@@ -47,6 +48,11 @@ export function useSearchIndex(
   const query = ref<string>('')
 
   const results = computed(() => {
+    // The modal watches results even while closed. Leave the index lazy until it opens.
+    if (!toValue(enabled)) {
+      return []
+    }
+
     if (query.value.length !== 0) {
       return fuse.value.search(query.value, {
         limit: MAX_SEARCH_RESULTS,

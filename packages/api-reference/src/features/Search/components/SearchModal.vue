@@ -38,6 +38,7 @@ const { query, results } = useSearchIndex(
     webhooks: translate('navigation.webhooks'),
     introduction: translate('navigation.introduction'),
   }),
+  () => props.modalState.open,
 )
 
 const selectedIndex = ref<number | undefined>(undefined)
