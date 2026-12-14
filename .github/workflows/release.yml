@@ -298,7 +298,7 @@ jobs:
           packages: '@scalar/galaxy...'
       - name: Check whether there's a new version of @scalar/galaxy
         id: changed-files
-        uses: step-security/changed-files@v47.0.5
+        uses: step-security/changed-files@v47.0.6
         with:
           files_yaml: |
             galaxy:
