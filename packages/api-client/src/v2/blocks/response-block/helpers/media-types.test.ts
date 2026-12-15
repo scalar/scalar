@@ -71,6 +71,19 @@ describe('media-types', () => {
     expect(result).toStrictEqual(config)
   })
 
+  it.each(['application/fhir+ndjson', 'application/vnd.bulk+ndjson'])(
+    'displays %s as raw NDJSON via +ndjson suffix fallback',
+    (type) => {
+      expect(getMediaTypeConfig(type)).toStrictEqual({
+        extension: '.ndjson',
+        raw: true,
+        language: 'json',
+        preview: 'ndjson',
+      })
+      expect(isTextMediaType(type)).toBe(true)
+    },
+  )
+
   it.each(['application/vnd.com.company.model+xml', 'application/soap+xml', 'application/atom+xml'])(
     'displays %s as raw XML with an XML download extension',
     (type) => {
@@ -108,6 +121,7 @@ describe('media-types', () => {
     expect(isTextMediaType('application/json')).toBe(true)
     expect(isTextMediaType('application/x-ndjson')).toBe(true)
     expect(isTextMediaType('application/ndjson')).toBe(true)
+    expect(isTextMediaType('application/fhir+ndjson')).toBe(true)
     expect(isTextMediaType('application/ld+json')).toBe(true)
     expect(isTextMediaType('application/fhir+json')).toBe(true)
     expect(isTextMediaType('text/plain')).toBe(true)
