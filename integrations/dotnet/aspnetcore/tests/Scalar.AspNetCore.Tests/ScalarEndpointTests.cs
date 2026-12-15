@@ -60,6 +60,8 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
     [InlineData("zh_TW", "zh-TW")]
     [InlineData("fr_FR.UTF-8", "fr")]
     [InlineData("_", "en")]
+    [InlineData("de-DE-1901-1901", "de")]
+    [InlineData("en-u-ca-gregory-u-nu-latn", "en")]
     public async Task MapScalarApiReference_DeclaresDocumentLanguage(string locale, string language)
     {
         using var localFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

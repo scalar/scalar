@@ -18,7 +18,15 @@ from scalar_fastapi import (
 
 @pytest.mark.parametrize(
     ("locale", "lang"),
-    [(None, "en"), ("fr", "fr"), ("zh_TW", "zh-TW"), ("fr_FR.UTF-8", "fr"), ("_", "en")],
+    [
+        (None, "en"),
+        ("fr", "fr"),
+        ("zh_TW", "zh-TW"),
+        ("fr_FR.UTF-8", "fr"),
+        ("_", "en"),
+        ("de-DE-1901-1901", "de"),
+        ("en-u-ca-gregory-u-nu-latn", "en"),
+    ],
 )
 def test_document_language(locale, lang):
     overrides = {"localization": {"locale": locale}} if locale is not None else {}

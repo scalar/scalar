@@ -9,6 +9,9 @@ describe('to-language-tag', () => {
     ['nl', 'nl'],
     ['zh_Hant_TW', 'zh-Hant-TW'],
     ['fr--CA', 'fr'],
+    ['zh-yue', 'zh-yue'],
+    ['de-DE-1901-1901', 'de'],
+    ['en-u-ca-gregory-u-nu-latn', 'en'],
     ['fr_FR.UTF-8', 'fr'],
     ['  _  ', 'en'],
   ])('resolves %s to %s', (locale, language) => {

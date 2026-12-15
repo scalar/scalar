@@ -34,3 +34,7 @@ check_language '{"localization":{"locale":"fr"}}' fr
 check_language '{"localization":{"locale":"zh_TW"}}' zh-TW
 check_language '{"localization":{"locale":"fr_FR.UTF-8"}}' fr
 check_language '{"localization":{"locale":"_"}}' en
+check_language '[{"localization":{"locale":"fr"}}]' fr
+check_language '[{"localization":{"locale":"fr"}},{"default":true,"localization":{"locale":"es"}}]' es
+check_language '{"localization":{"locale":"de-DE-1901-1901"}}' de
+check_language '{"localization":{"locale":"en-u-ca-gregory-u-nu-latn"}}' en

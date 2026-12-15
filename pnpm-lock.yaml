@@ -342,6 +342,9 @@ catalogs:
     astro:
       specifier: 7.5.1
       version: 7.5.1
+    bcp-47:
+      specifier: 2.1.2
+      version: 2.1.2
     commander:
       specifier: 15.1.0
       version: 15.1.0
@@ -2350,6 +2353,10 @@ importers:
         version: 2.9.1
 
   packages/helpers:
+    dependencies:
+      bcp-47:
+        specifier: catalog:*
+        version: 2.1.2
     devDependencies:
       '@playwright/test':
         specifier: catalog:*

@@ -8,9 +8,12 @@ import com.scalar.maven.core.internal.ScalarConfigurationMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.IllformedLocaleException;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Static utility class for rendering HTML content for the Scalar API Reference interface.
@@ -132,13 +135,35 @@ public final class ScalarHtmlRenderer {
             }
 
             try {
-                return new Locale.Builder().setLanguageTag(candidate).build().toLanguageTag();
+                Locale parsed = new Locale.Builder().setLanguageTag(candidate).build();
+                if (!hasDuplicateSubtags(candidate, parsed)) {
+                    return parsed.toLanguageTag();
+                }
             } catch (IllformedLocaleException ignored) {
                 // A malformed tag or a POSIX locale can still identify its base language.
             }
         }
 
         return "en";
+    }
+
+    private static boolean hasDuplicateSubtags(String candidate, Locale locale) {
+        String[] variants = locale.getVariant().toLowerCase(Locale.ROOT).split("_");
+        if (Arrays.stream(variants).distinct().count() != variants.length) {
+            return true;
+        }
+
+        // Locale.Builder can silently discard repeated extension singletons.
+        Set<String> singletons = new HashSet<>();
+        for (String subtag : candidate.toLowerCase(Locale.ROOT).split("-")) {
+            if ("x".equals(subtag)) {
+                break;
+            }
+            if (subtag.length() == 1 && !singletons.add(subtag)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

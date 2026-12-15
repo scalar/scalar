@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 _LANGUAGE_TAG = re.compile(
     r"(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})"
     r"(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?"
-    r"(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
-    r"(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?",
+    r"((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)"
+    r"((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?",
     re.IGNORECASE | re.ASCII,
 )
 
@@ -31,7 +31,13 @@ def _document_language(locale: object) -> str:
     # A malformed tag or a POSIX locale can still identify its base language.
     base = re.split(r"[-.@]", normalized, maxsplit=1)[0]
     for candidate in (normalized, base):
-        if _LANGUAGE_TAG.fullmatch(candidate):
+        match = _LANGUAGE_TAG.fullmatch(candidate)
+        if match is None:
+            continue
+
+        variants = match[1].lower().split("-")
+        extensions = re.findall(r"-([0-9a-wy-z])-", match[2].lower())
+        if len(variants) == len(set(variants)) and len(extensions) == len(set(extensions)):
             return candidate
 
     return "en"

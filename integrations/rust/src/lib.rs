@@ -96,7 +96,14 @@ pub(crate) fn render_scalar(
 
 /// Return the Scalar HTML with embedded config and optional JS bundle URL
 pub fn scalar_html(config: &Value, js_bundle_url: Option<&str>) -> String {
-    let locale = config
+    let initial = config.as_array().and_then(|entries| {
+        entries
+            .iter()
+            .find(|entry| entry.get("default").and_then(Value::as_bool) == Some(true))
+            .or_else(|| entries.first())
+    });
+    let locale = initial
+        .unwrap_or(config)
         .pointer("/localization/locale")
         .and_then(Value::as_str);
     render_scalar(&config.to_string(), js_bundle_url, locale)
@@ -439,6 +446,15 @@ mod tests {
                 .unwrap()
                 .contains(&root));
         }
+    }
+
+    #[test]
+    fn uses_the_initial_configuration_language() {
+        let french = json!({ "localization": { "locale": "fr" } });
+        let spanish = json!({ "default": true, "localization": { "locale": "es" } });
+
+        assert!(scalar_html_default(&json!([french.clone()])).contains("<html lang=\"fr\">"));
+        assert!(scalar_html_default(&json!([french, spanish])).contains("<html lang=\"es\">"));
     }
 
     #[test]
