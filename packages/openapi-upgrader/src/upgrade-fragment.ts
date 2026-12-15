@@ -1,4 +1,5 @@
 import { HTTP_METHODS } from '@scalar/helpers/http/http-methods'
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObject } from '@scalar/helpers/object/is-object'
 import type { OpenAPIV2 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
@@ -180,6 +181,25 @@ export const upgradeFragment = async (
     recordedSources.add(key)
     if (source.length !== output.length || source.some((part, index) => part !== output[index])) {
       locations.push({ source, output })
+    }
+  }
+  /** Preserve declaration order when an existing content map already contains other entries. */
+  const rememberMediaSchema = (
+    source: readonly string[],
+    output: readonly string[],
+    mediaTypes: readonly string[],
+    content: unknown,
+    schema: unknown,
+  ): void => {
+    if (schema === undefined || !isObject(content)) {
+      return
+    }
+    for (const media of mediaTypes) {
+      const entry = typeof media === 'string' ? getOwnEntry(content, media) : undefined
+      if (isObject(entry) && getOwnEntry(entry, 'schema') === schema) {
+        remember([...source, 'schema'], [...output, 'content', media, 'schema'])
+        return
+      }
     }
   }
   const rememberFormFields = (
@@ -576,24 +596,20 @@ export const upgradeFragment = async (
       result = body
     }
     if (v2 && kind === 'request-body' && result.in === 'body') {
+      const schema = result.schema
       const body = migrateBodyParameter(result as OpenAPIV2.ParameterObject, [...consumes])
-      for (const media of Object.keys(body.content ?? {})) {
-        remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-      }
+      rememberMediaSchema(source, output, consumes, body.content, schema)
       result = body
     }
     if (v2 && kind === 'response' && !result.$ref) {
       const { headers, ...response } = result
+      const schema = response.schema
       result = transformResponseObject(response, [...produces])
       if (headers !== undefined) {
         result.headers = headers
       }
-      if (!generated && isObject(result.content)) {
-        for (const [media, entry] of Object.entries(result.content)) {
-          if (isObject(entry) && Object.hasOwn(entry, 'schema')) {
-            remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-          }
-        }
+      if (!generated) {
+        rememberMediaSchema(source, output, produces, result.content, schema)
       }
     }
     if (isObject(result.schema)) {

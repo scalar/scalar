@@ -41,6 +41,28 @@ describe('upgrade-fragment', () => {
     expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
   })
 
+  it('maps a Swagger body schema to the converted content in declared media type order', async () => {
+    const schema = { type: 'string' }
+    const result = await upgradeFragment(
+      {
+        name: 'data',
+        in: 'body',
+        schema,
+        content: { 'text/plain': { example: 'existing' }, 'application/json': {} },
+      },
+      { from: '2.0', to: '3.1', kind: 'request-body', consumes: ['text/csv', 'application/json'] },
+    )
+
+    expect(result.value).toStrictEqual({
+      content: {
+        'text/plain': { examples: { default: { value: 'existing' } } },
+        'application/json': { schema },
+        'text/csv': { schema },
+      },
+    })
+    expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
+  })
+
   it('records the new location of a 2.0 definition and its descendants', async () => {
     const result = await upgradeFragment(
       {

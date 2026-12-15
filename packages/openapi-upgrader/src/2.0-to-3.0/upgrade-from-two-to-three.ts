@@ -345,10 +345,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
           if (param.in === 'body') {
             bodyParams[name] = migrateBodyParameter(param as OpenAPIV2.ParameterObject, globalConsumes)
           } else if (param.in === 'formData') {
-            bodyParams[name] = migrateFormDataParameter(
-              [param as OpenAPIV2.ParameterObject],
-              document.consumes as string[] | undefined,
-            )
+            bodyParams[name] = migrateFormDataParameter([param as OpenAPIV2.ParameterObject], globalConsumes)
           } else {
             const convertedParam = transformParameterObject(param as OpenAPIV2.ParameterObject)
             params[name] = convertedParam
