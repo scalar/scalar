@@ -19,12 +19,18 @@ describe('_worker', () => {
       logLevel: 'error',
       experimental: { disableExperimentalWarning: true, disableDevRegistry: true, watch: false },
     })
+
+    // Initialize both mock servers within the setup timeout.
+    const warmupResponse = await state.worker.fetch('/openapi.json')
+    expect(warmupResponse.status).toBe(200)
+    await warmupResponse.arrayBuffer()
   }, 60_000)
 
   afterAll(async () => {
     await state.worker?.stop()
   })
 
+  // These cases rely on a warm Worker so the five-second deadline measures message delivery.
   it.each([
     ['v1', 'planets/4/events', galaxyAsyncApiDocument.components.messages.PlanetCreated],
     ['v2', 'planets/4/events', galaxyAsyncApiDocument.components.messages.PlanetCreated],
@@ -53,8 +59,9 @@ describe('_worker', () => {
   it('keeps REST and API descriptions available', async () => {
     const rest = await state.worker!.fetch('/planets')
     expect(rest.status).toBe(200)
-    const openapi = await state.worker!.fetch('/openapi.json')
+    const openapi = await state.worker!.fetch('/openapi.yaml')
     expect(openapi.status).toBe(200)
+    expect(await openapi.text()).toContain('title: Scalar Galaxy')
     const events = await fetch(`http://127.0.0.1:${state.worker!.port}/asyncapi.json`)
     expect(events.status).toBe(200)
     const document = (await events.json()) as {
