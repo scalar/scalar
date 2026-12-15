@@ -201,6 +201,16 @@ describe('render-schema', () => {
     )
   })
 
+  it('renders contentMediaType and contentEncoding', () => {
+    // The OpenAPI 3.0 to 3.1 upgrade turns `format: binary` into `contentMediaType` without a type.
+    expect(render(schema({ contentMediaType: 'application/octet-stream' }))).toBe(
+      '`any`, contentMediaType: `application/octet-stream`\n',
+    )
+    expect(render(schema({ type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }))).toBe(
+      '`string`, contentMediaType: `image/png`, contentEncoding: `base64`\n',
+    )
+  })
+
   it('renders nested object schema', () => {
     const schemaValue = schema({
       type: 'object',

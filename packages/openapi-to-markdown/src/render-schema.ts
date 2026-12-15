@@ -27,6 +27,8 @@ export type SchemaView = EnumDisplay & {
   description?: string
   type?: string | string[]
   format?: string
+  contentMediaType?: string
+  contentEncoding?: string
   const?: unknown
   default?: unknown
   readOnly?: boolean
@@ -498,6 +500,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
   const hasAnnotations = (value: SchemaView): boolean =>
     value.description !== undefined ||
     value.format !== undefined ||
+    value.contentMediaType !== undefined ||
+    value.contentEncoding !== undefined ||
     value.enum !== undefined ||
     value.const !== undefined ||
     value.default !== undefined ||
@@ -733,6 +737,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         add('type', [value.type].flat().join(' | '))
       }
       add('format', value.format)
+      add('contentMediaType', value.contentMediaType)
+      add('contentEncoding', value.contentEncoding)
       const annotatedEnum = enumOverride === false ? undefined : (enumOverride ?? value)
       const values = renderEnumEntries(annotatedEnumEntries(annotatedEnum))
       if (annotatedEnum?.enum && !values.length) {
