@@ -186,6 +186,16 @@ export function getMediaTypeConfig(type: string): MediaConfig | undefined {
     }
   }
 
+  // Fallback for +ndjson types (e.g. application/fhir+ndjson)
+  if (type.endsWith('+ndjson')) {
+    return {
+      extension: '.ndjson',
+      raw: true,
+      language: 'json',
+      preview: 'ndjson',
+    }
+  }
+
   // Preserve specialized XML previews above, while treating other +xml types as text.
   if (type.endsWith('+xml')) {
     return {
