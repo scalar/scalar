@@ -194,7 +194,7 @@ describe('html-rendering', () => {
 
       // Check that HTML structure is correct
       expect(html).toContain('<!doctype html>')
-      expect(html).toContain('<html>')
+      expect(html).toContain('<html lang="en">')
       expect(html).toContain('</html>')
 
       // Check that head contains required elements
