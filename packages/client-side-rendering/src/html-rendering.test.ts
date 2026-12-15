@@ -96,7 +96,17 @@ describe('html-rendering', () => {
     it.each([
       ['fr', 'fr'],
       ['zh_TW', 'zh-TW'],
+      ['nl', 'nl'],
     ])('uses the configured locale %s as the document language %s', (locale, lang) => {
+      const html = renderApiReference({ config: { localization: { locale } } })
+      expect(html).toContain(`<html lang="${lang}">`)
+    })
+
+    it.each([
+      ['fr_FR.UTF-8', 'fr'],
+      ['fr--CA', 'fr'],
+      ['_', 'en'],
+    ])('falls back from malformed locale %s to document language %s', (locale, lang) => {
       const html = renderApiReference({ config: { localization: { locale } } })
       expect(html).toContain(`<html lang="${lang}">`)
     })
