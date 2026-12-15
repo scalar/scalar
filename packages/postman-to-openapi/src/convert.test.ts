@@ -1087,6 +1087,136 @@ describe('convert', () => {
     ])
   })
 
+  it('keeps colons inside path segments literal', () => {
+    const collection: PostmanCollection = {
+      info: {
+        name: 'Test API',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [
+        {
+          name: 'Batch get operations',
+          request: {
+            method: 'POST',
+            url: {
+              raw: 'https://api.example.com/v1/operations:batchGet',
+              variable: [{ key: 'batchGet', value: 'unused' }],
+            },
+          },
+        },
+        {
+          name: 'Cancel job',
+          request: {
+            method: 'POST',
+            url: {
+              raw: 'https://api.example.com/v1/jobs/{{jobId}}:cancel',
+              path: ['v1', 'jobs', '{{jobId}}:cancel'],
+            },
+          },
+        },
+      ],
+    }
+
+    const result = convert(collection)
+
+    expect(Object.keys(result.paths ?? {})).toEqual(['/v1/operations:batchGet', '/v1/jobs/{jobId}:cancel'])
+    expect(result.paths?.['/v1/operations:batchGet']?.post?.parameters ?? []).toEqual([])
+    expect(result.paths?.['/v1/jobs/{jobId}:cancel']?.post?.parameters).toEqual([
+      expect.objectContaining({ name: 'jobId', in: 'path', required: true }),
+    ])
+  })
+
+  it('preserves the full declared name of a colon-prefixed path variable', () => {
+    const collection: PostmanCollection = {
+      info: {
+        name: 'Test API',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [
+        {
+          name: 'Run job action',
+          request: {
+            method: 'POST',
+            url: {
+              raw: 'https://api.example.com/v1/jobs/:jobId:cancel',
+              path: ['v1', 'jobs', ':jobId:cancel'],
+              variable: [{ key: 'jobId:cancel', value: '123' }],
+            },
+          },
+        },
+      ],
+    }
+
+    const result = convert(collection)
+
+    expect(Object.keys(result.paths ?? {})).toEqual(['/v1/jobs/{jobId:cancel}'])
+    expect(result.paths?.['/v1/jobs/{jobId:cancel}']?.post?.parameters).toEqual([
+      expect.objectContaining({ name: 'jobId:cancel', in: 'path', required: true }),
+    ])
+  })
+
+  it.each([{ label: 'the whole collection' }, { label: 'the selected folder', requestIndexPaths: [[0]] }])(
+    'merges examples from equivalent path variables in $label',
+    ({ requestIndexPaths }) => {
+      const collection: PostmanCollection = {
+        info: {
+          name: 'Test API',
+          schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+        },
+        item: [
+          {
+            name: 'Jobs',
+            item: [
+              {
+                name: 'Cancel job',
+                request: {
+                  method: 'POST',
+                  description: 'Cancels a job.',
+                  url: {
+                    raw: 'https://api.example.com/jobs/:job-id',
+                    variable: [{ key: 'job-id', value: '123' }],
+                  },
+                  header: [{ key: 'Content-Type', value: 'application/json' }],
+                  body: { mode: 'raw', raw: '{"status":"cancelled"}' },
+                },
+              },
+              {
+                name: 'Retry job',
+                request: {
+                  method: 'POST',
+                  description: 'Retries a job.',
+                  url: {
+                    raw: 'https://api.example.com/jobs/{{job-id}}',
+                    path: ['jobs', '{{job-id}}'],
+                  },
+                  header: [{ key: 'Content-Type', value: 'application/json' }],
+                  body: { mode: 'raw', raw: '{"status":"pending"}' },
+                },
+              },
+            ],
+          },
+        ],
+      }
+
+      const result = convert(collection, { mergeOperation: true, requestIndexPaths })
+
+      expect(Object.keys(result.paths ?? {})).toEqual(['/jobs/{job-id}'])
+      expect(result.paths?.['/jobs/{job-id}']?.post).toMatchObject({
+        description: 'Cancels a job.\n\nRetries a job.',
+        requestBody: {
+          content: {
+            'application/json': {
+              examples: {
+                'Cancel job': { value: '{"status":"cancelled"}' },
+                'Retry job': { value: '{"status":"pending"}' },
+              },
+            },
+          },
+        },
+      })
+    },
+  )
+
   it('handles paths with colons correctly when placing servers at operation level', () => {
     const collection: PostmanCollection = {
       info: {
@@ -1118,8 +1248,7 @@ describe('convert', () => {
     const result = convert(collection)
 
     // With multiple paths, the server for /api:v1/users should be at operation level
-    // The path will be normalized, so :v1 becomes {v1}, but the delimiter fix ensures
-    // that paths with colons don't break the operation key splitting
+    // The delimiter fix ensures that paths with colons do not break the operation key splitting
     const pathKeys = Object.keys(result.paths || {})
     expect(pathKeys.length).toBeGreaterThan(0)
 

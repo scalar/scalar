@@ -10,7 +10,13 @@ import { processPostResponseScripts } from './post-response-scripts'
 import { processPreRequestScripts } from './pre-request-scripts'
 import { extractRequestBody } from './request-body'
 import { DEFAULT_RESPONSE_DESCRIPTIONS, extractResponses } from './responses'
-import { extractPathFromUrl, extractPathParameterNames, extractServerObjectFromUrl, normalizePath } from './urls'
+import {
+  extractPathFromUrl,
+  extractPathParameterNames,
+  extractServerObjectFromUrl,
+  normalizePath,
+  preserveDeclaredPathVariableNames,
+} from './urls'
 
 type HttpMethods = 'get' | 'put' | 'post' | 'delete' | 'options' | 'head' | 'patch' | 'trace'
 
@@ -34,9 +40,10 @@ export type ServerUsage = {
 
 type CollectionVariableLookup = ReadonlyMap<string, string>
 
-type AuthContext = {
+type ProcessItemContext = {
   inheritedAuth?: Auth
   securitySchemes: NonNullable<OpenAPIV3_1.ComponentsObject['securitySchemes']>
+  pathVariants?: [path: string, pathItem: OpenAPIV3_1.PathItemObject][]
 }
 
 function ensureRequestBodyContent(requestBody: OpenAPIV3_1.RequestBodyObject): void {
@@ -72,7 +79,7 @@ export function processItem(
   resolveTagName?: (segments: string[]) => string | undefined,
   collectionVariableLookup: CollectionVariableLookup = new Map(),
   keepHeaders?: readonly string[],
-  authContext: AuthContext = { securitySchemes: {} },
+  context: ProcessItemContext = { securitySchemes: {} },
 ): {
   paths: OpenAPIV3_1.PathsObject
   components: OpenAPIV3_1.ComponentsObject
@@ -94,7 +101,7 @@ export function processItem(
         resolveTagName,
         collectionVariableLookup,
         keepHeaders,
-        { ...authContext, inheritedAuth: resolveAuth(item.auth, authContext.inheritedAuth) },
+        { ...context, inheritedAuth: resolveAuth(item.auth, context.inheritedAuth) },
       )
       // Merge child paths and components
       for (const [pathKey, pathItem] of Object.entries(childResult.paths)) {
@@ -133,10 +140,9 @@ export function processItem(
 
   const url = typeof request === 'string' ? request : request.url
   const requestUrl = typeof url === 'string' ? url : (url?.raw ?? '')
+  const declaredPathVariableNames = typeof url === 'string' ? undefined : url?.variable?.map(({ key }) => key)
 
-  const path = extractPathFromUrl(requestUrl)
-
-  // Normalize path parameters from ':param' to '{param}'
+  const path = preserveDeclaredPathVariableNames(extractPathFromUrl(requestUrl), declaredPathVariableNames)
   const normalizedPath = normalizePath(path)
 
   // Extract server URL from request URL
@@ -251,13 +257,13 @@ export function processItem(
   }
 
   // Only folder and request overrides need operation security; collection auth stays at the document root.
-  const auth = resolveAuth(typeof request === 'string' ? undefined : request.auth, authContext.inheritedAuth)
+  const auth = resolveAuth(typeof request === 'string' ? undefined : request.auth, context.inheritedAuth)
   if (auth) {
     if (!operationObject.security) {
       operationObject.security = []
     }
-    const { securitySchemes, security } = processAuth(auth, authContext.securitySchemes)
-    Object.assign(authContext.securitySchemes, securitySchemes)
+    const { securitySchemes, security } = processAuth(auth, context.securitySchemes)
+    Object.assign(context.securitySchemes, securitySchemes)
 
     if (!components.securitySchemes) {
       components.securitySchemes = {}
@@ -280,16 +286,16 @@ export function processItem(
     }
   }
 
-  if (!paths[path]) {
-    paths[path] = {}
-  }
-  const pathItem: OpenAPIV3_1.PathItemObject = paths[path]
-  pathItem[method] = operationObject
-
   if (preserveCollapsedVariants) {
-    addResponseFromRequestName(pathItem[method], name)
+    addResponseFromRequestName(operationObject, name)
   }
 
+  const pathItem = { [method]: operationObject }
+  if (context.pathVariants) {
+    context.pathVariants.push([path, pathItem])
+  } else {
+    paths[path] = pathItem
+  }
   return { paths, components, serverUsage }
 }
 
