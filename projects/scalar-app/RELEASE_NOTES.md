@@ -9,6 +9,19 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.64 (2026-12-15)
+
+### Special theme plugins, Angular integration, and better NDJSON response handling
+
+This release adds a collection of opt-in holiday and special-occasion themes, keeps framework logo detection working with the new Angular integration identifiers, and fixes an edge case where FHIR and other suffixed NDJSON content types triggered unexpected file downloads instead of rendering inline.
+
+- Five new opt-in theme plugins are available — Hot Dog Day, Pi Day, Programmer's Day, Valentine's Day, and Winter Holidays — each loadable via `@scalar/themes/plugins/<slug>` or a CDN URL with `pluginUrls`.
+- Halloween moves from built-in presets to its own plugin at `@scalar/themes/plugins/halloween`; existing configurations that use `theme: 'halloween'` continue to work without changes.
+- Framework logo lookup now stays compatible with the new Angular integration identifiers introduced in this release.
+- Content types using the `+ndjson` suffix (such as `application/fhir+ndjson`) now render inline rather than prompting a file download with an `.unknown` extension.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1164)
+
 ## 1.1.63 (2026-12-10)
 
 ### Sticky request bar, Japanese locale, and literal variable support

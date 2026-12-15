@@ -1,5 +1,12 @@
 # @scalar/postman-to-openapi
 
+## 0.7.41
+
+### Patch Changes
+
+- [#11508](https://github.com/scalar/scalar/pull/11508): Detect the `[required]` marker in Postman form-data descriptions regardless of case or position, and strip it from the imported description, matching how query and header parameters are handled.
+- [#11507](https://github.com/scalar/scalar/pull/11507): Keep colons inside Postman request path segments literal instead of converting them into path parameters, so URLs like `/v1/operations:batchGet` import correctly.
+
 ## 0.7.40
 
 No changes in this release.

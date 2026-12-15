@@ -1,5 +1,11 @@
 # @scalar/api-client
 
+## 3.32.1
+
+### Patch Changes
+
+- [#11533](https://github.com/scalar/scalar/pull/11533): Add +ndjson suffix fallback in getMediaTypeConfig() so content types like application/fhir+ndjson are rendered inline instead of triggering a file download with .unknown extension.
+
 ## 3.32.0
 
 ### Minor Changes
