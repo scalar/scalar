@@ -1,5 +1,6 @@
 import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment'
 import { isObject } from '@scalar/helpers/object/is-object'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { snapshotSchema } from '@scalar/workspace-store/helpers/snapshot-schema'
 import { getExampleFromSchema } from '@scalar/workspace-store/request-example'
 import { resolve } from '@scalar/workspace-store/resolve'
@@ -41,8 +42,14 @@ const getFieldName = (path: RequestBodyTypeField['path']): string =>
     return name ? `${name}.${part}` : part
   }, '')
 
+type AppliedSelection = { id: string; value: Record<string, unknown> }
+
 /** Find pickers in the body and in the active alternatives of its nested values. */
-export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value: unknown): RequestBodyTypeField[] => {
+export const getRequestBodyTypeFields = (
+  schema: SchemaObject | undefined,
+  value: unknown,
+  appliedSelections?: ReadonlyMap<string, AppliedSelection>,
+): RequestBodyTypeField[] => {
   const fields = new Map<string, RequestBodyTypeField>()
   const visit = (
     input: MaybeRefSchemaObject | boolean | undefined,
@@ -93,12 +100,15 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
           discriminator.defaultMapping !== undefined && !(typeof tag === 'string' && Object.hasOwn(mapping, tag))
             ? findMember(discriminator.defaultMapping)
             : -1
-        const selectedIndex = index >= 0 ? index : defaultIndex
+        const key = JSON.stringify(path)
+        const untagged = canSelect && tag === undefined ? appliedSelections?.get(key) : undefined
+        const activeId = untagged && isObjectEqual(untagged.value, current) ? untagged.id : tag
         const selected =
-          options.find(({ id }) => id === tag) ?? options.find((option) => option.index === selectedIndex)
+          options.find(({ id }) => id === activeId) ??
+          options.find((option) => option.index === (index >= 0 ? index : defaultIndex))
+        const selectedIndex = selected?.index ?? (index >= 0 ? index : defaultIndex)
         // An optional object can be initialized with a type even if it is absent from the draft.
         if (canSelect && new Set(options.map(({ index }) => index)).size > 1) {
-          const key = JSON.stringify(path)
           if (!fields.has(key)) {
             fields.set(key, {
               key,
@@ -153,6 +163,22 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
   return [...fields.values()]
 }
 
+/** Find discriminator property constraints that apply through allOf and reference siblings. */
+const getDiscriminatorProperties = (
+  input: MaybeRefSchemaObject | undefined,
+  name: string,
+  seen = new Set<MaybeRefSchemaObject>(),
+): SchemaObject[] => {
+  const resolved = resolve.schema(input)
+  if (!resolved || !input || seen.has(input)) {
+    return []
+  }
+  seen.add(input)
+  const property = 'properties' in resolved ? resolve.schema(resolved.properties?.[name]) : undefined
+  const inherited = resolved.allOf?.flatMap((member) => getDiscriminatorProperties(member, name, seen)) ?? []
+  return property ? [property, ...inherited] : inherited
+}
+
 /** Generate the object at the selected field, retaining its surrounding schema constraints. */
 export const getRequestBodyTypeExample = (
   field: RequestBodyTypeField,
@@ -170,9 +196,30 @@ export const getRequestBodyTypeExample = (
     return undefined
   }
 
-  // Keep the generator's omission of a read-only or optional discriminator. When a tag is
-  // present, use the selected mapping key instead of the default alias for this branch.
-  return Object.hasOwn(example, field.propertyName) ? { ...example, [field.propertyName]: option.id } : example
+  if (Object.hasOwn(example, field.propertyName)) {
+    return { ...example, [field.propertyName]: option.id }
+  }
+  // The default branch may omit a tag. Other branches need a tag whenever the schema
+  // declares a writable property, even if the generator left it out.
+  const mapping = field.schema.discriminator?.defaultMapping
+  const member = field.schema[field.keyword]?.[option.index]
+  if (
+    mapping !== undefined &&
+    member &&
+    '$ref' in member &&
+    typeof member.$ref === 'string' &&
+    (mapping === member.$ref || mapping === getComponentName(member.$ref))
+  ) {
+    return example
+  }
+  const properties = [
+    ...getDiscriminatorProperties(field.schema, field.propertyName),
+    ...getDiscriminatorProperties(member, field.propertyName),
+  ]
+  if (properties.length && properties.every(({ readOnly }) => !readOnly)) {
+    return { ...example, [field.propertyName]: option.id }
+  }
+  return example
 }
 
 /** Replace the selected object without mutating the draft or touching sibling fields. */

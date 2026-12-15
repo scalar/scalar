@@ -57,6 +57,20 @@ describe('request-body-types', () => {
     expect(getRequestBodyTypeExample(field, sms, '3.1.0')).toStrictEqual({ number: '5550100' })
   })
 
+  it('writes a discriminator when a writable branch overrides the default mapping', () => {
+    const schema: SchemaObject = {
+      ...contact,
+      type: 'object',
+      discriminator: { ...contact.discriminator!, defaultMapping: 'Email' },
+      properties: { kind: { type: 'string' } },
+    }
+    const [field] = getRequestBodyTypeFields(schema, { address: 'a@example.com' })
+    assert(field)
+    const sms = field.options.find(({ id }) => id === 'sms')
+    assert(sms)
+    expect(getRequestBodyTypeExample(field, sms, '3.2.0')).toStrictEqual({ kind: 'sms', number: '5550100' })
+  })
+
   it('finds fields behind a transparent allOf wrapper and in a dictionary', () => {
     const wrapped: SchemaObject = { __scalar_: '', allOf: [contact] }
     const fields = getRequestBodyTypeFields(

@@ -82,6 +82,7 @@ const {
   requestBody,
   exampleKey,
   flushPendingEdits,
+  getOriginalRequestBody,
   operationKey,
   environment,
   multipartNaming,
@@ -97,6 +98,8 @@ const {
   exampleKey: string
   /** Flush typing before a body type change reads the current payload. */
   flushPendingEdits?: () => void
+  /** Load the original request body before workspace edits. */
+  getOriginalRequestBody?: () => Promise<RequestBodyObject | undefined>
   /** Stable across workspace snapshots written by the editor. */
   operationKey?: string
   /** Display title */
@@ -330,17 +333,19 @@ const structuredCodec = computed(() =>
     : getStructuredBodyCodec(selectedContentType.value),
 )
 
-/** Parsed body value for the form view — `ok: false` when the raw text is not parseable */
-const parsedBody = computed<{ ok: boolean; value?: unknown }>(() => {
+/** Parse the body using the same rules for the editor and its original example. */
+const parseBodyExample = (
+  input: typeof example.value,
+): { ok: boolean; value?: unknown } => {
   const codec = structuredCodec.value
   if (!codec) {
     return { ok: false }
   }
 
-  const selected = getExampleValue(example.value ?? undefined)
+  const selected = getExampleValue(input ?? undefined)
   // Structured data is already parsed; parsing strings again changes the payload type.
-  if (example.value?.dataValue !== undefined) {
-    return { ok: true, value: example.value.dataValue }
+  if (input?.dataValue !== undefined) {
+    return { ok: true, value: input.dataValue }
   }
   const raw = selected?.value
   // An empty body is still form-editable: rows come from the schema.
@@ -356,7 +361,24 @@ const parsedBody = computed<{ ok: boolean; value?: unknown }>(() => {
   }
   // Spec-provided examples can be stored as objects directly.
   return { ok: true, value: raw }
-})
+}
+
+const parsedBody = computed(() => parseBodyExample(example.value))
+
+const getOriginalBodyValue = async (): Promise<unknown> => {
+  const mediaType = selectedContentType.value
+  const key = exampleKey
+  const selection = requestBodyCompositionSelection
+  const version = openapiVersion
+  const dialect = jsonSchemaDialect
+  const original = await getOriginalRequestBody?.()
+  if (!original) {
+    return undefined
+  }
+  return parseBodyExample(
+    getExampleFromBody(original, mediaType, key, selection, version, dialect),
+  ).value
+}
 
 const bodySection = useTemplateRef('bodySection')
 const typeDialogTitle = useId()
@@ -382,6 +404,7 @@ const {
     jsonSchemaDialect,
   }),
   () => flushPendingEdits?.(),
+  getOriginalBodyValue,
   (payload) =>
     emits('update:value', {
       payload,
@@ -424,9 +447,6 @@ const inlineExtensions = computed(() =>
       ]
     : [],
 )
-const rawFallbackTypes = computed(() =>
-  nestedTypes.value.filter(({ key }) => !inlineTargets.has(key)),
-)
 const inlinePickers = computed(() =>
   Array.from(inlineTargets).flatMap(([key, target]) => {
     const field = typeFieldsByKey.value.get(key)
@@ -451,11 +471,6 @@ const handleUndoType = async (): Promise<void> => {
   await nextTick()
   const section = bodySection.value?.$el
   if (section instanceof Element) {
-    const inlinePicker = inlineTargets.get(key)?.querySelector('button')
-    if (inlinePicker) {
-      inlinePicker.focus()
-      return
-    }
     const pickers = section.querySelectorAll<HTMLButtonElement>(
       '[data-request-body-type]',
     )
@@ -596,14 +611,6 @@ const showBodyViewToggle = computed(
 /** Selected body view, seeded from the document default (raw unless configured) */
 const bodyView = ref<'form' | 'raw' | 'schema'>(defaultView)
 
-/** The root picker needs a toolbar fallback when it has no attribute to anchor to. */
-const toolbarType = computed(() =>
-  rootType.value &&
-  (bodyView.value !== 'raw' || !inlineTargets.has(rootType.value.key))
-    ? rootType.value
-    : undefined,
-)
-
 /** Schema inspection is available for every media type with a schema, independently of its example. */
 const isSchemaViewAvailable = computed(
   () => selectedContentType.value !== 'none' && bodySchema.value !== undefined,
@@ -655,13 +662,13 @@ const canGenerateExample = computed(() =>
       :columns="['']"
       presentational>
       <DataTableHeader
-        class="relative col-span-full flex h-8 cursor-pointer items-center justify-between border-r-0 !p-0">
+        class="relative col-span-full flex min-h-8 flex-wrap items-center justify-between border-r-0 !p-0">
         <ScalarListbox
           v-model="selectedContentTypeModel"
           :options="contentTypeOptions"
           teleport>
           <ScalarButton
-            class="text-c-2 hover:text-c-1 flex h-full w-fit gap-1.5 px-3 font-normal"
+            class="text-c-2 hover:text-c-1 flex h-8 w-fit shrink-0 gap-1.5 px-3 font-normal"
             fullWidth
             variant="ghost">
             <span>{{ selectedContentTypeModel.label }}</span>
@@ -671,15 +678,14 @@ const canGenerateExample = computed(() =>
           </ScalarButton>
         </ScalarListbox>
         <div
-          v-if="toolbarType || canUndo"
-          class="flex min-w-0 flex-1 items-center gap-1">
+          v-if="rootType || canUndo"
+          class="flex min-w-0 flex-1 basis-32 items-center gap-1">
           <RequestBodyTypePicker
-            v-if="toolbarType"
-            :field="toolbarType"
+            v-if="rootType"
+            :field="rootType"
             :label="translate('apiClient.requestBody.bodyType')"
             @select="
-              (option) =>
-                toolbarType && select({ key: toolbarType.key, option })
+              (option) => rootType && select({ key: rootType.key, option })
             " />
           <ScalarButton
             v-if="canUndo"
@@ -691,7 +697,7 @@ const canGenerateExample = computed(() =>
             {{ translate('apiClient.requestBody.undo') }}
           </ScalarButton>
         </div>
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="ml-auto flex min-h-8 shrink-0 items-center gap-1">
           <ScalarIconButton
             v-if="selectedContentType !== 'none'"
             :aria-label="translate('apiClient.requestBody.restoreOriginalBody')"
@@ -867,10 +873,10 @@ const canGenerateExample = computed(() =>
           <!-- Editable raw body with a copy button revealed on hover/focus -->
           <template v-else>
             <div
-              v-if="rawFallbackTypes.length"
+              v-if="nestedTypes.length"
               class="flex flex-wrap gap-1 border-t px-2 py-1">
               <RequestBodyTypePicker
-                v-for="field in rawFallbackTypes"
+                v-for="field in nestedTypes"
                 :key="field.key"
                 :field
                 :label="field.name"
@@ -881,6 +887,7 @@ const canGenerateExample = computed(() =>
                 :aria-label="title"
                 class="px-3"
                 content=""
+                :disableTabIndent="typeFields.length > 0"
                 :environment="environment"
                 :extensions="inlineExtensions"
                 :language="selectedLanguage"

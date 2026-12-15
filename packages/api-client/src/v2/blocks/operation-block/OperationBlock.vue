@@ -66,6 +66,9 @@ export type OperationBlockProps = {
   sourceOperation?: OperationObject
   /** Currently selected example key for the current operation */
   exampleKey: string
+  getOriginalRequestBody?: () => ReturnType<
+    WorkspaceStore['getOriginalRequestBody']
+  >
   /** Meta information for the auth update */
   authMeta: AuthMeta
   /** Document defined security schemes */
@@ -199,6 +202,7 @@ const {
   isWebhook = false,
   operation,
   sourceOperation,
+  getOriginalRequestBody,
   path,
   plugins = [],
   proxyUrl,
@@ -860,6 +864,7 @@ onBeforeUnmount(() => {
           :environment
           :eventBus
           :exampleKey
+          :getOriginalRequestBody
           :jsonSchemaDialect="document.jsonSchemaDialect"
           :layout
           :method

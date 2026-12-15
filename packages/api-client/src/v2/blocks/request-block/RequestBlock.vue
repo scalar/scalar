@@ -66,6 +66,9 @@ export type RequestBlockProps = {
   environment: XScalarEnvironment
   eventBus: WorkspaceEventBus
   exampleKey: string
+  getOriginalRequestBody?: () => ReturnType<
+    WorkspaceStore['getOriginalRequestBody']
+  >
   workspaceCookies: XScalarCookie[]
   documentCookies: XScalarCookie[]
   /** Slug of the document the operation belongs to */
@@ -104,6 +107,7 @@ const {
   environment,
   eventBus,
   exampleKey,
+  getOriginalRequestBody,
   workspaceCookies,
   documentCookies,
   documentSlug,
@@ -830,6 +834,7 @@ const filterLabels = computed(() => ({
         :environment
         :exampleKey
         :flushPendingEdits="eventBus.flushDebouncedEmits"
+        :getOriginalRequestBody
         :jsonSchemaDialect
         :multipartNaming
         :openapiVersion

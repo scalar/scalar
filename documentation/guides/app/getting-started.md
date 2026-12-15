@@ -46,7 +46,7 @@ Use [Import](./import.md) to bring in local files or URLs, then use [environment
 
 When an OpenAPI description defines a JSON request body with a discriminator and referenced `oneOf` or `anyOf` alternatives, click the discriminator property or its value in the raw JSON editor. Search by schema name or discriminator value.
 
-If the property is missing or hidden, use **Body type** in the toolbar for the whole body or the picker labeled with the nested field’s path. The client generates an example for the selected type and preserves the rest of the body when you switch a nested object or array item. Confirm before replacing edited values, or use **Undo** to restore the previous body.
+Use **Body type** in the toolbar for the whole body or the picker labeled with the nested field’s path above the Raw editor. The client generates an example for the selected type and preserves the rest of the body when you switch a nested object or array item. Confirm before replacing edited values, or use **Undo** to restore the previous body.
 
 ## Test and automate responses
 

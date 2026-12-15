@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarCombobox } from '@scalar/components/combobox'
+import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarIconCaretDown, ScalarIconCheck } from '@scalar/icons'
 
 import { useLocalization } from '@/v2/features/localization'
@@ -41,6 +42,7 @@ const filterOptions = (
 
 <template>
   <ScalarCombobox
+    class="w-[min(390px,calc(100dvw-32px))] [&_input[role=combobox]]:pr-18"
     :filterFn="filterOptions"
     :inputLabel="translate('apiClient.requestBody.searchTypes')"
     :modelValue="field.selected"
@@ -49,15 +51,14 @@ const filterOptions = (
     :placeholder="translate('apiClient.requestBody.searchTypes')"
     teleport
     @update:modelValue="(option) => option && emit('select', option)">
-    <button
+    <ScalarIconButton
       v-if="inline"
-      :aria-label="`${translate('apiClient.requestBody.selectType')} · ${label}`"
-      class="text-c-2 hover:text-c-1 ml-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded align-middle"
-      :data-request-body-type="field.key"
-      :title="`${translate('apiClient.requestBody.selectType')} · ${label}`"
-      type="button">
-      <ScalarIconCaretDown class="size-3" />
-    </button>
+      class="text-c-2 hocus:text-c-1 ml-0.5 inline-grid size-4 align-middle"
+      :icon="ScalarIconCaretDown"
+      :label="`${translate('apiClient.requestBody.selectType')} · ${label}`"
+      size="xxs"
+      tabindex="-1"
+      :title="`${translate('apiClient.requestBody.selectType')} · ${label}`" />
     <ScalarButton
       v-else
       class="h-7 min-w-0 gap-1.5 px-1.5"
@@ -92,7 +93,7 @@ const filterOptions = (
       </span>
     </template>
     <template #search-end>
-      <span class="request-body-type-count text-c-2 max-w-14 truncate text-xs">
+      <span class="text-c-2 max-w-14 truncate text-xs">
         {{
           translate('apiClient.requestBody.typeCount', {
             count: field.options.length,
@@ -102,15 +103,3 @@ const filterOptions = (
     </template>
   </ScalarCombobox>
 </template>
-
-<style>
-/* The combo is teleported out of the editor. Leave room for schema titles and discriminator values. */
-.scalar-app [id^='headlessui-popover-panel']:has(.request-body-type-count) {
-  width: min(390px, calc(100dvw - 32px));
-}
-
-[id^='headlessui-popover-panel']:has(.request-body-type-count)
-  input[role='combobox'] {
-  padding-right: 4.5rem;
-}
-</style>
