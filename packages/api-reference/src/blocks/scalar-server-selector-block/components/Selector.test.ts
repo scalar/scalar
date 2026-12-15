@@ -1,7 +1,7 @@
 import { ScalarListbox } from '@scalar/components/listbox'
 import type { ServerObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import Selector from './Selector.vue'
@@ -114,6 +114,29 @@ describe('Selector', () => {
     expect(wrapper.vm.serverOptions.length).toBe(0)
     // Text should be empty since no server is available
     expect(wrapper.vm.serverUrlWithoutTrailingSlash).toBe('')
+  })
+
+  it('makes the single server URL focusable only while it overflows', async () => {
+    const contentWidth = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(240)
+    const visibleWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(120)
+    const longServer = { url: 'https://example.com/a/long/server/path/that/needs/to/scroll' }
+    const wrapper = mount(Selector, {
+      props: { servers: [longServer], selectedServer: longServer, target: 'test-target' },
+    })
+
+    try {
+      await nextTick()
+      expect(wrapper.get('.overflow-x-auto').attributes('tabindex')).toBe('0')
+      expect(wrapper.get('.overflow-x-auto').attributes('aria-label')).toBe('Server')
+
+      contentWidth.mockReturnValue(80)
+      await wrapper.setProps({ selectedServer: { url: 'https://api.example.com' } })
+      expect(wrapper.get('.overflow-x-auto').attributes('tabindex')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+      contentWidth.mockRestore()
+      visibleWidth.mockRestore()
+    }
   })
 
   it('removes trailing slash from server URL', () => {

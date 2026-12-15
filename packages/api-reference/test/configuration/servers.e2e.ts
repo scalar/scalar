@@ -30,6 +30,63 @@ test.describe('servers', () => {
     await expect(page.getByText('https://does-not-show.com', { exact: true })).not.toBeVisible()
   })
 
+  const host = 'api.example.test'
+  const pathname = '/services/customer-accounts/production/api/v1'
+  const openApiUrl = `https://${host}${pathname}`
+  const asyncApiUrl = `wss://${host}${pathname}`
+  const info = {
+    title: 'Server URL example',
+    version: '1.0.0',
+    description: '[Service guide](https://example.test/guide)',
+  }
+  const singleServerExamples = [
+    {
+      format: 'OpenAPI',
+      content: { openapi: '3.2.0', info, paths: {}, servers: [{ url: openApiUrl }] },
+      label: openApiUrl,
+    },
+    {
+      format: 'AsyncAPI',
+      content: {
+        asyncapi: '3.1.0',
+        info,
+        channels: {},
+        servers: { production: { host, pathname, protocol: 'wss' } },
+      },
+      label: `production · ${asyncApiUrl}`,
+    },
+  ]
+
+  for (const { format, content, label } of singleServerExamples) {
+    test(`tabs to and scrolls the ${format} server URL when the viewport narrows`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.goto(await serveExample({ content, layout: 'classic', showSidebar: false }))
+
+      const guide = page.getByRole('link', { name: 'Service guide', exact: true })
+      const serverUrl = page.getByText(label, { exact: true })
+      const scroller = page.getByRole('group', { name: 'Server', exact: true })
+      await expect(serverUrl).toBeVisible()
+      await expect(scroller).toHaveCount(0)
+
+      await page.setViewportSize({ width: 320, height: 900 })
+      // Check the explicit Tab stop because Chromium can focus an unlabeled scroller on its own.
+      await expect(scroller).toHaveAttribute('tabindex', '0')
+      await guide.focus()
+      await page.keyboard.press('Tab')
+      await expect(scroller).toBeFocused()
+
+      const startingOffset = await scroller.evaluate((element) => element.scrollLeft)
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(startingOffset)
+
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await expect(scroller).toHaveCount(0)
+      await guide.focus()
+      await page.keyboard.press('Tab')
+      await expect(serverUrl).not.toBeFocused()
+    })
+  }
+
   const url = 'https://{region}.example.test'
   const regionServers = [
     { name: 'US', url, variables: { region: { default: 'us' } } },
