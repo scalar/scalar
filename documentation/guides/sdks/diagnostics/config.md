@@ -19,6 +19,7 @@ Problems in the SDK configuration: settings that do not parse, name nothing, or 
 | [`Config/DuplicateEndpoint`](#configduplicateendpoint) | `warn` | An endpoint is placed by more than one config method. |
 | [`Config/InvalidAlias`](#configinvalidalias) | `warn` | A configured alias cannot be compiled and was left out. |
 | [`Config/InvalidCliCasing`](#configinvalidclicasing) | `warn` | A customCasings spelling cannot be part of a CLI command or flag name, so the CLI ignores it. |
+| [`Config/InvalidComposerPackageName`](#configinvalidcomposerpackagename) | `warn` | The PHP target names a Composer package Composer rejects, so the generated SDK cannot be installed. |
 | [`Config/InvalidGeneratedBranch`](#configinvalidgeneratedbranch) | `error` | A target names a generated branch that cannot be used. |
 | [`Config/InvalidIntegrationBranch`](#configinvalidintegrationbranch) | `error` | A target names an integration branch that cannot be used. |
 | [`Config/InvalidSignedUpload`](#configinvalidsignedupload) | `error` | A signed-upload method is configured in a way the generator cannot honour, so it is left out. |
@@ -191,6 +192,37 @@ Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostic
     },
     "ignored": {
       "Config/InvalidCliCasing": "<suppression key>"
+    }
+  }
+}
+```
+
+## Config/InvalidComposerPackageName
+
+The PHP target names a Composer package Composer rejects, so the generated SDK cannot be installed.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) | Targets |
+| --- | --- | --- |
+| `warn` | Your SDK configuration (`config`) | `php` |
+
+**When it fires**
+
+`targets.php.composerPackageName` is not a name Composer accepts: a lowercase `vendor/package` pair of letters and digits with single `-`, `.` or `_` between words (the package part may also use a double `-`), neither part a Windows device name such as `con`, and not ending in `.json`. A bare `widget` with no vendor and `Acme/Widget` with uppercase letters are the common cases. Composer validates `composer.json` on every install, so `composer install` and `composer require` fail on the generated SDK before any code is read. It fires whenever the configuration has a PHP target that is not skipped, also on a run that generates only other targets. Use a name such as `acme/widget-php`.
+
+**Changing or silencing it**
+
+Each finding's suppression key is `targets.php.composerPackageName`.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Config/InvalidComposerPackageName": "info"
+    },
+    "ignored": {
+      "Config/InvalidComposerPackageName": "<suppression key>"
     }
   }
 }

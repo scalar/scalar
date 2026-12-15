@@ -525,7 +525,7 @@ Some APIs hand out one upload URL per file in a single response: an audio track 
 
 The method takes a map from key to file in place of the initiating body, and sends `{ "languages": [<the map's keys>] }` itself, so no other body property may be required; an optional one is left out. A response that leaves out a key, names one twice, or names one the caller did not send fails the call before any file is sent. The files then go one at a time, in the map's order, each under the single upload's rules. If one fails, the rest are not sent, the confirm step is still called with `ok: false` for every file that did not arrive, and the method then raises the first upload error, naming the keys that failed. With `kind: signedUrl`, `files` goes on `source.request` in place of its `urlField`.
 
-The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart and Rust SDKs generate these methods. The Swift SDK and the CLI do not yet: they leave the method out and report `Unsupported/SignedMultiFileUpload`. Each SDK takes the files in its own map type, and reads the keys that did not arrive off the error it raises:
+The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart, Rust and Swift SDKs generate these methods, and the CLI offers each as a command. Each SDK takes the files in its own map type, and reads the keys that did not arrive off the error it raises:
 
 | SDK | Files argument | Keys that did not arrive, and the confirm step's own error |
 | --- | --- | --- |
@@ -539,8 +539,10 @@ The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart and Rust SDKs
 | C++ | `std::vector<std::pair<std::string, FileUpload>>` | `SignedUploadError`: `failed_keys()`, `follow_up_error()` |
 | Dart | `Map<String, UploadFile>` | `signedUploadFailedKeys(error)`, `signedUploadConfirmError(error)` |
 | Rust | `(key, file)` pairs, or a `BTreeMap` (which sorts its keys) | `Error::SignedUpload`: `failed_keys()`, `follow_up_error()` |
+| Swift | `[(String, FilePart)]`, an array of key and file pairs | `SignedUploadError`: `failedKeys`, `followUpError` |
+| CLI | `--files key=path`, repeated once per file (`@-` reads one file from standard input) | `failedKeys` and `confirmError` in the error body, and the exit status of the first upload's error |
 
-Every SDK sends the keys in the order its argument gives them: a map's iteration order (pass a `LinkedHashMap` in Java, an ordered list of pairs in C#, a `std::vector` of pairs in C++), a plain object's property order in TypeScript (integer-like keys first).
+Every SDK sends the keys in the order its argument gives them: a map's iteration order (pass a `LinkedHashMap` in Java, an ordered list of pairs in C#, a `std::vector` of pairs in C++), an array's order in Swift, a plain object's property order in TypeScript (integer-like keys first). The CLI sends them in the order the flags were given, and refuses a value without `=`, an empty key or path, or a key given twice as a usage error (exit 2) before any request.
 
 ### Large files in parts
 
@@ -581,7 +583,7 @@ Each part is signed with `partUrl`, an API request that sends the part's number 
 
 Once every part is uploaded, `complete` is called with `{ "parts": [{ "partNumber": 1, "etag": "…" }, …] }` in part order, then `confirm` when there is one. If a part fails after its retries, no new part is started, `abort` is called when configured, and the method raises the part's error, with the abort's error attached if the abort failed too. Like a single upload, the method returns the confirm step's response if there is one, else the initiating response. `parts` cannot be set beside `files`, or beside a single upload sent as `body: multipart`. With `kind: signedUrl`, `parts` goes on `action.upload`.
 
-The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart and Rust SDKs send files in parts. The Swift SDK and the CLI do not yet: they generate the method as a single upload, which sends each file in one request, and report `Unsupported/SignedPartsUpload`; an upload host may refuse one above its single-upload limit, which is 5 GiB on common object stores (the API's own limit may be lower). Each SDK spells the per-call overrides and the failed part's error its own way:
+The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart, Rust and Swift SDKs, and the CLI, send files in parts. Each SDK spells the per-call overrides and the failed part's error its own way:
 
 | SDK | Part size and concurrency for one call | Failed part, and the abort step's own error |
 | --- | --- | --- |
@@ -595,8 +597,10 @@ The TypeScript, Python, Go, Java, Kotlin, Ruby, PHP, C#, C++, Dart and Rust SDKs
 | C++ | `part_size` and `part_concurrency` on the params struct | `SignedUploadError`: `part_number()`, `follow_up_error()` |
 | Dart | the `partSize` and `partConcurrency` arguments | `signedUploadAbortError(error)` |
 | Rust | `part_size` and `part_concurrency` on the request builder | `Error::SignedUpload`: `part_number()`, `follow_up_error()` |
+| Swift | the `partSize:` and `partConcurrency:` arguments, beside `options:` | `SignedUploadError`: `partNumber`, `followUpError` |
+| CLI | `--part-size` and `--part-concurrency`, checked against the bounds before any request (exit 2) | `abortError` in the error body, and the exit status of the part's error |
 
-A part of a regular file on disk is read from the disk as it goes out, so a file of any size is never held in memory whole. A file on disk that changes while its parts go out fails the call, as a streamed single upload does, within the same per-SDK limits. TypeScript checks an `fs.createReadStream(path)` only on Node 20.16+ or 22.3+, where it reads the parts from the disk: Bun sends the file as it then is, and an older Node reads it as a stream. C# on .NET Standard 2.0 reads a `FileStream` a part at a time, as any other stream, and fails it only when it ends before the length it had when it was opened, not when it otherwise changes. Each generated README's file-upload section says which inputs that SDK reads as a stream of unknown size.
+A part of a regular file on disk is read from the disk as it goes out, so a file of any size is never held in memory whole. A file on disk that changes while its parts go out fails the call, as a streamed single upload does, within the same per-SDK limits, except that Swift on Linux and Android, which sends a single upload from a temporary copy and never sees a change after it, reads each part from the caller's file and does fail a part read after a change. TypeScript checks an `fs.createReadStream(path)` only on Node 20.16+ or 22.3+, where it reads the parts from the disk: Bun sends the file as it then is, and an older Node reads it as a stream. C# on .NET Standard 2.0 reads a `FileStream` a part at a time, as any other stream, and fails it only when it ends before the length it had when it was opened, not when it otherwise changes. Swift holds each part in memory while it is sent, so an upload holds up to `concurrency` × `partSize` bytes, and it has no stream input: a pipe or any other file that can be read only once is read into memory whole before the initiating request, and goes in parts by its size. Each generated README's file-upload section says which inputs that SDK reads as a stream of unknown size.
 
 ### Which HTTP client sends an upload
 
