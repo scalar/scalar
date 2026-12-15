@@ -14,6 +14,72 @@ const isSchemaObject = (value: unknown): value is SchemaObject =>
 /** Names and prose stay separate so exact field matches retain their higher search weight. */
 type SchemaSearchText = { names: string[]; descriptions: string[] }
 
+type SchemaSearchEdge = { schema: unknown; name?: string }
+
+type SearchableSchemaNode = {
+  isReference: boolean
+  target: { schema: unknown } | undefined
+  description: string | undefined
+  edges: () => Iterable<SchemaSearchEdge>
+}
+
+/**
+ * Reuse the expensive proxy reads, keeping the breadth-first order, visited set and budgets
+ * local to each root. The iterator only reads the prefix needed by an extraction so wide
+ * schemas can still stop at the existing visit limit.
+ */
+const createSchemaSearchReader = (includeRefSiblings: boolean): ((schema: SchemaObject) => SearchableSchemaNode) => {
+  const nodes = new WeakMap<SchemaObject, SearchableSchemaNode>()
+
+  function* readEdges(schema: SchemaObject): Generator<SchemaSearchEdge> {
+    for (const variants of [schema.oneOf, schema.anyOf, schema.allOf]) {
+      for (const variant of variants ?? []) {
+        yield { schema: variant }
+      }
+    }
+
+    const properties = 'properties' in schema ? schema.properties : undefined
+    for (const name in properties) {
+      if (Object.hasOwn(properties, name)) {
+        yield { schema: properties[name], name }
+      }
+    }
+
+    if ('items' in schema && schema.items) {
+      yield { schema: schema.items }
+    }
+  }
+
+  return (schema) => {
+    const cached = nodes.get(schema)
+    if (cached) {
+      return cached
+    }
+
+    const isReference = '$ref' in schema
+    const hasOwnFields = includeRefSiblings || !isReference
+    const source = readEdges(schema)
+    const prefix: SchemaSearchEdge[] = []
+    const node: SearchableSchemaNode = {
+      isReference,
+      target: isReference && '$ref-value' in schema ? { schema: schema['$ref-value'] } : undefined,
+      description: hasOwnFields ? schema.description : undefined,
+      *edges() {
+        yield* prefix
+        let next = source.next()
+        while (!next.done) {
+          prefix.push(next.value)
+          yield next.value
+          next = source.next()
+        }
+      },
+    }
+
+    nodes.set(schema, node)
+    return node
+  }
+}
+
 /**
  * Extracts only property names and descriptions, never examples or schema metadata.
  *
@@ -36,6 +102,7 @@ type SchemaSearchText = { names: string[]; descriptions: string[] }
 const extractSchemaSearchText = (
   schemas: Iterable<SchemaReferenceType<SchemaObject> | undefined>,
   includeRefSiblings = false,
+  readSchema?: (schema: SchemaObject) => SearchableSchemaNode,
 ): SchemaSearchText => {
   const names = new Set<string>()
   const descriptions = new Set<string>()
@@ -78,17 +145,21 @@ const extractSchemaSearchText = (
     if (depth > 6 || !isSchemaObject(schema)) {
       continue
     }
-    if (property && (includeRefSiblings || !('$ref' in schema))) {
-      add(descriptions, schema.description)
+    const node = readSchema?.(schema)
+    const isReference = node?.isReference ?? '$ref' in schema
+    if (property && (includeRefSiblings || !isReference)) {
+      add(descriptions, node ? node.description : schema.description)
     }
     const wasVisited = visited.has(schema)
     // A reference first reached through items or a composition may later describe a property.
     // Follow that description once without expanding the schema's children again.
-    if ('$ref' in schema && (!wasVisited || (property && !propertyReferences.has(schema)))) {
+    if (isReference && (!wasVisited || (property && !propertyReferences.has(schema)))) {
       if (property) {
         propertyReferences.add(schema)
       }
-      if ('$ref-value' in schema) {
+      if (node?.target) {
+        enqueue(node.target.schema, depth + 1, property)
+      } else if (!node && '$ref-value' in schema) {
         enqueue(schema['$ref-value'], depth + 1, property)
       }
     }
@@ -98,7 +169,19 @@ const extractSchemaSearchText = (
     visited.add(schema)
 
     // OpenAPI 3.0 references ignore siblings; 3.1+ schema keywords apply alongside $ref.
-    if ('$ref' in schema && !includeRefSiblings) {
+    if (isReference && !includeRefSiblings) {
+      continue
+    }
+    if (node) {
+      for (const edge of node.edges()) {
+        if (exhausted()) {
+          break
+        }
+        if (edge.name !== undefined) {
+          add(names, edge.name)
+        }
+        enqueue(edge.schema, depth + 1, edge.name !== undefined)
+      }
       continue
     }
     for (const variants of [schema.oneOf, schema.anyOf, schema.allOf]) {
@@ -257,7 +340,7 @@ type SchemaSearchFields = {
 }
 
 /**
- * Creates extraction caches for one synchronous index build. Discarding them after the build
+ * Creates extraction caches for one index build. Discarding them after the build
  * ensures edits to existing schema objects are visible the next time search is indexed.
  *
  * Operations usually reference the same few schemas, and walking those is by far the most expensive
@@ -273,6 +356,7 @@ export const createSearchFieldExtractor = (
   const schemas = new WeakMap<SchemaObject, SchemaSearchFields>()
   const bodies = new WeakMap<object, SchemaSearchFields>()
   const operations = new WeakMap<OperationObject, SchemaSearchFields>()
+  const readSchema = createSchemaSearchReader(includeRefSiblings)
 
   /**
    * Every usage has its own reference object, so a plain reference has to be cached by what it resolves
@@ -297,7 +381,7 @@ export const createSearchFieldExtractor = (
     if (cached) {
       return cached
     }
-    const fields = extractSchemaSearchText([key], includeRefSiblings)
+    const fields = extractSchemaSearchText([key], includeRefSiblings, readSchema)
     schemas.set(key, fields)
     return fields
   }

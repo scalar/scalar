@@ -174,6 +174,47 @@ describe('openapi', () => {
     expect(Math.max(...expansions.values())).toBe(1)
   })
 
+  it('reuses child reads between separate roots while preserving scoped targets and field order', () => {
+    let expansions = 0
+    const shared = {
+      type: 'object',
+      properties: { code: { type: 'string', description: 'Original field description' } },
+      get oneOf(): undefined {
+        expansions++
+        return undefined
+      },
+    } satisfies SchemaObject
+    const reference = (target: SchemaObject): SchemaObject =>
+      ({ $ref: '#shared', '$ref-value': target }) as unknown as SchemaObject
+    const first: SchemaObject = {
+      type: 'object',
+      properties: { first: reference(shared) },
+    }
+    const second: SchemaObject = {
+      type: 'object',
+      properties: {
+        second: reference(shared),
+        scoped: reference({ type: 'string', description: 'A different target for the same URI' }),
+      },
+    }
+    const extractFields = createSearchFieldExtractor(true)
+    expect(extractFields.schema(first)).toStrictEqual({
+      names: ['first', 'code'],
+      descriptions: ['Original field description'],
+    })
+    expect(extractFields.schema(second)).toStrictEqual({
+      names: ['second', 'scoped', 'code'],
+      descriptions: ['A different target for the same URI', 'Original field description'],
+    })
+    expect(expansions).toBe(1)
+
+    shared.properties.code.description = 'Updated field description'
+    expect(createSearchFieldExtractor(true).schema(second)).toStrictEqual({
+      names: ['second', 'scoped', 'code'],
+      descriptions: ['A different target for the same URI', 'Updated field description'],
+    })
+  })
+
   it('walks a schema once when many operations reference it', () => {
     let expansions = 0
     const shared: SchemaObject = {

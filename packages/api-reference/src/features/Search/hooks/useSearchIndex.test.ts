@@ -1,5 +1,6 @@
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
-import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
+import { createNavigation, traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
+import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it, vi } from 'vitest'
 import { reactive, ref } from 'vue'
 
@@ -40,6 +41,54 @@ describe('useSearchIndex', () => {
     open.value = true
     expect(results.value[0]?.item.title).toBe(title.value)
     expect(readDocument).toHaveBeenCalledTimes(2)
+  })
+
+  it('finds fields reached through a shared schema after an in-place edit', () => {
+    const properties = reactive<Record<string, SchemaObject>>({ catalogOrbit: { type: 'string' } })
+    const shared = { type: 'object', properties } satisfies SchemaObject
+    const schema = (field: string): SchemaObject => ({
+      type: 'object',
+      properties: { [field]: shared },
+    })
+    const document: OpenApiDocument = {
+      openapi: '3.1.0',
+      info: { title: 'Objects', version: '1.0.0' },
+      'x-scalar-original-document-hash': '',
+      paths: {
+        '/first': {
+          get: {
+            summary: 'First list',
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema: schema('first') } },
+              },
+            },
+          },
+        },
+        '/second': {
+          get: {
+            summary: 'Second list',
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema: schema('second') } },
+              },
+            },
+          },
+        },
+      },
+    }
+    document['x-scalar-navigation'] = createNavigation('test', document)
+    const { query, results } = useSearchIndex(document)
+    query.value = 'catalogOrbit'
+    expect(results.value.map(({ item }) => item.title).sort()).toStrictEqual(['First list', 'Second list'])
+
+    delete properties.catalogOrbit
+    properties.merchantAddress = { type: 'string' }
+    expect(results.value).toStrictEqual([])
+    query.value = 'merchantAddress'
+    expect(results.value.map(({ item }) => item.title).sort()).toStrictEqual(['First list', 'Second list'])
   })
 
   it('initializes with empty search state and watches for items changes', () => {
