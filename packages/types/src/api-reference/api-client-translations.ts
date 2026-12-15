@@ -93,6 +93,18 @@ export type ApiClientTranslations = {
   }
   requestBody: {
     restoreOriginalBody: string
+    bodyType?: string
+    selectType?: string
+    searchTypes?: string
+    noMatchingTypes?: string
+    typeCount?: string
+    undo?: string
+    undoTypeChange?: string
+    replaceEditedValues?: string
+    replaceBodyTypeDescription?: string
+    replaceFieldTypeDescription?: string
+    keepEdits?: string
+    replaceValues?: string
     createExampleFromSchema: string
     noBody: string
     delete: string

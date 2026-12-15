@@ -3,6 +3,7 @@ import { Schema } from '@scalar/blocks/schema'
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarCodeBlockCopy } from '@scalar/components/code-block'
 import { ScalarCopyBackdrop } from '@scalar/components/copy'
+import { ScalarDialog } from '@scalar/components/dialog'
 import { ScalarIcon } from '@scalar/components/icon'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarListbox } from '@scalar/components/listbox'
@@ -36,12 +37,13 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
 import { useFileDialog } from '@/hooks/use-file-dialog'
 import RequestBodyForm from '@/v2/blocks/request-block/components/RequestBodyForm.vue'
 import RequestBodyMultipart from '@/v2/blocks/request-block/components/RequestBodyMultipart.vue'
 import RequestBodyStructured from '@/v2/blocks/request-block/components/RequestBodyStructured.vue'
+import RequestBodyTypePicker from '@/v2/blocks/request-block/components/RequestBodyTypePicker.vue'
 import RequestBodyViewToggle from '@/v2/blocks/request-block/components/RequestBodyViewToggle.vue'
 import { getFileName } from '@/v2/blocks/request-block/helpers/files'
 import {
@@ -53,6 +55,7 @@ import {
   type MultipartBodyValue,
 } from '@/v2/blocks/request-block/helpers/multipart-body'
 import { getStructuredBodyCodec } from '@/v2/blocks/request-block/helpers/structured-body-codec'
+import { useRequestBodyTypes } from '@/v2/blocks/request-block/helpers/use-request-body-types'
 import CodeInput from '@/v2/components/code-input/CodeInput.vue'
 import {
   DataTable,
@@ -65,6 +68,8 @@ import { useLocalization } from '@/v2/features/localization'
 const {
   requestBody,
   exampleKey,
+  flushPendingEdits,
+  operationKey,
   environment,
   multipartNaming,
   requestBodyCompositionSelection,
@@ -77,6 +82,10 @@ const {
   requestBody?: RequestBodyObject
   /** Currently selected example key for the current operation */
   exampleKey: string
+  /** Flush typing before a body type change reads the current payload. */
+  flushPendingEdits?: () => void
+  /** Stable across workspace snapshots written by the editor. */
+  operationKey?: string
   /** Display title */
   title: string
   /** Selected environment */
@@ -105,7 +114,7 @@ const emits = defineEmits<{
     payload: Pick<
       ApiReferenceEvents['operation:update:requestBody:value'],
       'payload' | 'contentType'
-    >,
+    > & { immediate?: boolean },
   ): void
   /** We use this event when updating form data only */
   (
@@ -336,6 +345,64 @@ const parsedBody = computed<{ ok: boolean; value?: unknown }>(() => {
   return { ok: true, value: raw }
 })
 
+const bodySection = useTemplateRef('bodySection')
+const typeDialogTitle = useId()
+const typeDialogDescription = useId()
+const {
+  rootType,
+  nestedTypes,
+  pending,
+  confirmOpen,
+  canUndo,
+  select,
+  replace,
+  undoChange,
+} = useRequestBodyTypes(
+  () => ({
+    operation: operationKey ?? requestBody,
+    exampleKey,
+    contentType: selectedContentType.value,
+    schema: bodySchema.value,
+    text: bodyValue.value ?? '',
+    parsed: parsedBody.value,
+    openapiVersion,
+    jsonSchemaDialect,
+  }),
+  () => flushPendingEdits?.(),
+  (payload) =>
+    emits('update:value', {
+      payload,
+      contentType: selectedContentType.value,
+      immediate: true,
+    }),
+)
+
+const pendingFieldName = computed(
+  () => nestedTypes.value.find(({ key }) => key === pending.value?.key)?.name,
+)
+
+const cancelTypeChange = (): void => {
+  confirmOpen.value = false
+  pending.value = undefined
+}
+
+const handleUndoType = async (): Promise<void> => {
+  const key = await undoChange()
+  if (key === undefined) {
+    return
+  }
+  await nextTick()
+  const section = bodySection.value?.$el
+  if (section instanceof Element) {
+    const pickers = section.querySelectorAll<HTMLButtonElement>(
+      '[data-request-body-type]',
+    )
+    Array.from(pickers)
+      .find((button) => button.dataset.requestBodyType === key)
+      ?.focus()
+  }
+}
+
 /**
  * An edited example normally takes precedence over schema-generated data. When a different
  * composition branch is selected, however, keeping that example leaves the editor showing the
@@ -512,7 +579,7 @@ const canGenerateExample = computed(() =>
 )
 </script>
 <template>
-  <CollapsibleSection>
+  <CollapsibleSection ref="bodySection">
     <template #title>{{ title }}</template>
     <DataTable
       :columns="['']"
@@ -533,7 +600,27 @@ const canGenerateExample = computed(() =>
               size="md" />
           </ScalarButton>
         </ScalarListbox>
-        <div class="flex items-center gap-1">
+        <div
+          v-if="rootType || canUndo"
+          class="flex min-w-0 flex-1 items-center gap-1">
+          <RequestBodyTypePicker
+            v-if="rootType"
+            :field="rootType"
+            :label="translate('apiClient.requestBody.bodyType')"
+            @select="
+              (option) => rootType && select({ key: rootType.key, option })
+            " />
+          <ScalarButton
+            v-if="canUndo"
+            :aria-label="translate('apiClient.requestBody.undoTypeChange')"
+            class="text-c-2 shrink-0"
+            size="xs"
+            variant="ghost"
+            @click="handleUndoType">
+            {{ translate('apiClient.requestBody.undo') }}
+          </ScalarButton>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
           <ScalarIconButton
             v-if="selectedContentType !== 'none'"
             :aria-label="translate('apiClient.requestBody.restoreOriginalBody')"
@@ -696,7 +783,9 @@ const canGenerateExample = computed(() =>
             :bodySchema
             :contentType="selectedContentType"
             :environment
+            :nestedTypes
             :parsedValue="parsedBody.value"
+            @selectType="select"
             @update:value="
               (value) =>
                 emits('update:value', {
@@ -705,40 +794,90 @@ const canGenerateExample = computed(() =>
                 })
             " />
           <!-- Editable raw body with a copy button revealed on hover/focus -->
-          <div
-            v-else
-            class="group/code-block relative min-w-0 border-t">
-            <CodeInput
-              :aria-label="title"
-              class="px-3"
-              content=""
-              :environment="environment"
-              :language="selectedLanguage"
-              lineNumbers
-              lint
-              :modelValue="bodyValue"
-              withFakeData
-              @update:modelValue="
-                (value) =>
-                  emits('update:value', {
-                    payload: value,
-                    contentType: selectedContentType,
-                  })
-              " />
-            <ScalarCodeBlockCopy
-              v-if="bodyValue"
-              class="absolute top-1.5 right-1.5"
-              :content="bodyValue"
-              :lang="selectedLanguage"
-              showLang>
-              <template #backdrop>
-                <ScalarCopyBackdrop class="-top-1 -right-1.5" />
-              </template>
-            </ScalarCodeBlockCopy>
-          </div>
+          <template v-else>
+            <div
+              v-if="nestedTypes.length"
+              class="flex flex-wrap gap-1 border-t px-2 py-1">
+              <RequestBodyTypePicker
+                v-for="field in nestedTypes"
+                :key="field.key"
+                :field
+                :label="field.name"
+                @select="(option) => select({ key: field.key, option })" />
+            </div>
+            <div class="group/code-block relative min-w-0 border-t">
+              <CodeInput
+                :aria-label="title"
+                class="px-3"
+                content=""
+                :environment="environment"
+                :language="selectedLanguage"
+                lineNumbers
+                lint
+                :modelValue="bodyValue"
+                withFakeData
+                @update:modelValue="
+                  (value) =>
+                    emits('update:value', {
+                      payload: value,
+                      contentType: selectedContentType,
+                    })
+                " />
+              <ScalarCodeBlockCopy
+                v-if="bodyValue"
+                class="absolute top-1.5 right-1.5"
+                :content="bodyValue"
+                :lang="selectedLanguage"
+                showLang>
+                <template #backdrop>
+                  <ScalarCopyBackdrop class="-top-1 -right-1.5" />
+                </template>
+              </ScalarCodeBlockCopy>
+            </div>
+          </template>
         </template>
       </DataTableRow>
     </DataTable>
+    <ScalarDialog
+      v-model:open="confirmOpen"
+      :aria-describedby="typeDialogDescription"
+      :aria-labelledby="typeDialogTitle"
+      @dismiss="cancelTypeChange">
+      <h2
+        :id="typeDialogTitle"
+        class="text-sm font-medium">
+        {{ translate('apiClient.requestBody.replaceEditedValues') }}
+      </h2>
+      <p
+        :id="typeDialogDescription"
+        class="text-c-2 mt-1 text-sm">
+        {{
+          pendingFieldName
+            ? translate('apiClient.requestBody.replaceFieldTypeDescription', {
+                field: pendingFieldName,
+                type: pending?.option.label ?? '',
+              })
+            : translate('apiClient.requestBody.replaceBodyTypeDescription', {
+                type: pending?.option.label ?? '',
+              })
+        }}
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <ScalarButton
+          autofocus
+          size="sm"
+          variant="outlined"
+          @click="cancelTypeChange">
+          {{ translate('apiClient.requestBody.keepEdits') }}
+        </ScalarButton>
+        <ScalarButton
+          size="sm"
+          variant="solid"
+          @click="replace">
+          {{ translate('apiClient.requestBody.replaceValues') }}
+        </ScalarButton>
+      </div>
+    </ScalarDialog>
   </CollapsibleSection>
 </template>
 <style scoped>

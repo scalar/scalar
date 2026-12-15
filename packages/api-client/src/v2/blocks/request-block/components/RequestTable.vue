@@ -57,6 +57,10 @@ const emit = defineEmits<{
   (e: 'selectPreset', index: number, value: string): void
 }>()
 
+defineSlots<{
+  beforeRow?: (props: { index: number }) => unknown
+}>()
+
 const { translate } = useLocalization()
 
 const columns = computed(() => {
@@ -208,27 +212,32 @@ defineExpose({
       </DataTableHeader>
     </DataTableRow>
 
-    <RequestTableRow
+    <template
       v-for="(row, index) in keyedRows"
-      :key="row.key"
-      :ref="(el) => setRowRef(row.key, el)"
-      :allowUnknownFileUploads="allowUnknownFileUploads"
-      :data="row.data"
-      :deferKeyUpdates="deferKeyUpdates"
-      :environment="environment"
-      :hasCheckboxDisabled="hasCheckboxDisabled"
-      :invalidParams="invalidParams"
-      :label="label"
-      :showUploadButton="showUploadButton"
-      @deleteRow="emit('deleteRow', index)"
-      @navigate="(route) => emit('navigate', route)"
-      @removeFile="(...args) => emit('removeFile', index, ...args)"
-      @selectPreset="(value) => emit('selectPreset', index, value)"
-      @updateFile="
-        (fileIndex, disabled) => emit('updateFile', fileIndex, disabled)
-      "
-      @uploadFile="emit('uploadFile', index)"
-      @upsertRow="(payload) => handleUpsertRow(row, index, payload)" />
+      :key="row.key">
+      <slot
+        :index
+        name="beforeRow" />
+      <RequestTableRow
+        :ref="(el) => setRowRef(row.key, el)"
+        :allowUnknownFileUploads="allowUnknownFileUploads"
+        :data="row.data"
+        :deferKeyUpdates="deferKeyUpdates"
+        :environment="environment"
+        :hasCheckboxDisabled="hasCheckboxDisabled"
+        :invalidParams="invalidParams"
+        :label="label"
+        :showUploadButton="showUploadButton"
+        @deleteRow="emit('deleteRow', index)"
+        @navigate="(route) => emit('navigate', route)"
+        @removeFile="(...args) => emit('removeFile', index, ...args)"
+        @selectPreset="(value) => emit('selectPreset', index, value)"
+        @updateFile="
+          (fileIndex, disabled) => emit('updateFile', fileIndex, disabled)
+        "
+        @uploadFile="emit('uploadFile', index)"
+        @upsertRow="(payload) => handleUpsertRow(row, index, payload)" />
+    </template>
   </DataTable>
 </template>
 <style scoped>

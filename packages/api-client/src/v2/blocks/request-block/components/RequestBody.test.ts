@@ -15,6 +15,7 @@ import { provideLocalization } from '@/v2/features/localization'
 import RequestBody from './RequestBody.vue'
 import RequestBodyMultipart from './RequestBodyMultipart.vue'
 import RequestBodyStructured from './RequestBodyStructured.vue'
+import RequestBodyTypePicker from './RequestBodyTypePicker.vue'
 import RequestTable from './RequestTable.vue'
 
 // Mock the useFileDialog hook
@@ -60,6 +61,110 @@ const defaultProps = {
 }
 
 describe('RequestBody', () => {
+  const cardSchema: SchemaObject = {
+    type: 'object',
+    discriminator: { propertyName: 'type', mapping: { debit: 'Debit', credit: 'Credit' } },
+    oneOf: [
+      {
+        $ref: '#/components/schemas/Debit',
+        '$ref-value': {
+          type: 'object',
+          title: 'Debit card',
+          properties: { debitNumber: { type: 'string', default: '123' } },
+        },
+      },
+      {
+        $ref: '#/components/schemas/Credit',
+        '$ref-value': {
+          type: 'object',
+          title: 'Credit card',
+          properties: { creditNumber: { type: 'string', default: '456' } },
+        },
+      },
+    ],
+  }
+
+  it('preserves the original request body until a user confirms replacing it', async () => {
+    const original = { type: 'debit', debitNumber: 'edited' }
+    const body = (value: string | Record<string, unknown>): RequestBodyObject => ({
+      content: { 'application/json': { schema: cardSchema, example: value } },
+    })
+    const wrapper = mount(RequestBody, {
+      props: { ...defaultProps, operationKey: 'cards', requestBody: body(original) },
+      attachTo: document.body,
+    })
+    const chooseCredit = async (): Promise<void> => {
+      const picker = wrapper.getComponent(RequestBodyTypePicker)
+      const option = picker.props('field').options.find(({ id }) => id === 'credit')
+      assert(option)
+      picker.vm.$emit('select', option)
+      await flushPromises()
+    }
+
+    try {
+      expect(wrapper.findAll('button').some((button) => button.text().includes('Body type'))).toBe(true)
+      await chooseCredit()
+      expect(wrapper.emitted('update:value')).toBeUndefined()
+      await wrapper.get('dialog button[autofocus]').trigger('click')
+      expect(wrapper.emitted('update:value')).toBeUndefined()
+
+      await chooseCredit()
+      const replace = wrapper.findAll('dialog[open] button').find((button) => button.text() === 'Replace values')
+      assert(replace)
+      await replace.trigger('click')
+      await flushPromises()
+      const payload = JSON.stringify({ creditNumber: '456', type: 'credit' }, null, 2)
+      expect(wrapper.emitted('update:value')).toStrictEqual([
+        [{ contentType: 'application/json', payload, immediate: true }],
+      ])
+
+      await wrapper.setProps({ requestBody: body(payload) })
+      await wrapper.get('button[aria-label="Undo type change"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.emitted('update:value')?.at(-1)).toStrictEqual([
+        { contentType: 'application/json', payload: JSON.stringify(original, null, 2), immediate: true },
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('offers the nested picker in Form and replaces only the selected object', async () => {
+    const schema: SchemaObject = { type: 'object', properties: { account: { type: 'string' }, payment: cardSchema } }
+    const wrapper = mount(RequestBody, {
+      props: {
+        ...defaultProps,
+        defaultView: 'form',
+        requestBody: {
+          content: {
+            'application/json': {
+              schema,
+              example: { account: 'edited outside the selection', payment: { type: 'debit', debitNumber: '123' } },
+            },
+          },
+        },
+      },
+      attachTo: document.body,
+    })
+
+    try {
+      const picker = wrapper.getComponent(RequestBodyStructured).getComponent(RequestBodyTypePicker)
+      const option = picker.props('field').options.find(({ id }) => id === 'credit')
+      assert(option)
+      picker.vm.$emit('select', option)
+      await flushPromises()
+
+      const emission = wrapper.emitted<[{ payload: string }]>('update:value')?.[0]?.[0]
+      assert(emission)
+      expect(JSON.parse(emission.payload)).toStrictEqual({
+        account: 'edited outside the selection',
+        payment: { type: 'credit', creditNumber: '456' },
+      })
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('edits indexed-dot URL-encoded fields without losing repeated values', async () => {
     const wrapper = mount(RequestBody, {
       props: {

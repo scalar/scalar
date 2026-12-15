@@ -42,6 +42,12 @@ Bring an OpenAPI document into API Client to generate requests, authentication, 
 
 Use [Import](./import.md) to bring in local files or URLs, then use [environments](./environments.md) and [dynamic variables](./dynamic-variables.md) to move between local, staging, and production without duplicating requests.
 
+## Switch request body types
+
+When an OpenAPI description defines a JSON request body with a discriminator and referenced `oneOf` or `anyOf` alternatives, choose **Body type** in the **Request Body** toolbar. Search by schema name or discriminator value.
+
+For a nested object or an array item, use the picker labeled with its field path. The client generates an example for that object and keeps the rest of the body intact. Confirm before replacing edited values, or use **Undo** to restore the previous body.
+
 ## Test and automate responses
 
 API Client supports request scripts and response tests, so you can automate setup, assertions, and debugging as you work through an API.
