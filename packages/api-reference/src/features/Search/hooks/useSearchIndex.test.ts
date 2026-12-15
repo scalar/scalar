@@ -96,6 +96,55 @@ describe('useSearchIndex', () => {
     }
   })
 
+  it('restarts an unfinished build after an already indexed entry changes', async () => {
+    vi.useFakeTimers()
+    let time = 0
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (time += 10))
+    const scope = effectScope()
+    try {
+      const title = ref('Original title')
+      const readTitle = vi.fn(() => title.value)
+      const document: OpenApiDocument = {
+        openapi: '3.1.0',
+        info: { title: 'Objects', version: '1.0.0' },
+        'x-scalar-original-document-hash': '',
+        'x-scalar-navigation': {
+          type: 'document',
+          id: 'objects',
+          name: 'objects',
+          title: 'Objects',
+          children: [
+            {
+              type: 'text',
+              id: 'overview',
+              get title() {
+                return readTitle()
+              },
+            },
+            { type: 'text', id: 'details', title: 'Details' },
+          ],
+        },
+      }
+      const search = scope.run(() => useSearchIndex(document, undefined, undefined, true, { chunkIndex: true }))!
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(readTitle).toHaveBeenCalledTimes(1)
+      expect(search.pending.value).toBe(true)
+      expect(search.results.value).toStrictEqual([])
+
+      title.value = 'Updated title'
+      await nextTick()
+      await vi.runAllTimersAsync()
+
+      expect(search.pending.value).toBe(false)
+      expect(search.results.value.map(({ item }) => item.title)).toStrictEqual(['Updated title', 'Details'])
+    } finally {
+      scope.stop()
+      clock.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it('cancels the queued build when search closes', async () => {
     vi.useFakeTimers()
     const scope = effectScope()

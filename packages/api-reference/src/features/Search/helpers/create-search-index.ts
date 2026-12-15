@@ -171,6 +171,9 @@ export function createSearchIndexBuild(
 
   function* processEntries(entriesToProcess: TraversedEntry[]): Generator<void> {
     for (const entry of entriesToProcess) {
+      if (entry === undefined) {
+        continue
+      }
       if (isAsyncApiDocument(document) && entry.type.startsWith('asyncapi-')) {
         // Messages can appear under multiple operations. Keep their first rendered anchor, and
         // collapse repeated tag appearances without merging distinct channels sharing a message.
