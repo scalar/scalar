@@ -444,6 +444,29 @@ describe('TraversedEntry', () => {
     expect(wrapper.findComponent({ name: 'Operation' }).exists()).toBe(false)
   })
 
+  it('does not reserve space for description entries, which the introduction renders', () => {
+    const entries: TraversedEntry[] = [
+      {
+        type: 'text',
+        id: 'description/introduction',
+        title: 'Introduction',
+        children: [{ type: 'text', id: 'description/getting-started', title: 'Getting started' }],
+      },
+      createMockTag({ children: [createMockOperation()] }),
+    ]
+
+    const wrapper = mount(TraversedEntryComponent, {
+      props: makeMockProps(entries),
+    })
+
+    // Only the tag gets a lazy container. An empty one for the introduction would stand in for it
+    // with a placeholder above the first tag and collapse once rendered, shifting the page (#11513).
+    const lazyContainers = wrapper.findAll('[data-testid="lazy-container"]')
+    expect(lazyContainers).toHaveLength(2)
+    expect(wrapper.findComponent({ name: 'Tag' }).exists()).toBe(true)
+    expect(wrapper.find('[id="description/introduction"]').exists()).toBe(false)
+  })
+
   it('handles undefined children in tag', () => {
     const tag = createMockTag({ children: undefined as any })
     const entries: TraversedEntry[] = [tag]
