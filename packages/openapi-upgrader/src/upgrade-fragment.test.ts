@@ -41,6 +41,16 @@ describe('upgrade-fragment', () => {
     expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
   })
 
+  it('retains the response schema location for a valid declared media type without a schema', async () => {
+    const result = await upgradeFragment(
+      { description: 'Export' },
+      { from: '2.0', to: '3.1', kind: 'response', produces: ['invalid', 'text/csv'] },
+    )
+
+    expect(result.value).toStrictEqual({ description: 'Export' })
+    expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
+  })
+
   it('maps a Swagger body schema to the converted content in declared media type order', async () => {
     const schema = { type: 'string' }
     const result = await upgradeFragment(

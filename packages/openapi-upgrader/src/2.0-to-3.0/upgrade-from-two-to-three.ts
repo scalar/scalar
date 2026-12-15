@@ -1,4 +1,3 @@
-import { HTTP_TOKEN } from '@scalar/helpers/http/http-token'
 import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
@@ -12,6 +11,7 @@ import { isInsideDataValue, isInsideExtension } from '@/helpers/is-inside-data-v
 import { setOwn } from '@/helpers/set-own'
 import { traverse } from '@/helpers/traverse'
 
+import { filterDeclaredMediaTypes } from './filter-declared-media-types'
 import { migrateDiscriminatorMappings } from './migrate-discriminator-mappings'
 
 type XExampleExtensions = {
@@ -20,17 +20,6 @@ type XExampleExtensions = {
 }
 
 const DEFAULT_MEDIA_TYPE = 'application/json'
-
-/** Keep authored media types with a valid type and subtype, preserving casing and parameters. */
-const filterDeclaredMediaTypes = (values: readonly unknown[]): string[] =>
-  values.filter((value): value is string => {
-    if (typeof value !== 'string') {
-      return false
-    }
-    const [essence = ''] = value.split(';', 1)
-    const [type = '', subtype = '', extra] = essence.trim().split('/')
-    return extra === undefined && HTTP_TOKEN.test(type) && HTTP_TOKEN.test(subtype)
-  })
 
 /** Extracts and removes x-example and x-examples extensions from an object */
 function extractXExampleExtensions(obj: Record<string, unknown>): XExampleExtensions {

@@ -6,6 +6,7 @@ import type { UnknownObject } from '@scalar/types/utils'
 
 import { setOwn } from '@/helpers/set-own'
 
+import { filterDeclaredMediaTypes } from './2.0-to-3.0/filter-declared-media-types'
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
 import {
   type ResolveReferencePath,
@@ -191,18 +192,17 @@ export const upgradeFragment = async (
     content: unknown,
     schema: unknown,
   ): void => {
-    if (schema === undefined || !isObject(content)) {
-      return
-    }
-    for (const media of mediaTypes) {
-      if (typeof media !== 'string') {
-        continue
-      }
-      const entry = getOwnEntry(content, media)
-      if (isObject(entry) && getOwnEntry(entry, 'schema') === schema) {
-        remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-        return
-      }
+    const declaredTypes = filterDeclaredMediaTypes(mediaTypes)
+    // Workspace snapshots retain this location even for schema-less responses.
+    const media =
+      schema === undefined
+        ? declaredTypes[0]
+        : declaredTypes.find((type) => {
+            const entry = isObject(content) ? getOwnEntry(content, type) : undefined
+            return isObject(entry) && getOwnEntry(entry, 'schema') === schema
+          })
+    if (media !== undefined) {
+      remember([...source, 'schema'], [...output, 'content', media, 'schema'])
     }
   }
   const rememberFormFields = (
