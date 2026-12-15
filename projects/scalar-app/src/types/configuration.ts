@@ -279,8 +279,7 @@ export type RegistryDocument = {
  * in cached results while a refresh is still in flight.
  */
 export type RegistryDocumentsState =
-  | { status: 'loading'; documents?: RegistryDocument[] }
-  | { status: 'success'; documents: RegistryDocument[] }
+  { status: 'loading'; documents?: RegistryDocument[] } | { status: 'success'; documents: RegistryDocument[] }
 
 /**
  * A namespace under which the user is allowed to publish documents.
@@ -304,8 +303,7 @@ export type RegistryNamespace = {
  * the user's memberships.
  */
 export type RegistryNamespacesState =
-  | { status: 'loading'; namespaces?: RegistryNamespace[] }
-  | { status: 'success'; namespaces: RegistryNamespace[] }
+  { status: 'loading'; namespaces?: RegistryNamespace[] } | { status: 'success'; namespaces: RegistryNamespace[] }
 
 /**
  * Bundles every interaction the API client needs with an external

@@ -1336,10 +1336,7 @@ export type OpenIdConnectSecuritySchemeObject = {
 }
 
 export type SecuritySchemeObject =
-  | ApiKeySecuritySchemeObject
-  | HttpSecuritySchemeObject
-  | OAuth2SecuritySchemeObject
-  | OpenIdConnectSecuritySchemeObject
+  ApiKeySecuritySchemeObject | HttpSecuritySchemeObject | OAuth2SecuritySchemeObject | OpenIdConnectSecuritySchemeObject
 
 export type ComponentsSecuritySchemes = Record<
   string,

@@ -90,12 +90,7 @@ export type CollectionProps = RouteProps &
   )
 
 export type ScalarClientAppRouteParams =
-  | 'teamSlug'
-  | 'workspaceSlug'
-  | 'documentSlug'
-  | 'pathEncoded'
-  | 'method'
-  | 'exampleName'
+  'teamSlug' | 'workspaceSlug' | 'documentSlug' | 'pathEncoded' | 'method' | 'exampleName'
 
 /** Routes for the API client app and web, the same as modal + workspace routes */
 export const ROUTES = [

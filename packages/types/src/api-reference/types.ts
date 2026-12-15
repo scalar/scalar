@@ -148,10 +148,7 @@ export type SecuritySchemeOauth2 = SecuirtySchemeCommon & ExtendedSecurityScheme
 
 // Union of all security schemes
 export type SecurityScheme =
-  | SecuritySchemeApiKey
-  | SecuritySchemeHttp
-  | SecuritySchemeOpenIdConnect
-  | SecuritySchemeOauth2
+  SecuritySchemeApiKey | SecuritySchemeHttp | SecuritySchemeOpenIdConnect | SecuritySchemeOauth2
 
 /**
  * Authentication configuration for the API reference.

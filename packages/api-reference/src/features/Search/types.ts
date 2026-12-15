@@ -1,14 +1,7 @@
 import type { TraversedEntry } from '@scalar/workspace-store/schemas/navigation'
 
 export type EntryType =
-  | 'operation'
-  | 'webhook'
-  | 'model'
-  | 'heading'
-  | 'tag'
-  | 'asyncapi-channel'
-  | 'asyncapi-operation'
-  | 'asyncapi-message'
+  'operation' | 'webhook' | 'model' | 'heading' | 'tag' | 'asyncapi-channel' | 'asyncapi-operation' | 'asyncapi-message'
 
 export type FuseData = {
   type: EntryType
