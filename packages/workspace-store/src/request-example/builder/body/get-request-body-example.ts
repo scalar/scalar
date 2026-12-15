@@ -9,7 +9,7 @@ import type {
 import { getExampleValue } from '@/helpers/get-example-value'
 import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { serializeStreamExample } from '@/helpers/serialize-stream-example'
-import { snapshotSchema } from '@/helpers/snapshot-schema'
+import { snapshotSchemaForExample } from '@/helpers/snapshot-schema'
 import { getExample } from '@/request-example/builder/helpers/get-example'
 import { getExampleFromSchema } from '@/request-example/builder/helpers/get-example-from-schema'
 import { getXmlBodyExample } from '@/request-example/xml/get-xml-body-example'
@@ -52,7 +52,7 @@ export const getSchemaExampleFromBody = (
   }
 
   const value = getExampleFromSchema(
-    snapshotSchema(schema) as SchemaObject,
+    snapshotSchemaForExample(schema) as SchemaObject,
     {
       mode: 'write',
       openapiVersion,

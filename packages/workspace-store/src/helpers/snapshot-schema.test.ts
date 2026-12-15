@@ -1,9 +1,9 @@
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
 import { describe, expect, it } from 'vitest'
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 
 import { readDynamicRefTarget } from './dynamic-ref'
-import { snapshotSchema } from './snapshot-schema'
+import { snapshotSchema, snapshotSchemaForExample } from './snapshot-schema'
 
 describe('snapshot-schema', () => {
   it('preserves shared and recursive nodes without retaining the original objects', () => {
@@ -25,7 +25,7 @@ describe('snapshot-schema', () => {
     expect(JSON.stringify(snapshot)).toBe('{"$ref":"#/components/schemas/Name"}')
   })
 
-  it('preserves dynamic targets in their own scopes without serializing them', () => {
+  it.each([snapshotSchema, snapshotSchemaForExample])('preserves scoped dynamic targets with %s', (snapshotSchema) => {
     const bind = (name: string) => ({
       $id: `urn:${name}`,
       $ref: 'urn:template',
@@ -50,22 +50,56 @@ describe('snapshot-schema', () => {
     expect(JSON.stringify(snapshot.first)).toBe('{"$dynamicRef":"#item"}')
   })
 
-  it('keeps boolean dynamic targets and unresolved references distinct in snapshots', () => {
-    const source = createMagicProxy({
-      $id: 'https://example.test/booleans',
-      $defs: { allowed: true, denied: false },
-      properties: {
-        allowed: { $dynamicRef: '#/$defs/allowed' },
-        denied: { $dynamicRef: '#/$defs/denied' },
-        missing: { $dynamicRef: '#/$defs/missing' },
+  it.each([snapshotSchema, snapshotSchemaForExample])(
+    'keeps boolean dynamic targets and unresolved references distinct in snapshots with %s',
+    (snapshotSchema) => {
+      const source = createMagicProxy({
+        $id: 'https://example.test/booleans',
+        $defs: { allowed: true, denied: false },
+        properties: {
+          allowed: { $dynamicRef: '#/$defs/allowed' },
+          denied: { $dynamicRef: '#/$defs/denied' },
+          missing: { $dynamicRef: '#/$defs/missing' },
+        },
+      })
+      const snapshot = snapshotSchema(source.properties)
+
+      expect(readDynamicRefTarget(snapshot.allowed)).toBe(true)
+      expect(readDynamicRefTarget(snapshot.denied)).toBe(false)
+      expect(readDynamicRefTarget(snapshot.missing)).toBeUndefined()
+      expect(readDynamicRefTarget(source.$defs)).toBeUndefined()
+    },
+  )
+
+  it('walks only the requested reference targets and preserves cycles', () => {
+    const root = { $ref: '#/node' }
+    const unused = { $ref: '#/unused' }
+    const node = { next: root, unused }
+    let reads = 0
+    Object.defineProperty(root, '$ref-value', { value: node })
+    Object.defineProperty(unused, '$ref-value', {
+      get: () => {
+        reads += 1
+        return { type: 'string' }
       },
     })
-    const snapshot = snapshotSchema(source.properties)
 
-    expect(readDynamicRefTarget(snapshot.allowed)).toBe(true)
-    expect(readDynamicRefTarget(snapshot.denied)).toBe(false)
-    expect(readDynamicRefTarget(snapshot.missing)).toBeUndefined()
-    expect(readDynamicRefTarget(source.$defs)).toBeUndefined()
+    const snapshot = snapshotSchemaForExample(root)
+    const target = Reflect.get(snapshot, '$ref-value')
+    expect(Reflect.get(target.next, '$ref-value')).toBe(target)
+    expect(JSON.stringify(snapshot)).toBe('{"$ref":"#/node"}')
+    expect(reads).toBe(0)
+    expect(Reflect.get(target.unused, '$ref-value')).toStrictEqual({ type: 'string' })
+    expect(reads).toBe(1)
+  })
+
+  it('tracks reactive reads through a deferred target', () => {
+    const source = reactive({ $ref: '#/name', '$ref-value': { example: 'Earth', type: 'string' } })
+    Object.defineProperty(source, '$ref-value', { enumerable: false })
+    const name = computed(() => snapshotSchemaForExample(source)['$ref-value'].example)
+    expect(name.value).toBe('Earth')
+    source['$ref-value'].example = 'Mars'
+    expect(name.value).toBe('Mars')
   })
 
   it('captures reactive edits without changing earlier snapshots', () => {
