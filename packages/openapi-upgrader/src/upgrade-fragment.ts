@@ -1,9 +1,13 @@
 import { HTTP_METHODS } from '@scalar/helpers/http/http-methods'
+import { getOwnEntry } from '@scalar/helpers/object/get-own-entry'
 import { isObject } from '@scalar/helpers/object/is-object'
 import type { OpenAPIV2 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
 
+import { setOwn } from '@/helpers/set-own'
+
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
+import { getSchemaMediaTypes, resolveDeclaredMediaTypes } from './2.0-to-3.0/resolve-declared-media-types'
 import {
   type ResolveReferencePath,
   createSharedResponseResolver,
@@ -92,11 +96,6 @@ type FragmentTraversalContext = {
   generated?: boolean
 }
 
-/** Define authored keys without invoking inherited setters. */
-const setOwn = (target: UnknownObject, key: string, value: unknown): void => {
-  Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: true })
-}
-
 /** Local paths and malformed source URLs use the converter's HTTP fallback. */
 const isHttpsRetrievalUrl = (sourceUrl?: string): boolean => {
   try {
@@ -121,9 +120,9 @@ export const upgradeFragment = async (
   const v2 = options.from === '2.0'
   const source = structuredClone(input)
   const sourceDocument = v2 && options.kind === 'document' && isObject(source) ? source : undefined
-  const defaultProduces = options.produces ?? ['application/json']
-  const declaredProduces = sourceDocument?.produces
-  const globalProduces = Array.isArray(declaredProduces) ? declaredProduces : defaultProduces
+  const defaultConsumes = resolveDeclaredMediaTypes(options.consumes)
+  const defaultProduces = resolveDeclaredMediaTypes(options.produces)
+  const globalProduces = resolveDeclaredMediaTypes(sourceDocument?.produces, defaultProduces)
   const { sourceUrl, resolveReferencePath } = options
   const sharedResponseResolver = createSharedResponseResolver({
     // Keep source response schemas and examples available after the component traversal.
@@ -185,6 +184,26 @@ export const upgradeFragment = async (
       locations.push({ source, output })
     }
   }
+  /** Preserve declaration order when an existing content map already contains other entries. */
+  const rememberMediaSchema = (
+    source: readonly string[],
+    output: readonly string[],
+    mediaTypes: readonly string[],
+    content: unknown,
+    schema: unknown,
+  ): void => {
+    // Workspace snapshots retain this location even for schema-less responses.
+    const media =
+      schema === undefined
+        ? mediaTypes[0]
+        : getSchemaMediaTypes(mediaTypes).find((type) => {
+            const entry = isObject(content) ? getOwnEntry(content, type) : undefined
+            return isObject(entry) && getOwnEntry(entry, 'schema') === schema
+          })
+    if (media !== undefined) {
+      remember([...source, 'schema'], [...output, 'content', media, 'schema'])
+    }
+  }
   const rememberFormFields = (
     parameter: UnknownObject,
     source: readonly string[],
@@ -241,8 +260,8 @@ export const upgradeFragment = async (
       return converted
     }
     if (kind === 'document') {
-      const sourceConsumes = Array.isArray(value.consumes) ? value.consumes : consumes
-      const sourceProduces = Array.isArray(value.produces) ? value.produces : produces
+      const sourceConsumes = v2 ? resolveDeclaredMediaTypes(value.consumes, consumes) : consumes
+      const sourceProduces = v2 ? globalProduces : produces
       if (value.consumes || value.produces) {
         contexts.push({ path: output, consumes: sourceConsumes, produces: sourceProduces })
       }
@@ -417,8 +436,8 @@ export const upgradeFragment = async (
       return result
     }
     if (kind === 'operation') {
-      const effectiveConsumes = Array.isArray(value.consumes) ? value.consumes : consumes
-      const effectiveProduces = Array.isArray(value.produces) ? value.produces : produces
+      const effectiveConsumes = v2 ? resolveDeclaredMediaTypes(value.consumes, consumes) : consumes
+      const effectiveProduces = v2 ? resolveDeclaredMediaTypes(value.produces, produces) : produces
       if (value.consumes || value.produces) {
         contexts.push({ path: output, consumes: effectiveConsumes, produces: effectiveProduces })
       }
@@ -464,7 +483,7 @@ export const upgradeFragment = async (
       if (forms.length) {
         const body = migrateFormDataParameter(
           forms.map((entry) => entry.parameter),
-          [...effectiveConsumes],
+          effectiveConsumes,
         )
         for (const form of forms) {
           rememberFormFields(form.parameter, form.source, [...output, 'requestBody'], Object.keys(body.content ?? {}))
@@ -574,26 +593,25 @@ export const upgradeFragment = async (
       }
     }
     if (v2 && kind === 'request-body' && result.in === 'formData') {
-      const body = migrateFormDataParameter([result as OpenAPIV2.ParameterObject], [...consumes])
+      const body = migrateFormDataParameter([result as OpenAPIV2.ParameterObject], consumes)
       rememberFormFields(value, source, output, Object.keys(body.content ?? {}))
       result = body
     }
     if (v2 && kind === 'request-body' && result.in === 'body') {
-      result = migrateBodyParameter(result as OpenAPIV2.ParameterObject, [...consumes])
-      for (const media of consumes) {
-        remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-      }
+      const schema = result.schema
+      const body = migrateBodyParameter(result as OpenAPIV2.ParameterObject, consumes)
+      rememberMediaSchema(source, output, consumes, body.content, schema)
+      result = body
     }
     if (v2 && kind === 'response' && !result.$ref) {
       const { headers, ...response } = result
-      result = transformResponseObject(response, [...produces])
+      const schema = response.schema
+      result = transformResponseObject(response, produces)
       if (headers !== undefined) {
         result.headers = headers
       }
       if (!generated) {
-        for (const media of produces) {
-          remember([...source, 'schema'], [...output, 'content', media, 'schema'])
-        }
+        rememberMediaSchema(source, output, produces, result.content, schema)
       }
     }
     if (isObject(result.schema)) {
@@ -641,7 +659,7 @@ export const upgradeFragment = async (
     kind: options.kind,
     source: [],
     output: [],
-    consumes: options.consumes ?? ['application/json'],
+    consumes: defaultConsumes,
     produces: defaultProduces,
     semanticPath,
   })
@@ -660,8 +678,8 @@ export const upgradeFragment = async (
     if (!sharedResponseResolver.resolve(response, globalProduces)) {
       return undefined
     }
-    return async (produces = ['application/json']) => {
-      const shared = sharedResponseResolver.resolve(response, produces)
+    return async (produces) => {
+      const shared = sharedResponseResolver.resolve(response, resolveDeclaredMediaTypes(produces))
       if (!shared) {
         return undefined
       }

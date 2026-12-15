@@ -28,6 +28,70 @@ describe('upgrade-fragment', () => {
     })
   })
 
+  it('maps a Swagger response schema to the media types that were converted', async () => {
+    const result = await upgradeFragment(
+      { description: 'Export', schema: { type: 'string' } },
+      { from: '2.0', to: '3.1', kind: 'response', produces: ['invalid', 'text/csv'] },
+    )
+
+    expect(result.value).toStrictEqual({
+      description: 'Export',
+      content: { 'text/csv': { schema: { type: 'string' } } },
+    })
+    expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
+  })
+
+  it.each([
+    { kind: 'response', fields: { description: 'Export' }, outputFields: { description: 'Export' } },
+    { kind: 'request-body', fields: { in: 'body', name: 'data' }, outputFields: {} },
+  ] as const)(
+    'maps a Swagger $kind schema to JSON when every declared media type is invalid',
+    async ({ kind, fields, outputFields }) => {
+      const schema = { type: 'string' }
+      const result = await upgradeFragment(
+        { ...fields, schema },
+        { from: '2.0', to: '3.1', kind, consumes: ['invalid'], produces: ['invalid'] },
+      )
+
+      expect(result.value).toStrictEqual({ ...outputFields, content: { 'application/json': { schema } } })
+      expect(result.locations).toStrictEqual([
+        { source: ['schema'], output: ['content', 'application/json', 'schema'] },
+      ])
+    },
+  )
+
+  it('retains the response schema location for a valid declared media type without a schema', async () => {
+    const result = await upgradeFragment(
+      { description: 'Export' },
+      { from: '2.0', to: '3.1', kind: 'response', produces: ['invalid', 'text/csv'] },
+    )
+
+    expect(result.value).toStrictEqual({ description: 'Export' })
+    expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
+  })
+
+  it('maps a Swagger body schema to the converted content in declared media type order', async () => {
+    const schema = { type: 'string' }
+    const result = await upgradeFragment(
+      {
+        name: 'data',
+        in: 'body',
+        schema,
+        content: { 'text/plain': { example: 'existing' }, 'application/json': {} },
+      },
+      { from: '2.0', to: '3.1', kind: 'request-body', consumes: ['text/csv', 'application/json'] },
+    )
+
+    expect(result.value).toStrictEqual({
+      content: {
+        'text/plain': { examples: { default: { value: 'existing' } } },
+        'application/json': { schema },
+        'text/csv': { schema },
+      },
+    })
+    expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
+  })
+
   it('records the new location of a 2.0 definition and its descendants', async () => {
     const result = await upgradeFragment(
       {
@@ -428,6 +492,40 @@ describe('upgrade-fragment', () => {
       (result.value as { paths: Record<string, { get: { responses: unknown } }> }).paths['/pets']?.get.responses,
     ).toStrictEqual({
       '200': { description: 'OK', content: { 'application/xml': { schema: { type: 'string' } } } },
+    })
+  })
+
+  it('inherits document media types in fragment contexts when operation declarations are invalid', async () => {
+    const result = await upgradeFragment(
+      {
+        swagger: '2.0',
+        consumes: ['text/csv'],
+        produces: ['application/xml'],
+        paths: {
+          '/export': {
+            post: {
+              consumes: ['invalid'],
+              produces: ['invalid'],
+              parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+              responses: { '200': { description: 'Export', schema: { type: 'string' } } },
+            },
+          },
+        },
+      },
+      { from: '2.0', to: '3.1', kind: 'document' },
+    )
+
+    expect(result.contexts).toStrictEqual([
+      { path: [], consumes: ['text/csv'], produces: ['application/xml'] },
+      { path: ['paths', '/export', 'post'], consumes: ['text/csv'], produces: ['application/xml'] },
+    ])
+    expect(result.locations).toContainEqual({
+      source: ['paths', '/export', 'post', 'parameters', '0', 'schema'],
+      output: ['paths', '/export', 'post', 'requestBody', 'content', 'text/csv', 'schema'],
+    })
+    expect(result.locations).toContainEqual({
+      source: ['paths', '/export', 'post', 'responses', '200', 'schema'],
+      output: ['paths', '/export', 'post', 'responses', '200', 'content', 'application/xml', 'schema'],
     })
   })
 

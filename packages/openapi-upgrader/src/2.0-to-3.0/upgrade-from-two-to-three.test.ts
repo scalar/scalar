@@ -465,6 +465,80 @@ describe('upgradeFromTwoToThree', () => {
     },
   )
 
+  it('uses the first valid produced media type for named response examples', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      produces: [['text/plain'], 'invalid', 'text/csv; charset=utf-8'],
+      paths: {
+        '/export': {
+          get: {
+            responses: {
+              '200': {
+                description: 'Export',
+                examples: { toString: 'one,two' },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/export']?.get?.responses?.['200']).toStrictEqual({
+      description: 'Export',
+      content: { 'text/csv; charset=utf-8': { examples: { toString: { value: 'one,two' } } } },
+    })
+  })
+
+  it('keeps request schemas under valid consumed media types', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/import': {
+          post: {
+            consumes: ['invalid', ['text/plain'], 'application/vnd.example+json'],
+            parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+            responses: { '204': { description: 'Imported' } },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/import']?.post?.requestBody).toStrictEqual({
+      content: { 'application/vnd.example+json': { schema: { type: 'string' } } },
+    })
+  })
+
+  it.each([
+    { declared: ['invalid'], override: undefined, expected: { 'application/json': { schema: { type: 'string' } } } },
+    { declared: ['text/csv'], override: ['invalid'], expected: { 'text/csv': { schema: { type: 'string' } } } },
+    { declared: ['text/csv'], override: [], expected: { 'application/json': { schema: { type: 'string' } } } },
+  ])(
+    'upgrades schemas with media types $declared and operation override $override',
+    ({ declared, override, expected }) => {
+      const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+        swagger: '2.0',
+        consumes: declared,
+        produces: declared,
+        paths: {
+          '/export': {
+            post: {
+              consumes: override,
+              produces: override,
+              parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+              responses: { '200': { description: 'Export', schema: { type: 'string' } } },
+            },
+          },
+        },
+      })
+
+      expect(result.paths?.['/export']?.post?.requestBody).toStrictEqual({ content: expected })
+      expect(result.paths?.['/export']?.post?.responses?.['200']).toStrictEqual({
+        description: 'Export',
+        content: expected,
+      })
+    },
+  )
+
   it('falls back to the global media types when operation produces is malformed', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',
