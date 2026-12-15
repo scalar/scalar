@@ -6,6 +6,7 @@ import { ApiReference } from '@scalar/api-reference'
 import { escapeCssForStyleTag } from '@scalar/helpers/dom/escape-css-for-style-tag'
 import { escapeJsonForInlineScript } from '@scalar/helpers/json/escape-json-for-inline-script'
 import { serializePropertyKey } from '@scalar/helpers/json/serialize-property-key'
+import { toLanguageTag } from '@scalar/helpers/string/to-language-tag'
 import type { AnyApiReferenceConfiguration } from '@scalar/types/api-reference'
 import { useServerSeoMeta } from '@unhead/vue'
 import { createHead, renderSSRHead } from '@unhead/vue/server'
@@ -18,9 +19,9 @@ const require = createRequire(import.meta.url)
  * Unwrap the configuration from an array if needed, since AnyApiReferenceConfiguration
  * can be a single config or an array of configs.
  */
-function unwrapConfig(configuration: AnyApiReferenceConfiguration): Record<string, unknown> {
+function unwrapConfig(configuration: AnyApiReferenceConfiguration): Exclude<AnyApiReferenceConfiguration, unknown[]> {
   const config = Array.isArray(configuration) ? configuration[0] : configuration
-  return (config ?? {}) as Record<string, unknown>
+  return config ?? {}
 }
 
 function parseForceDarkModeState(config: Record<string, unknown>): 'dark' | 'light' | null {
@@ -97,11 +98,11 @@ function getInitialBodyClass(configuration: AnyApiReferenceConfiguration): 'dark
 
 type RenderedSsrHead = Awaited<ReturnType<typeof renderSSRHead>>
 
-const createHeadInstance = (pageTitle?: string) =>
+const createHeadInstance = (language: string, pageTitle?: string) =>
   createHead({
     init: [
       {
-        htmlAttrs: { lang: 'en' },
+        htmlAttrs: { lang: language },
         ...(pageTitle ? { title: pageTitle } : {}),
       },
     ],
@@ -141,7 +142,7 @@ async function renderApiReferenceApp(options: {
       return () => h(ApiReference, { configuration: normalizedConfiguration })
     },
   })
-  const head = createHeadInstance(options.pageTitle)
+  const head = createHeadInstance(toLanguageTag(normalizedConfiguration.localization?.locale), options.pageTitle)
   app.use(head)
   app.config.idPrefix = 'scalar-refs'
 

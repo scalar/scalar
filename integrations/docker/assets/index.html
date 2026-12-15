@@ -1,5 +1,41 @@
 <!doctype html>
-<html>
+{{- $language := "en" -}}
+{{- $options := fromJson (env "API_REFERENCE_CONFIG") -}}
+{{- if and (kindIs "slice" $options) $options -}}
+  {{- $initial := first $options -}}
+  {{- range $entry := $options -}}
+    {{- if kindIs "map" $entry -}}
+      {{- $default := get $entry "default" -}}
+      {{- if and (kindIs "bool" $default) $default -}}
+        {{- $initial = $entry -}}
+        {{- break -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $options = $initial -}}
+{{- end -}}
+{{- if kindIs "map" $options -}}
+  {{- $localization := get $options "localization" -}}
+  {{- if kindIs "map" $localization -}}
+    {{- $locale := get $localization "locale" -}}
+    {{- if kindIs "string" $locale -}}
+      {{- $tag := replace "_" "-" (trim $locale) -}}
+      {{- $pattern := "(?i)^(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de))$" -}}
+      {{- $base := first (regexSplit "[-.@]" $tag 2) -}}
+      {{- if and (regexMatch "^[A-Za-z0-9]+$" $base) (regexMatch $pattern $base) -}}
+        {{- $language = $base -}}
+      {{- end -}}
+      {{- if and (regexMatch "^[A-Za-z0-9-]+$" $tag) (regexMatch $pattern $tag) -}}
+        {{- $variants := splitList "-" (regexReplaceAll $pattern (lower $tag) "${1}") -}}
+        {{- $extensions := regexFindAll "-[0-9a-wy-z]-" (regexReplaceAll $pattern (lower $tag) "${2}") -1 -}}
+        {{- if and (eq (len $variants) (len (uniq $variants))) (eq (len $extensions) (len (uniq $extensions))) -}}
+          {{- $language = $tag -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
+<html lang="{{html $language}}">
   <head>
     <title>Scalar API Reference</title>
     <meta charset="utf-8" />

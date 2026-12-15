@@ -4,9 +4,10 @@ WORKDIR /src
 
 COPY Directory.Build.props .
 COPY Directory.Packages.props .
-COPY ./aspire .
+COPY ./aspire ./aspire
+COPY ./shared/src/Scalar.Shared/Rendering/ScalarDocumentLanguage.cs ./shared/src/Scalar.Shared/Rendering/
 
-WORKDIR "/src/src/Scalar.Aspire.Service"
+WORKDIR "/src/aspire/src/Scalar.Aspire.Service"
 RUN dotnet publish "Scalar.Aspire.Service.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # final stage

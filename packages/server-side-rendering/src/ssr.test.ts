@@ -161,6 +161,18 @@ describe('ssr', () => {
   })
 
   describe('renderApiReference', () => {
+    it.each([
+      [undefined, 'en'],
+      ['zh_TW', 'zh-TW'],
+      ['EN_us', 'EN-us'],
+      ['fr_FR.UTF-8', 'fr'],
+      ['_', 'en'],
+    ])('declares document language %s as %s', async (locale, lang) => {
+      const html = await renderApiReference({ config: { localization: { locale } }, css: '' })
+
+      expect(html).toContain(`<html lang="${lang}">`)
+    })
+
     it('returns a complete HTML document', async () => {
       const html = await renderApiReference({ config: {}, css: '' })
 

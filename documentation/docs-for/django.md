@@ -42,7 +42,7 @@ drf-spectacular reads your serializers, viewsets, and `@extend_schema` decorator
 from django.http import HttpResponse
 
 SCALAR_HTML = """<!doctype html>
-<html>
+<html lang="en">
   <head>
     <title>API Reference</title>
     <meta charset="utf-8" />

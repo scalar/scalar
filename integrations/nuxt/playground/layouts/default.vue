@@ -1,3 +1,11 @@
+<script setup lang="ts">
+import { useHead, useRoute } from '#imports'
+
+const route = useRoute()
+
+useHead(() => (route.path === '/scalar-b' ? { htmlAttrs: { lang: 'de' } } : {}))
+</script>
+
 <template>
   <div>
     <header>

@@ -100,7 +100,7 @@ class TestFastAPIIntegration:
 
         # Check basic HTML structure
         assert "<!doctype html>" in html_content
-        assert "<html>" in html_content
+        assert '<html lang="en">' in html_content
         assert "<head>" in html_content
         assert "<body>" in html_content
 

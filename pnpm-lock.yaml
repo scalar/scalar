@@ -1319,6 +1319,9 @@ importers:
       '@scalar/api-reference':
         specifier: workspace:*
         version: link:../../packages/api-reference
+      '@scalar/helpers':
+        specifier: workspace:*
+        version: link:../../packages/helpers
       '@scalar/types':
         specifier: workspace:*
         version: link:../../packages/types

@@ -16,6 +16,27 @@ from scalar_fastapi import (
 )
 
 
+@pytest.mark.parametrize(
+    ("locale", "lang"),
+    [
+        (None, "en"),
+        ("fr", "fr"),
+        ("zh_TW", "zh-TW"),
+        ("EN_us", "EN-us"),
+        ("i-Klingon", "i-Klingon"),
+        ("fr_FR.UTF-8", "fr"),
+        ("_", "en"),
+        ("de-DE-1901-1901", "de"),
+        ("en-u-ca-gregory-u-nu-latn", "en"),
+    ],
+)
+def test_document_language(locale, lang):
+    overrides = {"localization": {"locale": locale}} if locale is not None else {}
+    response = get_scalar_api_reference(openapi_url="/openapi.json", overrides=overrides)
+
+    assert f'<html lang="{lang}">' in response.body.decode()
+
+
 class TestLayout:
     def test_layout_enum_values(self):
         """Test that Layout enum has correct values"""
@@ -423,7 +444,7 @@ class TestGetScalarApiReference:
 
         # Check basic HTML structure
         assert "<!doctype html>" in html_content
-        assert "<html>" in html_content
+        assert '<html lang="en">' in html_content
         assert "<head>" in html_content
         assert "<body>" in html_content
         assert "<title>Test API</title>" in html_content

@@ -18,7 +18,7 @@ The quickest way to start is a HTML page, that loads our JavaScript:
 
 ```html
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <title>API Reference</title>
     <meta charset="utf-8" />

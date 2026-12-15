@@ -1,10 +1,43 @@
 from html import escape
 import json
+import re
 from enum import Enum
 from django.http import HttpResponse
 from ninja.openapi.docs import DocsBase
 from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Dict, Any, Union, Optional, Literal
+
+
+# Match the BCP 47 structure and the irregular grandfathered tags from RFC 5646.
+_LANGUAGE_TAG = re.compile(
+    r"(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})"
+    r"(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?"
+    r"((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)"
+    r"((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|"
+    r"en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de))",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def _document_language(locale: object) -> str:
+    """Resolve the locale for the HTML document before Scalar mounts."""
+    if not isinstance(locale, str):
+        return "en"
+
+    normalized = locale.strip().replace("_", "-")
+    # A malformed tag or a POSIX locale can still identify its base language.
+    base = re.split(r"[-.@]", normalized, maxsplit=1)[0]
+    for candidate in (normalized, base):
+        match = _LANGUAGE_TAG.fullmatch(candidate)
+        if match is None:
+            continue
+
+        variants = (match[1] or "").lower().split("-")
+        extensions = re.findall(r"-([0-9a-wy-z])-", (match[2] or "").lower())
+        if len(variants) == len(set(variants)) and len(extensions) == len(set(extensions)):
+            return candidate
+
+    return "en"
 
 
 def _inline_script_json(value: object) -> str:
@@ -118,6 +151,14 @@ class OpenAPISource(BaseModel):
     )
 
     model_config = ConfigDict(extra="forbid")  # Don't allow extra fields
+
+
+class LocalizationConfig(BaseModel):
+    """Configures localized UI labels and the language of the HTML page."""
+
+    locale: Optional[str] = None
+    direction: Optional[Literal["ltr", "rtl", "auto"]] = None
+    translations: Optional[Dict[str, Any]] = None
 
 
 class ScalarConfig(BaseModel):
@@ -331,6 +372,11 @@ class ScalarConfig(BaseModel):
     agent: Optional[AgentConfig] = Field(
         default=None,
         description="Agent Scalar configuration (e.g. disabled=True to disable globally).",
+    )
+
+    localization: Optional[LocalizationConfig] = Field(
+        default=None,
+        description="Locale, text direction, and translation overrides for the API reference.",
     )
 
     model_config = ConfigDict(
@@ -569,12 +615,17 @@ def get_scalar_api_reference(config: ScalarConfig) -> HttpResponse:
     if config.agent is not None:
         js_config["agent"] = config.agent.model_dump(exclude_none=True)
 
+    if config.localization is not None:
+        js_config["localization"] = config.localization.model_dump(exclude_none=True)
+
+    locale = config.localization.locale if config.localization is not None else None
+    language = escape(_document_language(locale), quote=True)
     page_title = escape(config.title) if config.title else "Scalar"
     config_json = _inline_script_json(js_config)
 
     html = f"""
 <!doctype html>
-<html>
+<html lang="{language}">
     <head>
         <title>{page_title}</title>
         <meta charset="utf-8"/>

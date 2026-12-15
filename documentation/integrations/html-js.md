@@ -4,7 +4,7 @@ To get started, load the ESM build from our CDN in a simple HTML file. No packag
 
 ```html
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <title>API Reference</title>
     <meta charset="utf-8" />

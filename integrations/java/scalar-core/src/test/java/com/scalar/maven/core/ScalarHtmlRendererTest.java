@@ -1,8 +1,11 @@
 package com.scalar.maven.core;
 
+import com.scalar.maven.core.config.ScalarLocalizationOptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 
@@ -24,13 +27,30 @@ class ScalarHtmlRendererTest {
             assertThat(html)
                     .isNotNull()
                     .contains("<!doctype html>")
-                    .contains("<html>")
+                    .contains("<html lang=\"en\">")
                     .contains("<head>")
                     .contains("<title>Scalar API Reference</title>")
                     .contains("<body>")
                     .contains("<div id=\"app\"></div>")
                     .contains("Scalar.createApiReference('#app',")
                     .contains("src=\"scalar/scalar.js\"");
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "fr,fr", "zh_TW,zh-TW", "fr_FR.UTF-8,fr", "_,en",
+                "EN_us,EN-us", "i-Klingon,i-Klingon", "zh-yue,zh-yue",
+                "de-DE-1901-1901,de", "en-u-ca-gregory-U-nu-latn,en"
+        })
+        void rendersDocumentLanguage(String locale, String language) throws IOException {
+            ScalarProperties properties = new ScalarProperties();
+            ScalarLocalizationOptions localization = new ScalarLocalizationOptions();
+            localization.setLocale(locale);
+            properties.setLocalization(localization);
+
+            String root = "<html lang=\"" + language + "\">";
+            assertThat(ScalarHtmlRenderer.render(properties)).contains(root);
+            assertThat(ScalarHtmlRenderer.renderForActuator(properties)).contains(root);
         }
 
         @Test

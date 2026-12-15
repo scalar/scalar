@@ -96,6 +96,7 @@ describe('html-rendering', () => {
     it.each([
       ['fr', 'fr'],
       ['zh_TW', 'zh-TW'],
+      ['EN_us', 'EN-us'],
       ['nl', 'nl'],
     ])('uses the configured locale %s as the document language %s', (locale, lang) => {
       const html = renderApiReference({ config: { localization: { locale } } })

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -41,6 +42,24 @@ public class EndpointTests(WebApplicationFactory<Program> factory) : IClassFixtu
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         content.Should().Contain($"API Reference configuration is not provided. Please set the {EnvironmentVariables.ApiReferenceConfig} environment variable.");
+    }
+
+    [Theory]
+    [InlineData("{}", false, "en")]
+    [InlineData("{\"localization\":{\"locale\":\"fr\"}}", false, "fr")]
+    [InlineData("[{\"localization\":{\"locale\":\"zh_TW\"}}]", true, "zh-TW")]
+    [InlineData("[{\"localization\":{\"locale\":\"en\"}},{\"default\":true,\"localization\":{\"locale\":\"fr_FR.UTF-8\"}}]", true, "fr")]
+    [InlineData("{\"localization\":{\"locale\":\"_\"}}", false, "en")]
+    public async Task MapApiReference_DeclaresDocumentLanguage(string configuration, bool encode, string language)
+    {
+        var value = encode ? Convert.ToBase64String(Encoding.UTF8.GetBytes(configuration)) : configuration;
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?> { [EnvironmentVariables.ApiReferenceConfig] = value })));
+        using var client = localFactory.CreateClient();
+
+        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
+
+        html.Should().Contain($"<html lang=\"{language}\">");
     }
 
     [Fact]

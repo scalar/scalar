@@ -1086,6 +1086,7 @@ dependencies = [
  "actix-web",
  "axum",
  "axum-extra",
+ "language-tags",
  "rust-embed",
  "serde",
  "serde_json",
