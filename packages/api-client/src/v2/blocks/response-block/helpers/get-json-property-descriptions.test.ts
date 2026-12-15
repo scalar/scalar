@@ -48,8 +48,8 @@ describe('get-json-property-descriptions', () => {
                     'application/json': {
                       schema: {
                         $id: 'https://example.test/customer-page',
-                        $defs: { item: { $dynamicAnchor: 'item', $ref: '#/components/schemas/Customer' } },
-                        $ref: '#/components/schemas/Page',
+                        $defs: { item: { $dynamicAnchor: 'item', $ref: 'https://example.test/customer' } },
+                        $ref: 'https://example.test/page',
                       },
                     },
                   },
@@ -66,11 +66,17 @@ describe('get-json-property-descriptions', () => {
               type: 'object',
               properties: {
                 items: { type: 'array', items: { $dynamicRef: '#item' } },
-                first: { $dynamicRef: '#item' },
+                first: { $dynamicRef: '#item', allOf: [{ description: 'First via composition' }] },
+                choice: { oneOf: [{ $dynamicRef: '#item' }, state('Guest name')] },
                 last: { $dynamicRef: '#item', description: 'Last customer' },
               },
             },
-            Customer: { type: 'object', description: 'A customer', properties: { state: state('Customer state') } },
+            Customer: {
+              $id: 'https://example.test/customer',
+              type: 'object',
+              description: 'A customer',
+              properties: { state: state('Customer state') },
+            },
           },
         },
       },
@@ -82,12 +88,13 @@ describe('get-json-property-descriptions', () => {
     const schema = getResponseSchema(path.get.responses, 200, 'application/json')
     assert(schema)
 
-    const code = '{"items":[{"state":"active"}],"first":{"state":"active"},"last":{"state":"active"}}'
+    const code = '{"items":[{"state":"active"}],"first":{"state":"active"},"choice":"guest","last":{"state":"active"}}'
     const [item, first, last] = [...code.matchAll(/"state"/g)]
     expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
       { offset: item!.index, text: 'Customer state' },
       { offset: code.indexOf('"first"'), text: 'A customer' },
       { offset: first!.index, text: 'Customer state' },
+      { offset: code.indexOf('"choice"'), text: 'Guest name' },
       { offset: code.indexOf('"last"'), text: 'Last customer' },
       { offset: last!.index, text: 'Customer state' },
     ])

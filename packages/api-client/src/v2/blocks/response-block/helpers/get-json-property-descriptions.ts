@@ -17,13 +17,13 @@ const getDynamicTarget = (schema: unknown): unknown =>
   isDynamicRef(schema) ? Reflect.get(schema, DYNAMIC_REF_VALUE) : undefined
 
 /** Visit both reference targets and the siblings that apply alongside them. */
-const visitSchemaReferences = (input: unknown, visit: (entry: unknown) => void): void => {
+const visitSchemaReferences = (input: unknown, visit: (entry: unknown, dynamicTarget: unknown) => void): void => {
   const targets = new Set([input])
   const visitReference = (entry: unknown): void => {
-    visit(entry)
-    const target = getDynamicTarget(entry)
-    if (target !== undefined) {
-      targets.add(target)
+    const dynamicTarget = getDynamicTarget(entry)
+    visit(entry, dynamicTarget)
+    if (dynamicTarget !== undefined) {
+      targets.add(dynamicTarget)
     }
   }
   for (const target of targets) {
@@ -106,7 +106,12 @@ const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Nod
   return result
 }
 
-/** Prefer a schema's own description and consult its composition only as a fallback. */
+const getReferenceDescription = (input: unknown): string | undefined => {
+  const display = getResolvedRef<unknown, unknown>(input, mergeSchemaReferenceChain)
+  return isObject(display) && typeof display.description === 'string' ? display.description.trim() : undefined
+}
+
+/** Prefer a schema's own description, then its references, then its composed schemas. */
 const getPropertyDescription = (inputs: MaybeRefSchemaObject[], node: Node): string | undefined => {
   const pending = [...inputs]
   const seen = new Set<MaybeRefSchemaObject>()
@@ -116,24 +121,27 @@ const getPropertyDescription = (inputs: MaybeRefSchemaObject[], node: Node): str
       continue
     }
     seen.add(input)
-    const display = getResolvedRef<unknown, unknown>(input, mergeSchemaReferenceChain)
-    const description = isObject(display) && typeof display.description === 'string' ? display.description.trim() : ''
-    if (description) {
-      descriptions.add(description)
-      if (descriptions.size > 1) {
-        return undefined
-      }
-    } else {
-      const addMembers = (entry: unknown): void => {
-        if (isObject(entry)) {
-          pending.push(...getComposedSchemas(entry as SchemaObject, node))
-          const target = getDynamicTarget(entry)
-          if (isObject(target)) {
-            pending.push(target as MaybeRefSchemaObject)
+    let description = getReferenceDescription(input)
+    if (!description) {
+      const fallbackSchemas: SchemaObject[] = []
+      visitSchemaReferences(input, (entry, dynamicTarget) => {
+        if (!description && isObject(entry)) {
+          if (dynamicTarget !== undefined) {
+            description = getReferenceDescription(dynamicTarget)
           }
+          fallbackSchemas.push(entry as SchemaObject)
         }
+      })
+      if (!description) {
+        for (const schema of fallbackSchemas) {
+          pending.push(...getComposedSchemas(schema, node))
+        }
+        continue
       }
-      addMembers(followReferenceChain(input, addMembers).value)
+    }
+    descriptions.add(description)
+    if (descriptions.size > 1) {
+      return undefined
     }
   }
   return descriptions.values().next().value
