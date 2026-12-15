@@ -77,7 +77,7 @@ runs:
   steps:
     - name: Check whether integration files were modified
       id: changed-integration-files
-      uses: step-security/changed-files@v47.0.5
+      uses: step-security/changed-files@v47.0.6
       with:
         files_yaml: |
           dotnet_integration:
@@ -96,7 +96,7 @@ runs:
 
     - name: Check whether packages files were modified
       id: changed-packages-files
-      uses: step-security/changed-files@v47.0.5
+      uses: step-security/changed-files@v47.0.6
       with:
         files_yaml: |
           icons_changed:
@@ -120,7 +120,7 @@ runs:
 
     - name: Check whether integration package.json files were modified
       id: changed-package-files
-      uses: step-security/changed-files@v47.0.5
+      uses: step-security/changed-files@v47.0.6
       with:
         files_yaml: |
           aspnetcore_package:
