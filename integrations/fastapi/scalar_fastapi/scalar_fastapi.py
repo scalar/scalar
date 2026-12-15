@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from enum import Enum
 from html import escape as escape_html
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
@@ -10,6 +11,30 @@ from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+
+
+_LANGUAGE_TAG = re.compile(
+    r"(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})"
+    r"(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?"
+    r"(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+    r"(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def _document_language(locale: object) -> str:
+    """Resolve the locale for the HTML document before Scalar mounts."""
+    if not isinstance(locale, str):
+        return "en"
+
+    normalized = locale.strip().replace("_", "-")
+    # A malformed tag or a POSIX locale can still identify its base language.
+    base = re.split(r"[-.@]", normalized, maxsplit=1)[0]
+    for candidate in (normalized, base):
+        if _LANGUAGE_TAG.fullmatch(candidate):
+            return candidate
+
+    return "en"
 
 
 def _inline_script_json(value: object) -> str:
@@ -795,10 +820,13 @@ def get_scalar_api_reference(
 
     page_title = escape_html(title) if title else "Scalar"
     config_json = _inline_script_json(config)
+    localization = config.get("localization")
+    locale = localization.get("locale") if isinstance(localization, dict) else None
+    language = escape_html(_document_language(locale), quote=True)
 
     html = f"""
 <!doctype html>
-<html>
+<html lang="{language}">
     <head>
         <title>{page_title}</title>
         <meta charset="utf-8"/>

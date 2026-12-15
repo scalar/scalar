@@ -1,3 +1,4 @@
+use language_tags::LanguageTag;
 use rust_embed::RustEmbed;
 use serde_json::Value;
 
@@ -35,12 +36,36 @@ pub fn get_mime_type(path: &str) -> String {
     }
 }
 
+/// Resolve the language before the frontend mounts.
+fn document_language(locale: Option<&str>) -> String {
+    let Some(locale) = locale else {
+        return "en".to_string();
+    };
+    let normalized = locale.trim().replace('_', "-");
+    let base_language = normalized.split(['-', '.', '@']).next().unwrap_or_default();
+
+    // A malformed tag or a POSIX locale can still identify its base language.
+    for candidate in [normalized.as_str(), base_language] {
+        if let Ok(tag) = LanguageTag::parse(candidate) {
+            if tag.is_valid() {
+                return tag.into_string();
+            }
+        }
+    }
+
+    "en".to_string()
+}
+
 /// Render Scalar HTML with embedded configuration and optional JS bundle URL
 ///
 /// `config_json` must be valid JSON, not JavaScript source. Use
 /// [`scalar_html_from_json`] to validate JSON before rendering it.
 /// The bundle URL must point to trusted JavaScript.
-pub(crate) fn render_scalar(config_json: &str, js_bundle_url: Option<&str>) -> String {
+pub(crate) fn render_scalar(
+    config_json: &str,
+    js_bundle_url: Option<&str>,
+    locale: Option<&str>,
+) -> String {
     let html_template = include_str!("../ui/index.html");
     let js_url = js_bundle_url.unwrap_or("https://cdn.jsdelivr.net/npm/@scalar/api-reference");
 
@@ -58,16 +83,23 @@ pub(crate) fn render_scalar(config_json: &str, js_bundle_url: Option<&str>) -> S
         .replace('>', "&gt;");
 
     // Replace placeholders only in the template, never in inserted configuration or URLs.
+    let language = document_language(locale);
     html_template
         .split("__CONFIGURATION__")
-        .map(|part| part.replace("__JS_BUNDLE_URL__", &js_url))
+        .map(|part| {
+            part.replace("__DOCUMENT_LANGUAGE__", &language)
+                .replace("__JS_BUNDLE_URL__", &js_url)
+        })
         .collect::<Vec<_>>()
         .join(&config_json)
 }
 
 /// Return the Scalar HTML with embedded config and optional JS bundle URL
 pub fn scalar_html(config: &Value, js_bundle_url: Option<&str>) -> String {
-    render_scalar(&config.to_string(), js_bundle_url)
+    let locale = config
+        .pointer("/localization/locale")
+        .and_then(Value::as_str);
+    render_scalar(&config.to_string(), js_bundle_url, locale)
 }
 
 /// Return the Scalar HTML with embedded config using CDN JS bundle URL
@@ -82,7 +114,7 @@ pub fn scalar_html_default(config: &Value) -> String {
 ///
 /// ```compile_fail
 /// // Raw rendering is internal so public callers cannot bypass JSON validation.
-/// scalar_api_reference::render_scalar("{ onReady: () => 1 < 2 }", None);
+/// scalar_api_reference::render_scalar("{ onReady: () => 1 < 2 }", None, None);
 /// ```
 pub fn scalar_html_from_json(
     config_json: &str,
@@ -389,6 +421,27 @@ mod tests {
     }
 
     #[test]
+    fn declares_document_language_from_localization() {
+        for (locale, lang) in [
+            (None, "en"),
+            (Some("fr"), "fr"),
+            (Some("zh_TW"), "zh-TW"),
+            (Some("fr_FR.UTF-8"), "fr"),
+            (Some("_"), "en"),
+        ] {
+            let config = match locale {
+                Some(locale) => json!({ "localization": { "locale": locale } }),
+                None => json!({}),
+            };
+            let root = format!("<html lang=\"{lang}\">");
+            assert!(scalar_html_default(&config).contains(&root));
+            assert!(scalar_html_from_json_default(&config.to_string())
+                .unwrap()
+                .contains(&root));
+        }
+    }
+
+    #[test]
     fn test_configuration_remains_data_in_every_renderer() {
         for payload in [
             "</script><script>document.title='SCALAR_RUST_CANARY'</script>",
@@ -408,8 +461,8 @@ mod tests {
             let serialized = config.to_string();
             let preescaped = serialized.replace('<', "\\u003c");
             let outputs = [
-                render_scalar(&serialized, None),
-                render_scalar(&preescaped, None),
+                render_scalar(&serialized, None, None),
+                render_scalar(&preescaped, None, None),
                 scalar_html(&config, None),
                 scalar_html_default(&config),
                 scalar_html_from_json(&serialized, None).unwrap(),

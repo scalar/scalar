@@ -8,6 +8,8 @@ import com.scalar.maven.core.internal.ScalarConfigurationMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.IllformedLocaleException;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -102,12 +104,41 @@ public final class ScalarHtmlRenderer {
         // Serialize configuration to JSON
         String configurationJson = buildConfigurationJson(properties, contextPath, pathRouting);
 
+        String locale = properties.getLocalization() == null ? null : properties.getLocalization().getLocale();
+
         // Replace placeholders
         return html
+                .replace("__DOCUMENT_LANGUAGE__", documentLanguage(locale))
                 .replace("__JS_BUNDLE_URL__", bundleUrl.replace("&", "&amp;").replace("\"", "&quot;")
                         .replace("'", "&#39;").replace("<", "&lt;").replace(">", "&gt;"))
                 .replace("__PAGE_TITLE__", pageTitle.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
                 .replace("__CONFIGURATION__", configurationJson);
+    }
+
+    /**
+     * Resolves the locale used by the document before the frontend mounts.
+     */
+    private static String documentLanguage(String locale) {
+        if (locale == null || locale.isBlank()) {
+            return "en";
+        }
+
+        String normalized = locale.strip().replace('_', '-');
+        String baseLanguage = normalized.split("[-.@]", 2)[0];
+
+        for (String candidate : new String[]{normalized, baseLanguage}) {
+            if (candidate.isEmpty()) {
+                continue;
+            }
+
+            try {
+                return new Locale.Builder().setLanguageTag(candidate).build().toLanguageTag();
+            } catch (IllformedLocaleException ignored) {
+                // A malformed tag or a POSIX locale can still identify its base language.
+            }
+        }
+
+        return "en";
     }
 
     /**

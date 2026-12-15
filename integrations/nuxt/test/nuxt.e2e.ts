@@ -76,10 +76,12 @@ test('Fetches each configuration document during client-side navigation', async 
   const specA = page.waitForRequest((request) => request.url().includes('/spec-a.json'), { timeout: 90_000 })
   await page.goto('/scalar-a')
   await specA
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW')
 
   // Navigating to the second configuration must fetch its own spec, rather than
   // reusing the first document.
   const specB = page.waitForRequest((request) => request.url().includes('/spec-b.json'), { timeout: 30_000 })
   await page.getByRole('link', { name: 'Config B' }).click()
   await specB
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 })

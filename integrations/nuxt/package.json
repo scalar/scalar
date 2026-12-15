@@ -65,6 +65,7 @@
     "@nuxt/schema": "4.7.1",
     "@scalar/api-client": "workspace:*",
     "@scalar/api-reference": "workspace:*",
+    "@scalar/helpers": "workspace:*",
     "@scalar/types": "workspace:*",
     "@scalar/use-hooks": "workspace:*",
     "vue": "catalog:*"

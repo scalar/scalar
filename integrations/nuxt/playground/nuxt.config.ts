@@ -17,10 +17,12 @@ export default defineNuxtConfig({
       {
         pathRouting: { basePath: '/scalar-a' },
         url: '/spec-a.json',
+        localization: { locale: 'zh_TW' },
       },
       {
         pathRouting: { basePath: '/scalar-b' },
         url: '/spec-b.json',
+        localization: { locale: 'fr' },
       },
     ],
   },

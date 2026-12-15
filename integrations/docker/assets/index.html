@@ -1,5 +1,23 @@
 <!doctype html>
-<html>
+{{- $language := "en" -}}
+{{- $options := fromJson (env "API_REFERENCE_CONFIG") -}}
+{{- if kindIs "map" $options -}}
+  {{- $localization := get $options "localization" -}}
+  {{- if kindIs "map" $localization -}}
+    {{- $locale := get $localization "locale" -}}
+    {{- if kindIs "string" $locale -}}
+      {{- $tag := replace "_" "-" (trim $locale) -}}
+      {{- $pattern := "(?i)^(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?$" -}}
+      {{- $base := first (regexSplit "[-.@]" $tag 2) -}}
+      {{- if and (regexMatch "^[A-Za-z0-9-]+$" $tag) (regexMatch $pattern $tag) -}}
+        {{- $language = $tag -}}
+      {{- else if and (regexMatch "^[A-Za-z0-9-]+$" $base) (regexMatch $pattern $base) -}}
+        {{- $language = $base -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
+<html lang="{{html $language}}">
   <head>
     <title>Scalar API Reference</title>
     <meta charset="utf-8" />

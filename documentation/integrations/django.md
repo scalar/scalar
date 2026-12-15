@@ -108,7 +108,7 @@ def scalar_viewer(request):
 
     html = f"""
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
         <title>{title}</title>
         <meta charset="utf-8"/>

@@ -34,6 +34,7 @@ from scalar_ninja import (
     AgentConfig,
     DocumentDownloadType,
     Layout,
+    LocalizationConfig,
     OpenAPISource,
     ScalarConfig,
     ScalarViewer,
@@ -41,6 +42,21 @@ from scalar_ninja import (
     Theme,
 )
 from scalar_ninja.scalar_ninja import get_scalar_api_reference
+
+
+@pytest.mark.parametrize(
+    ("locale", "lang"),
+    [(None, "en"), ("fr", "fr"), ("zh_TW", "zh-TW"), ("fr_FR.UTF-8", "fr"), ("_", "en")],
+)
+def test_document_language(locale, lang):
+    localization = LocalizationConfig(locale=locale) if locale is not None else None
+    response = get_scalar_api_reference(ScalarConfig(localization=localization))
+    html = response.content.decode()
+
+    assert f'<html lang="{lang}">' in html
+    if locale is not None:
+        configuration = html.split('Scalar.createApiReference("#app", ', 1)[1]
+        assert json.JSONDecoder().raw_decode(configuration)[0]["localization"] == {"locale": locale}
 
 
 class TestLayout:
@@ -670,7 +686,7 @@ class TestGetScalarApiReference:
 
         # Check basic HTML structure
         assert "<!doctype html>" in html_content
-        assert "<html>" in html_content
+        assert '<html lang="en">' in html_content
         assert "<head>" in html_content
         assert "<body>" in html_content
         assert "<title>Test API</title>" in html_content

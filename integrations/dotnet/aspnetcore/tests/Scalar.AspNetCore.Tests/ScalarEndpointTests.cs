@@ -27,7 +27,7 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
         // Assert
         const string expected = """
                                 <!doctype html>
-                                <html>
+                                <html lang="en">
                                 <head>
                                     <title>Scalar API Reference</title>
                                     <meta charset="utf-8" />
@@ -53,6 +53,22 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
         var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         content.Should().Match(expected);
         content.Should().NotContain("\"defaultOpenFirstTag\"");
+    }
+
+    [Theory]
+    [InlineData("fr", "fr")]
+    [InlineData("zh_TW", "zh-TW")]
+    [InlineData("fr_FR.UTF-8", "fr")]
+    [InlineData("_", "en")]
+    public async Task MapScalarApiReference_DeclaresDocumentLanguage(string locale, string language)
+    {
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.Configure<ScalarOptions>(options => options.WithLocalization(new ScalarLocalizationOptions { Locale = locale }))));
+        using var client = localFactory.CreateClient();
+
+        var html = await client.GetStringAsync("/scalar/", TestContext.Current.CancellationToken);
+
+        html.Should().Contain($"<html lang=\"{language}\">");
     }
 
     [Theory]

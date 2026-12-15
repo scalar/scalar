@@ -1,6 +1,7 @@
 #if !SCALAR_ASPIRE
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Scalar.Shared.Rendering;
 
 #if SCALAR_AZURE_FUNCTIONS
 namespace Scalar.Azure.Functions;
@@ -31,6 +32,7 @@ internal static class ScalarHtmlBuilder
         var configuration = options.ToScalarConfiguration();
         var serializedConfiguration = JsonSerializer.Serialize(configuration, typeof(ScalarConfiguration), ScalarConfigurationSerializerContext.Default);
 
+        var language = HtmlEncoder.Default.Encode(ScalarDocumentLanguage.Resolve(options.Localization?.Locale));
         var title = options.Documents.Count == 1 ? options.Title?.Replace(DocumentName, options.Documents[0].Name) : options.Title;
         var standaloneResourceUrl = string.IsNullOrEmpty(options.BundleUrl) ? standaloneFileName : options.BundleUrl;
 
@@ -43,7 +45,7 @@ internal static class ScalarHtmlBuilder
         return
             $$"""
               <!doctype html>
-              <html>
+              <html lang="{{language}}">
               <head>
                   <title>{{title}}</title>
                   <meta charset="utf-8" />

@@ -222,7 +222,7 @@ DocumentDownloadType.NONE    # Hide download button
 - `integration` (default `"fastapi"`) - Set to `None` to omit the integration marker
 - `theme` (default `Theme.DEFAULT`)
 - `agent` (default `None`) - Set to `AgentScalarConfig(disabled=True)` to disable Agent entirely, or use per-source `agent` on `OpenAPISource` for keys. See [Agent](../configuration.md#agent).
-- `overrides` (default `{}`) - Specific overrides directly to the `config` dictionary which is passed as `Scalar.createApiReference("#app", {json.dumps(config)})`
+- `overrides` (default `{}`) - Specific overrides directly to the `config` dictionary which is passed as `Scalar.createApiReference("#app", {json.dumps(config)})`. To localize the reference and declare its page language, pass `overrides={"localization": {"locale": "fr"}}`.
 - `telemetry` (default `True`) - Enable or disable api client usage telemetry. Options: `True`, `False`
 
 ### Layout

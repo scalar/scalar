@@ -90,6 +90,9 @@ jobs:
           load: true
           tags: scalarapi/api-reference:latest
 
+      - name: Check document language in the Docker response
+        run: sh integrations/docker/test-document-language.sh scalarapi/api-reference:latest
+
       - name: Mark build-test passed
         id: passed
         run: echo "passed=true" >> "$GITHUB_OUTPUT"

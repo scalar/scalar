@@ -63,6 +63,9 @@ api = NinjaAPI(
 )
 ```
 
+Set `ScalarConfig(localization={"locale": "fr"})` to localize the reference and declare its page
+language. The localization object also accepts `direction` and `translations`.
+
 For backwards compatibility you can also add the available configuration options as `kwargs` to `ScalarViewer`:
 
 ```python

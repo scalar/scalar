@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../../shared/src/Scalar.Shared/Rendering/ScalarDocumentLanguage.cs" Link="ScalarDocumentLanguage.cs" />
     <InternalsVisibleTo Include="$(AssemblyName).Tests" />
   </ItemGroup>
 

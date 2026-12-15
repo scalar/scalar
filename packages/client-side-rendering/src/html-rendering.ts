@@ -1,6 +1,7 @@
 import { escapeCssForStyleTag } from '@scalar/helpers/dom/escape-css-for-style-tag'
 import { escapeJsonForInlineScript } from '@scalar/helpers/json/escape-json-for-inline-script'
 import { serializePropertyKey } from '@scalar/helpers/json/serialize-property-key'
+import { toLanguageTag } from '@scalar/helpers/string/to-language-tag'
 import type { AnyApiReferenceConfiguration, HtmlRenderingConfiguration } from '@scalar/types/api-reference'
 
 export type { AnyApiReferenceConfiguration, HtmlRenderingConfiguration }
@@ -35,29 +36,6 @@ const escapeHtml = (str: string): string => {
  * the attribute. Used for the CSP nonce, which is attacker-influenced in some setups.
  */
 const escapeHtmlAttribute = (str: string): string => escapeHtml(str).replace(/"/g, '&quot;')
-
-/** Resolve the configured locale to a language tag for the standalone HTML page. */
-const getDocumentLanguage = (locale: unknown): string => {
-  const normalized = typeof locale === 'string' ? locale.trim().replaceAll('_', '-') : ''
-  // A locale with malformed subtags or a POSIX suffix may still identify its base language.
-  const [baseLanguage] = normalized.split(/[-.@]/, 1)
-
-  for (const candidate of new Set([normalized, baseLanguage])) {
-    if (!candidate) {
-      continue
-    }
-
-    try {
-      return new Intl.Locale(candidate).toString()
-    } catch (error) {
-      if (!(error instanceof RangeError)) {
-        throw error
-      }
-    }
-  }
-
-  return 'en'
-}
 
 /**
  * Build a ` nonce="..."` attribute (with a leading space) when a nonce is provided, otherwise an
@@ -156,7 +134,7 @@ export function renderApiReference(
   const title = escapeHtml(pageTitle ?? 'Scalar API Reference')
 
   const unwrapped = Array.isArray(givenConfig) ? givenConfig[0] : givenConfig
-  const lang = escapeHtmlAttribute(getDocumentLanguage(unwrapped?.localization?.locale))
+  const lang = escapeHtmlAttribute(toLanguageTag(unwrapped?.localization?.locale))
   // `bundle` may also arrive inside the config object (integrations spread unknown options into it),
   // so read it from there too and keep it out of the config that gets serialized to the client.
   const { customCss, theme, bundle: configBundle, ...rest } = (unwrapped ?? {}) as Record<string, unknown>
