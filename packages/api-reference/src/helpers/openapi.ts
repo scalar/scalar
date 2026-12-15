@@ -173,8 +173,10 @@ const extractSchemaSearchText = (
       continue
     }
     if (node) {
-      for (const edge of node.edges()) {
-        if (exhausted()) {
+      const edges = node.edges()[Symbol.iterator]()
+      while (!exhausted()) {
+        const { done, value: edge } = edges.next()
+        if (done) {
           break
         }
         if (edge.name !== undefined) {
