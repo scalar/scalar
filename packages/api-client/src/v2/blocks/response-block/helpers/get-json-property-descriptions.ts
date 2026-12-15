@@ -1,14 +1,35 @@
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
+import { isDynamicRef } from '@scalar/workspace-store/helpers/dynamic-ref'
 import {
   followReferenceChain,
   getResolvedRef,
   mergeSchemaReferenceChain,
 } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { DYNAMIC_REF_VALUE } from '@scalar/workspace-store/resolve'
 import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { type Node, type ParseError, findNodeAtLocation, parseTree } from 'jsonc-parser'
 
 type JsonPropertyDescription = { offset: number; text: string }
+
+/** The workspace store binds dynamic references in the scope of the current response schema. */
+const getDynamicTarget = (schema: unknown): unknown =>
+  isDynamicRef(schema) ? Reflect.get(schema, DYNAMIC_REF_VALUE) : undefined
+
+/** Visit both reference targets and the siblings that apply alongside them. */
+const visitSchemaReferences = (input: unknown, visit: (entry: unknown) => void): void => {
+  const targets = new Set([input])
+  const visitReference = (entry: unknown): void => {
+    visit(entry)
+    const target = getDynamicTarget(entry)
+    if (target !== undefined) {
+      targets.add(target)
+    }
+  }
+  for (const target of targets) {
+    visitReference(followReferenceChain(target, visitReference).value)
+  }
+}
 
 /** Unknown types can still match, so they cannot be used to rule out a branch. */
 const canMatchNodeType = (input: unknown, node: Node): boolean => {
@@ -22,10 +43,10 @@ const canMatchNodeType = (input: unknown, node: Node): boolean => {
     )
   }
   let matchesReferences = true
-  const { value } = followReferenceChain(input, (reference) => {
-    matchesReferences &&= matches(reference)
+  visitSchemaReferences(input, (entry) => {
+    matchesReferences &&= matches(entry)
   })
-  return matchesReferences && matches(value)
+  return matchesReferences
 }
 
 /** Select a discriminator branch, or a single possible branch by type when there is no discriminator. */
@@ -80,7 +101,7 @@ const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Nod
   }
   for (const input of pending) {
     // Schema siblings and referenced properties can both describe the same response.
-    add(followReferenceChain(input, add).value)
+    visitSchemaReferences(input, add)
   }
   return result
 }
@@ -106,6 +127,10 @@ const getPropertyDescription = (inputs: MaybeRefSchemaObject[], node: Node): str
       const addMembers = (entry: unknown): void => {
         if (isObject(entry)) {
           pending.push(...getComposedSchemas(entry as SchemaObject, node))
+          const target = getDynamicTarget(entry)
+          if (isObject(target)) {
+            pending.push(target as MaybeRefSchemaObject)
+          }
         }
       }
       addMembers(followReferenceChain(input, addMembers).value)
