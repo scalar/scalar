@@ -274,7 +274,7 @@ describe('render-operation', () => {
             post: {
               summary: 'Subscribe',
               callbacks: {
-                onEvent: {
+                'x-onEvent': {
                   '{$request.body#/callbackUrl}': {
                     post: {
                       summary: 'Event happened',
@@ -282,6 +282,7 @@ describe('render-operation', () => {
                       responses: { '200': { description: 'OK' } },
                     },
                   },
+                  'x-metadata': { get: { responses: { '204': { description: 'Extension only' } } } },
                 },
                 onDone: { $ref: '#/components/callbacks/Done' },
               },
@@ -298,8 +299,35 @@ describe('render-operation', () => {
       { operation: { path: '/subscriptions', method: 'post' } },
     )
     expect(markdown).toContain(
-      '## Callbacks\n\n### onEvent\n\n- `POST` `{$request.body#/callbackUrl}`: Event happened\n\n  Sent for every event.\n',
+      '## Callbacks\n\n### x-onEvent\n\n- `POST` `{$request.body#/callbackUrl}`: Event happened\n\n  Sent for every event.\n',
     )
+    expect(markdown).not.toContain('x-metadata')
+    expect(markdown).toContain('### onDone\n\n- `PUT` `{$request.body#/doneUrl}`\n')
+  })
+
+  it('resolves callback references through annotated aliases', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Hooks', version: '1' },
+        paths: {
+          '/subscriptions': {
+            post: {
+              callbacks: { onDone: { $ref: '#/components/callbacks/Alias' } },
+              responses: { '201': { description: 'Created' } },
+            },
+          },
+        },
+        components: {
+          callbacks: {
+            Alias: { $ref: '#/components/callbacks/Done', description: 'Reusable callback alias' },
+            Done: { '{$request.body#/doneUrl}': { put: { responses: { '204': { description: 'Received' } } } } },
+          },
+        },
+      },
+      { operation: { path: '/subscriptions', method: 'post' } },
+    )
+
     expect(markdown).toContain('### onDone\n\n- `PUT` `{$request.body#/doneUrl}`\n')
   })
 

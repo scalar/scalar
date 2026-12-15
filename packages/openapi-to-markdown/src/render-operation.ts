@@ -5,8 +5,13 @@ import {
   getPathItemOperation,
   getResolvedPathItem,
 } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import {
+  followReferenceChain,
+  getResolvedRef,
+  mergeSiblingReferences,
+} from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
+  CallbackObject,
   OpenApiDocument,
   OperationObject,
   ParameterObject,
@@ -336,9 +341,17 @@ const renderCallbacks = async (
 ): Promise<RootContent[]> => {
   const nodes: RootContent[] = []
   for (const [name, reference] of Object.entries(callbacks ?? {})) {
-    const callback = getResolvedRef(reference, mergeSiblingReferences)
+    // URL expressions come from the terminal Callback Object. Intermediate references may carry annotations.
+    const { value: callback } = followReferenceChain(reference)
+    if (!isObject(callback) || '$ref' in callback) {
+      continue
+    }
+
     const requests: { method: string; expression: string; operation: OperationObject }[] = []
-    for (const [expression, pathItem] of Object.entries(callback ?? {})) {
+    for (const [expression, pathItem] of Object.entries(callback as CallbackObject)) {
+      if (expression.startsWith('x-')) {
+        continue
+      }
       forEachPathItemOperation(pathItem, (method, operation) => {
         requests.push({ method, expression, operation: getResolvedRef(operation, mergeSiblingReferences) })
       })
