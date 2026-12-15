@@ -465,6 +465,49 @@ describe('upgradeFromTwoToThree', () => {
     },
   )
 
+  it('uses the first valid produced media type for named response examples', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      produces: [['text/plain'], 'invalid', 'text/csv; charset=utf-8'],
+      paths: {
+        '/export': {
+          get: {
+            responses: {
+              '200': {
+                description: 'Export',
+                examples: { toString: 'one,two' },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/export']?.get?.responses?.['200']).toStrictEqual({
+      description: 'Export',
+      content: { 'text/csv; charset=utf-8': { examples: { toString: { value: 'one,two' } } } },
+    })
+  })
+
+  it('keeps request schemas under valid consumed media types', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/import': {
+          post: {
+            consumes: ['invalid', ['text/plain'], 'application/vnd.example+json'],
+            parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+            responses: { '204': { description: 'Imported' } },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/import']?.post?.requestBody).toStrictEqual({
+      content: { 'application/vnd.example+json': { schema: { type: 'string' } } },
+    })
+  })
+
   it('falls back to the global media types when operation produces is malformed', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

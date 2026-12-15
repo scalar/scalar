@@ -1,3 +1,4 @@
+import { HTTP_TOKEN } from '@scalar/helpers/http/http-token'
 import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
@@ -8,6 +9,7 @@ import type { OpenAPIV2, OpenAPIV3 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
 
 import { isInsideDataValue, isInsideExtension } from '@/helpers/is-inside-data-value'
+import { setOwn } from '@/helpers/set-own'
 import { traverse } from '@/helpers/traverse'
 
 import { migrateDiscriminatorMappings } from './migrate-discriminator-mappings'
@@ -18,6 +20,17 @@ type XExampleExtensions = {
 }
 
 const DEFAULT_MEDIA_TYPE = 'application/json'
+
+/** Keep authored media types with a valid type and subtype, preserving casing and parameters. */
+const filterDeclaredMediaTypes = (values: readonly unknown[]): string[] =>
+  values.filter((value): value is string => {
+    if (typeof value !== 'string') {
+      return false
+    }
+    const [essence = ''] = value.split(';', 1)
+    const [type = '', subtype = '', extra] = essence.trim().split('/')
+    return extra === undefined && HTTP_TOKEN.test(type) && HTTP_TOKEN.test(subtype)
+  })
 
 /** Extracts and removes x-example and x-examples extensions from an object */
 function extractXExampleExtensions(obj: Record<string, unknown>): XExampleExtensions {
@@ -272,7 +285,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
     return schema
   })
 
-  const globalConsumes = (document.consumes as string[] | undefined) ?? [DEFAULT_MEDIA_TYPE]
+  const globalConsumes = Array.isArray(document.consumes) ? document.consumes : [DEFAULT_MEDIA_TYPE]
   const globalProduces = Array.isArray(document.produces) ? document.produces : [DEFAULT_MEDIA_TYPE]
   // Keep the source fields and examples for operation-specific media types and combined forms.
   const sharedBodyParameters = new Map<string, OpenAPIV2.ParameterObject>()
@@ -468,7 +481,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
             if (operationParameters.length || inheritedParameters.length) {
               const migrationResult = migrateParameters(
                 [...structuredClone(inheritedParameters), ...operationParameters],
-                (operationItem.consumes as string[] | undefined) ?? globalConsumes,
+                Array.isArray(operationItem.consumes) ? operationItem.consumes : globalConsumes,
                 sharedBodyParameters,
                 globalConsumes,
               )
@@ -902,73 +915,45 @@ export function migrateBodyParameter(
   const { schema, ...requestBody } = bodyParameter
   migrateSchema(schema)
 
-  const requestBodyObject: OpenAPIV3.RequestBodyObject = {
-    content: {},
-    ...requestBody,
-  }
+  const { content: authoredContent, ...bodyFields } = requestBody
+  const content = isObject(authoredContent) ? authoredContent : {}
+  const mediaTypes = filterDeclaredMediaTypes(consumes)
 
-  if (requestBodyObject.content) {
-    for (const type of consumes) {
-      requestBodyObject.content[type] = {
-        schema: schema,
+  for (const type of mediaTypes) {
+    const mediaEntry: OpenAPIV3.MediaTypeObject = { schema }
+    setOwn(content, type, mediaEntry)
+
+    // Prefer x-examples when both extensions supply an example for this media type.
+    if (isNonEmptyObject(xExamples) && Object.hasOwn(xExamples, type)) {
+      const examples = xExamples[type]
+      const isExamplesCollection =
+        isNonEmptyObject(examples) && Object.values(examples).every((example) => isExampleObject(example))
+
+      if (isExamplesCollection) {
+        mediaEntry.examples = examples as Record<string, OpenAPIV3.ExampleObject>
+      } else if (isNamedExamplesCollection(examples)) {
+        mediaEntry.examples = Object.fromEntries(
+          Object.entries(examples).map(([name, value]) => [name, wrapAsExampleObject(value)]),
+        )
+      } else {
+        mediaEntry.examples = { default: wrapAsExampleObject(examples) }
       }
-
-      // Handle x-examples (plural) first - Redocly extension for Swagger 2.0
-      // Transforms to OpenAPI 3.x `examples` field (named examples with summary/value).
-      // When both x-example and x-examples exist, we prefer x-examples so each media type
-      // has only one of `example` or `examples` (OpenAPI 3 does not use both on the same type).
-      if (isNonEmptyObject(xExamples) && type in xExamples) {
-        const examples = xExamples[type]
-
-        // Check if examples is already in proper OpenAPI 3.x format (object with entries that are valid ExampleObjects)
-        const isExamplesCollection =
-          isNonEmptyObject(examples) && Object.values(examples).every((example) => isExampleObject(example))
-
-        if (isExamplesCollection) {
-          requestBodyObject.content[type].examples = examples as Record<string, OpenAPIV3.ExampleObject>
-        }
-        // Named examples without value wrappers - wrap each individually
-        else if (isNamedExamplesCollection(examples)) {
-          requestBodyObject.content[type].examples = Object.entries(examples).reduce<
-            Record<string, OpenAPIV3.ExampleObject>
-          >((acc, [key, exampleValue]) => {
-            acc[key] = wrapAsExampleObject(exampleValue)
-            return acc
-          }, {})
-        }
-        // Single example value - wrap as default
-        else {
-          requestBodyObject.content[type].examples = {
-            default: wrapAsExampleObject(examples),
-          }
-        }
+    } else if (isNonEmptyObject(xExamples)) {
+      // Keep named examples even when the map also contains examples for other media types.
+      const namedExamples = Object.entries(xExamples).filter(([key]) => !isMediaTypeKey(key, mediaTypes))
+      if (namedExamples.length) {
+        mediaEntry.examples = Object.fromEntries(
+          namedExamples.map(([name, value]) => [name, wrapAsExampleObject(value)]),
+        )
       }
-      // Fallback: x-examples keyed by example name instead of media type
-      // e.g. x-examples: { Request: { email: "test@example.com" } }
-      // Decided per key, so a key that belongs to another media type never drops the named ones
-      else if (isNonEmptyObject(xExamples)) {
-        const namedExamples = Object.entries(xExamples).filter(([key]) => !isMediaTypeKey(key, consumes))
+    }
 
-        if (namedExamples.length) {
-          requestBodyObject.content[type].examples = namedExamples.reduce<Record<string, OpenAPIV3.ExampleObject>>(
-            (acc, [key, exampleValue]) => {
-              acc[key] = wrapAsExampleObject(exampleValue)
-              return acc
-            },
-            {},
-          )
-        }
-      }
-
-      // Handle x-example (singular) only when we did not set examples for this type
-      // (avoids having both example and examples on the same media type)
-      if (!requestBodyObject.content[type].examples && isNonEmptyObject(xExample) && type in xExample) {
-        requestBodyObject.content[type].example = xExample[type]
-      }
+    if (!mediaEntry.examples && isNonEmptyObject(xExample) && Object.hasOwn(xExample, type)) {
+      mediaEntry.example = xExample[type]
     }
   }
 
-  return requestBodyObject
+  return { ...bodyFields, content: content as OpenAPIV3.RequestBodyObject['content'] }
 }
 
 /** Combine 2.0 form parameters without modifying them, using the effective request media types. */
@@ -1307,56 +1292,44 @@ export const transformResponseObject = (responseObj: UnknownObject, produces: st
     return responseObj
   }
 
-  // Transform schema to content
+  const mediaTypes = filterDeclaredMediaTypes(produces)
+  const authoredContent = getOwnEntry(responseObj, 'content')
+  const content = isObject(authoredContent) ? authoredContent : {}
+
   if (responseObj.schema) {
     migrateSchema(responseObj.schema)
-    if (typeof responseObj.content !== 'object') {
-      responseObj.content = {}
+    responseObj.content = content
+    for (const type of mediaTypes) {
+      setOwn(content, type, { schema: responseObj.schema })
     }
-
-    for (const type of produces) {
-      ;(responseObj.content as Record<string, unknown>)[type] = {
-        schema: responseObj.schema,
-      }
-    }
-
     delete responseObj.schema
   }
 
-  // Transform examples from Swagger 2.0 to OpenAPI 3.0 format
-  if (responseObj.examples && typeof responseObj.examples === 'object') {
-    if (typeof responseObj.content !== 'object') {
-      responseObj.content = {}
-    }
+  const responseExamples = getOwnEntry(responseObj, 'examples')
+  if (isObjectLike(responseExamples)) {
+    responseObj.content = content
+    const defaultMediaType = mediaTypes[0] ?? DEFAULT_MEDIA_TYPE
+    for (const [key, exampleValue] of Object.entries(responseExamples)) {
+      const isMediaType = isMediaTypeKey(key, mediaTypes)
+      const mediaType = isMediaType ? key : defaultMediaType
+      const existingEntry = getOwnEntry(content, mediaType)
+      const mediaEntry = isObject(existingEntry) ? existingEntry : {}
+      setOwn(content, mediaType, mediaEntry)
 
-    const defaultMediaType = produces[0] ?? DEFAULT_MEDIA_TYPE
-
-    for (const [key, exampleValue] of Object.entries(responseObj.examples as Record<string, unknown>)) {
-      // Media-type keys (e.g. application/json) go to content[key]; named example keys go to content[defaultMediaType].examples[key].
-      if (isMediaTypeKey(key, produces)) {
-        if (typeof (responseObj.content as Record<string, unknown>)[key] !== 'object') {
-          ;(responseObj.content as Record<string, unknown>)[key] = {}
-        }
-        ;((responseObj.content as Record<string, unknown>)[key] as Record<string, unknown>).example = exampleValue
+      if (isMediaType) {
+        mediaEntry.example = exampleValue
       } else {
-        if (typeof (responseObj.content as Record<string, unknown>)[defaultMediaType] !== 'object') {
-          ;(responseObj.content as Record<string, unknown>)[defaultMediaType] = {}
-        }
-        const mediaEntry = (responseObj.content as Record<string, unknown>)[defaultMediaType] as Record<string, unknown>
-        if (typeof mediaEntry.examples !== 'object') {
-          mediaEntry.examples = {}
-        }
-        ;(mediaEntry.examples as Record<string, OpenAPIV3.ExampleObject>)[key] = wrapAsExampleObject(exampleValue)
+        const existingExamples = getOwnEntry(mediaEntry, 'examples')
+        const namedExamples = isObject(existingExamples) ? existingExamples : {}
+        mediaEntry.examples = namedExamples
+        setOwn(namedExamples, key, wrapAsExampleObject(exampleValue))
       }
     }
-
     delete responseObj.examples
   }
 
-  // Clean up content entries that only have an empty schema when other entries have examples
-  if (responseObj.content && typeof responseObj.content === 'object') {
-    removeEmptySchemaOnlyContentEntries(responseObj.content as Record<string, unknown>)
-  }
+  // Clean up content entries that only have an empty schema when other entries have examples.
+  removeEmptySchemaOnlyContentEntries(content)
 
   // Transform headers if present
   if (isObjectLike(responseObj.headers)) {

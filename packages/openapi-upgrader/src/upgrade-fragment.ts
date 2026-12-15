@@ -3,6 +3,8 @@ import { isObject } from '@scalar/helpers/object/is-object'
 import type { OpenAPIV2 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
 
+import { setOwn } from '@/helpers/set-own'
+
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
 import {
   type ResolveReferencePath,
@@ -90,11 +92,6 @@ type FragmentTraversalContext = {
   parameterSources?: string[][]
   /** Synthetic request bodies have no authored node; their form fields are mapped separately. */
   generated?: boolean
-}
-
-/** Define authored keys without invoking inherited setters. */
-const setOwn = (target: UnknownObject, key: string, value: unknown): void => {
-  Object.defineProperty(target, key, { value, enumerable: true, configurable: true, writable: true })
 }
 
 /** Local paths and malformed source URLs use the converter's HTTP fallback. */
@@ -579,10 +576,11 @@ export const upgradeFragment = async (
       result = body
     }
     if (v2 && kind === 'request-body' && result.in === 'body') {
-      result = migrateBodyParameter(result as OpenAPIV2.ParameterObject, [...consumes])
-      for (const media of consumes) {
+      const body = migrateBodyParameter(result as OpenAPIV2.ParameterObject, [...consumes])
+      for (const media of Object.keys(body.content ?? {})) {
         remember([...source, 'schema'], [...output, 'content', media, 'schema'])
       }
+      result = body
     }
     if (v2 && kind === 'response' && !result.$ref) {
       const { headers, ...response } = result
@@ -590,9 +588,11 @@ export const upgradeFragment = async (
       if (headers !== undefined) {
         result.headers = headers
       }
-      if (!generated) {
-        for (const media of produces) {
-          remember([...source, 'schema'], [...output, 'content', media, 'schema'])
+      if (!generated && isObject(result.content)) {
+        for (const [media, entry] of Object.entries(result.content)) {
+          if (isObject(entry) && Object.hasOwn(entry, 'schema')) {
+            remember([...source, 'schema'], [...output, 'content', media, 'schema'])
+          }
         }
       }
     }
