@@ -870,7 +870,7 @@ export function convert(
     paths: {},
   }
 
-  openapi.paths = openapi.paths ?? {}
+  const paths = (openapi.paths ??= {})
 
   // Process external docs
   const externalDocs = processExternalDocs(collection)
@@ -897,6 +897,41 @@ export function convert(
 
   const collectionVariableLookup = createCollectionVariableLookup(collection.variable)
 
+  const importItem = (
+    item: Item | ItemGroup,
+    parentTags: string[],
+    resolveTagName: TagMetadata['resolveTagName'],
+    inheritedAuth?: Auth,
+  ): void => {
+    // Keep requests separate until the merge can assign unique example names across the collection.
+    const pathVariants: [string, OpenAPIV3_1.PathItemObject][] | undefined = mergeOperation ? [] : undefined
+    const {
+      paths: itemPaths,
+      components: itemComponents,
+      serverUsage,
+    } = processItem(
+      item,
+      DEFAULT_EXAMPLE_NAME,
+      parentTags,
+      '',
+      mergeOperation,
+      resolveTagName,
+      collectionVariableLookup,
+      keepHeaders,
+      { inheritedAuth, securitySchemes, pathVariants },
+    )
+
+    allServerUsage.push(...serverUsage)
+    for (const [path, pathItem] of pathVariants ?? Object.entries(itemPaths)) {
+      if (pathItem) {
+        mergePathItem(paths, normalizePath(path), pathItem, mergeOperation)
+      }
+    }
+    if (itemComponents.securitySchemes) {
+      mergeSecuritySchemes(openapi, itemComponents.securitySchemes)
+    }
+  }
+
   if (collection.item) {
     const usePathFilter = requestIndexPaths !== undefined
 
@@ -912,75 +947,14 @@ export function convert(
         }
 
         const parentContext = collectParentContext(collection.item, path)
-        const {
-          paths: itemPaths,
-          components: itemComponents,
-          serverUsage,
-        } = processItem(
-          node,
-          DEFAULT_EXAMPLE_NAME,
-          parentContext.tags,
-          '',
-          mergeOperation,
-          resolveTagName,
-          collectionVariableLookup,
-          keepHeaders,
-          { inheritedAuth: parentContext.auth, securitySchemes },
-        )
-
-        allServerUsage.push(...serverUsage)
-
-        for (const [pathKey, pathItem] of Object.entries(itemPaths)) {
-          const normalizedPathKey = normalizePath(pathKey)
-
-          if (!pathItem) {
-            continue
-          }
-
-          mergePathItem(openapi.paths, normalizedPathKey, pathItem, mergeOperation)
-        }
-
-        if (itemComponents?.securitySchemes) {
-          mergeSecuritySchemes(openapi, itemComponents.securitySchemes)
-        }
+        importItem(node, parentContext.tags, resolveTagName, parentContext.auth)
       }
     } else {
       const { tags, resolveTagName } = extractTags(collection.item, tagNamingStrategy)
       assignTagsFromPostman(openapi, tags, isMergingIntoBase)
 
       collection.item.forEach((item) => {
-        const {
-          paths: itemPaths,
-          components: itemComponents,
-          serverUsage,
-        } = processItem(
-          item,
-          DEFAULT_EXAMPLE_NAME,
-          [],
-          '',
-          mergeOperation,
-          resolveTagName,
-          collectionVariableLookup,
-          keepHeaders,
-          { securitySchemes },
-        )
-
-        allServerUsage.push(...serverUsage)
-
-        openapi.paths = openapi.paths || {}
-        for (const [pathKey, pathItem] of Object.entries(itemPaths)) {
-          const normalizedPathKey = normalizePath(pathKey)
-
-          if (!pathItem) {
-            continue
-          }
-
-          mergePathItem(openapi.paths, normalizedPathKey, pathItem, mergeOperation)
-        }
-
-        if (itemComponents?.securitySchemes) {
-          mergeSecuritySchemes(openapi, itemComponents.securitySchemes)
-        }
+        importItem(item, [], resolveTagName)
       })
     }
   }
