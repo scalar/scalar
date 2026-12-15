@@ -133,7 +133,9 @@ export const renderOperation = async (
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
-  const stability = operation['x-scalar-stability']
+  // `deprecated` wins over the stability extension, like it does in the API reference.
+  const stability =
+    operation.deprecated && operation['x-scalar-stability'] ? 'deprecated' : operation['x-scalar-stability']
   const deprecatedLabel = operation.deprecated ? ' ⚠️ Deprecated' : ''
   const title = (operation.summary || `${displayMethod} ${path}`) + (stability ? ` (${stability})` : deprecatedLabel)
   const metadata = [field('Method', inlineCode(displayMethod)), field(webhook ? 'Webhook' : 'Path', inlineCode(path))]

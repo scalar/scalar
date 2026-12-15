@@ -339,6 +339,24 @@ describe('render-operation', () => {
     expect(markdown).toContain('- **`x-trace`**: `string`\n\n  Trace the request.\n')
   })
 
+  it('keeps a deprecated operation deprecated when it also has a stability', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: { summary: 'List items', deprecated: true, 'x-scalar-stability': 'stable', responses: {} },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+    expect(markdown).toContain('# List items (deprecated)\n')
+    expect(markdown).toMatch(/\*\*Stability:\*\*\sdeprecated\n/)
+    expect(markdown).not.toContain('stable')
+  })
+
   it('does not repeat a parameter description that its schema repeats', async () => {
     const markdown = await createMarkdownFromOpenApi(
       {
