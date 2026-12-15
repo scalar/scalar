@@ -139,9 +139,6 @@
     "CHANGELOG.md"
   ],
   "sideEffects": false,
-  "dependencies": {
-    "bcp-47": "catalog:*"
-  },
   "devDependencies": {
     "@playwright/test": "catalog:*",
     "@scalar/themes": "workspace:*",

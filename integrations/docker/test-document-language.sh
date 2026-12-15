@@ -32,6 +32,8 @@ check_language() {
 check_language undefined en
 check_language '{"localization":{"locale":"fr"}}' fr
 check_language '{"localization":{"locale":"zh_TW"}}' zh-TW
+check_language '{"localization":{"locale":"EN_us"}}' EN-us
+check_language '{"localization":{"locale":"i-Klingon"}}' i-Klingon
 check_language '{"localization":{"locale":"fr_FR.UTF-8"}}' fr
 check_language '{"localization":{"locale":"_"}}' en
 check_language '[{"localization":{"locale":"fr"}}]' fr

@@ -164,6 +164,7 @@ describe('ssr', () => {
     it.each([
       [undefined, 'en'],
       ['zh_TW', 'zh-TW'],
+      ['EN_us', 'EN-us'],
       ['fr_FR.UTF-8', 'fr'],
       ['_', 'en'],
     ])('declares document language %s as %s', async (locale, lang) => {

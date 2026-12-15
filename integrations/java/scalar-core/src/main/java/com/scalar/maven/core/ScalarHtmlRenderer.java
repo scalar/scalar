@@ -8,12 +8,12 @@ import com.scalar.maven.core.internal.ScalarConfigurationMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.HashSet;
-import java.util.IllformedLocaleException;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Static utility class for rendering HTML content for the Scalar API Reference interface.
@@ -28,6 +28,12 @@ public final class ScalarHtmlRenderer {
 
     private static final String HTML_TEMPLATE_PATH = "/META-INF/resources/webjars/scalar/index.html";
     private static final String JS_BUNDLE_PATH = "/META-INF/resources/webjars/scalar/" + ScalarConstants.JS_FILENAME;
+
+    // Match the BCP 47 structure and the irregular grandfathered tags from RFC 5646.
+    private static final Pattern LANGUAGE_TAG = Pattern.compile(
+            "(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de))",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXTENSION_SINGLETON = Pattern.compile("-[0-9a-wy-z]-");
 
     private ScalarHtmlRenderer() {
         // Utility class - prevent instantiation
@@ -129,41 +135,38 @@ public final class ScalarHtmlRenderer {
         String normalized = locale.strip().replace('_', '-');
         String baseLanguage = normalized.split("[-.@]", 2)[0];
 
-        for (String candidate : new String[]{normalized, baseLanguage}) {
-            if (candidate.isEmpty()) {
-                continue;
-            }
-
-            try {
-                Locale parsed = new Locale.Builder().setLanguageTag(candidate).build();
-                if (!hasDuplicateSubtags(candidate, parsed)) {
-                    return parsed.toLanguageTag();
-                }
-            } catch (IllformedLocaleException ignored) {
-                // A malformed tag or a POSIX locale can still identify its base language.
-            }
+        if (isLanguageTag(normalized)) {
+            return normalized;
         }
 
-        return "en";
+        // A malformed tag or a POSIX locale can still identify its base language.
+        return isLanguageTag(baseLanguage) ? baseLanguage : "en";
     }
 
-    private static boolean hasDuplicateSubtags(String candidate, Locale locale) {
-        String[] variants = locale.getVariant().toLowerCase(Locale.ROOT).split("_");
-        if (Arrays.stream(variants).distinct().count() != variants.length) {
-            return true;
+    private static boolean isLanguageTag(String candidate) {
+        Matcher match = LANGUAGE_TAG.matcher(candidate);
+        if (!match.matches()) {
+            return false;
         }
 
-        // Locale.Builder can silently discard repeated extension singletons.
-        Set<String> singletons = new HashSet<>();
-        for (String subtag : candidate.toLowerCase(Locale.ROOT).split("-")) {
-            if ("x".equals(subtag)) {
-                break;
-            }
-            if (subtag.length() == 1 && !singletons.add(subtag)) {
-                return true;
+        String variants = Objects.requireNonNullElse(match.group(1), "").toLowerCase(Locale.ROOT);
+        Set<String> seenVariants = new HashSet<>();
+        for (String variant : variants.split("-")) {
+            if (!seenVariants.add(variant)) {
+                return false;
             }
         }
-        return false;
+
+        String extensions = Objects.requireNonNullElse(match.group(2), "").toLowerCase(Locale.ROOT);
+        Matcher singletons = EXTENSION_SINGLETON.matcher(extensions);
+        Set<String> seenSingletons = new HashSet<>();
+        while (singletons.find()) {
+            if (!seenSingletons.add(singletons.group())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

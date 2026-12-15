@@ -58,6 +58,8 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
     [Theory]
     [InlineData("fr", "fr")]
     [InlineData("zh_TW", "zh-TW")]
+    [InlineData("EN_us", "EN-us")]
+    [InlineData("i-Klingon", "i-Klingon")]
     [InlineData("fr_FR.UTF-8", "fr")]
     [InlineData("_", "en")]
     [InlineData("de-DE-1901-1901", "de")]

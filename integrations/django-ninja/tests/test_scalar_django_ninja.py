@@ -50,6 +50,8 @@ from scalar_ninja.scalar_ninja import get_scalar_api_reference
         (None, "en"),
         ("fr", "fr"),
         ("zh_TW", "zh-TW"),
+        ("EN_us", "EN-us"),
+        ("i-Klingon", "i-Klingon"),
         ("fr_FR.UTF-8", "fr"),
         ("_", "en"),
         ("de-DE-1901-1901", "de"),

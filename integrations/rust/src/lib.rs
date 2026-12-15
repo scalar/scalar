@@ -1,6 +1,7 @@
 use language_tags::LanguageTag;
 use rust_embed::RustEmbed;
 use serde_json::Value;
+use std::collections::HashSet;
 
 pub mod config;
 pub use config::{AgentOptions, Source};
@@ -47,8 +48,18 @@ fn document_language(locale: Option<&str>) -> String {
     // A malformed tag or a POSIX locale can still identify its base language.
     for candidate in [normalized.as_str(), base_language] {
         if let Ok(tag) = LanguageTag::parse(candidate) {
-            if tag.is_valid() {
-                return tag.into_string();
+            // Match the other renderers' structural checks without relying on a registry snapshot.
+            let mut variants = HashSet::new();
+            let mut singletons = HashSet::new();
+            if !tag.primary_language().starts_with("x-")
+                && tag
+                    .variant_subtags()
+                    .all(|variant| variants.insert(variant))
+                && tag
+                    .extension_subtags()
+                    .all(|(singleton, _)| singletons.insert(singleton))
+            {
+                return candidate.to_string();
             }
         }
     }
@@ -433,6 +444,11 @@ mod tests {
             (None, "en"),
             (Some("fr"), "fr"),
             (Some("zh_TW"), "zh-TW"),
+            (Some("EN_us"), "EN-us"),
+            (Some("i-Klingon"), "i-Klingon"),
+            (Some("zh-yue"), "zh-yue"),
+            (Some("de-DE-1901-1901"), "de"),
+            (Some("en-u-ca-gregory-U-nu-latn"), "en"),
             (Some("fr_FR.UTF-8"), "fr"),
             (Some("_"), "en"),
         ] {

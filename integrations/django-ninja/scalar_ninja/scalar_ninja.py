@@ -8,11 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Dict, Any, Union, Optional, Literal
 
 
+# Match the BCP 47 structure and the irregular grandfathered tags from RFC 5646.
 _LANGUAGE_TAG = re.compile(
-    r"(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})"
+    r"(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})"
     r"(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?"
     r"((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)"
-    r"((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?",
+    r"((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|"
+    r"en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de))",
     re.IGNORECASE | re.ASCII,
 )
 
@@ -30,8 +32,8 @@ def _document_language(locale: object) -> str:
         if match is None:
             continue
 
-        variants = match[1].lower().split("-")
-        extensions = re.findall(r"-([0-9a-wy-z])-", match[2].lower())
+        variants = (match[1] or "").lower().split("-")
+        extensions = re.findall(r"-([0-9a-wy-z])-", (match[2] or "").lower())
         if len(variants) == len(set(variants)) and len(extensions) == len(set(extensions)):
             return candidate
 

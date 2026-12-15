@@ -49,12 +49,14 @@ locales fall back to English. `zh-TW`, including case and underscore variants su
 ### Page language
 
 Standalone API Reference renderers set the HTML `lang` attribute from the configured locale before
-the client mounts. For example, `zh_TW` is declared as `zh-TW`. If the locale is malformed,
-the renderer uses the base language when possible. The default is English (`en`).
+the client mounts. They replace underscores with hyphens and preserve the configured casing.
+For example, `zh_TW` is declared as `zh-TW`. If the locale is malformed, the renderer uses the base
+language when possible. The default is English (`en`).
 
 When you embed the reference in a page, set `lang` on the host document to describe the page
-language. Scalar declares its own language on the embedded reference. Nuxt-generated reference pages
-provide a fallback document language and honor the host's declaration.
+language. Scalar uses the configured locale to declare the language of the embedded reference and
+its dialogs, with English as the fallback. Nuxt-generated reference pages provide a fallback document
+language and honor the host's declaration.
 
 ### `direction`
 

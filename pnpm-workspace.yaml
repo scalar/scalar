@@ -63,7 +63,6 @@ catalogs:
     '@vueuse/core': 15.1.0
     'fastify-plugin': ^6.0.1
     ai: 7.1.5
-    bcp-47: 2.1.2
     ajv: ^8.20.0
     ajv-draft-04: ^1.0.0
     ajv-formats: ^3.0.1

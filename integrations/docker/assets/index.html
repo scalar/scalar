@@ -20,7 +20,7 @@
     {{- $locale := get $localization "locale" -}}
     {{- if kindIs "string" $locale -}}
       {{- $tag := replace "_" "-" (trim $locale) -}}
-      {{- $pattern := "(?i)^(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?$" -}}
+      {{- $pattern := "(?i)^(?:(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)((?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*)(?:-x(?:-[a-z0-9]{1,8})+)?|en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de))$" -}}
       {{- $base := first (regexSplit "[-.@]" $tag 2) -}}
       {{- if and (regexMatch "^[A-Za-z0-9]+$" $base) (regexMatch $pattern $base) -}}
         {{- $language = $base -}}

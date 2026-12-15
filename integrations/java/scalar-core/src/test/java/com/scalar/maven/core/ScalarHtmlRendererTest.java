@@ -39,7 +39,8 @@ class ScalarHtmlRendererTest {
         @ParameterizedTest
         @CsvSource({
                 "fr,fr", "zh_TW,zh-TW", "fr_FR.UTF-8,fr", "_,en",
-                "zh-yue,yue", "de-DE-1901-1901,de", "en-u-ca-gregory-u-nu-latn,en"
+                "EN_us,EN-us", "i-Klingon,i-Klingon", "zh-yue,zh-yue",
+                "de-DE-1901-1901,de", "en-u-ca-gregory-U-nu-latn,en"
         })
         void rendersDocumentLanguage(String locale, String language) throws IOException {
             ScalarProperties properties = new ScalarProperties();
