@@ -38,6 +38,7 @@ const { path, callbacks, breadcrumb } = defineProps<
       | 'showExtensions'
       | 'maxVisibleRequestBodyProperties'
       | 'hideModelNames'
+      | 'hideResponseLinkNavigation'
     >
   } & SchemaRenderingProps
 >()

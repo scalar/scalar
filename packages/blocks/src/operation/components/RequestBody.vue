@@ -4,11 +4,11 @@ import {
   getModelNameFromSchema,
   getTypeSignatureTokens,
   inferDiscriminatorMappingComposition,
+  isModelLinkable,
   isTypeObject,
   reduceNamesToObject,
   sortPropertyNames,
 } from '../../schema/helpers'
-import { useModelLink } from '../../schema/helpers/use-model-link'
 import { ScalarMarkdown } from '@scalar/components/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -90,15 +90,19 @@ const schemaLabel = computed((): string | undefined =>
     : modelLink.value?.label,
 )
 
-const {
-  href: modelHref,
-  canScroll: canScrollToModel,
-  navigate: navigateToModel,
-} = useModelLink(
-  () => modelLink.value?.schemaKey,
-  () => ({ hideModels: options.hideModels, document }),
-  () => eventBus,
-)
+/** Whether the model name links to the models section, or renders as plain text. */
+const modelNavigation = computed(() => {
+  const schemaKey = modelLink.value?.schemaKey
+  if (
+    !eventBus ||
+    !schemaKey ||
+    !isModelLinkable(schemaKey, { hideModels: options.hideModels, document })
+  ) {
+    return null
+  }
+
+  return { eventBus, schemaKey }
+})
 
 /**
  * Splits wide request bodies without opening nested properties.
@@ -198,16 +202,19 @@ const shouldRenderRequestBody = computed(
           v-if="schemaLabel"
           class="min-w-0 leading-none font-normal wrap-anywhere normal-case"
           :class="
-            modelHref || canScrollToModel
+            modelNavigation
               ? 'schema-type-signature font-code'
               : 'text-c-2 text-xs'
           "
           data-testid="request-body-schema-name">
           <LinkButton
-            v-if="modelHref || canScrollToModel"
+            v-if="modelNavigation"
             class="text-start"
-            :href="modelHref"
-            @click="navigateToModel">
+            @click="
+              modelNavigation.eventBus.emit('scroll-to:model-by-name', {
+                name: modelNavigation.schemaKey,
+              })
+            ">
             {{ schemaLabel }}
           </LinkButton>
           <template v-else>{{ schemaLabel }}</template>

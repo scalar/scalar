@@ -47,6 +47,7 @@ The helper returns the Vue `app` and a `destroy()` method. Call `block.destroy()
 | `id`            | `string`                              | The section's anchor ID. The block generates one when omitted. |
 | `headingLevel`  | Integer from `1` through `6`          | The operation heading level at mount time. It defaults to `1` for a standalone block. Set it to fit the surrounding page outline. |
 | `darkMode`      | `boolean`                             | Pass `true` for dark mode or `false` for light mode. Omit it to inherit the host's color mode. |
+| `navigationEventBus` | `WorkspaceEventBus` | Enables response link navigation through the host event bus. See [Response links](#response-links). |
 | `onTestRequest` | `OperationProps['onTestRequest']` | Shows **Test Request** and hands off the selected request to your application. See [Test Request](#test-request) for the callback payload. |
 
 ### Active document and shared selections
@@ -100,22 +101,24 @@ The block reads the variable from the element you mount it in or any element aro
 
 ## Response links
 
-Share your host's navigation URLs with Operation blocks using `NAVIGATION_URLS`.
-Key the map by the generated navigation IDs so each link can use the same URL
-as the host sidebar. A target with no URL appears as plain text. If routes
-change, replace the ref's value with the updated map.
+To make response links interactive, pass a workspace event bus to the Operation
+block and handle `scroll-to:nav-item` in your router. The event carries the
+target's generated navigation ID. Links that cannot be resolved and links in
+blocks mounted without a navigation event bus appear as plain text.
 
 ```ts
-import { NAVIGATION_URLS } from '@scalar/blocks/operation'
-import { provide, shallowRef } from 'vue'
+import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 
-const navigationUrls = shallowRef(new Map([['catalog/GET/products', '/guides/catalog/products']]))
-provide(NAVIGATION_URLS, navigationUrls)
+const navigationEventBus = createWorkspaceEventBus()
+const unsubscribe = navigationEventBus.on('scroll-to:nav-item', ({ id }) => {
+  navigateToOperation(id)
+})
+
+const block = createOperation('#operation', { store, path: '/user/signup', method: 'post', navigationEventBus })
 ```
 
-When mounting with `createOperation`, pass the map or ref as `navigationUrls`.
-Pass `onResponseLinkNavigate` if your router handles ordinary link clicks. The
-handler receives the generated navigation ID.
+In Vue, pass the bus as `:navigation-event-bus="navigationEventBus"`. Call
+`unsubscribe()` when the host no longer needs the listener.
 
 ## Test Request
 

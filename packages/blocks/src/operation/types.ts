@@ -36,7 +36,10 @@ export type OperationRendererProps = {
     | 'showOperationId'
     | 'multipartNaming'
     | 'showExtensions'
-  >
+  > & {
+    /** Show response link metadata without an action when the host cannot navigate. */
+    hideResponseLinkNavigation?: boolean
+  }
   /** Document object */
   document: OpenApiDocument
   /** Key of the operations path in the document.paths object */
@@ -59,8 +62,6 @@ export type OperationRendererProps = {
   selectedExample: WorkspaceStore['workspace']['x-scalar-default-example']
   /** The event bus */
   eventBus: WorkspaceEventBus
-  /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
-  onResponseLinkNavigate?: (id: string) => void
   /** The auth store */
   authStore: AuthStore
   /**
@@ -86,8 +87,8 @@ export type OperationProps = {
   headingLevel?: HeadingLevel
   /** Force light or dark mode. When omitted, inherit the host's color mode. */
   darkMode?: boolean
-  /** Handles ordinary response-link clicks with the resolved operation navigation ID. */
-  onResponseLinkNavigate?: (id: string) => void
+  /** Host event bus that handles the block's `scroll-to:nav-item` events. */
+  navigationEventBus?: WorkspaceEventBus
   /** Handle Test Request in the host application. */
   onTestRequest?: (request: {
     path: string

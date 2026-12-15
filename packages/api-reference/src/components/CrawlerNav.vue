@@ -19,14 +19,19 @@
  * exposed here — a crawler still has to reach each document's own URL first. Widening this
  * to every document would need each document's own `basePath`, so it is left for later.
  */
-import { NAVIGATION_URLS } from '@scalar/blocks/operation'
 import { filterItems, type SidebarOptions } from '@scalar/sidebar'
 import type { TraversedEntry } from '@scalar/workspace-store/schemas/navigation'
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 
-const { items, options } = defineProps<{
+import { makeHrefFromId } from '@/helpers/id-routing'
+
+const { items, basePath, isMultiDocument, options } = defineProps<{
   /** The navigation tree of the active document, as passed to the sidebar. */
   items: TraversedEntry[]
+  /** The base path used in path routing. */
+  basePath?: string
+  /** Whether the reference renders multiple documents (keeps the document slug in URLs). */
+  isMultiDocument: boolean
   /**
    * The same options object passed to the interactive sidebar. Only the filtering-related
    * fields are read (see `filterItems`), but taking the whole object keeps this list wired
@@ -34,8 +39,6 @@ const { items, options } = defineProps<{
    */
   options?: SidebarOptions
 }>()
-
-const navigationUrls = inject(NAVIGATION_URLS, undefined)
 
 type CrawlerLink = {
   id: string
@@ -48,7 +51,6 @@ type CrawlerLink = {
  * interactive sidebar so both expose the same set of entries.
  */
 const links = computed<CrawlerLink[]>(() => {
-  const urls = navigationUrls?.value
   const result: CrawlerLink[] = []
 
   const walk = (entries: TraversedEntry[]): void => {
@@ -57,7 +59,7 @@ const links = computed<CrawlerLink[]>(() => {
       entries,
       options?.hideOperationDefaultExamples,
     )) {
-      const href = urls?.get(entry.id)
+      const href = makeHrefFromId(entry.id, basePath, isMultiDocument)
 
       if (href) {
         result.push({ id: entry.id, href, title: entry.title })

@@ -1,11 +1,6 @@
-import { NAVIGATION_URLS } from '@scalar/blocks/operation'
-import type { SidebarOptions } from '@scalar/sidebar'
 import type { TraversedEntry } from '@scalar/workspace-store/schemas/navigation'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { shallowRef } from 'vue'
-
-import { buildNavigationUrls } from '@/helpers/build-navigation-urls'
 
 import CrawlerNav from './CrawlerNav.vue'
 
@@ -58,17 +53,11 @@ const items: TraversedEntry[] = [
   },
 ]
 
-const mountCrawler = (entries = items, basePath?: string, isMultiDocument = false, options?: SidebarOptions) =>
-  mount(CrawlerNav, {
-    global: {
-      provide: { [NAVIGATION_URLS]: shallowRef(buildNavigationUrls(entries, basePath, isMultiDocument)) },
-    },
-    props: { items: entries, options },
-  })
-
 describe('CrawlerNav', () => {
   it('renders a flat link for every entry in the tree, including nested ones', () => {
-    const wrapper = mountCrawler()
+    const wrapper = mount(CrawlerNav, {
+      props: { items, isMultiDocument: false },
+    })
 
     const links = wrapper.findAll('a')
 
@@ -91,13 +80,17 @@ describe('CrawlerNav', () => {
   })
 
   it('keeps the document slug in multi-document mode', () => {
-    const wrapper = mountCrawler(items, undefined, true)
+    const wrapper = mount(CrawlerNav, {
+      props: { items, isMultiDocument: true },
+    })
 
     expect(wrapper.find('a').attributes('href')).toBe('#default/introduction')
   })
 
-  it('reads the host’s path routing URLs', () => {
-    const wrapper = mountCrawler(items, '/docs/api')
+  it('builds path routing hrefs from the basePath', () => {
+    const wrapper = mount(CrawlerNav, {
+      props: { items, basePath: '/docs/api', isMultiDocument: false },
+    })
 
     expect(
       wrapper
@@ -108,7 +101,9 @@ describe('CrawlerNav', () => {
   })
 
   it('is hidden from users and assistive technology', () => {
-    const wrapper = mountCrawler()
+    const wrapper = mount(CrawlerNav, {
+      props: { items, isMultiDocument: false },
+    })
 
     const nav = wrapper.find('nav')
 
@@ -117,7 +112,9 @@ describe('CrawlerNav', () => {
   })
 
   it('renders nothing when there are no items', () => {
-    const wrapper = mountCrawler([])
+    const wrapper = mount(CrawlerNav, {
+      props: { items: [], isMultiDocument: false },
+    })
 
     expect(wrapper.find('nav').exists()).toBe(false)
   })
@@ -142,7 +139,13 @@ describe('CrawlerNav', () => {
       },
     ]
 
-    const wrapper = mountCrawler(withExample, undefined, false, { hideOperationDefaultExamples: true })
+    const wrapper = mount(CrawlerNav, {
+      props: {
+        items: withExample,
+        isMultiDocument: false,
+        options: { hideOperationDefaultExamples: true },
+      },
+    })
 
     expect(wrapper.findAll('a')).toHaveLength(1)
   })

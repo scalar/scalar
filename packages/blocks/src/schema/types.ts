@@ -29,7 +29,8 @@ export type SchemaOptions = {
   /**
    * Whether the models section is hidden.
    *
-   * Model names can still link to a URL supplied by the host.
+   * Model names stay visible, but there is no models section to scroll to, so they
+   * render as plain text instead of links.
    */
   hideModels?: ApiReferenceConfiguration['hideModels']
   /** Show structural types instead of model names in type labels */

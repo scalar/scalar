@@ -84,11 +84,7 @@ const {
 } = defineProps<
   Omit<
     OperationRendererProps,
-    | 'document'
-    | 'server'
-    | 'securitySchemes'
-    | 'authStore'
-    | 'onResponseLinkNavigate'
+    'document' | 'server' | 'securitySchemes' | 'authStore'
   > & {
     /** Operation object with path params */
     operation: OperationObject

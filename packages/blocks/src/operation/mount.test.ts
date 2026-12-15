@@ -1,7 +1,8 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, shallowRef } from 'vue'
+import { nextTick } from 'vue'
 
 import { createOperation } from './mount'
 
@@ -78,10 +79,15 @@ describe('mount', () => {
     expect(element.childElementCount).toBe(0)
   })
 
-  it('shares the host URL map with the mounted operation', async () => {
+  it.each([true, false])('enables response link navigation when a host event bus is supplied (%s)', async (hasBus) => {
     const { element, ...options } = await setup()
-    const navigationUrls = shallowRef(new Map<string, string>())
-    const { destroy } = createOperation(element, { ...options, navigationUrls })
+    const navigationEventBus = createWorkspaceEventBus()
+    const navigate = vi.fn()
+    navigationEventBus.on('scroll-to:nav-item', navigate)
+    const { destroy } = createOperation(element, {
+      ...options,
+      navigationEventBus: hasBus ? navigationEventBus : undefined,
+    })
     try {
       const status = Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')).find((button) =>
         button.textContent?.includes('201'),
@@ -99,11 +105,12 @@ describe('mount', () => {
       linksToggle?.click()
       await nextTick()
       expect(element.textContent).toContain('ListUsers')
-      expect(element.querySelector('a[href="/guides/users"]')).toBeNull()
-
-      navigationUrls.value = new Map([['users/GET/users/{group}', '/guides/users']])
-      await nextTick()
-      expect(element.querySelector('a[href="/guides/users"]')?.textContent?.trim()).toBe('ListUsers')
+      const responseLink = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.textContent?.trim() === 'ListUsers',
+      )
+      expect(Boolean(responseLink)).toBe(hasBus)
+      responseLink?.click()
+      expect(navigate.mock.calls).toStrictEqual(hasBus ? [[{ id: 'users/GET/users/{group}' }]] : [])
     } finally {
       destroy()
     }

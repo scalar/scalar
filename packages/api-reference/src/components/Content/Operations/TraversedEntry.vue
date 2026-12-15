@@ -41,7 +41,6 @@ const {
   document,
   authStore,
   entries,
-  eventBus,
   options,
   insideTagContainer = false,
 } = defineProps<
@@ -100,6 +99,7 @@ const {
     expandedItems: Record<string, boolean>
     /** The event bus for the handling all events. */
     eventBus: WorkspaceEventBus
+    navigationHref?: (id: string) => string
     /**
      * Makes the prompt Open in hands the apps for each operation and webhook, for a host that
      * publishes a page of its own for them (see `openInPrompt` on the operation).
@@ -109,10 +109,6 @@ const {
     ) => string | undefined
   } & SchemaRenderingProps
 >()
-
-const navigateResponseLink = (id: string): void => {
-  eventBus.emit('scroll-to:nav-item', { id })
-}
 
 /**
  * Type guards for different entry types
@@ -214,7 +210,6 @@ function getPathValue(
         :isCollapsed="!expandedItems[entry.id]"
         :isWebhook="isWebhook(entry)"
         :method="entry.method"
-        :onResponseLinkNavigate="navigateResponseLink"
         :openInPrompt="openInPrompt?.(entry)"
         :options="options"
         :path="isWebhook(entry) ? entry.name : entry.path"
@@ -241,6 +236,7 @@ function getPathValue(
       :isCollapsed="!expandedItems[entry.id]"
       :layout="options.layout"
       :moreThanOneTag="entries.filter(isTag).length > 1"
+      :navigationHref
       :nested="insideTagContainer"
       :tag="entry">
       <template v-if="'children' in entry && entry.children?.length">
@@ -255,6 +251,7 @@ function getPathValue(
           :expansion="expansion"
           :insideTagContainer="true"
           :level="level + 1"
+          :navigationHref
           :openInPrompt
           :options
           :scrollTargetId="scrollTargetId"
@@ -288,6 +285,7 @@ function getPathValue(
         :expansion="expansion"
         :insideTagContainer="insideTagContainer"
         :level="level + 1"
+        :navigationHref
         :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"
@@ -317,6 +315,7 @@ function getPathValue(
         :expandedItems="expandedItems"
         :expansion="expansion"
         :level="level + 1"
+        :navigationHref
         :openInPrompt
         :options
         :scrollTargetId="scrollTargetId"

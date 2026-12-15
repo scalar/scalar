@@ -211,19 +211,23 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
       const navigate = vi.fn()
       wrapper.vm.eventBus.on('scroll-to:nav-item', navigate)
 
-      const findLink = (name: string) => wrapper.findAll('a[href]').find((link) => link.text() === name)
-      const webhookLink = findLink('StarCreated')
-      const operationLink = findLink('CreateStar')
-      expect(webhookLink?.attributes('href')).toBe('/reference/webhook/POST/starcreated')
-      expect(operationLink?.attributes('href')).toBe('/reference/POST/stars')
+      const getAction = (name: string) => {
+        const button = wrapper.findAll('button').find((button) => button.text() === name)
+        if (!button) {
+          throw new Error(`Missing response link button: ${name}`)
+        }
+        return button
+      }
+      const webhookLink = getAction('StarCreated')
+      const operationLink = getAction('CreateStar')
       if (layout === 'modern') {
         const sidebar = wrapper.getComponent(ScalarSidebar)
         expect(sidebar.get('a[href="/reference/webhook/POST/starcreated"]').text()).toContain('Star created webhook')
         expect(sidebar.get('a[href="/reference/POST/stars"]').text()).toContain('Create a star')
       }
 
-      await webhookLink?.trigger('click')
-      await operationLink?.trigger('click')
+      await webhookLink.trigger('click')
+      await operationLink.trigger('click')
       expect(navigate.mock.calls).toStrictEqual([
         [{ id: 'catalog/webhook/POST/starcreated' }],
         [{ id: 'catalog/POST/stars' }],
@@ -231,7 +235,7 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
     },
   )
 
-  it('shares the sidebar model URL with the request body and preserves its scroll action', async () => {
+  it('scrolls to the sidebar model when activating its request body name', async () => {
     const wrapper = mountComponent({
       props: {
         configuration: {
@@ -261,9 +265,8 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
     })
     await flushPromises()
 
-    const model = wrapper.get('[data-testid="request-body-schema-name"] a')
+    const model = wrapper.get('[data-testid="request-body-schema-name"] button')
     expect(model.text()).toBe('Star')
-    expect(model.attributes('href')).toBe('/reference/models/star')
     const sidebar = wrapper.getComponent(ScalarSidebar)
     expect(sidebar.get('a[href="/reference/models/star"]').text()).toBe('Star')
 

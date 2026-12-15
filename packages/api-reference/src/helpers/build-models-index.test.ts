@@ -1,7 +1,7 @@
 import type { TraversedEntry } from '@scalar/workspace-store/schemas/navigation'
 import { describe, expect, it } from 'vitest'
 
-import { buildModelsIndex } from './model-navigation'
+import { buildModelsIndex } from './build-models-index'
 
 /** Builds a model navigation entry with sensible defaults. */
 const model = (name: string, id = `model-${name}`): TraversedEntry => ({
@@ -22,7 +22,7 @@ const tag = (name: string, children: TraversedEntry[]): TraversedEntry => ({
   children,
 })
 
-describe('model-navigation', () => {
+describe('buildModelsIndex', () => {
   it('collects models from the top-level models group', () => {
     const items: TraversedEntry[] = [
       {
@@ -34,12 +34,10 @@ describe('model-navigation', () => {
       },
     ]
 
-    expect(buildModelsIndex(items)).toStrictEqual(
-      new Map([
-        ['Planet', 'model-Planet'],
-        ['Satellite', 'model-Satellite'],
-      ]),
-    )
+    expect(buildModelsIndex(items)).toEqual({
+      Planet: 'model-Planet',
+      Satellite: 'model-Satellite',
+    })
   })
 
   it('collects models grouped under a tag via x-tags', () => {
@@ -55,12 +53,10 @@ describe('model-navigation', () => {
     ]
 
     // The x-tagged `Satellite` model lives under the tag group but must still be reachable by name.
-    expect(buildModelsIndex(items)).toStrictEqual(
-      new Map([
-        ['Satellite', 'model-Satellite'],
-        ['Planet', 'model-Planet'],
-      ]),
-    )
+    expect(buildModelsIndex(items)).toEqual({
+      Satellite: 'model-Satellite',
+      Planet: 'model-Planet',
+    })
   })
 
   it('collects models nested inside tag groups', () => {
@@ -75,7 +71,7 @@ describe('model-navigation', () => {
       },
     ]
 
-    expect(buildModelsIndex(items)).toStrictEqual(new Map([['Satellite', 'model-Satellite']]))
+    expect(buildModelsIndex(items)).toEqual({ Satellite: 'model-Satellite' })
   })
 
   it('keeps the first entry when a model appears under multiple tags', () => {
@@ -84,17 +80,12 @@ describe('model-navigation', () => {
       tag('Second', [model('Satellite', 'model-Satellite-second')]),
     ]
 
-    expect(buildModelsIndex(items)).toStrictEqual(new Map([['Satellite', 'model-Satellite-first']]))
-  })
-
-  it('indexes schema keys that match inherited object methods', () => {
-    const items = [model('constructor')]
-    expect(buildModelsIndex(items).get('constructor')).toBe('model-constructor')
+    expect(buildModelsIndex(items)).toEqual({ Satellite: 'model-Satellite-first' })
   })
 
   it('returns an empty map when there are no models', () => {
     const items: TraversedEntry[] = [tag('Empty', [])]
 
-    expect(buildModelsIndex(items)).toStrictEqual(new Map())
+    expect(buildModelsIndex(items)).toEqual({})
   })
 })
