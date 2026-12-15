@@ -1,6 +1,8 @@
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import Fuse from 'fuse.js'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import SearchButton from './SearchButton.vue'
 
@@ -41,5 +43,44 @@ describe('SearchButton', () => {
     expect(parent.contains(dialog)).toBe(false)
 
     wrapper.unmount()
+  })
+
+  it('reopens with updated suggestions without searching the previous query', async () => {
+    const makeDocument = (title: string): OpenApiDocument => ({
+      openapi: '3.2.0',
+      info: { title: 'Pets', version: '1.0.0' },
+      'x-scalar-original-document-hash': '',
+      'x-scalar-navigation': {
+        type: 'document',
+        id: 'pets',
+        name: 'pets',
+        title: 'Pets',
+        children: [{ type: 'text', id: 'overview', title }],
+      },
+    })
+    const search = vi.spyOn(Fuse.prototype, 'search')
+    const wrapper = mount(SearchButton, {
+      props: { ...props, document: makeDocument('Original overview') },
+      attachTo: document.body,
+    })
+    onTestFinished(() => {
+      wrapper.unmount()
+      search.mockRestore()
+    })
+
+    await wrapper.get('button').trigger('click')
+    const input = wrapper.get<HTMLInputElement>('input[role="combobox"]')
+    await input.setValue('Original overview')
+    expect(search).toHaveBeenCalledOnce()
+    search.mockClear()
+
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('input[role="combobox"]').exists()).toBe(false)
+    await wrapper.setProps({ document: makeDocument('Updated overview') })
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.get<HTMLInputElement>('input[role="combobox"]').element.value).toBe('')
+    expect(wrapper.get('[role="option"]').text()).toContain('Updated overview')
+    expect(search).not.toHaveBeenCalled()
   })
 })
