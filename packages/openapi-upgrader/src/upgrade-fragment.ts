@@ -187,7 +187,7 @@ export const upgradeFragment = async (
   const rememberMediaSchema = (
     source: readonly string[],
     output: readonly string[],
-    mediaTypes: readonly string[],
+    mediaTypes: readonly unknown[],
     content: unknown,
     schema: unknown,
   ): void => {
@@ -195,7 +195,10 @@ export const upgradeFragment = async (
       return
     }
     for (const media of mediaTypes) {
-      const entry = typeof media === 'string' ? getOwnEntry(content, media) : undefined
+      if (typeof media !== 'string') {
+        continue
+      }
+      const entry = getOwnEntry(content, media)
       if (isObject(entry) && getOwnEntry(entry, 'schema') === schema) {
         remember([...source, 'schema'], [...output, 'content', media, 'schema'])
         return
