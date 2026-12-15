@@ -33,7 +33,8 @@ const content = {
 /** The request body of the one operation, which holds an example and a list of examples */
 const openRequestBody = async (page: Page): Promise<Locator> => {
   const example = await serveExample({ content })
-  await page.goto(`${example}#tag/default/POST/planets`)
+  // Loading a fragment can keep the operation moving while the pointer test runs.
+  await page.goto(example)
 
   const body = page.getByRole('region', { name: 'Create a planet', exact: true }).locator('.request-body-schema')
   await expect(body.getByRole('button', { name: 'Example', exact: true })).toBeVisible()
@@ -46,12 +47,12 @@ const openRequestBody = async (page: Page): Promise<Locator> => {
  * straight down to the middle of the target, one pixel at a time, the way a hand does on its way down.
  */
 const travel = async (page: Page, label: Locator, target: Locator): Promise<void> => {
+  await label.hover()
+  await expect(target).toBeVisible()
+
   const from = (await label.boundingBox())!
   const x = from.x + from.width / 2
   const start = from.y + from.height / 2
-
-  // The popup, and the target in it, are only there while the pointer is on the label
-  await page.mouse.move(x, start)
   const to = (await target.boundingBox())!
   const end = to.y + to.height / 2
 
