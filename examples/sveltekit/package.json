@@ -28,10 +28,10 @@
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^9.0.0",
-    "@sveltejs/kit": "^3.5.1",
+    "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte": "catalog:*",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.8.0",
     "typescript": "^6.0.3",
     "vite": "catalog:*"
   }

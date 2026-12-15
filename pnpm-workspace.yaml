@@ -13,23 +13,23 @@ packages:
 
 catalogs:
   '*':
-    '@ai-sdk/vue': 4.0.191
-    '@angular/compiler': 22.1.0
-    '@angular/compiler-cli': 22.1.0
-    '@angular/core': 22.1.0
-    '@angular/platform-browser': 22.1.0
+    '@ai-sdk/vue': 4.0.195
+    '@angular/compiler': 22.3.3
+    '@angular/compiler-cli': 22.3.3
+    '@angular/core': 22.3.3
+    '@angular/platform-browser': 22.3.3
     mermaid: 12.4.1
     '@astrojs/starlight': 0.43.3
     '@fastify/basic-auth': ^6.3.1
     '@fastify/http-proxy': ^11.7.2
-    '@fastify/swagger': ^9.9.6
+    '@fastify/swagger': ^9.10.0
     '@floating-ui/utils': 0.2.12
     '@floating-ui/vue': 2.0.1
     '@faker-js/faker': 10.6.0
     '@google-cloud/storage': 9.0.0
     '@headlessui/tailwindcss': ^0.2.2
     '@headlessui/vue': 1.7.23
-    '@hono/node-server': ^2.1.11
+    '@hono/node-server': ^2.1.12
     '@internationalized/date': 3.12.4
     '@nestjs/cli': 12.0.15
     '@nestjs/common': '^12.6.3'
@@ -49,7 +49,7 @@ catalogs:
     '@types/express': 5.0.6
     '@types/jsdom': 30.0.0
     '@types/mdast': ^4.0.4
-    '@types/node': ^24.19.4
+    '@types/node': ^24.19.5
     '@types/picomatch': 4.0.3
     '@types/react-dom': ^19.3.0
     '@types/react': ^19.3.3
@@ -62,12 +62,12 @@ catalogs:
     '@vue/test-utils': 2.6.0
     '@vueuse/core': 15.1.0
     'fastify-plugin': ^6.0.1
-    ai: 7.1.1
+    ai: 7.1.5
     ajv: ^8.20.0
     ajv-draft-04: ^1.0.0
     ajv-formats: ^3.0.1
     ansis: 4.5.0
-    astro: 7.4.14
+    astro: 7.5.1
     remark-gfm: ^4.0.1
     remark-stringify: ^11.0.0
     unified: ^11.0.5
@@ -77,17 +77,17 @@ catalogs:
     express: 5.3.0
     fake-indexeddb: 6.2.9
     fast-glob: ^3.3.3
-    fastify: ^5.12.8
+    fastify: ^5.12.9
     flatted: ^3.6.1
     fuse.js: ^7.5.0
-    hono: ^5.0.0
+    hono: ^5.0.3
     get-port-please: 3.2.0
     github-slugger: 2.0.0
     google-auth-library: 11.4.0
     hast-util-to-text: ^4.0.5
     highlight.js: ^11.12.0
-    js-base64: ^3.9.8
-    jsdom: 31.0.1
+    js-base64: ^3.9.10
+    jsdom: 31.3.0
     jsonc-parser: 3.3.1
     jwt-decode: 4.0.0
     microdiff: 1.6.0
@@ -98,37 +98,37 @@ catalogs:
     neverpanic: 0.0.8
     pbkit: 0.0.72
     picomatch: ^4.0.7
-    postcss: ^8.5.34
+    postcss: ^8.5.35
     quickjs-emscripten: 0.32.0
     radix-vue: ^1.9.17
     react-dom: ^19.3.1
     react: ^19.3.1
     rolldown: 1.3.2
-    set-cookie-parser: 4.0.0
+    set-cookie-parser: 4.1.0
     semver: 7.8.6
     shx: ^0.4.0
     supertest: '7.3.2'
-    svelte: ^5.60.2
+    svelte: ^5.61.0
     tailwindcss: ^4.3.5
     type-fest: ^5.10.0
     truncate-json: 3.0.1
-    tsx: 4.23.15
+    tsx: 4.23.16
     undici: ^8.14.1
     vite-ssg: 29.1.0
     vite-svg-loader: 5.1.3
     vite-plugin-css-injected-by-js: ^5.0.3
-    vite: 8.4.2
+    vite: 8.4.3
     vitest: 5.1.2
-    vue-router: 5.6.1
+    vue-router: 5.7.1
     vue-tsc: 3.3.11
     vue: ^3.5.47
     yaml: ^2.9.1
     zod: ^4.6.7
-    posthog-js: 1.457.14
+    posthog-js: 1.458.10
     # Cloudflare deploy jobs reuse the lockfile-installed Wrangler.
-    wrangler: ^4.171.1
-    ws: 8.23.1
-    '@microsoft/api-extractor': 7.60.2
+    wrangler: ^4.173.1
+    ws: 8.23.2
+    '@microsoft/api-extractor': 7.61.0
 # pnpm 12 replaces onlyBuiltDependencies/ignoredBuiltDependencies with a single
 # allowBuilds map: true runs the package's build scripts, false skips them.
 allowBuilds:
@@ -169,8 +169,8 @@ overrides:
   'serialize-javascript@<7.1.3': 7.1.5
   # Upgrade the matching engine and walker together; old glob uses removed minimatch APIs.
   # Preserve glob 6/7 and minimatch 3/5, which are outside these advisory ranges.
-  'glob@>=9.0.0 <14.0.2': 15.0.2
-  'minimatch@>=7.0.0 <11.0.1': 11.0.11
+  'glob@>=9.0.0 <14.0.2': 15.0.3
+  'minimatch@>=7.0.0 <11.0.1': 11.0.13
   # UUID 11 retains the CommonJS and browser exports used by Postman and SockJS.
   'uuid@<11.1.1': 14.0.3
   # React Hooks lint tooling also accepts the patched Zod 4 catalog version.
