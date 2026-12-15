@@ -84,6 +84,8 @@ const isDiscriminatorProperty = (schema: Schema): boolean => {
   return false
 }
 
+type ScoringPath = { value: object; schema: Schema }[]
+
 /**
  * Computes a "score" indicating how well a value matches a schema,
  * used for picking the best branch in union coercion.
@@ -92,7 +94,7 @@ const isDiscriminatorProperty = (schema: Schema): boolean => {
  * are weighted more heavily. Objects are scored by shape/literals;
  * records by matching values; arrays by structural type; primitives by validation; unions try all branches.
  *
- * The `scoringCache` tracks `(value, schema)` pairs that are currently being
+ * The `scoringPath` tracks `(value, schema)` pairs that are currently being
  * scored higher up the call stack. Without it, a recursive lazy schema such as
  * `lazy(() => union([object({ child: optional(lazy(() => T)) }), …]))` scored
  * against a self-referential value would recurse forever through
@@ -120,7 +122,7 @@ const scoreUnion = (
   schema: Schema,
   value: unknown,
   lazyCache: LazyCache,
-  scoringCache: WeakMap<object, Set<Schema>> = new WeakMap(),
+  scoringPath: ScoringPath,
   valueDepth = 0,
   lazyDepth = 0,
 ): number => {
@@ -142,14 +144,15 @@ const scoreUnion = (
   // Short-circuit on cycles: this exact (value, schema) pair is already being
   // scored higher up the call stack. The enclosing call's score subsumes any
   // contribution we could compute here, so return a neutral positive score.
-  if (trackable && scoringCache.get(value)?.has(schema)) {
-    return 1
-  }
-
   if (trackable) {
-    const schemas = scoringCache.get(value) ?? new Set<Schema>()
-    schemas.add(schema)
-    scoringCache.set(value, schemas)
+    // The active path is usually only a few entries deep. A stack avoids allocating
+    // a WeakMap per candidate branch and a Set per object.
+    for (const entry of scoringPath) {
+      if (entry.value === value && entry.schema === schema) {
+        return 1
+      }
+    }
+    scoringPath.push({ value, schema })
   }
 
   try {
@@ -164,7 +167,7 @@ const scoreUnion = (
       const entries = Object.values(value)
       const matches = entries.reduce<number>(
         (score, entry) =>
-          score + Math.min(1, scoreUnion(schema.value, entry, lazyCache, scoringCache, valueDepth + 1, lazyDepth)),
+          score + Math.min(1, scoreUnion(schema.value, entry, lazyCache, scoringPath, valueDepth + 1, lazyDepth)),
         0,
       )
 
@@ -206,7 +209,7 @@ const scoreUnion = (
         const base =
           depthExceeded && !isDiscriminator
             ? 1
-            : scoreUnion(propSchema, raw, lazyCache, scoringCache, childValueDepth, lazyDepth)
+            : scoreUnion(propSchema, raw, lazyCache, scoringPath, childValueDepth, lazyDepth)
         if (isDiscriminator) {
           return acc + (base > 0 ? base * 10 : 0)
         }
@@ -214,12 +217,12 @@ const scoreUnion = (
       }, 0)
     }
     if (schema.type === 'optional') {
-      return scoreUnion(schema.schema, value, lazyCache, scoringCache, valueDepth, lazyDepth)
+      return scoreUnion(schema.schema, value, lazyCache, scoringPath, valueDepth, lazyDepth)
     }
     if (schema.type === 'union') {
       // For a union, use the highest score among all sub-schemas
       return Math.max(
-        ...schema.schemas.map((branch) => scoreUnion(branch, value, lazyCache, scoringCache, valueDepth, lazyDepth)),
+        ...schema.schemas.map((branch) => scoreUnion(branch, value, lazyCache, scoringPath, valueDepth, lazyDepth)),
       )
     }
     if (schema.type === 'intersection') {
@@ -227,7 +230,7 @@ const scoreUnion = (
         return 1
       }
       return schema.schemas.reduce(
-        (acc, sub) => acc + scoreUnion(sub, value, lazyCache, scoringCache, valueDepth, lazyDepth),
+        (acc, sub) => acc + scoreUnion(sub, value, lazyCache, scoringPath, valueDepth, lazyDepth),
         0,
       )
     }
@@ -238,7 +241,7 @@ const scoreUnion = (
         return 1
       }
       // For a lazy schema, evaluate the inner schema and recurse
-      return scoreUnion(resolveLazy(schema, lazyCache), value, lazyCache, scoringCache, valueDepth, lazyDepth + 1)
+      return scoreUnion(resolveLazy(schema, lazyCache), value, lazyCache, scoringPath, valueDepth, lazyDepth + 1)
     }
 
     if (schema.type === 'evaluate') {
@@ -246,7 +249,7 @@ const scoreUnion = (
       // inner `object` branch still stops descending at the cap, and `lazy` still bounds cycles.
       // Only a schema that points `evaluate` back at itself without a `lazy` in between could
       // loop, and the builders in `schema.ts` cannot construct one.
-      return scoreUnion(schema.schema, schema.expression(value), lazyCache, scoringCache, valueDepth, lazyDepth)
+      return scoreUnion(schema.schema, schema.expression(value), lazyCache, scoringPath, valueDepth, lazyDepth)
     }
 
     // For primitives and any other type, return 1 if valid, otherwise 0
@@ -256,7 +259,7 @@ const scoreUnion = (
     // the same schema are scored independently rather than short-circuiting
     // to the cycle-neutral score.
     if (trackable) {
-      scoringCache.get(value)?.delete(schema)
+      scoringPath.pop()
     }
   }
 }
@@ -401,9 +404,10 @@ const coerceInner = (
     return result
   }
   if (schema.type === 'union') {
+    const scoringPath: ScoringPath = []
     const branch = schema.schemas.reduce(
       (acc, branchSchema) => {
-        const score = scoreUnion(branchSchema, value, lazyCache)
+        const score = scoreUnion(branchSchema, value, lazyCache, scoringPath)
         return score > acc.score ? { schema: branchSchema, score } : acc
       },
       { schema: schema.schemas[0]!, score: 0 },

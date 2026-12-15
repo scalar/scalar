@@ -667,6 +667,15 @@ describe('string', () => {
 })
 
 describe('union', () => {
+  it('scores a shared nested schema independently in sibling branches', () => {
+    const detail = object({ kind: literal('item') })
+    const schema = union([object({ detail }), object({ detail, title: string() })])
+    const input = { detail: { kind: 'item' }, title: 'Example' }
+
+    // A stale cycle marker would reduce the second branch's discriminator score to 1.
+    expect(coerce(schema, input)).toStrictEqual(input)
+  })
+
   const A = object({
     type: literal('A'),
     x: number(),
