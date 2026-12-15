@@ -1,5 +1,11 @@
 # @scalar/nuxt
 
+## 0.6.105
+
+### Patch Changes
+
+- [#11534](https://github.com/scalar/scalar/pull/11534): Declare the API Reference page language from its configured locale so assistive technology can use it from the initial HTML. Default to English when no usable language is configured.
+
 ## 0.6.104
 
 ### Patch Changes

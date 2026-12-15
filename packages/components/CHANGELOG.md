@@ -1,5 +1,9 @@
 # @scalar/components
 
+## 0.38.3
+
+No changes in this release.
+
 ## 0.38.2
 
 ### Patch Changes

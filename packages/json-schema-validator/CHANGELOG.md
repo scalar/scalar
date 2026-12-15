@@ -1,5 +1,9 @@
 # @scalar/json-schema-validator
 
+## 0.1.32
+
+No changes in this release.
+
 ## 0.1.31
 
 No changes in this release.

@@ -1,5 +1,12 @@
 # @scalar/helpers
 
+## 0.21.3
+
+### Patch Changes
+
+- [#11528](https://github.com/scalar/scalar/pull/11528): Preserve the invalid MIME type fallback when the subtype contains an extra slash.
+- [#11534](https://github.com/scalar/scalar/pull/11534): Declare the API Reference page language from its configured locale so assistive technology can use it from the initial HTML. Default to English when no usable language is configured.
+
 ## 0.21.2
 
 ### Patch Changes

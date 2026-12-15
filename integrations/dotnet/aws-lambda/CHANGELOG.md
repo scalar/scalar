@@ -1,5 +1,15 @@
 # @scalar/aws-lambda
 
+## 1.5.1
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.88.1
+
+### Patch Changes
+
+- [#11534](https://github.com/scalar/scalar/pull/11534): Declare the API Reference page language from its configured locale so assistive technology can use it from the initial HTML. Default to English when no usable language is configured.
+
 ## 1.5.0
 
 ### Bundled API Reference

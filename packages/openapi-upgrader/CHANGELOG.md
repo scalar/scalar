@@ -1,5 +1,12 @@
 # @scalar/openapi-upgrader
 
+## 0.5.8
+
+### Patch Changes
+
+- [#11532](https://github.com/scalar/scalar/pull/11532): Keep Swagger 2.0 media types and examples in their own content maps when upgrading an API description.
+  Preserve request and response schemas when media type declarations are malformed by using inherited media types or falling back to JSON.
+
 ## 0.5.7
 
 ### Patch Changes

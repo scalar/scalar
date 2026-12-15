@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.88.1 (2026-12-15)
+
+### Conditional schemas, search performance, and accessibility improvements
+
+This release renders previously hidden JSON Schema constraints in OpenAPI 3.1+ and AsyncAPI documents, defers search indexing to reduce startup work on large documents, and fixes several keyboard accessibility and layout issues.
+
+- Conditional schemas (if/then/else), array contains constraints, and property dependencies are now rendered in OpenAPI 3.1+ and AsyncAPI documents as expandable sections.
+- The search index is now built only when the search dialog opens, reducing unnecessary work on initial load for large documents.
+- Overflowing request paths and server URLs are now reachable by keyboard and scrollable with arrow keys in Safari.
+- The first tag no longer shifts down while the reference loads, reducing cumulative layout shift on initial render.
+- The page language is now declared from the configured locale so assistive technology can use it from the initial HTML.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1881)
+
 ## 1.88.0 (2026-12-10)
 
 ### Request bar, Open in menu, response links, Angular snippets and Japanese locale

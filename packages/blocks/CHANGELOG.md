@@ -1,5 +1,14 @@
 # @scalar/blocks
 
+## 0.13.1
+
+### Patch Changes
+
+- [#11501](https://github.com/scalar/scalar/pull/11501): Remove the dot before request body schema names and style model links consistently with links in schema fields. Use plain text styling when the model cannot be opened.
+- [#11502](https://github.com/scalar/scalar/pull/11502): Keep response example pickers compact so short descriptions remain fully visible when the footer wraps.
+- [#10657](https://github.com/scalar/scalar/pull/10657): Render conditional schemas, array contains constraints, and dependencies in AsyncAPI and OpenAPI 3.1+ schemas, respecting declared JSON Schema dialects.
+- [#11495](https://github.com/scalar/scalar/pull/11495): Make overflowing request paths reachable with Tab and scrollable with the arrow keys in Safari. Tab skips paths that fit.
+
 ## 0.13.0
 
 ### Minor Changes

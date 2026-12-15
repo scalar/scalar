@@ -1,5 +1,12 @@
 # @scalar/client-side-rendering
 
+## 0.4.31
+
+### Patch Changes
+
+- [#11516](https://github.com/scalar/scalar/pull/11516): Declare the configured locale as the language of standalone API Reference pages. Use English when no locale is configured.
+- [#11534](https://github.com/scalar/scalar/pull/11534): Declare the API Reference page language from its configured locale so assistive technology can use it from the initial HTML. Default to English when no usable language is configured.
+
 ## 0.4.30
 
 No changes in this release.

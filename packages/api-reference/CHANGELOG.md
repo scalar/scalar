@@ -1,5 +1,18 @@
 # @scalar/api-reference
 
+## 1.88.1
+
+### Patch Changes
+
+- [#11501](https://github.com/scalar/scalar/pull/11501): Remove the dot before request body schema names and style model links consistently with links in schema fields. Use plain text styling when the model cannot be opened.
+- [#11502](https://github.com/scalar/scalar/pull/11502): Keep response example pickers compact so short descriptions remain fully visible when the footer wraps.
+- [#11524](https://github.com/scalar/scalar/pull/11524): Stop the first tag from shifting down while the reference loads: description entries no longer leave an empty placeholder above it.
+- [#10657](https://github.com/scalar/scalar/pull/10657): Render conditional schemas, array contains constraints, and dependencies in AsyncAPI and OpenAPI 3.1+ schemas, respecting declared JSON Schema dialects.
+- [#11526](https://github.com/scalar/scalar/pull/11526): Defer building the API reference search index until the search dialog opens so that loading a large document does less work up front.
+- [#11495](https://github.com/scalar/scalar/pull/11495): Make overflowing request paths reachable with Tab and scrollable with the arrow keys in Safari. Tab skips paths that fit.
+- [#11518](https://github.com/scalar/scalar/pull/11518): Allow keyboard users to focus and scroll a server URL when it does not fit in the API Reference.
+- [#11534](https://github.com/scalar/scalar/pull/11534): Declare the API Reference page language from its configured locale so assistive technology can use it from the initial HTML. Default to English when no usable language is configured.
+
 ## 1.88.0
 
 ### Minor Changes

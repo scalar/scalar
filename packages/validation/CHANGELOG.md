@@ -1,5 +1,11 @@
 # @scalar/validation
 
+## 0.6.10
+
+### Patch Changes
+
+- [#11527](https://github.com/scalar/scalar/pull/11527): Reduce temporary allocations when coercing objects against multiple union branches.
+
 ## 0.6.9
 
 ### Patch Changes
