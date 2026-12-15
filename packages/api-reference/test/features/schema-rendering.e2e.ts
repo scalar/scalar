@@ -147,6 +147,57 @@ test.describe('schema rendering', () => {
     })
   }
 
+  test('reopens a copied field inside a nested allOf constraint', async ({ context, page }) => {
+    await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+    const example = await serveExample({
+      content: {
+        openapi: '3.1.2',
+        info: { title: 'Teams API', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Team: {
+              type: 'object',
+              properties: {
+                'contact.preferences': {
+                  allOf: [
+                    {
+                      if: { properties: { channel: { const: 'email' } }, required: ['channel'] },
+                      then: { type: 'object', properties: { email: { type: 'string' } } },
+                    },
+                    {
+                      if: { properties: { channel: { const: 'sms' } }, required: ['channel'] },
+                      then: { type: 'object', properties: { phone: { type: 'string' } } },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    await page.goto(`${example}#models/Team`)
+    const model = page.getByRole('region', { name: 'Team', exact: true })
+    const constraints = model.getByRole('button', { name: 'Conditional constraints', exact: true })
+    await expect(constraints).toHaveCount(2)
+    await expect(constraints.first()).toHaveAttribute('aria-expanded', 'false')
+    await constraints.first().press('Enter')
+    await model.getByRole('button', { name: 'Copy link to email', exact: true }).press('Enter')
+    await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    const fresh = await context.newPage()
+    await fresh.goto(copied)
+    const freshModel = fresh.getByRole('region', { name: 'Team', exact: true })
+    const freshConstraints = freshModel.getByRole('button', { name: 'Conditional constraints', exact: true })
+    await expect(freshConstraints.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(freshConstraints.last()).toHaveAttribute('aria-expanded', 'false')
+    await expect(freshModel.locator('[tabindex="-1"]:focus')).toHaveText('email')
+    await freshConstraints.first().press('Enter')
+    await expect(freshConstraints.first()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   for (const layout of ['modern', 'classic'] as const) {
     test(`opens the same nested model property URL in ${layout}`, async ({ page }) => {
       const example = await serveExample({

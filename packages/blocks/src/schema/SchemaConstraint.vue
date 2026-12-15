@@ -6,12 +6,16 @@ import type {
   SchemaObject,
   SchemaReferenceType,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, inject, toRef, useId } from 'vue'
+import { computed, inject, toRef, useId, watch } from 'vue'
 
 import { isOnSchemaTargetPath } from './helpers/is-on-schema-target-path'
 import { isTypeObject } from './helpers/is-type-object'
 import { getCycleKey, SCHEMA_ANCESTORS_SYMBOL } from './helpers/schema-cycle'
 import { toNodeKey, useSchemaExpansion } from './helpers/schema-expansion'
+import {
+  SCHEMA_FIELD_TARGET,
+  matchesSchemaField,
+} from './helpers/schema-field-link'
 import { useLocalization } from './localization'
 import Schema from './Schema.vue'
 import SchemaGutterToggle from './SchemaGutterToggle.vue'
@@ -50,6 +54,21 @@ const expansion =
   expansionProp ?? useSchemaExpansion(toRef(() => scrollTargetId ?? ''))
 const nodeKey = computed((): string => toNodeKey(breadcrumb))
 const ancestors = inject(SCHEMA_ANCESTORS_SYMBOL, undefined)
+
+const schemaFieldTarget = inject(SCHEMA_FIELD_TARGET, undefined)
+// Keep the disclosure open after navigation clears the field target.
+watch(
+  () =>
+    matchesSchemaField(schemaFieldTarget?.value, breadcrumb)
+      ? nodeKey.value
+      : undefined,
+  (key) => {
+    if (key) {
+      expansion.setExpanded(key, true)
+    }
+  },
+  { immediate: true },
+)
 const open = computed((): boolean =>
   expansion.isExpanded(nodeKey.value, {
     defaultOpen:

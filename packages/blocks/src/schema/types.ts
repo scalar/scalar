@@ -12,6 +12,8 @@ import type { SchemaExpansionStore } from './helpers/schema-expansion'
 export type SchemaOptions = {
   /** Keep a host-linked property anchor available beyond the usual heading levels. */
   linkablePropertyPath?: readonly string[]
+  /** Greatest render level whose properties still receive legacy dotted anchors. */
+  legacyPropertyLinkMaxLevel?: number
   /** Hide read-only properties */
   hideReadOnly?: boolean
   /** Hide write-only properties */

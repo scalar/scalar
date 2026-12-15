@@ -65,14 +65,21 @@ const { level: headingLevel } = useDocumentOutline('model')
       </Anchor>
     </template>
     <div class="py-2 ps-9 pe-3">
-      <!-- Dialect-aware constraints belong to the model as well as its properties. -->
+      <!--
+        Dialect-aware constraints belong to the model as well as its properties.
+        The schema wrapper adds one render level compared to the original property list.
+      -->
       <Schema
         v-if="schemaDialect in schema || supportsOpenApiSchemaDialect(document)"
         :breadcrumb="[id]"
         :eventBus
         :expansion
         noncollapsible
-        :options="{ ...options, document }"
+        :options="{
+          ...options,
+          document,
+          legacyPropertyLinkMaxLevel: 'properties' in schema ? 3 : undefined,
+        }"
         :schema
         :scrollTargetId
         :specificationExtension />

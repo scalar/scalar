@@ -239,7 +239,9 @@ const arrayItemsCompositionPath = computed<string[]>(() => [
 
 /** Only headings that already shipped receive an alias for the previous URL. */
 const legacyAnchorId = computed((): string | undefined =>
-  props.level <= 2 && props.name && childLegacyBreadcrumb.value
+  props.level <= (props.options.legacyPropertyLinkMaxLevel ?? 2) &&
+  props.name &&
+  childLegacyBreadcrumb.value
     ? childLegacyBreadcrumb.value.join('.')
     : undefined,
 )
