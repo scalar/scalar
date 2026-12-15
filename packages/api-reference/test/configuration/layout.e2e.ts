@@ -53,6 +53,72 @@ test.describe('layout', () => {
     await expect(page.getByRole('region', { name: 'user-tag', exact: true })).toHaveAttribute('layout', 'classic')
   })
 
+  for (const layout of ['modern', 'classic'] as const) {
+    test(`keeps response descriptions visible below wrapped pickers in ${layout} layout`, async ({ page }) => {
+      const firstExample = 'One item in the main basket and its associated sub-basket'
+      const firstVariant = 'A basket containing items that are ready to be checked out'
+      const description = 'Successful operation. Inspect calculation state and business-level results.'
+      const example = await serveExample({
+        layout,
+        content: {
+          openapi: '3.2.0',
+          info: { title: 'Basket API', version: '1.0.0' },
+          paths: {
+            '/baskets': {
+              get: {
+                tags: ['Baskets'],
+                summary: 'List baskets',
+                responses: {
+                  '200': {
+                    description,
+                    content: {
+                      'application/json': {
+                        examples: {
+                          oneItem: { summary: firstExample, value: ['item'] },
+                          empty: { summary: 'Empty basket', value: [] },
+                        },
+                      },
+                    },
+                  },
+                  '201': {
+                    description,
+                    content: {
+                      'application/json': {
+                        schema: {
+                          oneOf: [
+                            { title: firstVariant, type: 'string' },
+                            { title: 'A basket awaiting validation', type: 'number' },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+
+      await page.setViewportSize({ width: 561, height: 900 })
+      await page.goto(`${example}#tag/baskets/GET/baskets`)
+
+      for (const [status, label] of [
+        ['200', firstExample],
+        ['201', firstVariant],
+      ] as const) {
+        const tab = page.getByRole('tab', { name: `Status: ${status} ${description}`, exact: true })
+        await tab.press('Enter')
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+
+        const footer = page.locator('.response-card-footer').filter({ has: page.getByText(label, { exact: true }) })
+        await expect(footer.getByRole('button')).toHaveText(label)
+        await expect(footer.getByText(description, { exact: true })).toBeVisible()
+        await expect.poll(() => footer.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
+      }
+    })
+  }
+
   test('keeps long Markdown response descriptions compact', async ({ page }) => {
     const example = await serveExample({
       showSidebar: false,

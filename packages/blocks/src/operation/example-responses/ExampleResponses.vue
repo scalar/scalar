@@ -439,9 +439,9 @@ const exampleContent = computed(() => exampleResult.value.content)
 .response-card-footer:focus-visible {
   outline-color: var(--scalar-focus-color);
 }
-.response-example-selector {
-  flex-shrink: 0;
-  margin: -4px;
+/* ExamplePicker forwards the class to its nested button. */
+.response-card-footer :deep(.response-example-selector) {
+  height: auto;
 }
 .response-description {
   font-weight: var(--scalar-semibold);
