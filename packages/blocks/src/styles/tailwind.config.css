@@ -13,6 +13,15 @@
 
 /* Shared schema tree controls and rails */
 @import "./schema-tree.css";
+
+/*
+ * Schema rows and linked request body models share this typography. Use Scalar
+ * variables directly so consumers can compile this utility without the theme.
+ */
+@utility schema-type-signature {
+  color: var(--scalar-color-2);
+  font-size: var(--scalar-mini);
+}
 /**
  * Visually hides content while leaving it available to assistive technology.
  * A shared utility rather than a style scoped to ScreenReader.vue, so the
