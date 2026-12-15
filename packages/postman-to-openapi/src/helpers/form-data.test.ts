@@ -145,6 +145,35 @@ describe('form-data', () => {
     expect(result.properties?.name?.description).not.toContain('[required]')
   })
 
+  it('detects the [required] marker regardless of case or position', () => {
+    const formdata: FormParameter[] = [
+      {
+        key: 'name',
+        value: 'John Doe',
+        type: 'text',
+        description: '[required] User full name',
+      },
+      {
+        key: 'email',
+        value: 'john@example.com',
+        type: 'text',
+        description: 'User email [Required]',
+      },
+      {
+        key: 'avatar',
+        type: 'file',
+        description: { content: 'Profile picture [REQUIRED]' },
+      },
+    ]
+
+    const result = processFormDataSchema(formdata)
+
+    expect(result.required).toEqual(['name', 'email', 'avatar'])
+    expect(result.properties?.name?.description).toBe('User full name')
+    expect(result.properties?.email?.description).toBe('User email')
+    expect(result.properties?.avatar?.description).toBe('Profile picture')
+  })
+
   it('handles empty description in object format', () => {
     const formdata: FormParameter[] = [
       {

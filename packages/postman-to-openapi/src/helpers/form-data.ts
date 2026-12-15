@@ -42,10 +42,11 @@ export function processFormDataSchema(formdata: FormParameter[]): OpenAPIV3_1.Sc
     if (item.description) {
       const descriptionText = typeof item.description === 'string' ? item.description : item.description.content || ''
 
-      property.description = descriptionText.replace(' [required]', '')
+      // Match the query/header parameter handling: the marker is case-insensitive and can appear anywhere
+      const isRequired = /\[required\]/i.test(descriptionText)
+      property.description = isRequired ? descriptionText.replace(/\[required\]/gi, '').trim() : descriptionText
 
-      // If [required] was present, add to required array
-      if (descriptionText.includes('[required]') && schema.required) {
+      if (isRequired && schema.required) {
         addRequiredFormField(schema.required, item.key)
       }
     }
