@@ -48,10 +48,19 @@ export function extractPathFromUrl(url: string | undefined): string {
  * Normalizes a path by converting colon-style parameters to curly brace style
  * e.g., '/users/:id' becomes '/users/{id}'
  *
- * Postman only treats a colon at the start of a path segment as a path variable,
- * so colons inside a segment (e.g. '/operations:batchGet' or '/at/10:30') stay literal.
+ * Postman only starts a path variable at a segment boundary, so colons inside
+ * literal path segments are retained.
  */
 export const normalizePath = (path: string): string => path.replace(/(^|\/):(\w+)/g, '$1{$2}')
+
+/**
+ * Preserves declared Postman path variable names that contain punctuation.
+ * The SDK reads the full name until the first dot or the end of the segment.
+ */
+export const preserveDeclaredPathVariableNames = (path: string, declaredNames: readonly string[] = []): string =>
+  path.replace(/(^|\/):([^./{}\s]+)(?=[./]|$)/g, (match, separator: string, candidate: string) => {
+    return declaredNames.includes(candidate) && !/^\w+$/.test(candidate) ? `${separator}{${candidate}}` : match
+  })
 
 type CollectionVariableLookup = ReadonlyMap<string, string>
 
@@ -119,18 +128,17 @@ export const getPathStructuralSignature = (path: string): string => {
 
 /**
  * Extracts parameter names from a path string.
- * Handles double curly braces {{param}}, single curly braces {param}, and colon format :param.
+ * Normalizes the supported Postman variable syntax before looking for templates.
  */
 export function extractPathParameterNames(path: string): string[] {
   const params = new Set<string>()
-  let match
+  const normalizedPath = normalizePath(path.replace(POSTMAN_TEMPLATE_REGEX, '{$1}'))
 
-  while ((match = REGEX.TEMPLATE_VARIABLE.exec(path)) !== null) {
-    // match[1] contains the parameter name from {{param}}
-    // match[2] contains the parameter name from {param}
-    // match[0].slice(1) gets the parameter name from :param
-    const param = match[1] || match[2] || match[0].slice(1)
-    params.add(param.trim())
+  for (const [, name] of normalizedPath.matchAll(REGEX.PATH)) {
+    const param = name?.trim()
+    if (param) {
+      params.add(param)
+    }
   }
 
   return Array.from(params)

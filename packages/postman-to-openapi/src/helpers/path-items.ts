@@ -10,7 +10,13 @@ import { processPostResponseScripts } from './post-response-scripts'
 import { processPreRequestScripts } from './pre-request-scripts'
 import { extractRequestBody } from './request-body'
 import { DEFAULT_RESPONSE_DESCRIPTIONS, extractResponses } from './responses'
-import { extractPathFromUrl, extractPathParameterNames, extractServerObjectFromUrl, normalizePath } from './urls'
+import {
+  extractPathFromUrl,
+  extractPathParameterNames,
+  extractServerObjectFromUrl,
+  normalizePath,
+  preserveDeclaredPathVariableNames,
+} from './urls'
 
 type HttpMethods = 'get' | 'put' | 'post' | 'delete' | 'options' | 'head' | 'patch' | 'trace'
 
@@ -133,10 +139,9 @@ export function processItem(
 
   const url = typeof request === 'string' ? request : request.url
   const requestUrl = typeof url === 'string' ? url : (url?.raw ?? '')
+  const declaredPathVariableNames = typeof url === 'string' ? undefined : url?.variable?.map(({ key }) => key)
 
-  const path = extractPathFromUrl(requestUrl)
-
-  // Normalize path parameters from ':param' to '{param}'
+  const path = preserveDeclaredPathVariableNames(extractPathFromUrl(requestUrl), declaredPathVariableNames)
   const normalizedPath = normalizePath(path)
 
   // Extract server URL from request URL

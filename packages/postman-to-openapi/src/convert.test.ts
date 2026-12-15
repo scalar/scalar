@@ -1098,7 +1098,10 @@ describe('convert', () => {
           name: 'Batch get operations',
           request: {
             method: 'POST',
-            url: { raw: 'https://api.example.com/v1/operations:batchGet' },
+            url: {
+              raw: 'https://api.example.com/v1/operations:batchGet',
+              variable: [{ key: 'batchGet', value: 'unused' }],
+            },
           },
         },
         {
@@ -1106,8 +1109,8 @@ describe('convert', () => {
           request: {
             method: 'POST',
             url: {
-              raw: 'https://api.example.com/v1/jobs/:jobId:cancel',
-              variable: [{ key: 'jobId', value: '123' }],
+              raw: 'https://api.example.com/v1/jobs/{{jobId}}:cancel',
+              path: ['v1', 'jobs', '{{jobId}}:cancel'],
             },
           },
         },
@@ -1117,8 +1120,38 @@ describe('convert', () => {
     const result = convert(collection)
 
     expect(Object.keys(result.paths ?? {})).toEqual(['/v1/operations:batchGet', '/v1/jobs/{jobId}:cancel'])
+    expect(result.paths?.['/v1/operations:batchGet']?.post?.parameters ?? []).toEqual([])
     expect(result.paths?.['/v1/jobs/{jobId}:cancel']?.post?.parameters).toEqual([
       expect.objectContaining({ name: 'jobId', in: 'path', required: true }),
+    ])
+  })
+
+  it('preserves the full declared name of a colon-prefixed path variable', () => {
+    const collection: PostmanCollection = {
+      info: {
+        name: 'Test API',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [
+        {
+          name: 'Run job action',
+          request: {
+            method: 'POST',
+            url: {
+              raw: 'https://api.example.com/v1/jobs/:jobId:cancel',
+              path: ['v1', 'jobs', ':jobId:cancel'],
+              variable: [{ key: 'jobId:cancel', value: '123' }],
+            },
+          },
+        },
+      ],
+    }
+
+    const result = convert(collection)
+
+    expect(Object.keys(result.paths ?? {})).toEqual(['/v1/jobs/{jobId:cancel}'])
+    expect(result.paths?.['/v1/jobs/{jobId:cancel}']?.post?.parameters).toEqual([
+      expect.objectContaining({ name: 'jobId:cancel', in: 'path', required: true }),
     ])
   })
 
