@@ -2,7 +2,7 @@ import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { createNavigation, traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
 import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it, vi } from 'vitest'
-import { reactive, ref } from 'vue'
+import { effectScope, nextTick, reactive, ref } from 'vue'
 
 import { useSearchIndex } from './useSearchIndex'
 
@@ -41,6 +41,84 @@ describe('useSearchIndex', () => {
     open.value = true
     expect(results.value[0]?.item.title).toBe(title.value)
     expect(readDocument).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps queries typed while indexing and refreshes after edits', async () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    try {
+      const open = ref(false)
+      const properties = reactive<Record<string, SchemaObject>>({ orbitalMass: { type: 'string' } })
+      const document: OpenApiDocument = {
+        openapi: '3.1.0',
+        info: { title: 'Objects', version: '1.0.0' },
+        'x-scalar-original-document-hash': '',
+        paths: {
+          '/objects': {
+            get: {
+              summary: 'List objects',
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: { 'application/json': { schema: { type: 'object', properties } } },
+                },
+              },
+            },
+          },
+        },
+      }
+      document['x-scalar-navigation'] = createNavigation('test', document)
+      const readDocument = vi.fn(() => document)
+      const search = scope.run(() => useSearchIndex(readDocument, undefined, undefined, open, { chunkIndex: true }))!
+      expect(readDocument).not.toHaveBeenCalled()
+
+      open.value = true
+      await nextTick()
+      expect(search.pending.value).toBe(true)
+      search.query.value = 'orbitalMass'
+      expect(search.results.value).toStrictEqual([])
+      await vi.runAllTimersAsync()
+      expect(search.pending.value).toBe(false)
+      expect(search.results.value.map(({ item }) => item.title)).toStrictEqual(['List objects'])
+
+      open.value = false
+      await nextTick()
+      delete properties.orbitalMass
+      properties.orbitalRadius = { type: 'string' }
+      open.value = true
+      search.query.value = 'orbitalRadius'
+      await nextTick()
+      await vi.runAllTimersAsync()
+      expect(search.results.value.map(({ item }) => item.body)).toStrictEqual([['orbitalRadius']])
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
+  })
+
+  it('cancels the queued build when search closes', async () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    try {
+      const open = ref(true)
+      const document: OpenApiDocument = {
+        openapi: '3.1.0',
+        info: { title: 'Objects', version: '1.0.0' },
+        'x-scalar-original-document-hash': '',
+        get 'x-scalar-navigation'(): never {
+          throw new Error('A closed dialog must not walk navigation')
+        },
+      }
+      const search = scope.run(() => useSearchIndex(document, undefined, undefined, open, { chunkIndex: true }))!
+      open.value = false
+      await nextTick()
+      await vi.runAllTimersAsync()
+      expect(search.pending.value).toBe(false)
+      expect(search.results.value).toStrictEqual([])
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
   })
 
   it('finds fields reached through a shared schema after an in-place edit', () => {

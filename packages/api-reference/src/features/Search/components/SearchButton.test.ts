@@ -46,6 +46,7 @@ describe('SearchButton', () => {
   })
 
   it('reopens with updated suggestions without searching the previous query', async () => {
+    vi.useFakeTimers()
     const makeDocument = (title: string): OpenApiDocument => ({
       openapi: '3.2.0',
       info: { title: 'Pets', version: '1.0.0' },
@@ -66,11 +67,13 @@ describe('SearchButton', () => {
     onTestFinished(() => {
       wrapper.unmount()
       search.mockRestore()
+      vi.useRealTimers()
     })
 
     await wrapper.get('button').trigger('click')
     const input = wrapper.get<HTMLInputElement>('input[role="combobox"]')
     await input.setValue('Original overview')
+    await vi.runAllTimersAsync()
     expect(search).toHaveBeenCalledOnce()
     search.mockClear()
 
@@ -78,6 +81,7 @@ describe('SearchButton', () => {
     expect(wrapper.find('input[role="combobox"]').exists()).toBe(false)
     await wrapper.setProps({ document: makeDocument('Updated overview') })
     await wrapper.get('button').trigger('click')
+    await vi.runAllTimersAsync()
 
     expect(wrapper.get<HTMLInputElement>('input[role="combobox"]').element.value).toBe('')
     expect(wrapper.get('[role="option"]').text()).toContain('Updated overview')

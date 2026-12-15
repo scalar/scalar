@@ -127,7 +127,8 @@ function extractResponseExamples(responses: ResponsesObject | undefined, support
     .filter((value) => value.length > 0)
 }
 
-type CreateSearchIndexOptions = {
+/** Settings for a single search index build. */
+export type CreateSearchIndexOptions = {
   labels?: SearchIndexLabels
   modelsSectionLabel?: ModelsSectionLabel
 }
@@ -149,12 +150,12 @@ const DEFAULT_SEARCH_INDEX_LABELS = {
 } satisfies SearchIndexLabels
 
 /**
- * Create a search index from a list of entries.
+ * Walk the navigation in display order. A caller can advance through one slice at a time.
  */
-export function createSearchIndex(
+export function createSearchIndexBuild(
   document: SearchableDocument | undefined,
   options?: CreateSearchIndexOptions,
-): FuseData[] {
+): { index: FuseData[]; advance: (budgetMs?: number) => boolean } {
   const index: FuseData[] = []
   const openApiDocument = isOpenApiDocument(document) ? document : undefined
   const openApiVersion = openApiDocument?.openapi
@@ -168,9 +169,8 @@ export function createSearchIndex(
 
   const asyncApiEntries = new Set<string>()
 
-  /** Recursively processes entries and their children to build the search index. */
-  function processEntries(entriesToProcess: TraversedEntry[]): void {
-    entriesToProcess.forEach((entry) => {
+  function* processEntries(entriesToProcess: TraversedEntry[]): Generator<void> {
+    for (const entry of entriesToProcess) {
       if (isAsyncApiDocument(document) && entry.type.startsWith('asyncapi-')) {
         // Messages can appear under multiple operations. Keep their first rendered anchor, and
         // collapse repeated tag appearances without merging distinct channels sharing a message.
@@ -202,16 +202,37 @@ export function createSearchIndex(
         )
       }
 
-      // Recursively process children if they exist
+      yield
       if ('children' in entry && entry.children) {
-        processEntries(entry.children)
+        yield* processEntries(entry.children)
       }
-    })
+    }
   }
 
-  processEntries(document?.['x-scalar-navigation']?.children ?? [])
+  const entries = processEntries(document?.['x-scalar-navigation']?.children ?? [])
+  return {
+    index,
+    advance: (budgetMs = Number.POSITIVE_INFINITY) => {
+      const now = budgetMs === Number.POSITIVE_INFINITY ? undefined : performance.now.bind(performance)
+      const deadline = now ? now() + budgetMs : Number.POSITIVE_INFINITY
+      // Make progress even if the first entry takes longer than the slice.
+      let next = entries.next()
+      while (!next.done && (!now || now() < deadline)) {
+        next = entries.next()
+      }
+      return next.done === true
+    },
+  }
+}
 
-  return index
+/** Creates an entire search index synchronously. */
+export function createSearchIndex(
+  document: SearchableDocument | undefined,
+  options?: CreateSearchIndexOptions,
+): FuseData[] {
+  const build = createSearchIndexBuild(document, options)
+  build.advance()
+  return build.index
 }
 
 /**

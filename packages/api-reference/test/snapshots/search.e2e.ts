@@ -13,8 +13,15 @@ test(galaxy.title, async ({ page }) => {
     .getByRole('complementary', { name: /Sidebar/i })
     .getByRole('button', { name: /open search/i })
     .click()
+  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible()
   await expect(page).toHaveScreenshot('search.png')
 
   await page.getByRole('combobox', { name: 'Enter search query' }).fill('Get a token')
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('option', { name: /get a token/i })
+      .first(),
+  ).toBeVisible()
   await expect(page).toHaveScreenshot('search-filled.png')
 })
