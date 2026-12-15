@@ -38,6 +38,7 @@ const { query, results } = useSearchIndex(
     webhooks: translate('navigation.webhooks'),
     introduction: translate('navigation.introduction'),
   }),
+  () => props.modalState.open,
 )
 
 const selectedIndex = ref<number | undefined>(undefined)
@@ -47,7 +48,7 @@ watch(results, () => {
   selectedIndex.value = undefined
 })
 
-/** Clear the query value when the modal is opened */
+// Reset the query before the results watcher evaluates the newly enabled search.
 watch(
   () => props.modalState.open,
   (open) => {
@@ -55,6 +56,7 @@ watch(
       query.value = ''
     }
   },
+  { flush: 'sync' },
 )
 
 /** Keyboard navigation */
