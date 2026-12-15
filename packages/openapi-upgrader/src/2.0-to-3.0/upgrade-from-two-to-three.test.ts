@@ -508,6 +508,37 @@ describe('upgradeFromTwoToThree', () => {
     })
   })
 
+  it.each([
+    { declared: ['invalid'], override: undefined, expected: { 'application/json': { schema: { type: 'string' } } } },
+    { declared: ['text/csv'], override: ['invalid'], expected: { 'text/csv': { schema: { type: 'string' } } } },
+    { declared: ['text/csv'], override: [], expected: { 'application/json': { schema: { type: 'string' } } } },
+  ])(
+    'upgrades schemas with media types $declared and operation override $override',
+    ({ declared, override, expected }) => {
+      const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+        swagger: '2.0',
+        consumes: declared,
+        produces: declared,
+        paths: {
+          '/export': {
+            post: {
+              consumes: override,
+              produces: override,
+              parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+              responses: { '200': { description: 'Export', schema: { type: 'string' } } },
+            },
+          },
+        },
+      })
+
+      expect(result.paths?.['/export']?.post?.requestBody).toStrictEqual({ content: expected })
+      expect(result.paths?.['/export']?.post?.responses?.['200']).toStrictEqual({
+        description: 'Export',
+        content: expected,
+      })
+    },
+  )
+
   it('falls back to the global media types when operation produces is malformed', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

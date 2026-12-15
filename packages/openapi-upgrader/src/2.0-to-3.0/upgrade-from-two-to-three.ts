@@ -11,15 +11,13 @@ import { isInsideDataValue, isInsideExtension } from '@/helpers/is-inside-data-v
 import { setOwn } from '@/helpers/set-own'
 import { traverse } from '@/helpers/traverse'
 
-import { filterDeclaredMediaTypes } from './filter-declared-media-types'
 import { migrateDiscriminatorMappings } from './migrate-discriminator-mappings'
+import { DEFAULT_MEDIA_TYPE, getSchemaMediaTypes, resolveDeclaredMediaTypes } from './resolve-declared-media-types'
 
 type XExampleExtensions = {
   xExample: unknown
   xExamples: unknown
 }
-
-const DEFAULT_MEDIA_TYPE = 'application/json'
 
 /** Extracts and removes x-example and x-examples extensions from an object */
 function extractXExampleExtensions(obj: Record<string, unknown>): XExampleExtensions {
@@ -274,8 +272,8 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
     return schema
   })
 
-  const globalConsumes = Array.isArray(document.consumes) ? document.consumes : [DEFAULT_MEDIA_TYPE]
-  const globalProduces = Array.isArray(document.produces) ? document.produces : [DEFAULT_MEDIA_TYPE]
+  const globalConsumes = resolveDeclaredMediaTypes(document.consumes)
+  const globalProduces = resolveDeclaredMediaTypes(document.produces)
   // Keep the source fields and examples for operation-specific media types and combined forms.
   const sharedBodyParameters = new Map<string, OpenAPIV2.ParameterObject>()
 
@@ -467,7 +465,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
             if (operationParameters.length || inheritedParameters.length) {
               const migrationResult = migrateParameters(
                 [...structuredClone(inheritedParameters), ...operationParameters],
-                Array.isArray(operationItem.consumes) ? operationItem.consumes : globalConsumes,
+                resolveDeclaredMediaTypes(operationItem.consumes, globalConsumes),
                 sharedBodyParameters,
                 globalConsumes,
               )
@@ -483,7 +481,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
 
             // Responses
             if (operationItem.responses) {
-              const produces = Array.isArray(operationItem.produces) ? operationItem.produces : globalProduces
+              const produces = resolveDeclaredMediaTypes(operationItem.produces, globalProduces)
               const sourceOperation = own(own(sourcePaths, path), methodOrParameters)
               const sourceResponses = own(sourceOperation, 'responses')
               for (const status in operationItem.responses) {
@@ -508,9 +506,10 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
   }
 
   for (const [name, variant] of sharedResponseResolver?.variants ?? []) {
-    migratedResponses[name] = transformResponseObject(structuredClone(variant.response), [
-      ...variant.produces,
-    ]) as OpenAPIV3.ResponseObject
+    migratedResponses[name] = transformResponseObject(
+      structuredClone(variant.response),
+      variant.produces,
+    ) as OpenAPIV3.ResponseObject
   }
 
   // Upgrade securityDefinitions
@@ -889,7 +888,7 @@ type ParameterMigrationResult = {
 /** Convert a 2.0 body parameter in place using the owning operation's effective request media types. */
 export function migrateBodyParameter(
   bodyParameter: OpenAPIV2.ParameterObject,
-  consumes: string[],
+  consumes: readonly string[],
 ): OpenAPIV3.RequestBodyObject {
   // Extract x-example and x-examples before deleting other properties
   // @see https://redocly.com/docs-legacy/api-reference-docs/specification-extensions/x-examples
@@ -903,7 +902,7 @@ export function migrateBodyParameter(
 
   const { content: authoredContent, ...bodyFields } = requestBody
   const content = isObject(authoredContent) ? authoredContent : {}
-  const mediaTypes = filterDeclaredMediaTypes(consumes)
+  const mediaTypes = getSchemaMediaTypes(consumes)
 
   for (const type of mediaTypes) {
     const mediaEntry: OpenAPIV3.MediaTypeObject = { schema }
@@ -945,7 +944,7 @@ export function migrateBodyParameter(
 /** Combine 2.0 form parameters without modifying them, using the effective request media types. */
 export function migrateFormDataParameter(
   parameters: OpenAPIV2.ParameterObject[],
-  consumes: string[] | undefined = ['multipart/form-data'],
+  consumes: readonly string[] = ['multipart/form-data'],
 ): OpenAPIV3.RequestBodyObject {
   const requestBodyObject: OpenAPIV3.RequestBodyObject = {
     content: {},
@@ -1157,10 +1156,10 @@ export const createSharedResponseResolver = ({
         break
       }
       const operation = own(own(paths, name), method)
-      const operationProduces = own(operation, 'produces')
+      const operationProduces = resolveDeclaredMediaTypes(own(operation, 'produces'), globalProduces)
       const response = own(own(operation, 'responses'), status)
       const next = own(response, '$ref')
-      aliases.set(current, Array.isArray(operationProduces) && !isObjectEqual(operationProduces, globalProduces))
+      aliases.set(current, !isObjectEqual(operationProduces, globalProduces))
       if (typeof next !== 'string') {
         break
       }
@@ -1219,9 +1218,9 @@ const isRequestBodyParameter = (parameter: SwaggerParameter): parameter is OpenA
 
 function migrateParameters(
   parameters: SwaggerParameter[],
-  consumes: string[],
+  consumes: readonly string[],
   sharedBodyParameters: ReadonlyMap<string, OpenAPIV2.ParameterObject>,
-  globalConsumes: string[],
+  globalConsumes: readonly string[],
 ): ParameterMigrationResult {
   const resolvedParameters = parameters.map((parameter) => ({
     original: parameter,
@@ -1273,19 +1272,18 @@ function migrateParameters(
 }
 
 /** Convert a 2.0 response in place using the owning operation's effective response media types. */
-export const transformResponseObject = (responseObj: UnknownObject, produces: string[]): UnknownObject => {
+export const transformResponseObject = (responseObj: UnknownObject, produces: readonly string[]): UnknownObject => {
   if (typeof responseObj.$ref === 'string') {
     return responseObj
   }
 
-  const mediaTypes = filterDeclaredMediaTypes(produces)
   const authoredContent = getOwnEntry(responseObj, 'content')
   const content = isObject(authoredContent) ? authoredContent : {}
 
   if (responseObj.schema) {
     migrateSchema(responseObj.schema)
     responseObj.content = content
-    for (const type of mediaTypes) {
+    for (const type of getSchemaMediaTypes(produces)) {
       setOwn(content, type, { schema: responseObj.schema })
     }
     delete responseObj.schema
@@ -1294,9 +1292,9 @@ export const transformResponseObject = (responseObj: UnknownObject, produces: st
   const responseExamples = getOwnEntry(responseObj, 'examples')
   if (isObjectLike(responseExamples)) {
     responseObj.content = content
-    const defaultMediaType = mediaTypes[0] ?? DEFAULT_MEDIA_TYPE
+    const defaultMediaType = produces[0] ?? DEFAULT_MEDIA_TYPE
     for (const [key, exampleValue] of Object.entries(responseExamples)) {
-      const isMediaType = isMediaTypeKey(key, mediaTypes)
+      const isMediaType = isMediaTypeKey(key, produces)
       const mediaType = isMediaType ? key : defaultMediaType
       const existingEntry = getOwnEntry(content, mediaType)
       const mediaEntry = isObject(existingEntry) ? existingEntry : {}

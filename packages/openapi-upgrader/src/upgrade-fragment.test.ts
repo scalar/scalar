@@ -41,6 +41,25 @@ describe('upgrade-fragment', () => {
     expect(result.locations).toStrictEqual([{ source: ['schema'], output: ['content', 'text/csv', 'schema'] }])
   })
 
+  it.each([
+    { kind: 'response', fields: { description: 'Export' }, outputFields: { description: 'Export' } },
+    { kind: 'request-body', fields: { in: 'body', name: 'data' }, outputFields: {} },
+  ] as const)(
+    'maps a Swagger $kind schema to JSON when every declared media type is invalid',
+    async ({ kind, fields, outputFields }) => {
+      const schema = { type: 'string' }
+      const result = await upgradeFragment(
+        { ...fields, schema },
+        { from: '2.0', to: '3.1', kind, consumes: ['invalid'], produces: ['invalid'] },
+      )
+
+      expect(result.value).toStrictEqual({ ...outputFields, content: { 'application/json': { schema } } })
+      expect(result.locations).toStrictEqual([
+        { source: ['schema'], output: ['content', 'application/json', 'schema'] },
+      ])
+    },
+  )
+
   it('retains the response schema location for a valid declared media type without a schema', async () => {
     const result = await upgradeFragment(
       { description: 'Export' },
@@ -473,6 +492,40 @@ describe('upgrade-fragment', () => {
       (result.value as { paths: Record<string, { get: { responses: unknown } }> }).paths['/pets']?.get.responses,
     ).toStrictEqual({
       '200': { description: 'OK', content: { 'application/xml': { schema: { type: 'string' } } } },
+    })
+  })
+
+  it('inherits document media types in fragment contexts when operation declarations are invalid', async () => {
+    const result = await upgradeFragment(
+      {
+        swagger: '2.0',
+        consumes: ['text/csv'],
+        produces: ['application/xml'],
+        paths: {
+          '/export': {
+            post: {
+              consumes: ['invalid'],
+              produces: ['invalid'],
+              parameters: [{ in: 'body', name: 'data', schema: { type: 'string' } }],
+              responses: { '200': { description: 'Export', schema: { type: 'string' } } },
+            },
+          },
+        },
+      },
+      { from: '2.0', to: '3.1', kind: 'document' },
+    )
+
+    expect(result.contexts).toStrictEqual([
+      { path: [], consumes: ['text/csv'], produces: ['application/xml'] },
+      { path: ['paths', '/export', 'post'], consumes: ['text/csv'], produces: ['application/xml'] },
+    ])
+    expect(result.locations).toContainEqual({
+      source: ['paths', '/export', 'post', 'parameters', '0', 'schema'],
+      output: ['paths', '/export', 'post', 'requestBody', 'content', 'text/csv', 'schema'],
+    })
+    expect(result.locations).toContainEqual({
+      source: ['paths', '/export', 'post', 'responses', '200', 'schema'],
+      output: ['paths', '/export', 'post', 'responses', '200', 'content', 'application/xml', 'schema'],
     })
   })
 
