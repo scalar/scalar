@@ -10,8 +10,9 @@ import type {
   RequestBodyTypeOption,
 } from '../helpers/request-body-types'
 
-const { field, label } = defineProps<{
+const { field, inline, label } = defineProps<{
   field: RequestBodyTypeField
+  inline?: boolean
   label: string
 }>()
 
@@ -48,7 +49,17 @@ const filterOptions = (
     :placeholder="translate('apiClient.requestBody.searchTypes')"
     teleport
     @update:modelValue="(option) => option && emit('select', option)">
+    <button
+      v-if="inline"
+      :aria-label="`${translate('apiClient.requestBody.selectType')} · ${label}`"
+      class="text-c-2 hover:text-c-1 ml-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded align-middle"
+      :data-request-body-type="field.key"
+      :title="`${translate('apiClient.requestBody.selectType')} · ${label}`"
+      type="button">
+      <ScalarIconCaretDown class="size-3" />
+    </button>
     <ScalarButton
+      v-else
       class="h-7 min-w-0 gap-1.5 px-1.5"
       :data-request-body-type="field.key"
       size="sm"
@@ -64,18 +75,20 @@ const filterOptions = (
       <ScalarIconCaretDown class="text-c-2 size-3 shrink-0" />
     </ScalarButton>
     <template #option="{ option, selected }">
-      <span class="flex min-w-0 flex-1 items-center gap-2">
-        <span class="min-w-0 truncate">{{ option.label }}</span>
+      <span
+        class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,45%)_auto] items-center gap-2">
+        <span
+          class="min-w-0 truncate"
+          :class="{ 'col-span-2': option.label === option.id }">
+          {{ option.label }}
+        </span>
         <code
           v-if="option.label !== option.id"
-          class="text-c-2 font-code ml-auto min-w-0 truncate text-xs">
+          class="text-c-2 font-code col-start-2 min-w-0 truncate text-xs">
           {{ option.id }}
         </code>
         <ScalarIconCheck
-          :class="[
-            'text-c-2 ml-auto size-3 shrink-0',
-            { invisible: !selected },
-          ]" />
+          :class="['text-c-2 col-start-3 size-3', { invisible: !selected }]" />
       </span>
     </template>
     <template #search-end>
@@ -92,7 +105,7 @@ const filterOptions = (
 
 <style>
 /* The combo is teleported out of the editor. Leave room for schema titles and discriminator values. */
-[id^='headlessui-popover-panel']:has(.request-body-type-count) {
+.scalar-app [id^='headlessui-popover-panel']:has(.request-body-type-count) {
   width: min(390px, calc(100dvw - 32px));
 }
 

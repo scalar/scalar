@@ -84,7 +84,7 @@ describe('RequestBody', () => {
     ],
   }
 
-  it('preserves the original request body until a user confirms replacing it', async () => {
+  it('confirms and undoes changes from the inline root type picker', async () => {
     const original = { type: 'debit', debitNumber: 'edited' }
     const body = (value: string | Record<string, unknown>): RequestBodyObject => ({
       content: { 'application/json': { schema: cardSchema, example: value } },
@@ -94,7 +94,7 @@ describe('RequestBody', () => {
       attachTo: document.body,
     })
     const chooseCredit = async (): Promise<void> => {
-      await wrapper.get('button[data-request-body-type]').trigger('click')
+      await wrapper.get('.cm-body-type').trigger('click')
       await flushPromises()
       const search = document.querySelector<HTMLInputElement>(
         'input[role="combobox"][aria-label="Search by name or type…"]',
@@ -109,7 +109,9 @@ describe('RequestBody', () => {
     }
 
     try {
-      expect(wrapper.findAll('button').some((button) => button.text().includes('Body type'))).toBe(true)
+      await flushPromises()
+      expect(wrapper.findAll('button[data-request-body-type]')).toHaveLength(1)
+      expect(wrapper.get('button[data-request-body-type]').attributes('aria-label')).toBe('Select type · type')
       await chooseCredit()
       expect(wrapper.emitted('update:value')).toBeUndefined()
       await wrapper.get('dialog button[autofocus]').trigger('click')
@@ -129,6 +131,89 @@ describe('RequestBody', () => {
       await wrapper.get('button[aria-label="Undo type change"]').trigger('click')
       await flushPromises()
       expect(wrapper.emitted('update:value')?.at(-1)).toStrictEqual([
+        { contentType: 'application/json', payload: JSON.stringify(original, null, 2), immediate: true },
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps a toolbar picker when the root discriminator is missing from the JSON', async () => {
+    const wrapper = mount(RequestBody, {
+      props: {
+        ...defaultProps,
+        requestBody: {
+          content: { 'application/json': { schema: cardSchema, example: { debitNumber: '123' } } },
+        },
+      },
+      attachTo: document.body,
+    })
+
+    try {
+      await flushPromises()
+      expect(wrapper.findAll('button[data-request-body-type]')).toHaveLength(1)
+      expect(wrapper.get('button[data-request-body-type]').text()).toContain('Body type')
+      await wrapper.get('button[data-request-body-type]').trigger('click')
+      await flushPromises()
+      const search = document.querySelector<HTMLInputElement>(
+        'input[role="combobox"][aria-label="Search by name or type…"]',
+      )
+      assert(search)
+      expect(document.activeElement).toBe(search)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('opens the picker from a discriminator in a specific array item', async () => {
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: { payments: { type: 'array', items: cardSchema }, type: { type: 'string' } },
+    }
+    const original = {
+      type: 'unrelated',
+      payments: [
+        { type: 'debit', debitNumber: '123' },
+        { type: 'debit', debitNumber: '123' },
+      ],
+    }
+    const body = (example: unknown): RequestBodyObject => ({
+      content: { 'application/json': { schema, example } },
+    })
+    const wrapper = mount(RequestBody, {
+      props: { ...defaultProps, operationKey: 'cards', requestBody: body(original) },
+      attachTo: document.body,
+    })
+
+    try {
+      await flushPromises()
+      expect(wrapper.findAll('.cm-body-type').map((field) => field.text())).toEqual([
+        '"type": "debit"',
+        '"type": "debit"',
+      ])
+      const [, secondType] = wrapper.findAll('.cm-body-type')
+      assert(secondType)
+      await secondType.trigger('click')
+      await flushPromises()
+      const search = document.querySelector<HTMLInputElement>('input[role="combobox"]')
+      assert(search)
+      expect(document.activeElement).toBe(search)
+      search.value = 'credit'
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+
+      const update = wrapper.emitted('update:value')?.[0]?.[0] as { payload: string }
+      expect(JSON.parse(update.payload)).toEqual({
+        ...original,
+        payments: [original.payments[0], { type: 'credit', creditNumber: '456' }],
+      })
+
+      await wrapper.setProps({ requestBody: body(update.payload) })
+      await wrapper.get('button[aria-label="Undo type change"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.emitted('update:value')?.at(-1)).toEqual([
         { contentType: 'application/json', payload: JSON.stringify(original, null, 2), immediate: true },
       ])
     } finally {

@@ -10,6 +10,7 @@ import { ScalarListbox } from '@scalar/components/listbox'
 import { CONTENT_TYPES } from '@scalar/helpers/http/content-types'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { objectEntries } from '@scalar/helpers/object/object-entries'
 import {
@@ -37,7 +38,15 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  ref,
+  shallowReactive,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { useFileDialog } from '@/hooks/use-file-dialog'
 import RequestBodyForm from '@/v2/blocks/request-block/components/RequestBodyForm.vue'
@@ -50,6 +59,10 @@ import {
   getFormBodyRows,
   getFormBodyValue,
 } from '@/v2/blocks/request-block/helpers/get-form-body-rows'
+import {
+  inlineRequestBodyTypes,
+  type InlineBodyTypeField,
+} from '@/v2/blocks/request-block/helpers/inline-request-body-types'
 import {
   parseMultipartBody,
   type MultipartBodyValue,
@@ -377,6 +390,50 @@ const {
     }),
 )
 
+const typeFields = computed(() => [
+  ...(rootType.value ? [rootType.value] : []),
+  ...nestedTypes.value,
+])
+const typeFieldsByKey = computed(
+  () => new Map(typeFields.value.map((field) => [field.key, field])),
+)
+const inlineTargets = shallowReactive(new Map<string, HTMLElement>())
+// Keep the extension mounted across normal edits and option label changes.
+const inlineFields = computed<InlineBodyTypeField[]>((previous) => {
+  const fields = typeFields.value.map(({ key, path, propertyName }) => ({
+    key,
+    path,
+    propertyName,
+  }))
+  return previous && isObjectEqual(previous, fields) ? previous : fields
+})
+const inlineExtensions = computed(() =>
+  inlineFields.value.length
+    ? [
+        inlineRequestBodyTypes(
+          inlineFields.value,
+          (key, element, mounted) => {
+            if (mounted) {
+              inlineTargets.set(key, element)
+            } else if (inlineTargets.get(key) === element) {
+              inlineTargets.delete(key)
+            }
+          },
+          (key) => inlineTargets.get(key)?.querySelector('button')?.click(),
+        ),
+      ]
+    : [],
+)
+const rawFallbackTypes = computed(() =>
+  nestedTypes.value.filter(({ key }) => !inlineTargets.has(key)),
+)
+const inlinePickers = computed(() =>
+  Array.from(inlineTargets).flatMap(([key, target]) => {
+    const field = typeFieldsByKey.value.get(key)
+    return field ? [{ field, target }] : []
+  }),
+)
+
 const pendingFieldName = computed(
   () => nestedTypes.value.find(({ key }) => key === pending.value?.key)?.name,
 )
@@ -394,6 +451,11 @@ const handleUndoType = async (): Promise<void> => {
   await nextTick()
   const section = bodySection.value?.$el
   if (section instanceof Element) {
+    const inlinePicker = inlineTargets.get(key)?.querySelector('button')
+    if (inlinePicker) {
+      inlinePicker.focus()
+      return
+    }
     const pickers = section.querySelectorAll<HTMLButtonElement>(
       '[data-request-body-type]',
     )
@@ -534,6 +596,14 @@ const showBodyViewToggle = computed(
 /** Selected body view, seeded from the document default (raw unless configured) */
 const bodyView = ref<'form' | 'raw' | 'schema'>(defaultView)
 
+/** The root picker needs a toolbar fallback when it has no attribute to anchor to. */
+const toolbarType = computed(() =>
+  rootType.value &&
+  (bodyView.value !== 'raw' || !inlineTargets.has(rootType.value.key))
+    ? rootType.value
+    : undefined,
+)
+
 /** Schema inspection is available for every media type with a schema, independently of its example. */
 const isSchemaViewAvailable = computed(
   () => selectedContentType.value !== 'none' && bodySchema.value !== undefined,
@@ -601,14 +671,15 @@ const canGenerateExample = computed(() =>
           </ScalarButton>
         </ScalarListbox>
         <div
-          v-if="rootType || canUndo"
+          v-if="toolbarType || canUndo"
           class="flex min-w-0 flex-1 items-center gap-1">
           <RequestBodyTypePicker
-            v-if="rootType"
-            :field="rootType"
+            v-if="toolbarType"
+            :field="toolbarType"
             :label="translate('apiClient.requestBody.bodyType')"
             @select="
-              (option) => rootType && select({ key: rootType.key, option })
+              (option) =>
+                toolbarType && select({ key: toolbarType.key, option })
             " />
           <ScalarButton
             v-if="canUndo"
@@ -796,10 +867,10 @@ const canGenerateExample = computed(() =>
           <!-- Editable raw body with a copy button revealed on hover/focus -->
           <template v-else>
             <div
-              v-if="nestedTypes.length"
+              v-if="rawFallbackTypes.length"
               class="flex flex-wrap gap-1 border-t px-2 py-1">
               <RequestBodyTypePicker
-                v-for="field in nestedTypes"
+                v-for="field in rawFallbackTypes"
                 :key="field.key"
                 :field
                 :label="field.name"
@@ -811,6 +882,7 @@ const canGenerateExample = computed(() =>
                 class="px-3"
                 content=""
                 :environment="environment"
+                :extensions="inlineExtensions"
                 :language="selectedLanguage"
                 lineNumbers
                 lint
@@ -823,6 +895,18 @@ const canGenerateExample = computed(() =>
                       contentType: selectedContentType,
                     })
                 " />
+              <Teleport
+                v-for="{ field, target } in inlinePickers"
+                :key="field.key"
+                :to="target">
+                <RequestBodyTypePicker
+                  :field
+                  inline
+                  :label="
+                    [field.name, field.propertyName].filter(Boolean).join('.')
+                  "
+                  @select="(option) => select({ key: field.key, option })" />
+              </Teleport>
               <ScalarCodeBlockCopy
                 v-if="bodyValue"
                 class="absolute top-1.5 right-1.5"
