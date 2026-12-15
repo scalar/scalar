@@ -28,6 +28,19 @@ const createStore = async (): Promise<ReturnType<typeof createWorkspaceStore>> =
             summary: 'List users',
             responses: { '200': { description: 'The users' } },
           },
+          post: {
+            requestBody: {
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/CreateUserRequest' } },
+              },
+            },
+            responses: { '201': { description: 'User created' } },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          CreateUserRequest: { type: 'object', properties: { email: { type: 'string' } } },
         },
       },
     },
@@ -76,6 +89,18 @@ describe('Operation', () => {
     await flushPromises()
 
     expect(methodColor(wrapper)).not.toBe(light)
+    wrapper.unmount()
+  })
+
+  it('shows the request body model as plain text in a standalone operation', async () => {
+    const wrapper = mount(Operation, {
+      props: { store: await createStore(), path: '/users', method: 'post', headingLevel: 2 },
+    })
+    await flushPromises()
+
+    const heading = wrapper.get('[role="group"][aria-label="Request Body"] h3')
+    expect(heading.text()).toMatch(/^Body\s+CreateUserRequest$/)
+    expect(heading.find('button, a[href], [role="button"], [role="link"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
