@@ -92,10 +92,7 @@ type Raw = {
 }
 
 export type RequestBody =
-  | FormData
-  | UrlEncoded
-  | Raw
-  | { mode: 'multipart'; contentType: string; value: MultipartPart[] }
+  FormData | UrlEncoded | Raw | { mode: 'multipart'; contentType: string; value: MultipartPart[] }
 
 const getMultipartEncodingContentType = (requestBody: RequestBodyObject, bodyContentType: string, fieldName: string) =>
   requestBody.content[bodyContentType]?.encoding?.[fieldName]?.contentType

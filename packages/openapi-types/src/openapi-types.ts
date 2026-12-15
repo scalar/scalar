@@ -23,10 +23,7 @@ export namespace OpenAPI {
   //   'x-foobar': Foobar
   // }>
   export type Document<T extends AnyOtherAttribute = {}> =
-    | OpenAPIV2.Document<T>
-    | OpenAPIV3.Document<T>
-    | OpenAPIV3_1.Document<T>
-    | OpenAPIV3_2.Document<T>
+    OpenAPIV2.Document<T> | OpenAPIV3.Document<T> | OpenAPIV3_1.Document<T> | OpenAPIV3_2.Document<T>
 
   export type Operation<T = {}> =
     | OpenAPIV2.OperationObject<T>
@@ -42,16 +39,10 @@ export namespace OpenAPI {
   }
 
   export type ResponseObject =
-    | OpenAPIV2.ResponseObject
-    | OpenAPIV3.ResponseObject
-    | OpenAPIV3_1.ResponseObject
-    | OpenAPIV3_2.ResponseObject
+    OpenAPIV2.ResponseObject | OpenAPIV3.ResponseObject | OpenAPIV3_1.ResponseObject | OpenAPIV3_2.ResponseObject
 
   export type HeaderObject =
-    | OpenAPIV2.HeaderObject
-    | OpenAPIV3.HeaderObject
-    | OpenAPIV3_1.HeaderObject
-    | OpenAPIV3_2.HeaderObject
+    OpenAPIV2.HeaderObject | OpenAPIV3.HeaderObject | OpenAPIV3_1.HeaderObject | OpenAPIV3_2.HeaderObject
 
   export type Parameter =
     | OpenAPIV3_2.ReferenceObject
@@ -70,22 +61,13 @@ export namespace OpenAPI {
     | (OpenAPIV2.ReferenceObject | OpenAPIV2.Parameter)[]
 
   export type ExampleObject =
-    | OpenAPIV2.ExampleObject
-    | OpenAPIV3.ExampleObject
-    | OpenAPIV3_1.ExampleObject
-    | OpenAPIV3_2.ExampleObject
+    OpenAPIV2.ExampleObject | OpenAPIV3.ExampleObject | OpenAPIV3_1.ExampleObject | OpenAPIV3_2.ExampleObject
 
   export type SchemaObject =
-    | OpenAPIV2.SchemaObject
-    | OpenAPIV3.SchemaObject
-    | OpenAPIV3_1.SchemaObject
-    | OpenAPIV3_2.SchemaObject
+    OpenAPIV2.SchemaObject | OpenAPIV3.SchemaObject | OpenAPIV3_1.SchemaObject | OpenAPIV3_2.SchemaObject
 
   export type HttpMethod =
-    | OpenAPIV2.HttpMethods
-    | OpenAPIV3.HttpMethods
-    | OpenAPIV3_1.HttpMethods
-    | OpenAPIV3_2.HttpMethods
+    OpenAPIV2.HttpMethods | OpenAPIV3.HttpMethods | OpenAPIV3_1.HttpMethods | OpenAPIV3_2.HttpMethods
 }
 
 // biome-ignore lint/style/noNamespace: We want it to be a module here.
@@ -683,13 +665,7 @@ export namespace OpenAPIV3 {
   export type HeaderObject = {} & ParameterBaseObject
 
   export type ParameterStyle =
-    | 'matrix'
-    | 'label'
-    | 'form'
-    | 'simple'
-    | 'spaceDelimited'
-    | 'pipeDelimited'
-    | 'deepObject'
+    'matrix' | 'label' | 'form' | 'simple' | 'spaceDelimited' | 'pipeDelimited' | 'deepObject'
 
   export type ParameterBaseObject = {
     description?: string
@@ -847,10 +823,7 @@ export namespace OpenAPIV3 {
   }
 
   export type SecuritySchemeObject =
-    | HttpSecurityScheme
-    | ApiKeySecurityScheme
-    | OAuth2SecurityScheme
-    | OpenIdSecurityScheme
+    HttpSecurityScheme | ApiKeySecurityScheme | OAuth2SecurityScheme | OpenIdSecurityScheme
 
   export type HttpSecurityScheme = {
     type?: 'http'

@@ -10,7 +10,4 @@ import type { OpenIdConnectSecuritySchemeObject } from './open-id-connect-securi
  * @see {@link https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.4.md#security-scheme-object}
  */
 export type SecuritySchemeObject =
-  | ApiKeySecuritySchemeObject
-  | HttpSecuritySchemeObject
-  | Oauth2SecuritySchemeObject
-  | OpenIdConnectSecuritySchemeObject
+  ApiKeySecuritySchemeObject | HttpSecuritySchemeObject | Oauth2SecuritySchemeObject | OpenIdConnectSecuritySchemeObject

@@ -155,12 +155,5 @@ export type MultiTypeObject = SharedProperties & {
 }
 /** An OpenAPI Schema Object, including boolean schemas and JSON Schema keywords. */
 export type SchemaObject =
-  | boolean
-  | UntypedObject
-  | OtherTypes
-  | NumericObject
-  | StringObject
-  | ObjectObject
-  | ArrayObject
-  | MultiTypeObject
+  boolean | UntypedObject | OtherTypes | NumericObject | StringObject | ObjectObject | ArrayObject | MultiTypeObject
 export {}

@@ -21,15 +21,7 @@ import { applyChangesToDocument, getNullableComposition } from './3.0-to-3.1/upg
 
 /** The OpenAPI object a reference expects, independent of its storage location. */
 export type FragmentKind =
-  | 'document'
-  | 'schema'
-  | 'parameter'
-  | 'header'
-  | 'response'
-  | 'path-item'
-  | 'operation'
-  | 'request-body'
-  | 'callback'
+  'document' | 'schema' | 'parameter' | 'header' | 'response' | 'path-item' | 'operation' | 'request-body' | 'callback'
 
 /** Original and converted JSON Pointer segments, relative to the fragment root.
  * Apply the longest source prefix to authored pointers; the first output is canonical when media types copy a schema.

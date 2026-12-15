@@ -106,12 +106,7 @@ const logout = () => {
  *   with our `teamUid`.
  */
 type RefreshTokensError =
-  | 'no-refresh-token'
-  | 'unauthorized'
-  | 'server-error'
-  | 'invalid-response'
-  | 'network-error'
-  | 'lock-busy'
+  'no-refresh-token' | 'unauthorized' | 'server-error' | 'invalid-response' | 'network-error' | 'lock-busy'
 
 type RefreshTokensResult = Result<AccessTokenPayload, RefreshTokensError>
 

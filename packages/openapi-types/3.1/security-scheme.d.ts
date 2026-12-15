@@ -12,9 +12,4 @@ import type { TypeOidcObject } from './type-oidc.js'
  * @see {@link https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.2.md#security-scheme-object}
  */
 export type SecuritySchemeObject =
-  | TypeApikeyObject
-  | TypeHttpObject
-  | TypeHttpBearerObject
-  | TypeMutualTlsObject
-  | TypeOauth2Object
-  | TypeOidcObject
+  TypeApikeyObject | TypeHttpObject | TypeHttpBearerObject | TypeMutualTlsObject | TypeOauth2Object | TypeOidcObject

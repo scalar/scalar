@@ -95,7 +95,4 @@ export type SandboxDoneMessage = {
 }
 
 export type SandboxOutboundMessage =
-  | SandboxReadyMessage
-  | SandboxTestResultsMessage
-  | SandboxConsoleMessage
-  | SandboxDoneMessage
+  SandboxReadyMessage | SandboxTestResultsMessage | SandboxConsoleMessage | SandboxDoneMessage

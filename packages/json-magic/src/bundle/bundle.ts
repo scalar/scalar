@@ -58,8 +58,7 @@ export function isLocalRef(value: string): boolean {
 
 /** The loaded content and the final HTTP URL when the request followed a redirect. */
 export type ResolveResult =
-  | { ok: true; data: unknown; raw: string; retrievalUrl?: string }
-  | { ok: false; status?: number }
+  { ok: true; data: unknown; raw: string; retrievalUrl?: string } | { ok: false; status?: number }
 
 /**
  * Resolves a string by finding and executing the appropriate plugin.

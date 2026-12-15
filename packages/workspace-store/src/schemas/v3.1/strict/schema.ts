@@ -521,11 +521,5 @@ export const SchemaObjectSchemaDefinition = Type.Union([
 ])
 
 export type SchemaObject =
-  | _InternalType
-  | OtherTypes
-  | MultiTypeObject
-  | NumericObject
-  | StringObject
-  | ObjectObject
-  | ArrayObject
+  _InternalType | OtherTypes | MultiTypeObject | NumericObject | StringObject | ObjectObject | ArrayObject
 export type MaybeRefSchemaObject = SchemaReferenceType<SchemaObject>

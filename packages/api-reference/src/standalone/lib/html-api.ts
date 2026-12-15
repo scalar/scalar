@@ -82,8 +82,7 @@ export const releaseUnusedStyles = (doc: Document = document): void => {
 }
 
 type DataAttributeConfiguration =
-  | ApiReferenceConfigurationWithSource
-  | Partial<ApiReferenceConfigurationWithMultipleSources>
+  ApiReferenceConfigurationWithSource | Partial<ApiReferenceConfigurationWithMultipleSources>
 
 /**
  * Reading the configuration from the data-attributes.
