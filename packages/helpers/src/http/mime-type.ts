@@ -59,7 +59,10 @@ const parseParameter = (entry: string): [string, string] | null => {
 }
 
 const parseEssence = (value: string): { essence: string; type: string; subtype: string } => {
-  const [rawType = '', rawSubtype = ''] = value.split('/', 2)
+  // Keep the entire subtype so token validation catches any extra slash.
+  const separator = value.indexOf('/')
+  const rawType = separator === -1 ? '' : value.slice(0, separator)
+  const rawSubtype = value.slice(separator + 1)
   const type = rawType.trim().toLowerCase()
   const subtype = rawSubtype.trim().toLowerCase()
 

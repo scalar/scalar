@@ -24,6 +24,12 @@ describe('mime-type', () => {
     expect(mimeType.essence).toBe('text/plain')
   })
 
+  it('rejects extra slashes in the essence without rejecting slashes in parameters', () => {
+    expect(parseMimeType('application/json/extra').essence).toBe('text/plain')
+    expect(parseMimeType('image/png/').essence).toBe('text/plain')
+    expect(parseMimeType('application/json; profile="https://example.org/v1"').essence).toBe('application/json')
+  })
+
   it('normalizes bare essence values', () => {
     const mimeType = parseMimeType('Application/Json')
 
