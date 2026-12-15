@@ -5,6 +5,7 @@ import { getExampleFromSchema } from '@scalar/workspace-store/request-example'
 import { resolve } from '@scalar/workspace-store/resolve'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { MaybeRefSchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
+import { applyEdits, modify } from 'jsonc-parser'
 
 /** One discriminator value and the position of its schema in the request body's union. */
 export type RequestBodyTypeOption = { id: string; label: string; index: number }
@@ -27,6 +28,19 @@ const readProperty = (object: unknown, key: string): unknown =>
 
 const componentPrefix = '#/components/schemas/'
 
+const getComponentName = (reference: string): string | undefined =>
+  reference.startsWith(componentPrefix)
+    ? unescapeJsonPointerSegment(reference.slice(componentPrefix.length))
+    : undefined
+
+const getFieldName = (path: RequestBodyTypeField['path']): string =>
+  path.reduce<string>((name, part) => {
+    if (typeof part === 'number') {
+      return `${name}[${part}]`
+    }
+    return name ? `${name}.${part}` : part
+  }, '')
+
 /** Find pickers in the body and in the active alternatives of its nested values. */
 export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value: unknown): RequestBodyTypeField[] => {
   const fields = new Map<string, RequestBodyTypeField>()
@@ -48,16 +62,14 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
       const members = resolved[keyword]
       const discriminator = resolved.discriminator
       if (members && discriminator) {
+        const mapping = discriminator.mapping ?? {}
         const options = members.flatMap((member, index) => {
           const variant = resolve.schema(member)
           if (!variant || !('$ref' in member) || typeof member.$ref !== 'string') {
             return []
           }
           const reference = member.$ref
-          const component = reference.startsWith(componentPrefix)
-            ? unescapeJsonPointerSegment(reference.slice(componentPrefix.length))
-            : undefined
-          const mapping = discriminator.mapping ?? {}
+          const component = getComponentName(reference)
           const values = Object.entries(mapping).flatMap(([tag, target]) =>
             target === reference || target === component ? [tag] : [],
           )
@@ -67,7 +79,23 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
           }
           return values.map((id) => ({ id, label: variant.title || id, index }))
         })
-        const selected = options.find(({ id }) => id === readProperty(current, discriminator.propertyName))
+        const tag = readProperty(current, discriminator.propertyName)
+        const findMember = (target: string): number =>
+          members.findIndex(
+            (member) =>
+              '$ref' in member &&
+              typeof member.$ref === 'string' &&
+              (member.$ref === target || getComponentName(member.$ref) === target),
+          )
+        // Explicit mappings take precedence, even when the target is unresolved.
+        const index = typeof tag === 'string' ? findMember(Object.hasOwn(mapping, tag) ? mapping[tag]! : tag) : -1
+        const defaultIndex =
+          discriminator.defaultMapping !== undefined && !(typeof tag === 'string' && Object.hasOwn(mapping, tag))
+            ? findMember(discriminator.defaultMapping)
+            : -1
+        const selectedIndex = index >= 0 ? index : defaultIndex
+        const selected =
+          options.find(({ id }) => id === tag) ?? options.find((option) => option.index === selectedIndex)
         // An optional object can be initialized with a type even if it is absent from the draft.
         if (canSelect && new Set(options.map(({ index }) => index)).size > 1) {
           const key = JSON.stringify(path)
@@ -75,10 +103,7 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
             fields.set(key, {
               key,
               path,
-              name: path.reduce<string>(
-                (name, part) => (typeof part === 'number' ? `${name}[${part}]` : name ? `${name}.${part}` : part),
-                '',
-              ),
+              name: getFieldName(path),
               propertyName: discriminator.propertyName,
               keyword,
               schema: resolved,
@@ -88,19 +113,30 @@ export const getRequestBodyTypeFields = (schema: SchemaObject | undefined, value
             })
           }
         }
-        if (selected) {
-          visit(members[selected.index], current, path, ancestors, false)
+        if (selectedIndex >= 0) {
+          visit(members[selectedIndex], current, path, ancestors, false)
         }
       }
 
+      const transparentWrapper =
+        resolved.allOf?.length === 1 &&
+        Object.keys(resolved).every((key) => ['allOf', 'title', 'description', '$ref', '__scalar_'].includes(key))
       for (const member of resolved.allOf ?? []) {
-        // A choice embedded in an intersection cannot replace the enclosing value on its own.
-        // Its object properties still contribute any nested pickers.
-        visit(member, current, path, ancestors, false)
+        // A choice in an intersection cannot generate the entire value without its siblings.
+        visit(member, current, path, ancestors, canSelect && transparentWrapper)
       }
-      if (isObject(current) && 'properties' in resolved) {
-        for (const [key, child] of Object.entries(resolved.properties ?? {})) {
+      if (isObject(current)) {
+        const properties = 'properties' in resolved ? (resolved.properties ?? {}) : {}
+        for (const [key, child] of Object.entries(properties)) {
           visit(child, readProperty(current, key), [...path, key], new Set())
+        }
+        const additional = 'additionalProperties' in resolved ? resolved.additionalProperties : undefined
+        if (additional && typeof additional === 'object') {
+          for (const [key, entry] of Object.entries(current)) {
+            if (!Object.hasOwn(properties, key)) {
+              visit(additional, entry, [...path, key], new Set())
+            }
+          }
         }
       }
       if (Array.isArray(current) && ('items' in resolved || 'prefixItems' in resolved)) {
@@ -141,19 +177,17 @@ export const getRequestBodyTypeExample = (
 
 /** Replace the selected object without mutating the draft or touching sibling fields. */
 export const replaceRequestBodyType = (
-  value: unknown,
+  text: string,
   path: RequestBodyTypeField['path'],
   replacement: Record<string, unknown>,
-): unknown => {
+): string => {
   if (!path.length) {
-    return replacement
+    return JSON.stringify(replacement, null, 2)
   }
-  const [key, ...rest] = path
-  if (typeof key === 'number' && Array.isArray(value)) {
-    return value.map((item, index) => (index === key ? replaceRequestBodyType(item, rest, replacement) : item))
-  }
-  if (typeof key === 'string' && isObject(value)) {
-    return { ...value, [key]: replaceRequestBodyType(readProperty(value, key), rest, replacement) }
-  }
-  return value
+  // Patch the JSON text so values outside the selected object keep their original precision.
+  const edits = modify(text, path, replacement, {
+    isArrayInsertion: false,
+    formattingOptions: { insertSpaces: true, tabSize: 2 },
+  })
+  return applyEdits(text, edits)
 }

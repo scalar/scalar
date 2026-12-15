@@ -94,10 +94,17 @@ describe('RequestBody', () => {
       attachTo: document.body,
     })
     const chooseCredit = async (): Promise<void> => {
-      const picker = wrapper.getComponent(RequestBodyTypePicker)
-      const option = picker.props('field').options.find(({ id }) => id === 'credit')
-      assert(option)
-      picker.vm.$emit('select', option)
+      await wrapper.get('button[data-request-body-type]').trigger('click')
+      await flushPromises()
+      const search = document.querySelector<HTMLInputElement>(
+        'input[role="combobox"][aria-label="Search by name or type…"]',
+      )
+      assert(search)
+      expect(document.activeElement).toBe(search)
+      search.value = 'credit'
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       await flushPromises()
     }
 
@@ -139,7 +146,8 @@ describe('RequestBody', () => {
           content: {
             'application/json': {
               schema,
-              example: { account: 'edited outside the selection', payment: { type: 'debit', debitNumber: '123' } },
+              example:
+                '{"id":9223372036854775807,"account":"edited outside the selection","payment":{"type":"debit","debitNumber":"123"}}',
             },
           },
         },
@@ -156,7 +164,9 @@ describe('RequestBody', () => {
 
       const emission = wrapper.emitted<[{ payload: string }]>('update:value')?.[0]?.[0]
       assert(emission)
+      expect(emission.payload).toContain('9223372036854775807')
       expect(JSON.parse(emission.payload)).toStrictEqual({
+        id: Number('9223372036854775807'),
         account: 'edited outside the selection',
         payment: { type: 'credit', creditNumber: '456' },
       })

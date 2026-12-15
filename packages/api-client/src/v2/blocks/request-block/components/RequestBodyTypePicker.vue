@@ -79,7 +79,7 @@ const filterOptions = (
       </span>
     </template>
     <template #search-end>
-      <span class="request-body-type-count text-c-2 shrink-0 text-xs">
+      <span class="request-body-type-count text-c-2 max-w-14 truncate text-xs">
         {{
           translate('apiClient.requestBody.typeCount', {
             count: field.options.length,
@@ -94,5 +94,10 @@ const filterOptions = (
 /* The combo is teleported out of the editor. Leave room for schema titles and discriminator values. */
 [id^='headlessui-popover-panel']:has(.request-body-type-count) {
   width: min(390px, calc(100dvw - 32px));
+}
+
+[id^='headlessui-popover-panel']:has(.request-body-type-count)
+  input[role='combobox'] {
+  padding-right: 4.5rem;
 }
 </style>

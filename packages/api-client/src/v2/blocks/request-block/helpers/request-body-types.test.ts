@@ -57,6 +57,46 @@ describe('request-body-types', () => {
     expect(getRequestBodyTypeExample(field, sms, '3.1.0')).toStrictEqual({ number: '5550100' })
   })
 
+  it('finds fields behind a transparent allOf wrapper and in a dictionary', () => {
+    const wrapped: SchemaObject = { __scalar_: '', allOf: [contact] }
+    const fields = getRequestBodyTypeFields(
+      {
+        type: 'object',
+        properties: { direct: wrapped, directory: { type: 'object', additionalProperties: contact } },
+      },
+      {
+        direct: { kind: 'Email' },
+        directory: { home: { kind: 'sms' } },
+      },
+    )
+    expect(fields.map(({ name, selected }) => [name, selected?.id])).toStrictEqual([
+      ['direct', 'Email'],
+      ['directory.home', 'sms'],
+    ])
+  })
+
+  it('finds nested pickers when the discriminator uses a default mapping', () => {
+    const schema: SchemaObject = {
+      type: 'object',
+      discriminator: { propertyName: 'kind', defaultMapping: 'Primary' },
+      oneOf: [
+        {
+          $ref: '#/components/schemas/Primary',
+          '$ref-value': { type: 'object', properties: { delivery: contact } },
+        },
+        {
+          $ref: '#/components/schemas/Secondary',
+          '$ref-value': { type: 'object', properties: { status: { type: 'string' } } },
+        },
+      ],
+    }
+    const fields = getRequestBodyTypeFields(schema, { delivery: { kind: 'Email' } })
+    expect(fields.map(({ name, selected }) => [name, selected?.id])).toStrictEqual([
+      ['', 'Primary'],
+      ['delivery', 'Email'],
+    ])
+  })
+
   it('replaces one array item while preserving other items and edited sibling fields', () => {
     const body = {
       account: 'edited',
@@ -78,7 +118,7 @@ describe('request-body-types', () => {
     const first = fields[0]
     assert(first)
     const replacement = { kind: 'sms', number: '5550100' }
-    expect(replaceRequestBodyType(body, first.path, replacement)).toStrictEqual({
+    expect(JSON.parse(replaceRequestBodyType(JSON.stringify(body), first.path, replacement))).toStrictEqual({
       account: 'edited',
       contacts: [replacement, { kind: 'text', number: '777' }],
     })

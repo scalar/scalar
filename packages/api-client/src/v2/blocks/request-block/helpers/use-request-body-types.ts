@@ -1,8 +1,9 @@
 import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import type { RequestBodyObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { type ComputedRef, type Ref, computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 import {
+  type RequestBodyTypeField,
   type RequestBodyTypeOption,
   getRequestBodyTypeExample,
   getRequestBodyTypeFields,
@@ -22,14 +23,25 @@ type BodyTypeContext = {
 }
 
 type TypeSelection = { key: string; option: RequestBodyTypeOption }
-type UndoState = { previous: string; applied: unknown; fieldKey: string }
+type UndoState = { previous: string; applied: string; fieldKey: string }
+
+type RequestBodyTypeState = {
+  rootType: ComputedRef<RequestBodyTypeField | undefined>
+  nestedTypes: ComputedRef<RequestBodyTypeField[]>
+  pending: Ref<TypeSelection | undefined>
+  confirmOpen: Ref<boolean>
+  canUndo: ComputedRef<boolean>
+  select: (choice: TypeSelection) => Promise<void>
+  replace: () => void
+  undoChange: () => Promise<string | undefined>
+}
 
 /** Coordinate type changes with debounced editor updates and keep undo scoped to the current body. */
 export const useRequestBodyTypes = (
   getContext: () => BodyTypeContext,
   flushEdits: () => void,
   write: (payload: string) => void,
-) => {
+): RequestBodyTypeState => {
   const codec = computed(() => getStructuredBodyCodec(getContext().contentType))
   const fields = computed(() => {
     const { schema, parsed } = getContext()
@@ -41,10 +53,7 @@ export const useRequestBodyTypes = (
   const pending = shallowRef<TypeSelection>()
   const confirmOpen = ref(false)
   const undo = shallowRef<UndoState>()
-  const canUndo = computed(() => {
-    const { parsed } = getContext()
-    return Boolean(undo.value && parsed.ok && isObjectEqual(undo.value.applied, parsed.value))
-  })
+  const canUndo = computed(() => undo.value?.applied === getContext().text)
 
   const matchesContext = (context: BodyTypeContext): boolean => {
     const current = getContext()
@@ -99,9 +108,9 @@ export const useRequestBodyTypes = (
       }
     }
 
-    const applied = replaceRequestBodyType(parsed.value, field.path, replacement)
+    const applied = replaceRequestBodyType(text, field.path, replacement)
     undo.value = { previous: text, applied, fieldKey: field.key }
-    write(codec.value.stringify(applied))
+    write(applied)
   }
 
   const replace = (): void => {
