@@ -1,9 +1,11 @@
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import Schema from './Schema.vue'
+import type { SchemaOptions } from './types'
 
 /** Read a proxied document by path, so the magic proxy resolves each step. */
 const readPath = (node: unknown, ...path: string[]): unknown =>
@@ -42,11 +44,11 @@ const buildPaginatedResource = (item: Record<string, unknown>) => {
   return readPath(createMagicProxy(root), 'components', 'schemas', 'PaginatedResponse')
 }
 
-const mountSchema = (schema: unknown) =>
+const mountSchema = (schema: unknown, document?: SchemaOptions['document']) =>
   mount(Schema, {
     props: {
       // Expanding everything lets us assert on nested item properties without driving disclosures.
-      options: { expandAllSchemaProperties: true },
+      options: { expandAllSchemaProperties: true, document },
       eventBus: null,
       schema: schema as never,
       level: 1,
@@ -149,9 +151,10 @@ describe('Schema $dynamicRef rendering', () => {
     })
 
     const doc = store.workspace.documents['default']
+    if (!isOpenApiDocument(doc)) throw new Error('Expected an OpenAPI document')
     const schema = readPath(doc, 'paths', '/users', 'get', 'responses', '200', 'content', 'application/json', 'schema')
 
-    const text = mountSchema(schema).text()
+    const text = mountSchema(schema, doc).text()
 
     // The `items: { $dynamicRef: '#itemType' }` slot renders the bound `User` shape (its properties).
     expect(text).toContain('email')
