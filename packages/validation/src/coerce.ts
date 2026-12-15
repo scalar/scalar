@@ -1,5 +1,5 @@
 import { isObject } from './helpers/is-object'
-import type { Schema } from './schema'
+import type { Schema, UnionSchema } from './schema'
 import type { Static } from './types'
 import { validate } from './validate'
 
@@ -283,6 +283,37 @@ const trackCycle = (
   }
 }
 
+type CoerceOptions = {
+  /** Select a branch when the caller can prove it wins normal union scoring. */
+  selectUnionBranch?: (schema: UnionSchema<readonly Schema[]>, value: unknown) => Schema | undefined
+}
+
+type CoerceState = {
+  emitted: boolean
+  selectUnionBranch?: CoerceOptions['selectUnionBranch']
+}
+
+const selectCoercionBranch = (
+  schema: UnionSchema<readonly Schema[]>,
+  value: unknown,
+  lazyCache: LazyCache,
+  state: CoerceState,
+): Schema => {
+  const selected = state.selectUnionBranch?.(schema, value)
+  if (selected) {
+    return selected
+  }
+
+  const scoringPath: ScoringPath = []
+  return schema.schemas.reduce(
+    (acc, branchSchema) => {
+      const score = scoreUnion(branchSchema, value, lazyCache, scoringPath)
+      return score > acc.score ? { schema: branchSchema, score } : acc
+    },
+    { schema: schema.schemas[0]!, score: 0 },
+  ).schema
+}
+
 /**
  * Internal coercion implementation. Takes the wide `Schema` union and returns `unknown` so that
  * recursive calls do not pay the cost of relating two generic `Static<S>` instantiations, which
@@ -295,7 +326,7 @@ const coerceInner = (
   cache: WeakMap<object, Map<Schema, unknown>>,
   lazyCache: LazyCache,
   depth: number,
-  warningState: { emitted: boolean },
+  warningState: CoerceState,
 ): unknown => {
   // Stop before the stack overflows. Return the value unchanged, not a schema default: callers
   // merge the result back into the document, so a default would overwrite real content. Leaving
@@ -404,16 +435,8 @@ const coerceInner = (
     return result
   }
   if (schema.type === 'union') {
-    const scoringPath: ScoringPath = []
-    const branch = schema.schemas.reduce(
-      (acc, branchSchema) => {
-        const score = scoreUnion(branchSchema, value, lazyCache, scoringPath)
-        return score > acc.score ? { schema: branchSchema, score } : acc
-      },
-      { schema: schema.schemas[0]!, score: 0 },
-    )
-    // We need some way to pick one of the union values
-    return coerceInner(branch.schema, value, cache, lazyCache, depth + 1, warningState)
+    const branch = selectCoercionBranch(schema, value, lazyCache, warningState)
+    return coerceInner(branch, value, cache, lazyCache, depth + 1, warningState)
   }
   if (schema.type === 'intersection') {
     return schema.schemas.reduce<Record<string, unknown>>(
@@ -480,4 +503,9 @@ export const coerce = <S extends Schema>(
   value: unknown,
   cache: WeakMap<object, Map<Schema, unknown>> = new WeakMap(),
   lazyCache: LazyCache = new WeakMap(),
-): SafeStatic<S> => coerceInner(schema, value, cache, lazyCache, 0, { emitted: false }) as SafeStatic<S>
+  options?: CoerceOptions,
+): SafeStatic<S> =>
+  coerceInner(schema, value, cache, lazyCache, 0, {
+    emitted: false,
+    selectUnionBranch: options?.selectUnionBranch,
+  }) as SafeStatic<S>
