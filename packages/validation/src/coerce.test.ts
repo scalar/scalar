@@ -667,6 +667,15 @@ describe('string', () => {
 })
 
 describe('union', () => {
+  it('falls back to scoring if a branch selector returns a schema outside the union', () => {
+    const red = literal('red')
+    const blue = literal('blue')
+    const schema = union([red, blue])
+
+    expect(coerce(schema, 'blue', undefined, undefined, { selectUnionBranch: () => literal('green') })).toBe('blue')
+    expect(coerce(schema, 'blue', undefined, undefined, { selectUnionBranch: () => red })).toBe('red')
+  })
+
   it('scores a shared nested schema independently in sibling branches', () => {
     const detail = object({ kind: literal('item') })
     const schema = union([object({ detail }), object({ detail, title: string() })])

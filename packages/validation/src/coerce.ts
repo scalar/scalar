@@ -300,7 +300,7 @@ const selectCoercionBranch = (
   state: CoerceState,
 ): Schema => {
   const selected = state.selectUnionBranch?.(schema, value)
-  if (selected) {
+  if (selected && schema.schemas.includes(selected)) {
     return selected
   }
 
@@ -326,14 +326,14 @@ const coerceInner = (
   cache: WeakMap<object, Map<Schema, unknown>>,
   lazyCache: LazyCache,
   depth: number,
-  warningState: CoerceState,
+  state: CoerceState,
 ): unknown => {
   // Stop before the stack overflows. Return the value unchanged, not a schema default: callers
   // merge the result back into the document, so a default would overwrite real content. Leaving
   // the subtree un-normalized loses nothing.
   if (depth >= MAX_COERCE_DEPTH) {
-    if (!warningState.emitted) {
-      warningState.emitted = true
+    if (!state.emitted) {
+      state.emitted = true
       console.warn(
         `[@scalar/validation] coerce stopped at nesting depth ${MAX_COERCE_DEPTH}; deeper values are left as-is.`,
       )
@@ -389,7 +389,7 @@ const coerceInner = (
     if (value === undefined) {
       return undefined
     }
-    return coerceInner(schema.schema, value, cache, lazyCache, depth + 1, warningState)
+    return coerceInner(schema.schema, value, cache, lazyCache, depth + 1, state)
   }
   if (schema.type === 'array') {
     if (!Array.isArray(value)) {
@@ -400,7 +400,7 @@ const coerceInner = (
     const result: unknown[] = new Array(value.length)
     trackCycle(value, schema, result, cache)
     for (let i = 0; i < value.length; i++) {
-      result[i] = coerceInner(schema.items, value[i], cache, lazyCache, depth + 1, warningState)
+      result[i] = coerceInner(schema.items, value[i], cache, lazyCache, depth + 1, state)
     }
     return result
   }
@@ -413,7 +413,7 @@ const coerceInner = (
     const result: Record<string, unknown> = {}
     trackCycle(value, schema, result, cache)
     for (const key of Object.keys(value)) {
-      result[key] = coerceInner(schema.value, value[key], cache, lazyCache, depth + 1, warningState)
+      result[key] = coerceInner(schema.value, value[key], cache, lazyCache, depth + 1, state)
     }
     return result
   }
@@ -430,20 +430,20 @@ const coerceInner = (
       if (propSchema.type === 'optional' && raw === undefined) {
         continue
       }
-      result[key] = coerceInner(propSchema, raw, cache, lazyCache, depth + 1, warningState)
+      result[key] = coerceInner(propSchema, raw, cache, lazyCache, depth + 1, state)
     }
     return result
   }
   if (schema.type === 'union') {
-    const branch = selectCoercionBranch(schema, value, lazyCache, warningState)
-    return coerceInner(branch, value, cache, lazyCache, depth + 1, warningState)
+    const branch = selectCoercionBranch(schema, value, lazyCache, state)
+    return coerceInner(branch, value, cache, lazyCache, depth + 1, state)
   }
   if (schema.type === 'intersection') {
     return schema.schemas.reduce<Record<string, unknown>>(
       (acc, subSchema) =>
         Object.assign(
           acc,
-          coerceInner(subSchema, value, cache, lazyCache, depth + 1, warningState) as Record<string, unknown>,
+          coerceInner(subSchema, value, cache, lazyCache, depth + 1, state) as Record<string, unknown>,
         ),
       {},
     )
@@ -452,10 +452,10 @@ const coerceInner = (
     return schema.value
   }
   if (schema.type === 'lazy') {
-    return coerceInner(resolveLazy(schema, lazyCache), value, cache, lazyCache, depth + 1, warningState)
+    return coerceInner(resolveLazy(schema, lazyCache), value, cache, lazyCache, depth + 1, state)
   }
   if (schema.type === 'evaluate') {
-    return coerceInner(schema.schema, schema.expression(value), cache, lazyCache, depth + 1, warningState)
+    return coerceInner(schema.schema, schema.expression(value), cache, lazyCache, depth + 1, state)
   }
 
   // We need to assert here that schema has the type never so we know we handle all cases
@@ -497,6 +497,8 @@ type SafeStatic<S extends Schema> = [Schema] extends [S] ? any : Static<S>
  *
  * The optional `cache` argument tracks visited object–schema pairs to stop infinite recursion
  * on cyclic graphs; callers normally omit it.
+ * An optional branch selector can return a declared union member. Returning another schema or
+ * no selection leaves the decision to normal union scoring.
  */
 export const coerce = <S extends Schema>(
   schema: S,
