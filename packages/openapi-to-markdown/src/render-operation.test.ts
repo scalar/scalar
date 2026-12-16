@@ -391,6 +391,72 @@ describe('render-operation', () => {
     expect(markdown).toContain('### 200 Tunnels\n\n**Content type:** `application/json`\n\n`array of string`\n')
   })
 
+  it('marks deprecated response headers', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: {
+                    'X-Old-Limit': { deprecated: true, schema: { type: 'integer' } },
+                    'X-Limit': { required: true, deprecated: true, schema: { type: 'integer' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+    expect(markdown).toContain('**`X-Old-Limit`** (deprecated)')
+    expect(markdown).toContain('**`X-Limit`** (required, deprecated)')
+  })
+
+  it.each(['3.1.1', '3.2.0'])('keeps header flags through annotated aliases in OpenAPI %s', async (openapi) => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi,
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: {
+                    'X-Old-Limit': { $ref: '#/components/headers/Alias' },
+                    'X-Limit': { $ref: '#/components/headers/Alias', description: 'Response description.' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        components: {
+          headers: {
+            Alias: { $ref: '#/components/headers/Legacy', description: 'Alias description.' },
+            Legacy: {
+              description: 'Component description.',
+              required: true,
+              deprecated: true,
+              schema: { type: 'integer' },
+            },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+
+    expect(markdown).toContain('**`X-Old-Limit`** (required, deprecated)\n\n  Alias description.\n\n  `integer`')
+    expect(markdown).toContain('**`X-Limit`** (required, deprecated)\n\n  Response description.\n\n  `integer`')
+  })
+
   it('groups responses in linked mode as well', async () => {
     const markdown = await page({
       operation: { path: '/tunnels', method: 'get' },
