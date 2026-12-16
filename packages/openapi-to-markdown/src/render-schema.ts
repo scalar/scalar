@@ -68,7 +68,12 @@ export type SchemaView = EnumDisplay & {
   nullable?: boolean
 }
 
+type MultipartContext =
+  { encodedParts: ReadonlySet<string>; part?: never } | { encodedParts?: never; part: 'property' | 'item' }
+
 type RenderOptions = {
+  /** The parts with an explicit Content-Type, or the current schema's position within one of them. */
+  multipart?: MultipartContext
   hideDescription?: boolean
   hideDetails?: boolean
   /** Replace the enum display, or omit it when the caller already printed the values. */
@@ -705,7 +710,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         label = getLabel(input, nested),
         showType = true,
         enumOverride,
-      }: { nested: boolean; label?: TypeLabel } & Pick<RenderOptions, 'showType' | 'enumOverride'>,
+        multipart,
+      }: { nested: boolean; label?: TypeLabel } & Pick<RenderOptions, 'showType' | 'enumOverride' | 'multipart'>,
     ): SchemaSummary => {
       const linkedLabel = (nested || destinations !== undefined) && getLink(input) !== undefined
       const value = linkedLabel ? getLinkAnnotations(input) : view(input)
@@ -737,7 +743,9 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         add('type', [value.type].flat().join(' | '))
       }
       add('format', value.format)
-      add('contentMediaType', value.contentMediaType)
+      if (!multipart?.part) {
+        add('contentMediaType', value.contentMediaType)
+      }
       add('contentEncoding', value.contentEncoding)
       const annotatedEnum = enumOverride === false ? undefined : (enumOverride ?? value)
       const values = renderEnumEntries(annotatedEnumEntries(annotatedEnum))
@@ -791,6 +799,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
                 nested: false,
                 showType: false,
                 enumOverride: options.enumOverride,
+                multipart: options.multipart,
               }),
               options.hideDescription,
             )
@@ -801,10 +810,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     const header = (input: MarkdownSchema, depth: number, options: RenderOptions, showType = true): RootContent[] =>
       options.hideDetails
         ? []
-        : summaryBlocks(
-            summarize(input, { nested: depth > 0, showType, enumOverride: options.enumOverride }),
-            options.hideDescription,
-          )
+        : summaryBlocks(summarize(input, { ...options, nested: depth > 0, showType }), options.hideDescription)
 
     /** Linked root aliases keep the target and its sibling constraints visible. */
     const expandsAlias = (target: unknown, siblings: Record<string, unknown>): boolean =>
@@ -912,6 +918,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     }
 
     const render: SchemaRenderer['render'] = (input, depth = 0, ancestors = [], options = {}) => {
+      const { multipart } = options
       if ((linked || destinations) && isObject(input) && '$ref' in input && typeof input.$ref === 'string') {
         const target = getResolvedRef(input)
         // Reference siblings are independent constraints, not replacements for target keywords.
@@ -923,7 +930,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           return [
             ...header(input, Math.max(depth, 1), options),
             ...(Object.keys(structural).length
-              ? render(structural as MarkdownSchema, depth, ancestors, { hideDetails: true })
+              ? render(structural as MarkdownSchema, depth, ancestors, { hideDetails: true, multipart })
               : []),
           ]
         }
@@ -938,8 +945,11 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
             sharesEnum && (options.enumOverride === false || (options.hideDetails && override !== undefined))
           return [
             ...(hasSiblings ? [paragraph(strong(text('All of:')))] : []),
-            ...render(target as MarkdownSchema, depth + 1, ancestors, { enumOverride: shown ? false : override }),
-            ...(hasSiblings ? render(siblings as MarkdownSchema, depth, ancestors) : []),
+            ...render(target as MarkdownSchema, depth + 1, ancestors, {
+              enumOverride: shown ? false : override,
+              multipart,
+            }),
+            ...(hasSiblings ? render(siblings as MarkdownSchema, depth, ancestors, { multipart }) : []),
           ]
         }
       }
@@ -962,10 +972,12 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
             hideDetails: true,
             hideDescription: true,
             property: options.property,
+            multipart,
           }),
         ]
       }
-      const shared = getSharedIdentity(input)
+      // A multipart encoding applies only to this request's use of a reusable schema.
+      const shared = multipart ? undefined : getSharedIdentity(input)
       const name = options.name ?? value.name
       if (!destinations && shared && name !== undefined) {
         // Expanding every path through a shared schema grows exponentially, so expand it once.
@@ -1013,6 +1025,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
             const blocks = render(child, depth + 1, childAncestors, {
               showType: true,
               enumOverride: key === 'allOf' ? allOfEnum : undefined,
+              multipart,
             }) as ListItem['children']
             const ref = getRef(child)
             const values = key === 'allOf' || ref === undefined ? [] : mappings.filter(([, target]) => target === ref)
@@ -1065,9 +1078,17 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         }
       }
       /** A list entry for a property or a tuple position: its summary, then its expanded schema. */
-      const childItem = (title: PhrasingContent[], schema: MarkdownSchema): ListItem => {
+      const childItem = (
+        title: PhrasingContent[],
+        schema: MarkdownSchema,
+        childMultipart?: MultipartContext,
+      ): ListItem => {
         const childLabel = getLabel(schema, true)
-        const { line, description, enumList } = summarize(schema, { nested: true, label: childLabel })
+        const { line, description, enumList } = summarize(schema, {
+          nested: true,
+          label: childLabel,
+          multipart: childMultipart,
+        })
         if (line.length) {
           title.push(text(': '), ...line)
         }
@@ -1082,6 +1103,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
               hideDetails: true,
               hideDescription: true,
               property: true,
+              multipart: childMultipart,
             }) as ListItem['children']),
           )
         }
@@ -1089,15 +1111,24 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       }
       if (value.properties.length) {
         const properties = value.properties.map(([name, schema]) =>
-          childItem([strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : []))], schema),
+          childItem(
+            [strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : []))],
+            schema,
+            multipart?.encodedParts?.has(name) ? { part: 'property' } : undefined,
+          ),
         )
         nodes.push(list(properties))
       }
+      const itemMultipart: MultipartContext | undefined = multipart?.part === 'property' ? { part: 'item' } : undefined
       const tuple = Boolean(value.prefixItems?.length)
       if (tuple) {
         nodes.push(
           paragraph(strong(text('Prefix items:'))),
-          list(value.prefixItems!.map((schema, index) => childItem([strong(inlineCode(String(index)))], schema))),
+          list(
+            value.prefixItems!.map((schema, index) =>
+              childItem([strong(inlineCode(String(index)))], schema, itemMultipart),
+            ),
+          ),
         )
       }
       if (
@@ -1111,7 +1142,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         if (tuple) {
           heading = 'Additional items:'
         }
-        nodes.push(paragraph(strong(text(heading))), ...render(value.items, depth + 1, childAncestors))
+        nodes.push(
+          paragraph(strong(text(heading))),
+          ...render(value.items, depth + 1, childAncestors, { multipart: itemMultipart }),
+        )
       }
       if (isObject(value.additionalProperties)) {
         nodes.push(

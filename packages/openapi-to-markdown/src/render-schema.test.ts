@@ -211,6 +211,21 @@ describe('render-schema', () => {
     )
   })
 
+  it('uses the multipart encoding for both positional and additional array items', () => {
+    const binary = { contentMediaType: 'application/octet-stream' }
+    const body = schema({
+      type: 'object',
+      properties: { images: { type: 'array', prefixItems: [binary], items: binary } },
+    })
+    const output = stringify(
+      createSchemaRenderer().render(body, 0, [], { multipart: { encodedParts: new Set(['images']) } }),
+    )
+
+    expect(output).toContain('- **`0`**: `any`')
+    expect(output).toContain('**Additional items:**')
+    expect(output).not.toContain('contentMediaType')
+  })
+
   it('renders nested object schema', () => {
     const schemaValue = schema({
       type: 'object',

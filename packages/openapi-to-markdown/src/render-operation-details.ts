@@ -29,8 +29,17 @@ export const resolveMediaType = (media: ReferenceType<MediaTypeObject>, openapiV
 }
 
 /** Label the per-item schema separately from the schema for the complete content. */
-export const renderMediaSchemas = (media: MediaTypeObject, schemas: SchemaRenderer): RootContent[] => {
-  const blocks = media.schema === undefined ? [] : schemas.render(media.schema)
+export const renderMediaSchemas = (
+  media: MediaTypeObject,
+  schemas: SchemaRenderer,
+  requestMediaType?: string,
+): RootContent[] => {
+  const encodedParts =
+    requestMediaType && media.encoding && parseMimeType(requestMediaType).type === 'multipart'
+      ? new Set(Object.entries(media.encoding).flatMap(([name, entry]) => (entry.contentType ? [name] : [])))
+      : undefined
+  const multipart = encodedParts?.size ? { encodedParts } : undefined
+  const blocks = media.schema === undefined ? [] : schemas.render(media.schema, 0, [], { multipart })
   if (media.itemSchema !== undefined) {
     blocks.push(paragraph(strong(text('Item schema:'))), ...schemas.render(media.itemSchema))
   }
