@@ -141,6 +141,35 @@ const discriminatorObject = object(
   { typeName: 'DiscriminatorObject' },
 )
 
+type SchemaTypeDispatch = {
+  branch: Schema
+  competingKeywords: readonly string[]
+}
+
+const schemaTypeDispatch = new WeakMap<Schema, ReadonlyMap<string, SchemaTypeDispatch>>()
+
+/** The schema-type union is an intersection of object fields for each candidate. */
+const getTypeKeywords = (schema: Schema): string[] => {
+  if (schema.type === 'intersection') {
+    return schema.schemas.flatMap(getTypeKeywords)
+  }
+  return schema.type === 'object' ? Object.keys(schema.properties) : []
+}
+
+/**
+ * Selects an explicit Schema Object type when the matching literal wins union scoring.
+ * A competing keyword may raise another branch's score, so it leaves selection to the normal scorer.
+ */
+export const selectOpenApiTypeBranch = (schema: Schema, value: unknown): Schema | undefined => {
+  const dispatch = schemaTypeDispatch.get(schema)
+  if (!dispatch || !isObject(value) || !Object.hasOwn(value, 'type')) {
+    return undefined
+  }
+  const type = value.type
+  const candidate = typeof type === 'string' ? dispatch.get(type) : undefined
+  return candidate && !candidate.competingKeywords.some((key) => key in value) ? candidate.branch : undefined
+}
+
 /**
  * Builds the OpenAPI Schema Object schema, the self-referential type every schema position uses.
  *
@@ -335,22 +364,38 @@ export const generateSchemaObject = (maybeRef: (inner: Schema) => Schema): Schem
     },
   )
 
-  const schema: Schema = intersection(
-    [
-      coreSchemaProperties,
-      ...schemaExtensionObjects,
-      union([
-        schemaScalarMarker,
-        otherTypeSchema,
-        numericSchema,
-        stringSchema,
-        objectSchema,
-        arraySchema,
-        multiTypeSchema,
-      ]),
-    ],
-    { typeName: 'SchemaObject' },
-  )
+  const typeUnion = union([
+    schemaScalarMarker,
+    otherTypeSchema,
+    numericSchema,
+    stringSchema,
+    objectSchema,
+    arraySchema,
+    multiTypeSchema,
+  ])
+  const typeVariants = new Map<string, Schema>([
+    ['null', otherTypeSchema],
+    ['boolean', otherTypeSchema],
+    ['number', numericSchema],
+    ['integer', numericSchema],
+    ['string', stringSchema],
+    ['object', objectSchema],
+    ['array', arraySchema],
+  ])
+  const unionKeywords = new Set(typeUnion.schemas.flatMap(getTypeKeywords))
+  const dispatch = new Map<string, SchemaTypeDispatch>()
+  for (const [type, branch] of typeVariants) {
+    const branchKeywords = new Set(getTypeKeywords(branch))
+    dispatch.set(type, {
+      branch,
+      competingKeywords: [...unionKeywords].filter((keyword) => !branchKeywords.has(keyword)),
+    })
+  }
+  schemaTypeDispatch.set(typeUnion, dispatch)
+
+  const schema: Schema = intersection([coreSchemaProperties, ...schemaExtensionObjects, typeUnion], {
+    typeName: 'SchemaObject',
+  })
 
   return schema
 }

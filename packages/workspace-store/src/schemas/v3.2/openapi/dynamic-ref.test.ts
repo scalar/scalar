@@ -1,6 +1,8 @@
+import { DYNAMIC_REF_VALUE } from '@scalar/json-magic/magic-proxy'
 import { describe, expect, it } from 'vitest'
 
 import { createWorkspaceStore } from '@/client'
+import { getResolvedRef } from '@/helpers/get-resolved-ref'
 import { isOpenApiDocument } from '@/schemas/type-guards'
 
 /**
@@ -71,5 +73,62 @@ describe('dynamic-ref coercion', () => {
     const binding = (schemas.PaginatedUserResponse as { $defs?: { itemType?: { $dynamicAnchor?: string } } }).$defs
       ?.itemType
     expect(binding?.$dynamicAnchor).toBe('itemType')
+  })
+
+  it('resolves two scopes of the same template through raw add and replacement', async () => {
+    const input = {
+      openapi: '3.2.0',
+      info: { title: 'Scoped templates', version: '1.0.0' },
+      components: {
+        schemas: {
+          Template: {
+            $id: 'https://example.test/template',
+            $defs: { item: { $dynamicAnchor: 'item', title: 'Fallback' } },
+            type: 'object',
+            properties: { value: { $dynamicRef: '#item' } },
+          },
+          First: {
+            $id: 'https://example.test/first',
+            $ref: 'https://example.test/template',
+            $defs: { item: { $dynamicAnchor: 'item', title: 'First binding' } },
+          },
+          Second: {
+            $id: 'https://example.test/second',
+            $ref: 'https://example.test/template',
+            $defs: { item: { $dynamicAnchor: 'item', title: 'Second binding' } },
+          },
+        },
+      },
+    }
+    const store = createWorkspaceStore()
+    const readBinding = (name: string): unknown => {
+      const current = store.workspace.activeDocument
+      if (!isOpenApiDocument(current)) {
+        throw new Error('Expected to load an OpenAPI document')
+      }
+      const template = getResolvedRef(current.components?.schemas?.[name])
+      const value = template && 'properties' in template ? template.properties?.value : undefined
+      if (!value || typeof value !== 'object') {
+        throw new Error('Expected the template to retain its value property')
+      }
+      return Reflect.get(value, DYNAMIC_REF_VALUE)?.title
+    }
+
+    expect(await store.addDocument({ name: 'default', document: input })).toBe(true)
+    expect([readBinding('First'), readBinding('Second')]).toStrictEqual(['First binding', 'Second binding'])
+
+    await store.replaceDocument('default', {
+      ...input,
+      components: {
+        schemas: {
+          ...input.components.schemas,
+          First: {
+            ...input.components.schemas.First,
+            $defs: { item: { $dynamicAnchor: 'item', title: 'Replacement binding' } },
+          },
+        },
+      },
+    })
+    expect([readBinding('First'), readBinding('Second')]).toStrictEqual(['Replacement binding', 'Second binding'])
   })
 })

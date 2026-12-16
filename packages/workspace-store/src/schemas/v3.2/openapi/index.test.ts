@@ -1,7 +1,7 @@
 import { coerce, generateTypes } from '@scalar/validation'
 import { describe, expect, it } from 'vitest'
 
-import { generateSchema } from './index'
+import { generateSchema, selectOpenApiTypeBranch } from './index'
 import { normalRef, recursiveRef } from './reference'
 
 describe('index', () => {
@@ -108,6 +108,80 @@ describe('index', () => {
     }
 
     expect(coerce(schema, input)).toEqual({ ...input, 'x-scalar-original-document-hash': '' })
+  })
+
+  it('selects a matching explicit type and defers ambiguous schemas to union scoring', () => {
+    const matches = new Set<unknown>()
+    const selectUnionBranch: typeof selectOpenApiTypeBranch = (candidate, value) => {
+      const match = selectOpenApiTypeBranch(candidate, value)
+      if (match) {
+        matches.add(value)
+      }
+      return match
+    }
+    const input = {
+      openapi: '3.2.0',
+      components: {
+        schemas: {
+          Scalar: { type: 'string', pattern: 123 },
+          Count: { type: 'integer', minimum: 1 },
+          Number: { type: 'number', multipleOf: 10 },
+          Boolean: { type: 'boolean' },
+          Null: { type: 'null' },
+          Object: { type: 'object', properties: { label: { type: 'text' } } },
+          Array: { type: 'array', maxItems: 10 },
+          Mixed: {
+            type: 'string',
+            maxProperties: 2,
+            properties: { count: { type: 'number' } },
+            maxItems: 10,
+            contains: { type: 'boolean' },
+          },
+          ArrayOfTypes: { type: ['object', 'null'] },
+          Untyped: { __scalar_: '' },
+        },
+      },
+    }
+
+    expect(coerce(schema, input, undefined, undefined, { selectUnionBranch })).toStrictEqual(coerce(schema, input))
+    expect(
+      Object.entries(input.components.schemas)
+        .filter(([, value]) => matches.has(value))
+        .map(([name]) => name),
+    ).toStrictEqual(['Scalar', 'Count', 'Number', 'Boolean', 'Null', 'Object', 'Array'])
+  })
+
+  it('preserves coercion results for shared and cyclic reference targets when using explicit type selection', () => {
+    const left = { $ref: '#shared' }
+    const right = { $ref: '#shared' }
+    const target = {
+      $dynamicAnchor: 'shared',
+      type: 'object',
+      properties: { title: { type: 'string' }, parent: left },
+    }
+    Object.assign(left, { '$ref-value': target })
+    Object.assign(right, {
+      '$ref-value': { $dynamicAnchor: 'shared', type: 'object', properties: { count: { type: 'integer' } } },
+    })
+    const input = {
+      openapi: '3.1.0',
+      components: {
+        schemas: {
+          Target: target,
+          Left: left,
+          OtherLeft: { $ref: '#shared', '$ref-value': target },
+          Right: right,
+        },
+      },
+    }
+    const recursiveSchema = generateSchema(recursiveRef)
+    const expected = coerce(recursiveSchema, input)
+
+    expect(
+      coerce(recursiveSchema, input, undefined, undefined, {
+        selectUnionBranch: selectOpenApiTypeBranch,
+      }),
+    ).toStrictEqual(expected)
   })
 
   it('keeps the reference branch for a bundled $ref with siblings', () => {

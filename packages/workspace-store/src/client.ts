@@ -78,7 +78,7 @@ import {
   findDocumentType,
 } from '@/schemas/plugin-document'
 import { isAsyncApiDocument, isOpenApiDocument } from '@/schemas/type-guards'
-import { generateSchema } from '@/schemas/v3.2/openapi'
+import { generateSchema, selectOpenApiTypeBranch } from '@/schemas/v3.2/openapi'
 import { recursiveRef } from '@/schemas/v3.2/openapi/reference'
 import type { RequestBodyObject } from '@/schemas/v3.2/strict/openapi-document'
 import {
@@ -1377,7 +1377,9 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
 
       // We coerce the values only when the document is not preprocessed by the server-side-store
       const coerced = withMeasurementSync('coerceValue', () =>
-        coerce<Schema>(openapiSchema, normalizeBooleanSchemas(deepClone(strictDocument))),
+        coerce<Schema>(openapiSchema, normalizeBooleanSchemas(deepClone(strictDocument)), undefined, undefined, {
+          selectUnionBranch: selectOpenApiTypeBranch,
+        }),
       )
       withMeasurementSync('mergeObjects', () => mergeObjects(strictDocument, coerced))
     } else {
