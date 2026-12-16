@@ -1,5 +1,31 @@
 [
   {
+    "version": "1.1.65",
+    "date": "2026-12-16",
+    "title": "Searchable body type picker and richer response field descriptions",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "This release makes working with discriminated request bodies much easier and fixes missing descriptions in response previews."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Click any discriminator value in the raw JSON editor to open a searchable type picker, regenerating just that object or array item while keeping the rest of your body intact.",
+          "A confirmation prompt protects edited values before switching types, and an Undo option restores the previous body if you change your mind.",
+          "A Body type toolbar control lets you switch the root discriminator type by keyboard when no inline discriminator is present.",
+          "Response field descriptions are now shown for schemas reached through $dynamicRef, so hovering a field in the Test Request preview no longer shows a blank tooltip."
+        ],
+        "ordered": false
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1165",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "1.1.64",
     "date": "2026-12-15",
     "title": "Special theme plugins, Angular integration, and better NDJSON response handling",

@@ -1,5 +1,11 @@
 # @scalar/validation
 
+## 0.6.11
+
+### Patch Changes
+
+- [#11537](https://github.com/scalar/scalar/pull/11537): Speed up OpenAPI ingestion by selecting the coercion branch directly for schema objects with an unambiguous explicit type.
+
 ## 0.6.10
 
 ### Patch Changes

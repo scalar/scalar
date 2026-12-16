@@ -1,5 +1,17 @@
 # @scalar/blocks
 
+## 0.14.0
+
+### Minor Changes
+
+- [#11503](https://github.com/scalar/scalar/pull/11503): OpenAPI response links use workspace navigation events. Standalone Operation blocks can send the target operation's navigation ID to a host event bus.
+
+  Hosts that supplied `NAVIGATION_HREF` can handle response-link actions through the existing `scroll-to:nav-item` workspace event. Hosts rendering `Content` directly can pass `navigationHref` to preserve native URLs for operation lists and AsyncAPI replies.
+
+### Patch Changes
+
+- [#11536](https://github.com/scalar/scalar/pull/11536): Share the workspace store's bound `$dynamicRef` reader across schema consumers while preserving boolean targets in schema snapshots.
+
 ## 0.13.1
 
 ### Patch Changes

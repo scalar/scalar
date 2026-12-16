@@ -1,5 +1,9 @@
 # @scalar/json-magic
 
+## 0.24.6
+
+No changes in this release.
+
 ## 0.24.5
 
 ### Patch Changes

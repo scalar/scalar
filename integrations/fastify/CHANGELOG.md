@@ -1,5 +1,9 @@
 # @scalar/fastify-api-reference
 
+## 1.88.2
+
+No changes in this release.
+
 ## 1.88.1
 
 No changes in this release.

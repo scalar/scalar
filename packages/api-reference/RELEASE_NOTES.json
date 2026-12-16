@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.88.2",
+    "date": "2026-12-16",
+    "title": "Faster search indexing and smarter response link navigation",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "This release improves how response links navigate between operations and significantly speeds up the search experience on large API documents."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Response links now use workspace navigation events, so clicking a link in a response scrolls directly to the target operation across all hosting modes.",
+          "Search indexing is up to 73% faster on large documents by reusing schema reads for shared component references.",
+          "The search dialog stays responsive on first open by building its index in small batches, with screen reader announcements for longer waits."
+        ],
+        "ordered": false
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1882",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "1.88.1",
     "date": "2026-12-15",
     "title": "Conditional schemas, search performance, and accessibility improvements",

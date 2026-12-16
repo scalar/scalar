@@ -1,5 +1,13 @@
 # @scalar/openapi-to-markdown
 
+## 1.8.2
+
+### Patch Changes
+
+- [#11541](https://github.com/scalar/scalar/pull/11541): fix(openapi-to-markdown): show contentMediaType and contentEncoding in schema summaries
+- [#11543](https://github.com/scalar/scalar/pull/11543): fix(openapi-to-markdown): mark deprecated response headers
+- [#11542](https://github.com/scalar/scalar/pull/11542): fix(openapi-to-markdown): list the positions of tuple schemas (prefixItems)
+
 ## 1.8.1
 
 ### Patch Changes

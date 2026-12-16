@@ -16,7 +16,7 @@
     "specification",
     "yaml"
   ],
-  "version": "0.20.36",
+  "version": "0.20.37",
   "engines": {
     "node": ">=22"
   },

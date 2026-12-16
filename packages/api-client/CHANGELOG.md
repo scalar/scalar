@@ -1,5 +1,15 @@
 # @scalar/api-client
 
+## 3.33.0
+
+### Minor Changes
+
+- [#11535](https://github.com/scalar/scalar/pull/11535): Add a searchable type picker for discriminated JSON request bodies. Click a discriminator in the raw JSON editor to switch the whole body or a nested object, with confirmation before replacing edited values and an option to undo.
+
+### Patch Changes
+
+- [#11536](https://github.com/scalar/scalar/pull/11536): Show descriptions for JSON response fields whose schemas are reached through `$dynamicRef`, including paginated items in Test Request.
+
 ## 3.32.1
 
 ### Patch Changes

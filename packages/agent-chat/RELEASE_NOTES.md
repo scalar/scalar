@@ -9,6 +9,12 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.12.68 (2026-12-16)
+
+### Polish and bug fixes shipped
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01268)
+
 ## 0.12.67 (2026-12-15)
 
 ### Polish and bug fixes shipped

@@ -1,5 +1,9 @@
 # @scalar/sidebar
 
+## 0.13.12
+
+No changes in this release.
+
 ## 0.13.11
 
 No changes in this release.
