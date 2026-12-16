@@ -192,6 +192,92 @@ describe('RequestBody', () => {
     }
   })
 
+  it('lets Tab leave a Raw editor without a body type picker', async () => {
+    const wrapper = mount(RequestBody, {
+      props: {
+        ...defaultProps,
+        requestBody: {
+          content: { 'application/json': { example: { note: 'Example' } } },
+        },
+      },
+      attachTo: document.body,
+    })
+
+    try {
+      await flushPromises()
+      const editor = wrapper.get<HTMLElement>('div[role="textbox"][aria-label="Request Body"]')
+      editor.element.focus()
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      expect(editor.element.dispatchEvent(tab)).toBe(true)
+      expect(wrapper.emitted('update:value')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('groups larger sets of nested pickers and can switch a field from the group', async () => {
+    const payments = Array.from({ length: 5 }, () => ({ type: 'debit', debitNumber: '123' }))
+    const requestBody: RequestBodyObject = {
+      content: {
+        'application/json': {
+          schema: { type: 'object', properties: { payments: { type: 'array', items: cardSchema } } },
+          example: { payments },
+        },
+      },
+    }
+    const wrapper = mount(RequestBody, {
+      props: { ...defaultProps, requestBody, getOriginalRequestBody: async () => requestBody },
+      attachTo: document.body,
+    })
+
+    try {
+      await flushPromises()
+      const toggle = wrapper.findAll('button').find((button) => button.text() === 'Body types')
+      assert(toggle)
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('button[data-request-body-type]').exists()).toBe(false)
+      expect(wrapper.find('.cm-body-type').exists()).toBe(true)
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      const lastPayment = wrapper.findAll('button').find((button) => button.text() === 'payments[4]Debit card')
+      assert(lastPayment)
+      lastPayment.element.focus()
+      await lastPayment.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+
+      const search = document.querySelector<HTMLInputElement>(
+        'input[role="combobox"][aria-label="Search by name or type…"]',
+      )
+      assert(search)
+      expect(document.activeElement).toBe(search)
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      await nextTick()
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(document.activeElement).toBe(lastPayment.element)
+      expect(wrapper.emitted('update:value')).toStrictEqual([
+        [
+          {
+            contentType: 'application/json',
+            payload: JSON.stringify(
+              { payments: [...payments.slice(0, -1), { creditNumber: '456', type: 'credit' }] },
+              null,
+              2,
+            ),
+            immediate: true,
+          },
+        ],
+      ])
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('button[data-request-body-type]').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('keeps a toolbar picker when the root discriminator is missing from the JSON', async () => {
     const wrapper = mount(RequestBody, {
       props: {

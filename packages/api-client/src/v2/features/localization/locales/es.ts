@@ -102,6 +102,7 @@ export const es = {
 
     'restoreOriginalBody': 'Restaurar el cuerpo original',
     bodyType: 'Tipo de cuerpo',
+    nestedBodyTypes: 'Tipos de cuerpo',
     selectType: 'Seleccionar tipo',
     searchTypes: 'Buscar por nombre o tipo…',
     noMatchingTypes: 'No hay tipos de cuerpo que coincidan',

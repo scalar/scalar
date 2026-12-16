@@ -98,6 +98,7 @@ export const en = {
   requestBody: {
     restoreOriginalBody: 'Restore original body',
     bodyType: 'Body type',
+    nestedBodyTypes: 'Body types',
     selectType: 'Select type',
     searchTypes: 'Search by name or type…',
     noMatchingTypes: 'No matching body types',

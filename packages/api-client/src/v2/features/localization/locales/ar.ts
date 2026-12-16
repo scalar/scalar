@@ -102,6 +102,7 @@ export const ar = {
 
     'restoreOriginalBody': 'استعادة المحتوى الأصلي',
     bodyType: 'نوع جسم الطلب',
+    nestedBodyTypes: 'أنواع نص الطلب',
     selectType: 'اختر نوعًا',
     searchTypes: 'البحث بالاسم أو النوع…',
     noMatchingTypes: 'لا توجد أنواع مطابقة لجسم الطلب',

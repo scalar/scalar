@@ -102,6 +102,7 @@ export const zhTw = {
 
     'restoreOriginalBody': '還原原始請求主體',
     bodyType: '請求主體類型',
+    nestedBodyTypes: '請求主體類型',
     selectType: '選擇類型',
     searchTypes: '依名稱或類型搜尋…',
     noMatchingTypes: '沒有符合的請求主體類型',

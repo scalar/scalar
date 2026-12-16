@@ -102,6 +102,7 @@ export const zhCn = {
 
     'restoreOriginalBody': '恢复原始请求体',
     bodyType: '请求体类型',
+    nestedBodyTypes: '请求体类型',
     selectType: '选择类型',
     searchTypes: '按名称或类型搜索…',
     noMatchingTypes: '没有匹配的请求体类型',

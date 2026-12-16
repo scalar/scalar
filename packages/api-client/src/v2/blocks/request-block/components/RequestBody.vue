@@ -381,6 +381,7 @@ const getOriginalBodyValue = async (): Promise<unknown> => {
 }
 
 const bodySection = useTemplateRef('bodySection')
+const nestedTypeListId = useId()
 const typeDialogTitle = useId()
 const typeDialogDescription = useId()
 const {
@@ -412,6 +413,14 @@ const {
       immediate: true,
     }),
 )
+
+/** Keep larger sets of nested pickers from crowding the Raw editor. */
+const groupNestedTypes = computed(() => nestedTypes.value.length > 4)
+const nestedTypesExpanded = ref(false)
+
+watch([() => operationKey, () => exampleKey, selectedContentType], () => {
+  nestedTypesExpanded.value = false
+})
 
 const typeFields = computed(() => [
   ...(rootType.value ? [rootType.value] : []),
@@ -474,9 +483,15 @@ const handleUndoType = async (): Promise<void> => {
     const pickers = section.querySelectorAll<HTMLButtonElement>(
       '[data-request-body-type]',
     )
-    Array.from(pickers)
-      .find((button) => button.dataset.requestBodyType === key)
-      ?.focus()
+    const picker = Array.from(pickers).find(
+      (button) => button.dataset.requestBodyType === key,
+    )
+    const target =
+      picker ??
+      section.querySelector<HTMLButtonElement>(
+        `button[aria-controls="${nestedTypeListId}"]`,
+      )
+    target?.focus()
   }
 }
 
@@ -874,20 +889,42 @@ const canGenerateExample = computed(() =>
           <template v-else>
             <div
               v-if="nestedTypes.length"
-              class="flex flex-wrap gap-1 border-t px-2 py-1">
-              <RequestBodyTypePicker
-                v-for="field in nestedTypes"
-                :key="field.key"
-                :field
-                :label="field.name"
-                @select="(option) => select({ key: field.key, option })" />
+              class="min-w-0 border-t">
+              <ScalarButton
+                v-if="groupNestedTypes"
+                :aria-controls="nestedTypeListId"
+                :aria-expanded="nestedTypesExpanded"
+                class="my-1 ms-2 h-7 gap-1.5 px-1.5"
+                size="sm"
+                variant="ghost"
+                @click="nestedTypesExpanded = !nestedTypesExpanded">
+                <ScalarIcon
+                  aria-hidden="true"
+                  :class="{ 'rotate-90': nestedTypesExpanded }"
+                  icon="ChevronRight"
+                  size="md" />
+                {{ translate('apiClient.requestBody.nestedBodyTypes') }}
+              </ScalarButton>
+              <div :id="nestedTypeListId">
+                <div
+                  v-if="!groupNestedTypes || nestedTypesExpanded"
+                  class="flex flex-wrap gap-1 px-2 py-1"
+                  :class="{ 'max-h-32 overflow-y-auto': groupNestedTypes }">
+                  <RequestBodyTypePicker
+                    v-for="field in nestedTypes"
+                    :key="field.key"
+                    :field
+                    :label="field.name"
+                    @select="(option) => select({ key: field.key, option })" />
+                </div>
+              </div>
             </div>
             <div class="group/code-block relative min-w-0 border-t">
               <CodeInput
                 :aria-label="title"
                 class="px-3"
                 content=""
-                :disableTabIndent="typeFields.length > 0"
+                disableTabIndent
                 :environment="environment"
                 :extensions="inlineExtensions"
                 :language="selectedLanguage"

@@ -102,6 +102,7 @@ export const ru = {
 
     'restoreOriginalBody': 'Восстановить исходное тело',
     bodyType: 'Тип тела запроса',
+    nestedBodyTypes: 'Типы тела запроса',
     selectType: 'Выбрать тип',
     searchTypes: 'Поиск по названию или типу…',
     noMatchingTypes: 'Подходящие типы тела запроса не найдены',

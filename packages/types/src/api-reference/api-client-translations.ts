@@ -94,6 +94,7 @@ export type ApiClientTranslations = {
   requestBody: {
     restoreOriginalBody: string
     bodyType?: string
+    nestedBodyTypes?: string
     selectType?: string
     searchTypes?: string
     noMatchingTypes?: string

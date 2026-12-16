@@ -102,6 +102,7 @@ export const de = {
 
     'restoreOriginalBody': 'Ursprünglichen Body wiederherstellen',
     bodyType: 'Typ des Anfragekörpers',
+    nestedBodyTypes: 'Typen des Anfrageinhalts',
     selectType: 'Typ auswählen',
     searchTypes: 'Nach Name oder Typ suchen…',
     noMatchingTypes: 'Keine passenden Typen',

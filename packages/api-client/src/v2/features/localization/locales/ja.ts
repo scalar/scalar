@@ -98,6 +98,7 @@ export const ja = {
   'requestBody': {
     'restoreOriginalBody': '元のボディに戻す',
     bodyType: 'リクエスト本文のタイプ',
+    nestedBodyTypes: 'ボディタイプ一覧',
     selectType: 'タイプを選択',
     searchTypes: '名前またはタイプで検索…',
     noMatchingTypes: '一致するリクエスト本文のタイプがありません',
