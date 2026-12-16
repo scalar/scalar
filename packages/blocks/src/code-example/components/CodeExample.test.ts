@@ -167,6 +167,27 @@ describe('RequestExample', () => {
     eventBus: mockEventBus,
   }
 
+  it('shows the description of the selected request body example', () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        operation: {
+          requestBody: {
+            content: {
+              'application/json': {
+                examples: {
+                  ecommerce: { description: 'Create an audience for high-value customers.', value: { name: 'VIP' } },
+                },
+              },
+            },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    expect(wrapper.text()).toContain('Create an audience for high-value customers.')
+  })
+
   it('masks escaped Basic credentials in generated code and copies the runnable command', async () => {
     const wrapper = mount(RequestExample, {
       props: {

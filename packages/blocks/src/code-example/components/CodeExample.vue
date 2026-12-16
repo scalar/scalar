@@ -166,6 +166,7 @@ import {
   ScalarCodeBlockCopy,
 } from '@scalar/components/code-block'
 import { ScalarCombobox } from '@scalar/components/combobox'
+import { ScalarMarkdown } from '@scalar/components/markdown'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
 import { freezeElement } from '@scalar/helpers/dom/freeze-element'
 import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
@@ -323,6 +324,13 @@ const requestExampleOptions = computed(() => {
  * on one operation should never blank out an operation that does not share the same example.
  */
 const localExampleKey = ref('')
+/** Description of the shown example, rendered as an extra row below the header. */
+const exampleDescription = computed(
+  () =>
+    getResolvedRef(
+      requestExampleOptions.value.examples.get(localExampleKey.value),
+    )?.description,
+)
 const requestPickerExamples = computed(() => {
   const { examples, pickerKeys } = requestExampleOptions.value
   return Object.fromEntries(
@@ -742,6 +750,12 @@ const id = useId()
       </template>
     </ScalarCardHeader>
 
+    <div
+      v-if="exampleDescription"
+      class="request-card-example-description">
+      <ScalarMarkdown :value="exampleDescription" />
+    </div>
+
     <!-- Code snippet -->
     <ScalarCardSection class="request-editor-section custom-scroll p-0">
       <ExternalExampleStatus
@@ -927,6 +941,12 @@ const id = useId()
   max-width: max-content;
   margin-block: -3px;
   padding-inline: 6px;
+}
+.request-card-example-description {
+  padding: 6px 10px;
+  font-size: var(--scalar-small);
+  color: var(--scalar-color-2);
+  border-bottom: var(--scalar-border-width) solid var(--scalar-border-color);
 }
 .request-card-footer {
   display: flex;
