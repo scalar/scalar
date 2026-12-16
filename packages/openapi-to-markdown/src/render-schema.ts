@@ -35,6 +35,7 @@ export type SchemaView = EnumDisplay & {
   properties: [string, MarkdownSchema][]
   required: ReadonlySet<string>
   items?: MarkdownSchema
+  prefixItems?: MarkdownSchema[]
   minItems?: number
   maxItems?: number
   uniqueItems?: boolean
@@ -141,6 +142,7 @@ const structuralKeywords = new Set([
   'properties',
   'required',
   'items',
+  'prefixItems',
   'additionalProperties',
   'discriminator',
   'minItems',
@@ -183,6 +185,7 @@ const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): s
     Boolean(view.allOf?.length || view.anyOf?.length || view.oneOf?.length || view.properties.length) ||
     view.not !== undefined ||
     view.items !== undefined ||
+    Boolean(view.prefixItems?.length) ||
     view.additionalProperties !== undefined
   // Leaf schemas are as short as a reference to them, so they stay in place.
   return structured ? getReferenceName(ref) : undefined
@@ -276,6 +279,7 @@ const getWrapped = (value: SchemaView): { core: MarkdownSchema; nullable: boolea
     value.properties.length ||
     value.required.size ||
     value.items !== undefined ||
+    value.prefixItems !== undefined ||
     value.additionalProperties !== undefined ||
     value.not !== undefined ||
     value.discriminator ||
@@ -444,6 +448,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         : typeof value.schema === 'boolean' ||
           (!value.properties.length &&
             value.items === undefined &&
+            !value.prefixItems?.length &&
             (value.additionalProperties === undefined || typeof value.additionalProperties === 'boolean') &&
             !value.allOf?.length &&
             !value.anyOf?.length &&
@@ -495,7 +500,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     if (value.properties.length || isObject(value.additionalProperties)) {
       return ['object']
     }
-    if (value.items !== undefined) {
+    if (value.items !== undefined || value.prefixItems?.length) {
       return ['array']
     }
     return []
@@ -593,6 +598,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       const alternatives: PhrasingContent[][] = []
       let complete =
         !value.properties.length &&
+        !value.prefixItems?.length &&
         !isObject(value.additionalProperties) &&
         value.not === undefined &&
         !value.discriminator &&
@@ -616,7 +622,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         }
       }
       for (const type of types) {
-        if (type !== 'array' || value.items === undefined) {
+        // A tuple lists its positions below, so its label stays `array`.
+        if (type !== 'array' || value.items === undefined || value.prefixItems?.length) {
           alternatives.push([inlineCode(type)])
           continue
         }
@@ -705,6 +712,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         flag(key, value[key])
       }
       flag('no additional properties', value.additionalProperties === false)
+      flag('no additional items', Boolean(value.prefixItems?.length) && value.items === false)
       // A reference without its own description still says what it is, from the schema it links to.
       return {
         line: nodes,
@@ -1011,43 +1019,54 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           nodes.push(paragraph(strong(text('Required fields:')), text(' '), inlineCode(required.join(', '))))
         }
       }
+      /** A list entry for a property or a tuple position: its summary, then its expanded schema. */
+      const childItem = (title: PhrasingContent[], schema: MarkdownSchema): ListItem => {
+        const childLabel = getLabel(schema, true)
+        const { line, description, enumList } = summarize(schema, { nested: true, label: childLabel })
+        if (line.length) {
+          title.push(text(': '), ...line)
+        }
+        const blocks: ListItem['children'] = [
+          paragraph(...title),
+          ...describe(description),
+          ...(enumList ? [enumList] : []),
+        ]
+        if (!childLabel.complete) {
+          blocks.push(
+            ...(render(schema, depth + 1, childAncestors, {
+              hideDetails: true,
+              hideDescription: true,
+              property: true,
+            }) as ListItem['children']),
+          )
+        }
+        return item(...blocks)
+      }
       if (value.properties.length) {
-        const properties = value.properties.map(([name, schema]): ListItem => {
-          const childLabel = getLabel(schema, true)
-          const { line, description, enumList } = summarize(schema, { nested: true, label: childLabel })
-          const title: PhrasingContent[] = [
-            strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : [])),
-          ]
-          if (line.length) {
-            title.push(text(': '), ...line)
-          }
-          const blocks: ListItem['children'] = [
-            paragraph(...title),
-            ...describe(description),
-            ...(enumList ? [enumList] : []),
-          ]
-          if (!childLabel.complete) {
-            blocks.push(
-              ...(render(schema, depth + 1, childAncestors, {
-                hideDetails: true,
-                hideDescription: true,
-                property: true,
-              }) as ListItem['children']),
-            )
-          }
-          return item(...blocks)
-        })
+        const properties = value.properties.map(([name, schema]) =>
+          childItem([strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : []))], schema),
+        )
         nodes.push(list(properties))
+      }
+      const tuple = Boolean(value.prefixItems?.length)
+      if (tuple) {
+        nodes.push(
+          paragraph(strong(text('Prefix items:'))),
+          list(value.prefixItems!.map((schema, index) => childItem([strong(inlineCode(String(index)))], schema))),
+        )
       }
       if (
         !label.complete &&
         value.items !== undefined &&
+        // A closed tuple says so in its summary instead.
+        !(tuple && value.items === false) &&
         (value.type === 'array' || value.type === undefined || [value.type].flat().includes('array'))
       ) {
-        nodes.push(
-          paragraph(strong(text(options.property ? 'Items:' : 'Array of:'))),
-          ...render(value.items, depth + 1, childAncestors),
-        )
+        let heading = options.property ? 'Items:' : 'Array of:'
+        if (tuple) {
+          heading = 'Additional items:'
+        }
+        nodes.push(paragraph(strong(text(heading))), ...render(value.items, depth + 1, childAncestors))
       }
       if (isObject(value.additionalProperties)) {
         nodes.push(
