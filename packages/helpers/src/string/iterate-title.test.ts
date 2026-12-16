@@ -58,15 +58,32 @@ describe('iterateTitle', () => {
     expect(result).toBe('My Title 123 #3')
   })
 
-  it('should append a number when the text after the separator is not a number', () => {
-    const checkDuplicates = (title: string) => title === 'Issue #abc'
+  it('appends a number after a non-integer suffix', () => {
+    const checkDuplicates = (title: string): boolean => title === 'Issue #abc'
 
     expect(iterateTitle('Issue #abc', checkDuplicates)).toBe('Issue #abc #2')
   })
 
-  it('should keep earlier separators in the title', () => {
-    const checkDuplicates = (title: string) => ['Ticket #a #2'].includes(title)
+  it('keeps earlier separators in the title', () => {
+    const checkDuplicates = (title: string): boolean => title === 'Ticket #a #2'
 
     expect(iterateTitle('Ticket #a #2', checkDuplicates)).toBe('Ticket #a #3')
+  })
+
+  it.each([
+    ['Ticket #-2', 'Ticket #-1'],
+    ['Ticket #+2', 'Ticket #3'],
+  ])('increments the signed suffix in %s', (title, expected) => {
+    const checkDuplicates = (candidate: string): boolean => candidate === title
+
+    expect(iterateTitle(title, checkDuplicates)).toBe(expected)
+  })
+
+  it('increments beyond the safe integer limit until the title is unique', () => {
+    const title = 'Ticket #9007199254740992'
+    const existingTitles = [title, 'Ticket #9007199254740993']
+    const checkDuplicates = (candidate: string): boolean => existingTitles.includes(candidate)
+
+    expect(iterateTitle(title, checkDuplicates)).toBe('Ticket #9007199254740994')
   })
 })

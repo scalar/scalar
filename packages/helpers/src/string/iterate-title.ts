@@ -9,8 +9,8 @@ export const iterateTitle = (title: string, checkDuplicates: (title: string) => 
 
   const separatorIndex = title.lastIndexOf(separator)
   const suffix = separatorIndex === -1 ? '' : title.slice(separatorIndex + separator.length)
-  const newTitle = /^\d+$/.test(suffix)
-    ? `${title.slice(0, separatorIndex)}${separator}${Number(suffix) + 1}`
+  const newTitle = /^[+-]?\d+$/.test(suffix)
+    ? `${title.slice(0, separatorIndex)}${separator}${BigInt(suffix) + 1n}`
     : `${title}${separator}2`
 
   return iterateTitle(newTitle, checkDuplicates, separator)
