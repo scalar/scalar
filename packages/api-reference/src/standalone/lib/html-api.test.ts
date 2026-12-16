@@ -365,15 +365,20 @@ describe('createApiReference', () => {
       }),
       pluginUrls: [pluginUrl],
     }
-    createApiReference(element!, config)
+    const instance = createApiReference(element!, config)
 
-    // Mounting is deferred until the plugin module is imported
-    expect(element?.innerHTML).not.toContain('Powered by Scalar')
+    try {
+      // Mounting is deferred until the plugin module is imported
+      expect(element?.innerHTML).not.toContain('Powered by Scalar')
 
-    await vi.waitFor(() => expect(element?.innerHTML).toContain('Powered by Scalar'))
+      await vi.waitFor(() => expect(element?.innerHTML).toContain('Powered by Scalar'))
 
-    // The loaded plugin was registered with the plugin manager
-    expect((globalThis as Record<string, unknown>).__scalarUrlPluginInvoked).toBe(true)
+      // The loaded plugin was registered with the plugin manager
+      expect((globalThis as Record<string, unknown>).__scalarUrlPluginInvoked).toBe(true)
+    } finally {
+      // Stop component updates before Vitest tears down the document.
+      instance.destroy()
+    }
   })
 
   it('does not mount when the instance is destroyed while plugins are loading', async () => {
