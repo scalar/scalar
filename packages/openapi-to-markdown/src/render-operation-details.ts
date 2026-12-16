@@ -6,6 +6,7 @@ import {
   mergeSiblingReferences,
 } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
+  HeaderObject,
   MediaTypeObject,
   ReferenceType,
   ResponseObject,
@@ -36,6 +37,12 @@ export const renderMediaSchemas = (media: MediaTypeObject, schemas: SchemaRender
   return blocks
 }
 
+/** Format the required and deprecated flags shared by parameters and headers. */
+export const formatFieldFlags = ({ required, deprecated }: { required?: boolean; deprecated?: boolean }): string => {
+  const flags = [required ? 'required' : '', deprecated ? 'deprecated' : ''].filter(Boolean)
+  return flags.length ? ` (${flags.join(', ')})` : ''
+}
+
 /** Render response or multipart headers, whose names come from their containing map. */
 export const renderHeaders = async (
   headers: ResponseObject['headers'],
@@ -45,21 +52,27 @@ export const renderHeaders = async (
   schemaOpenapiVersion = openapiVersion,
   examples?: DocumentExamples,
 ): Promise<RootContent[]> => {
+  const allowDescriptionOverride = /^3\.[12]\./.test(openapiVersion)
   const entries: ListItem[] = []
   for (const [name, reference] of Object.entries(headers ?? {})) {
     // OpenAPI reserves Content-Type for the media type map / encoding field.
     if (name.toLowerCase() === 'content-type') {
       continue
     }
-    if (!getResolvedRef(reference)) {
+    // The nearest description overrides the header, even when it comes from an intermediate alias.
+    let referenceDescription: string | undefined
+    const { value } = followReferenceChain(reference, (alias) => {
+      if (allowDescriptionOverride && typeof alias.description === 'string') {
+        referenceDescription ??= alias.description
+      }
+    })
+    if (!isObject(value) || '$ref' in value) {
       continue
     }
-    const header = getResolvedRef(reference, mergeSiblingReferences)
-    // Same flags as parameters, so a deprecated header is not presented as current.
-    const flags = [header.required ? 'required' : '', header.deprecated ? 'deprecated' : ''].filter(Boolean)
+    const header: HeaderObject = value
     const blocks: ListItem['children'] = [
-      paragraph(strong(inlineCode(name)), text(flags.length ? ` (${flags.join(', ')})` : '')),
-      ...((await description(header.description)) as ListItem['children']),
+      paragraph(strong(inlineCode(name)), text(formatFieldFlags(header))),
+      ...((await description(referenceDescription ?? header.description)) as ListItem['children']),
     ]
     if ('schema' in header && header.schema !== undefined) {
       blocks.push(...(schemas.render(header.schema) as ListItem['children']))

@@ -29,6 +29,7 @@ import { renderCodeSamples } from './render-code-samples'
 import { renderExamples } from './render-examples'
 import { renderExternalDocs } from './render-external-docs'
 import {
+  formatFieldFlags,
   renderEncoding,
   renderHeaders,
   renderMediaSchemas,
@@ -394,10 +395,8 @@ const renderParameter = async (
     document: OpenApiDocument
   },
 ): Promise<ListItem> => {
-  const flags = [parameter.required ? 'required' : '', parameter.deprecated ? 'deprecated' : ''].filter(Boolean)
-  const title: PhrasingContent[] = [
-    strong(inlineCode(parameter.name), ...(flags.length ? [text(` (${flags.join(', ')})`)] : [])),
-  ]
+  const flags = formatFieldFlags(parameter)
+  const title: PhrasingContent[] = [strong(inlineCode(parameter.name), ...(flags ? [text(flags)] : []))]
   const schema = 'schema' in parameter ? parameter.schema : undefined
   const schemaSummary = schema === undefined ? undefined : schemas.summarize(schema)
   const summary = schemaSummary?.line ?? []
