@@ -391,6 +391,33 @@ describe('render-operation', () => {
     expect(markdown).toContain('### 200 Tunnels\n\n**Content type:** `application/json`\n\n`array of string`\n')
   })
 
+  it('marks deprecated response headers', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.1',
+        info: { title: 'Items', version: '1' },
+        paths: {
+          '/items': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: {
+                    'X-Old-Limit': { deprecated: true, schema: { type: 'integer' } },
+                    'X-Limit': { required: true, deprecated: true, schema: { type: 'integer' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      { operation: { path: '/items', method: 'get' } },
+    )
+    expect(markdown).toContain('**`X-Old-Limit`** (deprecated)')
+    expect(markdown).toContain('**`X-Limit`** (required, deprecated)')
+  })
+
   it('groups responses in linked mode as well', async () => {
     const markdown = await page({
       operation: { path: '/tunnels', method: 'get' },

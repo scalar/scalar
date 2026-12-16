@@ -55,8 +55,10 @@ export const renderHeaders = async (
       continue
     }
     const header = getResolvedRef(reference, mergeSiblingReferences)
+    // Same flags as parameters, so a deprecated header is not presented as current.
+    const flags = [header.required ? 'required' : '', header.deprecated ? 'deprecated' : ''].filter(Boolean)
     const blocks: ListItem['children'] = [
-      paragraph(strong(inlineCode(name)), text(header.required ? ' (required)' : '')),
+      paragraph(strong(inlineCode(name)), text(flags.length ? ` (${flags.join(', ')})` : '')),
       ...((await description(header.description)) as ListItem['children']),
     ]
     if ('schema' in header && header.schema !== undefined) {
