@@ -85,4 +85,20 @@ describe('replace-variables', () => {
     )
     expect(replaceEnvVariables('{{ name }}', (key) => (key === 'name' ? 'Ada' : null))).toBe('Ada')
   })
+
+  it.each(['exact value', ''])('prefers the exact environment variable name with value %j', (value) => {
+    const variables = { ' token ': value, token: 'trimmed value' }
+    const lookup = new Map(Object.entries(variables))
+
+    expect(replaceEnvVariables('{{ token }}', variables)).toBe(value)
+    expect(replaceEnvVariables('{{ token }}', (key) => lookup.get(key) ?? null)).toBe(value)
+  })
+
+  it('preserves placeholders for missing and inherited environment variable names', () => {
+    const template = '{{ missing }}/{{ toString }}/{{toString}}'
+
+    expect(replaceEnvVariables(template, {})).toBe(template)
+    expect(replaceEnvVariables(template, () => null)).toBe(template)
+    expect(replaceEnvVariables('{{ toString }}', { toString: 'own value' })).toBe('own value')
+  })
 })
