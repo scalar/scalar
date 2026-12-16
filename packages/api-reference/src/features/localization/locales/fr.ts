@@ -18,6 +18,7 @@ export const fr = {
     placeholder: 'Rechercher...',
     clear: 'Effacer la recherche',
     noResults: 'Aucun résultat trouvé',
+    indexing: 'Création de l’index de recherche…',
     keyboardShortcut: 'Raccourci clavier :',
     command: 'Commande',
     control: 'Contrôle',

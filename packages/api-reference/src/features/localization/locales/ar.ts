@@ -18,6 +18,7 @@ export const ar = {
     placeholder: 'بحث...',
     clear: 'مسح البحث',
     noResults: 'لم يتم العثور على نتائج',
+    indexing: 'جارٍ إنشاء فهرس البحث…',
     keyboardShortcut: 'اختصار لوحة المفاتيح:',
     command: 'مفتاح الأوامر',
     control: 'مفتاح التحكم',

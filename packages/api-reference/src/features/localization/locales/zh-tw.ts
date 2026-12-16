@@ -19,6 +19,7 @@ export const zhTw = {
     placeholder: '搜尋...',
     clear: '清除搜尋',
     noResults: '找不到結果',
+    indexing: '正在建立搜尋索引…',
     keyboardShortcut: '鍵盤快速鍵：',
     command: 'Command 鍵',
     control: 'Control 鍵',

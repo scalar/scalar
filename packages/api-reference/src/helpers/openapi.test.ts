@@ -1,4 +1,8 @@
-import type { OperationObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type {
+  OperationObject,
+  SchemaObject,
+  SchemaReferenceType,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -90,14 +94,7 @@ describe('openapi', () => {
 
   it.each(['oneOf', 'anyOf', 'allOf'] as const)('bounds reads of a wide %s composition', (keyword) => {
     let reads = 0
-    let expansions = 0
-    const variant: SchemaObject = {
-      type: 'string',
-      get oneOf() {
-        expansions++
-        return undefined
-      },
-    }
+    const variant: SchemaObject = { type: 'string' }
     const variants = new Proxy(
       Array.from({ length: 100_000 }, () => variant),
       {
@@ -114,9 +111,32 @@ describe('openapi', () => {
       names: [],
       descriptions: [],
     })
-    expect(reads).toBe(10_000)
-    // Exhausting the enqueue budget must still allow already queued schemas to be expanded.
-    expect(expansions).toBe(1)
+    expect(reads).toBe(9_999)
+  })
+
+  it('drains queued descriptions without reading nested fields after the visit limit', () => {
+    let nestedReads = 0
+    const names = Array.from({ length: 9_999 }, (_, index) => index.toString(36))
+    const properties = Object.fromEntries(
+      names.map((name, index) => [
+        name,
+        {
+          type: 'object',
+          description: index === names.length - 1 ? 'Queued field' : undefined,
+          properties: {
+            get nested(): SchemaObject {
+              nestedReads++
+              return { type: 'string' }
+            },
+          },
+        } satisfies SchemaObject,
+      ]),
+    )
+
+    const result = createSearchFieldExtractor().schema({ type: 'object', properties })
+    expect(result.names).toHaveLength(names.length)
+    expect(result.descriptions).toStrictEqual(['Queued field'])
+    expect(nestedReads).toBe(0)
   })
 
   it.each([false, true])(
@@ -172,6 +192,49 @@ describe('openapi', () => {
 
     expect(names).toEqual(expect.arrayContaining(['field0', 'field1', 'field7']))
     expect(Math.max(...expansions.values())).toBe(1)
+  })
+
+  it('reuses child reads between separate roots while preserving scoped targets and field order', () => {
+    let expansions = 0
+    const shared = {
+      type: 'object',
+      properties: { code: { type: 'string', description: 'Original field description' } },
+      get oneOf(): undefined {
+        expansions++
+        return undefined
+      },
+    } satisfies SchemaObject
+    const reference = (target: SchemaObject): SchemaReferenceType<SchemaObject> => ({
+      $ref: '#shared',
+      '$ref-value': target,
+    })
+    const first: SchemaObject = {
+      type: 'object',
+      properties: { first: reference(shared) },
+    }
+    const second: SchemaObject = {
+      type: 'object',
+      properties: {
+        second: reference(shared),
+        scoped: reference({ type: 'string', description: 'A different target for the same URI' }),
+      },
+    }
+    const extractFields = createSearchFieldExtractor(true)
+    expect(extractFields.schema(first)).toStrictEqual({
+      names: ['first', 'code'],
+      descriptions: ['Original field description'],
+    })
+    expect(extractFields.schema(second)).toStrictEqual({
+      names: ['second', 'scoped', 'code'],
+      descriptions: ['A different target for the same URI', 'Original field description'],
+    })
+    expect(expansions).toBe(1)
+
+    shared.properties.code.description = 'Updated field description'
+    expect(createSearchFieldExtractor(true).schema(second)).toStrictEqual({
+      names: ['second', 'scoped', 'code'],
+      descriptions: ['A different target for the same URI', 'Updated field description'],
+    })
   })
 
   it('walks a schema once when many operations reference it', () => {

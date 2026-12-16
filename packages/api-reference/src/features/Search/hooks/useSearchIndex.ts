@@ -2,11 +2,12 @@ import { DEFAULT_MODELS_SECTION_LABEL, type ModelsSectionLabel } from '@scalar/t
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { FuseResult } from 'fuse.js'
-import { type MaybeRefOrGetter, computed, ref, toValue } from 'vue'
+import { type ComputedRef, type MaybeRefOrGetter, computed, ref, toValue } from 'vue'
 
 import { createFuseInstance } from '../helpers/create-fuse-instance'
-import { createSearchIndex } from '../helpers/create-search-index'
+import { type CreateSearchIndexOptions, createSearchIndex } from '../helpers/create-search-index'
 import type { FuseData } from '../types'
+import { useChunkedSearchIndex } from './use-chunked-search-index'
 
 const MAX_SEARCH_RESULTS = 25
 
@@ -30,18 +31,27 @@ export function useSearchIndex(
     introduction: 'Introduction',
   },
   enabled: MaybeRefOrGetter<boolean> = true,
-) {
-  const searchIndex = computed<FuseData[]>(() =>
-    createSearchIndex(toValue(document), {
-      labels: toValue(labels),
-      modelsSectionLabel: toValue(modelsSectionLabel) ?? DEFAULT_MODELS_SECTION_LABEL,
-    }),
-  )
+  options: { chunkIndex?: boolean } = {},
+): {
+  results: ComputedRef<FuseResult<FuseData>[]>
+  query: ReturnType<typeof ref<string>>
+  pending: ComputedRef<boolean>
+} {
+  const getOptions = (): CreateSearchIndexOptions => ({
+    labels: toValue(labels),
+    modelsSectionLabel: toValue(modelsSectionLabel) ?? DEFAULT_MODELS_SECTION_LABEL,
+  })
+  const inputs = computed(() => ({ document: toValue(document), options: getOptions() }))
+  const chunkedIndex = options.chunkIndex
+    ? useChunkedSearchIndex(() => (toValue(enabled) ? inputs.value : undefined))
+    : undefined
+  const searchIndex = chunkedIndex ?? computed(() => createSearchIndex(inputs.value.document, inputs.value.options))
+  const pending = computed(() => chunkedIndex !== undefined && toValue(enabled) && searchIndex.value === undefined)
 
   /** When the document changes we replace the search index */
   const fuse = computed(() => {
     const instance = createFuseInstance()
-    instance.setCollection(searchIndex.value)
+    instance.setCollection(searchIndex.value ?? [])
     return instance
   })
 
@@ -49,7 +59,7 @@ export function useSearchIndex(
 
   const results = computed(() => {
     // The modal watches results even while closed. Leave the index lazy until it opens.
-    if (!toValue(enabled)) {
+    if (!toValue(enabled) || pending.value) {
       return []
     }
 
@@ -60,7 +70,7 @@ export function useSearchIndex(
     }
 
     // Show a few entries as a placeholder
-    return searchIndex.value.slice(0, MAX_SEARCH_RESULTS).map(
+    return (searchIndex.value ?? []).slice(0, MAX_SEARCH_RESULTS).map(
       (item: FuseData, index: number) =>
         ({
           item,
@@ -72,5 +82,6 @@ export function useSearchIndex(
   return {
     results,
     query,
+    pending,
   }
 }
