@@ -47,6 +47,7 @@ The helper returns the Vue `app` and a `destroy()` method. Call `block.destroy()
 | `id`            | `string`                              | The section's anchor ID. The block generates one when omitted. |
 | `headingLevel`  | Integer from `1` through `6`          | The operation heading level at mount time. It defaults to `1` for a standalone block. Set it to fit the surrounding page outline. |
 | `darkMode`      | `boolean`                             | Pass `true` for dark mode or `false` for light mode. Omit it to inherit the host's color mode. |
+| `navigationEventBus` | `WorkspaceEventBus` | Enables response link navigation through the host event bus. See [Response links](#response-links). |
 | `onTestRequest` | `OperationProps['onTestRequest']` | Shows **Test Request** and hands off the selected request to your application. See [Test Request](#test-request) for the callback payload. |
 
 ### Active document and shared selections
@@ -97,6 +98,27 @@ The request bar stays in view while its operation scrolls, and in a wide block t
 ```
 
 The block reads the variable from the element you mount it in or any element around it, so a block in its own scrolling panel can use a different value. API Reference reads the same variable (see [Fixed and sticky headers](../../themes.md#fixed-and-sticky-headers)). Blocks do not detect headers registered with `data-scalar-scroll-header`.
+
+## Response links
+
+To make response links interactive, pass a workspace event bus to the Operation
+block and handle `scroll-to:nav-item` in your router. The event carries the
+target's generated navigation ID. Links that cannot be resolved and links in
+blocks mounted without a navigation event bus appear as plain text.
+
+```ts
+import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
+
+const navigationEventBus = createWorkspaceEventBus()
+const unsubscribe = navigationEventBus.on('scroll-to:nav-item', ({ id }) => {
+  navigateToOperation(id)
+})
+
+const block = createOperation('#operation', { store, path: '/user/signup', method: 'post', navigationEventBus })
+```
+
+In Vue, pass the bus as `:navigation-event-bus="navigationEventBus"`. Call
+`unsubscribe()` when the host no longer needs the listener.
 
 ## Test Request
 

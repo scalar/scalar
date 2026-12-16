@@ -4,8 +4,6 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
-import { NAVIGATION_HREF } from '@/hooks/use-navigation-href'
-
 import OperationsListItem from './OperationsListItem.vue'
 
 enableAutoUnmount(afterEach)
@@ -208,8 +206,7 @@ describe('OperationsListItem', () => {
     const operation = createMockOperation()
 
     const wrapper = mount(OperationsListItem, {
-      props: { operation, eventBus: null },
-      global: { provide: { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } },
+      props: { operation, eventBus: null, navigationHref: (id: string): string => `/reference/${id}` },
     })
 
     expect(wrapper.find('a.endpoint').attributes('href')).toBe('/reference/test-operation-1')

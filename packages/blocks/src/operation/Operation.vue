@@ -30,6 +30,7 @@ const {
   headingLevel,
   // An absent Boolean prop would otherwise force light mode.
   darkMode = undefined,
+  navigationEventBus,
   onTestRequest,
 } = defineProps<OperationProps>()
 
@@ -78,6 +79,7 @@ const securitySchemes = computed(() => {
 const options = computed<OperationRendererProps['options']>(() => ({
   layout: 'modern',
   hideModels: true,
+  hideResponseLinkNavigation: !navigationEventBus,
   expandAllParameters: true,
   expandAllResponses: false,
   expandAllSchemaProperties: false,
@@ -139,6 +141,9 @@ provide(CLIENT_LAUNCHER_SYMBOL, null)
 
 const subscriptions = [
   subscribeSelections(eventBus, () => store),
+  eventBus.on('scroll-to:nav-item', (target) => {
+    navigationEventBus?.emit('scroll-to:nav-item', target)
+  }),
   eventBus.on('ui:open:client-modal', (request) => {
     if (request && onTestRequest) {
       onTestRequest({

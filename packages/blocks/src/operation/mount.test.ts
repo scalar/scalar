@@ -1,4 +1,5 @@
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -34,6 +35,7 @@ const setup = async (store = createWorkspaceStore()) => {
             responses: {
               '201': {
                 description: 'User created',
+                links: { ListUsers: { operationId: 'listUsers' } },
                 content: { 'application/json': { example: { userId: 42 } } },
               },
               '400': {
@@ -42,6 +44,7 @@ const setup = async (store = createWorkspaceStore()) => {
               },
             },
           },
+          get: { operationId: 'listUsers' },
         },
       },
     },
@@ -74,6 +77,43 @@ describe('mount', () => {
       destroy()
     }
     expect(element.childElementCount).toBe(0)
+  })
+
+  it.each([true, false])('enables response link navigation when a host event bus is supplied (%s)', async (hasBus) => {
+    const { element, ...options } = await setup()
+    const navigationEventBus = createWorkspaceEventBus()
+    const navigate = vi.fn()
+    navigationEventBus.on('scroll-to:nav-item', navigate)
+    const { destroy } = createOperation(element, {
+      ...options,
+      navigationEventBus: hasBus ? navigationEventBus : undefined,
+    })
+    try {
+      const status = Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')).find((button) =>
+        button.textContent?.includes('201'),
+      )
+      expect(status?.getAttribute('aria-expanded')).toBe('false')
+      status?.click()
+      await nextTick()
+      const linksToggle = Array.from(element.querySelectorAll<HTMLButtonElement>('button[aria-labelledby]')).find(
+        (button) => {
+          const labelId = button.getAttribute('aria-labelledby')
+          return labelId && element.querySelector(`[id="${labelId}"]`)?.textContent === 'Links'
+        },
+      )
+      expect(linksToggle?.getAttribute('aria-expanded')).toBe('false')
+      linksToggle?.click()
+      await nextTick()
+      expect(element.textContent).toContain('ListUsers')
+      const responseLink = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.textContent?.trim() === 'ListUsers',
+      )
+      expect(Boolean(responseLink)).toBe(hasBus)
+      responseLink?.click()
+      expect(navigate.mock.calls).toStrictEqual(hasBus ? [[{ id: 'users/GET/users/{group}' }]] : [])
+    } finally {
+      destroy()
+    }
   })
 
   it('passes the selected operation to the host when Test Request is activated', async () => {

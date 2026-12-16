@@ -1,5 +1,6 @@
 import * as apiClientModalModule from '@scalar/api-client/modal'
 import { type ClientOptionGroup, CodeExample } from '@scalar/blocks/code-example'
+import { ScalarSidebar } from '@scalar/sidebar'
 import type { TraversedEntry, TraversedTag } from '@scalar/workspace-store/schemas/navigation'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -152,6 +153,129 @@ const createBasicDocument = (title = 'Test API') => ({
 })
 
 describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
+  it.each(['modern', 'classic'] as const)(
+    'routes response links for operations and webhooks in the %s layout',
+    async (layout) => {
+      const wrapper = mountComponent({
+        props: {
+          configuration: {
+            layout,
+            slug: 'catalog',
+            pathRouting: { basePath: '/reference' },
+            urlRouting: false,
+            defaultOpenAllTags: true,
+            expandAllResponses: true,
+            expandAllSchemaProperties: true,
+            content: {
+              openapi: '3.1.0',
+              info: { title: 'Star catalog', version: '1' },
+              paths: {
+                '/stars': {
+                  post: {
+                    summary: 'Create a star',
+                    responses: {
+                      '201': { description: 'Created', links: { StarCreated: { operationId: 'starCreated' } } },
+                    },
+                  },
+                },
+              },
+              webhooks: {
+                starCreated: {
+                  post: {
+                    operationId: 'starCreated',
+                    summary: 'Star created webhook',
+                    responses: {
+                      '200': { description: 'OK', links: { CreateStar: { operationRef: '#/paths/~1stars/post' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      await flushPromises()
+
+      if (layout === 'classic') {
+        for (const title of ['Create a star', 'Star created webhook']) {
+          const toggle = wrapper.findAll('[data-scalar-operation] button[aria-labelledby]').find((button) => {
+            const labelId = button.attributes('aria-labelledby')
+            return labelId ? document.getElementById(labelId)?.textContent?.includes(title) : false
+          })
+          expect(toggle?.attributes('aria-expanded')).toBe('false')
+          await toggle?.trigger('click')
+        }
+        await flushPromises()
+      }
+
+      const navigate = vi.fn()
+      wrapper.vm.eventBus.on('scroll-to:nav-item', navigate)
+
+      const getAction = (name: string) => {
+        const button = wrapper.findAll('button').find((button) => button.text() === name)
+        if (!button) {
+          throw new Error(`Missing response link button: ${name}`)
+        }
+        return button
+      }
+      const webhookLink = getAction('StarCreated')
+      const operationLink = getAction('CreateStar')
+      if (layout === 'modern') {
+        const sidebar = wrapper.getComponent(ScalarSidebar)
+        expect(sidebar.get('a[href="/reference/webhook/POST/starcreated"]').text()).toContain('Star created webhook')
+        expect(sidebar.get('a[href="/reference/POST/stars"]').text()).toContain('Create a star')
+      }
+
+      await webhookLink.trigger('click')
+      await operationLink.trigger('click')
+      expect(navigate.mock.calls).toStrictEqual([
+        [{ id: 'catalog/webhook/POST/starcreated' }],
+        [{ id: 'catalog/POST/stars' }],
+      ])
+    },
+  )
+
+  it('scrolls to the sidebar model when activating its request body name', async () => {
+    const wrapper = mountComponent({
+      props: {
+        configuration: {
+          layout: 'modern',
+          slug: 'catalog',
+          pathRouting: { basePath: '/reference' },
+          urlRouting: false,
+          defaultOpenAllTags: true,
+          generateModelSlug: ({ name }: { name: string }): string => name.toLowerCase(),
+          content: {
+            openapi: '3.2.0',
+            info: { title: 'Star catalog', version: '1' },
+            paths: {
+              '/stars': {
+                post: {
+                  requestBody: {
+                    content: { 'application/json': { schema: { $ref: '#/components/schemas/Star' } } },
+                  },
+                  responses: { '201': { description: 'Created' } },
+                },
+              },
+            },
+            components: { schemas: { Star: { type: 'object', properties: { name: { type: 'string' } } } } },
+          },
+        },
+      },
+    })
+    await flushPromises()
+
+    const model = wrapper.get('[data-testid="request-body-schema-name"] button')
+    expect(model.text()).toBe('Star')
+    const sidebar = wrapper.getComponent(ScalarSidebar)
+    expect(sidebar.get('a[href="/reference/models/star"]').text()).toBe('Star')
+
+    const onModelScroll = vi.fn()
+    wrapper.vm.eventBus.on('scroll-to:model-by-name', onModelScroll)
+    await model.trigger('click')
+    expect(onModelScroll).toHaveBeenCalledExactlyOnceWith({ name: 'Star' })
+  })
+
   it.each([undefined, false, true])(
     'shows built-in clients with SDK installation only when enabled (%s)',
     async (enabled) => {

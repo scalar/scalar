@@ -47,6 +47,7 @@ const {
       | 'showExtensions'
       | 'maxVisibleRequestBodyProperties'
       | 'hideModelNames'
+      | 'hideResponseLinkNavigation'
     >
   } & SchemaRenderingProps
 >()

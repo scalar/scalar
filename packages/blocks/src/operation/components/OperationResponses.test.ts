@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
 import { type SchemaExpansionStore, createSchemaExpansionStore } from '../../schema/expansion'
-import { NAVIGATION_HREF } from '../helpers/navigation-href'
 import OperationResponses from './OperationResponses.vue'
 
 enableAutoUnmount(afterEach)
@@ -58,7 +57,7 @@ const mountResponses = (
       responses,
       breadcrumb: ['op'],
       document,
-      eventBus,
+      eventBus: routing ? eventBus : null,
       expansion,
       options: {
         expandAllSchemaProperties,
@@ -68,9 +67,6 @@ const mountResponses = (
         schemaKeyboardNav: false,
       },
       collapsableItems,
-    },
-    global: {
-      provide: routing ? { [NAVIGATION_HREF]: (id: string): string => `/reference/${id}` } : {},
     },
   })
   return { wrapper, navigated }
@@ -141,7 +137,7 @@ describe('OperationResponses', () => {
     const response = wrapper.get('button[aria-expanded]')
     expect(response.text()).toContain('201')
     expect(response.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('ul[aria-labelledby] button').exists()).toBe(false)
 
     await response.trigger('click')
     expect(response.attributes('aria-expanded')).toBe('true')
@@ -150,15 +146,14 @@ describe('OperationResponses', () => {
       return wrapper.find(`[id="${labelId}"]`).text() === 'Links'
     })!
     expect(linksToggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('ul[aria-labelledby] button').exists()).toBe(false)
     await linksToggle.trigger('click')
     expect(linksToggle.attributes('aria-expanded')).toBe('true')
     expect(wrapper.find(`[id="${linksToggle.attributes('aria-controls')}"]`).exists()).toBe(true)
     const list = wrapper.findAll('ul[aria-labelledby]').find((node) => node.text().includes('ReadStar'))!
     expect(wrapper.get(`[id="${list.attributes('aria-labelledby')}"]`).text()).toBe('Links')
-    const link = list.get('a')
+    const link = list.get('button')
     expect(link.text()).toBe('ReadStar')
-    expect(link.attributes('href')).toBe('/reference/catalog/tag/catalog/show-GET-/stars/{id}')
     expect(list.get('strong').text()).toBe('created star')
     expect(list.findAll('dt').map((field) => field.text())).toStrictEqual([
       'path.id',
@@ -168,24 +163,12 @@ describe('OperationResponses', () => {
     ])
     expect(list.findAll('dd').map((field) => field.text())).toStrictEqual(['$response.body#/id', '0', 'false', 'null'])
 
-    let modifiedClickPrevented: boolean | undefined
-    link.element.addEventListener(
-      'click',
-      (event) => {
-        modifiedClickPrevented = event.defaultPrevented
-        event.preventDefault()
-      },
-      { once: true },
-    )
-    await link.trigger('click', { ctrlKey: true })
-    expect(modifiedClickPrevented).toBe(false)
-    expect(navigated).toStrictEqual([])
     await link.trigger('click')
     expect(navigated).toStrictEqual(['catalog/tag/catalog/show-GET-/stars/{id}'])
 
     await linksToggle.trigger('click')
     expect(linksToggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.find('ul[aria-labelledby] button').exists()).toBe(false)
     expect(response.attributes('aria-expanded')).toBe('true')
 
     await response.trigger('click')
@@ -203,7 +186,11 @@ describe('OperationResponses', () => {
         },
       },
     })
-    expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Limits', 'Query', 'Webhook'])
+    expect(wrapper.findAll('ul[aria-labelledby] button').map((link) => link.text())).toStrictEqual([
+      'Limits',
+      'Query',
+      'Webhook',
+    ])
   })
 
   it('follows URI references to the retrieval URL and the canonical OpenAPI document URL', () => {
@@ -226,7 +213,11 @@ describe('OperationResponses', () => {
       { document },
     )
 
-    expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Retrieval', 'Canonical', 'Relative'])
+    expect(wrapper.findAll('ul[aria-labelledby] button').map((link) => link.text())).toStrictEqual([
+      'Retrieval',
+      'Canonical',
+      'Relative',
+    ])
   })
 
   it('keeps fragments in reusable external links scoped to their source document', () => {
@@ -250,11 +241,11 @@ describe('OperationResponses', () => {
       { document },
     )
 
-    expect(wrapper.findAll('a').map((link) => link.text())).toStrictEqual(['Return'])
+    expect(wrapper.findAll('ul[aria-labelledby] button').map((link) => link.text())).toStrictEqual(['Return'])
     expect(wrapper.get('ul[aria-labelledby]').get('li').text()).toContain(pointer)
   })
 
-  it('follows a component path item only when it backs a unique rendered route', () => {
+  it('follows a component path item only when it backs a unique rendered route', async () => {
     const document = createDocument()
     const singleton = { get: { summary: 'A unique route' } }
     const shared = { get: { summary: 'Several routes' } }
@@ -266,7 +257,7 @@ describe('OperationResponses', () => {
     }
     document['x-scalar-navigation'] = createNavigation('catalog', document)
 
-    const { wrapper } = mountResponses(
+    const { wrapper, navigated } = mountResponses(
       {
         '200': {
           links: {
@@ -278,28 +269,30 @@ describe('OperationResponses', () => {
       { document },
     )
 
-    const links = wrapper.findAll('a')
+    const links = wrapper.findAll('ul[aria-labelledby] button')
     expect(links.map((link) => link.text())).toStrictEqual(['Singleton'])
-    expect(links[0]?.attributes('href')).toBe('/reference/catalog/GET/singleton')
+    await wrapper.get('ul[aria-labelledby] button').trigger('click')
+    expect(navigated).toStrictEqual(['catalog/GET/singleton'])
   })
 
-  it('links to an operation whose content has not loaded yet', () => {
+  it('links to an operation whose content has not loaded yet', async () => {
     const document = createDocument()
     document.paths = {
       ...document.paths,
       '/stars/{id}': { get: { $ref: 'https://example.test/operations/stars/get#' } },
     }
 
-    const { wrapper } = mountResponses(
+    const { wrapper, navigated } = mountResponses(
       {
         '200': { links: { ReadStar: { operationId: 'getStar' } } },
       },
       { document },
     )
 
-    expect(wrapper.get('ul[aria-labelledby]').get('a').attributes('href')).toBe(
-      '/reference/catalog/tag/catalog/show-GET-/stars/{id}',
-    )
+    const action = wrapper.get('ul[aria-labelledby] button')
+    expect(action.text()).toBe('ReadStar')
+    await action.trigger('click')
+    expect(navigated).toStrictEqual(['catalog/tag/catalog/show-GET-/stars/{id}'])
   })
 
   it('keeps a deep link to a body property named links independent of the Links disclosure', async () => {
@@ -350,7 +343,7 @@ describe('OperationResponses', () => {
         links: { Missing: { $ref: '#/components/links/Missing' } },
       },
     })
-    expect(wrapper.findAll('a')).toStrictEqual([])
+    expect(wrapper.findAll('ul[aria-labelledby] button')).toStrictEqual([])
     expect(wrapper.findAll('ul[aria-labelledby]').length).toBe(1)
     expect(wrapper.findAll('code').map((value) => value.text())).toStrictEqual([
       '#/paths/~1private/get',
@@ -364,7 +357,7 @@ describe('OperationResponses', () => {
       { '200': { description: 'OK', links: { ReadStar: { operationId: 'getStar' } } } },
       { routing: false },
     )
-    expect(wrapper.findAll('a')).toStrictEqual([])
+    expect(wrapper.findAll('ul[aria-labelledby] button')).toStrictEqual([])
     const list = wrapper.get('ul[aria-labelledby]')
     expect(list.get('li').text()).toContain('ReadStar')
     expect(list.get('code').text()).toBe('getStar')

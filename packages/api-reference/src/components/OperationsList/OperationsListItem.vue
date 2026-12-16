@@ -13,12 +13,17 @@ import { computed } from 'vue'
 import { HttpMethod } from '@/components/HttpMethod'
 import { SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
-import { useNavigationHref } from '@/hooks/use-navigation-href'
+import { getNavigationAnchorHref } from '@/helpers/get-navigation-anchor-href'
 
-const { operation, eventBus } = defineProps<{
+const {
+  operation,
+  eventBus,
+  navigationHref = getNavigationAnchorHref,
+} = defineProps<{
   operation: TraversedOperation | TraversedWebhook
   isCollapsed?: boolean
   eventBus: WorkspaceEventBus | null
+  navigationHref?: (id: string) => string
 }>()
 
 const pathOrTitle = computed(() => {
@@ -34,8 +39,6 @@ const isWebhook = (
 ): _operation is TraversedWebhook => _operation.type === 'webhook'
 
 const { level: headingLevel } = useDocumentOutline('operation')
-
-const href = useNavigationHref()
 
 const navigate = (event: MouseEvent): void => {
   if (!eventBus || !isPlainLeftClick(event)) {
@@ -59,7 +62,7 @@ const navigate = (event: MouseEvent): void => {
     </SectionHeaderTag>
     <a
       class="endpoint"
-      :href="href(operation.id)"
+      :href="navigationHref(operation.id)"
       @click="navigate">
       <HttpMethod
         class="endpoint-method items-center justify-end gap-2"

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ScalarMarkdown } from '@scalar/components/markdown'
-import { isPlainLeftClick } from '@scalar/helpers/dom/is-plain-left-click'
 import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { computed, inject, useId } from 'vue'
+import { computed, useId } from 'vue'
 
 import {
   type SchemaExpansionStore,
@@ -14,7 +13,6 @@ import {
 
 import type { ResolvedResponseLink } from '../helpers/get-resolved-response-links'
 import { getResponseLinkTarget } from '../helpers/get-response-link-target'
-import { NAVIGATION_HREF } from '../helpers/navigation-href'
 import { useLocalization } from '../localization'
 
 import ResponseDetailsGroup from './ResponseDetailsGroup.vue'
@@ -37,7 +35,6 @@ const {
   schemaKeyboardNav?: boolean
 }>()
 
-const href = inject(NAVIGATION_HREF, null)
 const { translate } = useLocalization()
 const expansion = expansionProp ?? useSchemaExpansion()
 const anonymousKey = useId()
@@ -59,7 +56,9 @@ const items = computed(() => {
   return links.map((resolved) => {
     const { name, link } = resolved
     const target =
-      href && document ? getResponseLinkTarget(document, resolved) : undefined
+      eventBus && document
+        ? getResponseLinkTarget(document, resolved)
+        : undefined
 
     const metadata = Object.entries(link.parameters ?? {}).map(
       ([label, value]) => ({
@@ -87,11 +86,8 @@ const items = computed(() => {
   })
 })
 
-const navigate = (event: MouseEvent, id: string): void => {
-  if (eventBus && isPlainLeftClick(event)) {
-    event.preventDefault()
-    eventBus.emit('scroll-to:nav-item', { id })
-  }
+const navigate = (id: string): void => {
+  eventBus?.emit('scroll-to:nav-item', { id })
 }
 </script>
 
@@ -109,13 +105,13 @@ const navigate = (event: MouseEvent, id: string): void => {
       <li
         v-for="{ name, link, target, metadata } in items"
         :key="name">
-        <a
-          v-if="target && href"
-          class="text-c-1 font-code inline-block min-h-6 max-w-full rounded py-0.5 text-sm font-bold underline focus-visible:outline"
-          :href="href(target)"
-          @click="navigate($event, target)">
+        <button
+          v-if="target"
+          class="text-c-1 font-code inline-block min-h-6 max-w-full rounded py-0.5 text-start text-sm font-bold underline focus-visible:outline"
+          type="button"
+          @click="navigate(target)">
           {{ name }}
-        </a>
+        </button>
         <template v-else>
           <span class="text-c-1 font-code text-sm font-bold">{{ name }}</span>
           <p

@@ -33,6 +33,7 @@ const { responses } = defineProps<
       | 'schemaKeyboardNav'
       | 'showExtensions'
       | 'hideModelNames'
+      | 'hideResponseLinkNavigation'
     >
   } & SchemaRenderingProps
 >()

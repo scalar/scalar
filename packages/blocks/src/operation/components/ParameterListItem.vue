@@ -79,6 +79,7 @@ const {
       | 'schemaKeyboardNav'
       | 'showExtensions'
       | 'hideModelNames'
+      | 'hideResponseLinkNavigation'
     >
   } & SchemaRenderingProps
 >()
@@ -718,7 +719,7 @@ const triggerAnchorId = computed<string | undefined>(() =>
           v-if="responseLinks.length"
           :breadcrumb="responseBreadcrumb"
           :document
-          :eventBus
+          :eventBus="options.hideResponseLinkNavigation ? null : eventBus"
           :expandAllSchemaProperties="options.expandAllSchemaProperties"
           :expansion="expansion"
           :links="responseLinks"
