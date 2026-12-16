@@ -103,7 +103,11 @@ Release environment name used by generated publishing workflows. It renders as t
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+A release on a channel is always a prerelease version. A stable one — from a `Release-As` footer, a retitled release PR or a hand-edited manifest — is refused at every point it could be released: the release PR's version check fails (make it a required status check), the Scalar platform does not cut its tag or GitHub Release, the release workflow fails instead of publishing a stable release the platform cut before it refused them, and every publish stops before anything is uploaded. So nothing is uploaded to a registry's stable line (npm `latest`, a stable PyPI, RubyGems, Maven, NuGet, crates.io or pub.dev version). Go, SwiftPM and Composer read the version from the tag itself, so a stable tag that exists anyway, cut by hand or by the platform before it refused them, is a release there and has to be deleted. Homebrew has no prerelease line, so a CLI on a channel does not publish to its tap at all — no tap update, no tap-token check, and no `brew install` in its README — and the tap stays with the stable line.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 
@@ -112,6 +116,14 @@ Omit it to release on the stable line. A release train promoting to a convention
 **Type:** `object`
 
 Python generation options.
+
+### authTokenProvider
+
+**Type:** `boolean`
+
+Whether credential client options also accept a token provider, the setting `targets.typescript.options.authTokenProvider` is for TypeScript. `true` (the default) types each credential constructor and `copy()` argument, such as `api_key`, as `str | AuthTokenProvider | None`, where `AuthTokenProvider` is `Callable[[], str | None]` and is exported from the package root. The client calls the provider each time it applies the credential: once per request attempt, retries included (a signed-URL download resolves it once for the fetch), so a rotating or fetched token needs no new client. A provider that returns `None` leaves the credential unset, so the request is refused unless the caller supplies it some other way. The provider is synchronous on both clients: one returning an awaitable raises a `TypeError`. Reading the credential back (`client.api_key`) still gives a `str`, calling the provider, so code written against a plain string keeps type-checking. `false` keeps each credential a plain `str` argument and attribute and declares no `AuthTokenProvider`.
+
+**Default:** `true`
 
 ### backCompat
 
@@ -147,7 +159,7 @@ Return the legacy `HttpxBinaryResponseContent` from binary-payload methods inste
 
 **Type:** `object[]`
 
-Extra names bound in generated modules so import paths an already-published Python SDK shipped keep resolving after a type moved, e.g. `PartListResponse = Data` in `<package>.types.widgets`. Each entry appends `<name> = <target>` to `module`, importing the target when it lives elsewhere. Generation fails on an entry that does not resolve, would shadow a name, or would make an import circular.
+Extra names bound in generated modules so import paths an already-published Python SDK shipped keep resolving after a type moved, e.g. `PartListResponse = Data` in `<package>.types.widgets`. Each entry appends `<name> = <target>` to `module`, importing the target when it lives elsewhere. An entry without a `deprecationMessage` also joins the module's `__all__` and is re-exported from every module that re-exports its target with `from .x import <target> as <target>` (a package index, or a params module re-exporting a sibling), except a module that already binds the name, resolves its exports lazily, or would close an import cycle with the alias's module. A deprecated one joins no `__all__` and no re-export, though a module without `__all__` still star-exports it with every other public name. Generation fails on an entry that does not resolve, would shadow a name, or would make an import circular.
 
 ##### module
 
@@ -185,6 +197,12 @@ Dotted path, relative to the package root, of the defining module followed by th
 
 Docstring written under the alias, typically pointing callers at the current name.
 
+## compatibility
+
+**Type:** `"speakeasy"`
+
+Experimental: may change in a later release. Eases moving code written against a Speakeasy SDK; it does not reproduce that SDK's whole surface. `speakeasy` adds a `server_url` argument to the sync and async client constructors and to `copy()` / `with_options()`, accepted as an alias for `base_url`: an explicit `base_url` wins, and otherwise `server_url` takes its place, ahead of `environment` and the base-URL environment variable. It is left out when a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). Omit to generate nothing extra.
+
 ## skip
 
 **Type:** `boolean`
@@ -201,7 +219,7 @@ Heading of this target's generated README, overriding the SDK-wide `readme.title
 
 **Type:** `"automatic" | "manual"`
 
-When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at the staging playground until you promote it.
+When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at staging until you promote it.
 
 This changes when the push happens, never what is generated: a `manual` target still gets the GitHub Actions, release-please configuration, and versioning policy that `destinations.production` turns on. A target with no production destination is never pushed, whatever this is set to.
 
