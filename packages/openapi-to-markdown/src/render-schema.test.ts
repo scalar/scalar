@@ -201,6 +201,31 @@ describe('render-schema', () => {
     )
   })
 
+  it('renders contentMediaType and contentEncoding', () => {
+    // The OpenAPI 3.0 to 3.1 upgrade turns `format: binary` into `contentMediaType` without a type.
+    expect(render(schema({ contentMediaType: 'application/octet-stream' }))).toBe(
+      '`any`, contentMediaType: `application/octet-stream`\n',
+    )
+    expect(render(schema({ type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }))).toBe(
+      '`string`, contentMediaType: `image/png`, contentEncoding: `base64`\n',
+    )
+  })
+
+  it('uses the multipart encoding for both positional and additional array items', () => {
+    const binary = { contentMediaType: 'application/octet-stream' }
+    const body = schema({
+      type: 'object',
+      properties: { images: { type: 'array', prefixItems: [binary], items: binary } },
+    })
+    const output = stringify(
+      createSchemaRenderer().render(body, 0, [], { multipart: { encodedParts: new Set(['images']) } }),
+    )
+
+    expect(output).toContain('- **`0`**: `any`')
+    expect(output).toContain('**Additional items:**')
+    expect(output).not.toContain('contentMediaType')
+  })
+
   it('renders nested object schema', () => {
     const schemaValue = schema({
       type: 'object',

@@ -265,7 +265,7 @@ export const renderOperation = async (
     }
     for (const [mediaType, reference] of Object.entries(body.content ?? {})) {
       const content = resolveMediaType(reference, openapiVersion)
-      nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas))
+      nodes.push(contentType(mediaType), ...renderMediaSchemas(content, schemas, mediaType))
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
           linked: schemas.linked,

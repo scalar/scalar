@@ -1817,6 +1817,50 @@ paths:
       ).toStrictEqual([0, null])
     },
   )
+  it('uses explicit multipart content types over upgraded binary schema media types', async () => {
+    const binary = { type: 'string', format: 'binary' }
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.0.4',
+      info: { title: 'Uploads', version: '1' },
+      components: { schemas: { BinaryFile: binary } },
+      paths: {
+        '/upload': {
+          post: {
+            requestBody: {
+              content: {
+                'multipart/form-data': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      file: { $ref: '#/components/schemas/BinaryFile' },
+                      images: { type: 'array', items: binary },
+                      attachment: binary,
+                      thumbnail: { type: 'string', format: 'byte' },
+                    },
+                  },
+                  encoding: {
+                    file: { contentType: 'image/png' },
+                    images: { contentType: 'image/jpeg' },
+                  },
+                },
+              },
+            },
+            responses: { '204': { description: 'Uploaded' } },
+          },
+        },
+      },
+    })
+
+    const request = markdown.split('#### Request body')[1]!.split('#### Responses')[0]!
+    expect(request).toContain('- **`file`**: `any`\n')
+    expect(request).toContain('- **`attachment`**: `any`, contentMediaType: `application/octet-stream`')
+    expect(request).toContain('- **`thumbnail`**: `string`, contentEncoding: `base64`')
+    expect(request).toContain('Content-Type: `image/png`')
+    expect(request).toContain('Content-Type: `image/jpeg`')
+    expect(request.match(/contentMediaType:/g)).toHaveLength(1)
+    expect(markdown.split('### BinaryFile')[1]).toContain('`any`, contentMediaType: `application/octet-stream`')
+  })
+
   it('preserves supplied XML through document loading', async () => {
     for (const value of [null, false, 0, '', '<Pet id="42" />']) {
       const markdown = await createMarkdownFromOpenApi({
