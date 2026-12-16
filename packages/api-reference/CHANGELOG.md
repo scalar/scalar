@@ -1,5 +1,15 @@
 # @scalar/api-reference
 
+## 1.88.2
+
+### Patch Changes
+
+- [#11503](https://github.com/scalar/scalar/pull/11503): OpenAPI response links use workspace navigation events. Standalone Operation blocks can send the target operation's navigation ID to a host event bus.
+
+  Hosts that supplied `NAVIGATION_HREF` can handle response-link actions through the existing `scroll-to:nav-item` workspace event. Hosts rendering `Content` directly can pass `navigationHref` to preserve native URLs for operation lists and AsyncAPI replies.
+- [#11538](https://github.com/scalar/scalar/pull/11538): Reuse schema reads across OpenAPI search entries to speed up the first search on documents with shared references.
+- [#11538](https://github.com/scalar/scalar/pull/11538): Keep the search dialog responsive on first open by building its index in small batches. Announce longer indexing waits to screen readers.
+
 ## 1.88.1
 
 ### Patch Changes

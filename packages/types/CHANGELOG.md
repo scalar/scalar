@@ -1,5 +1,12 @@
 # @scalar/types
 
+## 0.36.2
+
+### Patch Changes
+
+- [#11535](https://github.com/scalar/scalar/pull/11535): Add a searchable type picker for discriminated JSON request bodies. Click a discriminator in the raw JSON editor to switch the whole body or a nested object, with confirmation before replacing edited values and an option to undo.
+- [#11538](https://github.com/scalar/scalar/pull/11538): Keep the search dialog responsive on first open by building its index in small batches. Announce longer indexing waits to screen readers.
+
 ## 0.36.1
 
 ### Patch Changes

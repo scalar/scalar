@@ -1,5 +1,12 @@
 # @scalar/helpers
 
+## 0.21.4
+
+### Patch Changes
+
+- [#11333](https://github.com/scalar/scalar/pull/11333): fix(helpers): iterateTitle no longer produces NaN or drops separators for titles that already contain the separator
+- [#11332](https://github.com/scalar/scalar/pull/11332): Resolve environment variables written with whitespace inside the braces, such as `{{ baseUrl }}`. Try the exact name first, then the trimmed name. Preserve the placeholder when there is no matching environment variable.
+
 ## 0.21.3
 
 ### Patch Changes

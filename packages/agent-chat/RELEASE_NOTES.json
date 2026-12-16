@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.12.68",
+    "date": "2026-12-16",
+    "title": "Polish and bug fixes shipped",
+    "content": [
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01268",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.12.67",
     "date": "2026-12-15",
     "title": "Polish and bug fixes shipped",

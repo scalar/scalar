@@ -1,5 +1,13 @@
 # @scalar/workspace-store
 
+## 0.81.1
+
+### Patch Changes
+
+- [#11536](https://github.com/scalar/scalar/pull/11536): Share the workspace store's bound `$dynamicRef` reader across schema consumers while preserving boolean targets in schema snapshots.
+- [#11537](https://github.com/scalar/scalar/pull/11537): Speed up OpenAPI ingestion by selecting the coercion branch directly for schema objects with an unambiguous explicit type.
+- [#11332](https://github.com/scalar/scalar/pull/11332): Resolve environment variables written with whitespace inside the braces, such as `{{ baseUrl }}`. Try the exact name first, then the trimmed name. Preserve the placeholder when there is no matching environment variable.
+
 ## 0.81.0
 
 ### Minor Changes
