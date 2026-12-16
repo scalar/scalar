@@ -18,6 +18,7 @@ export const de = {
     placeholder: 'Suchen...',
     clear: 'Suche löschen',
     noResults: 'Keine Ergebnisse gefunden',
+    indexing: 'Suchindex wird erstellt…',
     keyboardShortcut: 'Tastenkürzel:',
     command: 'Befehl',
     control: 'Steuerung',

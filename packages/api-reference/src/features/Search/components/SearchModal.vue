@@ -44,6 +44,16 @@ const { query, results, pending } = useSearchIndex(
 )
 
 const selectedIndex = ref<number | undefined>(undefined)
+const announceIndexing = ref(false)
+
+watch(pending, (isPending, _, onCleanup) => {
+  announceIndexing.value = false
+  if (isPending) {
+    // Let the new dialog expose an empty live region first and skip brief loading states.
+    const timer = setTimeout(() => (announceIndexing.value = true), 150)
+    onCleanup(() => clearTimeout(timer))
+  }
+})
 
 // An index in the previous results can point to a different item after a search.
 watch(results, () => {
@@ -123,6 +133,11 @@ const activeDescendantId = computed(() => {
         @keydown.down.stop.prevent="navigateSearchResults('down')"
         @keydown.enter.stop.prevent="() => handleSelect(selectedIndex)"
         @keydown.up.stop.prevent="navigateSearchResults('up')" />
+    </div>
+    <div
+      class="sr-only"
+      role="status">
+      {{ announceIndexing ? translate('search.indexing') : '' }}
     </div>
     <div
       v-if="pending"

@@ -18,6 +18,7 @@ export const zhCn = {
     placeholder: '搜索...',
     clear: '清除搜索',
     noResults: '未找到结果',
+    indexing: '正在构建搜索索引…',
     keyboardShortcut: '键盘快捷键：',
     command: 'Command 键',
     control: 'Control 键',

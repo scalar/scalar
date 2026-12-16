@@ -45,6 +45,56 @@ describe('SearchButton', () => {
     wrapper.unmount()
   })
 
+  it('announces a longer indexing wait and clears the status when results arrive', async () => {
+    vi.useFakeTimers()
+    let time = 0
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (time += 10))
+    const wrapper = mount(SearchButton, {
+      props: {
+        ...props,
+        document: {
+          openapi: '3.2.0',
+          info: { title: 'Pets', version: '1.0.0' },
+          'x-scalar-original-document-hash': '',
+          'x-scalar-navigation': {
+            type: 'document',
+            id: 'pets',
+            name: 'pets',
+            title: 'Pets',
+            children: [{ type: 'text', id: 'overview', title: 'Pets overview' }],
+          },
+        },
+      },
+      attachTo: document.body,
+    })
+    onTestFinished(() => {
+      wrapper.unmount()
+      clock.mockRestore()
+      vi.useRealTimers()
+    })
+
+    await wrapper.get('button').trigger('click')
+    const dialog = wrapper.get('dialog[aria-label="Search"]')
+    const input = dialog.get('input[role="combobox"][aria-label="Enter search query"]')
+    const status = dialog.get('[role="status"]')
+    const results = dialog.get('[role="listbox"][aria-label="Reference Search Results"]')
+
+    expect(status.text()).toBe('')
+    await input.setValue('Pets overview')
+    vi.advanceTimersByTime(150)
+    await wrapper.vm.$nextTick()
+
+    expect(status.text()).toBe('Building search index…')
+    expect(results.attributes('aria-busy')).toBe('true')
+    expect(results.find('[role="alert"]').exists()).toBe(false)
+
+    await vi.waitFor(() => {
+      expect(status.text()).toBe('')
+      expect(results.attributes('aria-busy')).toBeUndefined()
+      expect(results.get('[role="option"]').text()).toContain('Pets overview')
+    })
+  })
+
   it('reopens with updated suggestions without searching the previous query', async () => {
     vi.useFakeTimers()
     const makeDocument = (title: string): OpenApiDocument => ({

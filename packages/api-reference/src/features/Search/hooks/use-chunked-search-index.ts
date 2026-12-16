@@ -41,12 +41,21 @@ export const useChunkedSearchIndex = (getInput: () => SearchInput | undefined): 
       discard()
       const scope = effectScope(true)
       let timer: ReturnType<typeof setTimeout> | undefined
+      let channel: MessageChannel | undefined
       let build: ReturnType<typeof createSearchIndexBuild> | undefined
+
+      const closeChannel = (): void => {
+        channel?.port1.close()
+        channel?.port2.close()
+        channel = undefined
+      }
+
       const job = {
         input,
         valid: true,
         cancel: () => {
           clearTimeout(timer)
+          closeChannel()
           scope.stop()
         },
       }
@@ -57,7 +66,8 @@ export const useChunkedSearchIndex = (getInput: () => SearchInput | undefined): 
           return
         }
 
-        // Track the reactive reads in each slice so in-place edits can invalidate the whole build.
+        // Keep one effect per slice while the index is cached. Together they track all the
+        // reads that can invalidate the index, and their scheduler starts a new sliced build.
         scope.run(() =>
           effect(
             () => {
@@ -65,8 +75,14 @@ export const useChunkedSearchIndex = (getInput: () => SearchInput | undefined): 
               if (build.advance(SLICE_MS)) {
                 index.value = build.index
                 build = undefined
+                closeChannel()
               } else {
-                timer = setTimeout(advance, 0)
+                // Message tasks yield to the browser without the minimum delay of nested timers.
+                if (!channel) {
+                  channel = new MessageChannel()
+                  channel.port1.onmessage = advance
+                }
+                channel.port2.postMessage(null)
               }
             },
             {

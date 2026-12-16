@@ -481,6 +481,8 @@ export type ApiReferenceTranslations = {
     placeholder: string
     clear: string
     noResults: string
+    /** Announced while the search index is being built. */
+    indexing?: string
     keyboardShortcut: string
     command: string
     control: string

@@ -127,17 +127,17 @@ describe('useSearchIndex', () => {
       }
       const search = scope.run(() => useSearchIndex(document, undefined, undefined, true, { chunkIndex: true }))!
 
-      await vi.advanceTimersByTimeAsync(0)
+      vi.advanceTimersByTime(0)
       expect(readTitle).toHaveBeenCalledTimes(1)
       expect(search.pending.value).toBe(true)
       expect(search.results.value).toStrictEqual([])
 
       title.value = 'Updated title'
       await nextTick()
-      await vi.runAllTimersAsync()
-
-      expect(search.pending.value).toBe(false)
-      expect(search.results.value.map(({ item }) => item.title)).toStrictEqual(['Updated title', 'Details'])
+      await vi.waitFor(() => {
+        expect(search.pending.value).toBe(false)
+        expect(search.results.value.map(({ item }) => item.title)).toStrictEqual(['Updated title', 'Details'])
+      })
     } finally {
       scope.stop()
       clock.mockRestore()
