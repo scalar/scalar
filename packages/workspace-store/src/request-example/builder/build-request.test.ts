@@ -39,7 +39,8 @@ describe('buildRequest', () => {
   it.each([
     ['{{customer}}', 'Ada'],
     ['{{undeclared}}', '{{undeclared}}'],
-    ['{{ customer }}', '{{ customer }}'],
+    ['{{ customer }}', 'Ada'],
+    ['{{ undeclared }}', '{{ undeclared }}'],
     ['\\{{customer}}', '\\Ada'],
   ])('builds the raw body and header/query/path values for %s', async (value, expected) => {
     const { requestPayload } = unwrap(
@@ -306,6 +307,24 @@ describe('buildRequest', () => {
     ).requestPayload
 
     expect(requestInit.body).toBe('{"id":"42"}')
+  })
+
+  it('prefers an exact environment name when resolving a request header', () => {
+    const headers = new Headers({ Authorization: 'Bearer {{ token }}' })
+    const [, requestInit] = unwrap(createFactory({ headers }), {
+      envVariables: { ' token ': 'exact-token', token: 'trimmed-token' },
+    }).requestPayload
+
+    expect(new Headers(requestInit.headers).get('Authorization')).toBe('Bearer exact-token')
+  })
+
+  it('preserves unresolved environment placeholders in a request body', () => {
+    const value = '{"value":"{{ missing }}", "label":"{{ toString }}"}'
+    const [, requestInit] = unwrap(createFactory({ method: 'POST', body: { mode: 'raw', value } }), {
+      envVariables: {},
+    }).requestPayload
+
+    expect(requestInit.body).toBe(value)
   })
 
   it('passes raw File and Blob bodies through without string replacement', async () => {

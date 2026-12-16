@@ -28,11 +28,16 @@ export function replaceVariables(
 export const replacePathVariables = (path: string, variables: Record<string, string> = {}): string =>
   path.replace(REGEX.PATH, (match, key) => getOwnEntry(variables, key) ?? match)
 
-/** Replace {{env}} variables with their values */
+/** Replace {{env}} variables by trying the exact key first, then the trimmed key. */
 export const replaceEnvVariables = (
   path: string,
-  variables: Record<string, string> | ((match: string) => string | null) = {},
-) =>
-  path.replace(REGEX.VARIABLES, (match, key) =>
-    typeof variables === 'function' ? (variables(key) ?? match) : (variables[key] ?? match),
-  )
+  variables: Record<string, string> | ((key: string) => string | null) = {},
+): string => {
+  const lookup =
+    typeof variables === 'function' ? variables : (key: string): string | undefined => getOwnEntry(variables, key)
+
+  return path.replace(REGEX.VARIABLES, (match: string, rawKey: string): string => {
+    const trimmedKey = rawKey.trim()
+    return lookup(rawKey) ?? (trimmedKey === rawKey ? undefined : lookup(trimmedKey)) ?? match
+  })
+}
