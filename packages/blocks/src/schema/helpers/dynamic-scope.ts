@@ -1,6 +1,10 @@
-import { isDynamicRef, normalizeDynamicRefTarget } from '@scalar/workspace-store/helpers/dynamic-ref'
+import {
+  isDynamicRef,
+  normalizeDynamicRefTarget,
+  readDynamicRefTarget,
+} from '@scalar/workspace-store/helpers/dynamic-ref'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { DYNAMIC_REF_VALUE, resolve } from '@scalar/workspace-store/resolve'
+import { resolve } from '@scalar/workspace-store/resolve'
 import type {
   ReferenceType,
   SchemaObject,
@@ -37,7 +41,7 @@ export const resolveDynamicSchema = <T extends SchemaReferenceType<SchemaObject>
   let current: unknown = schema
   while (isDynamicRef(current) && !seen.has(current)) {
     seen.add(current)
-    const target = normalizeDynamicRefTarget(Reflect.get(current, DYNAMIC_REF_VALUE))
+    const target = normalizeDynamicRefTarget(readDynamicRefTarget(current))
     if (!target) {
       break
     }

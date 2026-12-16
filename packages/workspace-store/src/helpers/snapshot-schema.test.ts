@@ -1,7 +1,8 @@
-import { DYNAMIC_REF_VALUE, createMagicProxy } from '@scalar/json-magic/magic-proxy'
+import { createMagicProxy } from '@scalar/json-magic/magic-proxy'
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 
+import { readDynamicRefTarget } from './dynamic-ref'
 import { snapshotSchema } from './snapshot-schema'
 
 describe('snapshot-schema', () => {
@@ -44,9 +45,27 @@ describe('snapshot-schema', () => {
     const snapshot = snapshotSchema({ first, second, repeated: first })
 
     expect(snapshot.first).toBe(snapshot.repeated)
-    expect(Reflect.get(snapshot.first, DYNAMIC_REF_VALUE)?.title).toBe('first')
-    expect(Reflect.get(snapshot.second, DYNAMIC_REF_VALUE)?.title).toBe('second')
+    expect(readDynamicRefTarget(snapshot.first)).toStrictEqual({ $dynamicAnchor: 'item', title: 'first' })
+    expect(readDynamicRefTarget(snapshot.second)).toStrictEqual({ $dynamicAnchor: 'item', title: 'second' })
     expect(JSON.stringify(snapshot.first)).toBe('{"$dynamicRef":"#item"}')
+  })
+
+  it('keeps boolean dynamic targets and unresolved references distinct in snapshots', () => {
+    const source = createMagicProxy({
+      $id: 'https://example.test/booleans',
+      $defs: { allowed: true, denied: false },
+      properties: {
+        allowed: { $dynamicRef: '#/$defs/allowed' },
+        denied: { $dynamicRef: '#/$defs/denied' },
+        missing: { $dynamicRef: '#/$defs/missing' },
+      },
+    })
+    const snapshot = snapshotSchema(source.properties)
+
+    expect(readDynamicRefTarget(snapshot.allowed)).toBe(true)
+    expect(readDynamicRefTarget(snapshot.denied)).toBe(false)
+    expect(readDynamicRefTarget(snapshot.missing)).toBeUndefined()
+    expect(readDynamicRefTarget(source.$defs)).toBeUndefined()
   })
 
   it('captures reactive edits without changing earlier snapshots', () => {

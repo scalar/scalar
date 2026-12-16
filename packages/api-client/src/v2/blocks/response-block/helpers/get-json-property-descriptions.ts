@@ -1,26 +1,21 @@
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
-import { isDynamicRef } from '@scalar/workspace-store/helpers/dynamic-ref'
+import { readDynamicRefTarget } from '@scalar/workspace-store/helpers/dynamic-ref'
 import {
   followReferenceChain,
   getResolvedRef,
   mergeSchemaReferenceChain,
 } from '@scalar/workspace-store/helpers/get-resolved-ref'
-import { DYNAMIC_REF_VALUE } from '@scalar/workspace-store/resolve'
 import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import { type Node, type ParseError, findNodeAtLocation, parseTree } from 'jsonc-parser'
 
 type JsonPropertyDescription = { offset: number; text: string }
 
-/** The workspace store binds dynamic references in the scope of the current response schema. */
-const getDynamicTarget = (schema: unknown): unknown =>
-  isDynamicRef(schema) ? Reflect.get(schema, DYNAMIC_REF_VALUE) : undefined
-
 /** Visit both reference targets and the siblings that apply alongside them. */
 const visitSchemaReferences = (input: unknown, visit: (entry: unknown, dynamicTarget: unknown) => void): void => {
   const targets = new Set([input])
   const visitReference = (entry: unknown): void => {
-    const dynamicTarget = getDynamicTarget(entry)
+    const dynamicTarget = readDynamicRefTarget(entry)
     visit(entry, dynamicTarget)
     if (dynamicTarget !== undefined) {
       targets.add(dynamicTarget)
@@ -106,6 +101,7 @@ const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Nod
   return result
 }
 
+/** Read the description merged through the `$ref` chain, giving the outermost sibling precedence. */
 const getReferenceDescription = (input: unknown): string | undefined => {
   const display = getResolvedRef<unknown, unknown>(input, mergeSchemaReferenceChain)
   return isObject(display) && typeof display.description === 'string' ? display.description.trim() : undefined

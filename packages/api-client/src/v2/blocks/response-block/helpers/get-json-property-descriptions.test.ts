@@ -62,13 +62,15 @@ describe('get-json-property-descriptions', () => {
           schemas: {
             Page: {
               $id: 'https://example.test/page',
-              $defs: { item: { $dynamicAnchor: 'item', not: {} } },
+              $defs: { item: { $dynamicAnchor: 'item', not: {} }, allowed: true, denied: false },
               type: 'object',
               properties: {
                 items: { type: 'array', items: { $dynamicRef: '#item' } },
                 first: { $dynamicRef: '#item', allOf: [{ description: 'First via composition' }] },
                 choice: { oneOf: [{ $dynamicRef: '#item' }, state('Guest name')] },
                 last: { $dynamicRef: '#item', description: 'Last customer' },
+                allowed: { $dynamicRef: '#/$defs/allowed' },
+                denied: { oneOf: [{ $dynamicRef: '#/$defs/denied' }, state('Fallback name')] },
               },
             },
             Customer: {
@@ -88,7 +90,8 @@ describe('get-json-property-descriptions', () => {
     const schema = getResponseSchema(path.get.responses, 200, 'application/json')
     assert(schema)
 
-    const code = '{"items":[{"state":"active"}],"first":{"state":"active"},"choice":"guest","last":{"state":"active"}}'
+    const code =
+      '{"items":[{"state":"active"}],"first":{"state":"active"},"choice":"guest","last":{"state":"active"},"allowed":true,"denied":"name"}'
     const [item, first, last] = [...code.matchAll(/"state"/g)]
     expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
       { offset: item!.index, text: 'Customer state' },
@@ -97,6 +100,7 @@ describe('get-json-property-descriptions', () => {
       { offset: code.indexOf('"choice"'), text: 'Guest name' },
       { offset: code.indexOf('"last"'), text: 'Last customer' },
       { offset: last!.index, text: 'Customer state' },
+      { offset: code.indexOf('"denied"'), text: 'Fallback name' },
     ])
   })
 
