@@ -5,7 +5,11 @@ import {
   getEnumEntries,
   readEnum,
 } from '@scalar/workspace-store/helpers/get-enum-entries'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import {
+  followReferenceChain,
+  getResolvedRef,
+  mergeSiblingReferences,
+} from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/schema'
 import type { List, ListItem, PhrasingContent, RootContent } from 'mdast'
 
@@ -204,11 +208,42 @@ const getSharedIdentity = (input: MarkdownSchema): object | undefined => {
   return typeof identity === 'object' && identity !== null ? identity : undefined
 }
 
-/** Boolean targets still combine with adjacent schema keywords. */
+type ArrayItems = { items?: unknown; prefixItems?: unknown }
+
+const hasPrefixItems = ({ prefixItems }: ArrayItems): boolean => Array.isArray(prefixItems) && prefixItems.length > 0
+
+/** Whether the schema forbids items beyond its own positional schemas. */
+const isClosedTuple = (schema: ArrayItems): boolean => schema.items === false && hasPrefixItems(schema)
+
+/** Collect the array constraints from each schema in the reference chain. */
+const getReferenceArrayItems = (input: MarkdownSchema): ArrayItems[] => {
+  const constraints: ArrayItems[] = []
+  const collect = (schema: unknown): void => {
+    if (isObject(schema) && (schema.items !== undefined || hasPrefixItems(schema))) {
+      constraints.push({ items: schema.items, prefixItems: schema.prefixItems })
+    }
+  }
+  const { value } = followReferenceChain(input, collect)
+  // A cycle returns a reference that the visitor already collected.
+  if (getRef(value) === undefined) {
+    collect(value)
+  }
+  return constraints
+}
+
+/** Keep reference siblings and boolean targets from changing the scope of schema keywords. */
 const resolveMarkdownSchema = (input: MarkdownSchema): unknown => {
   const target = getResolvedRef(input)
   const merged = getResolvedRef(input, mergeSiblingReferences)
   if (typeof target !== 'boolean') {
+    if (getRef(input) !== undefined && isObject(merged) && (merged.items !== undefined || hasPrefixItems(merged))) {
+      const constraints = getReferenceArrayItems(input)
+      if (constraints.length > 1 && constraints.some(hasPrefixItems)) {
+        // The items keyword can see only the prefixItems in its own schema object.
+        const { items: _items, prefixItems: _prefixItems, allOf, ...rest } = merged
+        return { ...rest, allOf: [...(Array.isArray(allOf) ? allOf : []), ...constraints] }
+      }
+    }
     return merged
   }
   if (
@@ -564,6 +599,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           }
         }
         if (getRef(current) !== undefined) {
+          if (isClosedTuple(current)) {
+            own.prefixItems = current.prefixItems
+            own.items = false
+          }
           break
         }
         current = view(current as MarkdownSchema).core
@@ -712,7 +751,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         flag(key, value[key])
       }
       flag('no additional properties', value.additionalProperties === false)
-      flag('no additional items', Boolean(value.prefixItems?.length) && value.items === false)
+      flag('no additional items', isClosedTuple(value))
       // A reference without its own description still says what it is, from the schema it links to.
       return {
         line: nodes,
