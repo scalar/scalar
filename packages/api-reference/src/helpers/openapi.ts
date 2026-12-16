@@ -17,7 +17,7 @@ type SchemaSearchText = { names: string[]; descriptions: string[] }
 type SchemaSearchEdge = { schema: unknown; name?: string }
 
 type SearchableSchemaNode = {
-  isReference: boolean
+  hasOwnFields: boolean
   target: { schema: unknown } | undefined
   description: string | undefined
   edges: () => Iterable<SchemaSearchEdge>
@@ -57,11 +57,12 @@ const createSchemaSearchReader = (includeRefSiblings: boolean): ((schema: Schema
     }
 
     const isReference = '$ref' in schema
+    // OpenAPI 3.0 references ignore siblings; 3.1+ schema keywords apply alongside $ref.
     const hasOwnFields = includeRefSiblings || !isReference
     const source = readEdges(schema)
     const prefix: SchemaSearchEdge[] = []
     const node: SearchableSchemaNode = {
-      isReference,
+      hasOwnFields,
       target: isReference && '$ref-value' in schema ? { schema: schema['$ref-value'] } : undefined,
       description: hasOwnFields ? schema.description : undefined,
       *edges() {
@@ -101,8 +102,7 @@ const createSchemaSearchReader = (includeRefSiblings: boolean): ((schema: Schema
  */
 const extractSchemaSearchText = (
   schemas: Iterable<SchemaReferenceType<SchemaObject> | undefined>,
-  includeRefSiblings = false,
-  readSchema?: (schema: SchemaObject) => SearchableSchemaNode,
+  readSchema: (schema: SchemaObject) => SearchableSchemaNode,
 ): SchemaSearchText => {
   const names = new Set<string>()
   const descriptions = new Set<string>()
@@ -145,68 +145,37 @@ const extractSchemaSearchText = (
     if (depth > 6 || !isSchemaObject(schema)) {
       continue
     }
-    const node = readSchema?.(schema)
-    const isReference = node?.isReference ?? '$ref' in schema
-    if (property && (includeRefSiblings || !isReference)) {
-      add(descriptions, node ? node.description : schema.description)
+    const node = readSchema(schema)
+    if (property) {
+      add(descriptions, node.description)
     }
     const wasVisited = visited.has(schema)
     // A reference first reached through items or a composition may later describe a property.
     // Follow that description once without expanding the schema's children again.
-    if (isReference && (!wasVisited || (property && !propertyReferences.has(schema)))) {
+    if (node.target && (!wasVisited || (property && !propertyReferences.has(schema)))) {
       if (property) {
         propertyReferences.add(schema)
       }
-      if (node?.target) {
-        enqueue(node.target.schema, depth + 1, property)
-      } else if (!node && '$ref-value' in schema) {
-        enqueue(schema['$ref-value'], depth + 1, property)
-      }
+      enqueue(node.target.schema, depth + 1, property)
     }
     if (wasVisited) {
       continue
     }
     visited.add(schema)
 
-    // OpenAPI 3.0 references ignore siblings; 3.1+ schema keywords apply alongside $ref.
-    if (isReference && !includeRefSiblings) {
+    if (!node.hasOwnFields) {
       continue
     }
-    if (node) {
-      const edges = node.edges()[Symbol.iterator]()
-      while (!exhausted()) {
-        const { done, value: edge } = edges.next()
-        if (done) {
-          break
-        }
-        if (edge.name !== undefined) {
-          add(names, edge.name)
-        }
-        enqueue(edge.schema, depth + 1, edge.name !== undefined)
+    const edges = node.edges()[Symbol.iterator]()
+    while (!exhausted()) {
+      const { done, value: edge } = edges.next()
+      if (done) {
+        break
       }
-      continue
-    }
-    for (const variants of [schema.oneOf, schema.anyOf, schema.allOf]) {
-      for (const variant of variants ?? []) {
-        if (exhausted()) {
-          break
-        }
-        enqueue(variant, depth + 1)
+      if (edge.name !== undefined) {
+        add(names, edge.name)
       }
-    }
-    if ('properties' in schema && schema.properties) {
-      for (const key in schema.properties) {
-        if (exhausted()) {
-          break
-        }
-        if (Object.hasOwn(schema.properties, key)) {
-          add(names, key)
-          enqueue(schema.properties[key], depth + 1, true)
-        }
-      }
-    }
-    if ('items' in schema && schema.items) {
-      enqueue(schema.items, depth + 1)
+      enqueue(edge.schema, depth + 1, edge.name !== undefined)
     }
   }
   return { names: [...names], descriptions: [...descriptions] }
@@ -321,19 +290,19 @@ export function extractParameterDescriptions(parameters: ReferenceType<Parameter
 
 /** Extracts request-body property names, including nested objects, arrays, and compositions. */
 export const extractBodyFieldNames = (operation: OperationObject): string[] =>
-  extractSchemaSearchText(bodySchemas(operation, false)).names
+  extractSchemaSearchText(bodySchemas(operation, false), createSchemaSearchReader(false)).names
 
 /** Extracts request-body property descriptions separately from field names. */
 export const extractBodyDescriptions = (operation: OperationObject): string[] =>
-  extractSchemaSearchText(bodySchemas(operation, false)).descriptions
+  extractSchemaSearchText(bodySchemas(operation, false), createSchemaSearchReader(false)).descriptions
 
 /** Extracts schema property names using the shared bounded traversal. */
 export const extractSchemaFieldNames = (schema: SchemaObject | undefined): string[] =>
-  extractSchemaSearchText([schema]).names
+  extractSchemaSearchText([schema], createSchemaSearchReader(false)).names
 
 /** Extracts schema property descriptions using the shared bounded traversal. */
 export const extractSchemaDescriptions = (schema: SchemaObject | undefined): string[] =>
-  extractSchemaSearchText([schema]).descriptions
+  extractSchemaSearchText([schema], createSchemaSearchReader(false)).descriptions
 
 /** Search fields collected together without changing their independent ordering. */
 type SchemaSearchFields = {
@@ -383,7 +352,7 @@ export const createSearchFieldExtractor = (
     if (cached) {
       return cached
     }
-    const fields = extractSchemaSearchText([key], includeRefSiblings, readSchema)
+    const fields = extractSchemaSearchText([key], readSchema)
     schemas.set(key, fields)
     return fields
   }
