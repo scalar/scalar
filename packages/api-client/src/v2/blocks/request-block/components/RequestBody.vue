@@ -3,12 +3,14 @@ import { Schema } from '@scalar/blocks/schema'
 import { ScalarButton } from '@scalar/components/button'
 import { ScalarCodeBlockCopy } from '@scalar/components/code-block'
 import { ScalarCopyBackdrop } from '@scalar/components/copy'
+import { ScalarDialog } from '@scalar/components/dialog'
 import { ScalarIcon } from '@scalar/components/icon'
 import { ScalarIconButton } from '@scalar/components/icon-button'
 import { ScalarListbox } from '@scalar/components/listbox'
 import { CONTENT_TYPES } from '@scalar/helpers/http/content-types'
 import { isXmlMediaType } from '@scalar/helpers/http/is-xml-media-type'
 import { parseMimeType } from '@scalar/helpers/http/mime-type'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { objectEntries } from '@scalar/helpers/object/object-entries'
 import {
@@ -36,12 +38,21 @@ import type {
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
-import { computed, ref, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  ref,
+  shallowReactive,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { useFileDialog } from '@/hooks/use-file-dialog'
 import RequestBodyForm from '@/v2/blocks/request-block/components/RequestBodyForm.vue'
 import RequestBodyMultipart from '@/v2/blocks/request-block/components/RequestBodyMultipart.vue'
 import RequestBodyStructured from '@/v2/blocks/request-block/components/RequestBodyStructured.vue'
+import RequestBodyTypePicker from '@/v2/blocks/request-block/components/RequestBodyTypePicker.vue'
 import RequestBodyViewToggle from '@/v2/blocks/request-block/components/RequestBodyViewToggle.vue'
 import { getFileName } from '@/v2/blocks/request-block/helpers/files'
 import {
@@ -49,10 +60,15 @@ import {
   getFormBodyValue,
 } from '@/v2/blocks/request-block/helpers/get-form-body-rows'
 import {
+  inlineRequestBodyTypes,
+  type InlineBodyTypeField,
+} from '@/v2/blocks/request-block/helpers/inline-request-body-types'
+import {
   parseMultipartBody,
   type MultipartBodyValue,
 } from '@/v2/blocks/request-block/helpers/multipart-body'
 import { getStructuredBodyCodec } from '@/v2/blocks/request-block/helpers/structured-body-codec'
+import { useRequestBodyTypes } from '@/v2/blocks/request-block/helpers/use-request-body-types'
 import CodeInput from '@/v2/components/code-input/CodeInput.vue'
 import {
   DataTable,
@@ -65,6 +81,9 @@ import { useLocalization } from '@/v2/features/localization'
 const {
   requestBody,
   exampleKey,
+  flushPendingEdits,
+  getOriginalRequestBody,
+  operationKey,
   environment,
   multipartNaming,
   requestBodyCompositionSelection,
@@ -77,6 +96,12 @@ const {
   requestBody?: RequestBodyObject
   /** Currently selected example key for the current operation */
   exampleKey: string
+  /** Flush typing before a body type change reads the current payload. */
+  flushPendingEdits?: () => void
+  /** Load the original request body before workspace edits. */
+  getOriginalRequestBody?: () => Promise<RequestBodyObject | undefined>
+  /** Stable across workspace snapshots written by the editor. */
+  operationKey?: string
   /** Display title */
   title: string
   /** Selected environment */
@@ -105,7 +130,7 @@ const emits = defineEmits<{
     payload: Pick<
       ApiReferenceEvents['operation:update:requestBody:value'],
       'payload' | 'contentType'
-    >,
+    > & { immediate?: boolean },
   ): void
   /** We use this event when updating form data only */
   (
@@ -308,17 +333,19 @@ const structuredCodec = computed(() =>
     : getStructuredBodyCodec(selectedContentType.value),
 )
 
-/** Parsed body value for the form view — `ok: false` when the raw text is not parseable */
-const parsedBody = computed<{ ok: boolean; value?: unknown }>(() => {
+/** Parse the body using the same rules for the editor and its original example. */
+const parseBodyExample = (
+  input: typeof example.value,
+): { ok: boolean; value?: unknown } => {
   const codec = structuredCodec.value
   if (!codec) {
     return { ok: false }
   }
 
-  const selected = getExampleValue(example.value ?? undefined)
+  const selected = getExampleValue(input ?? undefined)
   // Structured data is already parsed; parsing strings again changes the payload type.
-  if (example.value?.dataValue !== undefined) {
-    return { ok: true, value: example.value.dataValue }
+  if (input?.dataValue !== undefined) {
+    return { ok: true, value: input.dataValue }
   }
   const raw = selected?.value
   // An empty body is still form-editable: rows come from the schema.
@@ -334,7 +361,139 @@ const parsedBody = computed<{ ok: boolean; value?: unknown }>(() => {
   }
   // Spec-provided examples can be stored as objects directly.
   return { ok: true, value: raw }
+}
+
+const parsedBody = computed(() => parseBodyExample(example.value))
+
+const getOriginalBodyValue = async (): Promise<unknown> => {
+  const mediaType = selectedContentType.value
+  const key = exampleKey
+  const selection = requestBodyCompositionSelection
+  const version = openapiVersion
+  const dialect = jsonSchemaDialect
+  const original = await getOriginalRequestBody?.()
+  if (!original) {
+    return undefined
+  }
+  return parseBodyExample(
+    getExampleFromBody(original, mediaType, key, selection, version, dialect),
+  ).value
+}
+
+const bodySection = useTemplateRef('bodySection')
+const nestedTypeListId = useId()
+const typeDialogTitle = useId()
+const typeDialogDescription = useId()
+const {
+  rootType,
+  nestedTypes,
+  pending,
+  confirmOpen,
+  canUndo,
+  select,
+  replace,
+  undoChange,
+} = useRequestBodyTypes(
+  () => ({
+    operation: operationKey ?? requestBody,
+    exampleKey,
+    contentType: selectedContentType.value,
+    schema: bodySchema.value,
+    text: bodyValue.value ?? '',
+    parsed: parsedBody.value,
+    openapiVersion,
+    jsonSchemaDialect,
+  }),
+  () => flushPendingEdits?.(),
+  getOriginalBodyValue,
+  (payload) =>
+    emits('update:value', {
+      payload,
+      contentType: selectedContentType.value,
+      immediate: true,
+    }),
+)
+
+/** Keep larger sets of nested pickers from crowding the Raw editor. */
+const groupNestedTypes = computed(() => nestedTypes.value.length > 4)
+const nestedTypesExpanded = ref(false)
+
+watch([() => operationKey, () => exampleKey, selectedContentType], () => {
+  nestedTypesExpanded.value = false
 })
+
+const typeFields = computed(() => [
+  ...(rootType.value ? [rootType.value] : []),
+  ...nestedTypes.value,
+])
+const typeFieldsByKey = computed(
+  () => new Map(typeFields.value.map((field) => [field.key, field])),
+)
+const inlineTargets = shallowReactive(new Map<string, HTMLElement>())
+// Keep the extension mounted across normal edits and option label changes.
+const inlineFields = computed<InlineBodyTypeField[]>((previous) => {
+  const fields = typeFields.value.map(({ key, path, propertyName }) => ({
+    key,
+    path,
+    propertyName,
+  }))
+  return previous && isObjectEqual(previous, fields) ? previous : fields
+})
+const inlineExtensions = computed(() =>
+  inlineFields.value.length
+    ? [
+        inlineRequestBodyTypes(
+          inlineFields.value,
+          (key, element, mounted) => {
+            if (mounted) {
+              inlineTargets.set(key, element)
+            } else if (inlineTargets.get(key) === element) {
+              inlineTargets.delete(key)
+            }
+          },
+          (key) => inlineTargets.get(key)?.querySelector('button')?.click(),
+        ),
+      ]
+    : [],
+)
+const inlinePickers = computed(() =>
+  Array.from(inlineTargets).flatMap(([key, target]) => {
+    const field = typeFieldsByKey.value.get(key)
+    return field ? [{ field, target }] : []
+  }),
+)
+
+const pendingFieldName = computed(
+  () => nestedTypes.value.find(({ key }) => key === pending.value?.key)?.name,
+)
+
+const cancelTypeChange = (): void => {
+  confirmOpen.value = false
+  pending.value = undefined
+}
+
+const handleUndoType = async (): Promise<void> => {
+  const key = await undoChange()
+  if (key === undefined) {
+    return
+  }
+  await nextTick()
+  const section = bodySection.value?.$el
+  if (section instanceof Element) {
+    const pickers = section.querySelectorAll<HTMLButtonElement>(
+      '[data-request-body-type]',
+    )
+    const picker = Array.from(pickers).find(
+      (button) => button.dataset.requestBodyType === key,
+    )
+    const target =
+      picker ??
+      section.querySelector<HTMLButtonElement>(
+        `button[aria-controls="${nestedTypeListId}"]`,
+      )
+    target?.focus()
+  }
+}
 
 /**
  * An edited example normally takes precedence over schema-generated data. When a different
@@ -512,19 +671,19 @@ const canGenerateExample = computed(() =>
 )
 </script>
 <template>
-  <CollapsibleSection>
+  <CollapsibleSection ref="bodySection">
     <template #title>{{ title }}</template>
     <DataTable
       :columns="['']"
       presentational>
       <DataTableHeader
-        class="relative col-span-full flex h-8 cursor-pointer items-center justify-between border-r-0 !p-0">
+        class="relative col-span-full flex min-h-8 flex-wrap items-center justify-between border-r-0 !p-0">
         <ScalarListbox
           v-model="selectedContentTypeModel"
           :options="contentTypeOptions"
           teleport>
           <ScalarButton
-            class="text-c-2 hover:text-c-1 flex h-full w-fit gap-1.5 px-3 font-normal"
+            class="text-c-2 hover:text-c-1 flex h-8 w-fit shrink-0 gap-1.5 px-3 font-normal"
             fullWidth
             variant="ghost">
             <span>{{ selectedContentTypeModel.label }}</span>
@@ -533,7 +692,27 @@ const canGenerateExample = computed(() =>
               size="md" />
           </ScalarButton>
         </ScalarListbox>
-        <div class="flex items-center gap-1">
+        <div
+          v-if="rootType || canUndo"
+          class="flex min-w-0 flex-1 basis-32 items-center gap-1">
+          <RequestBodyTypePicker
+            v-if="rootType"
+            :field="rootType"
+            :label="translate('apiClient.requestBody.bodyType')"
+            @select="
+              (option) => rootType && select({ key: rootType.key, option })
+            " />
+          <ScalarButton
+            v-if="canUndo"
+            :aria-label="translate('apiClient.requestBody.undoTypeChange')"
+            class="text-c-2 shrink-0"
+            size="xs"
+            variant="ghost"
+            @click="handleUndoType">
+            {{ translate('apiClient.requestBody.undo') }}
+          </ScalarButton>
+        </div>
+        <div class="ml-auto flex min-h-8 shrink-0 items-center gap-1">
           <ScalarIconButton
             v-if="selectedContentType !== 'none'"
             :aria-label="translate('apiClient.requestBody.restoreOriginalBody')"
@@ -696,7 +875,9 @@ const canGenerateExample = computed(() =>
             :bodySchema
             :contentType="selectedContentType"
             :environment
+            :nestedTypes
             :parsedValue="parsedBody.value"
+            @selectType="select"
             @update:value="
               (value) =>
                 emits('update:value', {
@@ -705,40 +886,126 @@ const canGenerateExample = computed(() =>
                 })
             " />
           <!-- Editable raw body with a copy button revealed on hover/focus -->
-          <div
-            v-else
-            class="group/code-block relative min-w-0 border-t">
-            <CodeInput
-              :aria-label="title"
-              class="px-3"
-              content=""
-              :environment="environment"
-              :language="selectedLanguage"
-              lineNumbers
-              lint
-              :modelValue="bodyValue"
-              withFakeData
-              @update:modelValue="
-                (value) =>
-                  emits('update:value', {
-                    payload: value,
-                    contentType: selectedContentType,
-                  })
-              " />
-            <ScalarCodeBlockCopy
-              v-if="bodyValue"
-              class="absolute top-1.5 right-1.5"
-              :content="bodyValue"
-              :lang="selectedLanguage"
-              showLang>
-              <template #backdrop>
-                <ScalarCopyBackdrop class="-top-1 -right-1.5" />
-              </template>
-            </ScalarCodeBlockCopy>
-          </div>
+          <template v-else>
+            <div
+              v-if="nestedTypes.length"
+              class="min-w-0 border-t">
+              <ScalarButton
+                v-if="groupNestedTypes"
+                :aria-controls="nestedTypeListId"
+                :aria-expanded="nestedTypesExpanded"
+                class="my-1 ms-2 h-7 gap-1.5 px-1.5"
+                size="sm"
+                variant="ghost"
+                @click="nestedTypesExpanded = !nestedTypesExpanded">
+                <ScalarIcon
+                  aria-hidden="true"
+                  :class="{ 'rotate-90': nestedTypesExpanded }"
+                  icon="ChevronRight"
+                  size="md" />
+                {{ translate('apiClient.requestBody.nestedBodyTypes') }}
+              </ScalarButton>
+              <div :id="nestedTypeListId">
+                <div
+                  v-if="!groupNestedTypes || nestedTypesExpanded"
+                  class="flex flex-wrap gap-1 px-2 py-1"
+                  :class="{ 'max-h-32 overflow-y-auto': groupNestedTypes }">
+                  <RequestBodyTypePicker
+                    v-for="field in nestedTypes"
+                    :key="field.key"
+                    :field
+                    :label="field.name"
+                    @select="(option) => select({ key: field.key, option })" />
+                </div>
+              </div>
+            </div>
+            <div class="group/code-block relative min-w-0 border-t">
+              <CodeInput
+                :aria-label="title"
+                class="px-3"
+                content=""
+                disableTabIndent
+                :environment="environment"
+                :extensions="inlineExtensions"
+                :language="selectedLanguage"
+                lineNumbers
+                lint
+                :modelValue="bodyValue"
+                withFakeData
+                @update:modelValue="
+                  (value) =>
+                    emits('update:value', {
+                      payload: value,
+                      contentType: selectedContentType,
+                    })
+                " />
+              <Teleport
+                v-for="{ field, target } in inlinePickers"
+                :key="field.key"
+                :to="target">
+                <RequestBodyTypePicker
+                  :field
+                  inline
+                  :label="
+                    [field.name, field.propertyName].filter(Boolean).join('.')
+                  "
+                  @select="(option) => select({ key: field.key, option })" />
+              </Teleport>
+              <ScalarCodeBlockCopy
+                v-if="bodyValue"
+                class="absolute top-1.5 right-1.5"
+                :content="bodyValue"
+                :lang="selectedLanguage"
+                showLang>
+                <template #backdrop>
+                  <ScalarCopyBackdrop class="-top-1 -right-1.5" />
+                </template>
+              </ScalarCodeBlockCopy>
+            </div>
+          </template>
         </template>
       </DataTableRow>
     </DataTable>
+    <ScalarDialog
+      v-model:open="confirmOpen"
+      :aria-describedby="typeDialogDescription"
+      :aria-labelledby="typeDialogTitle"
+      @dismiss="cancelTypeChange">
+      <h2
+        :id="typeDialogTitle"
+        class="text-sm font-medium">
+        {{ translate('apiClient.requestBody.replaceEditedValues') }}
+      </h2>
+      <p
+        :id="typeDialogDescription"
+        class="text-c-2 mt-1 text-sm">
+        {{
+          pendingFieldName
+            ? translate('apiClient.requestBody.replaceFieldTypeDescription', {
+                field: pendingFieldName,
+                type: pending?.option.label ?? '',
+              })
+            : translate('apiClient.requestBody.replaceBodyTypeDescription', {
+                type: pending?.option.label ?? '',
+              })
+        }}
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <ScalarButton
+          autofocus
+          size="sm"
+          variant="outlined"
+          @click="cancelTypeChange">
+          {{ translate('apiClient.requestBody.keepEdits') }}
+        </ScalarButton>
+        <ScalarButton
+          size="sm"
+          variant="solid"
+          @click="replace">
+          {{ translate('apiClient.requestBody.replaceValues') }}
+        </ScalarButton>
+      </div>
+    </ScalarDialog>
   </CollapsibleSection>
 </template>
 <style scoped>

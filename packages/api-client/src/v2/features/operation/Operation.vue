@@ -224,6 +224,31 @@ const environments = computed(() => {
   )
 })
 
+const getOriginalRequestBody = async (): ReturnType<
+  WorkspaceStore['getOriginalRequestBody']
+> => {
+  if (!path || !method || !exampleName) {
+    return undefined
+  }
+  const key = exampleName
+  const type = contentType.value
+  const original = await workspaceStore.getOriginalRequestBody(documentSlug, {
+    path,
+    method,
+  })
+  if (!original || !sourceOperation.value) {
+    return original
+  }
+  return getResolvedRef(
+    resolveOperationExamples(
+      { ...sourceOperation.value, requestBody: original },
+      key,
+      type,
+      externalExamples.resolve,
+    ).requestBody,
+  )
+}
+
 /** Temporarily use the old config.hiddenClients until we migrate to the new httpClients config */
 const httpClients = computed(() =>
   mapHiddenClientsConfig(toValue(options)?.hiddenClients),
@@ -253,6 +278,7 @@ const httpClients = computed(() =>
       :exampleKey="exampleName"
       :externalExamplesFailed="externalExamples.failed.value"
       :externalExamplesPending="externalExamples.pending.value"
+      :getOriginalRequestBody
       :hideClientButton="toValue(options)?.hideClientButton ?? false"
       :history="workspaceStore.history.getHistory(documentSlug, path, method)"
       :httpClients

@@ -265,19 +265,21 @@ test.describe('client modal', () => {
         await expect.poll(backdropColor).toBe('rgba(0, 0, 0, 0.22)')
       })
 
-      test('leaves Escape in the request body to the editor', async ({ page }) => {
-        const { dialog } = await openClient(page, url)
-        const editor = dialog.locator('.cm-content[contenteditable="true"]').filter({ hasText: 'Sprocket' })
+      test('lets Tab leave the request body editor and Escape close the client', async ({ page }) => {
+        const { opener, dialog } = await openClient(page, url)
+        const editor = dialog.getByRole('textbox', { name: 'Request Body', exact: true })
         await editor.click()
+        await expect(editor).toBeFocused()
 
-        await page.keyboard.press('Escape')
-        // Escape then Tab is the way out of an editor that indents with Tab
         await page.keyboard.press('Tab')
+        await expect(editor).toBeVisible()
         await expect(editor).not.toBeFocused()
-        await expect(dialog).toBeVisible()
 
+        await editor.click()
+        await expect(editor).toBeFocused()
         await page.keyboard.press('Escape')
         await expect(dialog).toBeHidden()
+        await expect(opener).toBeFocused()
       })
 
       test('announces one dismissal on a backdrop click', async ({ page }) => {

@@ -66,6 +66,9 @@ export type RequestBlockProps = {
   environment: XScalarEnvironment
   eventBus: WorkspaceEventBus
   exampleKey: string
+  getOriginalRequestBody?: () => ReturnType<
+    WorkspaceStore['getOriginalRequestBody']
+  >
   workspaceCookies: XScalarCookie[]
   documentCookies: XScalarCookie[]
   /** Slug of the document the operation belongs to */
@@ -104,6 +107,7 @@ const {
   environment,
   eventBus,
   exampleKey,
+  getOriginalRequestBody,
   workspaceCookies,
   documentCookies,
   documentSlug,
@@ -139,6 +143,10 @@ provide(REQUEST_VARIABLE_INTERPOLATION, interpolateRequestVariables)
 const GENERATED_EXAMPLE_NAME = 'Generated from schema'
 
 /** Operation metadata used across event emissions */
+const requestBodyOperationKey = computed(() =>
+  JSON.stringify([documentSlug, path, method]),
+)
+
 const meta = computed(() => ({
   method,
   path,
@@ -550,12 +558,13 @@ const handleUpdateContentType = (payload: { value: string }): void =>
 const handleUpdateBodyValue = ({
   payload,
   contentType,
+  immediate,
 }: Pick<
   ApiReferenceEvents['operation:update:requestBody:value'],
   'payload' | 'contentType'
->): void => {
+> & { immediate?: boolean }): void => {
   const debounceKey =
-    typeof payload === 'string'
+    !immediate && typeof payload === 'string'
       ? `update:requestBody:value-${contentType}`
       : undefined
 
@@ -824,9 +833,12 @@ const filterLabels = computed(() => ({
         :defaultView="defaultRequestBodyView"
         :environment
         :exampleKey
+        :flushPendingEdits="eventBus.flushDebouncedEmits"
+        :getOriginalRequestBody
         :jsonSchemaDialect
         :multipartNaming
         :openapiVersion
+        :operationKey="requestBodyOperationKey"
         :requestBody="getResolvedRef(operation.requestBody)"
         :requestBodyCompositionSelection
         :title="translate('apiClient.requestBlock.requestBody')"
