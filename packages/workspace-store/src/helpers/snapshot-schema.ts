@@ -1,5 +1,6 @@
-import { DYNAMIC_REF_VALUE, getRaw, isDynamicRef } from '@scalar/json-magic/magic-proxy'
+import { DYNAMIC_REF_VALUE, getRaw } from '@scalar/json-magic/magic-proxy'
 
+import { isDynamicRef, readDynamicRefTarget } from '@/helpers/dynamic-ref'
 import { unpackProxyShallow } from '@/helpers/unpack-proxy'
 
 /**
@@ -43,7 +44,7 @@ export const snapshotSchema = <T>(source: T, seen = new WeakMap<object, object>(
   }
   if (isDynamicRef(source) && (isProxied || Object.hasOwn(source, DYNAMIC_REF_VALUE))) {
     Object.defineProperty(snapshot, DYNAMIC_REF_VALUE, {
-      value: snapshotSchema(Reflect.get(source, DYNAMIC_REF_VALUE), seen),
+      value: snapshotSchema(readDynamicRefTarget(source), seen),
       configurable: true,
     })
   }

@@ -1,5 +1,6 @@
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { isObject } from '@scalar/helpers/object/is-object'
+import { readDynamicRefTarget } from '@scalar/workspace-store/helpers/dynamic-ref'
 import {
   followReferenceChain,
   getResolvedRef,
@@ -9,6 +10,21 @@ import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store
 import { type Node, type ParseError, findNodeAtLocation, parseTree } from 'jsonc-parser'
 
 type JsonPropertyDescription = { offset: number; text: string }
+
+/** Visit both reference targets and the siblings that apply alongside them. */
+const visitSchemaReferences = (input: unknown, visit: (entry: unknown, dynamicTarget: unknown) => void): void => {
+  const targets = new Set([input])
+  const visitReference = (entry: unknown): void => {
+    const dynamicTarget = readDynamicRefTarget(entry)
+    visit(entry, dynamicTarget)
+    if (dynamicTarget !== undefined) {
+      targets.add(dynamicTarget)
+    }
+  }
+  for (const target of targets) {
+    visitReference(followReferenceChain(target, visitReference).value)
+  }
+}
 
 /** Unknown types can still match, so they cannot be used to rule out a branch. */
 const canMatchNodeType = (input: unknown, node: Node): boolean => {
@@ -22,10 +38,10 @@ const canMatchNodeType = (input: unknown, node: Node): boolean => {
     )
   }
   let matchesReferences = true
-  const { value } = followReferenceChain(input, (reference) => {
-    matchesReferences &&= matches(reference)
+  visitSchemaReferences(input, (entry) => {
+    matchesReferences &&= matches(entry)
   })
-  return matchesReferences && matches(value)
+  return matchesReferences
 }
 
 /** Select a discriminator branch, or a single possible branch by type when there is no discriminator. */
@@ -80,12 +96,18 @@ const getApplicableSchemas = (inputs: readonly MaybeRefSchemaObject[], node: Nod
   }
   for (const input of pending) {
     // Schema siblings and referenced properties can both describe the same response.
-    add(followReferenceChain(input, add).value)
+    visitSchemaReferences(input, add)
   }
   return result
 }
 
-/** Prefer a schema's own description and consult its composition only as a fallback. */
+/** Read the description merged through the `$ref` chain, giving the outermost sibling precedence. */
+const getReferenceDescription = (input: unknown): string | undefined => {
+  const display = getResolvedRef<unknown, unknown>(input, mergeSchemaReferenceChain)
+  return isObject(display) && typeof display.description === 'string' ? display.description.trim() : undefined
+}
+
+/** Prefer a schema's own description, then its references, then its composed schemas. */
 const getPropertyDescription = (inputs: MaybeRefSchemaObject[], node: Node): string | undefined => {
   const pending = [...inputs]
   const seen = new Set<MaybeRefSchemaObject>()
@@ -95,20 +117,27 @@ const getPropertyDescription = (inputs: MaybeRefSchemaObject[], node: Node): str
       continue
     }
     seen.add(input)
-    const display = getResolvedRef<unknown, unknown>(input, mergeSchemaReferenceChain)
-    const description = isObject(display) && typeof display.description === 'string' ? display.description.trim() : ''
-    if (description) {
-      descriptions.add(description)
-      if (descriptions.size > 1) {
-        return undefined
-      }
-    } else {
-      const addMembers = (entry: unknown): void => {
-        if (isObject(entry)) {
-          pending.push(...getComposedSchemas(entry as SchemaObject, node))
+    let description = getReferenceDescription(input)
+    if (!description) {
+      const fallbackSchemas: SchemaObject[] = []
+      visitSchemaReferences(input, (entry, dynamicTarget) => {
+        if (!description && isObject(entry)) {
+          if (dynamicTarget !== undefined) {
+            description = getReferenceDescription(dynamicTarget)
+          }
+          fallbackSchemas.push(entry as SchemaObject)
         }
+      })
+      if (!description) {
+        for (const schema of fallbackSchemas) {
+          pending.push(...getComposedSchemas(schema, node))
+        }
+        continue
       }
-      addMembers(followReferenceChain(input, addMembers).value)
+    }
+    descriptions.add(description)
+    if (descriptions.size > 1) {
+      return undefined
     }
   }
   return descriptions.values().next().value

@@ -65,8 +65,21 @@ export const pushDynamicScope = (scope: DynamicScope, schema: SchemaObject): Dyn
 export const resolveDynamicRef = (dynamicRef: string, scope: DynamicScope): SchemaObject | undefined =>
   resolveDynamicRefGeneric(dynamicRef, scope as Record<string, unknown>[], unwrap) as SchemaObject | undefined
 
-/** Retrieve the indexed target, including the link saved in a detached schema snapshot. */
-const readDynamicRefTarget = (schema: object): unknown => Reflect.get(schema, DYNAMIC_REF_VALUE)
+/**
+ * Read the target bound by the store or retained in a detached snapshot.
+ * Keep boolean schemas intact for consumers that evaluate or snapshot them.
+ */
+export const readDynamicRefTarget = (schema: unknown): MaybeRefSchemaObject | boolean | undefined => {
+  if (!isDynamicRef(schema)) {
+    return undefined
+  }
+
+  const target: unknown = Reflect.get(schema, DYNAMIC_REF_VALUE)
+  if (typeof target === 'boolean') {
+    return target
+  }
+  return isObject(target) ? (target as MaybeRefSchemaObject) : undefined
+}
 
 /** Preserve the synthetic link when schema coercion produces a new view of an indexed reference. */
 export const retainDynamicRefTarget = (source: unknown, view: object): void => {

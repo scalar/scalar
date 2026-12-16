@@ -1,7 +1,10 @@
+import { createWorkspaceStore } from '@scalar/workspace-store/client'
+import { isOpenApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 
 import { getJsonPropertyDescriptions } from './get-json-property-descriptions'
+import { getResponseSchema } from './get-response-schema'
 
 const state = (description: string): SchemaObject => ({ type: 'string', description })
 
@@ -25,6 +28,79 @@ describe('get-json-property-descriptions', () => {
       { offset: code.indexOf('"state"'), text: 'Response state' },
       { offset: code.lastIndexOf('"state"'), text: 'Item state' },
       { offset: code.indexOf('"st\\u0061te"'), text: 'Item state' },
+    ])
+  })
+
+  it('uses the bound schema for dynamic array items and object properties in a response', async () => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'customers',
+      document: {
+        openapi: '3.1.1',
+        info: { title: 'Customers', version: '1' },
+        paths: {
+          '/customers': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    'application/json': {
+                      schema: {
+                        $id: 'https://example.test/customer-page',
+                        $defs: { item: { $dynamicAnchor: 'item', $ref: 'https://example.test/customer' } },
+                        $ref: 'https://example.test/page',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            Page: {
+              $id: 'https://example.test/page',
+              $defs: { item: { $dynamicAnchor: 'item', not: {} }, allowed: true, denied: false },
+              type: 'object',
+              properties: {
+                items: { type: 'array', items: { $dynamicRef: '#item' } },
+                first: { $dynamicRef: '#item', allOf: [{ description: 'First via composition' }] },
+                choice: { oneOf: [{ $dynamicRef: '#item' }, state('Guest name')] },
+                last: { $dynamicRef: '#item', description: 'Last customer' },
+                allowed: { $dynamicRef: '#/$defs/allowed' },
+                denied: { oneOf: [{ $dynamicRef: '#/$defs/denied' }, state('Fallback name')] },
+              },
+            },
+            Customer: {
+              $id: 'https://example.test/customer',
+              type: 'object',
+              description: 'A customer',
+              properties: { state: state('Customer state') },
+            },
+          },
+        },
+      },
+    })
+    const document = store.workspace.documents.customers
+    assert(isOpenApiDocument(document))
+    const path = document.paths?.['/customers']
+    assert(path && !('$ref' in path) && path.get && !('$ref' in path.get) && path.get.responses)
+    const schema = getResponseSchema(path.get.responses, 200, 'application/json')
+    assert(schema)
+
+    const code =
+      '{"items":[{"state":"active"}],"first":{"state":"active"},"choice":"guest","last":{"state":"active"},"allowed":true,"denied":"name"}'
+    const [item, first, last] = [...code.matchAll(/"state"/g)]
+    expect(getJsonPropertyDescriptions(code, schema)).toStrictEqual([
+      { offset: item!.index, text: 'Customer state' },
+      { offset: code.indexOf('"first"'), text: 'A customer' },
+      { offset: first!.index, text: 'Customer state' },
+      { offset: code.indexOf('"choice"'), text: 'Guest name' },
+      { offset: code.indexOf('"last"'), text: 'Last customer' },
+      { offset: last!.index, text: 'Customer state' },
+      { offset: code.indexOf('"denied"'), text: 'Fallback name' },
     ])
   })
 
