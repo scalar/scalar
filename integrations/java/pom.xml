@@ -63,7 +63,6 @@
     <spring-boot.version>4.2.0</spring-boot.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <gpg.skip>false</gpg.skip>
   </properties>
 
   <dependencyManagement>
@@ -153,15 +152,6 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-gpg-plugin</artifactId>
           <version>3.2.8</version>
-          <executions>
-            <execution>
-              <id>sign-artifacts</id>
-              <phase>verify</phase>
-              <goals>
-                <goal>sign</goal>
-              </goals>
-            </execution>
-          </executions>
         </plugin>
 
         <!-- Required for Maven Central publishing -->
@@ -240,5 +230,31 @@
       </plugins>
     </pluginManagement>
   </build>
+
+  <profiles>
+    <!-- Resolve signing dependencies only for the Maven Central publish. -->
+    <profile>
+      <id>sign-artifacts</id>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-gpg-plugin</artifactId>
+              <executions>
+                <execution>
+                  <id>sign-artifacts</id>
+                  <phase>verify</phase>
+                  <goals>
+                    <goal>sign</goal>
+                  </goals>
+                </execution>
+              </executions>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+      </build>
+    </profile>
+  </profiles>
 </project>
 

@@ -414,7 +414,7 @@ jobs:
         working-directory: integrations/java
         run: |
           # Build with the same POM default as java-publish.
-          mvn clean install -pl scalar-core,scalar-webmvc,scalar-webflux -am -DskipTests -Dgpg.skip=true
+          mvn clean install -pl scalar-core,scalar-webmvc,scalar-webflux -am -DskipTests
           mvn -f smoke-tests/pom.xml test -Pwebmvc "-Dspring-boot.version=$JAVA_SPRING_BOOT_3_VERSION"
           mvn -f smoke-tests/pom.xml test -Pwebflux "-Dspring-boot.version=$JAVA_SPRING_BOOT_3_VERSION"
       - name: Mark build-test passed
