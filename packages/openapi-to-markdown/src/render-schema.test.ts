@@ -180,6 +180,27 @@ describe('render-schema', () => {
     expect(output.replaceAll('`', '')).toContain('User email address')
   })
 
+  it('lists the positions of a tuple', () => {
+    expect(
+      render(schema({ type: 'array', prefixItems: [{ type: 'string' }, { type: 'integer' }], items: false })),
+    ).toBe('no additional items\n\n**Prefix items:**\n\n- **`0`**: `string`\n- **`1`**: `integer`\n')
+    expect(
+      render(
+        schema({ type: 'array', prefixItems: [{ type: 'string', description: 'Name' }], items: { type: 'number' } }),
+      ),
+    ).toBe('**Prefix items:**\n\n- **`0`**: `string`\n\n  Name\n\n**Additional items:**\n\n`number`\n')
+    expect(
+      render(
+        schema({
+          type: 'object',
+          properties: { point: { type: 'array', prefixItems: [{ type: 'number' }, { type: 'number' }], items: false } },
+        }),
+      ),
+    ).toBe(
+      '- **`point`**: `array`, no additional items\n\n  **Prefix items:**\n  - **`0`**: `number`\n  - **`1`**: `number`\n',
+    )
+  })
+
   it('renders nested object schema', () => {
     const schemaValue = schema({
       type: 'object',

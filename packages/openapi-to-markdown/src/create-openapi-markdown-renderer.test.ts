@@ -452,6 +452,55 @@ describe('create-openapi-markdown-renderer', () => {
       expect(output).toContain(value)
     }
   })
+  it.each([
+    { target: { prefixItems: [{ type: 'string' }] }, siblings: { items: false } },
+    { target: { items: false }, siblings: { prefixItems: [{ type: 'string' }] } },
+  ])('keeps tuple positions and items scoped across references (%j)', async ({ target, siblings }) => {
+    const output = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Tuple references', version: '1' },
+        components: {
+          schemas: {
+            Base: { type: 'array', ...target },
+            Alias: { ...reference('Base'), description: 'Alias of Base' },
+            Model: { type: 'object', properties: { tuple: { ...reference('Alias'), ...siblings } } },
+          },
+        },
+      },
+      { model: 'Model' },
+    )
+    const model = output.split('## Schemas')[0]
+    expect(model).toContain('**All of:**')
+    expect(model).toContain('**Prefix items:**')
+    expect(model).toContain('**`0`**: `string`')
+    expect(model).toContain('**Array of:**')
+    expect(model).toContain('never (false schema)')
+    expect(model).not.toContain('no additional items')
+  })
+
+  it('shows when reference siblings close a tuple in linked exports', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.0',
+      info: { title: 'Linked tuples', version: '1' },
+      components: {
+        schemas: {
+          Base: { type: 'array', items: {} },
+          Model: {
+            type: 'object',
+            properties: { tuple: { ...reference('Base'), prefixItems: [{ type: 'string' }], items: false } },
+          },
+        },
+      },
+    })
+    for (const options of [{}, { model: 'Model', schemaReferences: linked.schemaReferences }]) {
+      const output = await renderer.render(options)
+      expect(output).toMatch(/\*\*`tuple`\*\*: \[Base\]\([^)]+\), no additional items/)
+      expect(output).toContain('**Prefix items:**')
+      expect(output).toContain('**`0`**: `string`')
+    }
+  })
+
   it('keeps supplied examples and uses text for unsafe or missing URLs', async () => {
     const renderer = await createOpenApiMarkdownRenderer({
       openapi: '3.1.0',
