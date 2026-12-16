@@ -18,6 +18,7 @@ export const pt = {
     placeholder: 'Buscar...',
     clear: 'Limpar Busca',
     noResults: 'Nenhum resultado encontrado',
+    indexing: 'Criando o índice de busca…',
     keyboardShortcut: 'Atalho de Teclado:',
     command: 'Command',
     control: 'Control',

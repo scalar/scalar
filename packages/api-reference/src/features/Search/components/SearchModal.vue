@@ -2,6 +2,7 @@
 import { ScalarModal, type ModalState } from '@scalar/components/modal'
 import { ScalarSearchInput } from '@scalar/components/search-input'
 import { ScalarSearchResultList } from '@scalar/components/search-results'
+import { ScalarIconCircleNotch } from '@scalar/icons'
 import type { ModelsSectionLabel } from '@scalar/types/api-reference'
 import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -28,7 +29,7 @@ const listboxId = `${id}-search-result`
 /** An id for the results instructions */
 const instructionsId = `${id}-search-instructions`
 
-const { query, results } = useSearchIndex(
+const { query, results, pending } = useSearchIndex(
   () => props.document,
   () => props.modelsSectionLabel,
   () => ({
@@ -39,9 +40,20 @@ const { query, results } = useSearchIndex(
     introduction: translate('navigation.introduction'),
   }),
   () => props.modalState.open,
+  { chunkIndex: true },
 )
 
 const selectedIndex = ref<number | undefined>(undefined)
+const announceIndexing = ref(false)
+
+watch(pending, (isPending, _, onCleanup) => {
+  announceIndexing.value = false
+  if (isPending) {
+    // Let the new dialog expose an empty live region first and skip brief loading states.
+    const timer = setTimeout(() => (announceIndexing.value = true), 150)
+    onCleanup(() => clearTimeout(timer))
+  }
+})
 
 // An index in the previous results can point to a different item after a search.
 watch(results, () => {
@@ -122,11 +134,24 @@ const activeDescendantId = computed(() => {
         @keydown.enter.stop.prevent="() => handleSelect(selectedIndex)"
         @keydown.up.stop.prevent="navigateSearchResults('up')" />
     </div>
+    <div
+      class="sr-only"
+      role="status">
+      {{ announceIndexing ? translate('search.indexing') : '' }}
+    </div>
+    <div
+      v-if="pending"
+      aria-hidden="true"
+      class="text-c-2 flex justify-center py-3">
+      <ScalarIconCircleNotch
+        class="size-4 motion-safe:animate-[spin_0.7s_linear_infinite]" />
+    </div>
     <ScalarSearchResultList
       :id="listboxId"
+      :aria-busy="pending || undefined"
       :aria-label="translate('search.results')"
       class="custom-scroll px-1 pb-1"
-      :noResults="!results.length">
+      :noResults="!pending && !results.length">
       <template #query>
         {{ query }}
       </template>

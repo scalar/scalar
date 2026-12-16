@@ -31,6 +31,7 @@ test('Arabic locale', async ({ page }) => {
     .click()
   const searchInput = page.getByRole('combobox', { name: 'بحث' })
   await expect(searchInput).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible()
   await expect(page).toHaveScreenshot('arabic-search.png')
 
   await searchInput.fill('Get a token')

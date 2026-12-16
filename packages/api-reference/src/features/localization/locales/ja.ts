@@ -18,6 +18,7 @@ export const ja = {
     placeholder: '検索...',
     clear: '検索をクリア',
     noResults: '結果が見つかりません',
+    indexing: '検索インデックスを作成しています…',
     keyboardShortcut: 'キーボードショートカット：',
     command: 'Command キー',
     control: 'Control キー',

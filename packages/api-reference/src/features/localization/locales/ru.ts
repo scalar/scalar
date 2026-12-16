@@ -18,6 +18,7 @@ export const ru = {
     placeholder: 'Поиск...',
     clear: 'Очистить поиск',
     noResults: 'Результаты не найдены',
+    indexing: 'Создаётся поисковый индекс…',
     keyboardShortcut: 'Сочетание клавиш:',
     command: 'Command',
     control: 'Control',

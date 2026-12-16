@@ -38,6 +38,24 @@ function createMockDocument(document: Partial<OpenApiDocument>) {
 }
 
 describe('createSearchIndex', () => {
+  it('skips missing navigation entries and keeps the remaining order', () => {
+    const document = createMockDocument({})
+    document['x-scalar-navigation'] = {
+      type: 'document',
+      id: 'test',
+      name: 'test',
+      title: 'Searchable',
+      children: [
+        { type: 'text', id: 'one', title: 'One' },
+        { type: 'text', id: 'missing', title: 'Missing' },
+        { type: 'text', id: 'two', title: 'Two' },
+      ],
+    }
+    delete document['x-scalar-navigation'].children?.[1]
+
+    expect(createSearchIndex(document).map(({ id }) => id)).toStrictEqual(['one', 'two'])
+  })
+
   it('reindexes shared models and request bodies after in-place schema edits', () => {
     const schema = { type: 'object' as const, properties: { name: { type: 'string' as const, description: 'Before' } } }
     const document = createMockDocument({
