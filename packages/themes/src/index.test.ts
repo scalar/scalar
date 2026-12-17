@@ -61,4 +61,58 @@ describe('index', () => {
       expect(isReservedThemeSlug('acme')).toBe(false)
     })
   })
+
+  describe('selection contrast', () => {
+    const hexToLuminance = (hex: string): number => {
+      const normalized = hex.replace('#', '')
+      const expanded =
+        normalized.length === 3
+          ? normalized
+              .split('')
+              .map((char) => `${char}${char}`)
+              .join('')
+          : normalized
+      const channels = [0, 2, 4].map((offset) => {
+        const value = Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+      })
+
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!
+    }
+
+    const contrastRatio = (foreground: string, background: string): number => {
+      const l1 = hexToLuminance(foreground)
+      const l2 = hexToLuminance(background)
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+    }
+
+    const presetsWithSelection = Object.entries(presets).filter(([, preset]) => preset.theme.includes('::selection'))
+
+    it('covers the refreshed presets that customize ::selection', () => {
+      expect(presetsWithSelection.map(([id]) => id)).toContain('kepler')
+    })
+
+    it.each(presetsWithSelection)(
+      'keeps %s ::selection text readable on inverted surfaces like primary buttons',
+      (_id, preset) => {
+        for (const mode of ['light-mode', 'dark-mode'] as const) {
+          const selectionBlock = preset.theme.match(new RegExp(`\\.${mode}\\s+\\*?::selection\\s*\\{([^}]*)\\}`))?.[1]
+          expect(selectionBlock).toBeTypeOf('string')
+
+          const selectionBackground = selectionBlock?.match(/background-color:\s*(#[0-9a-f]{3,6})/i)?.[1]
+          expect(selectionBackground).toBeTypeOf('string')
+
+          const selectionColor = selectionBlock?.match(/(?:^|[;\s])color:\s*(#[0-9a-f]{3,6})/i)?.[1]
+          const modeBlock = preset.theme.match(new RegExp(`\\.${mode}\\s*\\{([^}]*)\\}`))?.[1]
+          const buttonTextColor = modeBlock?.match(/--scalar-button-1-color:\s*(#[0-9a-f]{3,6})/i)?.[1]
+          expect(buttonTextColor).toBeTypeOf('string')
+
+          // When ::selection sets background-color without color, browsers keep the element's own color
+          // (such as --scalar-button-1-color on the Send button), which produces dark-on-dark in dark mode.
+          const effectiveForeground = selectionColor ?? buttonTextColor!
+          expect(contrastRatio(effectiveForeground, selectionBackground!)).toBeGreaterThanOrEqual(4.5)
+        }
+      },
+    )
+  })
 })

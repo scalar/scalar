@@ -28,7 +28,7 @@ const {
 
 /** Variant styles for the button (wrapper) */
 const buttonVariants = cva({
-  base: 'scalar-button flex cursor-pointer items-center justify-center rounded font-medium -outline-offset-1',
+  base: 'scalar-button flex cursor-pointer items-center justify-center rounded font-medium -outline-offset-1 select-none',
   variants: {
     disabled: { true: 'bg-b-2 text-color-3 shadow-none' },
     size: {

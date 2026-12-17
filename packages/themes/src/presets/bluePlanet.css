@@ -92,7 +92,9 @@
 
 .light-mode *::selection {
   background-color: #d9e8f9;
+  color: #1f2328;
 }
 .dark-mode *::selection {
   background-color: #092045;
+  color: #e6edf3;
 }

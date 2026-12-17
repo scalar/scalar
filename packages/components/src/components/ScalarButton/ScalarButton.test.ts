@@ -114,4 +114,18 @@ describe('ScalarButton', () => {
       expect(wrapper.classes()).toContain(`scalar-button-${variant}`)
     })
   })
+
+  it('prevents accidental text selection on rapid or double clicks while allowing opt-in override', () => {
+    const wrapper = mount(ScalarButton, {
+      slots: { default: 'Send' },
+    })
+    expect(wrapper.classes()).toContain('select-none')
+
+    const selectable = mount(ScalarButton, {
+      attrs: { class: 'select-text' },
+      slots: { default: 'Selectable' },
+    })
+    expect(selectable.classes()).toContain('select-text')
+    expect(selectable.classes()).not.toContain('select-none')
+  })
 })
