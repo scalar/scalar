@@ -146,6 +146,19 @@ describe('setValueAtPath', () => {
       expect(() => setValueAtPath(obj, '', 'value')).toThrow("Cannot set value at root ('') pointer")
     })
 
+    it.each([
+      { path: 'filter', position: 'instead of a path array' },
+      { path: [['filter'], 'status'], position: 'at the start' },
+      { path: ['filter', ['status']], position: 'deeper in the path' },
+    ])('leaves the target unchanged when a custom parser returns invalid input $position', ({ path }) => {
+      const obj = { filter: 'previous' }
+
+      expect(() => setValueAtPath(obj, '/filter/status', 'active', () => path as unknown as string[])).toThrow(
+        TypeError,
+      )
+      expect(obj).toStrictEqual({ filter: 'previous' })
+    })
+
     it('handles deeply nested paths', () => {
       const obj = {}
       setValueAtPath(obj, '/a/b/c/d/e/f/g/h', 'deep')

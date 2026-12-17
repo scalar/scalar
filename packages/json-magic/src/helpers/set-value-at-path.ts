@@ -15,7 +15,7 @@ import { getSegmentsFromPath } from '@/helpers/get-segments-from-path'
  * @param obj - The target object to set the value in
  * @param path - The JSON pointer path where the value should be set
  * @param value - The value to set at the specified path
- * @throws {Error} If attempting to set a value at the root path ('')
+ * @throws {Error} If the path is invalid or targets the root ('')
  *
  * @example
  * const obj = {}
@@ -56,14 +56,23 @@ export function setValueAtPath(
   value: any,
   parsePath: (path: string) => string[] = getSegmentsFromPath,
 ): void {
+  if (typeof path !== 'string') {
+    throw new TypeError('Expected a string JSON pointer')
+  }
+
   if (path === '') {
     throw new Error("Cannot set value at root ('') pointer")
   }
 
-  const parts = parsePath(path)
+  const parsedPath = parsePath(path)
+  if (!Array.isArray(parsedPath)) {
+    throw new TypeError('Expected an array of path segments')
+  }
 
-  // Prevent prototype pollution
-  parts.forEach((part) => preventPollution(part))
+  const parts = [...parsedPath]
+  for (const part of parts) {
+    preventPollution(part)
+  }
 
   let current = obj
 

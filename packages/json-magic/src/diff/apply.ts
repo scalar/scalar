@@ -14,8 +14,8 @@ export class InvalidChangesDetectedError extends Error {
  * The function traverses the document structure following the paths specified in the differences
  * and applies the corresponding changes (add, update, or delete) at each location.
  *
- * Paths that reach the prototype chain (`__proto__`, `constructor` or `prototype`) are rejected
- * before anything is written, so a hostile changeset cannot poison `Object.prototype`.
+ * Path arrays must contain only strings. Malformed paths and paths that reach the prototype
+ * chain (`__proto__`, `constructor` or `prototype`) are rejected before anything is written.
  *
  * A change with an empty path asks to replace the document itself, which is not supported: the
  * function writes through the parent container of each path and the root has no parent. `diff`
@@ -60,12 +60,6 @@ export const apply = <T extends Record<string, unknown>>(
 ): T => {
   // Traverse the object and apply the change
   const applyChange = (current: any, path: string[], d: Difference<T>, depth = 0) => {
-    if (path[depth] === undefined) {
-      throw new InvalidChangesDetectedError(
-        `Process aborted. Path ${path.join('.')} at depth ${depth} is undefined, check diff object`,
-      )
-    }
-
     // We reach where we want to be, now we can apply changes
     if (depth >= path.length - 1) {
       if (d.type === 'add' || d.type === 'update') {
@@ -91,33 +85,41 @@ export const apply = <T extends Record<string, unknown>>(
     applyChange(current[path[depth]], path, d, depth + 1)
   }
 
-  // Reject the two kinds of unusable entry we can spot without walking the document - a root level
-  // change and a prototype reaching path - before any entry touches it. A path that does not exist
-  // is only found while traversing, so that one can still leave the document half updated.
-  for (const d of diff) {
+  // Validate every path before applying any entry. Missing containers can only be detected
+  // during traversal because an earlier entry may create them.
+  const validatedChanges = diff.map((change) => {
+    const inputPath = change.path
+    if (!Array.isArray(inputPath)) {
+      throw new InvalidChangesDetectedError('Process aborted. Expected an array of path segments')
+    }
+
+    const path = [...inputPath]
     // An empty path targets the document itself. We only ever write through the parent container of
     // a path, so there is nothing to write into for the root, and the caller has to swap the
     // document out on its own.
-    if (d.path.length === 0) {
+    if (path.length === 0) {
       throw new InvalidChangesDetectedError(
         'Process aborted. Root-level replacement is not supported, the change targets the document itself instead of a property inside it',
       )
     }
 
-    // A path segment such as `__proto__` would make the traversal walk onto `Object.prototype` and
-    // write there, poisoning every object in the runtime. `diff` never emits these segments, so
-    // only a hand-crafted changeset reaches this guard.
-    const unsafeSegment = d.path.find(isPollutionKey)
+    if (path.some((segment) => typeof segment !== 'string')) {
+      throw new InvalidChangesDetectedError('Process aborted. Expected string path segments')
+    }
+
+    const unsafeSegment = path.find(isPollutionKey)
 
     if (unsafeSegment !== undefined) {
       throw new InvalidChangesDetectedError(
-        `Process aborted. Path ${d.path.join('.')} contains the unsafe segment "${unsafeSegment}", which can modify the prototype chain`,
+        `Process aborted. Path ${path.join('.')} contains the unsafe segment "${unsafeSegment}", which can modify the prototype chain`,
       )
     }
-  }
 
-  for (const d of diff) {
-    applyChange(document, d.path, d)
+    return { change, path }
+  })
+
+  for (const { change, path } of validatedChanges) {
+    applyChange(document, path, change)
   }
 
   // It is safe to cast here because this function mutates the input document
