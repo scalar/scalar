@@ -383,6 +383,10 @@
           "to": "/products/sdk-generator/signed-urls#configuration-reference"
         },
         {
+          "from": "/products/sdk-generator/custom-code/cli",
+          "to": "/products/sdk-generator/code-extensions/cli"
+        },
+        {
           "from": "/products/sdks/configuration/typescript",
           "to": "/products/sdk-generator/configuration/typescript"
         },
