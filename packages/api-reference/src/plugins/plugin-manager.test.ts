@@ -261,6 +261,51 @@ describe('plugin-manager', () => {
     })
   })
 
+  describe('getActionComponents', () => {
+    it('returns no components when no plugin adds header actions', () => {
+      const manager = createPluginManager({
+        plugins: [() => ({ name: 'testPlugin', extensions: [], views: { 'content.end': [{ component: 'End' }] } })],
+      })
+      expect(manager.getActionComponents('asyncapi.operation.actions')).toEqual([])
+      expect(manager.getActionComponents('asyncapi.channel.actions')).toEqual([])
+    })
+
+    it('collects header actions per view from all plugins in registration order', () => {
+      const manager = createPluginManager({
+        plugins: [
+          () => ({
+            name: 'first',
+            extensions: [],
+            views: {
+              'asyncapi.operation.actions': [{ component: 'TryOperation', props: { label: 'Try' } }],
+              'asyncapi.channel.actions': [{ component: 'Connect' }],
+            },
+          }),
+          () => ({ name: 'second', extensions: [], views: { 'asyncapi.operation.actions': [{ component: 'Other' }] } }),
+        ],
+      })
+      expect(manager.getActionComponents('asyncapi.operation.actions')).toEqual([
+        { component: 'TryOperation', props: { label: 'Try' } },
+        { component: 'Other' },
+      ])
+      expect(manager.getActionComponents('asyncapi.channel.actions')).toEqual([{ component: 'Connect' }])
+    })
+
+    it('never turns header actions into sidebar entries or content views', () => {
+      const manager = createPluginManager({
+        plugins: [
+          () => ({
+            name: 'testPlugin',
+            extensions: [],
+            views: { 'asyncapi.operation.actions': [{ component: 'Try' }] },
+          }),
+        ],
+      })
+      expect(manager.getSidebarEntries('my-doc')).toEqual([])
+      expect(manager.getViewComponents('content.end', 'my-doc')).toEqual([])
+    })
+  })
+
   describe('document types', () => {
     const documentType = (type: string) => ({
       type,

@@ -13,3 +13,4 @@ These pages are included in the deployed PR playground. Visual coverage for the 
 Only on the development server:
 
 - `/playground/theme-plugins/?theme=acme-contrast&customCss`: themes registered by a `pluginUrls` plugin. `theme` defaults to `acme`, and `customCss` overrides the accent on top of it.
+- `/playground/asyncapi-plugin-actions/?layout=classic`: buttons a plugin adds to the header of AsyncAPI operations and channels. `layout` defaults to modern.

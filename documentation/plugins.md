@@ -384,6 +384,8 @@ Plugins can inject components at specific locations in the API Reference using v
 
 - `content.start` - Before the Introduction/Info section
 - `content.end` - After the Models section
+- `asyncapi.operation.actions` - In the header of every AsyncAPI operation, next to the Markdown action
+- `asyncapi.channel.actions` - In the header of every AsyncAPI channel, next to the Markdown action
 
 #### Sidebar Visibility
 
@@ -438,6 +440,40 @@ export const FeedbackPlugin = (): ApiReferencePlugin => {
 View components receive:
 
 - `options` - API Reference configuration options
+
+#### AsyncAPI Header Actions
+
+The `asyncapi.operation.actions` and `asyncapi.channel.actions` views render inline in the header of each AsyncAPI operation or channel, so a plugin can add a button there, the way OpenAPI operations show **Test Request**. They take `component`, `renderer` and `props`, but no `sidebar`.
+
+Their components receive:
+
+- `document` - The AsyncAPI document
+- `entry` - The navigation entry (`operationName`, `channelName`, `action` and so on)
+- `operation` or `channel` - The resolved operation or channel object, with `$ref`s and operation traits applied
+- `eventBus` - The workspace event bus
+- `options` - API Reference configuration options
+
+```typescript
+import type { ApiReferencePlugin } from '@scalar/types/api-reference'
+import TryOperationButton from './components/TryOperationButton.vue'
+
+export const WebSocketConsolePlugin = (): ApiReferencePlugin => {
+  return () => {
+    return {
+      name: 'websocket-console',
+      extensions: [],
+      views: {
+        'asyncapi.operation.actions': [
+          {
+            component: TryOperationButton,
+            props: { label: 'Try it' },
+          },
+        ],
+      },
+    }
+  }
+}
+```
 
 #### Using React Components
 
