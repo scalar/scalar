@@ -331,10 +331,11 @@ Need something that isn't here, or permission for a specific use case? Email [su
 
   @media screen and (max-width: 720px) {
     .brand-cta {
+      flex-direction: column;
       width: 100%;
     }
     .brand-cta .t-editor__button {
-      flex: 1 1 auto;
+      width: 100%;
     }
     .brand-asset-grid {
       grid-template-columns: minmax(0, 1fr);
