@@ -8,6 +8,174 @@
 
 Curated release notes for the Scalar SDK Generator. Each entry summarizes what shipped across every target language in that release.
 
+## 0.58.1 (2026-12-17)
+
+### Stack overflow fix for self-referencing unions, isolated code sample errors, and Java/Kotlin keyword handling
+
+This release fixes a crash when generating or sampling API descriptions with polymorphic schemas whose variants reference their own parent union through `allOf`. It also makes code sample generation more resilient by isolating per-language failures, and ships several Java, Kotlin, Go, and Python correctness fixes.
+
+- A stack overflow when sampling an array of a self-referencing union (e.g. `Pet = oneOf [Cat, Dog]` where `Cat = allOf [Pet, {…}]`) is now fixed, and every target generates and samples such a document.
+- A polymorphic parent whose variants reference it via `allOf` now compiles to plain variant models rather than circular intersection types, resolving TypeScript type errors and generation failures in multiple targets.
+- Code sample generation is now isolated per language: a failure in one language leaves that operation's `x-codeSamples` unchanged, writes a warning, and reports failures on `GenerateResult.codeSampleFailures` instead of aborting the entire `generate` run.
+- The CLI exits with a non-zero code and skips `--commit-message` when any code sample fails, so a partially augmented OpenAPI document is never mistaken for a clean regeneration.
+- `augmentOpenApiDocument` gains an `onCodeSampleError` option, and `mergeTargetCodeSamples` gains an optional error handler, to hook into per-language sample failures programmatically.
+- Java SDKs now spell model members named after Kotlin-only keywords (`object`, `in`, `when`, `is`, `fun`, `val`, `var`, `internal`, etc.) without a trailing underscore; Java callers must rename those calls after regenerating. Kotlin SDKs are unchanged.
+- Kotlin and Java: a union with 64 or more variants, or with one variant mapped from more than 64 discriminator values, now compiles without hitting the JVM 64 KB method limit or a Kotlin internal error.
+- Java SDKs now keep the `addX` adder on a plural list property that sits beside a same-typed list named after a Java keyword.
+- Go: a configured union model whose discriminator mapping names a nested union as one arm now declares its request family correctly, fixing a package build failure.
+- The Python target now records its resource classes, methods, model declarations, and client class in `generate`'s symbol map; generated output is unchanged.
+
+## 0.58.0 (2026-12-16)
+
+### Symbol maps, token providers, CLI status command, and Speakeasy compatibility across all targets
+
+This release ships a broad set of improvements across TypeScript, Python, Ruby, Java, Kotlin, PHP and CLI targets. Headline additions include a symbol map returned by `generate`, callable token providers for Python and Ruby credentials, a new built-in `status` command in generated CLIs, and `server_url` / `serverURL` aliases unified under the `compatibility: 'speakeasy'` profile.
+
+- `generate` now returns a `GenerateResult.symbols` map per target that records every method, resource, client and model's file and declaration name — the map is versioned (`version: 1`) and never written into the generated SDK.
+- Generated Python and Ruby clients now accept a callable (a function or `Proc`) in place of a string for any credential option, so rotating tokens and secret-manager lookups need no new client instance.
+- Generated CLIs with a credential store now include a built-in `status` command alongside `login` and `logout`; a code extension that registers its own root `status` command must rename it or set `targets.cli.credentialStore.commandGroup`.
+- `targets.cli.credentialStore.commandGroup` lets you move `login`, `logout` and `status` under a named group such as `auth`, registering them as `<bin> auth login` and so on.
+- The `compatibility: 'speakeasy'` profile now applies to TypeScript, Python, Java and Ruby targets, adding `serverURL` / `server_url` / `server_url:` as a `base_url` alias on each; `generate --compat speakeasy` sets the profile on every supported target it produces.
+- `clientSettings.baseUrlAliases` is removed — configs that still set it load but the key is ignored, and `generate` and `diagnose` report a `Config/RemovedOption` warning pointing to the replacement profile setting.
+- Two new diagnostic warnings are reported: `Config/RemovedOption` for stale config keys and `Config/SpeakeasyServerUrlClash` when a client option or security scheme already occupies Speakeasy's base-URL alias name.
+- Ruby SDKs whose config sets `clientSettings.defaultClientName` now declare the client class under that name (e.g. `Acme::Widgets.new`); the old `Acme::Client` constant remains as a deprecated alias.
+- Generated PHP SDKs now declare every inline enum class a model or service method names, fixing `Class not found` decoding errors for inherited models and inline path-parameter enums.
+- Java and Kotlin code samples no longer produce variable names that shadow or redeclare the client or reserved Java keywords, so generated READMEs, `api.md` snippets and smoke tests compile without errors.
+
+## 0.57.0 (2026-12-15)
+
+### Client name clash warnings, CLI code-extension improvements, and language-specific error refinements
+
+This release adds early warnings when a client name clashes with something the generated SDK already declares, extends the CLI code-extension API with global-flag shadowing and exit-code ranges, upgrades Ruby formatting to nishfmt, and ships breaking error-type changes for Go, Kotlin, and Java. The CLI context JSON moves to version 3.
+
+- `scalar diagnose` and `scalar generate` now report a new `Target/ClientNameClash` warning before generation starts when the SDK's client name would clash with a class or type a TypeScript, Python, Kotlin, Java, PHP, or Rust target already declares.
+- Client names derived from `organization.name` that clash are automatically renamed (for example `API` becomes `APIClient` in TypeScript); a name set explicitly in `clientSettings.defaultClientName` that clashes instead fails generation with a message naming the conflict.
+- The `Target/ClientNameClash` warning can be silenced with a `diagnostics.ignored` entry keyed by the clashing name, or suppressed per target with a `{ target }` entry.
+- Generated CLI code extensions can now declare a command option with the same name as a global flag; the option wins on that command and the global flag is accessible under a prefixed fallback spelling such as `--request-timeout` or `--output-format`.
+- A new `.exitCodeRange(from, to, description)` extension method lets a CLI command declare a contiguous range of exit statuses in one call; the range appears in `--help`, the man page, README, `SKILL.md`, and the recorded `scalar-sdk.cli-context.json`.
+- Breaking: the generated CLI context JSON is now version 3; `parseCliContext` refuses version-2 JSON, and `CliContext`'s `contextVersion` field is typed as `3`.
+- Generated Go SDKs now return `*TimeoutError` for SDK-set and transport timeouts; code that checks `err == context.DeadlineExceeded` or uses a direct type assertion on a timed-out call needs updating to use `errors.Is` or `errors.As`.
+- Generated Kotlin and Java SDKs now throw `ConflictException` for 409 responses and `<Brand>TimeoutException` for SDK-set timeouts; existing catches of `<Brand>IoException` still cover timeouts.
+- Generated PHP SDK configurations with a `targets.php.composerPackageName` that Composer would reject are now reported as `Config/InvalidComposerPackageName` before generation, with a suggestion for a valid name.
+- Generated Ruby SDKs are now formatted with nishfmt 0.6.0 at RuboCop 1.92.3 defaults with double-quoted strings; the emitted `.rubocop.yml` reflects these settings so `rake format` reports no changes.
+
+## 0.56.0 (2026-12-11)
+
+### Dart pub.dev publishing now triggers from the release tag push, and Kotlin/Java SDKs fix name-collision build failures
+
+This release changes how generated Dart SDKs publish to pub.dev with OIDC, simplifies the permissions required by the release workflow, and fixes two categories of Kotlin and Java SDK build failures caused by property name collisions.
+
+- Generated Dart SDKs that publish to pub.dev with OIDC now publish from `sdk-release.yml` when the Scalar platform pushes the release tag, rather than being dispatched from `release-please.yml`.
+- Because `release-please.yml` no longer dispatches `sdk-release.yml`, it no longer needs `actions: write` permission, and `sdk-release.yml` does not need to be on the repository's default branch to release.
+- On your package's pub.dev Admin tab, make sure **Enable publishing from `push` events** is turned on; **Enable publishing from `workflow_dispatch` events** is now only needed to re-run a failed publish by hand.
+- Kotlin and Java SDKs now compile when a schema property shares a name with a built-in model member such as `isValid`, `validate`, or `toBuilder`; the generated accessor takes a trailing `_` while the wire name is unchanged.
+- Kotlin and Java SDKs now compile when two list properties singularize to the same adder name and parameter type, such as `posts` and `post`; only the plural member keeps the shared `addX` adder.
+- The `promotion` config description now correctly states that a `manual` target holds each build at staging until you promote it.
+- Hosted SDK builds compile JVM SDKs with Gradle 8.14, a newer 8.x than the generated wrapper's 8.12.
+- The `GRADLE_COMPILE_INIT_SCRIPT` documentation now notes that the hosted compile uses the Kotlin 1.9.20 compiler, where a language version warning is logged but does not fail the build.
+
+## 0.55.1 (2026-12-10)
+
+### Smarter CLI authentication docs and overhauled release workflow
+
+This release reshapes how generated CLIs document and handle credentials, introduces new README layout options for authentication content, and overhauls the release pipeline so the Scalar platform cuts releases on your behalf. Several breaking changes affect generated CLIs, default configs, and release workflows.
+
+- Generated CLI READMEs now place the Authentication section directly after Usage, consolidating all credential guidance — `login`, environment variable exports, and per-command flags — into one place with Signing in and Signing out subsections.
+- CLI command examples and code samples no longer repeat a credential flag when the CLI can supply it via `login` or an environment variable; only credentials that cannot be sourced automatically keep their flag.
+- The `cliCodeSample` and `cliCommandArgs` APIs no longer accept `credentialsFromEnvironment`; pass `loginSuppliesCredentials: false` to keep a flag for a credential that `login` cannot supply.
+- The shared README renderer now accepts an `authLayout` option to control where the Authentication section appears and whether it includes a fenced code example or a titled credential-table subsection.
+- README sections titled "Flags and environment variables" or "Signing out", or containing headings with those texts, are now reported as `Readme/InvalidSection` and omitted, since the CLI generator owns those headings under Authentication.
+- The Scalar platform now cuts each release; generated `release-please.yml` files publish on `release: published` instead of branch push, with reduced permissions, and a comment line tells the platform to manage tag creation.
+- Generated release workflows now refuse to publish a stable version for an SDK on a prerelease channel, blocking accidental promotion via a retitled PR, `Release-As` footer, or hand-edited manifest.
+- Release environments must be set to "Selected branches and tags" with a `v*` rule, and any leftover release workflows that run on release or tag-push events should be removed to avoid double-publishing.
+- The default config now places the webhook `unwrap` helper on the existing `webhooks` resource instead of a numbered `webhooks_2` resource; runs without a stored config change shape on upgrade.
+- The default config for new Go SDKs now sets `targets.go.options.codeStyle: "v2"`; existing stored configs are unchanged, but runs without a stored config will switch from `v1` to `v2` on upgrade.
+
+## 0.55.0 (2026-12-10)
+
+### WebSocket support for C++, typed union arms in Rust and C#, and multi-file uploads in CLIs
+
+This release adds WebSocket methods to C++ SDKs, fully types inline union arms in Rust and C# generated code, brings multi-file and chunked-parts upload commands to generated CLIs, improves how out-of-range defaults and examples are handled across all targets, and cuts Kotlin compile times roughly in half on the hosted build.
+
+- C++ SDKs now generate WebSocket methods: `client.pet().connect(id)` returns a move-only `WebSocketConnection<Send, Recv>` that sends typed messages, receives server events, and streams with a range-for loop.
+- Rust SDKs now type the inline object arms of declared union components as named structs (e.g. `Step::Variant1(StepVariant1)`) instead of `serde_json::Value` aliases.
+- C# SDKs now declare the inline object arms of recursive map components as typed records instead of raw `JsonElement`, narrowing what callers can assign.
+- Generated CLIs now support multi-file uploads via a repeatable `--files key=path` flag, and chunked-parts uploads via new `--part-size` and `--part-concurrency` flags.
+- A `default` value that does not fit its schema's declared type or format is no longer sent or shown in signatures, doc comments, or code samples; the new `Schema/DefaultOutOfFormat` warning identifies it.
+- Large `int64` examples that round-trip cleanly are now used in code samples and README snippets instead of being dropped, fixing Java and Kotlin generation failures over such values.
+- Generated Java and Kotlin models now extend shared runtime base classes (`JsonModel`, `JsonShape`, `JsonModelBuilder`), shortening every model file without changing any public signature.
+- An operation that declares a `101` upgrade response alongside a `2xx` now generates a plain HTTP method returning the `2xx` body; set `kind: websocket` in config to keep the WebSocket connection.
+- PHP and Ruby generated SDKs now restore the array or map container at recursive `$ref` boundaries, so only the element type is opaque rather than the whole value.
+- The hosted Kotlin compile stage now uses the K2 frontend, cutting cold compile time from about 132 seconds to about 75 seconds; generated SDKs are still compiled at language version 1.8.
+
+## 0.54.0 (2026-12-08)
+
+### Smarter default model selection, typed recursive types, and wide cross-language fixes
+
+This release makes generated SDKs smaller and more accurate by default. The generator now promotes frequently repeated inline shapes into named models automatically, recursive types are properly typed in Kotlin, Java, and Python, and a broad set of correctness fixes lands across Go, Ruby, Swift, TypeScript, C++, and more.
+
+- Default configs now declare up to 256 additional named models for components that appear three or more times inline, reducing duplicated types in large generated SDKs. Set `DefaultConfigOptions.recommendModels: false` to restore the previous behavior.
+- If you run without a pinned config (a remote document or `--no-config`), nested types that were previously inline may now become top-level models on every run. Pin a config before publishing.
+- `Model/Recommended` now reports components rendered many times as inline copies. Its fix runs only under `diagnose --apply-fix`, never `diagnose --fix`. Components marked `x-scalar-ignore` or `x-fern-ignore` are no longer reported.
+- If your config sets `diagnostics.failOn: "info"`, the new `Model/Recommended` info findings may cause `diagnose` to start failing.
+- Kotlin and Java SDKs now type inline objects and union arms inside recursive components as nested classes instead of `JsonValue`. Code that passed or received `JsonValue` for those positions needs to be updated to use the generated class.
+- Python SDKs now type inline objects inside recursive schemas as nested model classes and `TypedDict`s instead of `object`. Code that read such fields as dicts (`orbit["planet"]`) now reads attributes (`orbit.planet`).
+- A Go resource named `clients` or `fields` no longer replaces the root `client.go` or `field.go` file. It is now named `ClientsService` and reached as `client.Clients`.
+- Java and Kotlin SDKs that failed to compile when a union or variant was named `None` now generate correctly. Swift SDKs now backtick a parameter or member named `await` so the package parses and builds.
+- Examples that do not match their schema's declared type or format are no longer used as literals in code samples or README snippets. The new `Schema/ExampleOutOfFormat` warning identifies the problem.
+- A `$ref` key inside literal example data (a schema `example`, `default`, `const`, or `enum`) is now treated as plain data instead of a reference, fixing spurious `Document/ReferenceError` failures.
+
+## 0.53.0 (2026-12-08)
+
+### Code extensions rename, smarter model naming, and Swift multi-part uploads
+
+This release ships several breaking changes across the generated CLI, Ruby, TypeScript, Swift, Go, Python, Java, and Kotlin SDKs, alongside credential-masking improvements in multiple languages and a fix for duplicate model names in config-free runs.
+
+- The CLI's custom-code feature is now called code extensions: rename `targets.cli.customCode` to `targets.cli.codeExtensions`, move `custom/` to `extensions/`, and update `#custom/*` imports to `#extensions/*` (experimental).
+- The scaffold command is now `code-extensions add cli "<command>"` and the flag is `generate --code-extensions <dir>`; the old `--custom-code` flag and deprecated `checkCustomCode` option are removed.
+- Config-free runs no longer assign the same name to two models that spell the same key: the second is named after the model that references it (for example `customer_address`), or suffixed with a number if no such model exists.
+- Ruby resource classes that would spell a core constant such as `String` or `Hash` are now declared with an `API` suffix (`Resources::StringAPI`); the accessor and file name are unchanged.
+- TypeScript resource classes named `Array`, `Record`, or `Omit` are now declared as `<Name>Resource` (for example `RecordResource`); the client accessor is unchanged.
+- The Swift SDK now generates multi-file signed uploads (`signedUpload.files`) and sends large files in parts (`signedUpload.parts`); `SignedUploadError` is a reserved name in every Swift SDK from this release.
+- Generated CLIs now mask credentials in every URL they print, including login lines, environment lists, and structured error output; a base URL that cannot be parsed is stored under its masked text.
+- Generated CLI binary-writing commands (signed-URL downloads and binary responses) now reject `--format`, `--transform`, and `--raw-output` with exit code 2, and treat `--output -` as standard output.
+- A target's `prereleaseType` now flows into the generated `release-please-config.json`, adding `"versioning": "prerelease"`, `"prerelease-type"`, and `"prerelease": true` when a channel is set.
+- Java and Kotlin SDKs now use fixed `buildSrc` convention plugin ids (`sdk.java`, `sdk.kotlin`, `sdk.publish`) instead of brand-named ones, improving Gradle build-cache reuse across SDKs.
+
+## 0.52.0 (2026-12-05)
+
+### Credential masking across all SDKs, Python recursive type fix, and CLI pipe improvements
+
+This release ships consistent credential masking in printed output for every generated SDK language, two breaking changes to generated Python SDKs around recursive schemas and type alias exports, new Go const-field validation, improved CLI piped-input handling, and broader `Model/TargetReservedName` diagnostic coverage across all targets.
+
+- Every generated SDK now masks credentials in printed URLs — userinfo and common query parameters such as `access_token`, `api_key`, and `X-Amz-*` — using one consistent rule across log lines, error messages, and debug output.
+- **Breaking (Python):** a recursive map or array schema of union values that cycles back to an undeclared type is now typed `object`; code that read those nested fields as model attributes must now read them as dictionary keys.
+- **Breaking (Python):** `backCompat.typeAliases` entries are now exported from `__all__` and re-exported from every module that re-exports their target; a deprecated alias is kept importable but excluded from `__all__` and re-exports.
+- Generated Go SDKs now register a field validator for a `const`-pinned optional request field (plain `string` or `int64`), letting the union decoder distinguish arms by their `kind` the way single-value `enum` fields already did.
+- **Breaking (CLI):** a string beginning with `@` in piped JSON or YAML input now reads the named file, matching flag behaviour; a new `--no-stdin-files` switch sends such values as literal text instead.
+- **Breaking (CLI):** a nullable list flag now splits a single occurrence that opens with `[` into individual items, so `--tag '[a, b]'` sends `a` and `b` rather than the one item `[a, b]`.
+- The `Model/TargetReservedName` diagnostic now covers all supported languages, with `data.renamedTo` naming the exact identifier the generated SDK writes.
+- Generated TypeScript SDKs now compile when an operation declares `Accept` or `Content-Type` as a header parameter, resolving a duplicate-key error that previously blocked `tsc`.
+- A generated TypeScript SDK with both a root `webhooks` resource and a `Webhooks` helper now compiles; the resource class is emitted as `WebhookResource` to avoid the name collision.
+- Generated Kotlin and Java code samples for an untyped (`JsonValue`) multipart member now pass `JsonValue.from(…)` rather than a bare map, fixing a compilation error.
+
+## 0.51.0 (2026-12-04)
+
+### Generated CLIs gain standalone binaries, and SDKs across all languages compile cleanly with reserved names
+
+This release overhauls how generated CLIs are installed and distributed, fixes a wide range of name-collision compilation failures across Go, Rust, TypeScript, Kotlin, Java, Ruby, C#, Python, PHP, and Swift, and tightens several CLI output behaviors that scripts relied on.
+
+- Generated CLIs now default to `publish.binaries: true`, so the release workflow compiles standalone binaries and attaches them to each GitHub Release alongside `install.sh` and `checksums.txt`.
+- Generated CLIs gain `upgrade` and `uninstall` commands, and check GitHub Releases for a newer version at most once a day.
+- The `npm install -g` install line is no longer shown in the README, `SKILL.md`, or `x-scalar-sdk-installation` unless `targets.cli.publish.npm` is explicitly enabled; set it to keep the line.
+- `--format raw` now prints the response body exactly as the server sent it, byte for byte, so integers past 2^53 keep their precision and `1.0` stays `1.0`; it no longer reflects `unwrapResponseFields` or key casing.
+- Running a CLI binary or command group with no subcommand now prints help on stdout and exits 0 instead of writing to stderr and exiting 2.
+- `--debug` output now goes to stderr instead of appearing on stdout ahead of the result.
+- Global flags such as `--format` and `--base-url` typed after a command group but before a subcommand (for example `<binary> widgets --format json list`) are now accepted instead of failing with exit 2.
+- Models named after language built-ins or runtime helpers are now automatically renamed in every target language so the generated SDK compiles without manual intervention; the `Model/TargetReservedName` diagnostic reports these.
+- Kotlin and Java SDKs no longer declare a class named `Companion`, and no longer declare a class with the same name as a type its own body declares (`Known`, `Value`, `Builder`, etc.), both of which previously failed to compile.
+- Generated Rust models now expose `set_<field>` mutating setters alongside the existing `with_<field>` methods, preventing stack overflows when building wide models in debug builds.
+
 ## 0.50.0 (2026-12-04)
 
 ### Binary CLI downloads, union type renames, nishfmt for Kotlin/Java, and more

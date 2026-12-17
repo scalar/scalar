@@ -108,9 +108,33 @@ Order of the install methods in the generated README's Installation section, the
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+A release on a channel is always a prerelease version. A stable one — from a `Release-As` footer, a retitled release PR or a hand-edited manifest — is refused at every point it could be released: the release PR's version check fails (make it a required status check), the Scalar platform does not cut its tag or GitHub Release, the release workflow fails instead of publishing a stable release the platform cut before it refused them, and every publish stops before anything is uploaded. So nothing is uploaded to a registry's stable line (npm `latest`, a stable PyPI, RubyGems, Maven, NuGet, crates.io or pub.dev version). Go, SwiftPM and Composer read the version from the tag itself, so a stable tag that exists anyway, cut by hand or by the platform before it refused them, is a release there and has to be deleted. Homebrew has no prerelease line, so a CLI on a channel does not publish to its tap at all — no tap update, no tap-token check, and no `brew install` in its README — and the tap stays with the stable line.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
+
+## options
+
+**Type:** `object`
+
+Ruby generation options.
+
+### authTokenProvider
+
+**Type:** `boolean`
+
+Whether credential client options also accept a token provider, the setting `targets.typescript.options.authTokenProvider` is for TypeScript. `true` (the default) lets each credential constructor argument, such as `api_key:`, take a `String` or a `Proc` (a lambda) that returns one, typed `String | ^-> String` in the RBS and Sorbet signatures; at runtime anything responding to `call`, such as a `Method`, works too, though the signatures do not admit it. The client calls the provider each time it builds a request, so a rotating or fetched token needs no new client; retries of that request resend what it returned. It must return a non-empty `String`, or the request raises `ArgumentError` rather than sending its text. A provider counts as set for the constructor's required check. Reading the credential back (`client.api_key`) calls the provider and returns the `String`, so code written against a plain string keeps working. `false` keeps each credential a plain `String` stored with `to_s`.
+
+**Default:** `true`
+
+## compatibility
+
+**Type:** `"speakeasy"`
+
+Experimental: may change in a later release. `speakeasy` makes the client constructor also accept `server_url:`, the name a Speakeasy-generated Ruby SDK gives its base-URL keyword, as an alias for `base_url:`, unless a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). An explicit `base_url:` wins, and the alias wins over the `*_BASE_URL` environment variable and `environment:`. Omit to generate nothing extra.
 
 ## skip
 
@@ -128,7 +152,7 @@ Heading of this target's generated README, overriding the SDK-wide `readme.title
 
 **Type:** `"automatic" | "manual"`
 
-When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at the staging playground until you promote it.
+When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at staging until you promote it.
 
 This changes when the push happens, never what is generated: a `manual` target still gets the GitHub Actions, release-please configuration, and versioning policy that `destinations.production` turns on. A target with no production destination is never pushed, whatever this is set to.
 

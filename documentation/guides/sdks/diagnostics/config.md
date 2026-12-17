@@ -19,6 +19,7 @@ Problems in the SDK configuration: settings that do not parse, name nothing, or 
 | [`Config/DuplicateEndpoint`](#configduplicateendpoint) | `warn` | An endpoint is placed by more than one config method. |
 | [`Config/InvalidAlias`](#configinvalidalias) | `warn` | A configured alias cannot be compiled and was left out. |
 | [`Config/InvalidCliCasing`](#configinvalidclicasing) | `warn` | A customCasings spelling cannot be part of a CLI command or flag name, so the CLI ignores it. |
+| [`Config/InvalidComposerPackageName`](#configinvalidcomposerpackagename) | `warn` | The PHP target names a Composer package Composer rejects, so the generated SDK cannot be installed. |
 | [`Config/InvalidGeneratedBranch`](#configinvalidgeneratedbranch) | `error` | A target names a generated branch that cannot be used. |
 | [`Config/InvalidIntegrationBranch`](#configinvalidintegrationbranch) | `error` | A target names an integration branch that cannot be used. |
 | [`Config/InvalidSignedUpload`](#configinvalidsignedupload) | `error` | A signed-upload method is configured in a way the generator cannot honour, so it is left out. |
@@ -26,6 +27,8 @@ Problems in the SDK configuration: settings that do not parse, name nothing, or 
 | [`Config/MethodEndpointMismatch`](#configmethodendpointmismatch) | `warn` | A method writes an `endpoint` that disagrees with its `verb` and `path`. |
 | [`Config/OidcIssuerMismatch`](#configoidcissuermismatch) | `warn` | The CLI's configured OAuth issuer rules out an OpenID Connect scheme's browser sign-in, which is left out. |
 | [`Config/ParseError`](#configparseerror) | `error` | The Scalar SDK config failed to parse or validate. |
+| [`Config/RemovedOption`](#configremovedoption) | `warn` | The config sets an option that has been removed and is now ignored. |
+| [`Config/SpeakeasyServerUrlClash`](#configspeakeasyserverurlclash) | `warn` | A client option or credential already takes Speakeasy's name for the base-URL option, so the Speakeasy compatibility profile leaves that alias out. |
 | [`Config/StaleEndpoint`](#configstaleendpoint) | `warn` | A configured endpoint no longer exists in the OpenAPI document. |
 | [`Config/UnknownBodyContentType`](#configunknownbodycontenttype) | `warn` | A method's bodyContentType is not a media type its operation accepts, so it was left out. |
 | [`Config/UnknownPublishKey`](#configunknownpublishkey) | `warn` | A publish block carries a key that is neither a registry nor a reserved option. |
@@ -191,6 +194,37 @@ Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostic
     },
     "ignored": {
       "Config/InvalidCliCasing": "<suppression key>"
+    }
+  }
+}
+```
+
+## Config/InvalidComposerPackageName
+
+The PHP target names a Composer package Composer rejects, so the generated SDK cannot be installed.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) | Targets |
+| --- | --- | --- |
+| `warn` | Your SDK configuration (`config`) | `php` |
+
+**When it fires**
+
+`targets.php.composerPackageName` is not a name Composer accepts: a lowercase `vendor/package` pair of letters and digits with single `-`, `.` or `_` between words (the package part may also use a double `-`), neither part a Windows device name such as `con`, and not ending in `.json`. A bare `widget` with no vendor and `Acme/Widget` with uppercase letters are the common cases. Composer validates `composer.json` on every install, so `composer install` and `composer require` fail on the generated SDK before any code is read. It fires whenever the configuration has a PHP target that is not skipped, also on a run that generates only other targets. Use a name such as `acme/widget-php`.
+
+**Changing or silencing it**
+
+Each finding's suppression key is `targets.php.composerPackageName`.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Config/InvalidComposerPackageName": "info"
+    },
+    "ignored": {
+      "Config/InvalidComposerPackageName": "<suppression key>"
     }
   }
 }
@@ -399,6 +433,68 @@ The SDK configuration fails to parse, or fails schema validation. One finding pe
 This finding cannot be re-graded or suppressed. It reports an SDK configuration that could not be read, and the `diagnostics` block that grades and suppresses findings is part of that configuration, so none of its settings apply to a build that reports it. Fix the configuration instead.
 
 Its findings still carry a suppression key: Configuration pointer and failed keyword, such as `/targets/typescript:required:packageName`.
+
+## Config/RemovedOption
+
+The config sets an option that has been removed and is now ignored.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
+| --- | --- |
+| `warn` | Your SDK configuration (`config`) |
+
+**When it fires**
+
+The config sets an option that has been removed, such as `clientSettings.baseUrlAliases`; the option no longer has any effect, and the message names the setting that replaces it.
+
+**Changing or silencing it**
+
+Each finding's suppression key is the removed option, such as `clientSettings.baseUrlAliases`.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Config/RemovedOption": "info"
+    },
+    "ignored": {
+      "Config/RemovedOption": "<suppression key>"
+    }
+  }
+}
+```
+
+## Config/SpeakeasyServerUrlClash
+
+A client option or credential already takes Speakeasy's name for the base-URL option, so the Speakeasy compatibility profile leaves that alias out.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
+| --- | --- |
+| `warn` | Your SDK configuration (`config`) |
+
+**When it fires**
+
+A target uses `compatibility: 'speakeasy'` and a client option or security scheme is already named like Speakeasy's base-URL option (`serverURL` or `server_url`, in any casing), so the generated clients do not accept that name for the base URL.
+
+**Changing or silencing it**
+
+Each finding's suppression key is the clashing option or security scheme name, such as `serverURL`.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Config/SpeakeasyServerUrlClash": "info"
+    },
+    "ignored": {
+      "Config/SpeakeasyServerUrlClash": "<suppression key>"
+    }
+  }
+}
+```
 
 ## Config/StaleEndpoint
 
