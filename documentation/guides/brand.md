@@ -3,7 +3,7 @@
 Everything you need to reference Scalar in your project, logos, wordmark, icon, and brand colors.
 
 <div class="flex flex-col gap-3 hero small-test brand-hero">
-  <div class="flex gap-2">
+  <div class="brand-cta flex gap-2">
     <a class="t-editor__button" href="/brand/scalar-brand-assets.zip" download>
       Download brand assets
     </a>
@@ -168,6 +168,9 @@ Need something that isn't here, or permission for a specific use case? Email [su
     min-width: 160px;
     justify-content: center;
   }
+  .brand-cta .t-editor__button {
+    border-radius: 999px;
+  }
   .brand-asset-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -327,6 +330,12 @@ Need something that isn't here, or permission for a specific use case? Email [su
   }
 
   @media screen and (max-width: 720px) {
+    .brand-cta {
+      width: 100%;
+    }
+    .brand-cta .t-editor__button {
+      flex: 1 1 auto;
+    }
     .brand-asset-grid {
       grid-template-columns: minmax(0, 1fr);
     }
