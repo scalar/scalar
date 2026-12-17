@@ -77,3 +77,54 @@ test.describe('searchHotKey', () => {
     await expect(page.getByRole('combobox', { name: searchInput })).toBeVisible()
   })
 })
+
+/**
+ * Below the `lg` breakpoint the desktop sidebar is hidden with `display: none`, and the mobile
+ * menu renders its own copy of the sidebar while it is open. Each copy has a search button, so the
+ * hotkey must only open search from the one the user can see.
+ */
+test.describe('searchHotKey on a narrow viewport', () => {
+  test.use({ viewport: { width: 390, height: 800 } })
+
+  const content = {
+    openapi: '3.1.0',
+    info: { title: 'Narrow Pets', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          summary: 'List pets',
+          responses: { '200': { description: 'OK' } },
+        },
+      },
+    },
+  }
+
+  test('does not open an invisible search modal while the menu is closed', async ({ page }) => {
+    const example = await serveExample({ content })
+
+    await page.goto(example)
+    await expect(page.getByRole('heading', { name: 'Narrow Pets' })).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    // An open modal locks scrolling on the page, even when nobody can see it
+    await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden')
+  })
+
+  test('opens a single search modal while the menu is open', async ({ page }) => {
+    const example = await serveExample({ content })
+
+    await page.goto(example)
+    await page.getByRole('button', { name: 'Open Menu' }).click()
+
+    await page.keyboard.press('ControlOrMeta+k')
+
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+    await expect(page.getByRole('combobox', { name: searchInput })).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+  })
+})

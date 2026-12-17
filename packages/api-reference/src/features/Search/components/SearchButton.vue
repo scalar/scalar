@@ -21,6 +21,7 @@ import SearchModal from './SearchModal.vue'
 const {
   searchHotKey = 'k',
   modelsSectionLabel = DEFAULT_MODELS_SECTION_LABEL,
+  teleportModal = false,
 } = defineProps<{
   forceIcon?: boolean
   searchHotKey?: string
@@ -40,7 +41,10 @@ const {
   teleportModal?: boolean
 }>()
 
-const button = ref<InstanceType<typeof ScalarSidebarSearchButton>>()
+const button =
+  ref<
+    InstanceType<typeof ScalarSidebarSearchButton | typeof ScalarIconButton>
+  >()
 const modalState = useModal()
 const { translate } = useLocalization()
 
@@ -57,8 +61,37 @@ onMounted(() => {
   isMac.value = isMacOS()
 })
 
+/**
+ * Whether this button should answer the search hotkey.
+ *
+ * The API reference can render several search buttons at once, for example the desktop sidebar
+ * (hidden below the `lg` breakpoint) and the mobile menu's copy of it. Every button listens on
+ * `window`, so a button that is not rendered must not respond. Otherwise its modal opens inside a
+ * `display: none` ancestor, where nobody can see it, while it still makes the page inert.
+ *
+ * A teleported modal is visible even when its button is hidden, so it may always respond. An open
+ * modal may always close.
+ */
+const shouldHandleHotKey = (): boolean => {
+  if (teleportModal || modalState.open) {
+    return true
+  }
+
+  const element: unknown = button.value?.$el
+  if (!(element instanceof Element)) {
+    return true
+  }
+
+  // Assume the button is visible where the browser cannot tell us otherwise
+  return element.checkVisibility?.() !== false
+}
+
 const handleHotKey = (e: KeyboardEvent) => {
-  if ((isMacOS() ? e.metaKey : e.ctrlKey) && e.key === searchHotKey) {
+  if (
+    (isMacOS() ? e.metaKey : e.ctrlKey) &&
+    e.key === searchHotKey &&
+    shouldHandleHotKey()
+  ) {
     e.preventDefault()
     e.stopPropagation()
 
@@ -94,6 +127,7 @@ function handleClick() {
 <template>
   <ScalarIconButton
     v-if="forceIcon"
+    ref="button"
     :icon="ScalarIconMagnifyingGlass"
     :label="translate('search.label')"
     @click="handleClick" />

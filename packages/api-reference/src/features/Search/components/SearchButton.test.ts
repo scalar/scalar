@@ -45,6 +45,104 @@ describe('SearchButton', () => {
     wrapper.unmount()
   })
 
+  describe('search hotkey', () => {
+    /** Presses the hotkey with both modifiers, so it matches on every platform */
+    const pressHotKey = async (): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true, bubbles: true }))
+      await flushPromises()
+    }
+
+    const openDialogs = (): Element[] => [...document.querySelectorAll('dialog')].filter((dialog) => dialog.open)
+
+    /**
+     * jsdom does not implement `checkVisibility`, so treat any element inside a `display: none`
+     * ancestor as hidden, like a browser does.
+     */
+    const stubCheckVisibility = (): void => {
+      Element.prototype.checkVisibility = function (this: Element): boolean {
+        for (let element: Element | null = this; element; element = element.parentElement) {
+          if (element instanceof HTMLElement && element.style.display === 'none') {
+            return false
+          }
+        }
+        return true
+      }
+      onTestFinished(() => {
+        // @ts-expect-error jsdom has no checkVisibility to restore
+        delete Element.prototype.checkVisibility
+      })
+    }
+
+    /** Mounts a button into a parent that is hidden, like the desktop sidebar below the lg breakpoint */
+    const mountHidden = (extraProps: { teleportModal?: boolean } = {}) => {
+      const parent = document.createElement('div')
+      parent.style.display = 'none'
+      document.body.appendChild(parent)
+      const wrapper = mount(SearchButton, { props: { ...props, ...extraProps }, attachTo: parent })
+      onTestFinished(() => wrapper.unmount())
+      return { parent, wrapper }
+    }
+
+    const mountVisible = () => {
+      const parent = document.createElement('div')
+      document.body.appendChild(parent)
+      const wrapper = mount(SearchButton, { props, attachTo: parent })
+      onTestFinished(() => wrapper.unmount())
+      return { parent, wrapper }
+    }
+
+    it('opens and closes the search modal', async () => {
+      stubCheckVisibility()
+      mountVisible()
+
+      await pressHotKey()
+      expect(openDialogs()).toHaveLength(1)
+
+      await pressHotKey()
+      expect(openDialogs()).toHaveLength(0)
+    })
+
+    it('ignores the hotkey while the button is hidden', async () => {
+      stubCheckVisibility()
+      mountHidden()
+
+      await pressHotKey()
+
+      expect(openDialogs()).toHaveLength(0)
+    })
+
+    it('opens only the visible search modal when a hidden copy of the button exists', async () => {
+      stubCheckVisibility()
+      mountHidden()
+      const { parent } = mountVisible()
+
+      await pressHotKey()
+
+      const dialogs = openDialogs()
+      expect(dialogs).toHaveLength(1)
+      expect(parent.contains(dialogs[0]!)).toBe(true)
+    })
+
+    it('opens a teleported search modal while the button is hidden', async () => {
+      stubCheckVisibility()
+      const { parent } = mountHidden({ teleportModal: true })
+
+      await pressHotKey()
+
+      const dialogs = openDialogs()
+      expect(dialogs).toHaveLength(1)
+      expect(parent.contains(dialogs[0]!)).toBe(false)
+    })
+
+    it('responds to the hotkey where the browser cannot check visibility', async () => {
+      mountHidden()
+
+      await pressHotKey()
+
+      expect(openDialogs()).toHaveLength(1)
+    })
+  })
+
   it('announces a longer indexing wait and clears the status when results arrive', async () => {
     vi.useFakeTimers()
     let time = 0
