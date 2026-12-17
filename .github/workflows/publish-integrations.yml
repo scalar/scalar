@@ -660,6 +660,7 @@ jobs:
         run: mvn clean package -pl scalar-core,scalar-webmvc,scalar-webflux -am
       - name: Publish all Java modules to Maven Central
         working-directory: integrations/java
+        # Releases require -Psign-artifacts to sign the artifacts and enable Maven Central publishing.
         run: mvn deploy -Psign-artifacts -pl scalar-core,scalar-webmvc,scalar-webflux -am
         env:
           # Create an account on Sonatype and add the credentials to the repository secrets.
