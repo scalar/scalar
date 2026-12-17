@@ -11,6 +11,13 @@ describe('httpie', () => {
     expect(result).toBe("http --ignore-stdin 'GET' 'https://example.com'")
   })
 
+  it('ends the options before a method or URL starting with a dash', () => {
+    expect(shellHttpie.generate({ url: '-o/tmp/output' })).toBe("http --ignore-stdin -- 'GET' '-o/tmp/output'")
+    expect(shellHttpie.generate({ url: 'https://example.com', method: '-x' })).toBe(
+      "http --ignore-stdin -- '-x' 'https://example.com'",
+    )
+  })
+
   it('curl: returns a POST request', () => {
     const result = shellHttpie.generate({
       url: 'https://example.com',
