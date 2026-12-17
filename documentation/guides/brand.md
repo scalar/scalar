@@ -347,7 +347,7 @@ Need something that isn't here, or permission for a specific use case? Email [su
       display: none;
     }
     .content-toc {
-        --scalar-toc-width: 0;
+        --scalar-toc-width: 0px;
     }
   }
   @media screen and (max-width: 440px) {
