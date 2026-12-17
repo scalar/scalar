@@ -51,6 +51,14 @@ describe('setValueAtPath', () => {
     expect(target).toEqual({ existing: true })
   })
 
+  it('leaves the target unchanged when a later segment is empty', () => {
+    const target = { filter: 'previous' }
+
+    setValueAtPath(target, ['filter', '', 'status'], 'active')
+
+    expect(target).toStrictEqual({ filter: 'previous' })
+  })
+
   it('throws when the path contains a prototype-pollution key', () => {
     const target: Record<string, unknown> = {}
 
