@@ -555,6 +555,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -611,12 +612,18 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # crates.io matches the calling workflow (main.yml) and the production-crates environment.
+      - name: Authenticate to crates.io
+        if: steps.crates-io.outputs.published != 'true'
+        id: crates-io-auth
+        uses: rust-lang/crates-io-auth-action@v1.0.6
+
       - name: Publish to crates.io
         if: steps.crates-io.outputs.published != 'true'
         working-directory: integrations/rust
         run: cargo publish --allow-dirty
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
 
   java-publish:
     if: inputs.published == 'true' && inputs.java_package_changed == 'true' && inputs.java_build_passed == 'true'

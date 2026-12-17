@@ -92,6 +92,7 @@ workflows:
         - 'fast-actions/setup-dotnet@v1.6.0'
         - 'nuget/login@v1.2.0'
         - 'peter-evans/dockerhub-description@v5.0.0'
+        - 'rust-lang/crates-io-auth-action@v1.0.6'
         - 'useblacksmith/build-push-action@v2.3.0'
         - 'useblacksmith/setup-docker-builder@v2.4.0'
     '.github/workflows/purge-cdn.yml':
@@ -292,6 +293,11 @@ dependencies:
         repo_id: 178055147
         uses:
             - 'actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405'
+    'rust-lang/crates-io-auth-action@v1.0.6':
+        ref: 'v1.0.6'
+        commit: 'sha1-3268eb413133e2960fa4ae0e963ca76380c54cd9'
+        owner_id: 5430905
+        repo_id: 1008931044
     'step-security/changed-files@v47.0.6':
         ref: 'v47.0.6'
         commit: 'sha1-4f22382816c0c1e409ad3ef837abbb6e44e4da99'
