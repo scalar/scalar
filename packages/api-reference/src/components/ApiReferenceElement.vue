@@ -9,6 +9,11 @@ const { configuration } = defineProps<{
   /** The same configuration object accepted by the Vue and standalone integrations. */
   configuration?: AnyApiReferenceConfiguration
 }>()
+
+// A custom element passes every host attribute down as a prop. Keep them on the host element,
+// so a `style` or `class` from the page does not apply a second time inside the shadow root.
+defineOptions({ inheritAttrs: false })
+
 const root = useShadowRoot()
 if (root) {
   provide(DOCUMENT_ROOT_SYMBOL, root)
@@ -16,5 +21,11 @@ if (root) {
 </script>
 
 <template>
-  <ApiReference :configuration="configuration" />
+  <!--
+    The element mounts as soon as it connects, which can be before the page assigns a configuration.
+    Waiting keeps the setup that runs once (the initial URL, color mode and plugins) on the real one.
+  -->
+  <ApiReference
+    v-if="configuration"
+    :configuration="configuration" />
 </template>

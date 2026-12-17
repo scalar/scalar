@@ -49,3 +49,64 @@ test('component styles preserve a layered host body across route changes', async
   await expect(body).toHaveCSS('background-color', 'rgb(12, 24, 36)')
   await expect(body).toHaveCSS('margin', '13px')
 })
+
+test('the reference starts from browser text defaults instead of the host page', async ({ page }) => {
+  await page.setContent(`
+    <style>
+      html { font-size: 10px; }
+      body { text-align: center; letter-spacing: 4px; word-spacing: 8px; text-transform: uppercase; font-style: italic; font-weight: 300; }
+    </style>
+    <div id="wrapper">
+      <scalar-api-reference style="border: 4px solid rgb(255, 0, 0); padding: 24px" title="API docs"></scalar-api-reference>
+    </div>
+  `)
+  await page.evaluate(() => {
+    Object.assign(document.querySelector('scalar-api-reference')!, {
+      configuration: {
+        content: {
+          openapi: '3.1.0',
+          info: { title: 'Host Styles API', version: '1.0.0', description: 'A paragraph from the description.' },
+          paths: {},
+        },
+        showDeveloperTools: 'never',
+      },
+    })
+  })
+  await page.addScriptTag({ path: join(packageRoot, 'dist/webComponent/component.js') })
+  const paragraph = page.getByText('A paragraph from the description.', { exact: true })
+  await expect(paragraph).toBeVisible()
+  await expect(paragraph).toHaveCSS('font-size', '16px')
+  await expect(paragraph).toHaveCSS('text-align', 'start')
+  await expect(paragraph).toHaveCSS('letter-spacing', 'normal')
+  await expect(paragraph).toHaveCSS('word-spacing', '0px')
+  await expect(paragraph).toHaveCSS('text-transform', 'none')
+  await expect(paragraph).toHaveCSS('font-style', 'normal')
+  await expect(paragraph).toHaveCSS('font-weight', '400')
+
+  // Attributes on the element style the element, not a second copy inside the shadow root.
+  const element = page.locator('scalar-api-reference')
+  await expect(element).toHaveCSS('border-top-width', '4px')
+  expect(
+    await element.evaluate(
+      (el) =>
+        [...el.shadowRoot!.querySelectorAll('*')].filter(
+          (child) => child.getAttribute('title') === 'API docs' || getComputedStyle(child).borderTopWidth === '4px',
+        ).length,
+    ),
+  ).toBe(0)
+
+  // The page can opt back in, and can set variables other than colors, on the element itself.
+  await page.addStyleTag({ content: 'scalar-api-reference { font-size: inherit; --scalar-radius: 0px; }' })
+  await expect(paragraph).toHaveCSS('font-size', '10px')
+  expect(
+    await element.evaluate((el) =>
+      getComputedStyle(el.shadowRoot!.querySelector('.scalar-app')!).getPropertyValue('--scalar-radius').trim(),
+    ),
+  ).toBe('0px')
+
+  // A host that hides the area around the element still hides the reference.
+  await page.locator('#wrapper').evaluate((el) => {
+    el.style.visibility = 'hidden'
+  })
+  await expect(paragraph).toBeHidden()
+})
