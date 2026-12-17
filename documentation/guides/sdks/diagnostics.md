@@ -152,7 +152,7 @@ Every rule belongs to a category, named by the first half of its code. Each cate
 | -------- | -------------- | ----- |
 | [AsyncAPI](diagnostics/async-api.md) | Checks on an AsyncAPI document and the configuration that binds its channels to methods, plus configuration that only applies to OpenAPI input. | 7 |
 | [Compiler](diagnostics/compiler.md) | Schemas the compiler could not lower as written, so the generated types are less precise. | 2 |
-| [Configuration](diagnostics/config.md) | Problems in the SDK configuration: settings that do not parse, name nothing, or conflict. | 26 |
+| [Configuration](diagnostics/config.md) | Problems in the SDK configuration: settings that do not parse, name nothing, or conflict. | 29 |
 | [Document](diagnostics/document.md) | References and schema constructs in the API description that cannot be followed as written. | 6 |
 | [Endpoints](diagnostics/endpoint.md) | Operations in the API description that no SDK generates. | 1 |
 | [Environments](diagnostics/environment.md) | Configured environments that generated clients cannot use as base URLs. | 1 |
@@ -163,9 +163,9 @@ Every rule belongs to a category, named by the first half of its code. Each cate
 | [Pagination](diagnostics/pagination.md) | Configured pagination schemes and the methods that bind to them. | 3 |
 | [README](diagnostics/readme.md) | Configured README examples, checked against the methods actually generated because the README is code that has to compile, and configured sections, checked so they render without disturbing the document around them. | 4 |
 | [Responses](diagnostics/response.md) | Response bodies the generated runtimes cannot decode. | 1 |
-| [Schemas](diagnostics/schema.md) | Schemas whose shape gives the generated types less to work with than intended. | 6 |
+| [Schemas](diagnostics/schema.md) | Schemas whose shape gives the generated types less to work with than intended. | 8 |
 | [Security](diagnostics/security.md) | Security schemes and requirements that generated clients cannot authenticate with. | 2 |
-| [Targets](diagnostics/target.md) | Configured target languages, and the code generated for them. | 2 |
+| [Targets](diagnostics/target.md) | Configured target languages, and the code generated for them. | 3 |
 | [Unsupported features](diagnostics/unsupported.md) | Features the API description or configuration uses that a target does not generate yet. | 19 |
 
 <!-- diagnostics-categories:end -->
