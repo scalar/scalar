@@ -57,6 +57,26 @@ describe('setValueAtPath', () => {
     expect(() => setValueAtPath(target, ['__proto__', 'polluted'], true)).toThrow()
   })
 
+  it.each([
+    { path: 'filter', position: 'instead of a path array' },
+    { path: [['filter'], 'status'], position: 'at the start' },
+    { path: ['filter', ['status']], position: 'deeper in the path' },
+  ])('leaves the target unchanged for invalid input $position', ({ path }) => {
+    const target = { filter: 'previous' }
+
+    expect(() => setValueAtPath(target, path as unknown as string[], 'active')).toThrow(TypeError)
+    expect(target).toStrictEqual({ filter: 'previous' })
+  })
+
+  it('leaves the target unchanged when a later segment is reserved', () => {
+    const target = { filter: 'previous' }
+
+    expect(() => setValueAtPath(target, ['filter', 'constructor'], 'active')).toThrow(
+      'Prototype pollution key detected',
+    )
+    expect(target).toStrictEqual({ filter: 'previous' })
+  })
+
   it('supports null and undefined leaf values', () => {
     const target: Record<string, unknown> = {}
 

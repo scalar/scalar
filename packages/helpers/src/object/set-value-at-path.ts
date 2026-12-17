@@ -3,7 +3,8 @@ import { preventPollution } from './prevent-pollution'
 
 /**
  * Sets a nested value on the target object using a path array, creating
- * intermediate plain objects as needed.
+ * intermediate plain objects as needed. Invalid path segments are rejected
+ * before the target is accessed.
  *
  * Unlike json-magic's `setValueAtPath` (which accepts a JSON-pointer string and
  * creates arrays for numeric segments), this helper uses an array of string
@@ -19,20 +20,30 @@ import { preventPollution } from './prevent-pollution'
  * ```
  */
 export const setValueAtPath = (target: Record<string, unknown>, path: readonly string[], value: unknown): void => {
-  const [key, ...rest] = path
-  if (!key) {
-    return
+  if (!Array.isArray(path)) {
+    throw new TypeError('Expected an array of path segments')
   }
 
-  preventPollution(key)
-
-  if (!rest.length) {
-    target[key] = value
-    return
+  // Use the validated segments even if accessing the target changes the caller's path.
+  const segments = [...path]
+  for (const segment of segments) {
+    preventPollution(segment)
   }
 
-  const next = isObject(target[key]) ? target[key] : {}
+  let current = target
+  for (const [index, key] of segments.entries()) {
+    if (!key) {
+      return
+    }
 
-  target[key] = next
-  setValueAtPath(next, rest, value)
+    if (index === segments.length - 1) {
+      current[key] = value
+      return
+    }
+
+    const existing = current[key]
+    const next = isObject(existing) ? existing : {}
+    current[key] = next
+    current = next
+  }
 }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, it, test } from 'vitest'
 
 import { InvalidChangesDetectedError, apply } from '@/diff/apply'
 import { diff } from '@/diff/diff'
@@ -321,6 +321,22 @@ describe('apply', () => {
         'Process aborted. Path info.constructor contains the unsafe segment "constructor", which can modify the prototype chain',
       )
     })
+  })
+
+  it.each([
+    { path: 'profile', position: 'instead of a path array' },
+    { path: [['profile'], 'name'], position: 'at the start' },
+    { path: ['profile', ['name']], position: 'deeper in the path' },
+  ])('leaves the whole document unchanged for invalid input $position in a later change', ({ path }) => {
+    const doc = { title: 'Before', profile: { name: 'John' } }
+
+    expect(() =>
+      apply(doc, [
+        { path: ['title'], changes: 'After', type: 'update' },
+        { path: path as unknown as string[], changes: 'Jeremy', type: 'update' },
+      ]),
+    ).toThrow(InvalidChangesDetectedError)
+    expect(doc).toStrictEqual({ title: 'Before', profile: { name: 'John' } })
   })
 
   describe('rejects root level changes', () => {

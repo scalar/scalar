@@ -21,6 +21,10 @@ describe('preventPollution', () => {
     )
   })
 
+  it('throws when the key is not a string', () => {
+    expect(() => preventPollution(['name'] as unknown as string)).toThrow(TypeError)
+  })
+
   it('does not throw for safe keys', () => {
     expect(() => preventPollution('name')).not.toThrow()
     expect(() => preventPollution('id')).not.toThrow()

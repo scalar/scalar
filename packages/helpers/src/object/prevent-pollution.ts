@@ -6,10 +6,10 @@ const PROTOTYPE_POLLUTION_KEYS = new Set(['__proto__', 'prototype', 'constructor
 
 /**
  * Validates that a key is safe to use and does not pose a prototype pollution risk.
- * Throws an error if a dangerous key is detected.
  *
  * @param key - The key to validate
  * @param context - Optional context string to help identify where the validation failed
+ * @throws {TypeError} If the key is not a string
  * @throws {Error} If the key matches a known prototype pollution vector
  *
  * @example
@@ -20,6 +20,10 @@ const PROTOTYPE_POLLUTION_KEYS = new Set(['__proto__', 'prototype', 'constructor
  * ```
  */
 export const preventPollution = (key: string, context?: string): void => {
+  if (typeof key !== 'string') {
+    throw new TypeError('Expected a string property key')
+  }
+
   if (PROTOTYPE_POLLUTION_KEYS.has(key)) {
     const errorMessage = context
       ? `Prototype pollution key detected: "${key}" in ${context}`
