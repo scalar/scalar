@@ -12,3 +12,14 @@
  * @example "hell'o" becomes "hell'\''o"
  */
 export const escapeSingleQuotes = (value: string): string => value.replace(/'/g, "'\\''")
+
+/**
+ * Single-quotes a value for the shell unless it is a plain word of letters, digits, `.`, `_` and `-`.
+ * Common values like `POST` stay readable, and anything else (a custom method with `;`, `$()` or a
+ * newline, say) reaches the command as one literal argument.
+ *
+ * @example quoteShellWord('POST') // POST
+ * @example quoteShellWord('A B') // 'A B'
+ */
+export const quoteShellWord = (value: string): string =>
+  /^[A-Za-z0-9._-]+$/.test(value) ? value : `'${escapeSingleQuotes(value)}'`

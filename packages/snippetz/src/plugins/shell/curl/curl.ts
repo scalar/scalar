@@ -6,7 +6,7 @@ import { getBasicAuth } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
-import { escapeSingleQuotes } from '@/libs/shell'
+import { escapeSingleQuotes, quoteShellWord } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
 
 /** cURL treats a leading @ as a file reference with both --data and --data-binary. */
@@ -37,7 +37,8 @@ export const shellCurl: Plugin = {
     // Quote the URL whenever it contains anything the shell could interpret (spaces, query separators, globs, …)
     const isShellSafe = /^[A-Za-z0-9._~:/%@+,=-]*$/.test(url)
     const urlPart = isShellSafe ? url : `'${escapeSingleQuotes(url)}'`
-    parts[0] = `curl ${urlPart}`
+    // cURL reads a bare argument starting with `-` as an option, quoted or not, so pass such URLs through --url.
+    parts[0] = url.startsWith('-') ? `curl --url ${urlPart}` : `curl ${urlPart}`
 
     // curl reads `[]` (ranges) and `{}` (sets) in a URL as its own globbing syntax, no matter how the shell
     // quotes them. Square brackets always break curl (`filter[id]=1` throws "bad range"), so disable globbing
@@ -56,7 +57,7 @@ export const shellCurl: Plugin = {
       normalizedRequest.postData?._fileName !== undefined ||
       normalizedRequest.postData?.text?.startsWith('@')
     ) {
-      parts.push(`--request ${normalizedRequest.method}`)
+      parts.push(`--request ${quoteShellWord(normalizedRequest.method)}`)
     }
 
     // Basic Auth
