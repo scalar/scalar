@@ -82,6 +82,20 @@ describe('render-schema', () => {
     )
   })
 
+  it('renders pattern properties', () => {
+    const output = render(
+      schema({
+        type: 'object',
+        patternProperties: { '^x-': { type: 'string', description: 'An extension.' }, '^[0-9]+$': { type: 'integer' } },
+      }),
+    )
+    expect(output).toContain(
+      '**Pattern properties:**\n\n- **`^x-`**: `string`\n\n  An extension.\n- **`^[0-9]+$`**: `integer`',
+    )
+    // Pattern properties alone still make an object worth expanding.
+    expect(render(schema({ patternProperties: { '^x-': { type: 'string' } } }))).toContain('Pattern properties:')
+  })
+
   it('renders composition keywords (allOf)', () => {
     const schemaValue = schema({
       allOf: [

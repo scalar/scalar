@@ -59,6 +59,7 @@ export type SchemaView = EnumDisplay & {
   minProperties?: number
   maxProperties?: number
   additionalProperties?: MarkdownSchema
+  patternProperties?: Record<string, MarkdownSchema>
   discriminator?: { propertyName: string; mapping?: Record<string, string> }
   /** Set for references to a structured schema that is rendered once per document and referred to afterwards. */
   name?: string
@@ -161,6 +162,7 @@ const structuralKeywords = new Set([
   'prefixItems',
   'contains',
   'additionalProperties',
+  'patternProperties',
   'discriminator',
   'minItems',
   'maxItems',
@@ -191,6 +193,17 @@ const getReferenceName = (ref: string): string => {
   }
 }
 
+/** Property schemas keyed by a name pattern, skipping values that are not schemas. */
+const getPatternProperties = (view: Pick<SchemaView, 'patternProperties'>): [string, MarkdownSchema][] =>
+  isObject(view.patternProperties)
+    ? Object.entries(view.patternProperties).filter(
+        ([, child]) => typeof child === 'boolean' || (child !== null && typeof child === 'object'),
+      )
+    : []
+
+const hasPatternProperties = (view: Pick<SchemaView, 'patternProperties'>): boolean =>
+  getPatternProperties(view).length > 0
+
 /** Only references that add nothing structural can be replaced by the schema they point to. */
 const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): string | undefined => {
   const ref = isObject(input) ? (input as { $ref?: unknown }).$ref : undefined
@@ -206,7 +219,8 @@ const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): s
     view.items !== undefined ||
     Boolean(view.prefixItems?.length) ||
     view.contains !== undefined ||
-    view.additionalProperties !== undefined
+    view.additionalProperties !== undefined ||
+    hasPatternProperties(view)
   // Leaf schemas are as short as a reference to them, so they stay in place.
   return structured ? getReferenceName(ref) : undefined
 }
@@ -361,6 +375,7 @@ const getWrapped = (value: SchemaView): { core: MarkdownSchema; nullable: boolea
     value.items !== undefined ||
     value.prefixItems !== undefined ||
     value.additionalProperties !== undefined ||
+    hasPatternProperties(value) ||
     value.not !== undefined ||
     value.discriminator ||
     value.enum ||
@@ -586,6 +601,7 @@ export const createSchemaRenderer = ({
             !value.prefixItems?.length &&
             value.contains === undefined &&
             (value.additionalProperties === undefined || typeof value.additionalProperties === 'boolean') &&
+            !hasPatternProperties(value) &&
             !value.allOf?.length &&
             !value.anyOf?.length &&
             !value.oneOf?.length &&
@@ -637,7 +653,7 @@ export const createSchemaRenderer = ({
     if (value.enum?.length) {
       return [...new Set(value.enum.map(getJsonType))]
     }
-    if (value.properties.length || isObject(value.additionalProperties)) {
+    if (value.properties.length || isObject(value.additionalProperties) || hasPatternProperties(value)) {
       return ['object']
     }
     if (value.items !== undefined || value.prefixItems?.length || value.contains !== undefined) {
@@ -749,6 +765,7 @@ export const createSchemaRenderer = ({
         !value.prefixItems?.length &&
         value.contains === undefined &&
         !isObject(value.additionalProperties) &&
+        !hasPatternProperties(value) &&
         value.not === undefined &&
         !value.discriminator &&
         !value.allOf?.length &&
@@ -1272,6 +1289,14 @@ export const createSchemaRenderer = ({
         nodes.push(
           paragraph(strong(text('Additional properties:'))),
           ...render(value.additionalProperties as MarkdownSchema, depth + 1, childAncestors),
+        )
+      }
+      if (hasPatternProperties(value)) {
+        nodes.push(
+          paragraph(strong(text('Pattern properties:'))),
+          list(
+            getPatternProperties(value).map(([pattern, schema]) => childItem([strong(inlineCode(pattern))], schema)),
+          ),
         )
       }
       const unmapped = mappings.filter(([name]) => !mapped.has(name))
