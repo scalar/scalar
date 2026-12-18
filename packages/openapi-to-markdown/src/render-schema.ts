@@ -136,6 +136,8 @@ export type ShownSchema = {
 type SchemaRendererOptions = {
   /** Upper bound on expanded schema nodes per section, so no description can make a page unbounded. */
   maxNodes?: number
+  openapiVersion?: string
+  getSchemaDialect?: (schema: object) => string | undefined
 }
 
 /** Guards against stack exhaustion. Past it, references to models point to their own section instead. */
@@ -223,6 +225,31 @@ const getSharedIdentity = (input: MarkdownSchema): object | undefined => {
 }
 
 type ArrayItems = { items?: unknown; prefixItems?: unknown }
+type Containment = { contains: MarkdownSchema; minContains?: number; maxContains?: number; $schema?: string }
+
+const allowsArray = (type: unknown): boolean =>
+  type === undefined || type === 'array' || (Array.isArray(type) && type.includes('array'))
+
+const hasContainment = (schema: Record<string, unknown>): boolean =>
+  'contains' in schema || 'minContains' in schema || 'maxContains' in schema
+
+/** Leave each matching schema and its bounds in the same schema object. */
+const withContainment = (schema: Record<string, unknown>, rules: readonly Containment[]): Record<string, unknown> => {
+  if (!rules.length && !hasContainment(schema)) {
+    return schema
+  }
+  const { contains: _contains, minContains: _min, maxContains: _max, ...rest } = schema
+  if (!allowsArray(schema.type)) {
+    return rest
+  }
+  if (rules.length > 1) {
+    return { ...rest, allOf: [...(Array.isArray(rest.allOf) ? rest.allOf : []), ...rules] }
+  }
+  const rule = rules[0]
+  return rule
+    ? { ...rest, contains: rule.contains, minContains: rule.minContains, maxContains: rule.maxContains }
+    : rest
+}
 
 const hasPrefixItems = ({ prefixItems }: ArrayItems): boolean => Array.isArray(prefixItems) && prefixItems.length > 0
 
@@ -246,9 +273,13 @@ const getReferenceArrayItems = (input: MarkdownSchema): ArrayItems[] => {
 }
 
 /** Keep reference siblings and boolean targets from changing the scope of schema keywords. */
-const resolveMarkdownSchema = (input: MarkdownSchema): unknown => {
+const resolveMarkdownSchema = (
+  input: MarkdownSchema,
+  getContainmentRules: (schema: MarkdownSchema) => readonly Containment[],
+): unknown => {
   const target = getResolvedRef(input)
-  const merged = getResolvedRef(input, mergeSiblingReferences)
+  const resolved = getResolvedRef(input, mergeSiblingReferences)
+  const merged = isObject(resolved) ? withContainment(resolved, getContainmentRules(input)) : resolved
   if (typeof target !== 'boolean') {
     if (getRef(input) !== undefined && isObject(merged) && (merged.items !== undefined || hasPrefixItems(merged))) {
       const constraints = getReferenceArrayItems(input)
@@ -412,7 +443,62 @@ const joinAlternatives = (alternatives: PhrasingContent[][]): PhrasingContent[] 
 }
 
 /** Keep merged reference siblings and sorted properties stable throughout an export. */
-export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOptions = {}): SchemaRenderer => {
+export const createSchemaRenderer = ({
+  maxNodes = MAX_NODES,
+  openapiVersion,
+  getSchemaDialect,
+}: SchemaRendererOptions = {}): SchemaRenderer => {
+  const modernOpenApi = openapiVersion === undefined || /^3\.[1-9]\d*\./.test(openapiVersion)
+  const getContainment = (schema: unknown): Containment | undefined => {
+    if (!modernOpenApi || !isObject(schema) || !allowsArray(schema.type)) {
+      return undefined
+    }
+    const { contains } = schema
+    if (typeof contains !== 'boolean' && !isObject(contains)) {
+      return undefined
+    }
+    const schemaDialect = typeof schema.$schema === 'string' ? schema.$schema : getSchemaDialect?.(schema)
+    const dialect = schemaDialect?.replace(/#$/, '')
+    const modern =
+      dialect === undefined ||
+      /^https:\/\/spec\.openapis\.org\/oas\/3\.[12]\/dialect\/(?:base|\d{4}-\d{2}-\d{2})$/.test(dialect) ||
+      /^https:\/\/json-schema\.org\/draft\/(?:2019-09|2020-12)\/schema$/.test(dialect)
+    if (!modern && !/^https?:\/\/json-schema\.org\/draft-0[67]\/schema$/.test(dialect ?? '')) {
+      return undefined
+    }
+    return {
+      contains: contains as MarkdownSchema,
+      minContains: modern && typeof schema.minContains === 'number' ? schema.minContains : undefined,
+      maxContains: modern && typeof schema.maxContains === 'number' ? schema.maxContains : undefined,
+      $schema: schemaDialect,
+    }
+  }
+  const referenceContainment = new WeakMap<object, readonly Containment[]>()
+  const getContainmentRules = (input: MarkdownSchema): readonly Containment[] => {
+    if (!modernOpenApi || !isObject(input)) {
+      return []
+    }
+    const chain = new Set<Record<string, unknown>>()
+    let node: unknown = input
+    while (isObject(node) && getRef(node) !== undefined && !referenceContainment.has(node) && !chain.has(node)) {
+      chain.add(node)
+      node = node['$ref-value']
+    }
+    const cyclic = isObject(node) && chain.has(node)
+    const terminal = getRef(node) === undefined ? getContainment(node) : undefined
+    let rules = (isObject(node) && referenceContainment.get(node)) || (terminal ? [terminal] : [])
+    // Cache each acyclic suffix, including empty ones, so shared alias chains are visited once.
+    for (const reference of [...chain].reverse()) {
+      const rule = getContainment(reference)
+      if (rule) {
+        rules = [rule, ...rules]
+      }
+      if (!cyclic) {
+        referenceContainment.set(reference, rules)
+      }
+    }
+    return rules
+  }
   const views = new WeakMap<object, SchemaView>()
   /** Wrappers being unwrapped, so a wrapper that refers to itself stops unwrapping. */
   const unwrapping = new Set<object>()
@@ -429,7 +515,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     }
     // Keep the linked document's nested identities and boolean schemas. Coercing a
     // second time here would discard boolean children and copy recursive targets.
-    const schema = resolveMarkdownSchema(input)
+    const schema = resolveMarkdownSchema(input, getContainmentRules)
     const value = (typeof schema === 'object' ? schema : {}) as Omit<
       SchemaView,
       'schema' | 'properties' | 'required'
@@ -522,6 +608,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     value.writeOnly === true ||
     value.deprecated === true ||
     value.additionalProperties === false ||
+    value.minContains !== undefined ||
+    value.maxContains !== undefined ||
     numericAnnotations.some((key) => value[key] !== undefined)
   const numericAnnotations = [
     'minimum',
@@ -537,8 +625,6 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     'minItems',
     'maxItems',
     'uniqueItems',
-    'minContains',
-    'maxContains',
   ] as const
   /** The declared types, or the types implied by `const`, `enum`, properties or items. */
   const getTypes = (value: SchemaView): string[] => {
@@ -603,6 +689,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       const annotations: EnumDisplay = {}
       let current: unknown = input
       while (isObject(current)) {
+        const containment = getContainment(current)
+        if (containment) {
+          Object.assign(own, containment)
+        }
         const { names, descriptions } = readEnum(current)
         annotations.names ??= names
         annotations.descriptions ??= descriptions
@@ -777,6 +867,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       for (const key of numericAnnotations) {
         add(key, value[key])
       }
+      add('minContains', value.minContains)
+      add('maxContains', value.maxContains)
       for (const key of ['readOnly', 'writeOnly', 'deprecated'] as const) {
         flag(key, value[key])
       }
@@ -938,11 +1030,18 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       if ((linked || destinations) && isObject(input) && '$ref' in input && typeof input.$ref === 'string') {
         const target = getResolvedRef(input)
         // Reference siblings are independent constraints, not replacements for target keywords.
-        const siblings = referenceSiblings(input)
+        const containment = getContainment(input)
+        const siblings = withContainment(referenceSiblings(input), containment ? [containment] : [])
+        if (containment?.$schema !== undefined) {
+          siblings.$schema = containment.$schema
+        }
         const hasSiblings = Object.keys(siblings).length > 0
         if (((depth > 0 || destinations) && getLink(input) !== undefined) || target === undefined) {
           // The summary links to the model page; only structural siblings still need rendering.
           const structural = Object.fromEntries(Object.entries(siblings).filter(([key]) => structuralKeywords.has(key)))
+          if (containment?.$schema !== undefined) {
+            structural.$schema = containment.$schema
+          }
           return [
             ...header(input, Math.max(depth, 1), options),
             ...(Object.keys(structural).length
@@ -1152,7 +1251,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         value.items !== undefined &&
         // A closed tuple says so in its summary instead.
         !(tuple && value.items === false) &&
-        (value.type === 'array' || value.type === undefined || [value.type].flat().includes('array'))
+        allowsArray(value.type)
       ) {
         let heading = options.property ? 'Items:' : 'Array of:'
         if (tuple) {
@@ -1163,7 +1262,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           ...render(value.items, depth + 1, childAncestors, { multipart: itemMultipart }),
         )
       }
-      if (value.contains !== undefined && (value.type === undefined || [value.type].flat().includes('array'))) {
+      if (value.contains !== undefined) {
         nodes.push(
           paragraph(strong(text('Contains:'))),
           ...render(value.contains, depth + 1, childAncestors, { multipart: itemMultipart }),
@@ -1196,10 +1295,10 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       }
       return nodes
     }
+    // Keep contains schemas intact so a linked example can still generate an item that matches.
     /** Keywords whose values are schemas, and whether each holds a list or a map of them. */
     const schemaKeywords: Record<string, 'one' | 'list' | 'map'> = {
       items: 'one',
-      contains: 'one',
       additionalProperties: 'one',
       not: 'one',
       prefixItems: 'list',

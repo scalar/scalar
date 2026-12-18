@@ -22,6 +22,7 @@ import { type DocumentContext, formatOperationMethod, renderOperation } from './
 import { type SchemaView, type ShownSchema, createSchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
 import { getTagSections } from './render-tags'
+import { indexSchemaDialects } from './schema-dialects'
 import { type OpenApiRenderOptions, createDocumentLookup, selectDocument } from './select-document'
 
 const serialize = createMarkdownSerializer({
@@ -80,7 +81,12 @@ export const createDocumentRenderer = (
   sourceDocument: OpenApiDocument,
 ): ((options?: OpenApiRenderOptions) => Promise<string>) => {
   const descriptions = createDescriptionParser()
-  const schemaRenderer = createSchemaRenderer()
+  const openapiVersion = sourceDocument['x-original-oas-version'] ?? sourceDocument.openapi
+  const dialects = indexSchemaDialects(sourceDocument, sourceDocument.jsonSchemaDialect)
+  const schemaRenderer = createSchemaRenderer({
+    openapiVersion,
+    getSchemaDialect: (schema) => dialects.get(schema) ?? sourceDocument.jsonSchemaDialect,
+  })
   const lookup = createDocumentLookup(sourceDocument)
   return async (options = {}) => {
     const document = selectDocument(sourceDocument, options, lookup)
@@ -141,7 +147,6 @@ export const createDocumentRenderer = (
     })
     // Each page expands a shared schema once, then refers back to it.
     const schemas = schemaRenderer.forDocument(document.components?.schemas, options, destinations)
-    const openapiVersion = document['x-original-oas-version'] ?? document.openapi
     // A page for one operation, webhook or model starts with that item, not with the API.
     const single = options.operation !== undefined || options.webhook !== undefined || options.model !== undefined
     const nodes: RootContent[] = []
