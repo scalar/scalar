@@ -16,7 +16,7 @@
     "postman",
     "scalar"
   ],
-  "version": "0.5.46",
+  "version": "0.5.47",
   "engines": {
     "node": ">=22"
   },

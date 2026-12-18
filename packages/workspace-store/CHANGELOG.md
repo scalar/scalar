@@ -1,5 +1,12 @@
 # @scalar/workspace-store
 
+## 0.81.2
+
+### Patch Changes
+
+- [#11539](https://github.com/scalar/scalar/pull/11539): Defer copying reference targets until generated request and response examples actually read them.
+- [#11567](https://github.com/scalar/scalar/pull/11567): Include SDK installation instructions from `info.x-scalar-sdk-installation` in full Markdown exports and introduction pages. Single-operation pages include instructions only for languages used in their displayed custom request examples. The API Reference and Markdown exports now trim SDK language names and skip blank ones consistently.
+
 ## 0.81.1
 
 ### Patch Changes

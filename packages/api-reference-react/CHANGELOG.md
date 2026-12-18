@@ -1,5 +1,9 @@
 # @scalar/api-reference-react
 
+## 0.9.107
+
+No changes in this release.
+
 ## 0.9.106
 
 No changes in this release.

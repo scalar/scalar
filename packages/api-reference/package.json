@@ -20,7 +20,7 @@
     "vue",
     "vue3"
   ],
-  "version": "1.88.2",
+  "version": "1.89.0",
   "engines": {
     "node": ">=22"
   },
