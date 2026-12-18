@@ -169,6 +169,8 @@ Here are some basic variables to get you started:
 </style>
 ```
 
+The Alternate, Blue Planet, Deep Space, Kepler-11e, Mars, Moon, Purple, Saturn and Solarized themes highlight selected text with `--scalar-selection-background`. If you change their colors, set it to an opaque color too, so selected text stays readable.
+
 Or get more advanced by styling our sidebar!
 
 ![scalar-sidebar-variables](https://github.com/scalar/scalar/assets/6374090/5b1f0211-5c09-4092-a882-03d8241ad428)

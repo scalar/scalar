@@ -11,6 +11,7 @@
   --scalar-background-2: #f7f7f7;
   --scalar-background-3: #e9e9e9;
   --scalar-background-accent: #dfedff;
+  --scalar-selection-background: #d9e9ff;
 
   --scalar-color-1: #171717;
   --scalar-color-2: #606060;
@@ -42,6 +43,7 @@
   --scalar-background-2: #0e0e0e;
   --scalar-background-3: #1a1a1a;
   --scalar-background-accent: #00193b;
+  --scalar-selection-background: #001d44;
 
   --scalar-color-1: #ededed;
   --scalar-color-2: #a3a3a3;
@@ -90,9 +92,9 @@
   --scalar-link-color-hover: var(--scalar-color-accent);
 }
 
-.light-mode *::selection {
-  background-color: #d9e9ff;
-}
+/* Selection has its own opaque token so search matches and translucent accent overrides stay distinct */
+.light-mode *::selection,
 .dark-mode *::selection {
-  background-color: #001d44;
+  background-color: var(--scalar-selection-background);
+  color: var(--scalar-color-1);
 }

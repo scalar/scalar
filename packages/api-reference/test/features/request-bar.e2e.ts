@@ -1,4 +1,5 @@
 import { type JSHandle, type Locator, type Page, expect, test } from '@playwright/test'
+import { measureContrast } from '@test/utils/contrast'
 import { isUncovered, topOf } from '@test/utils/geometry'
 import { serveExample } from '@test/utils/serve-example'
 
@@ -487,26 +488,13 @@ test.describe('request bar', () => {
     /** The color the bar picked for its method, which stays empty until it has measured the palette */
     const readableColor = (): Promise<string> =>
       method.evaluate((label) => label.style.getPropertyValue('--operation-request-bar-method-readable'))
-    const measureContrast = (): Promise<number> =>
-      method.evaluate((label) => {
-        const canvas = document.createElement('canvas').getContext('2d')!
-        const luminance = (color: string): number => {
-          canvas.fillStyle = color
-          canvas.fillRect(0, 0, 1, 1)
-          const [red, green, blue] = Array.from(canvas.getImageData(0, 0, 1, 1).data, (channel) => {
-            const value = channel / 255
-            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-          })
-          return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
-        }
-
-        const bar = label.closest('.operation-request-bar')!
-        const background = luminance(getComputedStyle(bar).backgroundColor)
-        const foreground = luminance(getComputedStyle(label).color)
-        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
-      })
+    const methodContrast = (): Promise<number> =>
+      measureContrast(method, (label) => ({
+        foreground: getComputedStyle(label).color,
+        background: getComputedStyle(label.closest('.operation-request-bar')!).backgroundColor,
+      }))
     await expect.poll(readableColor).not.toBe('')
-    await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(methodContrast).toBeGreaterThanOrEqual(4.5)
 
     const relativeColor = await method.evaluate((label) => getComputedStyle(label).color)
 
@@ -520,7 +508,7 @@ test.describe('request bar', () => {
     await page.goto(`${plainColorExample}#tag/projects/POST/projects`)
     await expect.poll(readableColor).not.toBe('')
     await expect(method).not.toHaveCSS('color', relativeColor)
-    await expect.poll(measureContrast).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(methodContrast).toBeGreaterThanOrEqual(4.5)
   })
 
   test('shows the copy button on hover and for keyboard focus only', async ({ page }) => {
