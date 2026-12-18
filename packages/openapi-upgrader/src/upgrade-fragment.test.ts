@@ -147,14 +147,14 @@ describe('upgrade-fragment', () => {
   })
 
   it.each([
-    [{}, ['wss'], [{ url: 'wss://api.example.com/v1' }]],
-    [{}, ['http'], undefined],
+    [{}, ['wss'], httpServer, [{ url: 'wss://api.example.com/v1' }]],
+    [{}, ['http'], httpServer, undefined],
     // The retrieval scheme becomes the root scheme, so an HTTPS operation needs no servers of its own
-    [httpsSource, ['https'], undefined],
-    [httpsSource, ['http'], [{ url: httpServer }]],
+    [httpsSource, ['https'], httpsServer, undefined],
+    [httpsSource, ['http'], httpsServer, [{ url: httpServer }]],
   ])(
-    'upgrades operation schemes with retrieval context %j and schemes %j to servers %j',
-    async (retrieval, schemes, servers) => {
+    'upgrades operation schemes with retrieval context %j and schemes %j',
+    async (retrieval, schemes, rootUrl, servers) => {
       const info = { title: 'Test', version: '1' }
       const responses = { '200': { description: 'OK' } }
       const { value } = await upgradeFragment(
@@ -162,7 +162,12 @@ describe('upgrade-fragment', () => {
         { from: '2.0', to: '3.1', kind: 'document', ...retrieval },
       )
 
-      expect((value as any).paths['/events'].get).toStrictEqual(servers ? { servers, responses } : { responses })
+      expect(value).toStrictEqual({
+        openapi: '3.1.1',
+        info,
+        servers: [{ url: rootUrl }],
+        paths: { '/events': { get: servers ? { servers, responses } : { responses } } },
+      })
     },
   )
 
@@ -482,9 +487,14 @@ describe('upgrade-fragment', () => {
     const result = await upgradeFragment(
       {
         swagger: '2.0',
+        host,
+        basePath: '/v1',
         'x-webhooks': {
           event: {
-            post: { responses: { '200': { description: 'OK', schema: { type: 'string', 'x-nullable': true } } } },
+            post: {
+              schemes: ['wss'],
+              responses: { '200': { description: 'OK', schema: { type: 'string', 'x-nullable': true } } },
+            },
           },
         },
       },
@@ -493,6 +503,7 @@ describe('upgrade-fragment', () => {
     expect((result.value as { webhooks: unknown }).webhooks).toStrictEqual({
       event: {
         post: {
+          servers: [{ url: 'wss://api.example.com/v1' }],
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { type: ['string', 'null'] } } } },
           },

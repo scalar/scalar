@@ -137,6 +137,21 @@ describe('upgradeFromTwoToThree', () => {
     })
   })
 
+  it('keeps an HTTPS-only operation when the root allows both HTTP and HTTPS', () => {
+    const responses = { '200': { description: 'OK' } }
+    const result = upgradeFromTwoToThree({
+      swagger: '2.0',
+      host: 'api.example.com',
+      schemes: ['http', 'https'],
+      paths: { '/events': { get: { schemes: ['https'], responses } } },
+    })
+
+    expect(result.servers).toStrictEqual([{ url: 'http://api.example.com' }, { url: 'https://api.example.com' }])
+    expect(result.paths).toStrictEqual({
+      '/events': { get: { servers: [{ url: 'https://api.example.com' }], responses } },
+    })
+  })
+
   it('removes operation schemes that match the root schemes', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

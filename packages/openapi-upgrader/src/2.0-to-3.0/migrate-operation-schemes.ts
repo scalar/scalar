@@ -8,10 +8,14 @@ type ServerLocation = {
 const toSchemes = (schemes: unknown): string[] =>
   Array.isArray(schemes) ? schemes.filter((scheme): scheme is string => typeof scheme === 'string') : []
 
-/** Root schemes as the converter applies them to the document servers. */
-export const getRootSchemes = (schemes: unknown): string[] => {
-  const declared = toSchemes(schemes)
-  return declared.length ? declared : ['http']
+/** Keep the root server settings available after the document converter removes the 2.0 fields. */
+export const getServerLocation = (document?: Record<string, unknown>): ServerLocation => {
+  const schemes = toSchemes(document?.schemes)
+  return {
+    host: document?.host,
+    basePath: document?.basePath,
+    schemes: schemes.length ? schemes : ['http'],
+  }
 }
 
 /**

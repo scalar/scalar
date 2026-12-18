@@ -1,3 +1,4 @@
+import { HTTP_METHODS } from '@scalar/helpers/http/http-methods'
 import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
@@ -12,7 +13,7 @@ import { setOwn } from '@/helpers/set-own'
 import { traverse } from '@/helpers/traverse'
 
 import { migrateDiscriminatorMappings } from './migrate-discriminator-mappings'
-import { getRootSchemes, migrateOperationSchemes } from './migrate-operation-schemes'
+import { getServerLocation, migrateOperationSchemes } from './migrate-operation-schemes'
 import { DEFAULT_MEDIA_TYPE, getSchemaMediaTypes, resolveDeclaredMediaTypes } from './resolve-declared-media-types'
 
 type XExampleExtensions = {
@@ -224,8 +225,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
   }
 
   // Servers
-  // Operations can override the root schemes, so keep where the root servers point
-  const serverLocation = { host: document.host, basePath: document.basePath, schemes: getRootSchemes(document.schemes) }
+  const serverLocation = getServerLocation(document)
 
   if (document.host) {
     document.servers = serverLocation.schemes.map((scheme) => ({
@@ -414,7 +414,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
   // Paths
   if (typeof document.paths === 'object') {
     for (const path in document.paths) {
-      if (Object.hasOwn(document.paths, path)) {
+      if (!path.startsWith('x-') && Object.hasOwn(document.paths, path)) {
         const pathItem = isObjectLike(document.paths) && path in document.paths ? document.paths[path] : undefined
 
         if (!isObjectLike(pathItem)) {
@@ -506,6 +506,21 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
               delete operationItem.parameters
             }
           }
+        }
+      }
+    }
+  }
+
+  // The 3.1 converter promotes these Path Items after the 2.0 server settings are gone.
+  if (isObject(document['x-webhooks'])) {
+    for (const pathItem of Object.values(document['x-webhooks'])) {
+      if (!isObject(pathItem)) {
+        continue
+      }
+      for (const method of HTTP_METHODS) {
+        const operation = getOwnEntry(pathItem, method)
+        if (isObject(operation)) {
+          migrateOperationSchemes(operation, serverLocation)
         }
       }
     }

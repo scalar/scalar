@@ -13,6 +13,42 @@ const upgradeTargets = [
 
 describe('upgrade', () => {
   it.each(upgradeTargets)(
+    'preserves schemes inside paths extensions when upgrading to %s',
+    (_target, upgradeDocument) => {
+      const result = upgradeDocument({
+        swagger: '2.0',
+        info: { title: 'Events', version: '1' },
+        host: 'api.example.com',
+        paths: { 'x-routing': { internal: { schemes: ['wss'] } } },
+      })
+
+      expect(result.paths).toStrictEqual({ 'x-routing': { internal: { schemes: ['wss'] } } })
+    },
+  )
+
+  it('converts operation schemes when promoting 2.0 webhooks to 3.2', () => {
+    const responses = { '200': { description: 'OK' } }
+    const result = upgrade(
+      {
+        swagger: '2.0',
+        info: { title: 'Events', version: '1' },
+        host: 'api.example.com',
+        basePath: '/v1',
+        schemes: ['https'],
+        paths: {},
+        'x-webhooks': {
+          event: { post: { schemes: ['wss'], responses }, 'x-routing': { schemes: ['ws'] } },
+        },
+      },
+      '3.2',
+    )
+
+    expect(result.webhooks).toStrictEqual({
+      event: { post: { servers: [{ url: 'wss://api.example.com/v1' }], responses }, 'x-routing': { schemes: ['ws'] } },
+    })
+  })
+
+  it.each(upgradeTargets)(
     'preserves literal references in shared body x-examples when upgrading to %s',
     (_target, upgradeDocument) => {
       const payload = { $ref: '#/parameters/50%', nested: { $ref: '#/parameters/Body' }, type: 'file' }
