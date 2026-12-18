@@ -628,8 +628,7 @@ defineExpose({
 /*
    Deep styling for customizing Codemirror
   */
-/* CodeMirror mounts its default theme in an adopted sheet after our styles in a shadow root. */
-.code-input :deep(.cm-editor) {
+:deep(.cm-editor) {
   height: 100%;
   outline: none;
   padding: 0;
@@ -638,7 +637,7 @@ defineExpose({
 :deep(.cm-placeholder) {
   color: var(--scalar-color-3);
 }
-.code-input :deep(.cm-content) {
+:deep(.cm-content) {
   font-family: var(--scalar-font-code);
   font-size: var(--scalar-small);
   padding: 8px 0;
@@ -741,6 +740,15 @@ defineExpose({
 }
 </style>
 <style>
+/* CodeMirror's adopted stylesheet comes later in a shadow root. Give only the
+   conflicting rules more specificity there so page-level editors keep their overrides. */
+:host .code-input .cm-editor.cm-focused {
+  outline: none;
+}
+:host .code-input .cm-content {
+  padding: 8px 0;
+}
+
 .cm-pill {
   color: var(--scalar-color-1) !important;
   padding: 0px 9px;
