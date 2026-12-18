@@ -1322,8 +1322,8 @@ export const transformResponseObject = (responseObj: UnknownObject, produces: re
     >((acc, [headerName, header]) => {
       if (header && typeof header === 'object') {
         return {
-          [headerName]: transformResponseHeader(header),
           ...acc,
+          [headerName]: transformResponseHeader(header),
         }
       }
       return acc
