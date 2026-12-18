@@ -213,6 +213,21 @@ public class ScalarRequestProcessorTests
     }
 
     [Fact]
+    public void Process_ShouldHtmlEncodeResolvedTitle()
+    {
+        // Arrange
+        const string documentName = "team/R&D <v3>";
+        var options = new ScalarOptions { Title = "Docs & {documentName}" };
+
+        // Act
+        var result = ScalarRequestProcessor.Process(options, "/scalar/" + documentName, documentName, false, null);
+
+        // Assert
+        result.Html.Should().Contain("<title>Docs &amp; team/R&amp;D &lt;v3&gt;</title>");
+        options.Documents[0].Name.Should().Be(documentName);
+    }
+
+    [Fact]
     public void Process_ShouldStripRoutePrefix_WhenPathEqualsPrefixWithoutTrailingSlash()
     {
         // Arrange

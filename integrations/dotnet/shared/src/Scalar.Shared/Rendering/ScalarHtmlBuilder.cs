@@ -47,7 +47,7 @@ internal static class ScalarHtmlBuilder
               <!doctype html>
               <html lang="{{language}}">
               <head>
-                  <title>{{title}}</title>
+                  <title>{{HtmlEncoder.Default.Encode(title ?? string.Empty)}}</title>
                   <meta charset="utf-8" />
                   <meta name="viewport" content="width=device-width, initial-scale=1" />
                   {{options.HeadContent}}
