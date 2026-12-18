@@ -1,5 +1,9 @@
 import { getResolvedSecurityScheme } from '@scalar/workspace-store/helpers/get-resolved-security-scheme'
-import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { isHidden } from '@scalar/workspace-store/helpers/is-hidden'
+import type {
+  OpenApiDocument,
+  SecurityRequirementObject,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { Heading, ListItem, PhrasingContent, RootContent } from 'mdast'
 
 import { heading, inlineCode, item, list, paragraph, strong, text } from './markdown-nodes'
@@ -10,6 +14,17 @@ type SecurityScheme = NonNullable<
     typeof getResolvedSecurityScheme<NonNullable<NonNullable<OpenApiDocument['components']>['securitySchemes']>[string]>
   >
 >
+
+type SecuritySchemes = NonNullable<OpenApiDocument['components']>['securitySchemes']
+
+/** A requirement is an AND group. Removing only its hidden members would misrepresent how to authenticate. */
+export const visibleRequirements = (
+  requirements: SecurityRequirementObject[],
+  schemes: SecuritySchemes,
+): SecurityRequirementObject[] =>
+  requirements.filter((requirement) =>
+    Object.keys(requirement).every((name) => !isHidden(getResolvedSecurityScheme(schemes?.[name]))),
+  )
 
 const flowNames: Record<string, string> = {
   implicit: 'implicit',
@@ -33,7 +48,9 @@ const summarizeScheme = (scheme: SecurityScheme): PhrasingContent[] => {
       ]
     }
     case 'oauth2': {
-      const flows = Object.entries(typeof value.flows === 'object' && value.flows ? value.flows : {})
+      const flows = Object.entries(typeof value.flows === 'object' && value.flows ? value.flows : {}).filter(
+        ([, flow]) => !isHidden(flow),
+      )
       const nodes: PhrasingContent[] = [text('OAuth 2.0')]
       for (const [index, [flow, settings]] of flows.entries()) {
         const urls = settings as Record<string, unknown>
@@ -68,7 +85,7 @@ const summarizeScheme = (scheme: SecurityScheme): PhrasingContent[] => {
  */
 export const renderSecurity = async (
   requirements: OpenApiDocument['security'],
-  schemes: NonNullable<OpenApiDocument['components']>['securitySchemes'],
+  schemes: SecuritySchemes,
   description: DescriptionParser,
   level: Heading['depth'] = 4,
   openapiVersion = '3.2.0',
@@ -77,10 +94,15 @@ export const renderSecurity = async (
     return []
   }
   const nodes: RootContent[] = [heading(level, text('Authentication'))]
-  if (!requirements.length) {
-    nodes.push(paragraph(text('No authentication required.')))
+  const visible = visibleRequirements(requirements, schemes)
+  if (!visible.length) {
+    nodes.push(
+      paragraph(
+        text(requirements.length ? 'Authentication required. Details omitted.' : 'No authentication required.'),
+      ),
+    )
   }
-  for (const [index, requirement] of requirements.entries()) {
+  for (const [index, requirement] of visible.entries()) {
     if (index) {
       nodes.push(paragraph(text('Or:')))
     }

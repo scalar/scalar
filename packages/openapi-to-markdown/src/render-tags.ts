@@ -1,13 +1,55 @@
+import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { TagObject } from '@scalar/workspace-store/schemas/v3.2/strict/tag'
 
+type TagSection = { tag: TagObject; title: string }
+
+/** Match by name so aliases are only used for display. Keep ungrouped tags in document order. */
+const groupedSections = (
+  tags: TagObject[],
+  groups: OpenApiDocument['x-tagGroups'],
+  label: (tag: TagObject) => string,
+  operationTags: () => Set<string>,
+): TagSection[] => {
+  const sections: TagSection[] = []
+  const byName = new Map(tags.map((tag) => [tag.name, tag]))
+  const implicit = groups?.length ? operationTags() : undefined
+  const grouped = new Set<string>()
+  for (const group of groups ?? []) {
+    // The upgrader can already have inserted a navigation tag for this group.
+    if (byName.get(group.name)?.kind === 'nav') {
+      grouped.add(group.name)
+    }
+    const members = group.tags.flatMap((name) => byName.get(name) ?? (implicit?.has(name) ? { name } : []))
+    if (members.length) {
+      sections.push({ tag: { name: group.name }, title: group.name })
+      for (const tag of members) {
+        grouped.add(tag.name)
+        sections.push({ tag, title: `${group.name} › ${label(tag)}` })
+      }
+    }
+  }
+  for (const tag of tags) {
+    if (!grouped.has(tag.name)) {
+      sections.push({ tag, title: label(tag) })
+    }
+  }
+  return sections
+}
+
 /** Keep tag ancestry visible without exceeding Markdown's six heading levels. */
-export const getTagSections = (tags: TagObject[], openapiVersion: string): { tag: TagObject; title: string }[] => {
+export const getTagSections = (
+  tags: TagObject[],
+  openapiVersion: string,
+  groups?: OpenApiDocument['x-tagGroups'],
+  operationTags: () => Set<string> = () => new Set(),
+): TagSection[] => {
   const nested = /^3\.2\./.test(openapiVersion)
-  const label = (tag: TagObject): string => (nested ? (tag.summary ?? tag.name) : tag.name)
+  const label = (tag: TagObject): string =>
+    tag['x-displayName']?.trim() || (nested ? (tag.summary ?? tag.name) : tag.name)
   const byName = new Map(tags.map((tag) => [tag.name, tag]))
   // Duplicate names cannot identify a parent unambiguously. Preserve every declaration.
   if (!nested || byName.size !== tags.length) {
-    return tags.map((tag) => ({ tag, title: label(tag) }))
+    return groupedSections(tags, groups, label, operationTags)
   }
 
   const titles = new Map<string, string>()
@@ -49,6 +91,9 @@ export const getTagSections = (tags: TagObject[], openapiVersion: string): { tag
     }
   }
 
+  if (!parents.size && groups?.length) {
+    return groupedSections(tags, groups, label, operationTags)
+  }
   const children = new Map<string, TagObject[]>()
   const roots: TagObject[] = []
   for (const tag of tags) {
@@ -61,7 +106,7 @@ export const getTagSections = (tags: TagObject[], openapiVersion: string): { tag
       children.set(parent, siblings)
     }
   }
-  const sections: { tag: TagObject; title: string }[] = []
+  const sections: TagSection[] = []
   const pending = roots.reverse()
   while (pending.length) {
     const tag = pending.pop()!

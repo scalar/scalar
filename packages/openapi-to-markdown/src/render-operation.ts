@@ -1,17 +1,8 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { isObject } from '@scalar/helpers/object/is-object'
-import {
-  forEachPathItemOperation,
-  getPathItemOperation,
-  getResolvedPathItem,
-} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import {
-  followReferenceChain,
-  getResolvedRef,
-  mergeSiblingReferences,
-} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
-  CallbackObject,
   OpenApiDocument,
   OperationObject,
   ParameterObject,
@@ -38,10 +29,11 @@ import {
 } from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
-import type { CodeSampleOptions } from './select-document'
+import type { CodeSampleOptions, DocumentLookup } from './select-document'
 
 /** Dependencies shared by all sections of one prepared renderer. */
 type RenderContext = {
+  callbackRequests: DocumentLookup['callbackRequests']
   description: DescriptionParser
   schemas: SchemaRenderer
   examples?: DocumentExamples
@@ -129,7 +121,16 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, sourceDocument, codeSamples }: RenderContext,
+  {
+    description,
+    schemas,
+    examples,
+    documentContext,
+    level = 3,
+    sourceDocument,
+    codeSamples,
+    callbackRequests,
+  }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
@@ -332,7 +333,7 @@ export const renderOperation = async (
       )
     }
   }
-  nodes.push(...(await renderCallbacks(operation.callbacks, description, h)))
+  nodes.push(...(await renderCallbacks(operation.callbacks, description, h, callbackRequests)))
   return nodes
 }
 
@@ -341,24 +342,11 @@ const renderCallbacks = async (
   callbacks: OperationObject['callbacks'],
   description: DescriptionParser,
   h: (offset: number) => Heading['depth'],
+  callbackRequests: DocumentLookup['callbackRequests'],
 ): Promise<RootContent[]> => {
   const nodes: RootContent[] = []
   for (const [name, reference] of Object.entries(callbacks ?? {})) {
-    // URL expressions come from the terminal Callback Object. Intermediate references may carry annotations.
-    const { value: callback } = followReferenceChain(reference)
-    if (!isObject(callback) || '$ref' in callback) {
-      continue
-    }
-
-    const requests: { method: string; expression: string; operation: OperationObject }[] = []
-    for (const [expression, pathItem] of Object.entries(callback as CallbackObject)) {
-      if (expression.startsWith('x-')) {
-        continue
-      }
-      forEachPathItemOperation(pathItem, (method, operation) => {
-        requests.push({ method, expression, operation: getResolvedRef(operation, mergeSiblingReferences) })
-      })
-    }
+    const requests = callbackRequests(reference)
     if (!requests.length) {
       continue
     }

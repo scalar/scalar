@@ -33,6 +33,21 @@ describe('render-tags', () => {
     expect(getTagSections(tags, '3.2.1')).toStrictEqual(tags.map((tag) => ({ tag, title: tag.name })))
   })
 
+  it('prefers valid native parents and falls back to groups for a cycle', () => {
+    const tags = [{ name: 'orders' }, { name: 'items', parent: 'orders' }]
+    const groups = [{ name: 'Shop', tags: ['items', 'implicit'] }]
+    expect(getTagSections(tags, '3.2.0', groups, () => new Set(['implicit'])).map(({ title }) => title)).toStrictEqual([
+      'orders',
+      'orders › items',
+    ])
+    tags[0]!.parent = 'items'
+    expect(getTagSections(tags, '3.2.0', groups).map(({ title }) => title)).toStrictEqual([
+      'Shop',
+      'Shop › items',
+      'orders',
+    ])
+  })
+
   it('preserves ambiguous duplicate declarations', () => {
     const tags = [{ name: 'a' }, { name: 'a' }, { name: 'b', parent: 'a' }]
     expect(getTagSections(tags, '3.2.1')).toStrictEqual(tags.map((tag) => ({ tag, title: tag.name })))

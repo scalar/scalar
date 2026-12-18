@@ -41,7 +41,7 @@ describe('render-document', () => {
         { name: 'other', summary: 'Account Updates' },
       ],
     })
-    const title = openapi.startsWith('3.2.') ? 'Account Updates' : 'account-updates'
+    const title = 'Legacy label'
     const otherTitle = openapi.startsWith('3.2.') ? 'Account Updates' : 'other'
     const expected = `## Tags\n\n### ${title}\n\nAccount update operations.\n\n[More information](https://example.com/accounts)\n\n### fallback\n\n### ${otherTitle}\n`
     const renderer = await createOpenApiMarkdownRenderer(document)
@@ -54,6 +54,31 @@ describe('render-document', () => {
     for (const output of outputs) {
       expect(output.slice(output.indexOf('## Tags'))).toBe(expected)
     }
+  })
+
+  it.each(['3.1.1', '3.2.0'])('groups visible tags once in OpenAPI %s', async (openapi) => {
+    const document = withMeta({
+      openapi,
+      info: { title: 'API', version: '1' },
+      tags: [
+        { name: 'users', 'x-displayName': 'People' },
+        { name: 'private', 'x-internal': true },
+      ],
+      'x-tagGroups': [{ name: 'Accounts', tags: ['private', 'users', 'teams'] }],
+      paths: { '/users': { get: { summary: 'List accounts', tags: ['users', 'teams', 'private'] } } },
+    })
+    for (const markdown of [await createMarkdownFromOpenApi(document), await browserRender(document)]) {
+      expect(markdown.match(/^### .+$/gm)).toStrictEqual([
+        '### Accounts',
+        '### Accounts › People',
+        '### Accounts › teams',
+        '### List accounts',
+      ])
+      expect(markdown).not.toContain('private')
+    }
+    const page = await createMarkdownFromOpenApi(document, { tag: 'users' })
+    expect(page).toContain('### People')
+    expect(page).not.toContain('Accounts ›')
   })
 
   it('selects tags by name while displaying their summaries', async () => {

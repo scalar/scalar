@@ -14,6 +14,53 @@ const render = async (document: Record<string, unknown>): Promise<string> =>
   )
 
 describe('render-security', () => {
+  it('drops whole alternatives with a hidden scheme from the summary and generated request', async () => {
+    const input = {
+      openapi: '3.1.1',
+      info: { title: 'API', version: '1' },
+      servers: [{ url: 'https://example.com' }],
+      paths: { '/items': { get: { responses: {} } } },
+      security: [{ alias: [], second: [] }, { visible: [] }],
+      components: {
+        securitySchemes: {
+          alias: { $ref: '#/components/securitySchemes/hidden' },
+          hidden: { type: 'apiKey', in: 'header', name: 'X-Hidden', 'x-internal': true },
+          second: { type: 'apiKey', in: 'header', name: 'X-Second' },
+          visible: { type: 'apiKey', in: 'header', name: 'X-Visible' },
+        },
+      },
+    }
+    const markdown = await createMarkdownFromOpenApi(input, { codeSamples: {} })
+    expect(markdown).not.toMatch(/alias|X-Hidden|X-Second|Or:/)
+    expect(markdown).toContain('X-Visible:')
+    const hidden = { ...input, security: [{ alias: [] }] }
+    const required = await createMarkdownFromOpenApi(hidden, { codeSamples: {} })
+    expect(required).toContain('Authentication required. Details omitted.')
+    expect(required).not.toMatch(/No authentication required|curl|alias/)
+    const optional = await render({ ...hidden, security: [{ alias: [] }, {}] })
+    expect(optional).toContain('No authentication required.')
+    expect(optional).not.toMatch(/Or:|alias/)
+  })
+
+  it('omits hidden OAuth flows while keeping other flows on the same scheme', async () => {
+    const markdown = await render({
+      security: [{ oauth: [] }],
+      components: {
+        securitySchemes: {
+          oauth: {
+            type: 'oauth2',
+            flows: {
+              implicit: { authorizationUrl: 'https://example.com/public', scopes: {} },
+              clientCredentials: { tokenUrl: 'https://example.com/private', scopes: {}, 'x-scalar-ignore': true },
+            },
+          },
+        },
+      },
+    })
+    expect(markdown).toContain('https://example.com/public')
+    expect(markdown).not.toMatch(/client credentials|private/)
+  })
+
   it('leaves authentication out when nothing is declared', async () => {
     const markdown = await render({})
     expect(markdown).not.toContain('Authentication')

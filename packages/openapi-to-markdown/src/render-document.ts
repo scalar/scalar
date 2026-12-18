@@ -4,7 +4,6 @@ import {
   forEachPathItemOperation,
   getResolvedPathItem,
 } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
   OpenApiDocument,
   OperationObject,
@@ -129,13 +128,17 @@ export const createDocumentRenderer = (
         if (!pathItem) {
           continue
         }
-        forEachPathItemOperation(reference, (method, operation) => {
+        forEachPathItemOperation(reference, (method, operationRef) => {
+          const operation = lookup.visibleOperation(operationRef)
+          if (!operation) {
+            return
+          }
           const label = `${formatOperationMethod(method)} ${path}`
           entries.push({
             path,
             method,
             pathItem,
-            operation: getResolvedRef(operation, mergeSiblingReferences),
+            operation,
             label,
             id: whole
               ? anchors.get(group.webhook ? 'webhook' : 'operation', JSON.stringify([path, method]), label)
@@ -276,9 +279,16 @@ export const createDocumentRenderer = (
           openapiVersion,
         )),
       )
-      if (document.tags?.length) {
+      const tagGroups = whole ? document['x-tagGroups'] : undefined
+      const tagSections = getTagSections(
+        document.tags ?? [],
+        openapiVersion,
+        tagGroups,
+        () => new Set(groups.flatMap(({ entries }) => entries.flatMap(({ operation }) => operation.tags ?? []))),
+      )
+      if (tagSections.length) {
         nodes.push(heading(2, text('Tags')))
-        for (const { tag, title } of getTagSections(document.tags, openapiVersion)) {
+        for (const { tag, title } of tagSections) {
           nodes.push(heading(3, text(title)), ...(await description(tag.description)))
           nodes.push(...renderExternalDocs(document, tag.externalDocs))
         }
@@ -304,6 +314,7 @@ export const createDocumentRenderer = (
             documentContext,
             level: single ? 1 : 3,
             sourceDocument,
+            callbackRequests: lookup.callbackRequests,
             codeSamples: options.codeSamples,
           })),
         )

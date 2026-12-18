@@ -174,8 +174,13 @@ Schema normalization and description parsing are cached within each renderer. Re
 schema expansion still tracks ancestors and stops at a depth of ten. Output may use tighter
 list spacing and normalized Markdown escaping compared with earlier versions.
 
-For OpenAPI 3.2 descriptions, tag headings use `summary` when present and otherwise
-use `name`. Nested tags appear parent-first with breadcrumb headings such as
+Markdown omits operations, webhooks, tags, security schemes and OAuth flows marked
+`x-scalar-ignore` or `x-internal`. Direct selectors treat hidden entries as missing.
+An operation shared with a visible tag still appears under that tag.
+
+Tag headings use `x-displayName`, then an OpenAPI 3.2 `summary`, then `name`.
+Full exports use `x-tagGroups` when there is no valid OpenAPI 3.2 parent relationship.
+Nested tags appear parent-first with breadcrumb headings such as
 `### Accounts › Billing › Invoices`. Every tag uses the same heading level, including
 deeply nested tags. Parent relationships use tag names, while breadcrumb labels use
 summaries when available. Missing parents and circular relationships fall back to flat
