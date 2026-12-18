@@ -628,6 +628,16 @@ jobs:
           report-url: https://${{env.DEPLOY_ID}}--scalar-snapshots.netlify.app
           report-file: packages/blocks/playwright-results-storybook.json
           report-tag: test-blocks-snapshots
+      - name: Summarize Playwright failures on fork and bot PRs
+        if: >-
+          failure() && github.event_name == 'pull_request' &&
+          (github.event.pull_request.head.repo.full_name != github.repository || contains(github.actor, '[bot]')) &&
+          hashFiles('packages/blocks/playwright-results-storybook.json') != ''
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@review-npm-v0.1.0
+        with:
+          report: packages/blocks/playwright-results-storybook.json
+          token: ''
 
   test-e2e-api-reference:
     if: needs.check-changes.outputs.run_test_e2e_api_reference == 'true'
@@ -659,6 +669,7 @@ jobs:
       - name: Run storybook snapshot tests (@scalar/api-reference)
         run: pnpm --filter api-reference test:e2e:storybook:ci
       - name: Run e2e tests (@scalar/api-reference)
+        id: reference-e2e
         run: pnpm --filter api-reference test:e2e:ci
       - name: Run documentation browser tests
         run: pnpm exec playwright test documentation/playwright/test
@@ -687,6 +698,16 @@ jobs:
           footer: |
             > [!IMPORTANT]
             > These tests include snapshots that may need to be updated if there are intentional changes to the UI components. To update the snapshots run `pnpm test:e2e --update-snapshots` in `packages/api-reference` and commit the changes.
+      - name: Summarize Playwright failures on fork and bot PRs
+        if: >-
+          failure() && steps.reference-e2e.outcome == 'failure' && github.event_name == 'pull_request' &&
+          (github.event.pull_request.head.repo.full_name != github.repository || contains(github.actor, '[bot]')) &&
+          hashFiles('packages/api-reference/playwright-results.json') != ''
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@review-npm-v0.1.0
+        with:
+          report: packages/api-reference/playwright-results.json
+          token: ''
 
   test-e2e-scalar-app:
     if: needs.check-changes.outputs.run_test_e2e_scalar_app == 'true'
@@ -727,6 +748,16 @@ jobs:
           report-url: https://${{env.DEPLOY_ID}}--scalar-snapshots.netlify.app
           report-file: projects/scalar-app/playwright-results.json
           report-tag: test-scalar-app-e2e
+      - name: Summarize Playwright failures on fork and bot PRs
+        if: >-
+          failure() && github.event_name == 'pull_request' &&
+          (github.event.pull_request.head.repo.full_name != github.repository || contains(github.actor, '[bot]')) &&
+          hashFiles('projects/scalar-app/playwright-results.json') != ''
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@review-npm-v0.1.0
+        with:
+          report: projects/scalar-app/playwright-results.json
+          token: ''
 
   test-component-snapshots:
     if: needs.check-changes.outputs.run_test_component_snapshots == 'true'
@@ -770,6 +801,16 @@ jobs:
           report-url: https://${{env.DEPLOY_ID}}--scalar-snapshots.netlify.app
           report-file: packages/components/playwright-results.json
           report-tag: test-components-snapshots
+      - name: Summarize Playwright failures on fork and bot PRs
+        if: >-
+          failure() && github.event_name == 'pull_request' &&
+          (github.event.pull_request.head.repo.full_name != github.repository || contains(github.actor, '[bot]')) &&
+          hashFiles('packages/components/playwright-results.json') != ''
+        continue-on-error: true
+        uses: Mattbusel/throng/actions/test-summary@review-npm-v0.1.0
+        with:
+          report: packages/components/playwright-results.json
+          token: ''
 
   # Path-gated integration build-tests (dotnet/java/rust/python/docker).
   integration-builds:
