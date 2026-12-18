@@ -141,6 +141,8 @@ export type ShownSchema = {
 type SchemaRendererOptions = {
   /** Upper bound on expanded schema nodes per section, so no description can make a page unbounded. */
   maxNodes?: number
+  /** Models omitted from navigation must not link to a missing page. */
+  hiddenSchemas?: ReadonlySet<string>
   openapiVersion?: string
   getSchemaDialect?: (schema: object) => string | undefined
 }
@@ -462,6 +464,7 @@ const joinAlternatives = (alternatives: PhrasingContent[][]): PhrasingContent[] 
 /** Keep merged reference siblings and sorted properties stable throughout an export. */
 export const createSchemaRenderer = ({
   maxNodes = MAX_NODES,
+  hiddenSchemas,
   openapiVersion,
   getSchemaDialect,
 }: SchemaRendererOptions = {}): SchemaRenderer => {
@@ -700,6 +703,9 @@ export const createSchemaRenderer = ({
     }
     const referenceNode = (ref: string): PhrasingContent => {
       const name = getReferenceName(ref)
+      if (hiddenSchemas?.has(name)) {
+        return inlineCode(name)
+      }
       const url = settings.schemaReferences?.resolveUrl
         ? settings.schemaReferences.resolveUrl({ ref, name })
         : destinations?.get(name)

@@ -13,7 +13,6 @@ import { type NodeInput, getResolvedRef } from '@scalar/workspace-store/helpers/
 import { getOperationExamples } from '@scalar/workspace-store/helpers/operation-examples'
 import {
   type SecuritySchemeObjectSecret,
-  combineParams,
   filterSelectedSecurity,
   getOperationServerScope,
   mergeSecurity,
@@ -32,7 +31,8 @@ import type { Heading, RootContent } from 'mdast'
 
 import { heading, paragraph, strong, text } from './markdown-nodes'
 import { resolveMediaType } from './render-operation-details'
-import type { CodeSampleOptions } from './select-document'
+import { visibleRequirements } from './render-security'
+import { type CodeSampleOptions, visibleParameters } from './select-document'
 
 type Settings = NonNullable<CodeSampleOptions['codeSamples']>
 
@@ -232,6 +232,15 @@ const generateSample = (
   if (usedExamples.some((selected) => selected?.value === undefined && !!selected?.externalValue)) {
     return undefined
   }
+  const requirements = operation.security ?? document.security ?? []
+  const security = visibleRequirements(requirements, document.components?.securitySchemes)
+  if (requirements.length && !security.length) {
+    // A generated unauthenticated request would be misleading when all alternatives are hidden.
+    return undefined
+  }
+  // Keep inherited security on the document so the client can leave optional authentication out.
+  const securityDocument = operation.security === undefined ? { ...document, security } : document
+  const securityOperation = operation.security === undefined ? operation : { ...operation, security }
   const result = generateCodeSample(
     {
       clientId: DEFAULT_CLIENT,
@@ -240,7 +249,13 @@ const generateSample = (
       path,
       example,
       server: getServer(document, path, operation, settings),
-      securitySchemes: filterSelectedSecurity(document, operation, undefined, undefined, getSecuritySchemes(document)),
+      securitySchemes: filterSelectedSecurity(
+        securityDocument,
+        securityOperation,
+        undefined,
+        undefined,
+        getSecuritySchemes(document),
+      ),
       includeDefaultHeaders: false,
       // Optional parameters stay out of the sample unless the description turns them on.
       defaultDisabledParameters: true,
@@ -279,7 +294,7 @@ export const renderCodeSamples = (
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
   const request = {
     ...operation,
-    parameters: combineParams(pathItem.parameters, operation.parameters)?.map((parameter) =>
+    parameters: visibleParameters(pathItem.parameters, operation.parameters).map((parameter) =>
       resolveSampleContent(parameter, openapiVersion),
     ),
     requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),

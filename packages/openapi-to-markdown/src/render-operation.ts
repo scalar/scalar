@@ -1,17 +1,8 @@
 import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
 import { isObject } from '@scalar/helpers/object/is-object'
-import {
-  forEachPathItemOperation,
-  getPathItemOperation,
-  getResolvedPathItem,
-} from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import {
-  followReferenceChain,
-  getResolvedRef,
-  mergeSiblingReferences,
-} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { getPathItemOperation, getResolvedPathItem } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
+import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import type {
-  CallbackObject,
   OpenApiDocument,
   OperationObject,
   ParameterObject,
@@ -39,10 +30,12 @@ import {
 import type { SchemaRenderer } from './render-schema'
 import { renderSdkInstallation } from './render-sdk-installation'
 import { renderSecurity } from './render-security'
-import type { CodeSampleOptions } from './select-document'
+import { type CodeSampleOptions, type DocumentLookup, visibleParameters } from './select-document'
 
 /** Dependencies shared by all sections of one prepared renderer. */
 type RenderContext = {
+  tagLabels: ReadonlyMap<string, string>
+  callbackRequests: DocumentLookup['callbackRequests']
   description: DescriptionParser
   schemas: SchemaRenderer
   examples?: DocumentExamples
@@ -130,7 +123,17 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, sourceDocument, codeSamples }: RenderContext,
+  {
+    description,
+    schemas,
+    examples,
+    documentContext,
+    level = 3,
+    sourceDocument,
+    codeSamples,
+    callbackRequests,
+    tagLabels,
+  }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
@@ -145,7 +148,7 @@ export const renderOperation = async (
     metadata.push(field('Operation ID', inlineCode(operation.operationId)))
   }
   if (operation.tags) {
-    metadata.push(field('Tags', text(operation.tags.join(', '))))
+    metadata.push(field('Tags', text(operation.tags.map((name) => tagLabels.get(name) ?? name).join(', '))))
   }
   if (stability) {
     metadata.push(field('Stability', text(stability)))
@@ -233,22 +236,18 @@ export const renderOperation = async (
       )),
     )
   }
-  const parameters = new Map<string, ParameterObject>()
-  for (const reference of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
-    const parameter = getResolvedRef(reference, mergeSiblingReferences)
-    if (parameter) {
-      parameters.set(`${parameter.in}:${parameter.name}`, parameter)
-    }
-  }
+  const parameters = visibleParameters(pathItem.parameters, operation.parameters).map((reference) =>
+    getResolvedRef(reference, mergeSiblingReferences),
+  )
   const locations = [
     ...parameterLocations,
-    ...[...new Set([...parameters.values()].map((parameter) => parameter.in))]
+    ...[...new Set(parameters.map((parameter) => parameter.in))]
       .filter((location) => !parameterLocations.some(([known]) => known === location))
       .map((location): [string, string] => [location, `Parameters in ${location}`]),
   ]
   for (const [location, sectionTitle] of locations) {
     const entries: ListItem[] = []
-    for (const parameter of parameters.values()) {
+    for (const parameter of parameters) {
       if (parameter.in !== location) {
         continue
       }
@@ -347,7 +346,7 @@ export const renderOperation = async (
       )
     }
   }
-  nodes.push(...(await renderCallbacks(operation.callbacks, description, h)))
+  nodes.push(...(await renderCallbacks(operation.callbacks, description, h, callbackRequests)))
   return nodes
 }
 
@@ -356,24 +355,11 @@ const renderCallbacks = async (
   callbacks: OperationObject['callbacks'],
   description: DescriptionParser,
   h: (offset: number) => Heading['depth'],
+  callbackRequests: DocumentLookup['callbackRequests'],
 ): Promise<RootContent[]> => {
   const nodes: RootContent[] = []
   for (const [name, reference] of Object.entries(callbacks ?? {})) {
-    // URL expressions come from the terminal Callback Object. Intermediate references may carry annotations.
-    const { value: callback } = followReferenceChain(reference)
-    if (!isObject(callback) || '$ref' in callback) {
-      continue
-    }
-
-    const requests: { method: string; expression: string; operation: OperationObject }[] = []
-    for (const [expression, pathItem] of Object.entries(callback as CallbackObject)) {
-      if (expression.startsWith('x-')) {
-        continue
-      }
-      forEachPathItemOperation(pathItem, (method, operation) => {
-        requests.push({ method, expression, operation: getResolvedRef(operation, mergeSiblingReferences) })
-      })
-    }
+    const requests = callbackRequests(reference)
     if (!requests.length) {
       continue
     }

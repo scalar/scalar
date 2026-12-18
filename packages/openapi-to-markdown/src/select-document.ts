@@ -6,10 +6,19 @@ import {
   getResolvedPathItem,
   setPathItemOperation,
 } from '@scalar/workspace-store/helpers/for-each-path-item-operation'
-import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
+import {
+  type NodeInput,
+  followReferenceChain,
+  getResolvedRef,
+  mergeSiblingReferences,
+} from '@scalar/workspace-store/helpers/get-resolved-ref'
+import { isHidden } from '@scalar/workspace-store/helpers/is-hidden'
+import { combineParams } from '@scalar/workspace-store/request-example'
 import type { OperationMethod } from '@scalar/workspace-store/schemas/navigation'
 import type {
+  CallbackObject,
   OpenApiDocument,
+  OperationObject,
   PathItemObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
@@ -171,6 +180,7 @@ const resolveMethod = (pathItem: PathItemObject | undefined, method: string): st
 const findOperationByPathAndMethod = (
   document: OpenApiDocument,
   selector: Extract<OperationSelector, { path: string }>,
+  lookup: DocumentLookup,
 ): OperationMatch => {
   const method = resolveMethod(getResolvedPathItem(document.paths?.[selector.path]), selector.method)
 
@@ -180,7 +190,7 @@ const findOperationByPathAndMethod = (
 
   const pathItemRef = document.paths?.[selector.path]
 
-  if (!getPathItemOperation(pathItemRef, method)) {
+  if (!lookup.visibleOperation(getPathItemOperation(pathItemRef, method))) {
     throw new Error(`Operation not found for path "${selector.path}" and method "${method.toUpperCase()}"`)
   }
 
@@ -190,13 +200,30 @@ const findOperationByPathAndMethod = (
   }
 }
 
+/** Apply overrides before visibility so a hidden override cannot restore the path parameter. */
+export const visibleParameters = (
+  path: PathItemObject['parameters'],
+  operation: OperationObject['parameters'],
+): NonNullable<OperationObject['parameters']> =>
+  (combineParams(path, operation) ?? []).filter(
+    (reference) => !isHidden(getResolvedRef(reference, mergeSiblingReferences)),
+  )
+
 type TaggedPathItem = { path: string; pathItem: PathItemObject; methods: string[] }
 
 /**
  * Lookups that every selection from one document shares, built on first use.
  * The document must not change while its lookup is in use.
  */
-type DocumentLookup = {
+export type DocumentLookup = {
+  /** Callback summaries and schema collection must agree on which requests are visible. */
+  callbackRequests: (reference: unknown) => { method: string; expression: string; operation: OperationObject }[]
+  /** Apply the same visibility rules before indexing, selecting and rendering. */
+  visibleOperation: (reference: NodeInput<OperationObject> | undefined) => OperationObject | undefined
+  /** Hidden tags must also be removed from operations that have other, visible tags. */
+  hiddenTags: ReadonlySet<string>
+  /** Hidden models have no section or link destination, even when a public operation uses them. */
+  hiddenSchemas: ReadonlySet<string>
   /** Operations by operation ID, in document order. */
   operationsById: () => ReadonlyMap<string, OperationMatch[]>
   /** Path items with the methods that carry each tag, in document order. */
@@ -207,12 +234,13 @@ type DocumentLookup = {
 
 const indexOperations = (
   document: OpenApiDocument,
+  visibleOperation: DocumentLookup['visibleOperation'],
 ): { byId: Map<string, OperationMatch[]>; byTag: Map<string, TaggedPathItem[]> } => {
   const byId = new Map<string, OperationMatch[]>()
   const byTag = new Map<string, TaggedPathItem[]>()
   for (const [path, pathItem] of getPathEntries(document)) {
     forEachPathItemOperation(pathItem, (method, operationRef) => {
-      const operation = getResolvedRef(operationRef)
+      const operation = visibleOperation(operationRef)
       if (typeof operation?.operationId === 'string') {
         const matches = byId.get(operation.operationId) ?? []
         matches.push({ path, method })
@@ -235,11 +263,52 @@ const indexOperations = (
 
 /** Index a document once so that each selection costs time in proportion to what it selects. */
 export const createDocumentLookup = (document: OpenApiDocument): DocumentLookup => {
+  const hiddenSchemas = new Set(
+    Object.entries(document.components?.schemas ?? {})
+      .filter(([, schema]) => isHidden(getResolvedRef(schema, mergeSiblingReferences)))
+      .map(([name]) => name),
+  )
+  const hiddenTags = new Set(document.tags?.filter(isHidden).map((tag) => tag.name))
+  const visibleOperation: DocumentLookup['visibleOperation'] = (reference) => {
+    const operation = getResolvedRef(reference, mergeSiblingReferences)
+    if (!operation || isHidden(operation)) {
+      return undefined
+    }
+    if (!operation.tags?.some((name) => hiddenTags.has(name))) {
+      return operation
+    }
+    const tags = operation.tags.filter((name) => !hiddenTags.has(name))
+    return tags.length ? { ...operation, tags } : undefined
+  }
+  const callbackRequests: DocumentLookup['callbackRequests'] = (reference) => {
+    const { value: callback } = followReferenceChain(reference)
+    if (!isObject(callback) || '$ref' in callback) {
+      return []
+    }
+    const requests: ReturnType<DocumentLookup['callbackRequests']> = []
+    for (const [expression, pathItem] of Object.entries(callback as CallbackObject)) {
+      if (expression.startsWith('x-')) {
+        continue
+      }
+      forEachPathItemOperation(pathItem, (method, operationRef) => {
+        const operation = visibleOperation(operationRef)
+        if (operation) {
+          const parameters = visibleParameters(getResolvedPathItem(pathItem)?.parameters, operation.parameters)
+          requests.push({ method, expression, operation: { ...operation, parameters } })
+        }
+      })
+    }
+    return requests
+  }
   let operations: ReturnType<typeof indexOperations> | undefined
   let schemaPositions: Map<string, number> | undefined
   return {
-    operationsById: () => (operations ??= indexOperations(document)).byId,
-    operationsByTag: () => (operations ??= indexOperations(document)).byTag,
+    hiddenTags,
+    hiddenSchemas,
+    visibleOperation,
+    callbackRequests,
+    operationsById: () => (operations ??= indexOperations(document, visibleOperation)).byId,
+    operationsByTag: () => (operations ??= indexOperations(document, visibleOperation)).byTag,
     schemaPositions: () =>
       (schemaPositions ??= new Map(
         Object.keys(document.components?.schemas ?? {}).map((name, position) => [name, position]),
@@ -254,7 +323,7 @@ const resolveOperationMatch = (
 ): OperationMatch => {
   if ('pointer' in selector) {
     const match = getOperationSelectorFromPointer(selector.pointer)
-    if (!getPathItemOperation(document.paths?.[match.path], match.method)) {
+    if (!lookup.visibleOperation(getPathItemOperation(document.paths?.[match.path], match.method))) {
       throw new Error(`Operation not found at JSON pointer "${selector.pointer}"`)
     }
     return match
@@ -278,7 +347,7 @@ const resolveOperationMatch = (
     return matches[0] as OperationMatch
   }
 
-  return findOperationByPathAndMethod(document, selector)
+  return findOperationByPathAndMethod(document, selector, lookup)
 }
 
 const filterDocumentByOperation = (
@@ -317,7 +386,19 @@ export const selectDocument = (
     (key) => !renderSettings.has(key) && options[key as keyof OpenApiRenderOptions] !== undefined,
   )
   if (!keys.length) {
-    return document
+    if (!lookup.hiddenTags.size && !lookup.hiddenSchemas.size) {
+      return document
+    }
+    const visible = { ...document, tags: document.tags?.filter((tag) => !lookup.hiddenTags.has(tag.name)) }
+    if (lookup.hiddenSchemas.size) {
+      visible.components = {
+        ...document.components,
+        schemas: Object.fromEntries(
+          Object.entries(document.components?.schemas ?? {}).filter(([name]) => !lookup.hiddenSchemas.has(name)),
+        ),
+      }
+    }
+    return visible
   }
   if (keys.length !== 1 || !['operation', 'tag', 'model', 'webhook', 'introduction'].includes(keys[0]!)) {
     throw new Error('Specify exactly one of operation, tag, model, webhook, or introduction')
@@ -355,6 +436,9 @@ export const selectDocument = (
     selected.paths = filterDocumentByOperation(document, options.operation, lookup).paths
   }
   if (options.tag !== undefined) {
+    if (lookup.hiddenTags.has(options.tag)) {
+      throw new Error(`Tag "${options.tag}" was not found`)
+    }
     const metadata = document.tags?.filter((tag) => tag.name === options.tag) ?? []
     if (metadata.length > 1) {
       throw new Error(`Multiple tags found for "${options.tag}"`)
@@ -369,7 +453,11 @@ export const selectDocument = (
   }
   if (options.model !== undefined) {
     const schema = document.components?.schemas?.[options.model]
-    if (schema === undefined || !Object.hasOwn(document.components?.schemas ?? {}, options.model)) {
+    if (
+      schema === undefined ||
+      lookup.hiddenSchemas.has(options.model) ||
+      !Object.hasOwn(document.components?.schemas ?? {}, options.model)
+    ) {
       throw new Error(`Model "${options.model}" was not found`)
     }
     modelRoots.push(schema)
@@ -390,7 +478,7 @@ export const selectDocument = (
     if (!method) {
       throw new Error(`Invalid HTTP method "${selector.method}"`)
     }
-    if (!item || !getPathItemOperation(item, method)) {
+    if (!item || !lookup.visibleOperation(getPathItemOperation(item, method))) {
       throw new Error(`Webhook "${selector.name}" with method "${method.toUpperCase()}" was not found`)
     }
     selected.webhooks = { [selector.name]: filterPathItemOperations(item, [method]) }
@@ -407,16 +495,9 @@ export const selectDocument = (
         servers: undefined,
       }
       forEachPathItemOperation(item, (method, operationRef) => {
-        const operation = getResolvedRef(operationRef)
+        const operation = lookup.visibleOperation(operationRef)
         if (!operation) {
           return
-        }
-        const parameters = new Map<string, NonNullable<typeof operation.parameters>[number]>()
-        for (const ref of [...(item.parameters ?? []), ...(operation.parameters ?? [])]) {
-          const parameter = getResolvedRef(ref)
-          if (parameter) {
-            parameters.set(`${parameter.in}:${parameter.name}`, ref)
-          }
         }
         // Undeclared security stays undeclared: an empty list would claim that no authentication is required.
         const security = operation.security ?? document.security
@@ -432,7 +513,7 @@ export const selectDocument = (
         const { 'x-scalar-selected-server': _selection, ...operationFields } = operation
         setPathItemOperation(scoped, method, {
           ...operationFields,
-          parameters: [...parameters.values()],
+          parameters: visibleParameters(item.parameters, operation.parameters),
           servers: operation.servers ?? item.servers ?? document.servers,
           security,
           tags: options.tag !== undefined ? [options.tag] : operation.tags,
@@ -472,7 +553,6 @@ export const selectDocument = (
     'requestBodies',
     'securitySchemes',
     'pathItems',
-    'callbacks',
     'mediaTypes',
     'additionalOperations',
     'schemas',
@@ -504,10 +584,23 @@ export const selectDocument = (
     for (const [key, child] of Object.entries(value)) {
       // Names such as "example" are valid map entries; only keyword positions hold opaque data.
       if (key !== '$ref-value' && (namedLevels || (!opaqueValues.has(key) && !key.startsWith('x-')))) {
+        if (!namedLevels && key === 'callbacks' && isObject(child)) {
+          // A callback can reference its own path item. Filtering mixed tags can create a
+          // fresh operation object on each visit, so guard the original callback map too.
+          if (visited.has(child)) {
+            continue
+          }
+          visited.add(child)
+          for (const callback of Object.values(child)) {
+            for (const request of lookup.callbackRequests(callback)) {
+              visit(request.operation)
+            }
+          }
+          continue
+        }
         let childNamedLevels = namedLevels - 1
         if (!namedLevels) {
-          const mapLevels = namedMaps.has(key) ? 1 : 0
-          childNamedLevels = key === 'callbacks' ? 2 : mapLevels
+          childNamedLevels = namedMaps.has(key) ? 1 : 0
         }
         visit(child, childNamedLevels)
       }
@@ -525,7 +618,7 @@ export const selectDocument = (
     // Keep the document's schema order, which decides the order of the page's model sections.
     schemas: Object.fromEntries(
       [...needed]
-        .filter((name) => positions.has(name))
+        .filter((name) => positions.has(name) && !lookup.hiddenSchemas.has(name))
         .sort((a, b) => positions.get(a)! - positions.get(b)!)
         .map((name) => [name, schemas[name]!]),
     ),
