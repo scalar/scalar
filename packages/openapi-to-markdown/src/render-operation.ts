@@ -29,10 +29,11 @@ import {
 } from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
-import type { CodeSampleOptions, DocumentLookup } from './select-document'
+import { type CodeSampleOptions, type DocumentLookup, visibleParameters } from './select-document'
 
 /** Dependencies shared by all sections of one prepared renderer. */
 type RenderContext = {
+  tagLabels: ReadonlyMap<string, string>
   callbackRequests: DocumentLookup['callbackRequests']
   description: DescriptionParser
   schemas: SchemaRenderer
@@ -130,6 +131,7 @@ export const renderOperation = async (
     sourceDocument,
     codeSamples,
     callbackRequests,
+    tagLabels,
   }: RenderContext,
 ): Promise<RootContent[]> => {
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
@@ -145,7 +147,7 @@ export const renderOperation = async (
     metadata.push(field('Operation ID', inlineCode(operation.operationId)))
   }
   if (operation.tags) {
-    metadata.push(field('Tags', text(operation.tags.join(', '))))
+    metadata.push(field('Tags', text(operation.tags.map((name) => tagLabels.get(name) ?? name).join(', '))))
   }
   if (stability) {
     metadata.push(field('Stability', text(stability)))
@@ -233,22 +235,18 @@ export const renderOperation = async (
       )),
     )
   }
-  const parameters = new Map<string, ParameterObject>()
-  for (const reference of [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]) {
-    const parameter = getResolvedRef(reference, mergeSiblingReferences)
-    if (parameter) {
-      parameters.set(`${parameter.in}:${parameter.name}`, parameter)
-    }
-  }
+  const parameters = visibleParameters(pathItem.parameters, operation.parameters).map((reference) =>
+    getResolvedRef(reference, mergeSiblingReferences),
+  )
   const locations = [
     ...parameterLocations,
-    ...[...new Set([...parameters.values()].map((parameter) => parameter.in))]
+    ...[...new Set(parameters.map((parameter) => parameter.in))]
       .filter((location) => !parameterLocations.some(([known]) => known === location))
       .map((location): [string, string] => [location, `Parameters in ${location}`]),
   ]
   for (const [location, sectionTitle] of locations) {
     const entries: ListItem[] = []
-    for (const parameter of parameters.values()) {
+    for (const parameter of parameters) {
       if (parameter.in !== location) {
         continue
       }

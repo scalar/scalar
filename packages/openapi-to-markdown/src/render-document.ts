@@ -20,7 +20,7 @@ import { renderExternalDocs } from './render-external-docs'
 import { type DocumentContext, formatOperationMethod, renderOperation } from './render-operation'
 import { type SchemaView, type ShownSchema, createSchemaRenderer } from './render-schema'
 import { renderSecurity } from './render-security'
-import { getTagSections } from './render-tags'
+import { getTagLabel, getTagSections } from './render-tags'
 import { indexSchemaDialects } from './schema-dialects'
 import { type OpenApiRenderOptions, createDocumentLookup, selectDocument } from './select-document'
 
@@ -82,11 +82,13 @@ export const createDocumentRenderer = (
   const descriptions = createDescriptionParser()
   const openapiVersion = sourceDocument['x-original-oas-version'] ?? sourceDocument.openapi
   const dialects = indexSchemaDialects(sourceDocument, sourceDocument.jsonSchemaDialect)
+  const lookup = createDocumentLookup(sourceDocument)
   const schemaRenderer = createSchemaRenderer({
+    hiddenSchemas: lookup.hiddenSchemas,
     openapiVersion,
     getSchemaDialect: (schema) => dialects.get(schema) ?? sourceDocument.jsonSchemaDialect,
   })
-  const lookup = createDocumentLookup(sourceDocument)
+  const tagLabels = new Map(sourceDocument.tags?.map((tag) => [tag.name, getTagLabel(tag, openapiVersion)]))
   return async (options = {}) => {
     const document = selectDocument(sourceDocument, options, lookup)
     const description = descriptions()
@@ -315,6 +317,7 @@ export const createDocumentRenderer = (
             level: single ? 1 : 3,
             sourceDocument,
             callbackRequests: lookup.callbackRequests,
+            tagLabels,
             codeSamples: options.codeSamples,
           })),
         )

@@ -33,6 +33,73 @@ const document = {
 } satisfies OpenApiDocument
 
 describe('select-document', () => {
+  it('omits hidden models from contents, schema sections, page dependencies and direct selectors', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.1',
+      info: { title: 'Models', version: '1' },
+      components: {
+        schemas: {
+          Internal: { type: 'object', 'x-internal': true, properties: { id: { type: 'integer' } } },
+          Alias: { $ref: '#/components/schemas/Internal' },
+          Ignored: { $ref: '#/components/schemas/Public', 'x-scalar-ignore': true },
+          Public: { type: 'object', properties: { details: { $ref: '#/components/schemas/Internal' } } },
+        },
+      },
+    })
+    for (const model of ['Internal', 'Alias', 'Ignored']) {
+      await expect(renderer.render({ model })).rejects.toThrow(`Model "${model}" was not found`)
+    }
+    const full = await renderer.render()
+    expect(full.match(/^### .+$/gm)).toStrictEqual(['### Public'])
+    expect(full.match(/^- \[.+\]\(#scalar-schema-.+$/gm)).toStrictEqual(['- [Public](#scalar-schema-public)'])
+    expect(await renderer.render({ model: 'Public' })).not.toContain('## Schemas')
+    const linked = await renderer.render({
+      model: 'Public',
+      schemaReferences: { mode: 'linked', resolveUrl: ({ name }) => `/models/${name}` },
+    })
+    expect(linked).not.toContain('/models/Internal')
+  })
+
+  it('filters hidden parameters after overrides in pages, dependencies and generated requests', async () => {
+    const hidden = {
+      name: 'debug',
+      in: 'query',
+      required: true,
+      'x-internal': true,
+      example: 'private-value',
+      schema: { $ref: '#/components/schemas/TraceOption' },
+    }
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.1',
+      info: { title: 'Parameters', version: '1' },
+      servers: [{ url: 'https://example.com' }],
+      components: { parameters: { Debug: hidden }, schemas: { TraceOption: { type: 'string' } } },
+      paths: {
+        '/items': {
+          parameters: [
+            { name: 'debug', in: 'query', description: 'Superseded', schema: { type: 'string' } },
+            { name: 'ignored', in: 'header', 'x-scalar-ignore': true, schema: { type: 'string' } },
+          ],
+          get: {
+            operationId: 'list',
+            parameters: [
+              { $ref: '#/components/parameters/Debug' },
+              { name: 'limit', in: 'query', required: true, example: 5, schema: { type: 'integer' } },
+            ],
+          },
+        },
+      },
+    })
+    const page = await renderer.render({ operation: { operationId: 'list' }, codeSamples: {} })
+    const full = await renderer.render({ codeSamples: {} })
+    expect(full).toContain('### TraceOption')
+    for (const output of [page, full]) {
+      expect(output).toContain('limit=5')
+      expect(output).not.toMatch(/debug|private-value|ignored|Superseded|Header parameters/)
+    }
+    expect(page).not.toContain('## Schemas')
+  })
+
   it('bounds recursive callbacks on operations with mixed tag visibility', async () => {
     const renderer = await createOpenApiMarkdownRenderer({
       openapi: '3.1.1',
@@ -68,16 +135,31 @@ describe('select-document', () => {
           post: {
             operationId: 'subscribe',
             callbacks: {
-              event: { '{$request.body#/url}': { get: { summary: 'Public event' }, post: callback } },
+              event: {
+                '{$request.body#/url}': {
+                  get: {
+                    summary: 'Public event',
+                    parameters: [
+                      {
+                        name: 'token',
+                        in: 'header',
+                        'x-internal': true,
+                        schema: { $ref: '#/components/schemas/Token' },
+                      },
+                    ],
+                  },
+                  post: callback,
+                },
+              },
             },
           },
         },
       },
-      components: { schemas: { Secret: { type: 'string' } } },
+      components: { schemas: { Secret: { type: 'string' }, Token: { type: 'string' } } },
     })
     const page = await renderer.render({ operation: { operationId: 'subscribe' } })
     expect(page).toContain('Public event')
-    expect(page).not.toContain('Secret')
+    expect(page).not.toMatch(/Secret|Token/)
   })
 
   it('omits hidden operations, webhooks and tags from the contents, the body and every selector', async () => {

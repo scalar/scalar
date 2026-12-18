@@ -1,40 +1,14 @@
+import { getTagKind } from '@scalar/workspace-store/helpers/get-tag-kind'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { TagObject } from '@scalar/workspace-store/schemas/v3.2/strict/tag'
 
 type TagSection = { tag: TagObject; title: string }
 
-/** Match by name so aliases are only used for display. Keep ungrouped tags in document order. */
-const groupedSections = (
-  tags: TagObject[],
-  groups: OpenApiDocument['x-tagGroups'],
-  label: (tag: TagObject) => string,
-  operationTags: () => Set<string>,
-): TagSection[] => {
-  const sections: TagSection[] = []
-  const byName = new Map(tags.map((tag) => [tag.name, tag]))
-  const implicit = groups?.length ? operationTags() : undefined
-  const grouped = new Set<string>()
-  for (const group of groups ?? []) {
-    // The upgrader can already have inserted a navigation tag for this group.
-    if (byName.get(group.name)?.kind === 'nav') {
-      grouped.add(group.name)
-    }
-    const members = group.tags.flatMap((name) => byName.get(name) ?? (implicit?.has(name) ? { name } : []))
-    if (members.length) {
-      sections.push({ tag: { name: group.name }, title: group.name })
-      for (const tag of members) {
-        grouped.add(tag.name)
-        sections.push({ tag, title: `${group.name} › ${label(tag)}` })
-      }
-    }
-  }
-  for (const tag of tags) {
-    if (!grouped.has(tag.name)) {
-      sections.push({ tag, title: label(tag) })
-    }
-  }
-  return sections
-}
+/**
+ * Selectors and parent relationships use the name even when readers see a different label.
+ */
+export const getTagLabel = (tag: TagObject, version: string): string =>
+  tag['x-displayName']?.trim() || (version.startsWith('3.2.') ? (tag.summary ?? tag.name) : tag.name)
 
 /** Keep tag ancestry visible without exceeding Markdown's six heading levels. */
 export const getTagSections = (
@@ -43,15 +17,39 @@ export const getTagSections = (
   groups?: OpenApiDocument['x-tagGroups'],
   operationTags: () => Set<string> = () => new Set(),
 ): TagSection[] => {
-  const nested = /^3\.2\./.test(openapiVersion)
-  const label = (tag: TagObject): string =>
-    tag['x-displayName']?.trim() || (nested ? (tag.summary ?? tag.name) : tag.name)
+  const label = (tag: TagObject): string => getTagLabel(tag, openapiVersion)
+  const isNavigation = (tag: TagObject): boolean => getTagKind({ openapi: openapiVersion }, tag) === 'nav'
   const byName = new Map(tags.map((tag) => [tag.name, tag]))
-  // Duplicate names cannot identify a parent unambiguously. Preserve every declaration.
-  if (!nested || byName.size !== tags.length) {
-    return groupedSections(tags, groups, label, operationTags)
+  const groupedSections = (): TagSection[] => {
+    if (!groups) {
+      return tags.map((tag) => ({ tag, title: label(tag) }))
+    }
+    // Like reference navigation, only group members get sections, including implicit operation tags.
+    const sections: TagSection[] = []
+    const implicit = operationTags()
+    for (const group of groups) {
+      const members = group.tags
+        .flatMap((name) => byName.get(name) ?? (implicit.has(name) ? { name } : []))
+        .filter(isNavigation)
+      if (members.length) {
+        sections.push({ tag: { name: group.name }, title: group.name })
+        for (const tag of members) {
+          sections.push({ tag, title: `${group.name} › ${label(tag)}` })
+        }
+      }
+    }
+    return sections
   }
 
+  // Duplicate names cannot identify a parent unambiguously. Preserve every declaration.
+  if (!openapiVersion.startsWith('3.2.') || byName.size !== tags.length) {
+    return groupedSections()
+  }
+
+  const navigationParent = (tag: TagObject): TagObject | undefined => {
+    const parent = tag.parent === undefined ? undefined : byName.get(tag.parent)
+    return parent && isNavigation(tag) && isNavigation(parent) ? parent : undefined
+  }
   const titles = new Map<string, string>()
   const parents = new Map<string, string>()
   const invalid = new Set<string>()
@@ -74,7 +72,7 @@ export const getTagSections = (
       }
       seen.add(current.name)
       chain.push(current)
-      const parent = current.parent === undefined ? undefined : byName.get(current.parent)
+      const parent = navigationParent(current)
       if (parent) {
         pending.push(parent)
       }
@@ -83,16 +81,17 @@ export const getTagSections = (
       if (titles.has(current.name)) {
         continue
       }
-      const parentTitle = current.parent === undefined ? undefined : titles.get(current.parent)
+      const parent = navigationParent(current)
+      const parentTitle = parent && titles.get(parent.name)
       titles.set(current.name, parentTitle === undefined ? label(current) : `${parentTitle} › ${label(current)}`)
-      if (parentTitle !== undefined && current.parent !== undefined) {
-        parents.set(current.name, current.parent)
+      if (parent && parentTitle !== undefined) {
+        parents.set(current.name, parent.name)
       }
     }
   }
 
-  if (!parents.size && groups?.length) {
-    return groupedSections(tags, groups, label, operationTags)
+  if (!parents.size && groups) {
+    return groupedSections()
   }
   const children = new Map<string, TagObject[]>()
   const roots: TagObject[] = []

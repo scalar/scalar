@@ -13,7 +13,6 @@ import { type NodeInput, getResolvedRef } from '@scalar/workspace-store/helpers/
 import { getOperationExamples } from '@scalar/workspace-store/helpers/operation-examples'
 import {
   type SecuritySchemeObjectSecret,
-  combineParams,
   filterSelectedSecurity,
   getOperationServerScope,
   mergeSecurity,
@@ -33,7 +32,7 @@ import type { Heading, RootContent } from 'mdast'
 import { heading, paragraph, strong, text } from './markdown-nodes'
 import { resolveMediaType } from './render-operation-details'
 import { visibleRequirements } from './render-security'
-import type { CodeSampleOptions } from './select-document'
+import { type CodeSampleOptions, visibleParameters } from './select-document'
 
 type Settings = NonNullable<CodeSampleOptions['codeSamples']>
 
@@ -294,7 +293,7 @@ export const renderCodeSamples = (
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
   const request = {
     ...operation,
-    parameters: combineParams(pathItem.parameters, operation.parameters)?.map((parameter) =>
+    parameters: visibleParameters(pathItem.parameters, operation.parameters).map((parameter) =>
       resolveSampleContent(parameter, openapiVersion),
     ),
     requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),

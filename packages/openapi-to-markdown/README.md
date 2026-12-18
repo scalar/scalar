@@ -174,18 +174,25 @@ Schema normalization and description parsing are cached within each renderer. Re
 schema expansion still tracks ancestors and stops at a depth of ten. Output may use tighter
 list spacing and normalized Markdown escaping compared with earlier versions.
 
-Markdown omits operations, webhooks, tags, security schemes and OAuth flows marked
-`x-scalar-ignore` or `x-internal`. Direct selectors treat hidden entries as missing.
-An operation shared with a visible tag still appears under that tag.
+Markdown omits operations, webhooks, tags, parameters, security schemes and OAuth
+flows marked `x-scalar-ignore` or `x-internal`. An operation shared with a visible
+tag still appears under that tag. Generated requests omit hidden parameters after
+applying operation overrides.
 
-Tag headings use `x-displayName`, then an OpenAPI 3.2 `summary`, then `name`.
-Full exports use `x-tagGroups` when there is no valid OpenAPI 3.2 parent relationship.
+Hidden component schemas have no entry in the contents, schema section or link
+destination. Direct selectors treat hidden entries as missing. A public operation
+or model can still describe a hidden schema inline when it references that schema.
+
+Tag headings and operation metadata use `x-displayName`, then an OpenAPI 3.2
+`summary`, then `name`. Tag selectors and parent relationships use `name`.
+Selecting one tag exports only that tag and its directly tagged operations.
+
+Full exports use `x-tagGroups` unless an OpenAPI 3.2 navigation tag has a valid
+parent. When groups apply, only group members get tag sections. Ungrouped tags
+remain selectable and their public operations still appear in the export.
 Nested tags appear parent-first with breadcrumb headings such as
-`### Accounts › Billing › Invoices`. Every tag uses the same heading level, including
-deeply nested tags. Parent relationships use tag names, while breadcrumb labels use
-summaries when available. Missing parents and circular relationships fall back to flat
-headings. Tag selectors and operation tag metadata continue to use `name`; selecting
-one tag still exports only that tag and its directly tagged operations.
+`### Accounts › Billing › Invoices`. Every tag uses the same heading level.
+Missing parents and circular relationships do not create nesting.
 
 Each operation shows the code samples its description ships with (`x-codeSamples`,
 `x-scalar-examples`, `x-stainless-snippets` and the ReadMe and Stainless formats), the
@@ -355,7 +362,7 @@ stubs. Authored examples are not capped in size. Inline schema content and autho
 text also remain proportional to the source; this mode bounds traversal across
 shared references, not the byte size of arbitrary authored content. Root
 composition branches that contain references link to those schemas rather than
-flattening their constraints. Full-document exports still include every model
+flattening their constraints. Full-document exports still include every visible model
 section; use a page selector for individual exports.
 
 ## Browser playground

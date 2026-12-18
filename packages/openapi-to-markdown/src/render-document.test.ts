@@ -82,7 +82,7 @@ describe('render-document', () => {
       expect(output.slice(output.indexOf('## Tags'), output.indexOf('## Operations'))).toBe(
         '## Tags\n\n### Account Updates\n\nSelected metadata.\n\n',
       )
-      expect(output.match(/^- \*\*Tags:\*\*.*$/gm)).toStrictEqual(['- **Tags:** account-updates'])
+      expect(output.match(/^- \*\*Tags:\*\*.*$/gm)).toStrictEqual(['- **Tags:** Account Updates'])
       expect(output.includes('Unrelated metadata.')).toBe(false)
       expect(output.includes('`/other`')).toBe(false)
     }
@@ -356,6 +356,7 @@ describe('render-document', () => {
       info: { title: 'API', version: '1' },
       tags: [
         { name: 'users', 'x-displayName': 'People' },
+        { name: 'misc', description: 'Outside the groups' },
         { name: 'private', 'x-internal': true },
       ],
       'x-tagGroups': [{ name: 'Accounts', tags: ['private', 'users', 'teams'] }],
@@ -368,11 +369,16 @@ describe('render-document', () => {
         '### Accounts › teams',
         '### List accounts',
       ])
-      expect(markdown).not.toContain('private')
+      expect(markdown).not.toMatch(/private|Outside the groups/)
+      expect(markdown.match(/^- \*\*Tags:\*\*.*$/gm)).toStrictEqual(['- **Tags:** People, teams'])
     }
     const page = await createMarkdownFromOpenApi(document, { tag: 'users' })
     expect(page).toContain('### People')
     expect(page).not.toContain('Accounts ›')
+    expect(page).toContain('**Tags:** People')
+    const operation = await createMarkdownFromOpenApi(document, { operation: { path: '/users', method: 'get' } })
+    expect(operation).toContain('**Tags:** People, teams')
+    expect(await createMarkdownFromOpenApi(document, { tag: 'misc' })).toContain('Outside the groups')
   })
 
   it('renders webhooks section', async () => {

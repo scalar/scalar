@@ -41,11 +41,13 @@ describe('render-tags', () => {
       'orders › items',
     ])
     tags[0]!.parent = 'items'
-    expect(getTagSections(tags, '3.2.0', groups).map(({ title }) => title)).toStrictEqual([
-      'Shop',
-      'Shop › items',
-      'orders',
-    ])
+    expect(getTagSections(tags, '3.2.0', groups).map(({ title }) => title)).toStrictEqual(['Shop', 'Shop › items'])
+  })
+
+  it('keeps groups when only a badge has a parent', () => {
+    const tags = [{ name: 'orders' }, { name: 'new', kind: 'badge', parent: 'orders' }]
+    const groups = [{ name: 'Shop', tags: ['orders'] }]
+    expect(getTagSections(tags, '3.2.1', groups).map(({ title }) => title)).toStrictEqual(['Shop', 'Shop › orders'])
   })
 
   it('preserves ambiguous duplicate declarations', () => {
