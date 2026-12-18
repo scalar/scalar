@@ -914,7 +914,7 @@ to override individual labels.
 
 **Type:** `boolean`
 
-Set to `true` to hide the ChatGPT, Claude, Perplexity, Grok, and Cursor AI links in each operation’s **Open in** menu in the modern layout. The menu still offers MCP installation when [MCP](#mcp) is enabled with a URL. Otherwise, the menu is hidden.
+Set to `true` to hide the ChatGPT, Claude, Perplexity, Grok, and Cursor AI links in each operation’s **Open in** menu in the modern layout. If [MCP](#mcp) is enabled with a URL, the button changes to **Connect MCP** and offers installation in Cursor and VS Code. Otherwise, the menu is hidden.
 
 **Default:** `false`
 
@@ -929,7 +929,7 @@ Set to `true` to hide the ChatGPT, Claude, Perplexity, Grok, and Cursor AI links
 | .NET | Call `options.HideOpenInAiLinks()` or set `options.HideOpenInAiLinks = true`. |
 | Spring Boot Web MVC and WebFlux | Set `scalar.hide-open-in-ai-links=true`. |
 | FastAPI and Django Ninja | Pass `hide_open_in_ai_links=True`. |
-| Rust | Set `ApiReferenceConfiguration::hide_open_in_ai_links` to `Some(true)` or pass `"hideOpenInAiLinks": true` in JSON. |
+| Rust | Pass `"hideOpenInAiLinks": true` in the JSON configuration. |
 | Docker | Set `"hideOpenInAiLinks": true` in `API_REFERENCE_CONFIG`. |
 
 ### hideSearch
@@ -1134,7 +1134,7 @@ Related: [MCP guide](guides/agent/mcp.md)
 - **url** — URL of the MCP server.
 - **disabled** — Optional. When `true`, disables the MCP integration.
 
-With a `url`, each operation in the modern layout also offers the server in its row of actions: a button copies the URL, and the **Open in** menu installs the server in Cursor or VS Code.
+With a `url`, each operation in the modern layout also offers the server in its row of actions: a button copies the URL, and a menu offers installation in Cursor or VS Code. The menu is labeled **Connect MCP** when no AI links are available and **Open in** otherwise.
 
 ```javascript
 {

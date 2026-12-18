@@ -88,6 +88,14 @@ describe('api-reference-configuration', () => {
   })
 
   it.each([
+    [{}, false],
+    [{ hideOpenInAiLinks: true }, true],
+    [{ hideOpenInAiLinks: false }, false],
+  ])('preserves AI link visibility for %j', (config, expected) => {
+    expect(apiReferenceConfigurationSchema.parse(config).hideOpenInAiLinks).toBe(expected)
+  })
+
+  it.each([
     [{}, true],
     [{ expandAllParameters: true }, true],
     [{ expandAllParameters: false }, false],

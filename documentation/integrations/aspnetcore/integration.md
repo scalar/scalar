@@ -681,6 +681,16 @@ options.WithLocalization(new ScalarLocalizationOptions
 
 Overrides merge with the selected locale and English fallback. Embedded client overrides go under `apiClient`. This translates interface labels, not the content of your API description. See [Localization](../../localization.md) for supported locales and translation keys.
 
+### Hide third-party AI links
+
+By default, the **Open in** menu can open an operation in a third-party AI app. To hide those links, call `HideOpenInAiLinks()` or set `options.HideOpenInAiLinks = true`.
+
+```csharp
+app.MapScalarApiReference(options => options.HideOpenInAiLinks());
+```
+
+With [MCP](../../configuration.md#mcp) configured, the menu still offers installation in Cursor and VS Code. Otherwise, the menu disappears. This option leaves [Agent](#agent) available.
+
 ### Specification Extensions
 
 Display selected extension keys on operations, parameters, response headers, and schema fields:

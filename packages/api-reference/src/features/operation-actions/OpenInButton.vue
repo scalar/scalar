@@ -127,6 +127,7 @@ const mcpServer = computed<McpServer | undefined>(() =>
     : undefined,
 )
 
+/** An app needs either a prompt from the host or a public URL for the document. */
 const hasAiLinks = computed<boolean>(
   () => !hideAiLinks && Boolean(prompt || documentUrl.value),
 )
@@ -290,7 +291,7 @@ const openDropdown = async (
         aria-hidden="true"
         class="operation-open-in-stack">
         <span
-          v-for="(icon, index) in hideAiLinks ? MCP_STACK_ICONS : STACK_ICONS"
+          v-for="(icon, index) in hasAiLinks ? STACK_ICONS : MCP_STACK_ICONS"
           :key="index"
           class="operation-open-in-stack-icon">
           <component
@@ -299,7 +300,9 @@ const openDropdown = async (
         </span>
       </span>
       <span class="operation-open-in-label">
-        {{ translate('actions.openIn') }}
+        {{
+          hasAiLinks ? translate('actions.openIn') : translate('mcp.connect')
+        }}
       </span>
       <ScalarIconCaretDown class="operation-open-in-caret" />
     </ScalarButton>
@@ -371,7 +374,7 @@ const openDropdown = async (
 <style scoped>
 /*
  * The button borrows the look of the page actions in the sticky header of Scalar Docs: no border,
- * three marks in overlapping circles, then the label and a caret.
+ * app icons in overlapping circles, then the label and a caret.
  *
  * Two classes on purpose. ScalarButton sets its padding and background with utilities, and those
  * are nested in `.scalar-app`, so a single class would tie with them and the order of the style

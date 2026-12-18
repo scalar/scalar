@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 pub mod config;
-pub use config::{AgentOptions, ApiReferenceConfiguration, Source};
+pub use config::{AgentOptions, Source};
 
 /// Embedded UI assets
 #[derive(RustEmbed)]
@@ -423,7 +423,7 @@ mod tests {
     use crate::{
         get_asset, get_asset_with_mime, get_mime_type, render_scalar, scalar_html,
         scalar_html_default, scalar_html_from_json, scalar_html_from_json_default, AgentOptions,
-        ApiReferenceConfiguration, Source,
+        Source,
     };
     use serde_json::json;
 
@@ -436,31 +436,6 @@ mod tests {
             .unwrap()
             .0;
         serde_json::from_str(script.trim().strip_suffix(')').unwrap()).unwrap()
-    }
-
-    #[test]
-    fn embeds_ai_link_visibility_from_typed_configuration() {
-        let config = ApiReferenceConfiguration {
-            url: Some("/openapi.json".into()),
-            ..Default::default()
-        };
-        let html = scalar_html_default(&json!(config));
-        assert_eq!(
-            embedded_configuration(&html),
-            json!({ "url": "/openapi.json" })
-        );
-
-        for hidden in [false, true] {
-            let config = ApiReferenceConfiguration {
-                hide_open_in_ai_links: Some(hidden),
-                ..config.clone()
-            };
-            let html = scalar_html_default(&json!(config));
-            assert_eq!(
-                embedded_configuration(&html),
-                json!({ "url": "/openapi.json", "hideOpenInAiLinks": hidden })
-            );
-        }
     }
 
     #[test]

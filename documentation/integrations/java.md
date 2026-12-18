@@ -162,6 +162,7 @@ These options work in both WebMVC and WebFlux. Omitted values use the frontend d
 | Spring property | Values |
 | --- | --- |
 | `scalar.show-badges-in-sidebar` | Show `x-badges` next to sidebar titles (default: `false`) |
+| `scalar.hide-open-in-ai-links` | Hide third-party AI links in each operation’s **Open in** menu while keeping configured MCP installation links (default `false`) |
 | `scalar.hide-model-names` | `true` or `false` |
 | `scalar.schema-keyboard-nav` | `true` or `false` |
 | `scalar.expand-all-parameters` | `true` or `false` |
@@ -376,6 +377,9 @@ scalar.hideModels=false
 
 # Hide test request button (default: false)
 scalar.hideTestRequestButton=false
+
+# Hide third-party AI links in the Open in menu (default: false)
+scalar.hideOpenInAiLinks=false
 
 # Dark mode (default: false)
 scalar.darkMode=true

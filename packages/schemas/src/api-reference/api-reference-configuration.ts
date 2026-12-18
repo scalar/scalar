@@ -96,7 +96,8 @@ export const apiReferenceConfigurationSchema = intersection([
       default: false,
       typeComment: 'Whether to show the "Test Request" button',
     }),
-    hideOpenInAiLinks: optional(boolean(), {
+    hideOpenInAiLinks: boolean({
+      default: false,
       typeComment: 'Hide third-party AI links in the operation’s Open in menu.',
     }),
     hideSearch: boolean({

@@ -4,4 +4,4 @@
 '@scalar/types': minor
 ---
 
-Add `hideOpenInAiLinks` to hide third-party AI links in the API Reference operation menu. The menu still offers MCP installation when an MCP server is configured.
+Add `hideOpenInAiLinks` to hide third-party AI links in the API Reference operation menu. When only MCP installation is available, the button reads **Connect MCP** and shows the Cursor and VS Code icons.

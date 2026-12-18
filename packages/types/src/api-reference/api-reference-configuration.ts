@@ -124,6 +124,11 @@ export const apiReferenceConfigurationSchema = baseConfigurationSchema.extend({
    */
   hideTestRequestButton: z.boolean().optional().default(false).catch(false),
   /**
+   * Hide third-party AI links in the operation’s Open in menu.
+   * @default false
+   */
+  hideOpenInAiLinks: z.boolean().optional().default(false).catch(false),
+  /**
    * Whether to show the sidebar search bar
    * @default false
    */

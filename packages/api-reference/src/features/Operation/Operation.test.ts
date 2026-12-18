@@ -898,7 +898,7 @@ describe('Operation', () => {
       })
       await flushPromises()
 
-      expect(actionNames(wrapper.element)).toStrictEqual(['Open in', 'Copy MCP URL', 'Copy as Markdown'])
+      expect(actionNames(wrapper.element)).toStrictEqual(['Connect MCP', 'Copy MCP URL', 'Copy as Markdown'])
     })
 
     it('creates no Open in when there is no source and no MCP server to offer', () => {
