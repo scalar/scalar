@@ -1880,6 +1880,36 @@ describe('upgradeFromTwoToThree', () => {
     ])
   })
 
+  it('keeps the order of response headers', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/planets': {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: {
+                  'X-Rate-Limit': { type: 'integer' },
+                  'X-Rate-Limit-Remaining': { type: 'integer' },
+                  'X-Rate-Limit-Reset': { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    const response = result.paths?.['/planets']?.get?.responses?.['200'] as OpenAPIV3.ResponseObject
+
+    expect(Object.keys(response.headers ?? {})).toStrictEqual([
+      'X-Rate-Limit',
+      'X-Rate-Limit-Remaining',
+      'X-Rate-Limit-Reset',
+    ])
+  })
+
   it('transform header parameter collectionFormat to new serialization keywords', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',
