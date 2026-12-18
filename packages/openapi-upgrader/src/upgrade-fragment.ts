@@ -7,6 +7,7 @@ import type { UnknownObject } from '@scalar/types/utils'
 import { setOwn } from '@/helpers/set-own'
 
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
+import { getRootSchemes, migrateOperationSchemes } from './2.0-to-3.0/migrate-operation-schemes'
 import { getSchemaMediaTypes, resolveDeclaredMediaTypes } from './2.0-to-3.0/resolve-declared-media-types'
 import {
   type ResolveReferencePath,
@@ -120,6 +121,8 @@ export const upgradeFragment = async (
   const v2 = options.from === '2.0'
   const source = structuredClone(input)
   const sourceDocument = v2 && options.kind === 'document' && isObject(source) ? source : undefined
+  /** Where the root servers point, for operations that override the 2.0 schemes */
+  let operationServerLocation: Parameters<typeof migrateOperationSchemes>[1] = { schemes: [] }
   const defaultConsumes = resolveDeclaredMediaTypes(options.consumes)
   const defaultProduces = resolveDeclaredMediaTypes(options.produces)
   const globalProduces = resolveDeclaredMediaTypes(sourceDocument?.produces, defaultProduces)
@@ -276,6 +279,13 @@ export const upgradeFragment = async (
         isHttpsRetrievalUrl(options.sourceUrl)
       ) {
         metadata.schemes = ['https']
+      }
+      if (v2) {
+        operationServerLocation = {
+          host: metadata.host,
+          basePath: metadata.basePath,
+          schemes: getRootSchemes(metadata.schemes),
+        }
       }
       result = v2 ? upgradeFromTwoToThree(metadata) : result
       result.openapi = '3.1.1'
@@ -527,6 +537,9 @@ export const upgradeFragment = async (
       }
       delete result.consumes
       delete result.produces
+      if (v2) {
+        migrateOperationSchemes(result, operationServerLocation)
+      }
       return result
     }
     if (kind === 'schema') {

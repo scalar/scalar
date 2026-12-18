@@ -12,6 +12,7 @@ import { setOwn } from '@/helpers/set-own'
 import { traverse } from '@/helpers/traverse'
 
 import { migrateDiscriminatorMappings } from './migrate-discriminator-mappings'
+import { getRootSchemes, migrateOperationSchemes } from './migrate-operation-schemes'
 import { DEFAULT_MEDIA_TYPE, getSchemaMediaTypes, resolveDeclaredMediaTypes } from './resolve-declared-media-types'
 
 type XExampleExtensions = {
@@ -223,20 +224,23 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
   }
 
   // Servers
-  if (document.host) {
-    const schemes = Array.isArray(document.schemes) && document.schemes?.length ? document.schemes : ['http']
+  // Operations can override the root schemes, so keep where the root servers point
+  const serverLocation = { host: document.host, basePath: document.basePath, schemes: getRootSchemes(document.schemes) }
 
-    document.servers = schemes.map((scheme: string[]) => ({
+  if (document.host) {
+    document.servers = serverLocation.schemes.map((scheme) => ({
       url: `${scheme}://${document.host}${document.basePath ?? ''}`,
     }))
 
     delete document.basePath
-    delete document.schemes
     delete document.host
   } else if (document.basePath) {
     document.servers = [{ url: document.basePath }]
     delete document.basePath
   }
+
+  // The servers carry the schemes; without a host OpenAPI 3.x has nowhere to keep them
+  delete document.schemes
 
   // Schemas
   if (document.definitions) {
@@ -478,6 +482,8 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
             }
 
             delete operationItem.consumes
+
+            migrateOperationSchemes(operationItem, serverLocation)
 
             // Responses
             if (operationItem.responses) {

@@ -96,6 +96,87 @@ describe('upgradeFromTwoToThree', () => {
     expect(result.host).toBeUndefined()
   })
 
+  it('removes schemes when there is no host to build a server URL from', () => {
+    const withBasePath: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      basePath: '/v2',
+      schemes: ['https'],
+    })
+    const withoutBasePath: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      schemes: ['https'],
+      paths: {},
+    })
+
+    expect(withBasePath.servers).toStrictEqual([{ url: '/v2' }])
+    expect(withBasePath.schemes).toBeUndefined()
+    expect(withoutBasePath.servers).toBeUndefined()
+    expect(withoutBasePath.schemes).toBeUndefined()
+  })
+
+  it('upgrades operation schemes that differ from the root to operation servers', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      host: 'api.example.com',
+      basePath: '/v1',
+      schemes: ['https'],
+      paths: {
+        '/events': {
+          get: {
+            schemes: ['ws', 'wss'],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    })
+
+    expect(result.servers).toStrictEqual([{ url: 'https://api.example.com/v1' }])
+    expect(result.paths?.['/events']?.get).toStrictEqual({
+      servers: [{ url: 'ws://api.example.com/v1' }, { url: 'wss://api.example.com/v1' }],
+      responses: { '200': { description: 'OK' } },
+    })
+  })
+
+  it('removes operation schemes that match the root schemes', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      host: 'api.example.com',
+      paths: {
+        '/planets': {
+          get: {
+            // The root has no schemes, so its servers use HTTP
+            schemes: ['http'],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    })
+
+    expect(result.servers).toStrictEqual([{ url: 'http://api.example.com' }])
+    expect(result.paths?.['/planets']?.get).toStrictEqual({
+      responses: { '200': { description: 'OK' } },
+    })
+  })
+
+  it('removes operation schemes when there is no host', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      basePath: '/v1',
+      paths: {
+        '/planets': {
+          get: {
+            schemes: ['wss'],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    })
+
+    expect(result.paths?.['/planets']?.get).toStrictEqual({
+      responses: { '200': { description: 'OK' } },
+    })
+  })
+
   it('moves definitions to components', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',
