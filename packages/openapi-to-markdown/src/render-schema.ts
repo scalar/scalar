@@ -42,6 +42,9 @@ export type SchemaView = EnumDisplay & {
   required: ReadonlySet<string>
   items?: MarkdownSchema
   prefixItems?: MarkdownSchema[]
+  contains?: MarkdownSchema
+  minContains?: number
+  maxContains?: number
   minItems?: number
   maxItems?: number
   uniqueItems?: boolean
@@ -154,11 +157,14 @@ const structuralKeywords = new Set([
   'required',
   'items',
   'prefixItems',
+  'contains',
   'additionalProperties',
   'discriminator',
   'minItems',
   'maxItems',
   'uniqueItems',
+  'minContains',
+  'maxContains',
 ])
 
 /** Link bookkeeping that is not a sibling keyword of a reference. */
@@ -197,6 +203,7 @@ const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): s
     view.not !== undefined ||
     view.items !== undefined ||
     Boolean(view.prefixItems?.length) ||
+    view.contains !== undefined ||
     view.additionalProperties !== undefined
   // Leaf schemas are as short as a reference to them, so they stay in place.
   return structured ? getReferenceName(ref) : undefined
@@ -491,6 +498,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           (!value.properties.length &&
             value.items === undefined &&
             !value.prefixItems?.length &&
+            value.contains === undefined &&
             (value.additionalProperties === undefined || typeof value.additionalProperties === 'boolean') &&
             !value.allOf?.length &&
             !value.anyOf?.length &&
@@ -529,6 +537,8 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     'minItems',
     'maxItems',
     'uniqueItems',
+    'minContains',
+    'maxContains',
   ] as const
   /** The declared types, or the types implied by `const`, `enum`, properties or items. */
   const getTypes = (value: SchemaView): string[] => {
@@ -544,7 +554,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     if (value.properties.length || isObject(value.additionalProperties)) {
       return ['object']
     }
-    if (value.items !== undefined || value.prefixItems?.length) {
+    if (value.items !== undefined || value.prefixItems?.length || value.contains !== undefined) {
       return ['array']
     }
     return []
@@ -647,6 +657,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
       let complete =
         !value.properties.length &&
         !value.prefixItems?.length &&
+        value.contains === undefined &&
         !isObject(value.additionalProperties) &&
         value.not === undefined &&
         !value.discriminator &&
@@ -670,8 +681,13 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
         }
       }
       for (const type of types) {
-        // A tuple lists its positions below, so its label stays `array`.
-        if (type !== 'array' || value.items === undefined || value.prefixItems?.length) {
+        // A tuple lists its positions below, and `contains` its own section, so the label stays `array`.
+        if (
+          type !== 'array' ||
+          value.items === undefined ||
+          value.prefixItems?.length ||
+          value.contains !== undefined
+        ) {
           alternatives.push([inlineCode(type)])
           continue
         }
@@ -1147,6 +1163,12 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
           ...render(value.items, depth + 1, childAncestors, { multipart: itemMultipart }),
         )
       }
+      if (value.contains !== undefined && (value.type === undefined || [value.type].flat().includes('array'))) {
+        nodes.push(
+          paragraph(strong(text('Contains:'))),
+          ...render(value.contains, depth + 1, childAncestors, { multipart: itemMultipart }),
+        )
+      }
       if (isObject(value.additionalProperties)) {
         nodes.push(
           paragraph(strong(text('Additional properties:'))),
@@ -1177,6 +1199,7 @@ export const createSchemaRenderer = ({ maxNodes = MAX_NODES }: SchemaRendererOpt
     /** Keywords whose values are schemas, and whether each holds a list or a map of them. */
     const schemaKeywords: Record<string, 'one' | 'list' | 'map'> = {
       items: 'one',
+      contains: 'one',
       additionalProperties: 'one',
       not: 'one',
       prefixItems: 'list',
