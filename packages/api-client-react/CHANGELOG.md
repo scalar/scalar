@@ -1,5 +1,9 @@
 # @scalar/api-client-react
 
+## 2.0.83
+
+No changes in this release.
+
 ## 2.0.82
 
 No changes in this release.

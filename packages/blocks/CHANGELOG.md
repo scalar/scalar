@@ -1,5 +1,12 @@
 # @scalar/blocks
 
+## 0.14.1
+
+### Patch Changes
+
+- [#11539](https://github.com/scalar/scalar/pull/11539): Defer copying reference targets until generated request and response examples actually read them.
+- [#11564](https://github.com/scalar/scalar/pull/11564): feat: show the selected request body example's description in the request card, and collapse request and response descriptions to one line
+
 ## 0.14.0
 
 ### Minor Changes

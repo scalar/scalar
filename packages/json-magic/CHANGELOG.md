@@ -1,5 +1,11 @@
 # @scalar/json-magic
 
+## 0.24.7
+
+### Patch Changes
+
+- [#11552](https://github.com/scalar/scalar/pull/11552): Validate object update paths before applying changes so malformed segments leave the target unchanged.
+
 ## 0.24.6
 
 No changes in this release.
