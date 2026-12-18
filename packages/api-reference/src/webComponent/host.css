@@ -1,0 +1,33 @@
+/*
+ * Start the reference from the browser's text defaults instead of the host page's.
+ *
+ * Inherited properties cross the shadow boundary, so a host with `text-align: center` or a smaller
+ * root font size would otherwise restyle the reference. `medium` keeps the reader's default font size.
+ *
+ * Custom properties are left alone. Visibility, pointer events, cursor and direction keep inheriting
+ * on purpose: a host that hides or disables the area around the element expects the reference to follow.
+ *
+ * Rules on the element from the host page take precedence over `:host`, so a page can opt back in,
+ * for example with `scalar-api-reference { font-size: inherit; }`.
+ */
+:host {
+  display: block;
+  font-size: medium;
+  font-style: normal;
+  font-variant: normal;
+  font-weight: normal;
+  font-stretch: normal;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  line-height: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+}

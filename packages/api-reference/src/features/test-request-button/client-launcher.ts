@@ -4,6 +4,8 @@ import { startViewTransition, supportsViewTransitions } from '@scalar/helpers/do
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { type Ref, nextTick, shallowRef, watch } from 'vue'
 
+import { focusDialogOpener } from '@/helpers/focus-dialog-opener'
+
 /*
  * The Test Request buttons and the request bar they sit in belong to the operation renderer in
  * @scalar/blocks, which defines what a launcher is (see `client-launcher.ts` there). This file is the
@@ -381,6 +383,8 @@ export const createClientLauncher = ({
       origin,
       originId,
       open: (payload, element = null): void => {
+        focusDialogOpener(element)
+
         const emit = (): void => eventBus.emit('ui:open:client-modal', payload)
 
         if (isReady()) {

@@ -15,6 +15,7 @@ const PATHS = [
   '@scalar/api-reference@latest/dist/browser/standalone.js',
   '@scalar/api-reference/esm.js',
   '@scalar/api-reference/dist/browser/standalone.esm.js',
+  '@scalar/api-reference/dist/webComponent/component.js',
 ]
 
 /** Fake npm range lookups, with optional delays or changes to the latest tag. */

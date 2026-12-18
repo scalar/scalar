@@ -23,6 +23,7 @@ const paths = [
   `${pkg}@latest/dist/browser/standalone.js`,
   `${pkg}/esm.js`,
   `${pkg}/dist/browser/standalone.esm.js`,
+  `${pkg}/dist/webComponent/component.js`,
 ]
 const cdnOrigin = process.env.CDN_ORIGIN ?? 'https://cdn.jsdelivr.net'
 const purgeOrigin = process.env.PURGE_ORIGIN ?? 'https://purge.jsdelivr.net'

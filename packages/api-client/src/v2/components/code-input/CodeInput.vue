@@ -552,7 +552,7 @@ defineExpose({
     :id="componentId"
     v-bind="$attrs"
     ref="codeMirrorRef"
-    class="group/input group-[.alert]:outline-orange group-[.error]:outline-red font-code peer relative w-full overflow-hidden text-xs leading-[1.44] whitespace-nowrap -outline-offset-1 has-[:focus-visible]:rounded-[4px] has-[:focus-visible]:outline"
+    class="code-input group/input group-[.alert]:outline-orange group-[.error]:outline-red font-code peer relative w-full overflow-hidden text-xs leading-[1.44] whitespace-nowrap -outline-offset-1 has-[:focus-visible]:rounded-[4px] has-[:focus-visible]:outline"
     :class="{
       'line-wrapping has-[:focus-visible]:bg-b-1 has-[:focus-visible]:absolute has-[:focus-visible]:z-1':
         lineWrapping,
@@ -740,6 +740,15 @@ defineExpose({
 }
 </style>
 <style>
+/* CodeMirror's adopted stylesheet comes later in a shadow root. Give only the
+   conflicting rules more specificity there so page-level editors keep their overrides. */
+:host .code-input .cm-editor.cm-focused {
+  outline: none;
+}
+:host .code-input .cm-content {
+  padding: 8px 0;
+}
+
 .cm-pill {
   color: var(--scalar-color-1) !important;
   padding: 0px 9px;
