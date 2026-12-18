@@ -68,6 +68,31 @@ describe('render-operation', () => {
     expect(page.split('\n')[0]).toBe(`# ${title}`)
   })
 
+  it('places schema badges around parameter names and flags for schema and content parameters', async () => {
+    const markdown = await createMarkdownFromOpenApi({
+      openapi: '3.2.0',
+      info: { title: 'Search', version: '1' },
+      paths: {
+        '/search': {
+          get: {
+            parameters: [
+              { name: 'term', in: 'query', required: true, schema: { $ref: '#/components/schemas/Term' } },
+              {
+                name: 'filter',
+                in: 'query',
+                content: { 'application/json': { schema: { type: 'object', 'x-badges': [{ name: 'Preview' }] } } },
+              },
+            ],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+      components: { schemas: { Term: { type: 'string', 'x-badges': [{ name: 'New', position: 'before' }] } } },
+    })
+    expect(markdown).toContain('`New` **`term` (required)**: `string`')
+    expect(markdown).toContain('**`filter`** `Preview`')
+  })
+
   it.each(['inline', 'reference'])('renders the schema for each item in a streaming request (%s)', async (source) => {
     const stream = { itemSchema: { type: 'object', properties: { eventId: { type: 'string' } } } }
     const markdown = await createMarkdownFromOpenApi({

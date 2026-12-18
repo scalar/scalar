@@ -75,6 +75,7 @@ export type SchemaView = EnumDisplay & {
   minProperties?: number
   maxProperties?: number
   additionalProperties?: MarkdownSchema
+  propertyNames?: MarkdownSchema
   patternProperties: [string, MarkdownSchema][]
   'x-additionalPropertiesName'?: string
   'x-badges'?: SchemaObject['x-badges']
@@ -180,6 +181,7 @@ const structuralKeywords = new Set([
   'prefixItems',
   'contains',
   'additionalProperties',
+  'propertyNames',
   'patternProperties',
   'discriminator',
   'minItems',
@@ -335,7 +337,16 @@ const resolveMarkdownSchema = (
 }
 
 /** Annotations that a wrapper schema contributes on top of the schema it wraps. */
-const annotationKeys = ['title', 'description', 'default', 'readOnly', 'writeOnly', 'deprecated'] as const
+const annotationKeys = [
+  'title',
+  'description',
+  'default',
+  'readOnly',
+  'writeOnly',
+  'deprecated',
+  'x-badges',
+  'x-additionalPropertiesName',
+] as const
 
 /** Only annotation-only wrappers can be replaced without losing independent constraints. */
 const wrapperKeys = new Set<string>([
@@ -598,6 +609,16 @@ export const createSchemaRenderer = ({
     }
     return result
   }
+  const getPropertyNamesTitle = ({ propertyNames }: SchemaView): string | undefined => {
+    const title =
+      modernOpenApi && propertyNames && typeof propertyNames === 'object' ? view(propertyNames).title : undefined
+    return typeof title === 'string' ? title.trim() : undefined
+  }
+  // Keep unrestricted maps compact unless their author supplied a key label.
+  const hasMapEntries = (value: SchemaView): boolean =>
+    isObject(value.additionalProperties) ||
+    (value.additionalProperties === true && Boolean(getPropertyNamesTitle(value)))
+
   const primitives = new WeakMap<object, boolean>()
   /** Primitives, enums, consts and aliases of them, whose whole definition fits on one line. */
   const isPrimitive = (input: MarkdownSchema): boolean => {
@@ -620,7 +641,7 @@ export const createSchemaRenderer = ({
             value.items === undefined &&
             !value.prefixItems?.length &&
             value.contains === undefined &&
-            (value.additionalProperties === undefined || typeof value.additionalProperties === 'boolean') &&
+            !hasMapEntries(value) &&
             !value.patternProperties.length &&
             !value.allOf?.length &&
             !value.anyOf?.length &&
@@ -673,7 +694,7 @@ export const createSchemaRenderer = ({
     if (value.enum?.length) {
       return [...new Set(value.enum.map(getJsonType))]
     }
-    if (value.properties.length || isObject(value.additionalProperties) || value.patternProperties.length) {
+    if (value.properties.length || hasMapEntries(value) || value.patternProperties.length) {
       return ['object']
     }
     if (value.items !== undefined || value.prefixItems?.length || value.contains !== undefined) {
@@ -784,7 +805,7 @@ export const createSchemaRenderer = ({
         !value.properties.length &&
         !value.prefixItems?.length &&
         value.contains === undefined &&
-        !isObject(value.additionalProperties) &&
+        !hasMapEntries(value) &&
         !value.patternProperties.length &&
         value.not === undefined &&
         !value.discriminator &&
@@ -1266,7 +1287,7 @@ export const createSchemaRenderer = ({
           childItem(
             withBadges(
               strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : [])),
-              getOwnView(schema)['x-badges'],
+              view(schema),
             ),
             schema,
             multipart?.encodedParts?.has(name) ? { part: 'property' } : undefined,
@@ -1308,21 +1329,23 @@ export const createSchemaRenderer = ({
           ...render(value.contains, depth + 1, childAncestors, { multipart: itemMultipart }),
         )
       }
-      if (isObject(value.additionalProperties)) {
-        const name = view(value.additionalProperties as MarkdownSchema)['x-additionalPropertiesName']
+      if (value.additionalProperties !== undefined && hasMapEntries(value)) {
+        const additional = view(value.additionalProperties)
+        const custom = additional['x-additionalPropertiesName']
+        const name = (typeof custom === 'string' && custom.trim()) || getPropertyNamesTitle(value)
         nodes.push(
-          paragraph(
-            strong(
-              typeof name === 'string' && name.trim() ? inlineCode(`${name.trim()}*`) : text('Additional properties:'),
-            ),
-          ),
-          ...render(value.additionalProperties as MarkdownSchema, depth + 1, childAncestors),
+          paragraph(...withBadges(strong(name ? inlineCode(`${name}*`) : text('Additional properties:')), additional)),
+          ...render(value.additionalProperties, depth + 1, childAncestors),
         )
       }
       if (value.patternProperties.length) {
         nodes.push(
           paragraph(strong(text('Pattern properties:'))),
-          list(value.patternProperties.map(([pattern, schema]) => childItem([strong(inlineCode(pattern))], schema))),
+          list(
+            value.patternProperties.map(([pattern, schema]) =>
+              childItem(withBadges(strong(inlineCode(pattern)), view(schema)), schema),
+            ),
+          ),
         )
       }
       const unmapped = mappings.filter(([name]) => !mapped.has(name))

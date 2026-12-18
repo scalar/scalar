@@ -165,9 +165,12 @@ or descriptions, each value gets a list item. Use `x-enum-varnames` or `x-enumNa
 for positional names, and `x-enumDescriptions` or `x-enum-descriptions` for
 descriptions supplied in enum order or keyed by value.
 
-Operation and webhook headings and schema property names include `x-badges`
-in their configured positions. A custom `x-additionalPropertiesName` on an
-additional properties schema labels map entries, for example `percentage*`.
+Operation and webhook headings include `x-badges` in their configured positions.
+Badges on schemas appear beside parameter names, properties, pattern properties
+and map entries, including when a schema is linked. Set `x-additionalPropertiesName`
+on the `additionalProperties` schema to label map entries, for example `percentage*`.
+In OpenAPI 3.1 and later, the title of `propertyNames` supplies the label when
+there is no custom name.
 
 Parameters are listed by location. Responses that return the same schema and media
 type share one entry, such as a list of error statuses. Security schemes are

@@ -162,7 +162,7 @@ export const renderOperation = async (
     metadata.push(field('Stability', text(stability)))
   }
   const nodes: RootContent[] = [
-    heading(h(0), ...withBadges(text(title), operation['x-badges'])),
+    heading(h(0), ...withBadges(text(title), operation)),
     list(metadata),
     ...(await description(operation.description)),
     ...renderExternalDocs(document, operation.externalDocs),
@@ -408,8 +408,17 @@ const renderParameter = async (
   },
 ): Promise<ListItem> => {
   const flags = formatFieldFlags(parameter)
-  const title: PhrasingContent[] = [strong(inlineCode(parameter.name), ...(flags ? [text(flags)] : []))]
   const schema = 'schema' in parameter ? parameter.schema : undefined
+  const contents = Object.entries('content' in parameter ? (parameter.content ?? {}) : {}).map(
+    ([mediaType, reference]) => [mediaType, resolveMediaType(reference, openapiVersion)] as const,
+  )
+  // A parameter defines either a schema or a single media type.
+  const media = contents[0]?.[1]
+  const badgeSchema = schema ?? media?.schema ?? media?.itemSchema
+  const title = withBadges(
+    strong(inlineCode(parameter.name), ...(flags ? [text(flags)] : [])),
+    badgeSchema === undefined ? undefined : schemas.view(badgeSchema),
+  )
   const schemaSummary = schema === undefined ? undefined : schemas.summarize(schema)
   const summary = schemaSummary?.line ?? []
   const add = (label: string, value: unknown): void => {
@@ -465,8 +474,7 @@ const renderParameter = async (
       )) as ListItem['children']),
     )
   }
-  for (const [mediaType, reference] of Object.entries('content' in parameter ? (parameter.content ?? {}) : {})) {
-    const content = resolveMediaType(reference, openapiVersion)
+  for (const [mediaType, content] of contents) {
     blocks.push(contentType(mediaType) as ListItem['children'][number])
     blocks.push(...(renderMediaSchemas(content, schemas) as ListItem['children']))
     blocks.push(
