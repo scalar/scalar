@@ -191,11 +191,13 @@ import type {
   OperationObject,
   ServerObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { useResizeObserver } from '@vueuse/core'
 import {
   computed,
   onBeforeUnmount,
   ref,
   useId,
+  useTemplateRef,
   watch,
   watchEffect,
   type ComponentPublicInstance,
@@ -342,6 +344,29 @@ const exampleDescription = computed(() => {
   }
   return getResolvedRef(examples.get(localExampleKey.value))?.description
 })
+const exampleDescriptionSummary = useTemplateRef<ComponentPublicInstance>(
+  'example-description',
+)
+const exampleDescriptionElement = computed<HTMLElement | undefined>(
+  () => exampleDescriptionSummary.value?.$el,
+)
+const isExampleDescriptionScrollable = ref(false)
+
+/** Keep an opened description that is taller than its cap reachable in browsers that do not focus scroll containers. */
+const checkExampleDescriptionOverflow = (): void => {
+  const element = exampleDescriptionElement.value
+  isExampleDescriptionScrollable.value = Boolean(
+    element && element.scrollHeight > element.clientHeight,
+  )
+}
+
+useResizeObserver(exampleDescriptionElement, checkExampleDescriptionOverflow)
+watch(
+  [exampleDescriptionElement, exampleDescription],
+  checkExampleDescriptionOverflow,
+  { flush: 'post' },
+)
+
 const requestPickerExamples = computed(() => {
   const { examples, pickerKeys } = requestExampleOptions.value
   return Object.fromEntries(
@@ -765,7 +790,15 @@ const id = useId()
     <ScalarMarkdownSummary
       v-if="exampleDescription"
       :key="localExampleKey"
+      ref="example-description"
+      :aria-label="
+        isExampleDescriptionScrollable
+          ? 'Request example description'
+          : undefined
+      "
       class="request-card-example-description"
+      :role="isExampleDescriptionScrollable ? 'group' : undefined"
+      :tabindex="isExampleDescriptionScrollable ? 0 : undefined"
       :value="exampleDescription" />
 
     <!-- Code snippet -->
@@ -966,6 +999,15 @@ const id = useId()
     color-mix(in srgb, var(--scalar-border-color), var(--scalar-color-1) 10%);
   font-size: var(--scalar-small);
   color: var(--scalar-color-2);
+  /*
+   * An opened description stays compact and scrolls, like the response description, so it cannot
+   * squeeze the code below it out of a card with a capped height. Four lines plus the padding.
+   */
+  max-height: calc(4lh + 14px);
+  overflow-y: auto;
+}
+.request-card-example-description:focus-visible {
+  outline-color: var(--scalar-focus-color);
 }
 .request-card-footer {
   display: flex;

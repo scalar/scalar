@@ -452,7 +452,7 @@ const exampleContent = computed(() => exampleResult.value.content)
   box-sizing: border-box;
 
   /* Share the row with the pickers while there is room, so the one line can truncate beside them */
-  flex: 1 1 12rem;
+  flex: 1 1 192px;
   min-width: 0;
   /*
    * An opened description stays compact and the footer scrolls through the rest. The cap is on the
