@@ -112,7 +112,8 @@ test.describe('layout', () => {
         await expect(tab).toHaveAttribute('aria-selected', 'true')
 
         const footer = page.locator('.response-card-footer').filter({ has: page.getByText(label, { exact: true }) })
-        await expect(footer.getByRole('button')).toHaveText(label)
+        // The description's own More button sits in the footer too, so pick the picker by its label
+        await expect(footer.getByRole('button').filter({ hasText: label })).toHaveText(label)
         await expect(footer.getByText(description, { exact: true })).toBeVisible()
         await expect.poll(() => footer.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
       }
@@ -153,14 +154,15 @@ test.describe('layout', () => {
     expect(Number.parseFloat(requestMaxHeight)).toBeGreaterThan(0)
     await expect(card).toHaveCSS('max-height', requestMaxHeight)
 
-    await expect
-      .poll(() =>
-        card.locator('.response-description-markdown').evaluate((element) => {
-          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
-          return element.getBoundingClientRect().height / lineHeight
-        }),
-      )
-      .toBeCloseTo(3)
+    const lines = (): Promise<number> =>
+      card.locator('.response-description-markdown .markdown').evaluate((element) => {
+        const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
+        return element.getBoundingClientRect().height / lineHeight
+      })
+    // Collapsed to one line until the reader asks for more
+    await expect.poll(lines).toBeCloseTo(1)
+    await card.getByRole('button', { name: 'More', exact: true }).click()
+    await expect(card.getByRole('button', { name: 'Show Less', exact: true })).toBeVisible()
 
     const footer = card.getByRole('group', { name: 'Description', exact: true })
     await expect(footer).toHaveAttribute('tabindex', '0')

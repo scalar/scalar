@@ -166,6 +166,7 @@ import {
   ScalarCodeBlockCopy,
 } from '@scalar/components/code-block'
 import { ScalarCombobox } from '@scalar/components/combobox'
+import { ScalarMarkdownSummary } from '@scalar/components/markdown'
 import { ScalarVirtualText } from '@scalar/components/virtual-text'
 import { freezeElement } from '@scalar/helpers/dom/freeze-element'
 import { getFirstMediaType } from '@scalar/helpers/http/get-first-media-type'
@@ -312,7 +313,12 @@ const requestExampleOptions = computed(() => {
     }
   }
   // An unnamed parameter-only sample uses each parameter's existing default.
-  return { examples, pickerKeys, defaultKey: bodyExamples[0]?.[0] ?? '' }
+  return {
+    examples,
+    pickerKeys,
+    bodyKeys: new Set(bodyExamples.map(([key]) => key)),
+    defaultKey: bodyExamples[0]?.[0] ?? '',
+  }
 })
 
 /**
@@ -323,6 +329,19 @@ const requestExampleOptions = computed(() => {
  * on one operation should never blank out an operation that does not share the same example.
  */
 const localExampleKey = ref('')
+/**
+ * Description of the shown request body example, rendered as a row below the header.
+ *
+ * Only body examples describe the whole request. A key that only a parameter defines describes that
+ * one parameter's value, so its description would read as if it were about the request.
+ */
+const exampleDescription = computed(() => {
+  const { examples, bodyKeys } = requestExampleOptions.value
+  if (!bodyKeys.has(localExampleKey.value)) {
+    return undefined
+  }
+  return getResolvedRef(examples.get(localExampleKey.value))?.description
+})
 const requestPickerExamples = computed(() => {
   const { examples, pickerKeys } = requestExampleOptions.value
   return Object.fromEntries(
@@ -742,6 +761,13 @@ const id = useId()
       </template>
     </ScalarCardHeader>
 
+    <!-- One line until opened, like the response description in the response card footer -->
+    <ScalarMarkdownSummary
+      v-if="exampleDescription"
+      :key="localExampleKey"
+      class="request-card-example-description"
+      :value="exampleDescription" />
+
     <!-- Code snippet -->
     <ScalarCardSection class="request-editor-section custom-scroll p-0">
       <ExternalExampleStatus
@@ -927,6 +953,19 @@ const id = useId()
   max-width: max-content;
   margin-block: -3px;
   padding-inline: 6px;
+}
+/*
+ * The example description sits on the card between the header and the code, below a rule that
+ * closes off the header. The text lines up with the header's 12px. The plain border color nearly
+ * disappears on the light card backdrop, so the rule leans a little toward the text color.
+ */
+.request-card-example-description {
+  flex-shrink: 0;
+  padding: 6px 12px 8px;
+  border-top: var(--scalar-border-width) solid
+    color-mix(in srgb, var(--scalar-border-color), var(--scalar-color-1) 10%);
+  font-size: var(--scalar-small);
+  color: var(--scalar-color-2);
 }
 .request-card-footer {
   display: flex;

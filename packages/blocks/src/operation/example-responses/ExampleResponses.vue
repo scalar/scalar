@@ -6,7 +6,7 @@ import {
   ScalarCardFooter,
   ScalarCardSection,
 } from '@scalar/components/card'
-import { ScalarMarkdown } from '@scalar/components/markdown'
+import { ScalarMarkdownSummary } from '@scalar/components/markdown'
 import { plainTextFromMarkdown } from '@scalar/markdown'
 import type { WorkspaceEventBus } from '@scalar/workspace-store/events'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
@@ -413,8 +413,10 @@ const exampleContent = computed(() => exampleResult.value.content)
           class="response-description-summary text-c-1">
           {{ currentResponse.summary }}
         </div>
-        <ScalarMarkdown
+        <!-- One line until opened, like the example description in the request card -->
+        <ScalarMarkdownSummary
           v-if="currentResponse?.description"
+          :key="selectedResponseCode"
           class="response-description-markdown"
           :value="currentResponse.description" />
       </div>
@@ -444,16 +446,19 @@ const exampleContent = computed(() => exampleResult.value.content)
   height: auto;
 }
 .response-description {
-  font-weight: var(--scalar-semibold);
   font-size: var(--scalar-small);
-  color: var(--scalar-color--1);
+  color: var(--scalar-color-2);
 
   box-sizing: border-box;
 
-  flex-grow: 1;
-}
-.response-description-markdown {
-  max-height: 3lh;
+  /* Share the row with the pickers while there is room, so the one line can truncate beside them */
+  flex: 1 1 12rem;
+  min-width: 0;
+  /*
+   * An opened description stays compact and the footer scrolls through the rest. The cap is on the
+   * whole block rather than the text, so the text never runs underneath the button that closes it.
+   */
+  max-height: 4lh;
 }
 
 .response-description-markdown :deep(*) {

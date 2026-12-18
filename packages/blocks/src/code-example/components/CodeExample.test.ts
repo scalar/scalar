@@ -18,7 +18,8 @@ enableAutoUnmount(afterEach)
 // Mock the useClipboard hook from VueUse
 const mockCopy = vi.fn()
 const mockCopied = ref(false)
-vi.mock('@vueuse/core', () => ({
+vi.mock('@vueuse/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
   useClipboard: () => ({
     copy: mockCopy,
     copied: mockCopied,
@@ -166,6 +167,52 @@ describe('RequestExample', () => {
     clientOptions: mockClientOptions,
     eventBus: mockEventBus,
   }
+
+  it('shows the description of the selected request body example', () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        operation: {
+          requestBody: {
+            content: {
+              'application/json': {
+                examples: {
+                  ecommerce: { description: 'Create an audience for high-value customers.', value: { name: 'VIP' } },
+                },
+              },
+            },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    expect(wrapper.text()).toContain('Create an audience for high-value customers.')
+  })
+
+  it('leaves out the description of an example that only a parameter defines', () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        selectedExample: 'admin',
+        operation: {
+          parameters: [
+            {
+              in: 'query',
+              name: 'role',
+              schema: { type: 'string' },
+              examples: { admin: { description: 'Only lists admins.', value: 'admin' } },
+            },
+          ],
+          responses: {
+            '200': { content: { 'application/json': { examples: { admin: { value: [] } } } } },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    expect(wrapper.text()).not.toContain('Only lists admins.')
+    expect(wrapper.find('.request-card-example-description').exists()).toBe(false)
+  })
 
   it('masks escaped Basic credentials in generated code and copies the runnable command', async () => {
     const wrapper = mount(RequestExample, {
