@@ -1,5 +1,11 @@
 # @scalar/snippetz
 
+## 0.12.3
+
+### Patch Changes
+
+- [#11560](https://github.com/scalar/scalar/pull/11560): fix: quote custom HTTP methods in curl and wget snippets, and keep URLs that start with `-` from being read as options in curl, wget and HTTPie
+
 ## 0.12.2
 
 No changes in this release.

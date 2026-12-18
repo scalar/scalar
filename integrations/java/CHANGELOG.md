@@ -1,5 +1,19 @@
 # @scalar/java-integration
 
+## 0.14.0
+
+### Bundled API Reference
+
+- @scalar/api-reference@1.89.0
+
+### Minor Changes
+
+- [#11569](https://github.com/scalar/scalar/pull/11569): Add native configuration for hiding third-party AI links in the API Reference operation menu.
+
+### Patch Changes
+
+- [#11546](https://github.com/scalar/scalar/pull/11546): Run Maven artifact signing only during publishing so local installs and CI smoke tests can build unsigned JARs without resolving signing dependencies.
+
 ## 0.13.2
 
 ### Bundled API Reference

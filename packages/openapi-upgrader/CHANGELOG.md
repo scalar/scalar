@@ -1,5 +1,11 @@
 # @scalar/openapi-upgrader
 
+## 0.5.10
+
+### Patch Changes
+
+- [#11574](https://github.com/scalar/scalar/pull/11574): fix(openapi-upgrader): keep the order of Swagger 2.0 response headers
+
 ## 0.5.9
 
 No changes in this release.

@@ -1,5 +1,9 @@
 # @scalar/agent-chat
 
+## 0.12.69
+
+No changes in this release.
+
 ## 0.12.68
 
 No changes in this release.

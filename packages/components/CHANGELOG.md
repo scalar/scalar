@@ -1,5 +1,11 @@
 # @scalar/components
 
+## 0.38.5
+
+### Patch Changes
+
+- [#11561](https://github.com/scalar/scalar/pull/11561): fix(components): stop buttons inside a dialog from selecting their label on double click in Chrome
+
 ## 0.38.4
 
 No changes in this release.

@@ -22,7 +22,7 @@
     "actix-web",
     "warp"
   ],
-  "version": "0.2.40",
+  "version": "0.2.41",
   "private": true,
   "engines": {
     "node": ">=22"

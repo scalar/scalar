@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.22.3",
+    "date": "2026-12-18",
+    "title": "Polish and bug fixes shipped",
+    "content": [
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/packages/mock-server/CHANGELOG.md#0223",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "0.22.2",
     "date": "2026-12-16",
     "title": "Polish and bug fixes shipped",

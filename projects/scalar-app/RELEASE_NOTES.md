@@ -9,6 +9,12 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.66 (2026-12-18)
+
+### Polish and bug fixes shipped
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1166)
+
 ## 1.1.65 (2026-12-16)
 
 ### Searchable body type picker and richer response field descriptions
