@@ -18,7 +18,8 @@ enableAutoUnmount(afterEach)
 // Mock the useClipboard hook from VueUse
 const mockCopy = vi.fn()
 const mockCopied = ref(false)
-vi.mock('@vueuse/core', () => ({
+vi.mock('@vueuse/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
   useClipboard: () => ({
     copy: mockCopy,
     copied: mockCopied,
@@ -166,6 +167,100 @@ describe('RequestExample', () => {
     clientOptions: mockClientOptions,
     eventBus: mockEventBus,
   }
+
+  it('shows the description of the selected request body example', () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        operation: {
+          requestBody: {
+            content: {
+              'application/json': {
+                examples: {
+                  ecommerce: { description: 'Create an audience for high-value customers.', value: { name: 'VIP' } },
+                },
+              },
+            },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    expect(wrapper.text()).toContain('Create an audience for high-value customers.')
+  })
+
+  it('makes an opened description that overflows its cap a named, focusable group', async () => {
+    const wrapper = mount(RequestExample, {
+      attachTo: document.body,
+      props: {
+        ...defaultProps,
+        operation: {
+          requestBody: {
+            content: {
+              'application/json': {
+                examples: {
+                  admin: { summary: 'Admin', description: 'Long description.', value: { role: 'admin' } },
+                },
+              },
+            },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    const description = wrapper.get('.request-card-example-description')
+    expect(description.attributes('tabindex')).toBeUndefined()
+
+    // jsdom does not lay out, so stand in for content taller than the cap
+    Object.defineProperty(description.element, 'scrollHeight', { configurable: true, value: 200 })
+    Object.defineProperty(description.element, 'clientHeight', { configurable: true, value: 80 })
+    await wrapper.setProps({
+      operation: {
+        requestBody: {
+          content: {
+            'application/json': {
+              examples: {
+                admin: { summary: 'Admin', description: 'Longer description.', value: { role: 'admin' } },
+              },
+            },
+          },
+        },
+      } as unknown as typeof mockOperation,
+    })
+    await nextTick()
+
+    const updated = wrapper.get('.request-card-example-description')
+    expect(updated.attributes('tabindex')).toBe('0')
+    expect(updated.attributes('role')).toBe('group')
+    expect(updated.attributes('aria-label')).toBe('Request example description: Admin')
+
+    wrapper.unmount()
+  })
+
+  it('leaves out the description of an example that only a parameter defines', () => {
+    const wrapper = mount(RequestExample, {
+      props: {
+        ...defaultProps,
+        selectedExample: 'admin',
+        operation: {
+          parameters: [
+            {
+              in: 'query',
+              name: 'role',
+              schema: { type: 'string' },
+              examples: { admin: { description: 'Only lists admins.', value: 'admin' } },
+            },
+          ],
+          responses: {
+            '200': { content: { 'application/json': { examples: { admin: { value: [] } } } } },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    expect(wrapper.text()).not.toContain('Only lists admins.')
+    expect(wrapper.find('.request-card-example-description').exists()).toBe(false)
+  })
 
   it('masks escaped Basic credentials in generated code and copies the runnable command', async () => {
     const wrapper = mount(RequestExample, {
