@@ -74,3 +74,5 @@ onMounted(async () => {
   <scalar-api-reference :configuration.prop="configuration" />
 </template>
 ```
+
+If Vue Router or another host router owns the page URL, set [`urlRouting: false`](../configuration.md#urlrouting) in the Scalar configuration to keep reference navigation from updating the host URL or browser history.

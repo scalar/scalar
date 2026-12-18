@@ -112,6 +112,56 @@ test('web component and Scalar host share their saved theme across bundles and r
   await expect(element.getByRole('button', useDark)).toBeVisible()
 })
 
+test('Ask AI settings follow the embedded reference color mode and its forced override', async ({ page }) => {
+  const pageUrl = 'http://localhost/'
+  await page.route(pageUrl, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<scalar-api-reference></scalar-api-reference>' }),
+  )
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto(pageUrl)
+  await page.evaluate(() => {
+    Object.assign(document.querySelector('scalar-api-reference')!, {
+      configuration: {
+        content: { openapi: '3.1.0', info: { title: 'Ask AI API', version: '1.0.0' }, paths: {} },
+        darkMode: true,
+        showDeveloperTools: 'never',
+        telemetry: false,
+        withDefaultFonts: false,
+      },
+    })
+  })
+  await page.addScriptTag({ path: bundle })
+  const element = page.locator('scalar-api-reference')
+  await element.getByRole('button', { name: 'Ask AI', exact: true }).click()
+  await element
+    .getByRole('button', { name: 'Scalar', exact: true })
+    .and(element.locator('button[type="button"]'))
+    .press('Enter')
+
+  const settings = element
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('heading', { name: 'Settings', exact: true }) })
+  const setLight = settings.getByRole('button', { name: 'Set light mode' })
+  const setDark = settings.getByRole('button', { name: 'Set dark mode' })
+  await expect(setLight).toBeEnabled()
+  await setLight.click()
+  await expect(setDark).toBeEnabled()
+  expect(await page.evaluate(() => localStorage.getItem('colorMode'))).toBe('light')
+
+  await element.evaluate((el) => {
+    const reference = el as HTMLElement & { configuration: Record<string, unknown> }
+    reference.configuration = { ...reference.configuration, forceDarkModeState: 'dark' }
+  })
+  await expect(setLight).toBeDisabled()
+  expect(await page.evaluate(() => localStorage.getItem('colorMode'))).toBe('light')
+
+  await element.evaluate((el) => {
+    const reference = el as HTMLElement & { configuration: Record<string, unknown> }
+    reference.configuration = { ...reference.configuration, forceDarkModeState: undefined }
+  })
+  await expect(setDark).toBeEnabled()
+})
+
 test('embedded search stays styled, traps focus, dismisses, and cleans up', async ({ page }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -318,7 +368,17 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
         content: {
           openapi: '3.1.0',
           info: { title: 'Request API', version: '1.0.0' },
-          paths: { '/ping': { get: { summary: 'Ping', responses: { '200': { description: 'OK' } } } } },
+          paths: {
+            '/ping': {
+              post: {
+                summary: 'Ping',
+                requestBody: {
+                  content: { 'application/json': { schema: { type: 'string' }, example: 'ping' } },
+                },
+                responses: { '200': { description: 'OK' } },
+              },
+            },
+          },
         },
         darkMode: false,
         showDeveloperTools: 'never',
@@ -327,7 +387,7 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   })
   await page.addScriptTag({ path: bundle })
   const element = page.locator('scalar-api-reference')
-  const trigger = element.getByRole('button', { name: 'Test Request (get /ping)', exact: true }).first()
+  const trigger = element.getByRole('button', { name: 'Test Request (post /ping)', exact: true }).first()
   // Reproduce browsers that leave a clicked button unfocused.
   await trigger.evaluate((button) => {
     button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true })
@@ -342,9 +402,16 @@ test('embedded request client keeps focus, styles, and lifecycle inside its shad
   await page.locator('#host').evaluate((el) => el.focus())
   await expect(page.locator('#host')).not.toBeFocused()
   await expect(page.locator('html')).toHaveCSS('overflow', 'hidden')
+  const editor = dialog.locator('.cm-editor').filter({ has: page.locator('[contenteditable="true"]') })
+  const editorContent = editor.locator('.cm-content')
+  await editorContent.click()
+  await expect(editorContent).toBeFocused()
+  await expect(editor).toHaveCSS('outline-style', 'none')
+  await expect(editorContent).toHaveCSS('padding-top', '8px')
   const screenshot = testInfo.outputPath('embedded-request-client.png')
   await page.screenshot({ path: screenshot, animations: 'disabled' })
   await testInfo.attach('Embedded Test Request dialog', { path: screenshot, contentType: 'image/png' })
+  await close.focus()
   await page.keyboard.press(await searchShortcut(page))
   const search = element.getByRole('dialog', { name: 'Search', exact: true })
   await expect(search.getByRole('combobox')).toBeFocused()

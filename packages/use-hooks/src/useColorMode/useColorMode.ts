@@ -1,7 +1,19 @@
 import { isShadowRoot } from '@scalar/helpers/dom/is-shadow-root'
 import { type DarkLightMode, applyColorMode, getSystemColorMode } from '@scalar/helpers/theme/color-mode'
 import { literal, union, validate } from '@scalar/validation'
-import { type MaybeRefOrGetter, computed, onMounted, onUnmounted, ref, toValue, watch } from 'vue'
+import {
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  computed,
+  hasInjectionContext,
+  inject,
+  onMounted,
+  onUnmounted,
+  provide,
+  ref,
+  toValue,
+  watch,
+} from 'vue'
 
 import { useDocumentRoot } from '../useDocumentRoot'
 
@@ -39,26 +51,21 @@ export type ColorMode = 'light' | 'dark' | 'system'
 
 export type { DarkLightMode }
 
-/**
- * A composable hook that provides color mode (dark/light) functionality.
- *
- * On a normal page it also puts the mode class on the body. Inside a shadow root it leaves the
- * host page's body alone, and whoever renders into the shadow root puts the class on an element
- * in there.
- */
-export function useColorMode(
-  opts: {
-    /** The initial color mode to use */
-    initialColorMode?: ColorMode
-    /** Override the color mode */
-    overrideColorMode?: ColorMode
-    /** Follow a host's current color mode while it supplies one. */
-    hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
-  } = {},
-) {
-  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts
+type ColorModeOptions = {
+  /** The initial color mode to use. */
+  initialColorMode?: ColorMode
+  /** Override the color mode. */
+  overrideColorMode?: ColorMode
+  /** Follow a host's current color mode while it supplies one. */
+  hostColorMode?: MaybeRefOrGetter<DarkLightMode | undefined>
+  /** Share an embedded reference's mode and controls with its descendants. */
+  shareWithDescendants?: boolean
+}
+
+const createColorMode = (opts: ColorModeOptions | undefined, isEmbedded: boolean) => {
+  const { initialColorMode = 'system', overrideColorMode, hostColorMode } = opts ?? {}
   const hostMode = computed(() => toValue(hostColorMode))
-  const isEmbedded = isShadowRoot(useDocumentRoot())
+  const isColorModeLocked = computed(() => isEmbedded && (hostMode.value ?? overrideColorMode) !== undefined)
   const initialMode = overrideColorMode ?? readSavedColorMode() ?? initialColorMode
   // Embeds share saved choices with the host without resetting the host's current fallback.
   const colorMode = isEmbedded ? ref<ColorMode>(initialMode) : sharedColorMode
@@ -73,6 +80,9 @@ export function useColorMode(
 
   /** Sets the color mode to the specified value. */
   function setColorMode(value: ColorMode) {
+    if (isColorModeLocked.value) {
+      return
+    }
     colorMode.value = value
     if (typeof window !== 'undefined') {
       try {
@@ -170,6 +180,8 @@ export function useColorMode(
     appliedColorMode,
     /** Whether the current color mode is dark (writable). */
     isDarkMode,
+    /** Whether the embedded color mode is fixed by configuration. */
+    isColorModeLocked,
     /** Toggles the color mode between light and dark. */
     toggleColorMode,
     /** Sets the color mode to the specified value. */
@@ -177,4 +189,25 @@ export function useColorMode(
     /** Gets the system mode preference. */
     getSystemModePreference,
   }
+}
+
+const embeddedColorModeKey: InjectionKey<ReturnType<typeof createColorMode>> = Symbol('scalar-embedded-color-mode')
+
+/**
+ * Provides color mode and its controls. An embedded reference can share them with nested controls
+ * while keeping its mode class inside the shadow root. On a normal page the class goes on the body.
+ */
+export const useColorMode = (opts?: ColorModeOptions): ReturnType<typeof createColorMode> => {
+  const inherited = hasInjectionContext() ? inject(embeddedColorModeKey, undefined) : undefined
+  if (inherited && !opts?.shareWithDescendants) {
+    return inherited
+  }
+
+  const isEmbedded = isShadowRoot(useDocumentRoot())
+  const colorMode = createColorMode(opts, isEmbedded)
+  if (isEmbedded && opts?.shareWithDescendants) {
+    provide(embeddedColorModeKey, colorMode)
+  }
+
+  return colorMode
 }

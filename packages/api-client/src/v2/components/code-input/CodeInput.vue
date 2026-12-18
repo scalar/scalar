@@ -552,7 +552,7 @@ defineExpose({
     :id="componentId"
     v-bind="$attrs"
     ref="codeMirrorRef"
-    class="group/input group-[.alert]:outline-orange group-[.error]:outline-red font-code peer relative w-full overflow-hidden text-xs leading-[1.44] whitespace-nowrap -outline-offset-1 has-[:focus-visible]:rounded-[4px] has-[:focus-visible]:outline"
+    class="code-input group/input group-[.alert]:outline-orange group-[.error]:outline-red font-code peer relative w-full overflow-hidden text-xs leading-[1.44] whitespace-nowrap -outline-offset-1 has-[:focus-visible]:rounded-[4px] has-[:focus-visible]:outline"
     :class="{
       'line-wrapping has-[:focus-visible]:bg-b-1 has-[:focus-visible]:absolute has-[:focus-visible]:z-1':
         lineWrapping,
@@ -628,7 +628,8 @@ defineExpose({
 /*
    Deep styling for customizing Codemirror
   */
-:deep(.cm-editor) {
+/* CodeMirror mounts its default theme in an adopted sheet after our styles in a shadow root. */
+.code-input :deep(.cm-editor) {
   height: 100%;
   outline: none;
   padding: 0;
@@ -637,7 +638,7 @@ defineExpose({
 :deep(.cm-placeholder) {
   color: var(--scalar-color-3);
 }
-:deep(.cm-content) {
+.code-input :deep(.cm-content) {
   font-family: var(--scalar-font-code);
   font-size: var(--scalar-small);
   padding: 8px 0;

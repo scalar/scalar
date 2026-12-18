@@ -25,7 +25,8 @@ const { variant = 'switch' } = defineProps<{
   variant?: 'switch' | 'icon'
 }>()
 
-const { isDarkMode, toggleColorMode, darkLightMode } = useColorMode()
+const { isDarkMode, toggleColorMode, darkLightMode, isColorModeLocked } =
+  useColorMode()
 
 const ariaLabel = computed<string>(() =>
   isDarkMode.value ? 'Set light mode' : 'Set dark mode',
@@ -35,10 +36,12 @@ const ariaLabel = computed<string>(() =>
   <ScalarColorModeToggleButton
     v-if="variant === 'switch'"
     v-model="isDarkMode"
-    :aria-label="ariaLabel" />
+    :aria-label="ariaLabel"
+    :disabled="isColorModeLocked || undefined" />
   <ScalarColorModeToggleIcon
     v-else
     :aria-label="ariaLabel"
+    :disabled="isColorModeLocked || undefined"
     :mode="darkLightMode"
     @click="toggleColorMode" />
 </template>

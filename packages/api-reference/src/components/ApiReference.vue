@@ -830,6 +830,7 @@ const {
   isDarkMode: browserIsDarkMode,
   appliedColorMode,
 } = useColorMode({
+  shareWithDescendants: isEmbedded,
   initialColorMode: {
     true: 'dark' as const,
     false: 'light' as const,

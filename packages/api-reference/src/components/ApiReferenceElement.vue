@@ -23,9 +23,10 @@ if (root) {
 <template>
   <!--
     The element mounts as soon as it connects, which can be before the page assigns a configuration.
-    Waiting keeps the setup that runs once (the initial URL, color mode and plugins) on the real one.
+    Wait for the configuration property before initializing the URL, color mode and plugins.
+    Attributes arrive as strings and cannot supply configuration.
   -->
   <ApiReference
-    v-if="configuration"
+    v-if="configuration && typeof configuration === 'object'"
     :configuration="configuration" />
 </template>
