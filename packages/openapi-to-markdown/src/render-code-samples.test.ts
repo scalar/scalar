@@ -4,9 +4,11 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { createMarkdownFromOpenApi as browserRender } from './browser'
 import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
+import { loadDocument } from './load-document'
 
 const document = (operation: Record<string, unknown>): Record<string, unknown> => ({
   openapi: '3.1.0',
@@ -108,40 +110,14 @@ describe('render-code-samples', () => {
     expect(labelled).toContain('**shell:**')
   })
 
-  it('shows only the linked sample for the request example on display', async () => {
-    const markdown = await createMarkdownFromOpenApi({
+  it('pairs each request example with its sample and prints static samples once', async () => {
+    const input = {
       openapi: '3.1.0',
       info: { title: 'Pets', version: '1' },
       paths: {
         '/pets': {
           post: {
-            requestBody: {
-              content: {
-                'application/json': {
-                  examples: { cat: { value: { kind: 'cat' } }, dog: { value: { kind: 'dog' } } },
-                },
-              },
-            },
-            responses: { '201': { description: 'Created' } },
-            'x-codeSamples': [
-              { lang: 'python', source: 'create(kind="cat")', example: 'cat' },
-              { lang: 'python', source: 'create(kind="dog")', example: 'dog' },
-            ],
-          },
-        },
-      },
-    })
-    expect(markdown).toContain('create(kind="cat")')
-    expect(markdown).not.toContain('create(kind="dog")')
-  })
-
-  it('follows the response example and the content type when picking a linked sample', async () => {
-    const operation = (responseExample: string): Record<string, unknown> => ({
-      openapi: '3.1.0',
-      info: { title: 'Pets', version: '1' },
-      paths: {
-        '/pets': {
-          post: {
+            operationId: 'create',
             requestBody: {
               content: {
                 'application/json': {
@@ -152,25 +128,137 @@ describe('render-code-samples', () => {
             responses: {
               '201': {
                 description: 'Created',
-                content: { 'application/json': { examples: { [responseExample]: { value: {} } } } },
+                content: { 'application/json': { examples: { dog: { value: {} } } } },
               },
             },
             'x-codeSamples': [
-              { lang: 'python', source: 'create(kind="cat")', example: 'cat' },
               { lang: 'python', source: 'create(kind="dog")', example: 'dog' },
-              { lang: 'shell', source: 'xml-dog', example: 'dog', contentType: 'application/xml' },
+              { lang: 'python', source: 'create(kind="cat")', example: 'cat' },
+              { lang: 'python', source: 'create()' },
             ],
           },
         },
       },
-    })
-    const markdown = await createMarkdownFromOpenApi(operation('dog'))
-    expect(markdown).toContain('create(kind="dog")')
-    expect(markdown).not.toContain('create(kind="cat")')
-    expect(markdown).not.toContain('xml-dog')
+    }
+    const selection = { operation: { operationId: 'create' }, codeSamples: {} }
+    for (const markdown of [
+      await createMarkdownFromOpenApi(input),
+      await createMarkdownFromOpenApi(input, selection),
+      await browserRender(await loadDocument(input), selection),
+    ]) {
+      expect(markdown.match(/Example: (?:cat|dog)|create\(.*\)|curl/g)).toStrictEqual([
+        'Example: cat',
+        'create(kind="cat")',
+        'Example: dog',
+        'create(kind="dog")',
+        'create()',
+        'Example: dog',
+      ])
+    }
   })
 
-  it('generates no sample when the description has samples but none for the example on display', async () => {
+  it.each([false, true])(
+    'keeps a sample shared by a response and a path parameter once (body match: %s)',
+    async (bodyMatch) => {
+      const input = {
+        openapi: '3.2.0',
+        info: { title: 'Pets', version: '1' },
+        paths: {
+          '/pets': {
+            parameters: [{ $ref: '#/components/parameters/filter' }],
+            post: {
+              operationId: 'find',
+              tags: ['Pets'],
+              requestBody: bodyMatch
+                ? {
+                    content: {
+                      'application/json': { examples: { cat: { value: {} } } },
+                      'text/plain': { $ref: '#/components/mediaTypes/kind' },
+                    },
+                  }
+                : undefined,
+              responses: {
+                '200': {
+                  description: 'Found',
+                  content: { 'application/json': { examples: { dog: { value: {} } } } },
+                },
+              },
+              'x-codeSamples': [
+                { lang: 'python', source: 'findDog()', example: 'dog' },
+                { lang: 'python', source: 'findBird()', example: 'bird' },
+              ],
+            },
+          },
+        },
+        components: {
+          parameters: {
+            filter: { name: 'kind', in: 'query', content: { 'text/plain': { $ref: '#/components/mediaTypes/kind' } } },
+          },
+          mediaTypes: { kind: { examples: { dog: { dataValue: 'dog' } } } },
+        },
+      }
+      for (const options of [{}, { tag: 'Pets' }, { operation: { operationId: 'find' } }] as const) {
+        const markdown = await createMarkdownFromOpenApi(input, options)
+        expect(markdown.match(/find\w+\(\)/g)).toStrictEqual(['findDog()'])
+        expect(markdown.includes('Request example')).toBe(!bodyMatch)
+      }
+    },
+  )
+
+  it('keeps the linked sample beside a named example that fails XML serialization', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const markdown = await createMarkdownFromOpenApi(
+        document({
+          requestBody: {
+            content: {
+              'application/xml': {
+                schema: { type: 'object', xml: { name: '1invalid' } },
+                examples: { dog: { value: { kind: 'dog' } } },
+              },
+            },
+          },
+          'x-codeSamples': [{ lang: 'python', example: 'dog', source: 'findDog()' }],
+        }),
+      )
+      expect(markdown.match(/Example: dog|Unable to generate an XML example\.|findDog\(\)/g)).toStrictEqual([
+        'Example: dog',
+        'Unable to generate an XML example.',
+        'findDog()',
+      ])
+    } finally {
+      warning.mockRestore()
+    }
+  })
+
+  it('prefers an exact media type for each linked sample and falls back to the shared version', async () => {
+    const markdown = await createMarkdownFromOpenApi(
+      document({
+        requestBody: {
+          content: {
+            'application/json': { examples: { dog: { value: {} } } },
+            'application/json; charset=utf-8': { examples: { dog: { externalValue: 'https://example.com/dog' } } },
+          },
+        },
+        'x-scalar-examples': [
+          { lang: 'python', example: 'dog', source: 'useShared()' },
+          { lang: 'python', example: 'dog', source: 'useJson()', contentType: 'application/json' },
+          { lang: 'python', example: 'dog', source: 'useXml()', contentType: 'application/xml' },
+          { lang: 'python', example: 'dog', source: 'useOther()', label: 'Other' },
+        ],
+        'x-codeSamples': [{ lang: 'shell', source: 'useLowerPriority()', example: 'dog' }],
+      }),
+    )
+    expect(markdown.match(/use\w+\(\)|External value:/g)).toStrictEqual([
+      'useJson()',
+      'useOther()',
+      'External value:',
+      'useShared()',
+      'useOther()',
+    ])
+  })
+
+  it('generates no sample when no request example matches the authored samples', async () => {
     const markdown = await createMarkdownFromOpenApi(
       {
         openapi: '3.1.0',

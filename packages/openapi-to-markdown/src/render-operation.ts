@@ -28,7 +28,7 @@ import {
   withBadges,
 } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
-import { renderCodeSamples } from './render-code-samples'
+import { prepareCodeSamples, renderGeneratedSample } from './render-code-samples'
 import { renderExamples } from './render-examples'
 import { renderExternalDocs } from './render-external-docs'
 import {
@@ -269,6 +269,11 @@ export const renderOperation = async (
       nodes.push(heading(h(1), text(sectionTitle)), list(entries))
     }
   }
+  // Tag and operation selectors keep authored samples and copy inherited parameters onto the operation.
+  // Only generated requests need the original document to find which server was selected.
+  const sdkLanguages = level === 1 ? new Set<string>() : undefined
+  const samples = webhook ? undefined : prepareCodeSamples(operation, pathItem, openapiVersion, h(1), sdkLanguages)
+  const bodyStart = nodes.length
   const body: RequestBodyObject | undefined = getResolvedRef(operation.requestBody, mergeSiblingReferences)
   if (body) {
     nodes.push(heading(h(1), text('Request body')), ...(await description(body.description)))
@@ -282,6 +287,7 @@ export const renderOperation = async (
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
           linked: schemas.linked,
           examples,
+          linkedSamples: samples?.linked,
         })),
       )
       nodes.push(
@@ -289,7 +295,18 @@ export const renderOperation = async (
       )
     }
   }
-  if (!webhook) {
+  if (samples) {
+    // When a body example has a sample, installation belongs before the whole request body section.
+    const installationIndex = sdkLanguages?.size ? bodyStart : nodes.length
+    nodes.push(...samples.standalone())
+    if (sdkLanguages?.size) {
+      nodes.splice(
+        installationIndex,
+        0,
+        ...(await renderSdkInstallation(sourceDocument.info, description, sdkLanguages)),
+      )
+    }
+  } else if (!webhook && codeSamples) {
     const sourcePath = sourceDocument.paths?.[path]
     const samplePath = sourceDocument === document ? pathItem : getResolvedPathItem(sourcePath)
     const sampleOperation =
@@ -297,21 +314,7 @@ export const renderOperation = async (
         ? operation
         : getResolvedRef(getPathItemOperation(sourcePath, method), mergeSiblingReferences)
     if (samplePath && sampleOperation) {
-      const sdkLanguages = level === 1 ? new Set<string>() : undefined
-      const samples = renderCodeSamples(
-        sourceDocument,
-        path,
-        method,
-        samplePath,
-        sampleOperation,
-        h(1),
-        codeSamples,
-        sdkLanguages,
-      )
-      if (sdkLanguages?.size) {
-        nodes.push(...(await renderSdkInstallation(sourceDocument.info, description, sdkLanguages)))
-      }
-      nodes.push(...samples)
+      nodes.push(...renderGeneratedSample(sourceDocument, path, method, samplePath, sampleOperation, h(1), codeSamples))
     }
   }
   const responses = Object.entries(operation.responses ?? {}).flatMap(([status, reference]) => {
