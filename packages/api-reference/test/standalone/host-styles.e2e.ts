@@ -124,3 +124,20 @@ test('a nested scalar-app follows its pinned ancestor', async ({ page }) => {
   })
   await expect(page.locator('#nested-light')).toHaveCSS('color-scheme', 'light')
 })
+
+/** rem follows the host page's root font size, so a `62.5%` host used to shrink Markdown headings. */
+test('markdown headings keep their size when the host changes its root font size', async ({ page }) => {
+  const headingSizes = async (rootFontSize: string): Promise<string[]> => {
+    await page.setContent(`
+      <style>html { font-size: ${rootFontSize}; }</style>
+      <div class="scalar-app"><div class="markdown"><h1>One</h1><h2>Two</h2><h3>Three</h3><h4>Four</h4></div></div>
+    `)
+    await page.addStyleTag({ path: join(packageRoot, 'dist/style.css') })
+    return page
+      .locator('.markdown :is(h1, h2, h3, h4)')
+      .evaluateAll((headings) => headings.map((heading) => getComputedStyle(heading).fontSize))
+  }
+
+  expect(await headingSizes('16px')).toEqual(['24px', '20px', '20px', '16px'])
+  expect(await headingSizes('10px')).toEqual(['24px', '20px', '20px', '16px'])
+})

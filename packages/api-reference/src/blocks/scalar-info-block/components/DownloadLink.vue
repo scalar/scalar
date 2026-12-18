@@ -168,7 +168,7 @@ const handleDownloadClick = (format: 'json' | 'yaml') => {
   text-decoration: var(--scalar-text-decoration);
   color: var(--font-color);
   font-weight: var(--scalar-link-font-weight, var(--scalar-semibold));
-  text-underline-offset: 0.25rem;
+  text-underline-offset: 4px;
   text-decoration-thickness: 1px;
   text-decoration-color: color-mix(in srgb, var(--font-color) 30%, transparent);
   align-items: center;
@@ -216,7 +216,7 @@ const handleDownloadClick = (format: 'json' | 'yaml') => {
   text-decoration: var(--scalar-text-decoration);
   color: var(--font-color);
   font-weight: var(--scalar-link-font-weight, var(--scalar-semibold));
-  text-underline-offset: 0.25rem;
+  text-underline-offset: 4px;
   text-decoration-thickness: 1px;
   text-decoration-color: color-mix(in srgb, var(--font-color) 30%, transparent);
 }

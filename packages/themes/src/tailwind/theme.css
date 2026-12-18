@@ -138,14 +138,19 @@
   --spacing-border: var(--scalar-border-width);
 
   /* Breakpoints */
+  --breakpoint-\*: initial;
   --breakpoint-xs: 400px;
   --breakpoint-sm: 600px;
   --breakpoint-md: 800px;
   --breakpoint-lg: 1000px;
   --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1536px;
 
   /* Container Widths */
+  --container-\*: initial;
   --container-0: 0px;
+  --container-3xs: 256px;
+  --container-2xs: 288px;
   --container-xs: 320px;
   --container-sm: 384px;
   --container-md: 448px;

@@ -67,7 +67,7 @@ const dialog = cva({
     // Theme the native ::backdrop via Tailwind's backdrop variant
     'backdrop:bg-backdrop dark:backdrop:bg-backdrop-dark',
     // Constrain the size and let long content scroll
-    'custom-scroll max-h-[85svh] w-[calc(100dvw-2rem)] max-w-md overflow-auto',
+    'custom-scroll max-h-[85svh] w-[calc(100dvw-32px)] max-w-md overflow-auto',
   ],
 })
 

@@ -60,7 +60,7 @@ const { mode } = useState()
 }
 
 .promptText {
-  font-size: 1.5rem;
+  font-size: 24px;
   font-weight: var(--scalar-font-bold);
   margin-bottom: 50px;
 }
