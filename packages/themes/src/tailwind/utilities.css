@@ -43,7 +43,7 @@
  * Padded width utilities
  * 
  * @example max-w-full-padded-4 - Sets the max-width to 100% - 8px
- * @example max-w-full-padded-[2rem] - Sets the max-width to 100% - 4rem
+ * @example max-w-full-padded-[32px] - Sets the max-width to 100% - 64px
  */
 @utility max-w-full-padded-* {
   max-width: calc(100% - --spacing(--value(integer) * 2));
