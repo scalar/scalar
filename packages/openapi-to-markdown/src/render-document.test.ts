@@ -56,6 +56,62 @@ describe('render-document', () => {
     }
   })
 
+  it('includes SDK instructions in whole documents and introductions only', async () => {
+    const document = withMeta({
+      openapi: '3.2.0',
+      info: {
+        title: 'Widgets',
+        version: '1',
+        'x-scalar-sdk-installation': [
+          { lang: 'empty', description: ' ' },
+          {
+            lang: 'java',
+            label: 'Java SDK',
+            description:
+              'Choose **one**:\n\n```xml\n<artifactId>widgets</artifactId>\n```\n\n```groovy\nimplementation "widgets"\n```',
+          },
+          {
+            lang: 'CLI',
+            label: ' ',
+            description: 'Install [Widgets](https://example.com).',
+            source: 'widgets init {{key}}',
+          },
+        ],
+      },
+      tags: [{ name: 'widgets' }],
+      paths: {},
+    })
+    const expected = [
+      '## SDK installation',
+      '### Java SDK',
+      'Choose **one**:',
+      '```xml\n<artifactId>widgets</artifactId>\n```',
+      '```groovy\nimplementation "widgets"\n```',
+      '### CLI',
+      'Install [Widgets](https://example.com).',
+      '```\nwidgets init {{key}}\n```',
+    ].join('\n\n')
+    const renderer = await createOpenApiMarkdownRenderer(document)
+    for (const options of [{}, { introduction: true }] as const) {
+      expect(await renderer.render(options)).toContain(expected)
+      expect(await browserRender(document, options)).toContain(expected)
+    }
+    expect(await renderer.render({ tag: 'widgets' })).not.toContain('SDK installation')
+  })
+
+  it('omits empty SDK sections after sanitizing descriptions', async () => {
+    const output = await createMarkdownFromOpenApi({
+      openapi: '3.1.0',
+      info: {
+        title: 'API',
+        version: '1',
+        'x-scalar-sdk-installation': [{ lang: 'SDK', description: '![Logo](logo.png)' }],
+      },
+      paths: {},
+    })
+    expect(output).not.toContain('SDK installation')
+  })
+
   it('selects tags by name while displaying their summaries', async () => {
     const document = withMeta({
       openapi: '3.2.1',

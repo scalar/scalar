@@ -198,6 +198,27 @@ export const createDocumentRenderer = (
         ...(await description(info.description)),
       )
       nodes.push(...renderExternalDocs(document, document.externalDocs))
+      if (whole || options.introduction) {
+        const installation: RootContent[] = []
+        const sdks = info['x-scalar-sdk-installation']
+        for (const sdk of Array.isArray(sdks) ? sdks : []) {
+          if (typeof sdk?.lang !== 'string' || !sdk.lang.trim()) {
+            continue
+          }
+          const instructions = typeof sdk.description === 'string' ? await description(sdk.description) : []
+          // Legacy SDK entries can supply a literal install command alongside the Markdown.
+          if (typeof sdk.source === 'string' && sdk.source.trim()) {
+            instructions.push({ type: 'code', value: sdk.source.trim() })
+          }
+          if (instructions.length) {
+            const label = typeof sdk.label === 'string' && sdk.label.trim()
+            installation.push(heading(3, text(label || sdk.lang.trim())), ...instructions)
+          }
+        }
+        if (installation.length) {
+          nodes.push(heading(2, text('SDK installation')), ...installation)
+        }
+      }
       if (whole) {
         const contents: RootContent[] = []
         for (const group of groups) {
