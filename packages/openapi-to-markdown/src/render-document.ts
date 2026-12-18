@@ -20,6 +20,7 @@ import { renderExamples } from './render-examples'
 import { renderExternalDocs } from './render-external-docs'
 import { type DocumentContext, formatOperationMethod, renderOperation } from './render-operation'
 import { type SchemaView, type ShownSchema, createSchemaRenderer } from './render-schema'
+import { renderSdkInstallation } from './render-sdk-installation'
 import { renderSecurity } from './render-security'
 import { getTagSections } from './render-tags'
 import { indexSchemaDialects } from './schema-dialects'
@@ -198,8 +199,13 @@ export const createDocumentRenderer = (
         ...(await description(info.description)),
       )
       nodes.push(...renderExternalDocs(document, document.externalDocs))
+      const installation = whole || options.introduction ? await renderSdkInstallation(info, description) : []
+      const installationId = whole && installation.length ? anchors.get('context', 'sdk-installation') : undefined
       if (whole) {
         const contents: RootContent[] = []
+        if (installationId) {
+          contents.push(paragraph(strong(link(`#${installationId}`, 'SDK installation'))))
+        }
         for (const group of groups) {
           if (!group.entries.length) {
             continue
@@ -219,6 +225,10 @@ export const createDocumentRenderer = (
           nodes.push(heading(2, text('Contents')), ...contents)
         }
       }
+      if (installationId) {
+        nodes.push(anchor(installationId))
+      }
+      nodes.push(...installation)
       if (document.servers?.length || (whole && document.servers !== undefined)) {
         if (documentContext?.servers) {
           nodes.push(anchor(documentContext.servers))

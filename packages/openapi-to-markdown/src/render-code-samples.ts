@@ -269,6 +269,7 @@ export const renderCodeSamples = (
   operation: OperationObject,
   depth: Heading['depth'],
   codeSamples?: CodeSampleOptions['codeSamples'],
+  sdkLanguages?: Set<string>,
 ): RootContent[] => {
   const custom = getCustomCodeSamples(operation)
   const authored = custom.samples
@@ -312,6 +313,10 @@ export const renderCodeSamples = (
 
   const nodes: RootContent[] = [heading(depth, text(samples.length > 1 ? 'Request examples' : 'Request example'))]
   for (const sample of samples) {
+    // Generated cURL uses a shell fence but does not select a custom shell SDK.
+    if (authored.length && sample.lang) {
+      sdkLanguages?.add(sample.lang.trim().toLowerCase())
+    }
     const label = sample.label || sample.lang
     if (label) {
       nodes.push(paragraph(strong(text(`${label}:`))))

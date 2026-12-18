@@ -211,6 +211,12 @@ configured security schemes still print the defaults. Relative servers use the U
 the description was loaded from unless you provide a base URL explicitly. If neither
 is available, the sample uses a relative URL. The renderer omits a generated sample when the request needs an `externalValue` example.
 
+Single-operation pages show SDK installation instructions before the request examples.
+An entry in `info.x-scalar-sdk-installation` appears when its `lang` matches a displayed
+sample from the API description, ignoring case and surrounding whitespace. Generated
+cURL examples never select an SDK. Introduction pages include all SDK instructions.
+Full exports link to the installation section from Contents.
+
 The package only generates Markdown. To produce HTML, pass the Markdown output to a
 Markdown renderer in your application.
 
@@ -242,7 +248,7 @@ await createMarkdownFromOpenApi(content, {
 - **Tag:** Tag metadata and all path operations with that exact tag, plus their context and schema dependencies. A tag used only by operations is supported. A declared tag with no operations renders its metadata. Operations with multiple tags appear once, with only the selected tag shown.
 - **Model:** One component schema and its referenced schemas. Primitive, array, composed, and recursive models use the shared schema renderer.
 - **Webhook:** One operation selected by its exact OpenAPI webhook name and method, including its description, external documentation link when provided, parameters, payload, and responses. The name is a label, not a delivery URL.
-- **Introduction:** API title, versions, description, external docs link, contact, license, terms of service, servers and global authentication requirements. No operations, tags, models or webhooks.
+- **Introduction:** API title, versions, description, external docs link, contact, license, terms of service, SDK installation instructions from `info.x-scalar-sdk-installation`, servers and global authentication requirements. No operations, tags, models or webhooks.
 
 An operation, webhook or model page starts with that item as its `#` title, with its sections (parameters, request body, responses) as `##` headings. It leaves out the API title, versions and description, which belong on the introduction page. Tag and whole-document exports keep the document header. Selected pages exclude unrelated reference content. Operation servers override path servers, which override document servers. Operation security overrides document security, including `security: []` for anonymous access. Parameter overrides use the parameter name and location. Required schemas are collected after reference resolution, so dependencies remain available even when their original section is omitted.
 

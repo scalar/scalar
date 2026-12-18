@@ -37,6 +37,7 @@ import {
   resolveMediaType,
 } from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
+import { renderSdkInstallation } from './render-sdk-installation'
 import { renderSecurity } from './render-security'
 import type { CodeSampleOptions } from './select-document'
 
@@ -285,7 +286,21 @@ export const renderOperation = async (
         ? operation
         : getResolvedRef(getPathItemOperation(sourcePath, method), mergeSiblingReferences)
     if (samplePath && sampleOperation) {
-      nodes.push(...renderCodeSamples(sourceDocument, path, method, samplePath, sampleOperation, h(1), codeSamples))
+      const sdkLanguages = level === 1 ? new Set<string>() : undefined
+      const samples = renderCodeSamples(
+        sourceDocument,
+        path,
+        method,
+        samplePath,
+        sampleOperation,
+        h(1),
+        codeSamples,
+        sdkLanguages,
+      )
+      if (sdkLanguages?.size) {
+        nodes.push(...(await renderSdkInstallation(sourceDocument.info, description, sdkLanguages)))
+      }
+      nodes.push(...samples)
     }
   }
   const responses = Object.entries(operation.responses ?? {}).flatMap(([status, reference]) => {
