@@ -337,12 +337,20 @@ const localExampleKey = ref('')
  * Only body examples describe the whole request. A key that only a parameter defines describes that
  * one parameter's value, so its description would read as if it were about the request.
  */
-const exampleDescription = computed(() => {
+const shownBodyExample = computed(() => {
   const { examples, bodyKeys } = requestExampleOptions.value
   if (!bodyKeys.has(localExampleKey.value)) {
     return undefined
   }
-  return getResolvedRef(examples.get(localExampleKey.value))?.description
+  return getResolvedRef(examples.get(localExampleKey.value))
+})
+const exampleDescription = computed(() => shownBodyExample.value?.description)
+/** Names the scrollable description after its example, so it is clear which one it describes. */
+const exampleDescriptionLabel = computed(() => {
+  const name = shownBodyExample.value?.summary || localExampleKey.value
+  return name
+    ? `Request example description: ${name}`
+    : 'Request example description'
 })
 const exampleDescriptionSummary = useTemplateRef<ComponentPublicInstance>(
   'example-description',
@@ -792,9 +800,7 @@ const id = useId()
       :key="localExampleKey"
       ref="example-description"
       :aria-label="
-        isExampleDescriptionScrollable
-          ? 'Request example description'
-          : undefined
+        isExampleDescriptionScrollable ? exampleDescriptionLabel : undefined
       "
       class="request-card-example-description"
       :role="isExampleDescriptionScrollable ? 'group' : undefined"

@@ -189,6 +189,54 @@ describe('RequestExample', () => {
     expect(wrapper.text()).toContain('Create an audience for high-value customers.')
   })
 
+  it('makes an opened description that overflows its cap a named, focusable group', async () => {
+    const wrapper = mount(RequestExample, {
+      attachTo: document.body,
+      props: {
+        ...defaultProps,
+        operation: {
+          requestBody: {
+            content: {
+              'application/json': {
+                examples: {
+                  admin: { summary: 'Admin', description: 'Long description.', value: { role: 'admin' } },
+                },
+              },
+            },
+          },
+        } as unknown as typeof mockOperation,
+      },
+    })
+
+    const description = wrapper.get('.request-card-example-description')
+    expect(description.attributes('tabindex')).toBeUndefined()
+
+    // jsdom does not lay out, so stand in for content taller than the cap
+    Object.defineProperty(description.element, 'scrollHeight', { configurable: true, value: 200 })
+    Object.defineProperty(description.element, 'clientHeight', { configurable: true, value: 80 })
+    await wrapper.setProps({
+      operation: {
+        requestBody: {
+          content: {
+            'application/json': {
+              examples: {
+                admin: { summary: 'Admin', description: 'Longer description.', value: { role: 'admin' } },
+              },
+            },
+          },
+        },
+      } as unknown as typeof mockOperation,
+    })
+    await nextTick()
+
+    const updated = wrapper.get('.request-card-example-description')
+    expect(updated.attributes('tabindex')).toBe('0')
+    expect(updated.attributes('role')).toBe('group')
+    expect(updated.attributes('aria-label')).toBe('Request example description: Admin')
+
+    wrapper.unmount()
+  })
+
   it('leaves out the description of an example that only a parameter defines', () => {
     const wrapper = mount(RequestExample, {
       props: {
