@@ -269,6 +269,8 @@ export const renderOperation = async (
       nodes.push(heading(h(1), text(sectionTitle)), list(entries))
     }
   }
+  // Tag and operation selectors keep authored samples and copy inherited parameters onto the operation.
+  // Only generated requests need the original document to find which server was selected.
   const sdkLanguages = level === 1 ? new Set<string>() : undefined
   const samples = webhook ? undefined : prepareCodeSamples(operation, pathItem, openapiVersion, h(1), sdkLanguages)
   const bodyStart = nodes.length

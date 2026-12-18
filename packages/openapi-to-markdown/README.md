@@ -208,8 +208,9 @@ Each operation shows the code samples its description ships with (`x-codeSamples
 same ones the API reference offers. Code files referenced by a sample use the same
 loading permissions as the API description. Webhooks have none.
 
-Samples linked by `example` appear beside each matching request body example. An exact
-`contentType` match takes precedence over a sample shared across media types.
+Samples linked by `example` appear beside the matching request body example.
+Without `contentType`, a sample repeats under every media type that defines that
+example. An exact `contentType` match takes precedence for that media type.
 Samples without `example` appear once per operation.
 
 To also show the request the API reference prints for operations without their own

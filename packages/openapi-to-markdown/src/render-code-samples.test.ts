@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createMarkdownFromOpenApi as browserRender } from './browser'
 import { createMarkdownFromOpenApi } from './create-markdown-from-openapi'
@@ -168,6 +168,7 @@ describe('render-code-samples', () => {
             parameters: [{ $ref: '#/components/parameters/filter' }],
             post: {
               operationId: 'find',
+              tags: ['Pets'],
               requestBody: bodyMatch
                 ? {
                     content: {
@@ -196,13 +197,39 @@ describe('render-code-samples', () => {
           mediaTypes: { kind: { examples: { dog: { dataValue: 'dog' } } } },
         },
       }
-      for (const options of [{}, { operation: { operationId: 'find' } }] as const) {
+      for (const options of [{}, { tag: 'Pets' }, { operation: { operationId: 'find' } }] as const) {
         const markdown = await createMarkdownFromOpenApi(input, options)
         expect(markdown.match(/find\w+\(\)/g)).toStrictEqual(['findDog()'])
         expect(markdown.includes('Request example')).toBe(!bodyMatch)
       }
     },
   )
+
+  it('keeps the linked sample beside a named example that fails XML serialization', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const markdown = await createMarkdownFromOpenApi(
+        document({
+          requestBody: {
+            content: {
+              'application/xml': {
+                schema: { type: 'object', xml: { name: '1invalid' } },
+                examples: { dog: { value: { kind: 'dog' } } },
+              },
+            },
+          },
+          'x-codeSamples': [{ lang: 'python', example: 'dog', source: 'findDog()' }],
+        }),
+      )
+      expect(markdown.match(/Example: dog|Unable to generate an XML example\.|findDog\(\)/g)).toStrictEqual([
+        'Example: dog',
+        'Unable to generate an XML example.',
+        'findDog()',
+      ])
+    } finally {
+      warning.mockRestore()
+    }
+  })
 
   it('prefers an exact media type for each linked sample and falls back to the shared version', async () => {
     const markdown = await createMarkdownFromOpenApi(
