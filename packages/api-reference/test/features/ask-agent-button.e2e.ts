@@ -6,12 +6,12 @@ import { sources } from '../utils/sources'
 
 const galaxy = sources[0]
 
-/** An MCP server, which brings Open in before the agent field and Copy MCP URL after it */
+/** An MCP server, which brings Connect MCP before the agent field and Copy MCP URL after it */
 const MCP = { name: 'Scalar Galaxy', url: 'https://mcp.example.com/galaxy' }
 
 /**
  * GET /me, whose row of actions holds the agent field and Copy as Markdown, in that order. Its
- * authentication badge sits in the header of the request example. With an MCP server Open in comes
+ * authentication badge sits in the header of the request example. With an MCP server Connect MCP comes
  * before the field, so the field has a control on either side of it. At rest it is an icon, named in
  * a tooltip.
  */
@@ -82,17 +82,17 @@ test.describe('ask agent button', () => {
     expect(await isUncovered(copyMarkdown)).toBe(true)
   })
 
-  test('uncovers Open in when focus moves back to it from a typed question', async ({ page }) => {
-    // Open in is the control before the field in the row, under the open field
+  test('uncovers Connect MCP when focus moves back to it from a typed question', async ({ page }) => {
+    // Connect MCP is the control before the field in the row, under the open field
     const operation = await getOperation(page, { mcp: MCP })
-    const openIn = operation.getByRole('button', { name: 'Open in', exact: true })
+    const connectMcp = operation.getByRole('button', { name: 'Connect MCP', exact: true })
 
     await operation.getByRole('textbox', { name: 'Ask AI Agent' }).focus()
     await page.keyboard.type('hello')
     await page.keyboard.press('Shift+Tab')
 
-    await expect(openIn).toBeFocused()
-    expect(await isUncovered(openIn)).toBe(true)
+    await expect(connectMcp).toBeFocused()
+    expect(await isUncovered(connectMcp)).toBe(true)
   })
 
   test('uncovers Copy as Markdown in an operation without a code sample', async ({ page }) => {

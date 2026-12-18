@@ -1,7 +1,24 @@
+using System.Text.Json;
+
 namespace Scalar.Shared.Tests;
 
 public class ScalarOptionsExtensionsTests
 {
+    [Fact]
+    public void HideOpenInAiLinks_OmitsTheDefaultAndSerializesTheOptOut()
+    {
+        var options = new ScalarOptions();
+        var typeInfo = ScalarConfigurationSerializerContext.Default.ScalarConfiguration;
+        var defaultConfiguration = JsonSerializer.SerializeToElement(options.ToScalarConfiguration(), typeInfo);
+        defaultConfiguration.TryGetProperty("hideOpenInAiLinks", out _).Should().BeFalse();
+
+        var result = options.HideOpenInAiLinks();
+
+        result.Should().BeSameAs(options);
+        var configuration = JsonSerializer.SerializeToElement(options.ToScalarConfiguration(), typeInfo);
+        configuration.GetProperty("hideOpenInAiLinks").GetBoolean().Should().BeTrue();
+    }
+
     [Fact]
     public void DisableRequestVariableInterpolation_UpdatesTheSameOptionsInstance()
     {

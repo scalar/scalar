@@ -58,16 +58,13 @@ const mcpUrl = computed<string | undefined>(() =>
 )
 
 /**
- * Open in has nothing to offer for a document without a source, a reference
- * without an MCP server and a host without a prompt of its own, which is every
- * operation of a document that was passed in inline. It is not created for
- * those.
+ * Avoid mounting the menu when there is no MCP server and no AI source to offer.
  */
 const hasOpenIn = computed<boolean>(
   () =>
     !!mcpUrl.value ||
-    !!openInPrompt ||
-    !!props.document['x-scalar-original-source-url'],
+    (!props.options.hideOpenInAiLinks &&
+      (!!openInPrompt || !!props.document['x-scalar-original-source-url'])),
 )
 </script>
 
@@ -93,6 +90,7 @@ const hasOpenIn = computed<boolean>(
       #openIn>
       <OpenInButton
         :document="props.document"
+        :hideAiLinks="props.options.hideOpenInAiLinks"
         :isWebhook="props.isWebhook"
         :mcp="props.options.mcp"
         :method="props.method"

@@ -153,6 +153,12 @@ public class ScalarProperties {
     private boolean hideTestRequestButton = false;
 
     /**
+     * Hide third-party AI links in the Open in menu for operations.
+     * Defaults to false.
+     */
+    private Boolean hideOpenInAiLinks;
+
+    /**
      * Treats double-brace variables as literal text when false.
      */
     private Boolean interpolateRequestVariables;
@@ -467,6 +473,14 @@ public class ScalarProperties {
 
     public void setHideTestRequestButton(boolean hideTestRequestButton) {
         this.hideTestRequestButton = hideTestRequestButton;
+    }
+
+    public Boolean getHideOpenInAiLinks() {
+        return hideOpenInAiLinks;
+    }
+
+    public void setHideOpenInAiLinks(Boolean hideOpenInAiLinks) {
+        this.hideOpenInAiLinks = hideOpenInAiLinks;
     }
 
     public Boolean getInterpolateRequestVariables() {

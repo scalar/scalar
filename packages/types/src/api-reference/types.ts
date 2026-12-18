@@ -917,6 +917,8 @@ type ExtendedConfiguration = {
   hideDownloadButton?: boolean
   /** Whether to show the "Test Request" button */
   hideTestRequestButton: boolean
+  /** Hide third-party AI links in the operation’s Open in menu. */
+  hideOpenInAiLinks?: boolean
   /** Whether to show the sidebar search bar */
   hideSearch: boolean
   /** Whether to show the operationId */

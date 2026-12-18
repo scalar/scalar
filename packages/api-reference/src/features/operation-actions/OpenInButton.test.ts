@@ -1,5 +1,6 @@
 import { ScalarDropdown } from '@scalar/components/dropdown'
 import { enableConsoleError, enableConsoleWarn } from '@scalar/helpers/testing/console-spies'
+import { ScalarIconOpenAiLogo } from '@scalar/icons'
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
 import {
   OpenAPIDocumentSchema,
@@ -13,6 +14,9 @@ import { type App, createApp, createSSRApp, defineComponent, h } from 'vue'
 
 import { provideLocalization } from '@/features/localization'
 
+import ClaudeIcon from './icons/ClaudeIcon.vue'
+import CursorIcon from './icons/CursorIcon.vue'
+import VscodeIcon from './icons/VscodeIcon.vue'
 import { getMcpInstallLinks } from './mcp-install'
 import OpenInButton from './OpenInButton.vue'
 
@@ -132,6 +136,7 @@ describe('OpenInButton', () => {
       // The page of the test is served from localhost, so a relative source is local too
       ['a relative source on a local page', { document: createDocument('/openapi.json') }],
       ['a public source whose query carries a secret', { document: createDocument(`${PUBLIC_SOURCE}?api_key=secret`) }],
+      ['hidden AI links without MCP', { document: createDocument(PUBLIC_SOURCE), hideAiLinks: true }],
       ['a disabled MCP server alone', { mcp: { ...MCP, disabled: true } }],
       ['an MCP configuration without a URL', { mcp: { name: 'Galaxy MCP' } }],
     ])('renders nothing for %s', async (_name, props) => {
@@ -152,7 +157,6 @@ describe('OpenInButton', () => {
     it.each<[string, Partial<Props>]>([
       ['a document with a public source, even on a local page', { document: createDocument(PUBLIC_SOURCE) }],
       ['the prompt of a host, for a document without a source', { prompt: HOST_PROMPT }],
-      ['an MCP server alone', { mcp: MCP }],
     ])('renders the button for %s', async (_name, props) => {
       await mountButton(props)
 
@@ -205,6 +209,26 @@ describe('OpenInButton', () => {
       expect(marks.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true)
       expect(trigger?.getAttribute('aria-haspopup')).toBe('menu')
       expect(trigger?.getAttribute('aria-expanded')).toBe('false')
+    })
+
+    it.each<[string, Partial<Props>]>([
+      ['AI links are hidden', { hideAiLinks: true }],
+      ['the document has no public source', { document: createDocument() }],
+    ])('switches to the editor icons and Connect MCP when %s', async (_reason, props) => {
+      const wrapper = await mountButton({ document: createDocument(PUBLIC_SOURCE), mcp: MCP })
+
+      expect(accessibleName(getTrigger()!)).toBe('Open in')
+      expect(wrapper.findComponent(ClaudeIcon).exists()).toBe(true)
+      expect(wrapper.findComponent(ScalarIconOpenAiLogo).exists()).toBe(true)
+      expect(wrapper.findComponent(VscodeIcon).exists()).toBe(false)
+
+      await wrapper.setProps(props)
+
+      expect(accessibleName(getTrigger()!)).toBe('Connect MCP')
+      expect(wrapper.findComponent(ClaudeIcon).exists()).toBe(false)
+      expect(wrapper.findComponent(ScalarIconOpenAiLogo).exists()).toBe(false)
+      expect(wrapper.findComponent(CursorIcon).exists()).toBe(true)
+      expect(wrapper.findComponent(VscodeIcon).exists()).toBe(true)
     })
 
     it('reports the menu as expanded once it is open, and as collapsed again after Escape', async () => {
@@ -565,6 +589,17 @@ describe('OpenInButton', () => {
         Array.from(getMenuGroups()[1]?.querySelectorAll('a') ?? []).map((link) => accessibleName(link)),
       ).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
     })
+
+    it.each([undefined, HOST_PROMPT])(
+      'keeps only MCP install links when AI links are hidden (prompt: %s)',
+      async (prompt) => {
+        await mountButton({ document: createDocument(PUBLIC_SOURCE), hideAiLinks: true, mcp: MCP, prompt })
+        await openMenu()
+
+        expect(getMenuGroups().map(getGroupName)).toStrictEqual(['MCP'])
+        expect(getMenuLinks().map(accessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+      },
+    )
 
     it('lists only the install links for a source whose query carries a secret', async () => {
       await mountButton({ document: createDocument(`${PUBLIC_SOURCE}?token=secret`), mcp: MCP })

@@ -45,6 +45,7 @@ type MenuLink = {
 
 const {
   document,
+  hideAiLinks = false,
   method,
   path,
   isWebhook = false,
@@ -53,6 +54,8 @@ const {
 } = defineProps<{
   /** The OpenAPI document the operation belongs to. The apps are pointed at where it was loaded from. */
   document?: OpenApiDocument
+  /** Hide the links that send an operation prompt to a third-party app. */
+  hideAiLinks?: boolean
   /**
    * The prompt the apps open with, from a host that publishes a page of its own for the operation.
    * Without it they are pointed at the document. It goes to every app in the menu, so it must name
@@ -77,6 +80,7 @@ const { translate, locale, direction } = useLocalization()
 
 /** The marks stacked on the button. They hint at what is in the menu and are not read out. */
 const STACK_ICONS: Component[] = [ClaudeIcon, ScalarIconOpenAiLogo, CursorIcon]
+const MCP_STACK_ICONS: Component[] = [CursorIcon, VscodeIcon]
 
 /** The keys that open a menu from its button, as ScalarDropdown reads them. */
 const MENU_KEYS = ['ArrowDown', 'ArrowUp', 'Enter', ' ']
@@ -123,10 +127,13 @@ const mcpServer = computed<McpServer | undefined>(() =>
     : undefined,
 )
 
-/** Whether there is anything to offer. The button and its menu are only there while there is. */
-const hasMenu = computed<boolean>(() =>
-  Boolean(prompt || documentUrl.value || mcpServer.value),
+/** An app needs either a prompt from the host or a public URL for the document. */
+const hasAiLinks = computed<boolean>(
+  () => !hideAiLinks && Boolean(prompt || documentUrl.value),
 )
+
+/** Whether there is anything to offer. The button and its menu are only there while there is. */
+const hasMenu = computed<boolean>(() => hasAiLinks.value || !!mcpServer.value)
 
 /**
  * The links of the menu are only read by the menu, and the menu only exists while it is open. A
@@ -134,6 +141,10 @@ const hasMenu = computed<boolean>(() =>
  * each of them.
  */
 const appLinks = computed<MenuLink[]>(() => {
+  if (!hasAiLinks.value) {
+    return []
+  }
+
   const text =
     prompt ||
     (documentUrl.value
@@ -280,7 +291,7 @@ const openDropdown = async (
         aria-hidden="true"
         class="operation-open-in-stack">
         <span
-          v-for="(icon, index) in STACK_ICONS"
+          v-for="(icon, index) in hasAiLinks ? STACK_ICONS : MCP_STACK_ICONS"
           :key="index"
           class="operation-open-in-stack-icon">
           <component
@@ -289,7 +300,9 @@ const openDropdown = async (
         </span>
       </span>
       <span class="operation-open-in-label">
-        {{ translate('actions.openIn') }}
+        {{
+          hasAiLinks ? translate('actions.openIn') : translate('mcp.connect')
+        }}
       </span>
       <ScalarIconCaretDown class="operation-open-in-caret" />
     </ScalarButton>
@@ -361,7 +374,7 @@ const openDropdown = async (
 <style scoped>
 /*
  * The button borrows the look of the page actions in the sticky header of Scalar Docs: no border,
- * three marks in overlapping circles, then the label and a caret.
+ * app icons in overlapping circles, then the label and a caret.
  *
  * Two classes on purpose. ScalarButton sets its padding and background with utilities, and those
  * are nested in `.scalar-app`, so a single class would tie with them and the order of the style

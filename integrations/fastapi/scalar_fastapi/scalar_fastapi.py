@@ -386,6 +386,12 @@ def get_scalar_api_reference(
             """
         ),
     ] = False,
+    hide_open_in_ai_links: Annotated[
+        bool,
+        Doc(
+            "Hide third-party AI links in the Open in menu for operations. Defaults to False."
+        ),
+    ] = False,
     interpolate_request_variables: Annotated[
         bool,
         Doc(
@@ -732,6 +738,9 @@ def get_scalar_api_reference(
 
     if hide_test_request_button:  # Default is False
         config["hideTestRequestButton"] = hide_test_request_button
+
+    if hide_open_in_ai_links:
+        config["hideOpenInAiLinks"] = True
 
     if not interpolate_request_variables:
         config["interpolateRequestVariables"] = False

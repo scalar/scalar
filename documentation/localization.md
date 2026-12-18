@@ -192,5 +192,6 @@ In the modern layout, a row of actions sits beside the request bar of each opera
 - `actions.preparingMarkdown` sets what **Copy as Markdown** shows and announces while a copy takes a moment, in its tooltip or on the button.
 - `mcp.copyUrl` sets the accessible name and tooltip of the button that copies the URL of the MCP server.
 - `mcp.copyUrlFailed` sets the message shown when the URL of the MCP server could not be copied.
+- `mcp.connect` labels the **Connect MCP** button when the menu only offers MCP installation.
 - `mcp.installIn` sets the label of the menu entry that installs the MCP server in an editor. Preserve the `{app}` placeholder, which becomes the name of the editor, e.g. "Install in Cursor".
 - `agent.send` sets the accessible name of the button that sends the question typed into the Ask AI field. The row shows Ask AI when [Agent](configuration.md#agent) is enabled.

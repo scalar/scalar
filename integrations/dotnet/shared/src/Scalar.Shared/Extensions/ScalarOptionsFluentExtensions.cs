@@ -37,6 +37,16 @@ public static partial class ScalarOptionsExtensions
     }
 
     /// <summary>
+    /// Hides third-party AI links in the Open in menu for operations.
+    /// </summary>
+    /// <param name="options">The options to configure.</param>
+    public static TOptions HideOpenInAiLinks<TOptions>(this TOptions options) where TOptions : ScalarOptions
+    {
+        options.HideOpenInAiLinks = true;
+        return options;
+    }
+
+    /// <summary>
     /// Treats double-brace variables as literal text when editing and sending requests.
     /// </summary>
     /// <param name="options">The options to configure.</param>

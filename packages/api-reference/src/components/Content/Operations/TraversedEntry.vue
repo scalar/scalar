@@ -72,6 +72,7 @@ const {
       | 'servers'
       | 'expandAllParameters'
       | 'expandAllResponses'
+      | 'hideOpenInAiLinks'
       | 'hideTestRequestButton'
       | 'layout'
       | 'orderRequiredPropertiesFirst'

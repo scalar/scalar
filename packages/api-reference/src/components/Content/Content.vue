@@ -106,6 +106,7 @@ const {
       | 'showDefaultClientsWithSdkInstallation'
       | 'hiddenClients'
       | 'httpClients'
+      | 'hideOpenInAiLinks'
       | 'hideTestRequestButton'
       | 'interpolateRequestVariables'
       | 'layout'

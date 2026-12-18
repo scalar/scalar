@@ -167,6 +167,7 @@ When using multiple sources, each `OpenAPISource` can be configured with:
 - `hide_models` (default `False`)
 - `hide_search` (default `False`) - Whether to show the sidebar search bar
 - `hide_test_request_button` (default `False`) - Whether to show the "Test Request" button
+- `hide_open_in_ai_links` (default `False`) - Hide third-party AI links in each operation’s **Open in** menu. MCP installation remains available when configured.
 - `hide_download_button` (default `False`) - **Deprecated**: Use `document_download_type` instead
 - `document_download_type` (default `DocumentDownloadType.BOTH`) - Sets the file type of the document to download. Options: `JSON`, `YAML`, `BOTH`, `NONE`
 - `show_developer_tools` (default `"localhost"`) - Configures when to show the top developer tools panel. Options: `"always"`, "`localhost"`, `"never"`
