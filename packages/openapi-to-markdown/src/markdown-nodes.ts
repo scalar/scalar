@@ -1,3 +1,4 @@
+import { getXBadges } from '@scalar/workspace-store/schemas/extensions/get-x-badges'
 import type {
   Emphasis,
   Heading,
@@ -39,6 +40,30 @@ export const text = (value: unknown): Text => ({
 })
 /** Inline code fences are chosen by the serializer. */
 export const inlineCode = (value: unknown): InlineCode => ({ type: 'inlineCode', value: String(value ?? '') })
+/** Keep authored badge positions and colors legible in plain Markdown. */
+export const withBadges = (title: PhrasingContent, source: unknown): PhrasingContent[] => {
+  const badges = getXBadges(source)
+  if (!badges) {
+    return [title]
+  }
+  const before: PhrasingContent[] = []
+  const after: PhrasingContent[] = []
+  for (const badge of badges) {
+    const name = badge.name.trim()
+    if (!name) {
+      continue
+    }
+    const color = badge.color?.trim()
+    const label = inlineCode(color ? `${name} (color: ${color})` : name)
+    if (badge.position === 'before') {
+      before.push(label, text(' '))
+    } else {
+      after.push(text(' '), label)
+    }
+  }
+  return [...before, title, ...after]
+}
+
 /** Construct a paragraph from phrasing nodes. */
 export const paragraph = (...children: PhrasingContent[]): Paragraph => ({ type: 'paragraph', children })
 /** Construct an emphasized label. */

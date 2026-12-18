@@ -33,6 +33,66 @@ const renderText = (value: SchemaObject | boolean, depth = 0): string =>
 const schema = (value: Record<string, unknown>) => value as SchemaObject
 
 describe('render-schema', () => {
+  it('labels map entries and keeps badges next to the property name', () => {
+    const markdown = render(
+      schema({
+        type: 'object',
+        properties: { level: { type: 'number', 'x-badges': [{ name: 'Beta' }] } },
+        patternProperties: { '^x-': { type: 'string', 'x-badges': [{ name: 'Extension' }] } },
+        propertyNames: { title: 'sensor' },
+        additionalProperties: {
+          type: 'integer',
+          'x-additionalPropertiesName': ' percentage ',
+          'x-badges': [{ name: 'New', position: 'before' }],
+        },
+      }),
+    )
+    expect(markdown).toContain('**`level`** `Beta`: `number`')
+    expect(markdown).toContain('`New` **`percentage*`**')
+    expect(markdown).toContain('**`^x-`** `Extension`: `string`')
+  })
+
+  it('uses the resolved propertyNames title when a map has no custom name in OpenAPI 3.1 or later', () => {
+    const map = schema({
+      type: 'object',
+      propertyNames: { $ref: '#/components/schemas/Key', '$ref-value': { title: ' sensor ' } },
+      additionalProperties: { type: 'string', 'x-additionalPropertiesName': ' ', 'x-badges': [{ name: 'Beta' }] },
+    })
+    expect(render(map)).toContain('**`sensor*`** `Beta`')
+    expect(stringify(createSchemaRenderer({ openapiVersion: '3.0.4' }).render(map))).toContain(
+      '**Additional properties:** `Beta`',
+    )
+  })
+
+  it('labels an unrestricted map only when its keys have a title', () => {
+    const map = { type: 'object', additionalProperties: true }
+    expect(render(schema(map))).toBe('`object`\n')
+    expect(
+      render(schema({ type: 'object', properties: { lookup: { ...map, propertyNames: { title: 'id' } } } })),
+    ).toContain('**`id*`**')
+  })
+
+  it.each(['inline', 'linked'])('keeps target badges and local overrides on %s properties', (mode) => {
+    const reference = {
+      $ref: '#/components/schemas/User',
+      '$ref-value': { type: 'object', properties: { id: { type: 'string' } }, 'x-badges': [{ name: 'Beta' }] },
+    }
+    const renderer = createSchemaRenderer().forDocument(
+      {},
+      mode === 'linked' ? { schemaReferences: { mode: 'linked', resolveUrl: () => '/users' } } : {},
+    )
+    const markdown = stringify(
+      renderer.render(
+        schema({
+          type: 'object',
+          properties: { author: reference, editor: { ...reference, 'x-badges': [{ name: 'Staff' }] } },
+        }),
+      ),
+    )
+    expect(markdown).toContain('**`author`** `Beta`: ' + (mode === 'linked' ? '[User](/users)' : '`object`'))
+    expect(markdown).toContain('**`editor`** `Staff`: ')
+  })
+
   it('keeps positional annotations attached to reordered scalar and structured enum values', () => {
     const target = schema({
       enum: [0, -0, '0', { size: 2, tags: ['a', 'b'] }, false],

@@ -16,7 +16,7 @@ export const resolvePatternPropertyScopes = (
     if (!isObject(schema)) {
       return
     }
-    const { properties, patternProperties, additionalProperties, required } = schema
+    const { properties, patternProperties, additionalProperties, propertyNames, required } = schema
     if (Array.isArray(required)) {
       required.filter((name): name is string => typeof name === 'string').forEach((name) => requiredNames.add(name))
     }
@@ -24,6 +24,10 @@ export const resolvePatternPropertyScopes = (
       ([, constraint]) => constraint !== undefined,
     )
     if (constraints.length) {
+      // The title of the key schema labels the map in this branch.
+      if (additionalProperties !== undefined && propertyNames !== undefined) {
+        constraints.push(['propertyNames', propertyNames])
+      }
       scopes.push(Object.fromEntries(constraints))
     }
   }

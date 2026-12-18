@@ -622,6 +622,33 @@ describe('create-openapi-markdown-renderer', () => {
     expect(example && JSON.parse(example)).toStrictEqual({ entries: [{ role: 'admin' }] })
   })
 
+  it('keeps map labels with their additional properties across inline and linked pattern references', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.0',
+      info: { title: 'Sensors', version: '1' },
+      components: {
+        schemas: {
+          Key: { type: 'string', title: 'sensor' },
+          Base: { type: 'object', patternProperties: { '^x-': { type: 'integer' } } },
+          Model: {
+            type: 'object',
+            properties: {
+              levels: {
+                ...reference('Base'),
+                propertyNames: reference('Key'),
+                additionalProperties: { type: 'string', 'x-badges': [{ name: 'New' }] },
+              },
+            },
+          },
+        },
+      },
+    })
+    for (const schemaReferences of [undefined, linked.schemaReferences]) {
+      const output = await renderer.render({ model: 'Model', schemaReferences })
+      expect(output).toContain('**`sensor*`** `New`')
+    }
+  })
+
   it('keeps pattern properties and additional properties scoped across an inline reference', async () => {
     const output = await createMarkdownFromOpenApi(
       {
