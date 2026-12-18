@@ -21,7 +21,7 @@ Authenticate the release with **OIDC automated publishing** (the default, recomm
 
 Recommended. `dart pub publish` exchanges the workflow's identity token for a short-lived pub.dev credential, so no secret is stored.
 
-pub.dev authorizes a repository and a tag pattern, not a workflow file, and accepts a publish only from a run whose ref is the release tag. The `release-please.yml` run that cuts the tag runs at your release branch, so its `publish` job does not publish itself. Instead it dispatches `sdk-release.yml` at the tag it just cut, and that run publishes. The dispatched run shows up separately in the repository's **Actions** tab. The `publish` job waits for it and fails if it fails, because GitHub sends no failure notification for a run the release workflow started. It waits up to 30 minutes for the publish to finish. When `publish.pub.releaseEnvironment` requires a reviewer, the job does not wait for the approval: it ends with a notice linking the held run, which publishes once approved. GitHub notifies no one if that run then fails, so follow it for the result. An environment wait timer has no reviewer to watch the run, so the job waits it out, and it counts against the 30 minutes.
+pub.dev authorizes a repository and a tag pattern, not a workflow file, and accepts a publish only from a `push` or `workflow_dispatch` run whose ref is the release tag. The `release-please.yml` run starts from the GitHub Release, an event pub.dev does not accept, so it does not publish. Instead `sdk-release.yml` runs on the release tag itself: the Scalar GitHub app pushes the tag when it cuts the release, which starts the workflow at the tag. Its `check` job runs the same release check as `release-please.yml`, so only a release the Scalar platform cut on your release branch publishes; a tag pushed by hand, or another generator's release, is skipped with a notice. The publish run shows up in the repository's **Actions** tab under `sdk-release.yml`.
 
 <scalar-steps>
   <scalar-step id="pub-oidc-first" title="Publish the first version by hand">
@@ -36,8 +36,8 @@ On the package's **Admin** tab (`https://pub.dev/packages/<package>/admin`), und
 
 - **Repository**: your [linked repository](github.md), as `owner/name`
 - **Tag pattern**: `v{{version}}`
-- **Enable publishing from `workflow_dispatch` events**: on. It is off by default, and every release publishes from a dispatched run.
-- **Enable publishing from `push` events**: not used by the generated workflows, so you can leave it off.
+- **Enable publishing from `push` events**: on (the default). Every release publishes from the run its tag push starts, so turn it back on if you left it off before.
+- **Enable publishing from `workflow_dispatch` events**: on, to re-run a failed publish by hand. It is off by default.
 - **Require GitHub Actions environment**: when `publish.pub.releaseEnvironment` is set, require that environment. The publish runs at the release tag, so that environment's **Deployment branches and tags** setting has to admit `v*` tags: **Protected branches only** never admits a tag, so choose **Selected branches and tags** and add a `v*` tag rule.
 
   </scalar-step>
@@ -51,7 +51,7 @@ On the package's **Admin** tab (`https://pub.dev/packages/<package>/admin`), und
   </scalar-step>
 </scalar-steps>
 
-GitHub dispatches only workflows present on the repository's default branch, so when releases are cut on another branch, `sdk-release.yml` has to be on the default branch as well. To re-run a failed publish, run **`sdk-release.yml`** from the **Actions** tab and pick the release tag under **Use workflow from**. The workflow stops straight away when it is run from a branch.
+A tag push starts the copy of `sdk-release.yml` in the tagged commit, so releases work from any release branch, the default branch or not. To re-run a failed publish, run **`sdk-release.yml`** from the **Actions** tab and pick the release tag under **Use workflow from**. The workflow stops straight away when it is run from a branch.
 
 ## Publishing with a pub.dev token
 

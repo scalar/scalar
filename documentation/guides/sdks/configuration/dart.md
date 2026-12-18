@@ -70,7 +70,7 @@ pub.dev publishing configuration.
 
 Publishes the Dart package to pub.dev. `true` publishes with the defaults; an object tunes them.
 
-`authMethod` defaults to `oidc`, [pub.dev automated publishing](https://dart.dev/tools/pub/automated-publishing) configured on `https://pub.dev/packages/<package>/admin` with the tag pattern `v{{version}}` and publishing from `workflow_dispatch` events enabled: pub.dev accepts an OIDC publish only from a run at the release tag, so each release's `publish` job dispatches `sdk-release.yml` at its tag and that run publishes. pub.dev enables automated publishing only on an existing package, so the first version is published by hand. GitHub dispatches only workflows on the repository's default branch, so releases cut on another branch need `sdk-release.yml` there too, and a `releaseEnvironment` has to admit `v*` tags, which GitHub's "Protected branches only" policy never does: set it to "Selected branches and tags" with a `v*` tag rule. `access-token` reads a [pub.dev token](https://dart.dev/tools/pub/publishing#publishing-from-ci) from the `PUB_TOKEN` repository secret and publishes from `release-please.yml` itself.
+`authMethod` defaults to `oidc`, [pub.dev automated publishing](https://dart.dev/tools/pub/automated-publishing) configured on `https://pub.dev/packages/<package>/admin` with the tag pattern `v{{version}}` and publishing from `push` events enabled (the default), plus `workflow_dispatch` events to re-run a failed publish by hand: pub.dev accepts an OIDC publish only from a run at the release tag, so `sdk-release.yml` publishes each release from the run its tag push starts, behind the same release check as `release-please.yml`. pub.dev enables automated publishing only on an existing package, so the first version is published by hand. A `releaseEnvironment` has to admit `v*` tags, which GitHub's "Protected branches only" policy never does: set it to "Selected branches and tags" with a `v*` tag rule. `access-token` reads a [pub.dev token](https://dart.dev/tools/pub/publishing#publishing-from-ci) from the `PUB_TOKEN` repository secret and publishes from `release-please.yml` itself.
 
 #### authMethod
 
@@ -96,7 +96,11 @@ Release environment name used by generated publishing workflows. It renders as t
 
 Prerelease channel this target's releases publish on, as a bare semver prerelease identifier (`next`, `beta`, `rc`). It becomes the released version's prerelease suffix — a channel of `next` releases `1.2.0-next.1` — so the value is held to the shape a semver identifier may take: a letter, then letters, digits and hyphens.
 
-Omit it to release on the stable line. A release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else.
+The generated `release-please-config.json` puts the repository's releases on this channel, with release-please's `prerelease` versioning strategy and its GitHub Releases marked as prereleases.
+
+A release on a channel is always a prerelease version. A stable one — from a `Release-As` footer, a retitled release PR or a hand-edited manifest — is refused at every point it could be released: the release PR's version check fails (make it a required status check), the Scalar platform does not cut its tag or GitHub Release, the release workflow fails instead of publishing a stable release the platform cut before it refused them, and every publish stops before anything is uploaded. So nothing is uploaded to a registry's stable line (npm `latest`, a stable PyPI, RubyGems, Maven, NuGet, crates.io or pub.dev version). Go, SwiftPM and Composer read the version from the tag itself, so a stable tag that exists anyway, cut by hand or by the platform before it refused them, is a release there and has to be deleted. Homebrew has no prerelease line, so a CLI on a channel does not publish to its tap at all — no tap update, no tap-token check, and no `brew install` in its README — and the tap stays with the stable line.
+
+Omit it to release on the stable line. On the Scalar platform, a release train promoting to a conventionally named prerelease branch (`alpha`, `beta`, `canary`, `next`, `preview`, `rc`) adopts that branch's name as its channel, so this only has to be set to name a channel the branch does not, or to put a target on a prerelease line while promoting to a branch named something else. The platform writes that channel into the config it generates from; generating without the platform reads only this setting, whatever the branch is named.
 
 **Constraints:** `pattern: ^[A-Za-z][0-9A-Za-z-]*$`
 
@@ -116,7 +120,7 @@ Heading of this target's generated README, overriding the SDK-wide `readme.title
 
 **Type:** `"automatic" | "manual"`
 
-When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at the staging playground until you promote it.
+When a successful build's generated output reaches this target's production destination. `automatic`, the default, pushes every build, which opens a release pull request. `manual` holds each build at staging until you promote it.
 
 This changes when the push happens, never what is generated: a `manual` target still gets the GitHub Actions, release-please configuration, and versioning policy that `destinations.production` turns on. A target with no production destination is never pushed, whatever this is set to.
 
