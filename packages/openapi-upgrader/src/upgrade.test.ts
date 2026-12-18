@@ -48,6 +48,74 @@ describe('upgrade', () => {
     })
   })
 
+  it.each(upgradeTargets)('converts the contents of 2.0 webhooks when upgrading to %s', (target, upgradeDocument) => {
+    const result: UnknownObject = upgradeDocument({
+      swagger: '2.0',
+      info: { title: 'Events', version: '1' },
+      consumes: ['application/json'],
+      paths: {},
+      'x-webhooks': {
+        petCreated: {
+          post: {
+            parameters: [
+              { name: 'body', in: 'body', required: true, schema: { $ref: '#/definitions/Pet' } },
+              { name: 'X-Signature', in: 'header', type: 'string' },
+            ],
+            responses: { '200': { description: 'OK', schema: { type: 'string', 'x-nullable': true } } },
+          },
+        },
+      },
+      definitions: { Pet: { type: 'object' } },
+    })
+
+    // 3.0 keeps the extension, 3.1 and later promote it to `webhooks`.
+    expect(result[target === '3.0' ? 'x-webhooks' : 'webhooks']).toStrictEqual({
+      petCreated: {
+        post: {
+          parameters: [{ name: 'X-Signature', in: 'header', schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } },
+          },
+          responses: {
+            '200': {
+              description: 'OK',
+              content: {
+                'application/json': {
+                  schema: target === '3.0' ? { type: 'string', nullable: true } : { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+  })
+
+  it.each(upgradeTargets)(
+    'uses the media types of 2.0 webhooks for shared responses when upgrading to %s',
+    (target, upgradeDocument) => {
+      const result: UnknownObject = upgradeDocument({
+        swagger: '2.0',
+        info: { title: 'Events', version: '1' },
+        produces: ['application/json'],
+        paths: {},
+        responses: { Ok: { description: 'OK', schema: { type: 'string' } } },
+        'x-webhooks': {
+          petCreated: { post: { produces: ['text/plain'], responses: { '200': { $ref: '#/responses/Ok' } } } },
+        },
+      })
+
+      expect(result[target === '3.0' ? 'x-webhooks' : 'webhooks']).toStrictEqual({
+        petCreated: { post: { responses: { '200': { $ref: '#/components/responses/Ok-variant-1' } } } },
+      })
+      expect((result.components as UnknownObject).responses).toStrictEqual({
+        Ok: { description: 'OK', content: { 'application/json': { schema: { type: 'string' } } } },
+        'Ok-variant-1': { description: 'OK', content: { 'text/plain': { schema: { type: 'string' } } } },
+      })
+    },
+  )
+
   it.each(upgradeTargets)(
     'preserves literal references in shared body x-examples when upgrading to %s',
     (_target, upgradeDocument) => {
