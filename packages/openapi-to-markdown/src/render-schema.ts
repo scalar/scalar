@@ -1,4 +1,4 @@
-import { isObject } from '@scalar/helpers/object/is-object'
+import { isObject, isObjectLike } from '@scalar/helpers/object/is-object'
 import {
   type EnumDisplay,
   type EnumEntry,
@@ -15,6 +15,10 @@ import type { List, ListItem, PhrasingContent, RootContent } from 'mdast'
 
 import { createReferenceEnumResolver, enumAnnotationKeys, mergeEnumAnnotations } from './enum-annotations'
 import { describe, emphasis, inlineCode, item, link, list, paragraph, safeUrl, strong, text } from './markdown-nodes'
+import {
+  createPatternPropertyScopeResolver,
+  type resolvePatternPropertyScopes,
+} from './resolve-pattern-property-scopes'
 import type { SchemaReferenceOptions } from './select-document'
 
 /** Boolean schemas must survive rendering without being coerced into empty objects. */
@@ -59,6 +63,7 @@ export type SchemaView = EnumDisplay & {
   minProperties?: number
   maxProperties?: number
   additionalProperties?: MarkdownSchema
+  patternProperties: [string, MarkdownSchema][]
   discriminator?: { propertyName: string; mapping?: Record<string, string> }
   /** Set for references to a structured schema that is rendered once per document and referred to afterwards. */
   name?: string
@@ -161,6 +166,7 @@ const structuralKeywords = new Set([
   'prefixItems',
   'contains',
   'additionalProperties',
+  'patternProperties',
   'discriminator',
   'minItems',
   'maxItems',
@@ -191,6 +197,10 @@ const getReferenceName = (ref: string): string => {
   }
 }
 
+/** Schema maps may contain boolean schemas as well as schema objects. */
+const schemaEntries = (schemas: Record<string, MarkdownSchema> = {}): [string, MarkdownSchema][] =>
+  Object.entries(schemas).filter(([, child]) => typeof child === 'boolean' || isObjectLike(child))
+
 /** Only references that add nothing structural can be replaced by the schema they point to. */
 const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): string | undefined => {
   const ref = isObject(input) ? (input as { $ref?: unknown }).$ref : undefined
@@ -206,7 +216,8 @@ const getSharedName = (input: MarkdownSchema, view: Omit<SchemaView, 'name'>): s
     view.items !== undefined ||
     Boolean(view.prefixItems?.length) ||
     view.contains !== undefined ||
-    view.additionalProperties !== undefined
+    view.additionalProperties !== undefined ||
+    view.patternProperties.length > 0
   // Leaf schemas are as short as a reference to them, so they stay in place.
   return structured ? getReferenceName(ref) : undefined
 }
@@ -276,20 +287,25 @@ const getReferenceArrayItems = (input: MarkdownSchema): ArrayItems[] => {
 const resolveMarkdownSchema = (
   input: MarkdownSchema,
   getContainmentRules: (schema: MarkdownSchema) => readonly Containment[],
+  resolvePatternScopes: typeof resolvePatternPropertyScopes,
 ): unknown => {
   const target = getResolvedRef(input)
   const resolved = getResolvedRef(input, mergeSiblingReferences)
   const merged = isObject(resolved) ? withContainment(resolved, getContainmentRules(input)) : resolved
   if (typeof target !== 'boolean') {
-    if (getRef(input) !== undefined && isObject(merged) && (merged.items !== undefined || hasPrefixItems(merged))) {
+    if (getRef(input) === undefined || !isObject(merged)) {
+      return merged
+    }
+    const scoped = resolvePatternScopes(input, merged) ?? merged
+    if (scoped.items !== undefined || hasPrefixItems(scoped)) {
       const constraints = getReferenceArrayItems(input)
       if (constraints.length > 1 && constraints.some(hasPrefixItems)) {
         // The items keyword can see only the prefixItems in its own schema object.
-        const { items: _items, prefixItems: _prefixItems, allOf, ...rest } = merged
+        const { items: _items, prefixItems: _prefixItems, allOf, ...rest } = scoped
         return { ...rest, allOf: [...(Array.isArray(allOf) ? allOf : []), ...constraints] }
       }
     }
-    return merged
+    return scoped
   }
   if (
     !isObject(merged) ||
@@ -361,6 +377,7 @@ const getWrapped = (value: SchemaView): { core: MarkdownSchema; nullable: boolea
     value.items !== undefined ||
     value.prefixItems !== undefined ||
     value.additionalProperties !== undefined ||
+    value.patternProperties.length ||
     value.not !== undefined ||
     value.discriminator ||
     value.enum ||
@@ -500,6 +517,7 @@ export const createSchemaRenderer = ({
     return rules
   }
   const views = new WeakMap<object, SchemaView>()
+  const resolvePatternScopes = createPatternPropertyScopeResolver()
   /** Wrappers being unwrapped, so a wrapper that refers to itself stops unwrapping. */
   const unwrapping = new Set<object>()
   const getReferenceEnumSchema = createReferenceEnumResolver((target) => {
@@ -515,18 +533,20 @@ export const createSchemaRenderer = ({
     }
     // Keep the linked document's nested identities and boolean schemas. Coercing a
     // second time here would discard boolean children and copy recursive targets.
-    const schema = resolveMarkdownSchema(input, getContainmentRules)
+    const schema = resolveMarkdownSchema(input, getContainmentRules, resolvePatternScopes)
     const value = (typeof schema === 'object' ? schema : {}) as Omit<
       SchemaView,
-      'schema' | 'properties' | 'required'
+      'schema' | 'properties' | 'patternProperties' | 'required'
     > & {
       properties?: Record<string, MarkdownSchema>
+      patternProperties?: Record<string, MarkdownSchema>
       required?: string[]
     }
     const required = new Set(value.required ?? [])
-    const properties = Object.entries(value.properties ?? {})
-      .filter(([, child]) => typeof child === 'boolean' || (child !== null && typeof child === 'object'))
-      .sort(([a], [b]) => Number(required.has(b)) - Number(required.has(a)) || a.localeCompare(b))
+    const properties = schemaEntries(value.properties ?? undefined).sort(
+      ([a], [b]) => Number(required.has(b)) - Number(required.has(a)) || a.localeCompare(b),
+    )
+    const patternProperties = schemaEntries(isObject(value.patternProperties) ? value.patternProperties : undefined)
     const booleanType = schema ? 'any' : 'never'
     let result: SchemaView = {
       ...value,
@@ -535,6 +555,7 @@ export const createSchemaRenderer = ({
       schema: schema as SchemaObject | boolean,
       required,
       properties,
+      patternProperties,
     }
     result.name = getSharedName(input, result)
     const wrapped = typeof input === 'object' && !unwrapping.has(input) ? getWrapped(result) : undefined
@@ -586,6 +607,7 @@ export const createSchemaRenderer = ({
             !value.prefixItems?.length &&
             value.contains === undefined &&
             (value.additionalProperties === undefined || typeof value.additionalProperties === 'boolean') &&
+            !value.patternProperties.length &&
             !value.allOf?.length &&
             !value.anyOf?.length &&
             !value.oneOf?.length &&
@@ -637,7 +659,7 @@ export const createSchemaRenderer = ({
     if (value.enum?.length) {
       return [...new Set(value.enum.map(getJsonType))]
     }
-    if (value.properties.length || isObject(value.additionalProperties)) {
+    if (value.properties.length || isObject(value.additionalProperties) || value.patternProperties.length) {
       return ['object']
     }
     if (value.items !== undefined || value.prefixItems?.length || value.contains !== undefined) {
@@ -749,6 +771,7 @@ export const createSchemaRenderer = ({
         !value.prefixItems?.length &&
         value.contains === undefined &&
         !isObject(value.additionalProperties) &&
+        !value.patternProperties.length &&
         value.not === undefined &&
         !value.discriminator &&
         !value.allOf?.length &&
@@ -1274,6 +1297,12 @@ export const createSchemaRenderer = ({
           ...render(value.additionalProperties as MarkdownSchema, depth + 1, childAncestors),
         )
       }
+      if (value.patternProperties.length) {
+        nodes.push(
+          paragraph(strong(text('Pattern properties:'))),
+          list(value.patternProperties.map(([pattern, schema]) => childItem([strong(inlineCode(pattern))], schema))),
+        )
+      }
       const unmapped = mappings.filter(([name]) => !mapped.has(name))
       if (value.discriminator && (!discriminatorShown || unmapped.length)) {
         nodes.push(paragraph(strong(text('Discriminator:')), text(' '), inlineCode(value.discriminator.propertyName)))
@@ -1326,7 +1355,7 @@ export const createSchemaRenderer = ({
         if (!isObject(merged)) {
           return merged
         }
-        const { $ref: _ref, ...target } = merged
+        const { $ref: _ref, ...target } = resolvePatternScopes(input, merged) ?? merged
         return getExampleSchema(target, true)
       }
       const copy: Record<string, unknown> = { ...input }

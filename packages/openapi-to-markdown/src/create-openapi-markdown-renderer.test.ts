@@ -622,6 +622,60 @@ describe('create-openapi-markdown-renderer', () => {
     expect(example && JSON.parse(example)).toStrictEqual({ entries: [{ role: 'admin' }] })
   })
 
+  it('keeps pattern properties and additional properties scoped across an inline reference', async () => {
+    const output = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Pattern references', version: '1' },
+        components: {
+          schemas: {
+            Model: {
+              type: 'object',
+              $defs: {
+                Base: { patternProperties: { '^x-': { type: 'string' } }, additionalProperties: false },
+              },
+              $ref: '#/components/schemas/Model/$defs/Base',
+              patternProperties: { '^y-': { type: 'integer' } },
+            },
+          },
+        },
+      },
+      { model: 'Model' },
+    )
+
+    expect(output).toContain('**All of:**')
+    expect(output).toContain('`object`, no additional properties\n\n  **Pattern properties:**\n  - **`^x-`**: `string`')
+    expect(output).toContain('- `object`\n\n  **Pattern properties:**\n  - **`^y-`**: `integer`')
+    expect(output).toContain('```json\n{}\n```')
+  })
+
+  it('keeps constraints for the same pattern across an inline reference chain', async () => {
+    const output = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Pattern references', version: '1' },
+        components: {
+          schemas: {
+            Base: { patternProperties: { '^x-': { type: 'string', minLength: 2 } } },
+            Alias: { ...reference('Base'), description: 'Alias of Base' },
+            Model: {
+              type: 'object',
+              properties: {
+                entries: { ...reference('Alias'), patternProperties: { '^x-': { type: 'string', maxLength: 4 } } },
+              },
+            },
+          },
+        },
+      },
+      { model: 'Model' },
+    )
+    const model = output.split('## Schemas')[0]
+
+    expect(model).toContain('**All of:**')
+    expect(model).toContain('**`^x-`**: `string`, minLength: `2`')
+    expect(model).toContain('**`^x-`**: `string`, maxLength: `4`')
+  })
+
   it('shows when reference siblings close a tuple in linked exports', async () => {
     const renderer = await createOpenApiMarkdownRenderer({
       openapi: '3.1.0',

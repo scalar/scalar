@@ -4,6 +4,8 @@ import { getResolvedRef, mergeSiblingReferences } from '@scalar/workspace-store/
 import { getExampleFromSchema, getXmlBodyExample } from '@scalar/workspace-store/request-example'
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import { resolvePatternPropertyScopes } from './resolve-pattern-property-scopes'
+
 /** Example-bearing media types, parameters, and headers share the same precedence rules. */
 export type ExampleSource = {
   schema?: unknown
@@ -162,11 +164,12 @@ export const getMarkdownExamples = (
   if (linked) {
     return []
   }
-  if (countGeneratedExampleValues(source.schema) > MAX_GENERATED_EXAMPLE_VALUES) {
+  const scoped = resolvePatternPropertyScopes(source.schema, schema)
+  if (countGeneratedExampleValues(scoped ?? source.schema) > MAX_GENERATED_EXAMPLE_VALUES) {
     return [{ omitted: true }]
   }
   if (isXmlMediaType(mediaType)) {
-    const result = getXmlBodyExample(source.schema as SchemaObject, undefined, {
+    const result = getXmlBodyExample((scoped ?? source.schema) as SchemaObject, undefined, {
       mode,
       openapiVersion: schemaOpenapiVersion,
     })
@@ -176,7 +179,7 @@ export const getMarkdownExamples = (
         : { serializedValue: result.xml, generated: true },
     ]
   }
-  const value = getExampleFromSchema(getResolvedRef(source.schema as SchemaObject, mergeSiblingReferences), {
+  const value = getExampleFromSchema((scoped ?? schema) as SchemaObject, {
     mode,
   })
   return value === undefined ? [] : [{ value, generated: true }]
