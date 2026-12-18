@@ -11,6 +11,7 @@
   --scalar-background-2: #f2f2f3;
   --scalar-background-3: #e7e7e8;
   --scalar-background-accent: #e4e8fb;
+  --scalar-selection-background: #e0e5fb;
 
   --scalar-color-1: #383a42;
   --scalar-color-2: #6c6e73;
@@ -42,6 +43,7 @@
   --scalar-background-2: #31353e;
   --scalar-background-3: #393d46;
   --scalar-background-accent: #131e33;
+  --scalar-selection-background: #16233c;
 
   --scalar-color-1: #bdc4d1;
   --scalar-color-2: #979da8;
@@ -90,13 +92,9 @@
   --scalar-link-color-hover: var(--scalar-color-accent);
 }
 
-/*
- * Selected text keeps its own colour unless we set one, which left inverted surfaces such as the
- * Send button unreadable. Both values are tokens so they resolve against the selected element:
- * a light-mode island inside a dark page gets the light pair, not the dark one.
- */
+/* Selection has its own opaque token so search matches and translucent accent overrides stay distinct */
 .light-mode *::selection,
 .dark-mode *::selection {
-  background-color: var(--scalar-background-accent);
+  background-color: var(--scalar-selection-background);
   color: var(--scalar-color-1);
 }
