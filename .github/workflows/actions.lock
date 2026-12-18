@@ -76,6 +76,7 @@ workflows:
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'daun/playwright-report-summary@v4.1.1'
+        - 'mattbusel/throng@review-npm-v0.1.0'
         - 'pnpm/action-setup@v6.1.1'
         - 'step-security/changed-files@v47.0.6'
         - 'thollander/actions-comment-pull-request@v3.0.1'
@@ -266,6 +267,11 @@ dependencies:
         commit: 'sha1-a71ae3c1c05fa3c6fae4065438844513d41d893e'
         owner_id: 255444337
         repo_id: 1135911389
+    'mattbusel/throng@review-npm-v0.1.0':
+        ref: 'review-npm-v0.1.0'
+        commit: 'sha1-5fc62f88f474d9072680c1f35a4ecf9566f3611a'
+        owner_id: 183046053
+        repo_id: 1491150221
     'nuget/login@v1.2.0':
         ref: 'v1.2.0'
         commit: 'sha1-8d196754b4036150537f80ac539e15c2f1028841'
