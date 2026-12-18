@@ -190,6 +190,18 @@ export const createDocumentRenderer = (
         }
         metadata.push(item(paragraph(strong(text('License:')), text('\u00a0'), ...license)))
       }
+      if (whole || options.introduction) {
+        const links = info['x-scalar-links']
+        for (const entry of Array.isArray(links) ? links : []) {
+          if (typeof entry?.name !== 'string' || !entry.name.trim() || typeof entry.url !== 'string') {
+            continue
+          }
+          const namedLink = link(entry.url.trim(), entry.name.trim())
+          if (namedLink.url) {
+            metadata.push(item(paragraph(namedLink)))
+          }
+        }
+      }
       nodes.push(
         heading(1, text(info.title)),
         // OpenAPI 3.1 added a one-line summary of the API, shown before the metadata.
