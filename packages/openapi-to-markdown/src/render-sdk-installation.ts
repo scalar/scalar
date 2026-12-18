@@ -1,3 +1,4 @@
+import { getSdkInstallationEntries } from '@scalar/workspace-store/helpers/get-sdk-installation-entries'
 import type { OpenApiDocument } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import type { RootContent } from 'mdast'
 
@@ -11,20 +12,17 @@ export const renderSdkInstallation = async (
   languages?: ReadonlySet<string>,
 ): Promise<RootContent[]> => {
   const installation: RootContent[] = []
-  const sdks = info['x-scalar-sdk-installation']
-  for (const sdk of Array.isArray(sdks) ? sdks : []) {
-    const lang = typeof sdk?.lang === 'string' && sdk.lang.trim()
-    if (!lang || (languages && !languages.has(lang.toLowerCase()))) {
+  for (const sdk of getSdkInstallationEntries(info['x-scalar-sdk-installation'])) {
+    if (languages && !languages.has(sdk.lang.toLowerCase())) {
       continue
     }
-    const instructions = typeof sdk.description === 'string' ? await description(sdk.description) : []
+    const instructions = await description(sdk.description)
     // Legacy SDK entries can supply a literal install command alongside the Markdown.
-    if (typeof sdk.source === 'string' && sdk.source.trim()) {
-      instructions.push({ type: 'code', value: sdk.source.trim() })
+    if (sdk.source) {
+      instructions.push({ type: 'code', value: sdk.source })
     }
     if (instructions.length) {
-      const label = typeof sdk.label === 'string' && sdk.label.trim()
-      installation.push(heading(3, text(label || lang)), ...instructions)
+      installation.push(heading(3, text(sdk.label)), ...instructions)
     }
   }
   return installation.length ? [heading(2, text('SDK installation')), ...installation] : []

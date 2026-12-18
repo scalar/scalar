@@ -199,11 +199,13 @@ export const createDocumentRenderer = (
         ...(await description(info.description)),
       )
       nodes.push(...renderExternalDocs(document, document.externalDocs))
-      if (whole || options.introduction) {
-        nodes.push(...(await renderSdkInstallation(info, description)))
-      }
+      const installation = whole || options.introduction ? await renderSdkInstallation(info, description) : []
+      const installationId = whole && installation.length ? anchors.get('context', 'sdk-installation') : undefined
       if (whole) {
         const contents: RootContent[] = []
+        if (installationId) {
+          contents.push(paragraph(strong(link(`#${installationId}`, 'SDK installation'))))
+        }
         for (const group of groups) {
           if (!group.entries.length) {
             continue
@@ -223,6 +225,10 @@ export const createDocumentRenderer = (
           nodes.push(heading(2, text('Contents')), ...contents)
         }
       }
+      if (installationId) {
+        nodes.push(anchor(installationId))
+      }
+      nodes.push(...installation)
       if (document.servers?.length || (whole && document.servers !== undefined)) {
         if (documentContext?.servers) {
           nodes.push(anchor(documentContext.servers))
@@ -306,7 +312,7 @@ export const createDocumentRenderer = (
             schemas,
             examples,
             documentContext,
-            standalone: single,
+            level: single ? 1 : 3,
             sourceDocument,
             codeSamples: options.codeSamples,
           })),

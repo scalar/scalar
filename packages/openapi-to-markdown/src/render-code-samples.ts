@@ -35,7 +35,6 @@ import { resolveMediaType } from './render-operation-details'
 import type { CodeSampleOptions } from './select-document'
 
 type Settings = NonNullable<CodeSampleOptions['codeSamples']>
-type CodeSample = { label?: string; lang?: string; source: string }
 
 /** The client the API reference shows when nothing else is configured. */
 const DEFAULT_CLIENT = 'shell/curl'
@@ -255,21 +254,23 @@ const generateSample = (
 }
 
 /**
- * Select the request code samples the API reference shows for an operation: the samples the
+ * Render the request code samples the API reference shows for an operation: the samples the
  * description ships with, or, when `codeSamples` is set and it ships none, the request printed with
  * the reference's default client.
  *
  * Samples whose source is still a `$ref` point at a code file the bundler did not inline, so there
  * is nothing to print for them.
  */
-export const getCodeSamples = (
+export const renderCodeSamples = (
   document: OpenApiDocument,
   path: string,
   method: string,
   pathItem: PathItemObject,
   operation: OperationObject,
+  depth: Heading['depth'],
   codeSamples?: CodeSampleOptions['codeSamples'],
-): CodeSample[] => {
+  sdkLanguages?: Set<string>,
+): RootContent[] => {
   const custom = getCustomCodeSamples(operation)
   const authored = custom.samples
   if (!authored.length && !codeSamples) {
@@ -283,7 +284,11 @@ export const getCodeSamples = (
     ),
     requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),
   }
-  const samples: CodeSample[] = pickLinkedSamples(groupSamples(custom), request, openapiVersion).filter(
+  const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(
+    groupSamples(custom),
+    request,
+    openapiVersion,
+  ).filter(
     // The loader coerces malformed entries to an empty source, which has nothing to show.
     (sample): sample is typeof sample & { source: string } =>
       typeof sample.source === 'string' && !!sample.source.trim(),
@@ -302,17 +307,16 @@ export const getCodeSamples = (
       samples.push({ label: 'cURL', lang: 'shell', source })
     }
   }
-  return samples
-}
-
-/** Render the selected request examples in the same order as the API reference. */
-export const renderCodeSamples = (samples: readonly CodeSample[], depth: Heading['depth']): RootContent[] => {
   if (!samples.length) {
     return []
   }
 
   const nodes: RootContent[] = [heading(depth, text(samples.length > 1 ? 'Request examples' : 'Request example'))]
   for (const sample of samples) {
+    // Generated cURL uses a shell fence but does not select a custom shell SDK.
+    if (authored.length && sample.lang) {
+      sdkLanguages?.add(sample.lang.trim().toLowerCase())
+    }
     const label = sample.label || sample.lang
     if (label) {
       nodes.push(paragraph(strong(text(`${label}:`))))
