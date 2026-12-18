@@ -14,7 +14,19 @@ import type { MaybeRefSchemaObject, SchemaObject } from '@scalar/workspace-store
 import type { List, ListItem, PhrasingContent, RootContent } from 'mdast'
 
 import { createReferenceEnumResolver, enumAnnotationKeys, mergeEnumAnnotations } from './enum-annotations'
-import { describe, emphasis, inlineCode, item, link, list, paragraph, safeUrl, strong, text } from './markdown-nodes'
+import {
+  describe,
+  emphasis,
+  inlineCode,
+  item,
+  link,
+  list,
+  paragraph,
+  safeUrl,
+  strong,
+  text,
+  withBadges,
+} from './markdown-nodes'
 import {
   createPatternPropertyScopeResolver,
   type resolvePatternPropertyScopes,
@@ -64,6 +76,8 @@ export type SchemaView = EnumDisplay & {
   maxProperties?: number
   additionalProperties?: MarkdownSchema
   patternProperties: [string, MarkdownSchema][]
+  'x-additionalPropertiesName'?: string
+  'x-badges'?: SchemaObject['x-badges']
   discriminator?: { propertyName: string; mapping?: Record<string, string> }
   /** Set for references to a structured schema that is rendered once per document and referred to afterwards. */
   name?: string
@@ -1250,7 +1264,10 @@ export const createSchemaRenderer = ({
       if (value.properties.length) {
         const properties = value.properties.map(([name, schema]) =>
           childItem(
-            [strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : []))],
+            withBadges(
+              strong(inlineCode(name), ...(value.required.has(name) ? [text(' (required)')] : [])),
+              getOwnView(schema)['x-badges'],
+            ),
             schema,
             multipart?.encodedParts?.has(name) ? { part: 'property' } : undefined,
           ),
@@ -1292,8 +1309,13 @@ export const createSchemaRenderer = ({
         )
       }
       if (isObject(value.additionalProperties)) {
+        const name = view(value.additionalProperties as MarkdownSchema)['x-additionalPropertiesName']
         nodes.push(
-          paragraph(strong(text('Additional properties:'))),
+          paragraph(
+            strong(
+              typeof name === 'string' && name.trim() ? inlineCode(`${name.trim()}*`) : text('Additional properties:'),
+            ),
+          ),
           ...render(value.additionalProperties as MarkdownSchema, depth + 1, childAncestors),
         )
       }

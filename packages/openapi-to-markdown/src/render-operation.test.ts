@@ -49,6 +49,25 @@ const page = async (options: OpenApiRenderOptions = { operation: { path: '/tunne
   await createMarkdownFromOpenApi(document, options)
 
 describe('render-operation', () => {
+  it('places badges around operation and webhook titles in author order', async () => {
+    const operation = {
+      summary: 'List events',
+      'x-badges': [{ name: 'Beta' }, { name: 'SDK', position: 'before' }, { name: 'New', color: '#ffcc00' }],
+      responses: { '200': { description: 'OK' } },
+    }
+    const input = {
+      openapi: '3.1.1',
+      info: { title: 'Events', version: '1' },
+      paths: { '/events': { get: operation } },
+      webhooks: { event: { post: operation } },
+    }
+    const title = '`SDK` List events `Beta` `New (color: #ffcc00)`'
+    const full = await createMarkdownFromOpenApi(input)
+    expect(full.match(/^### .+$/gm)).toStrictEqual([`### ${title}`, `### ${title}`])
+    const page = await createMarkdownFromOpenApi(input, { operation: { path: '/events', method: 'get' } })
+    expect(page.split('\n')[0]).toBe(`# ${title}`)
+  })
+
   it.each(['inline', 'reference'])('renders the schema for each item in a streaming request (%s)', async (source) => {
     const stream = { itemSchema: { type: 'object', properties: { eventId: { type: 'string' } } } }
     const markdown = await createMarkdownFromOpenApi({

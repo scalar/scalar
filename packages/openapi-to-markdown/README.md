@@ -165,6 +165,10 @@ or descriptions, each value gets a list item. Use `x-enum-varnames` or `x-enumNa
 for positional names, and `x-enumDescriptions` or `x-enum-descriptions` for
 descriptions supplied in enum order or keyed by value.
 
+Operation and webhook headings and schema property names include `x-badges`
+in their configured positions. A custom `x-additionalPropertiesName` on an
+additional properties schema labels map entries, for example `percentage*`.
+
 Parameters are listed by location. Responses that return the same schema and media
 type share one entry, such as a list of error statuses. Security schemes are
 summarized on one line, and an Authentication section appears only when the API

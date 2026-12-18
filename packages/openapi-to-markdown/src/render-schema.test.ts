@@ -33,6 +33,18 @@ const renderText = (value: SchemaObject | boolean, depth = 0): string =>
 const schema = (value: Record<string, unknown>) => value as SchemaObject
 
 describe('render-schema', () => {
+  it('labels map entries and keeps badges next to the property name', () => {
+    const markdown = render(
+      schema({
+        type: 'object',
+        properties: { level: { type: 'number', 'x-badges': [{ name: 'Beta' }] } },
+        additionalProperties: { type: 'integer', 'x-additionalPropertiesName': ' percentage ' },
+      }),
+    )
+    expect(markdown).toContain('**`level`** `Beta`: `number`')
+    expect(markdown).toContain('**`percentage*`**')
+  })
+
   it('keeps positional annotations attached to reordered scalar and structured enum values', () => {
     const target = schema({
       enum: [0, -0, '0', { size: 2, tags: ['a', 'b'] }, false],

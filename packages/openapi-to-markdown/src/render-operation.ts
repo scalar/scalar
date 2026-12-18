@@ -23,7 +23,19 @@ import type { Heading, ListItem, PhrasingContent, RootContent } from 'mdast'
 
 import { anchor, type createDocumentAnchors } from './document-anchors'
 import type { DocumentExamples } from './document-examples'
-import { describe, field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
+import {
+  describe,
+  field,
+  heading,
+  inlineCode,
+  item,
+  link,
+  list,
+  paragraph,
+  strong,
+  text,
+  withBadges,
+} from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
 import { renderCodeSamples } from './render-code-samples'
 import { renderExamples } from './render-examples'
@@ -150,7 +162,7 @@ export const renderOperation = async (
     metadata.push(field('Stability', text(stability)))
   }
   const nodes: RootContent[] = [
-    heading(h(0), text(title)),
+    heading(h(0), ...withBadges(text(title), operation['x-badges'])),
     list(metadata),
     ...(await description(operation.description)),
     ...renderExternalDocs(document, operation.externalDocs),
