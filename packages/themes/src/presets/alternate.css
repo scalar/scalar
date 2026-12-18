@@ -90,9 +90,13 @@
   --scalar-link-color-hover: var(--scalar-color-accent);
 }
 
-.light-mode *::selection {
-  background-color: #e0e5fb;
-}
+/*
+ * Selected text keeps its own colour unless we set one, which left inverted surfaces such as the
+ * Send button unreadable. Both values are tokens so they resolve against the selected element:
+ * a light-mode island inside a dark page gets the light pair, not the dark one.
+ */
+.light-mode *::selection,
 .dark-mode *::selection {
-  background-color: #16233c;
+  background-color: var(--scalar-background-accent);
+  color: var(--scalar-color-1);
 }
