@@ -17,6 +17,20 @@ describe('shellCurl', () => {
     )
   })
 
+  it('quotes a custom method that is not a plain word', () => {
+    const generate = (method: string): string => shellCurl.generate({ url: 'https://example.com', method })
+
+    expect(generate('POST; echo done')).toBe(`curl https://example.com \\\n  --request 'POST; echo done'`)
+    expect(generate('$(whoami)')).toContain(`--request '$(whoami)'`)
+    expect(generate('`whoami`')).toContain("--request '`whoami`'")
+    expect(generate("it's\nPOST")).toContain(`--request 'it'\\''s\nPOST'`)
+  })
+
+  it('passes a URL starting with a dash through --url', () => {
+    expect(shellCurl.generate({ url: '-o/tmp/output' })).toBe('curl --url -o/tmp/output')
+    expect(shellCurl.generate({ url: '-o /tmp/output' })).toBe(`curl --url '-o /tmp/output'`)
+  })
+
   it('returns a basic request', () => {
     const result = shellCurl.generate({
       url: 'https://example.com',

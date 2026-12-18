@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { escapeSingleQuotes } from './shell'
+import { escapeSingleQuotes, quoteShellWord } from './shell'
 
 describe('strings', () => {
   describe('escapeSingleQuotes', () => {
@@ -27,6 +27,19 @@ describe('strings', () => {
     it('handles strings with only single quotes', () => {
       const result = escapeSingleQuotes("'''")
       expect(result).toBe("'\\'''\\'''\\''")
+    })
+  })
+
+  describe('quoteShellWord', () => {
+    it('leaves plain words unquoted', () => {
+      expect(quoteShellWord('POST')).toBe('POST')
+      expect(quoteShellWord('custom-method_1.0')).toBe('custom-method_1.0')
+    })
+
+    it('single-quotes anything the shell could interpret', () => {
+      expect(quoteShellWord('A; B')).toBe("'A; B'")
+      expect(quoteShellWord("it's")).toBe("'it'\\''s'")
+      expect(quoteShellWord('')).toBe("''")
     })
   })
 })

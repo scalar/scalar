@@ -5,7 +5,7 @@ import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
-import { escapeSingleQuotes } from '@/libs/shell'
+import { escapeSingleQuotes, quoteShellWord } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
 
 /**
@@ -54,7 +54,7 @@ export const shellWget: Plugin = {
     const urlPart = isShellSafe ? requestUrl : `'${escapeSingleQuotes(requestUrl)}'`
 
     // Wget runs quietly and writes to stdout so the snippet stays focused on the request
-    const parts: string[] = ['wget --quiet', `--method ${normalizedRequest.method}`]
+    const parts: string[] = ['wget --quiet', `--method ${quoteShellWord(normalizedRequest.method)}`]
 
     if (urlWithCredentials) {
       parts.push('--auth-no-challenge')
@@ -110,7 +110,8 @@ export const shellWget: Plugin = {
       }
     }
 
-    parts.push('--output-document', `- ${urlPart}`)
+    // Wget reads a bare argument starting with `-` as an option, quoted or not, so end the options first.
+    parts.push('--output-document', `- ${requestUrl.startsWith('-') ? '-- ' : ''}${urlPart}`)
 
     const command = parts.join(' \\\n  ')
     return multipart?.body

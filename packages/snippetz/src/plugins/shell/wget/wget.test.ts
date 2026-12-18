@@ -14,6 +14,26 @@ describe('shellWget', () => {
   - 'https://example.com/search?%7b%22a%22%3a1%7d&token=secret'`)
   })
 
+  it('quotes a custom method that is not a plain word', () => {
+    const generate = (method: string): string => shellWget.generate({ url: 'https://example.com', method })
+
+    expect(generate('POST; echo done')).toBe(`wget --quiet \\
+  --method 'POST; echo done' \\
+  --output-document \\
+  - https://example.com`)
+    expect(generate('$(whoami)')).toContain(`--method '$(whoami)'`)
+    expect(generate('`whoami`')).toContain("--method '`whoami`'")
+    expect(generate("it's\nPOST")).toContain(`--method 'it'\\''s\nPOST'`)
+  })
+
+  it('ends the options before a URL starting with a dash', () => {
+    expect(shellWget.generate({ url: '-O/tmp/output' })).toBe(`wget --quiet \\
+  --method GET \\
+  --output-document \\
+  - -- -O/tmp/output`)
+    expect(shellWget.generate({ url: '-O /tmp/output' })).toContain(`- -- '-O /tmp/output'`)
+  })
+
   it('returns a basic request', () => {
     const result = shellWget.generate({
       url: 'https://example.com',
