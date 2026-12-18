@@ -1,5 +1,31 @@
 [
   {
+    "version": "1.1.67",
+    "date": "2026-12-18",
+    "title": "CSS-isolated web component and font size fixes for embedded references",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "This release ships two improvements to how Scalar API Reference behaves when embedded in third-party pages. A new shadow-root web component keeps host CSS from leaking in, and a switch from rem to px units ensures the reference renders at the correct size regardless of the host page's root font size."
+      },
+      {
+        "type": "list",
+        "items": [
+          "A new `<scalar-api-reference>` web component (`component.js`) uses a shadow root to isolate Scalar styles from Bootstrap and other global CSS on the host page.",
+          "The embedded reference now shares its saved color mode with the host and responds to a reactively forced theme, including inside Ask AI settings.",
+          "Keyboard shortcuts (Ctrl/Cmd+K) are scoped to the embed, and focus moves correctly when the API Client opens and closes.",
+          "Switched from rem to px units so embedded headings and layout stay proportional even when the host page sets a custom root font size."
+        ],
+        "ordered": false
+      },
+      {
+        "type": "href",
+        "href": "https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1167",
+        "label": "Read full release notes"
+      }
+    ]
+  },
+  {
     "version": "1.1.66",
     "date": "2026-12-18",
     "title": "Polish and bug fixes shipped",

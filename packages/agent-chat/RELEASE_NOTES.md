@@ -9,6 +9,14 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.12.70 (2026-12-18)
+
+### Fix embedded layout when the host page overrides the root font size
+
+When Scalar Agent Chat is embedded in a page that sets a custom root font size (a common pattern like `html { font-size: 62.5% }`), rem-based values would cause headings and other elements to shrink or grow unexpectedly. This release swaps those rem values for pixel equivalents so the UI always renders at the intended size, regardless of the host page's font settings. Browser zoom continues to work as normal.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01270)
+
 ## 0.12.69 (2026-12-18)
 
 ### Polish and bug fixes shipped
