@@ -5,6 +5,40 @@
 
 use serde::Serialize;
 
+/// Typed options for rendering a Scalar API Reference.
+///
+/// Serialize the configuration to a JSON value for [`scalar_html`](crate::scalar_html).
+///
+/// ```
+/// use scalar_api_reference::{scalar_html_default, ApiReferenceConfiguration};
+/// use serde_json::json;
+///
+/// let mut config = ApiReferenceConfiguration::default();
+/// config.url = Some("/openapi.json".into());
+/// config.hide_open_in_ai_links = Some(true);
+/// let html = scalar_html_default(&json!(config));
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct ApiReferenceConfiguration {
+    /// URL of a single OpenAPI document.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+
+    /// OpenAPI document sources for a multi-document reference.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<Source>,
+
+    /// Agent Scalar options for the reference.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<AgentOptions>,
+
+    /// Hide third-party AI links in the Open in menu for operations. Defaults to false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hide_open_in_ai_links: Option<bool>,
+}
+
 /// Agent Scalar (AI chat) options.
 ///
 /// Set a key for production use, or set `disabled: true` to turn off Agent Scalar.

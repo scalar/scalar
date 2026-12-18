@@ -566,6 +566,17 @@ describe('OpenInButton', () => {
       ).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
     })
 
+    it.each([undefined, HOST_PROMPT])(
+      'keeps only MCP install links when AI links are hidden (prompt: %s)',
+      async (prompt) => {
+        await mountButton({ document: createDocument(PUBLIC_SOURCE), hideAiLinks: true, mcp: MCP, prompt })
+        await openMenu()
+
+        expect(getMenuGroups().map(getGroupName)).toStrictEqual(['MCP'])
+        expect(getMenuLinks().map(accessibleName)).toStrictEqual(['Install in Cursor', 'Install in VS Code'])
+      },
+    )
+
     it('lists only the install links for a source whose query carries a secret', async () => {
       await mountButton({ document: createDocument(`${PUBLIC_SOURCE}?token=secret`), mcp: MCP })
       await openMenu()

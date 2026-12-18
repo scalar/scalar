@@ -868,6 +868,20 @@ class TestHtmlEscaping:
             assert decoded[js_field] == value
 
 
+class TestHideOpenInAiLinks:
+    @pytest.mark.parametrize("options", [{}, {"hide_open_in_ai_links": False}])
+    def test_keeps_frontend_default(self, options):
+        response = get_scalar_api_reference(openapi_url="/openapi.json", **options)
+        assert '"hideOpenInAiLinks"' not in response.body.decode()
+
+    def test_route_helper_forwards_opt_out(self):
+        app = FastAPI()
+        add_scalar_reference(app, hide_open_in_ai_links=True)
+        response = TestClient(app).get("/scalar")
+        assert response.status_code == 200
+        assert '"hideOpenInAiLinks": true' in response.text
+
+
 class TestSelectedClientPersistence:
     @pytest.mark.parametrize("options", [{}, {"persist_selected_client": True}])
     def test_keeps_frontend_default_when_enabled(self, options):

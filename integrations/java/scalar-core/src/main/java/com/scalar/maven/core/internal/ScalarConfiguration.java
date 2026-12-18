@@ -124,6 +124,9 @@ public class ScalarConfiguration {
     @JsonProperty("hideTestRequestButton")
     private Boolean hideTestRequestButton;
 
+    @JsonProperty("hideOpenInAiLinks")
+    private Boolean hideOpenInAiLinks;
+
     @JsonProperty("interpolateRequestVariables")
     private Boolean interpolateRequestVariables;
 
@@ -299,6 +302,14 @@ public class ScalarConfiguration {
 
     public void setHideTestRequestButton(Boolean hideTestRequestButton) {
         this.hideTestRequestButton = hideTestRequestButton;
+    }
+
+    public Boolean getHideOpenInAiLinks() {
+        return hideOpenInAiLinks;
+    }
+
+    public void setHideOpenInAiLinks(Boolean hideOpenInAiLinks) {
+        this.hideOpenInAiLinks = hideOpenInAiLinks;
     }
 
     public Boolean getInterpolateRequestVariables() {

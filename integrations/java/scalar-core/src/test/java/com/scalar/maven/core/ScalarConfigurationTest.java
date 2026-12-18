@@ -34,6 +34,19 @@ public class ScalarConfigurationTest {
     }
 
     @Test
+    void serializesAiLinkVisibilityWhenConfigured() {
+        var mapper = new ObjectMapper();
+        var properties = new ScalarProperties();
+        assertFalse(mapper.valueToTree(ScalarConfigurationMapper.map(properties)).has("hideOpenInAiLinks"));
+
+        for (boolean hideOpenInAiLinks : new boolean[] {false, true}) {
+            properties.setHideOpenInAiLinks(hideOpenInAiLinks);
+            var config = mapper.valueToTree(ScalarConfigurationMapper.map(properties));
+            assertEquals(hideOpenInAiLinks, config.get("hideOpenInAiLinks").booleanValue());
+        }
+    }
+
+    @Test
     void preservesExplicitFalseForRequestVariableInterpolation() {
         var mapper = new ObjectMapper();
         var properties = new ScalarProperties();

@@ -910,6 +910,28 @@ to override individual labels.
 }
 ```
 
+### hideOpenInAiLinks
+
+**Type:** `boolean`
+
+Set to `true` to hide the ChatGPT, Claude, Perplexity, Grok, and Cursor AI links in each operation’s **Open in** menu in the modern layout. The menu still offers MCP installation when [MCP](#mcp) is enabled with a URL. Otherwise, the menu is hidden.
+
+**Default:** `false`
+
+```javascript
+{
+  hideOpenInAiLinks: true
+}
+```
+
+| Integration | Option |
+| --- | --- |
+| .NET | Call `options.HideOpenInAiLinks()` or set `options.HideOpenInAiLinks = true`. |
+| Spring Boot Web MVC and WebFlux | Set `scalar.hide-open-in-ai-links=true`. |
+| FastAPI and Django Ninja | Pass `hide_open_in_ai_links=True`. |
+| Rust | Set `ApiReferenceConfiguration::hide_open_in_ai_links` to `Some(true)` or pass `"hideOpenInAiLinks": true` in JSON. |
+| Docker | Set `"hideOpenInAiLinks": true` in `API_REFERENCE_CONFIG`. |
+
 ### hideSearch
 
 **Type:** `boolean`

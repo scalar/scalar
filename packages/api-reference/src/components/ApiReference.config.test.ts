@@ -847,6 +847,24 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
     },
   )
 
+  it('hides Open in for a URL source when AI links are disabled and there is no MCP server', async () => {
+    const configuration = {
+      url: 'https://docs.example.com/openapi.json',
+      customFetch: () => Promise.resolve(Response.json(createBasicDocument())),
+    }
+    const wrapper = mountComponent({ props: { configuration } })
+    await flushPromises()
+
+    expect(wrapper.getComponent({ name: 'Operation' }).find('.operation-open-in-button').exists()).toBe(true)
+
+    await wrapper.setProps({ configuration: { ...configuration, hideOpenInAiLinks: true } })
+    await flushPromises()
+
+    const operation = wrapper.getComponent({ name: 'Operation' })
+    expect(operation.find('.operation-open-in-button').exists()).toBe(false)
+    expect(operation.find('[aria-label="Copy as Markdown"]').exists()).toBe(true)
+  })
+
   it('default configuration values', async () => {
     const wrapper = mountComponent({ props: { configuration: { content: createBasicDocument() } } })
     await flushPromises()

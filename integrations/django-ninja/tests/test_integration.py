@@ -528,6 +528,20 @@ class TestAdditionalFeatures:
         html_content = response.content.decode()
         assert '"hideTestRequestButton": true' in html_content
 
+    @pytest.mark.parametrize("hide_open_in_ai_links", [False, True])
+    def test_viewer_forwards_ai_link_opt_out(
+        self, api, request_factory, hide_open_in_ai_links
+    ):
+        viewer = ScalarViewer(hide_open_in_ai_links=hide_open_in_ai_links)
+        response = viewer.render_page(request_factory.get("/api/docs"), api)
+        html = response.content.decode()
+
+        assert response.status_code == 200
+        if hide_open_in_ai_links:
+            assert '"hideOpenInAiLinks": true' in html
+        else:
+            assert '"hideOpenInAiLinks"' not in html
+
     def test_hide_search(self, api, request_factory):
         """Test hide_search configuration"""
         viewer = ScalarViewer(hide_search=True)

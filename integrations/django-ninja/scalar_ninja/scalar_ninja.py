@@ -234,6 +234,11 @@ class ScalarConfig(BaseModel):
         description="Whether to show the 'Test Request' button. Default is False which means the test request button is shown.",
     )
 
+    hide_open_in_ai_links: bool = Field(
+        default=False,
+        description="Hide third-party AI links in the Open in menu for operations.",
+    )
+
     interpolate_request_variables: bool = Field(
         default=True,
         description="Treat double-brace variables as literal text when False.",
@@ -528,6 +533,9 @@ def get_scalar_api_reference(config: ScalarConfig) -> HttpResponse:
 
     if config.hide_test_request_button:  # Default is False
         js_config["hideTestRequestButton"] = config.hide_test_request_button
+
+    if config.hide_open_in_ai_links:
+        js_config["hideOpenInAiLinks"] = True
 
     if not config.interpolate_request_variables:
         js_config["interpolateRequestVariables"] = False

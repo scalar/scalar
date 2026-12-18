@@ -130,6 +130,11 @@ public partial class ScalarOptions : IScalarAuthenticationOptions
     public bool? HideTestRequestButton { get; set; }
 
     /// <summary>
+    /// Hides third-party AI links in the Open in menu for operations.
+    /// </summary>
+    public bool? HideOpenInAiLinks { get; set; }
+
+    /// <summary>
     /// Treats double-brace variables as literal text in request editors and outgoing requests when false.
     /// </summary>
     public bool? InterpolateRequestVariables { get; set; }

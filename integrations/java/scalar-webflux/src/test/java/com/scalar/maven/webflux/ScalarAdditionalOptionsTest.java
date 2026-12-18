@@ -47,6 +47,7 @@ class ScalarAdditionalOptionsTest {
     void passesUiOptionsIncludingFalseAndZero() throws Exception {
         JsonNode config = bindAndRender(Map.ofEntries(
                 Map.entry("scalar.hide-model-names", "true"),
+                Map.entry("scalar.hide-open-in-ai-links", "true"),
                 Map.entry("scalar.schema-keyboard-nav", "true"),
                 Map.entry("scalar.expand-all-parameters", "false"),
                 Map.entry("scalar.max-visible-request-body-properties", "0"),
@@ -63,6 +64,7 @@ class ScalarAdditionalOptionsTest {
                 Map.entry("scalar.sources[0].agent.hide-add-api", "false")
         ));
         assertThat(config.get("hideModelNames").booleanValue()).isTrue();
+        assertThat(config.get("hideOpenInAiLinks").booleanValue()).isTrue();
         assertThat(config.get("schemaKeyboardNav").booleanValue()).isTrue();
         assertThat(config.get("expandAllParameters").booleanValue()).isFalse();
         assertThat(config.get("maxVisibleRequestBodyProperties").intValue()).isZero();
