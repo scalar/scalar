@@ -11,10 +11,10 @@
   --scalar-background-accent: #8ab4f81f;
 
   --scalar-color-1: #1b1b1b;
-  --scalar-color-2: #707070;
-  --scalar-color-3: #8e8e8e;
+  --scalar-color-2: #606060;
+  --scalar-color-3: #6b6b6b;
 
-  --scalar-color-accent: #0099ff;
+  --scalar-color-accent: #006dbb;
   --scalar-border-color: #dfdfdf;
 }
 .dark-mode {
@@ -24,7 +24,7 @@
 
   --scalar-color-1: #e7e7e7;
   --scalar-color-2: #a4a4a4;
-  --scalar-color-3: #797979;
+  --scalar-color-3: #949494;
 
   --scalar-color-accent: #00aeff;
   --scalar-background-accent: #3ea6ff1f;
@@ -55,11 +55,11 @@
 }
 /* advanced */
 .light-mode {
-  --scalar-color-green: #069061;
-  --scalar-color-red: #ef0006;
-  --scalar-color-yellow: #edbe20;
+  --scalar-color-green: #04754f;
+  --scalar-color-red: #c40005;
+  --scalar-color-yellow: #806100;
   --scalar-color-blue: #0072bd;
-  --scalar-color-orange: #ff5800;
+  --scalar-color-orange: #a94d00;
   --scalar-color-purple: #5203d1;
   --scalar-color-query: #007b80;
 
@@ -81,7 +81,7 @@
 }
 .dark-mode {
   --scalar-color-green: #00b648;
-  --scalar-color-red: #dc1b19;
+  --scalar-color-red: #ff6b66;
   --scalar-color-yellow: #ffc90d;
   --scalar-color-blue: #4eb3ec;
   --scalar-color-orange: #ff8d4d;
@@ -105,18 +105,12 @@
 }
 @supports (color: color(display-p3 1 1 1)) {
   .light-mode {
-    --scalar-color-accent: color(display-p3 0 0.6 1 / 1);
-    --scalar-color-green: color(display-p3 0.023529 0.564706 0.380392 / 1);
-    --scalar-color-red: color(display-p3 0.937255 0 0.023529 / 1);
-    --scalar-color-yellow: color(display-p3 0.929412 0.745098 0.12549 / 1);
     --scalar-color-blue: color(display-p3 0 0.447059 0.741176 / 1);
-    --scalar-color-orange: color(display-p3 1 0.4 0.02);
     --scalar-color-purple: color(display-p3 0.321569 0.011765 0.819608 / 1);
   }
   .dark-mode {
     --scalar-color-accent: color(display-p3 0.07 0.67 1);
     --scalar-color-green: color(display-p3 0 0.713725 0.282353 / 1);
-    --scalar-color-red: color(display-p3 0.862745 0.105882 0.098039 / 1);
     --scalar-color-yellow: color(display-p3 1 0.788235 0.05098 / 1);
     --scalar-color-blue: color(display-p3 0.305882 0.701961 0.92549 / 1);
     --scalar-color-orange: color(display-p3 1 0.552941 0.301961 / 1);
