@@ -860,7 +860,7 @@ const id = useId()
  * The title and example picker share the room left by the controls at the end of the header: what
  * the caller adds, such as the authentication, and the client picker. A long translated title wraps
  * inside that room, and a long example name truncates inside its button. The room has a floor,
- * enough for "Request", the separator and the picker's own 3rem: on a narrow card the controls move
+ * enough for "Request", the separator and the picker's own 48px: on a narrow card the controls move
  * onto a line of their own, as they do in any card header, instead of squeezing the title down to a
  * letter per line.
  */
@@ -868,7 +868,7 @@ const id = useId()
   display: flex;
   flex: 1 1 0;
   align-items: center;
-  min-width: min(100%, 7.5rem);
+  min-width: min(100%, 120px);
 }
 /*
  * Without the example picker the floor is the longest word of the title itself, so the controls stay
@@ -923,7 +923,7 @@ const id = useId()
 .request-card-header--titled :deep(.request-card-title-picker) {
   /* Start with room for a short label and caret so a long example name cannot squeeze the title. */
   flex: 1 1 0%;
-  min-width: min(100%, 3rem);
+  min-width: min(100%, 48px);
   max-width: max-content;
   margin-block: -3px;
   padding-inline: 6px;

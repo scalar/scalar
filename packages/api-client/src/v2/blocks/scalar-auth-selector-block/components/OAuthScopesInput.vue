@@ -303,7 +303,7 @@ const handleDeleteScope = (scopeKey: string) => {
                       </template>
                     </div>
                     <div
-                      class="oauth-scope-row-action-rail absolute top-0 right-0 z-[1] flex h-full min-w-[4.5rem] items-center justify-end gap-0.5 py-1 pr-2 pl-4 opacity-0 transition-opacity group-focus-within/scope-row:opacity-100 group-hover/scope-row:opacity-100"
+                      class="oauth-scope-row-action-rail absolute top-0 right-0 z-[1] flex h-full min-w-[72px] items-center justify-end gap-0.5 py-1 pr-2 pl-4 opacity-0 transition-opacity group-focus-within/scope-row:opacity-100 group-hover/scope-row:opacity-100"
                       @click.stop>
                       <ScalarIconButton
                         :icon="ScalarIconPencilSimple"

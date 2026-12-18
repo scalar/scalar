@@ -286,7 +286,7 @@ onClickOutside(
               {{ item.key }}
             </div>
             <span
-              class="max-w-[9rem] overflow-hidden text-right text-ellipsis whitespace-nowrap">
+              class="max-w-[144px] overflow-hidden text-right text-ellipsis whitespace-nowrap">
               {{ item.secondary }}
             </span>
           </li>

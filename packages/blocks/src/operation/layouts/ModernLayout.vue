@@ -1101,7 +1101,7 @@ const { level: headingLevel } = useDocumentOutline('operation')
 }
 .operation-example-auth :deep(.security-requirement-badge) {
   /* The lock and the room on either side of it */
-  min-width: calc(0.75rem + 4px);
+  min-width: 16px;
   flex-shrink: 1;
   height: 100%;
   padding-inline: 2px;

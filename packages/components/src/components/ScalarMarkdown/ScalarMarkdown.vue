@@ -110,19 +110,19 @@ useMarkdownRenderHooks(
     margin-top: var(--scalar-refs-heading-spacing);
     margin-bottom: var(--markdown-spacing-sm);
     line-height: var(--markdown-heading-line-height, 1.15);
-    scroll-margin-top: 1rem;
+    scroll-margin-top: 16px;
   }
   .markdown h1 {
-    font-size: 1.5rem;
+    font-size: 24px;
   }
   .markdown h2,
   .markdown h3 {
-    font-size: 1.25rem;
+    font-size: 20px;
   }
   .markdown h4,
   .markdown h5,
   .markdown h6 {
-    font-size: 1rem;
+    font-size: 16px;
   }
 
   /* Text formatting and paragraphs */
@@ -399,7 +399,7 @@ useMarkdownRenderHooks(
 
     color: var(--font-color);
     font-weight: var(--scalar-link-font-weight, var(--scalar-semibold));
-    text-underline-offset: 0.25rem;
+    text-underline-offset: 4px;
     text-decoration-thickness: 1px;
     text-decoration-color: color-mix(
       in srgb,

@@ -106,8 +106,8 @@ const variants = cva({
 .svg-loader {
   width: var(--loader-size);
   height: var(--loader-size);
-  top: 1rem;
-  right: 0.9rem;
+  top: 16px;
+  right: 14.4px;
   overflow: visible;
 
   fill: none;

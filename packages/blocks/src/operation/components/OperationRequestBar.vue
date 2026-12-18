@@ -373,8 +373,8 @@ watchPostEffect((onCleanup) => {
   justify-content: space-between;
   gap: 12px;
 
-  /* 6rem for the method and the path, and 42px for the room at both ends and the copy button */
-  min-width: min(100%, 6rem + 42px);
+  /* 96px for the method and the path, and 42px for the room at both ends and the copy button */
+  min-width: min(100%, 138px);
   padding-block: calc(
     (var(--operation-request-bar-control) - var(--operation-request-bar-line)) /
       2

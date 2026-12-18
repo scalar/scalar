@@ -158,7 +158,7 @@ defineExpose({
     <div
       v-else
       class="bg-b-1 text-c-3 flex min-h-16 items-center justify-center border-t px-4 text-sm"
-      :class="{ 'min-h-[calc(4rem+0.5px)] rounded-b-lg border': isStatic }">
+      :class="{ 'min-h-[64.5px] rounded-b-lg border': isStatic }">
       {{ translate('apiClient.requestAuthDataTable.noauthenticationSelected') }}
     </div>
   </form>

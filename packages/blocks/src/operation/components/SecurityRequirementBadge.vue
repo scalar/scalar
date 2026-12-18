@@ -212,7 +212,7 @@ const isOrAlternatives = computed(
         @mouseenter="cancelClose"
         @mouseleave="scheduleClose">
         <div
-          class="flex max-h-[min(32rem,80dvh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-auto p-3 text-sm wrap-anywhere">
+          class="flex max-h-[min(512px,80dvh)] w-80 max-w-[calc(100vw-32px)] flex-col gap-3 overflow-auto p-3 text-sm wrap-anywhere">
           <div class="font-medium">{{ panelLabel }}</div>
           <div
             v-if="isOrAlternatives || isAndGroup"
