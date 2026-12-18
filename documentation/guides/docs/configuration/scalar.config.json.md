@@ -203,6 +203,8 @@ An OpenAPI route can set its own `ruleset`. Its keys override the project-level 
 
 For detailed navigation configuration, see [Navigation](navigation.md).
 
+An API reference entry renders the whole API by default. To show just one operation, one tag, or only the operations without the Introduction and Models around them, set `select` on the entry. See [Selecting Part of an API](navigation.md#selecting-part-of-an-api).
+
 ## Full example
 
 Here is a more complete example showing common configuration options:

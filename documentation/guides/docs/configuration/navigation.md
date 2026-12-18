@@ -487,6 +487,7 @@ The entry renders your channels, operations, and messages in the sidebar. See [A
 | `icon`       | `string`                         | No       | An icon to display next to the reference. Accepts a built-in [icon key](../components/icons.mdx#built-in-icons) (Phosphor or Simple Icons) or a [custom URL](../components/icons.mdx#custom-icons). |
 | `mode`       | `"flat" \| "nested" \| "folder"` | No       | How the API reference is displayed in the sidebar                                                                                                                                                   |
 | `singlePage` | `boolean`                        | No       | Render all operations on a single page (defaults to `false`)                                                                                                                                        |
+| `select`     | `string \| object`               | No       | Render one part of the API in place of the whole reference. See [Selecting Part of an API](#selecting-part-of-an-api)                                                                               |
 | `hidden`     | `boolean`                        | No       | Fully hide the API reference and all its generated pages (defaults to `false`)                                                                                                                      |
 | `config`     | `object`                         | No       | API Reference configuration options                                                                                                                                                                 |
 
@@ -510,6 +511,67 @@ By default, Docs creates a separate page for each API operation. Set `singlePage
 ```
 
 This is useful when you want a scrollable, single-page API reference similar to traditional API documentation layouts.
+
+### Selecting Part of an API
+
+By default, an API reference entry renders the whole API: an Introduction, the tags with their operations, and Models. Set `select` to render just one part of it in the entry's place. Only that part shows up in the sidebar, and only its pages are built.
+
+If you keep one API document per operation, `"operations"` puts the operation straight into the sidebar, with no Introduction, tag or Models around it:
+
+```json
+"/orders": {
+  "type": "group",
+  "title": "Orders",
+  "children": {
+    "/create": {
+      "type": "openapi",
+      "title": "Create an order",
+      "filepath": "docs/api/create-order.yaml",
+      "select": "operations"
+    },
+    "/get": {
+      "type": "openapi",
+      "title": "Get an order",
+      "filepath": "docs/api/get-order.yaml",
+      "select": "operations"
+    }
+  }
+}
+```
+
+Each entry shows up as a single row. `/orders/create` opens the create operation and `/orders/get` opens the get operation. If a document holds more than one operation, `"operations"` lists each of them as its own row.
+
+`select` takes one of these values:
+
+| Value                                 | Renders                                                              |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `"operations"`                        | Every operation as its own row, with no Introduction, tags or Models |
+| `"introduction"`                      | The Introduction                                                     |
+| `"models"`                            | The Models section (fails when `config.hideModels` is set)           |
+| `{ "operation": "GET /orders/{id}" }` | One operation, by method and path                                    |
+| `{ "operationId": "getOrder" }`       | One operation, by its `operationId`                                  |
+| `{ "tag": "Orders" }`                 | One tag with its operations                                          |
+| `{ "webhook": "POST order.created" }` | One webhook, by method and name                                      |
+
+A few rules for the object forms:
+
+- **`operation`** takes the path exactly as it's written under `paths` in your API document, path parameters and all: `GET /orders/{id}`, not `GET /orders/123`. The method can be upper or lower case, unless the document has two methods that differ only by case (OpenAPI 3.2 allows custom methods such as `COPY` and `copy`). Then write it exactly as the document does.
+- **`operationId`** keeps working when the path changes, but it only finds operations that have an `operationId` in the API document.
+- **`tag`** takes the tag's `name`, not its `x-displayName`.
+- **`webhook`** takes the webhook's name as it's written under `webhooks`.
+- When an operation or webhook is listed under more than one tag, add `tag` to say which one to use: `{ "operation": "GET /orders/{id}", "tag": "Orders" }`. You only need it in that case, and the build tells you when you do.
+
+If a selector doesn't match anything in the API document, the build fails. When it names an operation, tag or webhook that isn't there, the error lists the ones the document does have, so you can fix the typo. `"models"` also fails when `config.hideModels` is set.
+
+`select` is built around OpenAPI. On an AsyncAPI document, `"operations"`, `operation`, `operationId` and `webhook` find nothing and fail the build, because AsyncAPI has channels instead of operations and webhooks.
+
+Some things worth knowing before you use `select`:
+
+- **The entry's own path opens the selection's first page.** That page's generated URL redirects to the entry's path. Any other pages in the selection keep their generated URLs.
+- **`title` labels the row** when the selection is a single row. `icon` and `mode` don't apply: API reference rows don't show an icon, and there is no folder to display.
+- **You can't combine it with `singlePage`.**
+- **Adding `select` to an existing entry removes the pages it leaves out.** Unless you select `"introduction"`, the entry's path opens the selection instead of the Introduction, and the Models, tag and operation pages outside the selection return a 404. Add [redirects](redirects.md) for any links pointing at them.
+- **Each entry builds its own copy of the API document.** Several entries pointing at the same file build and ship that document once per entry, so keep it to a handful per file. To show a whole large API, use one entry without `select`.
 
 ### Hiding an API Reference
 
