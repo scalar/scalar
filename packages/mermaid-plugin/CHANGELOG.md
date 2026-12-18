@@ -1,9 +1,5 @@
 # @scalar/mermaid-plugin
 
-## 0.1.22
-
-No changes in this release.
-
 ## 0.1.21
 
 No changes in this release.

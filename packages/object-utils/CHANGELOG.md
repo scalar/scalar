@@ -1,9 +1,5 @@
 # @scalar/object-utils
 
-## 1.3.46
-
-No changes in this release.
-
 ## 1.3.45
 
 No changes in this release.

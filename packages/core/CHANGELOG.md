@@ -1,9 +1,5 @@
 # @scalar/core
 
-## 0.5.65
-
-No changes in this release.
-
 ## 0.5.64
 
 No changes in this release.

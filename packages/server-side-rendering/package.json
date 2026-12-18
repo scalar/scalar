@@ -11,7 +11,7 @@
     "directory": "packages/server-side-rendering"
   },
   "keywords": [],
-  "version": "0.1.86",
+  "version": "0.1.85",
   "engines": {
     "node": ">=22"
   },

@@ -1,13 +1,5 @@
 # @scalarapi/docker-api-reference
 
-## 0.6.41
-
-### Bundled API Reference
-
-- @scalar/api-reference@1.89.0
-
-No changes in this release.
-
 ## 0.6.40
 
 ### Bundled API Reference

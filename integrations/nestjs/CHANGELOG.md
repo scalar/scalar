@@ -1,9 +1,5 @@
 # @scalar/nestjs-api-reference
 
-## 1.2.51
-
-No changes in this release.
-
 ## 1.2.50
 
 No changes in this release.

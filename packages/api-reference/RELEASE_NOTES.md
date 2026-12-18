@@ -9,19 +9,6 @@
   on every release - edits made directly here will be overwritten.
 -->
 
-## 1.89.0 (2026-12-18)
-
-### Hide AI links, smarter SDK docs, and request card improvements
-
-This release adds more control over the operation menu's AI links, improves how SDK installation instructions appear in documentation and Markdown exports, and polishes the request and response cards.
-
-- New `hideOpenInAiLinks` configuration option removes ChatGPT, Claude, Perplexity, Grok, and Cursor AI links from the operation menu. When an MCP server is configured, the button switches to **Connect MCP** showing only Cursor and VS Code icons.
-- SDK installation instructions from `info.x-scalar-sdk-installation` now appear in full Markdown exports and introduction pages. Single-operation pages show only the instructions relevant to their displayed code samples.
-- Request cards now display the selected request body example's description, collapsed to one line with a **More** toggle to match the existing response card behaviour.
-- Fixed a bug where pressing CMD/CTRL + K on narrow screens opened an invisible search modal, leaving the page scroll-locked until Escape was pressed.
-
-[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1890)
-
 ## 1.88.2 (2026-12-16)
 
 ### Faster search indexing and smarter response link navigation

@@ -1,9 +1,5 @@
 # @scalar/mock-server-docker
 
-## 0.2.95
-
-No changes in this release.
-
 ## 0.2.94
 
 No changes in this release.

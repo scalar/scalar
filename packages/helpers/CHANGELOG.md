@@ -1,11 +1,5 @@
 # @scalar/helpers
 
-## 0.21.5
-
-### Patch Changes
-
-- [#11552](https://github.com/scalar/scalar/pull/11552): Validate object update paths before applying changes so malformed segments leave the target unchanged.
-
 ## 0.21.4
 
 ### Patch Changes

@@ -1,9 +1,5 @@
 # @scalar/nextjs-api-reference
 
-## 0.12.32
-
-No changes in this release.
-
 ## 0.12.31
 
 No changes in this release.

@@ -1,9 +1,5 @@
 # @scalar/nuxt
 
-## 0.6.107
-
-No changes in this release.
-
 ## 0.6.106
 
 No changes in this release.

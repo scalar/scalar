@@ -1,9 +1,5 @@
 # @scalar/scripts
 
-## 0.4.81
-
-No changes in this release.
-
 ## 0.4.80
 
 No changes in this release.

@@ -1,17 +1,5 @@
 [
   {
-    "version": "1.1.66",
-    "date": "2026-12-18",
-    "title": "Polish and bug fixes shipped",
-    "content": [
-      {
-        "type": "href",
-        "href": "https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1166",
-        "label": "Read full release notes"
-      }
-    ]
-  },
-  {
     "version": "1.1.65",
     "date": "2026-12-16",
     "title": "Searchable body type picker and richer response field descriptions",

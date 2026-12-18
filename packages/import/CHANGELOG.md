@@ -1,9 +1,5 @@
 # @scalar/import
 
-## 0.5.47
-
-No changes in this release.
-
 ## 0.5.46
 
 No changes in this release.

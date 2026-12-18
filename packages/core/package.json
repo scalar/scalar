@@ -11,7 +11,7 @@
     "directory": "packages/core"
   },
   "keywords": [],
-  "version": "0.5.65",
+  "version": "0.5.64",
   "engines": {
     "node": ">=22"
   },

@@ -1,11 +1,5 @@
 # scalar-ninja
 
-## 0.9.0
-
-### Minor Changes
-
-- [#11569](https://github.com/scalar/scalar/pull/11569): Add native configuration for hiding third-party AI links in the API Reference operation menu.
-
 ## 0.8.1
 
 ### Patch Changes
