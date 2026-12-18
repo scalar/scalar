@@ -547,7 +547,7 @@ Each entry shows up as a single row. `/orders/create` opens the create operation
 | ------------------------------------- | -------------------------------------------------------------------- |
 | `"operations"`                        | Every operation as its own row, with no Introduction, tags or Models |
 | `"introduction"`                      | The Introduction                                                     |
-| `"models"`                            | The Models section                                                   |
+| `"models"`                            | The Models section (fails when `config.hideModels` is set)           |
 | `{ "operation": "GET /orders/{id}" }` | One operation, by method and path                                    |
 | `{ "operationId": "getOrder" }`       | One operation, by its `operationId`                                  |
 | `{ "tag": "Orders" }`                 | One tag with its operations                                          |
