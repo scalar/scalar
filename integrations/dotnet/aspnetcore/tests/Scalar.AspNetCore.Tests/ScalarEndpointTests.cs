@@ -334,6 +334,28 @@ public class ScalarEndpointTests(WebApplicationFactory<Program> factory) : IClas
         content.Should().Contain("<title>Scalar API Reference | v1</title>");
     }
 
+    [Theory]
+    [InlineData("Docs & {documentName}", "Docs &amp; R&amp;D &lt;v3&gt;")]
+    [InlineData("Docs & examples", "Docs &amp; examples")]
+    [InlineData(null, "")]
+    public async Task MapScalarApiReference_ShouldHtmlEncodeResolvedTitle(string? title, string expectedTitle)
+    {
+        // Arrange
+        const string documentName = "R&D <v3>";
+        using var localFactory = factory.WithWebHostBuilder(builder => builder.Configure(app =>
+        {
+            app.UseRouting();
+            app.UseEndpoints(endpoints => endpoints.MapScalarApiReference(options => options.Title = title));
+        }));
+        using var client = localFactory.CreateClient();
+
+        // Act
+        var content = await client.GetStringAsync($"/scalar/{Uri.EscapeDataString(documentName)}", TestContext.Current.CancellationToken);
+
+        // Assert
+        content.Should().Contain($"<title>{expectedTitle}</title>");
+    }
+
     [Fact]
     public async Task MapScalarApiReference_ShouldAwaitConfigureOptions_WhenAsyncOverloadUsed()
     {
