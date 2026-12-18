@@ -4,7 +4,7 @@ import { prettyPrintJson } from '@scalar/helpers/json/pretty-print-json'
 import { getExampleValue, getExplicitExampleText } from '@scalar/workspace-store/helpers/get-example-value'
 import { getResolvedRef } from '@scalar/workspace-store/helpers/get-resolved-ref'
 import { serializeStreamExample } from '@scalar/workspace-store/helpers/serialize-stream-example'
-import { snapshotSchema } from '@scalar/workspace-store/helpers/snapshot-schema'
+import { snapshotSchemaForExample } from '@scalar/workspace-store/helpers/snapshot-schema'
 import {
   type XmlExampleOptions,
   getExampleFromSchema,
@@ -95,7 +95,7 @@ export const getExampleContent = (
   const contentSchema = response?.schema ?? response?.itemSchema
   if (contentSchema && getResolvedRef(contentSchema) !== undefined) {
     // Let the generator resolve references so recursive schemas retain their type information.
-    const content = getExampleFromSchema(snapshotSchema(contentSchema) as SchemaObject, {
+    const content = getExampleFromSchema(snapshotSchemaForExample(contentSchema) as SchemaObject, {
       emptyString: 'string',
       mode: 'read',
       compositionSelection,

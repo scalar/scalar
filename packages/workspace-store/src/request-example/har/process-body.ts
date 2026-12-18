@@ -8,7 +8,7 @@ import { getExampleValue, getExplicitExampleText } from '@/helpers/get-example-v
 import { getResolvedRef, mergeSiblingReferences } from '@/helpers/get-resolved-ref'
 import { isFileSchema } from '@/helpers/is-file-schema'
 import { serializeStreamExample } from '@/helpers/serialize-stream-example'
-import { snapshotSchema } from '@/helpers/snapshot-schema'
+import { snapshotSchemaForExample } from '@/helpers/snapshot-schema'
 import { unpackProxyObject } from '@/helpers/unpack-proxy'
 import {
   coerceLeafValueToSchemaType,
@@ -394,7 +394,7 @@ export const processBody = ({
 
   const contentSchema = getResolvedRef(media?.schema ?? media?.itemSchema)
   if (typeof contentSchema !== 'undefined') {
-    const exampleSchema = snapshotSchema(contentSchema)
+    const exampleSchema = snapshotSchemaForExample(contentSchema)
     if (_contentType === 'multipart/form-data' && isObjectSchema(exampleSchema)) {
       // Adapt upgraded upload fields only on the code example's private snapshot.
       // The generator already supports the legacy binary shape, including file arrays.
