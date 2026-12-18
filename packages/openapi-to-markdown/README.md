@@ -187,6 +187,11 @@ Each operation shows the code samples its description ships with (`x-codeSamples
 same ones the API reference offers. Code files referenced by a sample use the same
 loading permissions as the API description. Webhooks have none.
 
+Single-operation pages show SDK installation instructions immediately before the request
+examples. Only entries in `info.x-scalar-sdk-installation` whose `lang` matches a displayed
+sample's `lang` are included. Matching ignores case and surrounding whitespace.
+Full exports and introduction pages include all SDK instructions.
+
 To also show the request the API reference prints for operations without their own
 samples, pass `codeSamples`. It prints the request with cURL, the reference's default
 client, using the same server, example and security selection, with placeholder

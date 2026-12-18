@@ -20,6 +20,7 @@ import { renderExamples } from './render-examples'
 import { renderExternalDocs } from './render-external-docs'
 import { type DocumentContext, formatOperationMethod, renderOperation } from './render-operation'
 import { type SchemaView, type ShownSchema, createSchemaRenderer } from './render-schema'
+import { renderSdkInstallation } from './render-sdk-installation'
 import { renderSecurity } from './render-security'
 import { getTagSections } from './render-tags'
 import { indexSchemaDialects } from './schema-dialects'
@@ -199,25 +200,7 @@ export const createDocumentRenderer = (
       )
       nodes.push(...renderExternalDocs(document, document.externalDocs))
       if (whole || options.introduction) {
-        const installation: RootContent[] = []
-        const sdks = info['x-scalar-sdk-installation']
-        for (const sdk of Array.isArray(sdks) ? sdks : []) {
-          if (typeof sdk?.lang !== 'string' || !sdk.lang.trim()) {
-            continue
-          }
-          const instructions = typeof sdk.description === 'string' ? await description(sdk.description) : []
-          // Legacy SDK entries can supply a literal install command alongside the Markdown.
-          if (typeof sdk.source === 'string' && sdk.source.trim()) {
-            instructions.push({ type: 'code', value: sdk.source.trim() })
-          }
-          if (instructions.length) {
-            const label = typeof sdk.label === 'string' && sdk.label.trim()
-            installation.push(heading(3, text(label || sdk.lang.trim())), ...instructions)
-          }
-        }
-        if (installation.length) {
-          nodes.push(heading(2, text('SDK installation')), ...installation)
-        }
+        nodes.push(...(await renderSdkInstallation(info, description)))
       }
       if (whole) {
         const contents: RootContent[] = []
@@ -323,7 +306,7 @@ export const createDocumentRenderer = (
             schemas,
             examples,
             documentContext,
-            level: single ? 1 : 3,
+            standalone: single,
             sourceDocument,
             codeSamples: options.codeSamples,
           })),

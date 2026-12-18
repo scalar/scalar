@@ -56,7 +56,7 @@ describe('render-document', () => {
     }
   })
 
-  it('includes SDK instructions in whole documents and introductions only', async () => {
+  it('includes all SDK instructions in whole documents and introductions', async () => {
     const document = withMeta({
       openapi: '3.2.0',
       info: {
@@ -97,6 +97,67 @@ describe('render-document', () => {
       expect(await browserRender(document, options)).toContain(expected)
     }
     expect(await renderer.render({ tag: 'widgets' })).not.toContain('SDK installation')
+  })
+
+  it('includes SDK instructions once per matching SDK before the selected operation’s request examples', async () => {
+    const document = withMeta({
+      openapi: '3.2.1',
+      info: {
+        title: 'Widgets',
+        version: '1',
+        'x-scalar-sdk-installation': [
+          { lang: 'Python', label: 'Python SDK', description: 'Install **widgets**.' },
+          { lang: 'java', description: 'Install Java.' },
+          { lang: 'go', source: 'go get widgets' },
+        ],
+      },
+      paths: {
+        '/widgets': {
+          get: {
+            tags: ['widgets'],
+            'x-codeSamples': [
+              { lang: 'python', source: 'widgets.list()' },
+              { lang: 'Python', source: 'widgets.list(limit=5)' },
+              { lang: 'java', source: ' ' },
+              { lang: 'Go', source: 'widgets.List()' },
+            ],
+          },
+          post: { 'x-codeSamples': [{ lang: 'java', source: 'widgets.create();' }] },
+        },
+      },
+    })
+    const renderer = await createOpenApiMarkdownRenderer(document)
+    const options = { operation: { path: '/widgets', method: 'get' } } as const
+    const output = await renderer.render(options)
+    expect(await browserRender(document, options)).toBe(output)
+    expect(output.slice(output.indexOf('## SDK installation'), output.indexOf('## Request examples'))).toBe(
+      '## SDK installation\n\n### Python SDK\n\nInstall **widgets**.\n\n### go\n\n```\ngo get widgets\n```\n\n',
+    )
+    expect(await renderer.render({ tag: 'widgets' })).not.toContain('SDK installation')
+    expect((await renderer.render()).match(/## SDK installation/g)).toEqual(['## SDK installation'])
+  })
+
+  it('omits SDK installation when no displayed sample uses the SDK language', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.0',
+      info: {
+        title: 'Widgets',
+        version: '1',
+        'x-scalar-sdk-installation': [{ lang: 'python', description: 'Install Python.' }],
+      },
+      paths: {
+        '/widgets': {
+          get: {
+            'x-stainless-snippets': { java: 'widgets.list();' },
+            'x-codeSamples': [{ lang: 'python', source: 'widgets.list()' }],
+          },
+          post: {},
+        },
+      },
+    })
+    for (const method of ['get', 'post']) {
+      expect(await renderer.render({ operation: { path: '/widgets', method } })).not.toContain('SDK installation')
+    }
   })
 
   it('omits empty SDK sections after sanitizing descriptions', async () => {

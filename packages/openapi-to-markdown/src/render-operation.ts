@@ -25,7 +25,7 @@ import { anchor, type createDocumentAnchors } from './document-anchors'
 import type { DocumentExamples } from './document-examples'
 import { describe, field, heading, inlineCode, item, link, list, paragraph, strong, text } from './markdown-nodes'
 import type { DescriptionParser } from './parse-description'
-import { renderCodeSamples } from './render-code-samples'
+import { getCodeSamples, renderCodeSamples } from './render-code-samples'
 import { renderExamples } from './render-examples'
 import { renderExternalDocs } from './render-external-docs'
 import {
@@ -37,6 +37,7 @@ import {
   resolveMediaType,
 } from './render-operation-details'
 import type { SchemaRenderer } from './render-schema'
+import { renderSdkInstallation } from './render-sdk-installation'
 import { renderSecurity } from './render-security'
 import type { CodeSampleOptions } from './select-document'
 
@@ -46,8 +47,8 @@ type RenderContext = {
   schemas: SchemaRenderer
   examples?: DocumentExamples
   documentContext?: DocumentContext
-  /** The heading level of the operation title: 1 on its own page, 3 inside a document. */
-  level?: number
+  /** Whether this operation has its own page. */
+  standalone: boolean
   /** The source keeps server and security inheritance intact when rendering a selected page. */
   sourceDocument: OpenApiDocument
   /** Generate a request example when the operation has no authored code samples. */
@@ -129,8 +130,9 @@ export const renderOperation = async (
   pathItem: PathItemObject,
   operation: OperationObject,
   webhook: boolean,
-  { description, schemas, examples, documentContext, level = 3, sourceDocument, codeSamples }: RenderContext,
+  { description, schemas, examples, documentContext, standalone, sourceDocument, codeSamples }: RenderContext,
 ): Promise<RootContent[]> => {
+  const level = standalone ? 1 : 3
   const h = (offset: number): Heading['depth'] => Math.min(6, level + offset) as Heading['depth']
   const displayMethod = formatOperationMethod(method)
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
@@ -285,7 +287,12 @@ export const renderOperation = async (
         ? operation
         : getResolvedRef(getPathItemOperation(sourcePath, method), mergeSiblingReferences)
     if (samplePath && sampleOperation) {
-      nodes.push(...renderCodeSamples(sourceDocument, path, method, samplePath, sampleOperation, h(1), codeSamples))
+      const samples = getCodeSamples(sourceDocument, path, method, samplePath, sampleOperation, codeSamples)
+      if (standalone && samples.length) {
+        const languages = new Set(samples.flatMap(({ lang }) => (lang ? [lang.trim().toLowerCase()] : [])))
+        nodes.push(...(await renderSdkInstallation(sourceDocument.info, description, languages)))
+      }
+      nodes.push(...renderCodeSamples(samples, h(1)))
     }
   }
   const responses = Object.entries(operation.responses ?? {}).flatMap(([status, reference]) => {
