@@ -26,6 +26,7 @@ export const renderExamples = async (
     linked = false,
     quiet = linked,
     examples,
+    linkedSamples,
   }: {
     /** Use only authored examples, since generating one would expand every linked schema. */
     linked?: boolean
@@ -33,6 +34,8 @@ export const renderExamples = async (
     quiet?: boolean
     /** A whole document shares generation and links to identical generated examples. */
     examples?: DocumentExamples
+    /** Only request body examples can have linked code samples. */
+    linkedSamples?: (example: string, mediaType: string) => RootContent[]
   } = {},
 ): Promise<RootContent[]> => {
   const nodes: RootContent[] = []
@@ -48,6 +51,7 @@ export const renderExamples = async (
     if ('omitted' in example && quiet) {
       continue
     }
+    const samples = example.name !== undefined && linkedSamples ? linkedSamples(example.name, mediaType) : []
     const start = nodes.length
     const generated = examples && example.generated
     const exampleLabel = example.name ? `Example: ${example.name}` : 'Example:'
@@ -62,7 +66,7 @@ export const renderExamples = async (
         }
         nodes.splice(start, 0, anchor(destination.id))
       }
-      nodes.push(code)
+      nodes.push(code, ...samples)
     }
     if ('omitted' in example) {
       nodes.push(paragraph(emphasis(text('Generated example omitted because it is too large.'))))
@@ -79,6 +83,7 @@ export const renderExamples = async (
     if ('externalValue' in example) {
       nodes.push(
         paragraph(strong(text('External value:')), text(' '), link(example.externalValue, example.externalValue)),
+        ...samples,
       )
       continue
     }
@@ -117,7 +122,7 @@ export const renderExamples = async (
         })
       : undefined
     if (xml && result?.xml === undefined) {
-      nodes.push(paragraph(text('Unable to generate an XML example.')))
+      nodes.push(paragraph(text('Unable to generate an XML example.')), ...samples)
       continue
     }
     addCode({

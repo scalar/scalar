@@ -137,6 +137,19 @@ const resolveSampleContent = <T extends ParameterObject | RequestBodyObject>(
   return resolved === original ? reference : { ...part, content: { ...part.content, [type]: resolved } }
 }
 
+/** Include inherited parameters and resolve reusable media types before matching examples. */
+const resolveSampleRequest = (
+  operation: OperationObject,
+  pathItem: PathItemObject,
+  openapiVersion: string,
+): OperationObject => ({
+  ...operation,
+  parameters: visibleParameters(pathItem.parameters, operation.parameters).map((parameter) =>
+    resolveSampleContent(parameter, openapiVersion),
+  ),
+  requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),
+})
+
 /** Status codes and `default`, the keys the reference lists responses under. */
 const isResponseKey = (key: string): boolean => key === 'default' || /^[1-5](?:\d{2}|XX)$/.test(key)
 
@@ -184,36 +197,84 @@ const groupSamples = ({ label, samples }: ReturnType<typeof getCustomCodeSamples
   return order.flatMap((name) => samples.filter((sample) => heading(sample) === name))
 }
 
-/**
- * Samples tied to a request example (`example`) share one entry in the reference's picker, which
- * shows the sample for the example on display. Keep that one, in the position of the group's first
- * sample, and drop the group when none matches, as the reference shows no sample then.
- */
-const pickLinkedSamples = (
-  samples: XCodeSample[],
+/** Render each sample with the same label and code formatting as the reference. */
+const sampleBlocks = (samples: XCodeSample[], depth?: Heading['depth'], sdkLanguages?: Set<string>): RootContent[] => {
+  const nodes: RootContent[] = []
+  // Unresolved code files and empty sources have nothing to show.
+  const printable = samples.filter(
+    (sample): sample is XCodeSample & { source: string } => typeof sample.source === 'string' && !!sample.source.trim(),
+  )
+  if (depth && printable.length) {
+    nodes.push(heading(depth, text(printable.length > 1 ? 'Request examples' : 'Request example')))
+  }
+  for (const sample of printable) {
+    if (sample.lang) {
+      sdkLanguages?.add(sample.lang.trim().toLowerCase())
+    }
+    const label = sample.label || sample.lang
+    if (label) {
+      nodes.push(paragraph(strong(text(`${label}:`))))
+    }
+    nodes.push({ type: 'code', lang: sample.lang?.toLowerCase() || null, value: prettyPrintJson(sample.source) })
+  }
+  return nodes
+}
+
+/** Place linked samples beside their request body example and standalone samples at operation level. */
+export const prepareCodeSamples = (
   operation: OperationObject,
+  pathItem: PathItemObject,
   openapiVersion: string,
-): XCodeSample[] => {
-  if (!samples.some((sample) => sample.example !== undefined)) {
+  depth: Heading['depth'],
+  sdkLanguages?: Set<string>,
+): { standalone: () => RootContent[]; linked: (example: string, mediaType: string) => RootContent[] } | undefined => {
+  const custom = getCustomCodeSamples(operation)
+  if (!custom.samples.length) {
+    return undefined
+  }
+  const standalone: XCodeSample[] = []
+  const byExample = new Map<string, Map<string, XCodeSample[]>>()
+  for (const sample of groupSamples(custom)) {
+    if (sample.example === undefined) {
+      standalone.push(sample)
+      continue
+    }
+    const groups = byExample.get(sample.example) ?? new Map<string, XCodeSample[]>()
+    const key = getLinkedCodeSampleKey(sample)
+    const variants = groups.get(key) ?? []
+    variants.push(sample)
+    groups.set(key, variants)
+    byExample.set(sample.example, groups)
+  }
+  const matches = (example: string, mediaType: string | undefined): XCodeSample[] => {
+    const samples: XCodeSample[] = []
+    for (const variants of byExample.get(example)?.values() ?? []) {
+      const match = selectLinkedCodeSample(variants, example, mediaType)
+      if (match) {
+        samples.push(match)
+      }
+    }
     return samples
   }
-  const mediaType = getFirstMediaType(getResolvedRef(operation.requestBody)?.content)?.[0]
-  const exampleKey = getExampleKey(operation, openapiVersion)
-  // Unlinked samples keep their own positions. Linked variants share a picker entry.
-  const groups = new Map<number | string, XCodeSample[]>()
-  for (const [index, sample] of samples.entries()) {
-    const key = sample.example === undefined ? index : getLinkedCodeSampleKey(sample)
-    const group = groups.get(key)
-    if (group) {
-      group.push(sample)
-    } else {
-      groups.set(key, [sample])
+  // The reference can select a response example shared only with a request parameter. In that case
+  // there is no body example to carry the snippet, so keep it with the standalone operation samples.
+  if (byExample.size && (pathItem.parameters?.length || operation.parameters?.length)) {
+    const request = resolveSampleRequest(operation, pathItem, openapiVersion)
+    const key = getExampleKey(request, openapiVersion)
+    const content = getResolvedRef(request.requestBody)?.content
+    if (
+      key &&
+      !Object.values(content ?? {}).some((media) =>
+        Object.hasOwn(resolveMediaType(media, openapiVersion).examples ?? {}, key),
+      )
+    ) {
+      standalone.push(...matches(key, getFirstMediaType(content)?.[0]))
     }
   }
-  return [...groups].flatMap(([key, group]) => {
-    const match = typeof key === 'number' ? group[0] : selectLinkedCodeSample(group, exampleKey, mediaType)
-    return match ? [match] : []
-  })
+  return {
+    standalone: () => sampleBlocks(standalone, depth, sdkLanguages),
+    linked: (example, mediaType) => sampleBlocks(matches(example, mediaType), undefined, sdkLanguages),
+  }
 }
 
 /** Print the request the reference's code example shows, or nothing when it cannot be generated. */
@@ -268,76 +329,23 @@ const generateSample = (
   return result.ok ? (result.displayContent ?? result.content) : undefined
 }
 
-/**
- * Render the request code samples the API reference shows for an operation: the samples the
- * description ships with, or, when `codeSamples` is set and it ships none, the request printed with
- * the reference's default client.
- *
- * Samples whose source is still a `$ref` point at a code file the bundler did not inline, so there
- * is nothing to print for them.
- */
-export const renderCodeSamples = (
+/** Generate a cURL request only for an operation without authored samples. */
+export const renderGeneratedSample = (
   document: OpenApiDocument,
   path: string,
   method: string,
   pathItem: PathItemObject,
   operation: OperationObject,
   depth: Heading['depth'],
-  codeSamples?: CodeSampleOptions['codeSamples'],
-  sdkLanguages?: Set<string>,
+  codeSamples: Settings,
 ): RootContent[] => {
-  const custom = getCustomCodeSamples(operation)
-  const authored = custom.samples
-  if (!authored.length && !codeSamples) {
-    return []
-  }
   const openapiVersion = document['x-original-oas-version'] ?? document.openapi
-  const request = {
-    ...operation,
-    parameters: visibleParameters(pathItem.parameters, operation.parameters).map((parameter) =>
-      resolveSampleContent(parameter, openapiVersion),
-    ),
-    requestBody: operation.requestBody && resolveSampleContent(operation.requestBody, openapiVersion),
-  }
-  const samples: { label?: string; lang?: string; source: string }[] = pickLinkedSamples(
-    groupSamples(custom),
-    request,
-    openapiVersion,
-  ).filter(
-    // The loader coerces malformed entries to an empty source, which has nothing to show.
-    (sample): sample is typeof sample & { source: string } =>
-      typeof sample.source === 'string' && !!sample.source.trim(),
-  )
-  // The reference offers a description's own samples first, even when the one on display is empty or
-  // unavailable, so a generated sample only stands in for an operation that has none.
-  if (!authored.length && codeSamples) {
-    let source: string | undefined
-    try {
-      source = generateSample(document, path, method, request, codeSamples, openapiVersion)
-    } catch {
-      // One operation the generator cannot handle must not cost the rest of the page.
-      source = undefined
-    }
-    if (source) {
-      samples.push({ label: 'cURL', lang: 'shell', source })
-    }
-  }
-  if (!samples.length) {
+  const request = resolveSampleRequest(operation, pathItem, openapiVersion)
+  try {
+    const source = generateSample(document, path, method, request, codeSamples, openapiVersion)
+    return source ? sampleBlocks([{ label: 'cURL', lang: 'shell', source }], depth) : []
+  } catch {
+    // One operation the generator cannot handle must not cost the rest of the page.
     return []
   }
-
-  const nodes: RootContent[] = [heading(depth, text(samples.length > 1 ? 'Request examples' : 'Request example'))]
-  for (const sample of samples) {
-    // Generated cURL uses a shell fence but does not select a custom shell SDK.
-    if (authored.length && sample.lang) {
-      sdkLanguages?.add(sample.lang.trim().toLowerCase())
-    }
-    const label = sample.label || sample.lang
-    if (label) {
-      nodes.push(paragraph(strong(text(`${label}:`))))
-    }
-    // The reference's code block pretty-prints JSON sources, so the Markdown shows the same lines.
-    nodes.push({ type: 'code', lang: sample.lang?.toLowerCase() || null, value: prettyPrintJson(sample.source) })
-  }
-  return nodes
 }

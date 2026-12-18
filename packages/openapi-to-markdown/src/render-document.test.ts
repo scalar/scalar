@@ -174,15 +174,19 @@ describe('render-document', () => {
             { lang: 'go', source: 'install go' },
             { lang: 'python', source: 'install python' },
             { lang: 'java', source: 'install java' },
+            { lang: 'ruby', source: 'install ruby' },
           ],
         },
         paths: {
           '/widgets': {
             post: {
-              requestBody: { content: { 'application/json': { examples: { small: { value: {} } } } } },
+              requestBody: {
+                content: { 'application/json': { examples: { small: { value: {} }, large: { value: { size: 10 } } } } },
+              },
               'x-codeSamples': [
                 { lang: 'Go', source: 'widgets.Create()' },
                 { lang: 'Python', example: 'small', source: 'widgets.create()' },
+                { lang: 'Ruby', example: 'large', source: 'Widgets.create' },
                 { lang: 'Java', example: 'missing', source: 'widgets.create();' },
               ],
             },
@@ -194,6 +198,16 @@ describe('render-document', () => {
     expect(output).toContain('install go')
     expect(output).toContain('install python')
     expect(output).not.toContain('install java')
+    expect(
+      output.match(/## SDK installation|install ruby|## Request body|Example: (?:small|large)|Widgets\.create/g),
+    ).toStrictEqual([
+      '## SDK installation',
+      'install ruby',
+      '## Request body',
+      'Example: small',
+      'Example: large',
+      'Widgets.create',
+    ])
   })
 
   it('omits SDK installation when no displayed sample uses the SDK language', async () => {
