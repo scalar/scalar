@@ -329,6 +329,50 @@ describe('render-document', () => {
     expect(output.replaceAll('`', '')).toContain('Test description')
   })
 
+  it('includes named links in the introduction and full document only', async () => {
+    const input = {
+      openapi: '3.1.1',
+      info: {
+        title: 'Widgets',
+        version: '1',
+        'x-scalar-links': [
+          { name: 'Privacy policy', url: 'https://example.com/privacy' },
+          { name: 'Terms', url: '/terms' },
+          { name: 'Bad link', url: 'javascript:alert(1)' },
+          { name: 'Empty', url: ' ' },
+        ],
+      },
+      tags: [{ name: 'widgets' }],
+      paths: { '/widgets': { get: { tags: ['widgets'] } } },
+    }
+    const renderer = await createOpenApiMarkdownRenderer(input)
+    for (const options of [{}, { introduction: true }] as const) {
+      const markdown = await renderer.render(options)
+      expect(markdown).toContain('- [Privacy policy](https://example.com/privacy)\n- [Terms](/terms)')
+      expect(markdown).not.toMatch(/Bad link|javascript|Empty/)
+    }
+    for (const options of [{ tag: 'widgets' }, { operation: { path: '/widgets', method: 'get' } }] as const) {
+      expect(await renderer.render(options)).not.toContain('Privacy policy')
+    }
+  })
+
+  it('renders named links through both entry points', async () => {
+    const document = withMeta({
+      openapi: '3.2.1',
+      info: {
+        title: 'Widgets',
+        version: '1',
+        'x-scalar-links': [{ name: 'Privacy', url: 'https://example.com/privacy' }],
+      },
+      paths: {},
+    })
+    for (const options of [{}, { introduction: true }] as const) {
+      const markdown = await browserRender(document, options)
+      expect(markdown).toBe(await createMarkdownFromOpenApi(document, options))
+      expect(markdown).toContain('[Privacy](https://example.com/privacy)')
+    }
+  })
+
   it('renders servers section with variables', async () => {
     const content: OpenApiDocument = withMeta({
       openapi: '3.1.1',

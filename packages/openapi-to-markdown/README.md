@@ -156,6 +156,8 @@ It preserves Markdown descriptions, GFM tables and code blocks without rendering
 or converting the generated document through HTML. Descriptions containing raw HTML or
 Scalar alerts use a separate sanitization and conversion path. Images remain excluded.
 
+Full documents and introduction pages include named links from `info.x-scalar-links`.
+
 Each schema property is one line with its name, type and annotations, for example
 `` **`archived_at` (required)**: `string | null`, format: `date-time` ``, followed by
 its description with its paragraphs, links and code blocks intact. Nullable unions,
