@@ -1,5 +1,20 @@
 # @scalar/openapi-to-markdown
 
+## 1.9.0
+
+### Minor Changes
+
+- [#11571](https://github.com/scalar/scalar/pull/11571): Display badges on operations, webhooks, parameters and schema properties, including linked schemas, pattern properties and map entries. Label map entries with `x-additionalPropertiesName` or the title of `propertyNames`.
+- [#11570](https://github.com/scalar/scalar/pull/11570): Show each linked code sample alongside its matching request body example in Markdown exports.
+- [#11572](https://github.com/scalar/scalar/pull/11572): Include named links from `info.x-scalar-links` in full Markdown exports and introduction pages.
+- [#11567](https://github.com/scalar/scalar/pull/11567): Include SDK installation instructions from `info.x-scalar-sdk-installation` in full Markdown exports and introduction pages. Single-operation pages include instructions only for languages used in their displayed custom request examples. The API Reference and Markdown exports now trim SDK language names and skip blank ones consistently.
+- [#11568](https://github.com/scalar/scalar/pull/11568): Honor visibility flags, tag display names and tag groups in Markdown exports.
+
+### Patch Changes
+
+- [#11565](https://github.com/scalar/scalar/pull/11565): fix(openapi-to-markdown): show what an array must contain (contains, minContains, maxContains)
+- [#11557](https://github.com/scalar/scalar/pull/11557): fix(openapi-to-markdown): render pattern properties
+
 ## 1.8.2
 
 ### Patch Changes
