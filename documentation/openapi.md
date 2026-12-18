@@ -805,7 +805,7 @@ info:
 
 SDK installation instructions support the same `{{name}}` placeholders as custom code samples. Declare mappings with `x-scalar-credential-placeholders` on a security scheme, then enter credentials in the authentication panel. Installation instructions use the document's current authentication selection.
 
-```yaml
+````yaml
 openapi: 3.1.0
 info:
   title: Example API
@@ -829,7 +829,7 @@ components:
         apiKey:
           field: token
 paths: {}
-```
+````
 
 Placeholders work in ordinary Markdown text, inline code, fenced code blocks, and the legacy `source` field. Secret values appear masked; a code block's copy button copies the real value. Set `mask: false` in a mapping only for public identifiers. Missing or ambiguous values keep their placeholders.
 
