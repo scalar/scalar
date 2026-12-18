@@ -1,4 +1,5 @@
-import { ParameterListItem, RESPONSE_PROPERTY_TARGET } from '@scalar/blocks/operation/reference'
+import type { OperationPropertyLink } from '@scalar/blocks/operation/reference'
+import { OPERATION_PROPERTY_TARGET, ParameterListItem } from '@scalar/blocks/operation/reference'
 import { SchemaProperty, SchemaRailPanel } from '@scalar/blocks/schema'
 import { createWorkspaceStore } from '@scalar/workspace-store/client'
 import { createWorkspaceEventBus } from '@scalar/workspace-store/events'
@@ -16,7 +17,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 
 import { SpecificationExtension } from '@/features/specification-extension'
-import type { ResponsePropertyLink } from '@/helpers/id-routing'
 import { scrollTargetId } from '@/helpers/lazy-bus'
 
 const baseOptions = {
@@ -104,15 +104,15 @@ describe('ParameterListItem', () => {
         },
       }),
     }
-    const target = shallowRef<ResponsePropertyLink>()
-    const first = mount(ParameterListItem, { props, global: { provide: { [RESPONSE_PROPERTY_TARGET]: target } } })
+    const target = shallowRef<OperationPropertyLink>()
+    const first = mount(ParameterListItem, { props, global: { provide: { [OPERATION_PROPERTY_TARGET]: target } } })
     const second = mount(ParameterListItem, {
       props,
-      global: { provide: { [RESPONSE_PROPERTY_TARGET]: shallowRef() } },
+      global: { provide: { [OPERATION_PROPERTY_TARGET]: shallowRef() } },
     })
 
     try {
-      target.value = { mediaType: 'application/xml', operationId }
+      target.value = { kind: 'response', mediaType: 'application/xml', operationId }
       scrollTargetId.value = `${operationId}.responses.200.xmlOnlyField`
       await Promise.all([
         first.setProps({ scrollTargetId: scrollTargetId.value }),

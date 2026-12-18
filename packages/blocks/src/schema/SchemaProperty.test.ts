@@ -1331,19 +1331,52 @@ describe('SchemaProperty', () => {
       expect(wrapper.find('#body\\.BaseObject\\.myField').exists()).toBe(true)
     })
 
-    it('does not render anchor id for level-3 property', () => {
+    it('uses a distinct anchor and the authored label for a deeply nested property', () => {
       const wrapper = mount(SchemaProperty, {
         props: {
           eventBus: null,
-          breadcrumb: ['body', 'BaseObject'],
+          breadcrumb: ['body', 'contact'],
+          depth: 1,
           level: 3,
-          name: 'nestedField',
+          name: 'primary.email',
           schema: coerceValue(SchemaObjectSchema, { type: 'string' }),
           options: {},
         },
       })
 
-      expect(wrapper.find('#body\\.BaseObject\\.nestedField').exists()).toBe(false)
+      expect(wrapper.get('[id="body.contact.~p-primary~2eemail"]').text()).toBe('primary.email')
+      expect(wrapper.get('button.copy-link-trailing').text()).toBe('Copy link to primary.email')
+    })
+
+    it('escapes URL-sensitive ancestors and fields at any depth', () => {
+      const wrapper = mount(SchemaProperty, {
+        props: {
+          eventBus: null,
+          breadcrumb: ['response'],
+          name: 'tax%',
+          schema: coerceValue(SchemaObjectSchema, {
+            type: 'array',
+            items: { type: 'object', properties: { 'a\\b\t': { type: 'string' } } },
+          }),
+          options: { expandAllSchemaProperties: true },
+        },
+      })
+
+      expect(wrapper.get('[id="response.~p-tax~25.~items.~p-a~5cb~09"]').element.textContent).toBe('a\\b\t')
+    })
+
+    it('keeps links when the host supplies an empty breadcrumb', () => {
+      const wrapper = mount(SchemaProperty, {
+        props: {
+          eventBus: null,
+          breadcrumb: [],
+          name: 'email',
+          schema: coerceValue(SchemaObjectSchema, { type: 'string' }),
+          options: {},
+        },
+      })
+
+      expect(wrapper.get('#email').text()).toBe('email')
     })
 
     it('wraps a linked name in the anchor and trails the heading with a copy button', () => {
@@ -1382,22 +1415,6 @@ describe('SchemaProperty', () => {
 
       expect(heading.text()).toContain('myField')
       expect(heading.find('div[id]').exists()).toBe(false)
-      expect(wrapper.findComponent(WithBreadcrumb).exists()).toBe(false)
-    })
-
-    it('does not mount the anchor wrapper for a level-3 property', () => {
-      const wrapper = mount(SchemaProperty, {
-        props: {
-          eventBus: null,
-          breadcrumb: ['body', 'BaseObject'],
-          level: 3,
-          name: 'nestedField',
-          schema: coerceValue(SchemaObjectSchema, { type: 'string' }),
-          options: {},
-        },
-      })
-
-      expect(wrapper.text()).toContain('nestedField')
       expect(wrapper.findComponent(WithBreadcrumb).exists()).toBe(false)
     })
 

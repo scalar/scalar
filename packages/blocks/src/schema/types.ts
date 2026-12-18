@@ -12,6 +12,8 @@ import type { SchemaExpansionStore } from './helpers/schema-expansion'
 export type SchemaOptions = {
   /** Keep a host-linked property anchor available beyond the usual heading levels. */
   linkablePropertyPath?: readonly string[]
+  /** Greatest render level whose properties still receive legacy dotted anchors. */
+  legacyPropertyLinkMaxLevel?: number
   /** Hide read-only properties */
   hideReadOnly?: boolean
   /** Hide write-only properties */
@@ -46,6 +48,10 @@ export type SchemaOptions = {
 
 /** Host integrations passed explicitly through schema rows and their parents. */
 export type SchemaRenderingProps = {
+  /** Original breadcrumb for anchors published before composition branches had their own paths. */
+  legacyBreadcrumb?: string[]
+  /** The requested path to a schema whose current canonical breadcrumb differs. */
+  alternateBreadcrumb?: string[]
   /** Active deep-link target; only disclosures on its path open automatically. */
   scrollTargetId?: string
   /** Renderer for the host's registered specification extensions. */

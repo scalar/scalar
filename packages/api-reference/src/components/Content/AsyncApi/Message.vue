@@ -97,8 +97,9 @@ const section = useTemplateRef<HTMLElement>('section')
 const schemaEventBus = computed(() => {
   if (!inline || !eventBus) return eventBus
   const bus = createWorkspaceEventBus()
-  bus.on('copy-url:nav-item', ({ id }) => {
+  bus.on('copy-url:nav-item', ({ id, schemaAnchor }) => {
     eventBus.emit('copy-url:nav-item', {
+      schemaAnchor,
       id: message.id + id.slice(renderedId.value.length),
     })
   })

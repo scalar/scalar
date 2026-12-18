@@ -224,3 +224,47 @@ test.describe('parameter linking', () => {
     await expect(hiddenButton).toBeInViewport()
   })
 })
+
+test('restores a secondary request media type when reopening a copied nested link', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  const example = await serveExample({
+    content: {
+      openapi: '3.1.0',
+      info: { title: 'Request media types', version: '1.0.0' },
+      paths: {
+        '/files': {
+          post: {
+            requestBody: {
+              content: {
+                'application/json': { schema: { type: 'object', properties: { jsonOnly: { type: 'string' } } } },
+                'application/xml': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      items: { type: 'array', items: { type: 'object', properties: { xmlOnly: { type: 'string' } } } },
+                    },
+                  },
+                },
+              },
+            },
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    },
+  })
+  await page.goto(example)
+  await page.getByRole('button', { name: 'Selected Content Type: application/json' }).first().press('Enter')
+  await page.getByRole('option', { name: 'application/xml', exact: true }).click()
+  await page.getByRole('button', { name: 'items', exact: true }).press('Enter')
+  await page.getByRole('button', { name: 'Copy link to xmlOnly', exact: true }).press('Enter')
+  await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible()
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(new URL(copied).hash).toBe('#POST/files::body.items.xmlOnly@application/xml')
+  expect(new URL(copied).search).toBe('')
+  const fresh = await context.newPage()
+  await fresh.goto(copied)
+  await expect(fresh.getByRole('button', { name: 'Selected Content Type: application/xml' }).first()).toBeVisible()
+  await expect(fresh.locator('[id$=".~p-xmlOnly"]')).toBeFocused()
+})
