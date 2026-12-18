@@ -7,6 +7,7 @@ import type { UnknownObject } from '@scalar/types/utils'
 import { setOwn } from '@/helpers/set-own'
 
 import { migrateDiscriminatorMappings } from './2.0-to-3.0/migrate-discriminator-mappings'
+import { getServerLocation, migrateOperationSchemes } from './2.0-to-3.0/migrate-operation-schemes'
 import { getSchemaMediaTypes, resolveDeclaredMediaTypes } from './2.0-to-3.0/resolve-declared-media-types'
 import {
   type ResolveReferencePath,
@@ -120,6 +121,16 @@ export const upgradeFragment = async (
   const v2 = options.from === '2.0'
   const source = structuredClone(input)
   const sourceDocument = v2 && options.kind === 'document' && isObject(source) ? source : undefined
+  // Apply the retrieval default before comparing operation schemes with the document servers.
+  if (
+    sourceDocument?.swagger === '2.0' &&
+    sourceDocument.host &&
+    sourceDocument.schemes === undefined &&
+    isHttpsRetrievalUrl(options.sourceUrl)
+  ) {
+    sourceDocument.schemes = ['https']
+  }
+  const serverLocation = getServerLocation(sourceDocument)
   const defaultConsumes = resolveDeclaredMediaTypes(options.consumes)
   const defaultProduces = resolveDeclaredMediaTypes(options.produces)
   const globalProduces = resolveDeclaredMediaTypes(sourceDocument?.produces, defaultProduces)
@@ -266,17 +277,7 @@ export const upgradeFragment = async (
         contexts.push({ path: output, consumes: sourceConsumes, produces: sourceProduces })
       }
       // The existing document converter owns root-only metadata such as servers and security schemes.
-      const { paths, definitions, parameters, responses, components, ...metadata } = result
-      // OpenAPI 2.0 inherits the retrieval scheme when schemes is absent. The converter already defaults to HTTP.
-      if (
-        v2 &&
-        metadata.swagger === '2.0' &&
-        metadata.host &&
-        metadata.schemes === undefined &&
-        isHttpsRetrievalUrl(options.sourceUrl)
-      ) {
-        metadata.schemes = ['https']
-      }
+      const { paths, definitions, parameters, responses, components, 'x-webhooks': webhooks, ...metadata } = result
       result = v2 ? upgradeFromTwoToThree(metadata) : result
       result.openapi = '3.1.1'
       if (v2 && isObject(definitions)) {
@@ -362,8 +363,8 @@ export const upgradeFragment = async (
           setOwn(convertedPaths, name, converted)
         }
       }
-      if (isObject(value['x-webhooks'])) {
-        result.webhooks = await map(value['x-webhooks'], 'path-item', ['x-webhooks'], ['webhooks'])
+      if (isObject(webhooks)) {
+        result.webhooks = await map(webhooks, 'path-item', ['x-webhooks'], ['webhooks'])
       }
       if (isObject(convertedComponents.responses)) {
         for (const name of sharedResponseResolver?.variants.keys() ?? []) {
@@ -527,6 +528,9 @@ export const upgradeFragment = async (
       }
       delete result.consumes
       delete result.produces
+      if (v2) {
+        migrateOperationSchemes(result, serverLocation)
+      }
       return result
     }
     if (kind === 'schema') {

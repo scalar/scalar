@@ -146,6 +146,40 @@ describe('upgrade-fragment', () => {
     })
   })
 
+  it.each([
+    [{}, ['wss'], httpServer, [{ url: 'wss://api.example.com/v1' }]],
+    [{}, ['http'], httpServer, undefined],
+    // The retrieval scheme becomes the root scheme, so an HTTPS operation needs no servers of its own
+    [httpsSource, ['https'], httpsServer, undefined],
+    [httpsSource, ['http'], httpsServer, [{ url: httpServer }]],
+  ])(
+    'upgrades operation schemes with retrieval context %j and schemes %j',
+    async (retrieval, schemes, rootUrl, servers) => {
+      const info = { title: 'Test', version: '1' }
+      const responses = { '200': { description: 'OK' } }
+      const { value } = await upgradeFragment(
+        { swagger: '2.0', info, host, basePath: '/v1', paths: { '/events': { get: { schemes, responses } } } },
+        { from: '2.0', to: '3.1', kind: 'document', ...retrieval },
+      )
+
+      expect(value).toStrictEqual({
+        openapi: '3.1.1',
+        info,
+        servers: [{ url: rootUrl }],
+        paths: { '/events': { get: servers ? { servers, responses } : { responses } } },
+      })
+    },
+  )
+
+  it('removes the schemes of a 2.0 operation fragment', async () => {
+    const { value } = await upgradeFragment(
+      { schemes: ['wss'], responses: { '200': { description: 'OK' } } },
+      { from: '2.0', to: '3.1', kind: 'operation' },
+    )
+
+    expect(value).toStrictEqual({ responses: { '200': { description: 'OK' } } })
+  })
+
   it('resolves each response alias only once when operations share the same chain', async () => {
     const references = Array.from({ length: 32 }, (_, index) => `#/paths/~1report-${index}/get/responses/200`)
     references.unshift('#/responses/Report')
@@ -453,9 +487,14 @@ describe('upgrade-fragment', () => {
     const result = await upgradeFragment(
       {
         swagger: '2.0',
+        host,
+        basePath: '/v1',
         'x-webhooks': {
           event: {
-            post: { responses: { '200': { description: 'OK', schema: { type: 'string', 'x-nullable': true } } } },
+            post: {
+              schemes: ['wss'],
+              responses: { '200': { description: 'OK', schema: { type: 'string', 'x-nullable': true } } },
+            },
           },
         },
       },
@@ -464,6 +503,7 @@ describe('upgrade-fragment', () => {
     expect((result.value as { webhooks: unknown }).webhooks).toStrictEqual({
       event: {
         post: {
+          servers: [{ url: 'wss://api.example.com/v1' }],
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { type: ['string', 'null'] } } } },
           },
