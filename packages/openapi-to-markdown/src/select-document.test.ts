@@ -33,6 +33,26 @@ const document = {
 } satisfies OpenApiDocument
 
 describe('select-document', () => {
+  it('bounds recursive callbacks on operations with mixed tag visibility', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.1',
+      info: { title: 'Events', version: '1' },
+      tags: [{ name: 'private', 'x-internal': true }],
+      paths: {
+        '/events': {
+          post: {
+            summary: 'Forward event',
+            tags: ['private', 'public'],
+            callbacks: { next: { '{$request.body#/url}': { $ref: '#/paths/~1events' } } },
+          },
+        },
+      },
+    })
+    const page = await renderer.render({ operation: { path: '/events', method: 'post' } })
+    expect(page).toContain('### next')
+    expect(page).not.toContain('private')
+  })
+
   it('omits hidden callback requests and their model dependencies from operation pages', async () => {
     const callback = {
       summary: 'Secret event',

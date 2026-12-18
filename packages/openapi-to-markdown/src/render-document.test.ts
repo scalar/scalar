@@ -56,31 +56,6 @@ describe('render-document', () => {
     }
   })
 
-  it.each(['3.1.1', '3.2.0'])('groups visible tags once in OpenAPI %s', async (openapi) => {
-    const document = withMeta({
-      openapi,
-      info: { title: 'API', version: '1' },
-      tags: [
-        { name: 'users', 'x-displayName': 'People' },
-        { name: 'private', 'x-internal': true },
-      ],
-      'x-tagGroups': [{ name: 'Accounts', tags: ['private', 'users', 'teams'] }],
-      paths: { '/users': { get: { summary: 'List accounts', tags: ['users', 'teams', 'private'] } } },
-    })
-    for (const markdown of [await createMarkdownFromOpenApi(document), await browserRender(document)]) {
-      expect(markdown.match(/^### .+$/gm)).toStrictEqual([
-        '### Accounts',
-        '### Accounts › People',
-        '### Accounts › teams',
-        '### List accounts',
-      ])
-      expect(markdown).not.toContain('private')
-    }
-    const page = await createMarkdownFromOpenApi(document, { tag: 'users' })
-    expect(page).toContain('### People')
-    expect(page).not.toContain('Accounts ›')
-  })
-
   it('selects tags by name while displaying their summaries', async () => {
     const document = withMeta({
       openapi: '3.2.1',
@@ -373,6 +348,31 @@ describe('render-document', () => {
     expect(output.replaceAll('`', '')).not.toContain('Should not render')
     expect(output.replaceAll('`', '')).not.toContain('CONNECT')
     expect(output.replaceAll('`', '')).not.toContain('/tunnel')
+  })
+
+  it.each(['3.1.1', '3.2.0'])('groups visible tags once in OpenAPI %s', async (openapi) => {
+    const document = withMeta({
+      openapi,
+      info: { title: 'API', version: '1' },
+      tags: [
+        { name: 'users', 'x-displayName': 'People' },
+        { name: 'private', 'x-internal': true },
+      ],
+      'x-tagGroups': [{ name: 'Accounts', tags: ['private', 'users', 'teams'] }],
+      paths: { '/users': { get: { summary: 'List accounts', tags: ['users', 'teams', 'private'] } } },
+    })
+    for (const markdown of [await createMarkdownFromOpenApi(document), await browserRender(document)]) {
+      expect(markdown.match(/^### .+$/gm)).toStrictEqual([
+        '### Accounts',
+        '### Accounts › People',
+        '### Accounts › teams',
+        '### List accounts',
+      ])
+      expect(markdown).not.toContain('private')
+    }
+    const page = await createMarkdownFromOpenApi(document, { tag: 'users' })
+    expect(page).toContain('### People')
+    expect(page).not.toContain('Accounts ›')
   })
 
   it('renders webhooks section', async () => {

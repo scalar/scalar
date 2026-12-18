@@ -561,6 +561,12 @@ export const selectDocument = (
       // Names such as "example" are valid map entries; only keyword positions hold opaque data.
       if (key !== '$ref-value' && (namedLevels || (!opaqueValues.has(key) && !key.startsWith('x-')))) {
         if (!namedLevels && key === 'callbacks' && isObject(child)) {
+          // A callback can reference its own path item. Filtering mixed tags can create a
+          // fresh operation object on each visit, so guard the original callback map too.
+          if (visited.has(child)) {
+            continue
+          }
+          visited.add(child)
           for (const callback of Object.values(child)) {
             for (const request of lookup.callbackRequests(callback)) {
               visit(request.parameters)
