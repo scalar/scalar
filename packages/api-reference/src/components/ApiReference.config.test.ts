@@ -2,6 +2,7 @@ import * as apiClientModalModule from '@scalar/api-client/modal'
 import { type ClientOptionGroup, CodeExample } from '@scalar/blocks/code-example'
 import { ScalarSidebar } from '@scalar/sidebar'
 import type { TraversedEntry, TraversedTag } from '@scalar/workspace-store/schemas/navigation'
+import { accessibleName } from '@test/utils/accessible-name'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toValue } from 'vue'
@@ -850,19 +851,23 @@ describe('ApiReference Configuration Tests', { timeout: 15_000 }, () => {
   it('hides Open in for a URL source when AI links are disabled and there is no MCP server', async () => {
     const configuration = {
       url: 'https://docs.example.com/openapi.json',
-      customFetch: () => Promise.resolve(Response.json(createBasicDocument())),
+      customFetch: (): Promise<Response> => Promise.resolve(Response.json(createBasicDocument())),
     }
     const wrapper = mountComponent({ props: { configuration } })
+    const operationButtonNames = (): string[] =>
+      wrapper
+        .getComponent({ name: 'Operation' })
+        .findAll('button')
+        .map((button) => accessibleName(button.element))
     await flushPromises()
 
-    expect(wrapper.getComponent({ name: 'Operation' }).find('.operation-open-in-button').exists()).toBe(true)
+    expect(operationButtonNames()).toContain('Open in')
 
     await wrapper.setProps({ configuration: { ...configuration, hideOpenInAiLinks: true } })
     await flushPromises()
 
-    const operation = wrapper.getComponent({ name: 'Operation' })
-    expect(operation.find('.operation-open-in-button').exists()).toBe(false)
-    expect(operation.find('[aria-label="Copy as Markdown"]').exists()).toBe(true)
+    expect(operationButtonNames()).not.toContain('Open in')
+    expect(operationButtonNames()).toContain('Copy as Markdown')
   })
 
   it('default configuration values', async () => {
