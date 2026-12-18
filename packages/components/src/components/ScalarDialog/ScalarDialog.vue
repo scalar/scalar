@@ -60,6 +60,10 @@ const dialog = cva({
     'not-open:hidden',
     // Surface colors
     'bg-b-1 text-c-1',
+    // Chromium makes everything in a modal dialog selectable, including buttons, so a double click
+    // would highlight a button's label. Only buttons opt out: that same rule is what keeps the rest of
+    // the dialog selectable while the page behind it is inert.
+    '[&:modal_button]:select-none',
     // Theme the native ::backdrop via Tailwind's backdrop variant
     'backdrop:bg-backdrop dark:backdrop:bg-backdrop-dark',
     // Constrain the size and let long content scroll
