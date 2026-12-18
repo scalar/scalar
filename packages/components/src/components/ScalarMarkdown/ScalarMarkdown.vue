@@ -113,16 +113,16 @@ useMarkdownRenderHooks(
     scroll-margin-top: 16px;
   }
   .markdown h1 {
-    font-size: 24px;
+    font-size: var(--scalar-heading-1, 24px);
   }
   .markdown h2,
   .markdown h3 {
-    font-size: 20px;
+    font-size: var(--scalar-heading-2, 20px);
   }
   .markdown h4,
   .markdown h5,
   .markdown h6 {
-    font-size: 16px;
+    font-size: var(--scalar-heading-4, 16px);
   }
 
   /* Text formatting and paragraphs */
