@@ -180,6 +180,23 @@ describe('render-schema', () => {
     expect(output.replaceAll('`', '')).toContain('User email address')
   })
 
+  it('shows what an array must contain', () => {
+    expect(
+      render(schema({ type: 'array', items: { type: 'string' }, contains: { const: 'admin' }, maxContains: 1 })),
+    ).toBe('maxContains: `1`\n\n**Array of:**\n\n`string`\n\n**Contains:**\n\n`string`, const: `"admin"`\n')
+    expect(render(schema({ contains: { type: 'integer', minimum: 10 }, minContains: 2 }))).toBe(
+      '`array`, minContains: `2`\n\n**Contains:**\n\n`integer`, minimum: `10`\n',
+    )
+    expect(
+      render(
+        schema({
+          type: 'object',
+          properties: { roles: { type: 'array', items: { type: 'string' }, contains: { const: 'owner' } } },
+        }),
+      ),
+    ).toBe('- **`roles`**: `array`\n\n  **Items:**\n\n  `string`\n\n  **Contains:**\n\n  `string`, const: `"owner"`\n')
+  })
+
   it('lists the positions of a tuple', () => {
     expect(
       render(schema({ type: 'array', prefixItems: [{ type: 'string' }, { type: 'integer' }], items: false })),

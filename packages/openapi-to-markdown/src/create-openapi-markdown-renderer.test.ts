@@ -479,6 +479,149 @@ describe('create-openapi-markdown-renderer', () => {
     expect(model).not.toContain('no additional items')
   })
 
+  it.each([
+    { openapi: '3.0.4', dialect: undefined, headings: [], counts: [] },
+    { openapi: '3.1.0', dialect: 'http://json-schema.org/draft-07/schema#', headings: ['**Contains:**'], counts: [] },
+    {
+      openapi: '3.1.0',
+      dialect: 'https://json-schema.org/draft/2020-12/schema',
+      headings: ['**Contains:**'],
+      counts: ['minContains: `0`', 'maxContains: `0`'],
+    },
+  ])(
+    'documents only supported containment keywords for $openapi and $dialect',
+    async ({ openapi, dialect, headings, counts }) => {
+      const output = await createMarkdownFromOpenApi(
+        {
+          openapi,
+          jsonSchemaDialect: dialect,
+          info: { title: 'Array dialects', version: '1' },
+          paths: {},
+          components: {
+            schemas: {
+              Model: {
+                type: 'array',
+                items: { type: 'string' },
+                contains: { enum: ['admin'] },
+                minContains: 0,
+                maxContains: 0,
+              },
+            },
+          },
+        },
+        { model: 'Model' },
+      )
+      expect(output.match(/\*\*Contains:\*\*/g) ?? []).toStrictEqual(headings)
+      expect(output.match(/(?:min|max)Contains: `\d+`/g) ?? []).toStrictEqual(counts)
+    },
+  )
+
+  it('uses the schema resource dialect for its children and references to them', async () => {
+    const output = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Schema resource dialect', version: '1' },
+        components: {
+          schemas: {
+            Legacy: {
+              $schema: 'http://json-schema.org/draft-07/schema#',
+              type: 'object',
+              properties: {
+                roles: { type: 'array', contains: { const: 'admin' }, minContains: 2 },
+              },
+            },
+            Model: {
+              type: 'object',
+              properties: { roles: { $ref: '#/components/schemas/Legacy/properties/roles' } },
+            },
+          },
+        },
+      },
+      { model: 'Model' },
+    )
+    expect(output).toContain('**Contains:**\n\n  `string`, const: `"admin"`')
+    expect(output).not.toContain('minContains')
+  })
+
+  it('omits containment bounds without a matching schema in the same scope', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.0',
+      info: { title: 'Containment bound scope', version: '1' },
+      components: {
+        schemas: {
+          Base: { type: 'array', contains: { const: 'admin' } },
+          Model: {
+            type: 'object',
+            properties: {
+              direct: { type: 'array', maxContains: 0 },
+              reference: { ...reference('Base'), minContains: 2 },
+              string: { type: 'string', contains: { const: 'admin' }, minContains: 2 },
+            },
+          },
+        },
+      },
+    })
+    for (const mode of ['inline', 'linked'] as const) {
+      const output = await renderer.render({
+        model: 'Model',
+        schemaReferences: mode === 'linked' ? { mode } : undefined,
+      })
+      expect(output).not.toMatch(/(?:min|max)Contains/)
+    }
+  })
+
+  it('keeps reference and sibling containment rules independent in inline and linked Markdown', async () => {
+    const renderer = await createOpenApiMarkdownRenderer({
+      openapi: '3.1.0',
+      info: { title: 'Containment reference scope', version: '1' },
+      components: {
+        schemas: {
+          Base: { type: 'array', contains: { const: 'admin' }, maxContains: 1 },
+          Alias: { ...reference('Base'), description: 'Alias of Base' },
+          Model: {
+            type: 'object',
+            properties: { roles: { ...reference('Alias'), contains: { const: 'owner' }, minContains: 2 } },
+          },
+        },
+      },
+    })
+    const inline = (await renderer.render({ model: 'Model' })).split('## Schemas')[0]
+    expect(inline).toContain('**All of:**')
+    expect(inline).toMatch(/minContains: `2`\s+\*\*Contains:\*\*\s+`string`, const: `"owner"`/)
+    expect(inline).toMatch(/maxContains: `1`\s+\*\*Contains:\*\*\s+`string`, const: `"admin"`/)
+
+    const schemaReferences = { mode: 'linked' } as const
+    const linked = await renderer.render({ model: 'Model', schemaReferences })
+    expect(linked).toContain('`Alias`, minContains: `2`')
+    expect(linked).toContain('**Contains:**\n\n  `string`, const: `"owner"`')
+    expect(linked).not.toContain('maxContains')
+    const base = await renderer.render({ model: 'Base', schemaReferences })
+    expect(base).toMatch(/maxContains: `1`\s+\*\*Contains:\*\*\s+`string`, const: `"admin"`/)
+  })
+
+  it('generates a matching example item even when the contains schema is linked', async () => {
+    const output = await createMarkdownFromOpenApi(
+      {
+        openapi: '3.1.0',
+        info: { title: 'Linked example', version: '1' },
+        components: {
+          schemas: {
+            Entry: { type: 'object', required: ['role'], properties: { role: { type: 'string', const: 'admin' } } },
+            Model: {
+              type: 'object',
+              required: ['entries'],
+              properties: { entries: { type: 'array', contains: reference('Entry') } },
+            },
+          },
+        },
+      },
+      { model: 'Model', schemaReferences: { mode: 'linked' } },
+    )
+    expect(output).toContain('**Contains:**\n\n  `Entry`')
+    const example = output.match(/```json\n([\s\S]*?)\n```/)?.[1]
+    expect(example && JSON.parse(example)).toStrictEqual({ entries: [{ role: 'admin' }] })
+  })
+
   it('shows when reference siblings close a tuple in linked exports', async () => {
     const renderer = await createOpenApiMarkdownRenderer({
       openapi: '3.1.0',
