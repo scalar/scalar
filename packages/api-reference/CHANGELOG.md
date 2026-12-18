@@ -1,17 +1,5 @@
 # @scalar/api-reference
 
-## 1.89.0
-
-### Minor Changes
-
-- [#11569](https://github.com/scalar/scalar/pull/11569): Add `hideOpenInAiLinks` to hide third-party AI links in the API Reference operation menu. When only MCP installation is available, the button reads **Connect MCP** and shows the Cursor and VS Code icons.
-
-### Patch Changes
-
-- [#11567](https://github.com/scalar/scalar/pull/11567): Include SDK installation instructions from `info.x-scalar-sdk-installation` in full Markdown exports and introduction pages. Single-operation pages include instructions only for languages used in their displayed custom request examples. The API Reference and Markdown exports now trim SDK language names and skip blank ones consistently.
-- [#11564](https://github.com/scalar/scalar/pull/11564): feat: show the selected request body example's description in the request card, and collapse request and response descriptions to one line
-- [#11559](https://github.com/scalar/scalar/pull/11559): fix: CMD/CTRL + k no longer opens an invisible search modal on narrow screens
-
 ## 1.88.2
 
 ### Patch Changes

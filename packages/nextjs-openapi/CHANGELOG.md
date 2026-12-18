@@ -1,9 +1,5 @@
 # @scalar/nextjs-openapi
 
-## 0.3.72
-
-No changes in this release.
-
 ## 0.3.71
 
 No changes in this release.

@@ -1,15 +1,5 @@
 # @scalar/azure-functions
 
-## 1.6.0
-
-### Bundled API Reference
-
-- @scalar/api-reference@1.89.0
-
-### Minor Changes
-
-- [#11569](https://github.com/scalar/scalar/pull/11569): Add native configuration for hiding third-party AI links in the API Reference operation menu.
-
 ## 1.5.2
 
 ### Bundled API Reference

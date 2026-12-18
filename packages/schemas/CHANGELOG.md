@@ -1,11 +1,5 @@
 # @scalar/schemas
 
-## 0.25.0
-
-### Minor Changes
-
-- [#11569](https://github.com/scalar/scalar/pull/11569): Add `hideOpenInAiLinks` to hide third-party AI links in the API Reference operation menu. When only MCP installation is available, the button reads **Connect MCP** and shows the Cursor and VS Code icons.
-
 ## 0.24.2
 
 No changes in this release.

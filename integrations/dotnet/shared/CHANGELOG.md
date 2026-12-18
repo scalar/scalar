@@ -1,11 +1,5 @@
 # @scalar/dotnet-shared
 
-## 1.5.0
-
-### Minor Changes
-
-- [#11569](https://github.com/scalar/scalar/pull/11569): Add native configuration for hiding third-party AI links in the API Reference operation menu.
-
 ## 1.4.0
 
 ### Minor Changes

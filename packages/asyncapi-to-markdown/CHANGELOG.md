@@ -1,9 +1,5 @@
 # @scalar/asyncapi-to-markdown
 
-## 0.2.25
-
-No changes in this release.
-
 ## 0.2.24
 
 No changes in this release.

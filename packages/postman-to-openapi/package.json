@@ -19,7 +19,7 @@
     "export",
     "scalar"
   ],
-  "version": "0.7.43",
+  "version": "0.7.42",
   "engines": {
     "node": ">=22"
   },

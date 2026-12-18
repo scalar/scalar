@@ -1,9 +1,5 @@
 # @scalar/starlight
 
-## 0.2.36
-
-No changes in this release.
-
 ## 0.2.35
 
 No changes in this release.
