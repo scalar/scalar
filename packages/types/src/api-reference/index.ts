@@ -8,6 +8,7 @@ export type {
 export type { ApiReferenceInstance, CreateApiReference } from './html-api'
 export type { HtmlRenderingConfiguration } from './html-rendering-configuration'
 export type {
+  ActionViewComponent,
   AnyApiReferenceConfiguration,
   ApiClientConfiguration,
   ApiClientTranslations,

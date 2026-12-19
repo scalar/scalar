@@ -13,6 +13,7 @@ import { computed, useId, useTemplateRef } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { Badge } from '@/components/Badge'
+import { RenderPluginActions } from '@/components/RenderPlugins'
 import { SectionHeaderTag } from '@/components/Section'
 import {
   useDocumentOutline,
@@ -206,6 +207,15 @@ const messagesHeadingLevel = Math.min(6, headingLevel + 1) as HeadingLevel
         <SecurityRequirementBadge :requiredSecurity />
       </div>
       <div class="ms-auto flex shrink-0 items-center gap-3">
+        <RenderPluginActions
+          :context="{
+            document,
+            entry: operation,
+            operation: resolvedOperation,
+            eventBus,
+            options,
+          }"
+          viewName="asyncapi.operation.actions" />
         <slot
           v-if="$slots.actions"
           name="actions" />

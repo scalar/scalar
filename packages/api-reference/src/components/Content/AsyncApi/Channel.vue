@@ -11,6 +11,7 @@ import type {
 import { computed, useId } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
+import { RenderPluginActions } from '@/components/RenderPlugins'
 import {
   Section,
   SectionColumn,
@@ -93,6 +94,15 @@ const resolvedChannel = computed(() =>
 )
 
 const description = computed(() => resolvedChannel.value?.description ?? '')
+
+/** What plugin header actions receive (see the `asyncapi.channel.actions` view). */
+const pluginActionContext = computed(() => ({
+  document,
+  entry: channel,
+  channel: resolvedChannel.value,
+  eventBus,
+  options,
+}))
 
 /** Keep one body introduction, using the summary only when a description is absent. */
 const summary = computed((): string => {
@@ -188,6 +198,9 @@ const { level: headingLevel } = useDocumentOutline('channel')
         withImages />
     </template>
     <template #actions>
+      <RenderPluginActions
+        :context="pluginActionContext"
+        viewName="asyncapi.channel.actions" />
       <slot
         v-if="$slots.actions"
         name="actions" />
@@ -282,6 +295,9 @@ const { level: headingLevel } = useDocumentOutline('channel')
         </Anchor>
         <template #links>
           <div class="flex flex-wrap items-start justify-end gap-3">
+            <RenderPluginActions
+              :context="pluginActionContext"
+              viewName="asyncapi.channel.actions" />
             <slot
               v-if="$slots.actions"
               name="actions" />
