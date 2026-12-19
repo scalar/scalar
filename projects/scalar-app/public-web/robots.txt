@@ -1,0 +1,4 @@
+# client.scalar.com is an app, not content. Keep crawlers out so its
+# client-side routes do not show up in search consoles as redirects.
+User-agent: *
+Disallow: /
