@@ -8,6 +8,23 @@
 
 Curated release notes for the Scalar SDK Generator. Each entry summarizes what shipped across every target language in that release.
 
+## 0.59.0 (2026-12-19)
+
+### HTTP Digest authentication, spec-aware query array formatting, and Speakeasy config migration
+
+This release adds HTTP Digest (RFC 7616) challenge-response authentication across all targets, a new `querySettings.arrayFormat: "spec"` mode that serialises query lists per each parameter's OpenAPI `style` and `explode`, and a breaking move of the Speakeasy call-site profile from `compatibility` to `options.codeStyle`. Rust now also follows each parameter's style and explode by default.
+
+- All generated SDKs now support HTTP Digest authentication (RFC 7616): the client waits for a `401` challenge before computing and sending credentials, with nonce reuse and MD5/SHA-256 support across all target languages.
+- Generated SDKs no longer send HTTP Basic credentials for unrecognised HTTP security scheme keywords; such schemes are excluded from the SDK and reported as `Unsupported/HttpAuthScheme`.
+- The new `querySettings.arrayFormat: "spec"` value serialises each query list by its parameter's OpenAPI `style` and `explode`: repeated by default, comma-joined for `explode: false`, and `|` or space for delimited styles.
+- Rust SDKs now follow each parameter's `style` and `explode` for query lists even when no `arrayFormat` is set; set `arrayFormat: "repeat"` to keep the previous behaviour.
+- Breaking: the Speakeasy call-site profile moved from `targets.<lang>.compatibility` to `targets.<lang>.options.codeStyle`; config files are migrated on load, but `compile()` called directly with the old key will no longer apply the profile.
+- Breaking: imported Speakeasy projects now place and name methods from `x-speakeasy-group` and `x-speakeasy-name-override` markers in document order; re-run `transform-config` to pick up the new layout in a committed config.
+- Breaking: a starter config derived from an OpenAPI document now names methods from `x-xgen-operation-id-override` when present, renaming methods wherever the config is derived fresh.
+- The experimental `targets.csharp.namespace` config key is now active: a config that carries it moves the C# SDK to that exact namespace and package id rather than deriving one from `packageName`.
+- The experimental `targets.csharp.options.codeStyle: "speakeasy"` option is now available, making optional C# request members assigned null behave consistently with the other Speakeasy-profile targets.
+- Go SDKs now correctly send vendor `+json` media types as `Accept` and `Content-Type`, fixing `406 Not Acceptable` errors from APIs that version through the media type.
+
 ## 0.58.1 (2026-12-17)
 
 ### Stack overflow fix for self-referencing unions, isolated code sample errors, and Java/Kotlin keyword handling

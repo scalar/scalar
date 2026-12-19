@@ -7,7 +7,7 @@ Code extensions add your own code to a generated SDK or CLI through entry points
 
 ## Code extensions or custom code
 
-There are two ways to add your own code: code extensions, and [custom code](../custom-code/overview.md).
+There are two ways to add your own code: code extensions, and [custom code](../custom-code.md).
 
 | | Code extensions | Custom code |
 | --- | --- | --- |

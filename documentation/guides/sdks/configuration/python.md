@@ -117,6 +117,14 @@ Omit it to release on the stable line. On the Scalar platform, a release train p
 
 Python generation options.
 
+### codeStyle
+
+**Type:** `"v1" | "speakeasy"`
+
+Experimental: may change in a later release. Which code style the Python SDK is generated in. `v1` (the default) generates this generator's own SDK shape and nothing extra. `speakeasy` eases moving code written against a Speakeasy SDK; it does not reproduce that SDK's whole surface. It adds a `server_url` argument to the sync and async client constructors and to `copy()` / `with_options()`, accepted as an alias for `base_url`: an explicit `base_url` wins, and otherwise `server_url` takes its place, ahead of `environment` and the base-URL environment variable. It is left out when a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). A config that still sets the removed `targets.python.compatibility` key is migrated onto this option.
+
+**Default:** `"v1"`
+
 ### authTokenProvider
 
 **Type:** `boolean`
@@ -196,12 +204,6 @@ Dotted path, relative to the package root, of the defining module followed by th
 **Type:** `string`
 
 Docstring written under the alias, typically pointing callers at the current name.
-
-## compatibility
-
-**Type:** `"speakeasy"`
-
-Experimental: may change in a later release. Eases moving code written against a Speakeasy SDK; it does not reproduce that SDK's whole surface. `speakeasy` adds a `server_url` argument to the sync and async client constructors and to `copy()` / `with_options()`, accepted as an alias for `base_url`: an explicit `base_url` wins, and otherwise `server_url` takes its place, ahead of `environment` and the base-URL environment variable. It is left out when a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). Omit to generate nothing extra.
 
 ## skip
 

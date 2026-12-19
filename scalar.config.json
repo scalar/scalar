@@ -3110,16 +3110,9 @@
                     }
                   },
                   "custom-code": {
-                    "title": "Custom Code",
-                    "type": "group",
-                    "mode": "nested",
-                    "children": {
-                      "overview": {
-                        "filepath": "documentation/guides/sdks/custom-code/overview.md",
-                        "type": "page",
-                        "title": "Overview"
-                      }
-                    }
+                    "filepath": "documentation/guides/sdks/custom-code.md",
+                    "type": "page",
+                    "title": "Custom Code"
                   },
                   "code-extensions": {
                     "title": "Code Extensions (Experimental)",

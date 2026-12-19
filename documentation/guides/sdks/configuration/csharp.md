@@ -14,7 +14,7 @@ Add `csharp` under `targets` to generate a C# SDK package.
 {
   "targets": {
     "csharp": {
-      "packageName": "Acme.Api",
+      "namespace": "Acme.Api",
       "destinations": {
         "production": {
           "repo": "acme/acme-csharp"
@@ -33,11 +33,13 @@ Add `csharp` under `targets` to generate a C# SDK package.
 
 Setting up publishing: [C# publishing guide](../publishing/csharp.md). How releases are cut: [Publishing](../publishing/overview.md).
 
-## packageName
+## namespace
 
 **Type:** `string`
 
-.NET package name.
+Root namespace of the SDK, used exactly as written, such as `Acme.Api`. It also names the project, the assembly and the NuGet package, and wins over `packageName`. Each level is a C# identifier; a level that is a C# keyword, `System`, `Microsoft`, a .NET type name the generated code spells without its namespace, a name ending in `Attribute`, or a last level of `Tests` is rejected.
+
+**Constraints:** `pattern: ^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$`, `maxLength: 100`
 
 ## destinations
 
@@ -90,6 +92,12 @@ This registry's own `publish.<registry>` entry names the page to register a trus
 
 Release environment name used by generated publishing workflows. It renders as the publish job's `environment:`, so the destination repository's [environment protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) — required reviewers, wait timers, environment secrets — gate the release. Under OIDC trusted publishing the name must also match the environment registered on the trusted publisher, which is how a registry constrains who in a repository may publish; leave the registry's environment field blank when this is unset, since a publisher that names an environment rejects a run without one. When it is set, the publish job can read that environment's secrets as well as the repository's, and an environment secret takes precedence over a repository secret of the same name.
 
+## packageName
+
+**Type:** `string`
+
+Name of the SDK's root namespace, project, assembly and NuGet package when `namespace` is not set, reduced to one PascalCase identifier, so `Acme.Api` gives `AcmeApi`.
+
 ## prereleaseType
 
 **Type:** `string`
@@ -109,6 +117,14 @@ Omit it to release on the stable line. On the Scalar platform, a release train p
 **Type:** `object`
 
 C# generation options.
+
+### codeStyle
+
+**Type:** `"v1" | "speakeasy"`
+
+Experimental: may change in a later release. Which code style the C# SDK is generated in. `v1` (the default) generates this generator's own SDK shape. `speakeasy` eases moving code written against a Speakeasy SDK; it does not reproduce that SDK's surface. Under it, assigning null to an optional request field leaves it as it was, so a field that was never set is not sent: a body field, a query parameter, a member of a nested model, and an optional body that is not an object. Without it, assigning null to an optional field whose schema admits null sends null (an explicit `null` in a JSON body, an empty value in a query string). A required field still sends the null it is given. An explicit null in a JSON body can still be sent through the raw-data constructor or `FromRawUnchecked`; the generated README shows how. The Speakeasy import does not set this option.
+
+**Default:** `"v1"`
 
 ### strongName
 
