@@ -1,26 +1,40 @@
 # MCP server generator: hosted MCP servers from OpenAPI
 
-Turn your OpenAPI document into a hosted MCP server that AI agents can call in minutes, with no server code to write, deploy, or keep running.
+Scalar turns your OpenAPI document into a hosted MCP server that AI agents can call in minutes, with no server code to write, deploy, or keep running, and it fits an API of any size into a small fixed set of tools so the agent's context window stays free for the task.
 
-Scalar spins up MCP Servers ([Model Context Protocol](https://modelcontextprotocol.io/)) from your OpenAPI documents and runs them for you at `mcp.scalar.com`. You choose which endpoints to expose (and which not), configure how each one behaves, and connect it to your LLM or AI Agent (Claude, Cursor, etc.).
+Scalar spins up MCP Servers ([Model Context Protocol](https://modelcontextprotocol.io/)) from your OpenAPI documents and runs them for you at `mcp.scalar.com` or at your own subdomain, such as `mcp.example.com`. You choose which endpoints to expose (and which not), configure how each one behaves, and connect it to your LLM or AI Agent (Claude, Cursor, etc.).
 
 <div class="flex gap-2">
   <a class="t-editor__button button__primary" href="https://dashboard.scalar.com/register">Start free</a>
   <a class="t-editor__button button__secondary" href="https://scalar.cal.com/forms/142d1e65-97d2-4d03-94c3-96f98ddef95a" target="_blank">Book a demo</a>
 </div>
 
-## Why a hosted MCP server
-
-Most "MCP server generators" hand you a code project. You then own a runtime, secrets, deploys, and a new service to patch every time your API changes. Scalar takes a different route: the MCP server is generated from your OpenAPI document and hosted by Scalar, so there is nothing to deploy. Tools map directly to the operations in your OpenAPI document, so the API description stays the source of truth.
-
-- **OAuth built in.** Since March 2026, people outside your team can sign in to an MCP server through OAuth, gated by email or domain with access groups. Team members connect with a Personal Access Token. [How MCP OAuth works](/blog/posts/2026-03-25-scalar-mcp-oauth).
-- **Your credentials stay on the server.** Store a shared upstream credential, choose credentials per access group, or let callers bring their own. Agents never receive the keys you store.
-- **Your own domain.** Serve the server from a subdomain you control, such as `mcp.example.com`, with a single CNAME record. OAuth sign-in works on the custom address too. See [custom domains](custom-domains.md).
-- **Built by the team behind Scalar's open-source API tooling.** The MIT-licensed [Scalar API Reference](/products/api-references) has 15.7k GitHub stars and is documented on Microsoft Learn for ASP.NET Core.
-
 ## Small context, any size of API
 
-Dumping every operation of a large API into the first turn wastes an agent's context window. For a smaller API, each operation can be its own tool. For a large one, switch to Dynamic mode: the server exposes two tools and fetches operation details just in time, when the agent actually needs them. In Dynamic mode, you decide per endpoint whether the agent can **search** for it in the API document and whether it can **execute** real, authenticated requests. See [tool modes](tools.md#tool-modes).
+The usual way to turn an API into MCP tools is one tool per operation. That works for a small API, but every tool's name, description, and input schema is sent to the model before it does anything, so a large API spends much of the context window on tool definitions the agent never calls. Pasting a whole OpenAPI document into the prompt has the same problem.
+
+Scalar gives you two tool modes, so the tool surface matches the size of the API:
+
+- **Individual mode** (the default) makes each operation its own tool, with its own name, description, and [MCP annotations](tools.md#mcp-annotations). Use it for small, focused APIs.
+- **Dynamic mode** exposes two tools, `search` and `execute`, however many operations the API has. The agent searches the operations you exposed, and the server fetches the details of the one it needs just in time. The tool definitions stay the same size whether your API has ten operations or a thousand.
+
+In Dynamic mode you decide per endpoint whether the agent can **search** for it and whether it can **execute** real, authenticated requests. See [tool modes](tools.md#tool-modes).
+
+## Run it like a production service
+
+An MCP server that agents depend on is a production service. Scalar runs it for you:
+
+- **Your own domain.** Serve the server from a subdomain you control, such as `mcp.example.com`, with a single CNAME record. OAuth sign-in works on the custom address too. See [custom domains](custom-domains.md).
+- **OAuth built in.** People outside your team sign in through OAuth, gated by email or domain with access groups. Team members connect with a Personal Access Token. [How MCP OAuth works](/blog/posts/2026-03-25-scalar-mcp-oauth).
+- **Your credentials stay on the server.** Store a shared upstream credential, choose credentials per access group, or let callers bring their own. Agents never receive the keys you store.
+- **Rate limits at the edge.** MCP endpoints are rate limited per client IP. See [Rate limiting and abuse protection](#rate-limiting-and-abuse-protection).
+- **Usage you can see.** Scalar shows calls, errors, and latency per tool, so you know which tools agents actually use and which ones fail.
+
+## Why a hosted MCP server
+
+Most "MCP server generators" hand you a code project. You then own a runtime, secrets, deploys, and a new service to patch every time your API changes. Scalar takes a different route: the MCP server is generated from your OpenAPI document and hosted by Scalar, so there is nothing to deploy. Tools map directly to the operations in your OpenAPI document, so the API description stays the source of truth, and a change to the document updates the tools.
+
+Scalar is built by the team behind Scalar's open-source API tooling. The MIT-licensed [Scalar API Reference](/products/api-references) has about 16,600 GitHub stars and is documented on Microsoft Learn for ASP.NET Core. To compare Scalar with other places to run an MCP server, see [best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026) and [how to host an MCP server](/learn/mcp/host-mcp-server).
 
 ## From OpenAPI to agent in one place
 
@@ -90,7 +104,9 @@ Configure authorization separately from tool exposure. Callers can bring API cre
 
 ## Billing
 
-Successful API MCP tool calls consume the server owner's Agent credits. Documentation search and read tools do not incur MCP tool-call charges. The in-docs Ask AI widget consumes chat-message credits. See [Agent pricing](pricing.md) for conversions, included allowances, and monthly overage billing.
+Successful API MCP tool calls consume the server owner's Agent credits. One credit covers 200 successful tool calls. Plans include 50 credits a month on Free, 500 on Pro, and 2,000 on Business, and Enterprise allowances are custom. Included credits reset each monthly usage period and do not roll over. On paid plans, usage above the allowance is billed at $0.057 per credit.
+
+For example, 100,000 successful tool calls in a month use 500 credits, which is the whole Pro allowance. Documentation search and read tools do not incur MCP tool-call charges. The in-docs Ask AI widget consumes chat-message credits. See [Agent pricing](pricing.md) for conversions, included allowances, and monthly overage billing.
 
 ## Rate Limiting and Abuse Protection
 
@@ -103,6 +119,24 @@ A limit violation returns `429` and temporarily blocks requests for 60 seconds. 
 <scalar-detail title="Do I need to deploy or host the MCP server myself?">
 
 No. Scalar hosts the server at `mcp.scalar.com`. You configure it in the dashboard from your OpenAPI document, and there is no generated code to run on your own infrastructure.
+
+</scalar-detail>
+
+<scalar-detail title="Where should I host an MCP server for my API?">
+
+If your API already has an OpenAPI document, use a managed host that builds the server from it, so there is no code to deploy. Scalar does this at `mcp.scalar.com` or at your own subdomain. If the server must run inside your own network, or contains logic that is not an API call, deploy it yourself on a platform such as Cloudflare Workers or Google Cloud Run. [How to host an MCP server](/learn/mcp/host-mcp-server) compares the options.
+
+</scalar-detail>
+
+<scalar-detail title="Will a large API fill the agent's context window?">
+
+No, not in Dynamic mode. The server exposes two tools, `search` and `execute`, however many operations your API has, and fetches the details of an operation only when the agent needs it. For small APIs, Individual mode gives each operation its own tool. See [Small context, any size of API](#small-context-any-size-of-api).
+
+</scalar-detail>
+
+<scalar-detail title="Can I use my own domain for the MCP server?">
+
+Yes. Point a subdomain you own, such as `mcp.example.com`, at Scalar with a CNAME record. The custom address serves the same tools and authorization settings, and OAuth sign-in works on it. See [custom domains](custom-domains.md).
 
 </scalar-detail>
 
@@ -138,6 +172,6 @@ Hosted MCP servers are part of the Pro, Business, and Enterprise plans. Usage dr
 
 ## Related
 
-- **Learn:** [Remote MCP servers](/learn/mcp/remote-mcp-servers) · [MCP OAuth](/learn/mcp/mcp-oauth)
-- **Docs:** [MCP authentication](/products/agent/authentication) · [MCP OpenAPI extensions](/products/agent/openapi-extensions)
+- **Learn:** [How to host an MCP server](/learn/mcp/host-mcp-server) · [Remote MCP servers](/learn/mcp/remote-mcp-servers) · [MCP OAuth](/learn/mcp/mcp-oauth) · [Best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026)
+- **Docs:** [MCP authentication](/products/agent/authentication) · [MCP tools](/products/agent/tools) · [MCP OpenAPI extensions](/products/agent/openapi-extensions)
 - **Product:** [SDK generator](/products/sdk-generator) — give developers a typed client for the same API your agents call

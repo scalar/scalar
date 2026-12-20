@@ -1,8 +1,8 @@
 # Library: API tool roundups and reviews
 
-*Last updated: October 2026*
+*Last updated: December 2026*
 
-The Scalar Library is a set of dated, sourced roundups of API tooling (documentation platforms, SDK generators, MCP server generators, API clients, and API management platforms), written to help you shortlist tools, not to sell you ours.
+The Scalar Library is a set of dated, sourced roundups of API tooling (documentation platforms, developer portals, SDK generators, MCP server generators and hosting, API clients, API management platforms, and API governance tools), written to help you shortlist tools, not to sell you ours.
 
 Scalar makes tools in every one of these categories, so we are not a neutral reviewer. What we can promise is how these pages are made. Every price, licence, and status claim about another company links to that company's own pricing page, documentation, announcement, or GitHub repository, with the date we checked it. We do not publish review scores we could not read ourselves. Every roundup includes a section on when another tool is the better choice, and we mean it.
 
@@ -26,6 +26,18 @@ Scalar, Bruno, Hoppscotch, Insomnia, Yaak, HTTPie, and RESTer, with the licence 
 
 <scalar-card title="Best API management platforms (2026)" href="/library/best-api-management-platforms-2026">
 Gateways and lifecycle platforms compared: Kong, Tyk, Gravitee, WSO2, MuleSoft, IBM, Apigee, Azure, AWS, Zuplo, Cloudflare, Postman, Swagger Studio, and Scalar, on licence, deployment, developer portal, MCP support, and published pricing.
+</scalar-card>
+
+<scalar-card title="Best hosted MCP server platforms (2026)" href="/library/best-hosted-mcp-platforms-2026">
+Where to run an MCP server without operating infrastructure: hosts that build the server from your OpenAPI document, managed MCP platforms that run your code, and the compute platforms and gateways in between, with auth and published pricing.
+</scalar-card>
+
+<scalar-card title="Best API governance tools (2026)" href="/library/best-api-governance-tools-2026">
+Governance tools by layer: OpenAPI linting and breaking-change checks in CI, API catalogs and registries with access control, and runtime governance, with licences, prices, and a runnable CI example.
+</scalar-card>
+
+<scalar-card title="Best API developer portals (2026)" href="/library/best-api-developer-portals-2026">
+External API developer portals compared: docs-first platforms and gateway portals on try-it consoles, private partner portals, SSO, API key self-service, AI features, and published pricing.
 </scalar-card>
 
 ## Pricing and reviews

@@ -49,6 +49,6 @@ The fastest way to see how your API looks to a model is to convert your OpenAPI 
 
 ## Related
 
-- **Learn:** [What is OpenAPI?](/learn/openapi/what-is-openapi) · [OpenAPI security schemes](/learn/openapi/openapi-security-schemes)
+- **Learn:** [What is OpenAPI?](/learn/openapi/what-is-openapi) · [OpenAPI security schemes](/learn/openapi/openapi-security-schemes) · [Best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026)
 - **Docs:** [MCP servers in Scalar](/products/agent/mcp)
 - **Product:** [Scalar MCP & Agent](/products/agent) — hosted MCP servers from your OpenAPI document.
