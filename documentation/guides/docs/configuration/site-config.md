@@ -225,7 +225,7 @@ See [Social Cards](social-cards.md) for how to write one.
 
 ## Ask AI
 
-The `agent` property controls the appearance of [Ask AI](ask-ai.md) on your documentation site: the Ask AI button, its placement in the sidebar, the position of the floating chat widget, and the suggested questions shown in the chat.
+The `agent` property controls the appearance of [Ask AI](ask-ai.md) on your documentation site: the Ask AI button, its placement in the sidebar, the position of the floating chat widget, whether conversations open in [full screen](ask-ai.md#full-screen) instead, and the suggested questions shown in the chat.
 
 ```json
 // scalar.config.json
@@ -248,7 +248,8 @@ The `agent` property controls the appearance of [Ask AI](ask-ai.md) on your docu
 | `enabled`         | `boolean`                     | —          | Whether the Ask AI button is shown on the site                                                                 |
 | `buttonText`      | `string`                      | `"Ask AI"` | Label shown on the Ask AI button                                                                               |
 | `sidebarPosition` | `"below-search" \| "default"` | —          | Placement of the Ask AI button in the sidebar. `"default"` renders it next to the search bar; `"below-search"` renders it on its own row beneath the search bar |
-| `position`        | `"center" \| "right"`         | `"center"` | Where the floating chat widget anchors at the bottom of the viewport                                           |
+| `position`        | `"center" \| "right"`         | `"center"` | Where the floating chat widget anchors at the bottom of the viewport. Has no effect in full screen              |
+| `fullscreen`      | `boolean`                     | `false`    | Whether conversations open in full screen, over the page, instead of in the floating panel. Readers can switch between the two. See [Full screen](ask-ai.md#full-screen) |
 | `suggestions`     | `string[]`                    | —          | Suggested questions shown as pills above the chat input when it is focused. Two or three short questions work best |
 | `mcp`             | `object`                      | —          | References an MCP server and installation by slug (`serverSlug`, `installationSlug`), resolved on publish      |
 
