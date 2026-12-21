@@ -214,8 +214,8 @@ catalogs:
       specifier: ^9.10.0
       version: 9.10.0
     '@floating-ui/utils':
-      specifier: 0.2.12
-      version: 0.2.12
+      specifier: 0.2.13
+      version: 0.2.13
     '@floating-ui/vue':
       specifier: 2.0.1
       version: 2.0.1
@@ -2194,7 +2194,7 @@ importers:
     dependencies:
       '@floating-ui/utils':
         specifier: catalog:*
-        version: 0.2.12
+        version: 0.2.13
       '@floating-ui/vue':
         specifier: catalog:*
         version: 2.0.1(vue@3.5.47(typescript@6.0.3))
@@ -6691,11 +6691,8 @@ packages:
   '@floating-ui/dom@1.8.0':
     resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
 
-  '@floating-ui/utils@0.2.10':
-    resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
-
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@floating-ui/vue@1.1.9':
     resolution: {integrity: sha512-BfNqNW6KA83Nexspgb9DZuz578R7HT8MZw1CfK9I6Ah4QReNWEJsXWHN+SdmOVLNGmTPDi+fDT535Df5PzMLbQ==}
@@ -26410,30 +26407,28 @@ snapshots:
 
   '@floating-ui/core@1.7.3':
     dependencies:
-      '@floating-ui/utils': 0.2.10
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/core@1.8.0':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/dom@1.7.4':
     dependencies:
       '@floating-ui/core': 1.7.3
-      '@floating-ui/utils': 0.2.10
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/dom@1.8.0':
     dependencies:
       '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/utils@0.2.10': {}
-
-  '@floating-ui/utils@0.2.12': {}
+  '@floating-ui/utils@0.2.13': {}
 
   '@floating-ui/vue@1.1.9(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@floating-ui/dom': 1.7.4
-      '@floating-ui/utils': 0.2.10
+      '@floating-ui/utils': 0.2.13
       vue-demi: 0.14.10(vue@3.5.47(typescript@6.0.3))
     transitivePeerDependencies:
       - '@vue/composition-api'
@@ -26442,7 +26437,7 @@ snapshots:
   '@floating-ui/vue@2.0.1(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@floating-ui/dom': 1.8.0
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
       vue: 3.5.47(typescript@6.0.3)
 
   '@google-cloud/paginator@7.2.0':
