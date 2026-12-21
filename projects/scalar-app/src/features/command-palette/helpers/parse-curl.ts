@@ -239,6 +239,8 @@ export function parseCurlCommand(curlCommand: string) {
 
   const data: DataPiece[] = []
   const form: string[] = []
+  /** Headers curl builds from its own options, a header the command sets with -H or -u wins over them. */
+  const optionHeaders: Record<string, string> = {}
   let isGet = false
 
   const queue = [...args]
@@ -257,7 +259,7 @@ export function parseCurlCommand(curlCommand: string) {
       parseMethod(iterator as Iterator<string>, result)
     } else if (arg === '--url') {
       // Extract URL e.g curl https://example.com
-      parseUrl(iterator as Iterator<string>, result)
+      parseUrl(iterator as Iterator<string>, result, optionHeaders)
     } else if (arg === '-H' || arg === '--header') {
       // Extract headers e.g -H 'Content-Type: application/json'
       parseHeader(iterator as Iterator<string>, result)
@@ -273,7 +275,7 @@ export function parseCurlCommand(curlCommand: string) {
       isGet = true
     } else if (typeof arg === 'string' && !result.url && (arg.startsWith('http') || arg.startsWith('www.'))) {
       // Extract URL e.g curl https://example.com
-      parseUrl([arg][Symbol.iterator]() as Iterator<string>, result)
+      parseUrl([arg][Symbol.iterator]() as Iterator<string>, result, optionHeaders)
     } else if (arg === '-P') {
       // Extract path variables e.g -P 'foo=bar'
       parsePathVariables(iterator as Iterator<string>, result)
@@ -286,6 +288,16 @@ export function parseCurlCommand(curlCommand: string) {
     } else if (arg === '-b' || arg === '--cookie') {
       // Extract Cookie header e.g -b 'foo=bar'
       parseCookie(iterator as Iterator<string>, result)
+    } else if (arg === '-A' || arg === '--user-agent') {
+      // Extract User-Agent header e.g -A 'my-client/1.0'
+      setOptionHeader(optionHeaders, 'User-Agent', queue.shift())
+    } else if (arg === '-e' || arg === '--referer') {
+      // Extract Referer header e.g -e 'https://example.com/page'
+      setOptionHeader(optionHeaders, 'Referer', readReferer(queue.shift()))
+    } else if (arg === '--oauth2-bearer') {
+      // Extract Authorization header e.g --oauth2-bearer 'token'
+      const token = queue.shift()
+      setOptionHeader(optionHeaders, 'Authorization', typeof token === 'string' && token ? `Bearer ${token}` : '')
     } else if (
       typeof arg === 'string' &&
       (LONG_FLAGS_WITH_VALUE.has(arg) ||
@@ -305,7 +317,42 @@ export function parseCurlCommand(curlCommand: string) {
     applyForm(result, form)
   }
 
+  if (Object.keys(optionHeaders).length) {
+    applyDefaultHeaders(result, optionHeaders)
+  }
+
   return result
+}
+
+/** Curl leaves a header out when its option is given an empty value, e.g -A '' removes the User-Agent header. */
+function setOptionHeader(headers: Record<string, string>, name: string, value: unknown): void {
+  if (typeof value === 'string' && value) {
+    headers[name] = value
+  } else {
+    delete headers[name]
+  }
+}
+
+/** Curl only uses ;auto of --referer to follow redirects, it is not part of the header value. */
+const readReferer = (value: unknown): unknown => (typeof value === 'string' ? value.replace(/;auto$/, '') : value)
+
+/** Encode user:password as the value of a Basic Authorization header, or undefined when it cannot be encoded. */
+function encodeBasicAuth(credentials: string): string | undefined {
+  try {
+    return `Basic ${encode(credentials)}`
+  } catch (error) {
+    console.warn('Could not base64 encode these HTTP basic auth credentials:', credentials, error)
+    return undefined
+  }
+}
+
+/** URL credentials are percent-encoded, curl decodes them before it sends them. */
+function decodeUrlCredential(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }
 
 /** Get the method from a curl command */
@@ -313,9 +360,17 @@ function parseMethod(iterator: Iterator<string>, result: any) {
   result.method = iterator.next().value.toLowerCase()
 }
 
-/** Get the URL from a curl command */
-function parseUrl(iterator: Iterator<string>, result: any) {
+/** Get the URL from a curl command, credentials in the URL become a Basic Authorization header like curl sends them */
+function parseUrl(iterator: Iterator<string>, result: any, optionHeaders: Record<string, string>) {
   const url = new URL(iterator.next().value.replace(/['"]/g, ''))
+
+  if (url.username || url.password) {
+    const authorization = encodeBasicAuth(`${decodeUrlCredential(url.username)}:${decodeUrlCredential(url.password)}`)
+    if (authorization) {
+      optionHeaders['Authorization'] ??= authorization
+    }
+  }
+
   result.servers = [url.origin]
   result.path = url.pathname !== '/' ? url.pathname : ''
   result.url = result.servers[0] + result.path
@@ -380,16 +435,11 @@ function parseContentType(arg: string, result: any) {
 
 /** Get the Authorization header from a curl command */
 function parseAuth(iterator: Iterator<string>, result: any) {
-  const auth = iterator.next().value
+  const authorization = encodeBasicAuth(iterator.next().value)
 
-  try {
-    const encodedAuth = encode(auth)
-
+  if (authorization) {
     result.headers = result.headers || {}
-
-    result.headers['Authorization'] = `Basic ${encodedAuth}`
-  } catch (error) {
-    console.warn('Could not base64 encode these HTTP basic auth credentials:', auth, error)
+    result.headers['Authorization'] = authorization
   }
 }
 

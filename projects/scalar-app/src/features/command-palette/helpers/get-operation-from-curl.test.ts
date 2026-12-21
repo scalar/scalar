@@ -13,7 +13,7 @@ describe('get-operation-from-curl', () => {
     expect(result.operation.parameters).toEqual([])
   })
 
-  it.each([`-A '-XPOST'`, `-sA '-XPOST'`, `--user-agent '-XPOST'`, `--proxy 'https://proxy.example.com'`])(
+  it.each([`-o '-XPOST'`, `-sSo '-XPOST'`, `--output '-XPOST'`, `--proxy 'https://proxy.example.com'`])(
     'imports GET after consuming ignored option %s',
     (options) => {
       const result = getOperationFromCurl(`curl ${options} https://example.com/users`)
@@ -23,6 +23,34 @@ describe('get-operation-from-curl', () => {
       expect(result.operation.servers).toStrictEqual([{ url: 'https://example.com' }])
     },
   )
+
+  it('imports the headers that curl options and URL credentials set as header parameters', () => {
+    const result = getOperationFromCurl(
+      'curl --oauth2-bearer tok123 -A DemoAgent -e http://example.com/ref http://localhost:4010/me',
+    )
+
+    expect(result.method).toBe('get')
+    expect(result.path).toBe('/me')
+    expect(
+      result.operation.parameters?.map((parameter) => {
+        const resolved = getResolvedRef(parameter)
+        return [resolved?.in, resolved?.name, getResolvedRef(resolved?.examples?.curl)?.value]
+      }),
+    ).toStrictEqual([
+      ['header', 'Authorization', 'Bearer tok123'],
+      ['header', 'User-Agent', 'DemoAgent'],
+      ['header', 'Referer', 'http://example.com/ref'],
+    ])
+  })
+
+  it('imports the credentials of the URL as a Basic Authorization header without keeping them in the server', () => {
+    const result = getOperationFromCurl('curl http://user:pw@localhost:4010/me')
+
+    const authorization = getResolvedRef(result.operation.parameters?.[0])
+    expect(authorization?.name).toBe('Authorization')
+    expect(getResolvedRef(authorization?.examples?.curl)?.value).toBe(`Basic ${btoa('user:pw')}`)
+    expect(result.operation.servers).toStrictEqual([{ url: 'http://localhost:4010' }])
+  })
 
   it('parses POST request with JSON body', () => {
     const curl = 'curl -X POST http://example.com/api/users -d \'{"name":"John","age":30}\''

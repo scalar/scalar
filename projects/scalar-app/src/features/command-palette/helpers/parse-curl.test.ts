@@ -577,13 +577,10 @@ describe('parseCurlCommand', () => {
   })
 
   it.each([
-    '-A',
-    '-sA',
     '-c',
     '-sLc',
     '-C',
     '-D',
-    '-e',
     '-E',
     '-K',
     '-m',
@@ -599,11 +596,9 @@ describe('parseCurlCommand', () => {
     '-y',
     '-Y',
     '-z',
-    '--user-agent',
     '--cookie-jar',
     '--continue-at',
     '--dump-header',
-    '--referer',
     '--cert',
     '--config',
     '--max-time',
@@ -631,12 +626,6 @@ describe('parseCurlCommand', () => {
   })
 
   it.each([
-    `-A '-G'`,
-    `-sA '-G'`,
-    '-A-G',
-    '-sA-G',
-    `--user-agent '-G'`,
-    '--user-agent=-G',
     `-o '--json'`,
     `-sSo '--json'`,
     '-o--json',
@@ -689,6 +678,135 @@ describe('parseCurlCommand', () => {
     const result = parseCurlCommand(`curl ${options} https://example.com`)
     expect(result.body).toBe(body)
     expect(result.method).toBe('post')
+  })
+
+  describe('headers from curl options', () => {
+    it.each([
+      [`-A 'DemoAgent/1.0'`, 'DemoAgent/1.0'],
+      [`-sA 'DemoAgent/1.0'`, 'DemoAgent/1.0'],
+      ['-ADemoAgent', 'DemoAgent'],
+      [`--user-agent 'DemoAgent/1.0'`, 'DemoAgent/1.0'],
+      ['--user-agent=DemoAgent', 'DemoAgent'],
+      [`-A '-XPOST'`, '-XPOST'],
+    ])('reads the User-Agent header from %s', (options, value) => {
+      const result = parseCurlCommand(`curl ${options} https://example.com/me`)
+      expect(result.headers).toStrictEqual({ 'User-Agent': value })
+      expect(result.method).toBeUndefined()
+      expect(result.url).toBe('https://example.com/me')
+    })
+
+    it.each([
+      [`-e 'http://example.com/ref'`, 'http://example.com/ref'],
+      ['-ehttps://example.com/ref', 'https://example.com/ref'],
+      [`--referer 'http://example.com/ref'`, 'http://example.com/ref'],
+      ['--referer=http://example.com/ref', 'http://example.com/ref'],
+      [`-e 'http://example.com/ref;auto'`, 'http://example.com/ref'],
+    ])('reads the Referer header from %s', (options, value) => {
+      const result = parseCurlCommand(`curl ${options} https://example.com/me`)
+      expect(result.headers).toStrictEqual({ Referer: value })
+      expect(result.url).toBe('https://example.com/me')
+    })
+
+    it.each([`--oauth2-bearer 'tok123'`, '--oauth2-bearer=tok123'])(
+      'reads a Bearer Authorization header from %s',
+      (options) => {
+        const result = parseCurlCommand(`curl ${options} https://example.com/me`)
+        expect(result.headers).toStrictEqual({ Authorization: 'Bearer tok123' })
+      },
+    )
+
+    it('imports every header of the command from the issue', () => {
+      const result = parseCurlCommand(
+        'curl --oauth2-bearer tok123 -A DemoAgent -e http://example.com/ref http://localhost:4010/me',
+      )
+      expect(result).toStrictEqual({
+        url: 'http://localhost:4010/me',
+        servers: ['http://localhost:4010'],
+        path: '/me',
+        queryParameters: [],
+        headers: {
+          Authorization: 'Bearer tok123',
+          'User-Agent': 'DemoAgent',
+          Referer: 'http://example.com/ref',
+        },
+      })
+    })
+
+    it.each([`-A ''`, '--user-agent=', `-e ''`, `-e ';auto'`, `--oauth2-bearer ''`])(
+      'adds no header for the empty value of %s',
+      (options) => {
+        const result = parseCurlCommand(`curl ${options} -X PUT https://example.com/me`)
+        expect(result.headers).toBeUndefined()
+        expect(result.method).toBe('put')
+      },
+    )
+
+    it('lets a later empty -A remove the User-Agent header like curl', () => {
+      const result = parseCurlCommand(`curl -A DemoAgent -A '' https://example.com/me`)
+      expect(result.headers).toBeUndefined()
+    })
+
+    it.each([
+      [
+        '-H before the options',
+        `-H 'user-agent: Custom' -H 'referer: x' -H 'authorization: Token a' -A DemoAgent -e y --oauth2-bearer tok`,
+      ],
+      [
+        '-H after the options',
+        `-A DemoAgent -e y --oauth2-bearer tok -H 'User-Agent: Custom' -H 'Referer: x' -H 'Authorization: Token a'`,
+      ],
+    ])('keeps the headers the command sets with %s', (_, options) => {
+      const result = parseCurlCommand(`curl ${options} https://example.com/me`)
+      expect(Object.keys(result.headers ?? {})).toHaveLength(3)
+      expect(
+        Object.fromEntries(Object.entries(result.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value])),
+      ).toStrictEqual({ 'user-agent': 'Custom', referer: 'x', authorization: 'Token a' })
+    })
+  })
+
+  describe('URL credentials', () => {
+    it('reads the user and password of the URL as a Basic Authorization header', () => {
+      const result = parseCurlCommand('curl http://user:pw@localhost:4010/me')
+      expect(result).toStrictEqual({
+        url: 'http://localhost:4010/me',
+        servers: ['http://localhost:4010'],
+        path: '/me',
+        queryParameters: [],
+        headers: { Authorization: `Basic ${btoa('user:pw')}` },
+      })
+    })
+
+    it.each([
+      ['http://user@example.com/me', 'user:'],
+      ['http://:pw@example.com/me', ':pw'],
+      ['http://us%40er:p%3Aw@example.com/me', 'us@er:p:w'],
+      ['--url https://user:pw@example.com/me', 'user:pw'],
+    ])('decodes the credentials of %s like curl', (url, credentials) => {
+      const result = parseCurlCommand(`curl ${url}`)
+      expect(result.headers).toStrictEqual({ Authorization: `Basic ${btoa(credentials)}` })
+      expect(result.servers).toStrictEqual([new URL(url.replace('--url ', '')).origin])
+    })
+
+    it.each([
+      ['-u before the URL', `curl -u other:secret http://user:pw@example.com/me`],
+      ['-u after the URL', `curl http://user:pw@example.com/me -u other:secret`],
+    ])('lets %s win over the credentials of the URL', (_, curlCommand) => {
+      const result = parseCurlCommand(curlCommand)
+      expect(result.headers).toStrictEqual({ Authorization: `Basic ${btoa('other:secret')}` })
+    })
+
+    it.each([
+      ['--oauth2-bearer before the URL', `curl --oauth2-bearer tok123 http://user:pw@example.com/me`],
+      ['--oauth2-bearer after the URL', `curl http://user:pw@example.com/me --oauth2-bearer tok123`],
+    ])('lets %s win over the credentials of the URL', (_, curlCommand) => {
+      const result = parseCurlCommand(curlCommand)
+      expect(result.headers).toStrictEqual({ Authorization: 'Bearer tok123' })
+    })
+
+    it('does not add a header for a URL without credentials', () => {
+      const result = parseCurlCommand('curl http://example.com/me')
+      expect(result.headers).toBeUndefined()
+    })
   })
 
   describe('short flags', () => {
