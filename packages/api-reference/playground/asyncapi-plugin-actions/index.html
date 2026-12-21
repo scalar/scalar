@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+    <title>Chat API · AsyncAPI plugin actions</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script
+      src="../../src/standalone.ts"
+      type="module"></script>
+    <script type="module">
+      import { h } from 'vue'
+
+      // A header action that a protocol console could use to open itself for one operation or channel.
+      const action = (label, describe) => ({
+        props: [
+          'document',
+          'entry',
+          'operation',
+          'channel',
+          'eventBus',
+          'options',
+        ],
+        setup: (props) => () =>
+          h(
+            'button',
+            {
+              class:
+                'text-c-2 hover:text-c-1 rounded border px-2 py-0.5 text-sm',
+              type: 'button',
+              onClick: () => alert(describe(props)),
+            },
+            label,
+          ),
+      })
+
+      Scalar.createApiReference('#app', {
+        showDeveloperTools: 'never',
+        layout:
+          new URLSearchParams(location.search).get('layout') === 'classic'
+            ? 'classic'
+            : 'modern',
+        plugins: [
+          () => ({
+            name: 'chat-console',
+            extensions: [],
+            views: {
+              'asyncapi.operation.actions': [
+                {
+                  component: action(
+                    'Try it',
+                    ({ entry, operation }) =>
+                      `${operation.action} ${entry.operationName} on ${entry.channelAddress}`,
+                  ),
+                },
+              ],
+              'asyncapi.channel.actions': [
+                {
+                  component: action(
+                    'Connect',
+                    ({ entry, channel }) =>
+                      `Connect to ${entry.channelName} (${channel.address})`,
+                  ),
+                },
+              ],
+            },
+          }),
+        ],
+        content: {
+          asyncapi: '3.0.0',
+          info: {
+            title: 'Chat API',
+            version: '1.0.0',
+            description: 'Send and receive chat messages over a hub.',
+          },
+          channels: {
+            chat: {
+              address: '/hubs/chat',
+              messages: {
+                chatMessage: {
+                  payload: {
+                    type: 'object',
+                    properties: {
+                      user: { type: 'string', example: 'ada' },
+                      text: { type: 'string', example: 'Hello!' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          operations: {
+            sendMessage: {
+              action: 'send',
+              summary: 'Send a message',
+              channel: { $ref: '#/channels/chat' },
+              messages: [{ $ref: '#/channels/chat/messages/chatMessage' }],
+            },
+            receiveMessage: {
+              action: 'receive',
+              summary: 'Receive messages',
+              channel: { $ref: '#/channels/chat' },
+              messages: [{ $ref: '#/channels/chat/messages/chatMessage' }],
+            },
+          },
+        },
+      })
+    </script>
+  </body>
+</html>

@@ -38,6 +38,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -76,6 +77,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -118,6 +120,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -165,6 +168,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       mount(RenderPlugins, {
@@ -214,6 +218,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       mount(RenderPlugins, {
@@ -268,6 +273,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       mount(RenderPlugins, {
@@ -323,6 +329,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -372,6 +379,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -409,6 +417,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -446,6 +455,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       mount(RenderPlugins, {
@@ -476,6 +486,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       mount(RenderPlugins, {
@@ -518,6 +529,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -553,6 +565,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -587,6 +600,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
@@ -622,6 +636,7 @@ describe('RenderPlugins', () => {
         getAuthState: vi.fn().mockReturnValue(mockAuthState),
         getMarkdownRenderHooks: vi.fn().mockReturnValue([]),
         getThemes: vi.fn().mockReturnValue([]),
+        getActionComponents: vi.fn().mockReturnValue([]),
       })
 
       const wrapper = mount(RenderPlugins, {
