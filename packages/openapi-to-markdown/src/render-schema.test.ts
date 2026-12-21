@@ -171,6 +171,17 @@ describe('render-schema', () => {
     expect(output.replaceAll('`', '')).toContain('age')
   })
 
+  it('renders dependent required properties', () => {
+    const output = render(
+      schema({
+        type: 'object',
+        properties: { card: { type: 'string' }, billing: { type: 'string' }, zip: { type: 'string' } },
+        dependentRequired: { card: ['billing', 'zip'] },
+      }),
+    )
+    expect(output).toContain('**Dependent required:**\n\n- If `card` is set, also requires `billing`, `zip`')
+  })
+
   it('renders composition keywords (anyOf)', () => {
     const schemaValue = schema({
       anyOf: [{ type: 'string' }, { type: 'number' }],
