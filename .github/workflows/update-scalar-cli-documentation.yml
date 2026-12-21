@@ -65,7 +65,7 @@ jobs:
       - name: Generate GitHub App token
         id: app-token
         if: steps.check-changes.outputs.has-changes == 'true'
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
