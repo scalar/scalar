@@ -1,4 +1,6 @@
 import type { HttpMethod } from '@scalar/helpers/http/http-methods'
+import { isJsonMediaType } from '@scalar/helpers/http/is-json-media-type'
+import { parseMimeType } from '@scalar/helpers/http/mime-type'
 import type {
   OperationObject,
   ParameterObject,
@@ -68,6 +70,20 @@ const detectContentType = (body: string, headers: Record<string, string>): strin
   const isFormEncoded = body.includes('=') && !trimmedBody.startsWith('{')
 
   return isFormEncoded ? 'application/x-www-form-urlencoded' : ''
+}
+
+/**
+ * Whether the body should be read as JSON or form fields.
+ * Any other content type, such as XML or plain text, keeps the body as raw text.
+ * A body without a content type is still read as fields.
+ */
+const isStructuredContentType = (contentType: string): boolean => {
+  if (!contentType || isJsonMediaType(contentType)) {
+    return true
+  }
+
+  const { essence } = parseMimeType(contentType)
+  return essence === 'application/x-www-form-urlencoded' || essence === 'multipart/form-data'
 }
 
 /**
@@ -174,7 +190,8 @@ export const getOperationFromCurl = (curl: string, exampleKey = 'curl'): CurlOpe
 
   const path = safePathname(url)
   const contentType = detectContentType(body, headers)
-  const requestBodyData = body ? parseRequestBodyData(body) : {}
+  const isRawBody = Boolean(body) && !isStructuredContentType(contentType)
+  const requestBodyData = body && !isRawBody ? parseRequestBodyData(body) : {}
 
   const parameters = createParameters(queryParameters, headers, exampleKey)
 
@@ -190,9 +207,9 @@ export const getOperationFromCurl = (curl: string, exampleKey = 'curl'): CurlOpe
       requestBody: {
         content: {
           [contentType]: {
-            schema: createRequestBodySchema(requestBodyData),
+            schema: isRawBody ? { type: 'string' } : createRequestBodySchema(requestBodyData),
             examples: {
-              [exampleKey]: { value: requestBodyData },
+              [exampleKey]: { value: isRawBody ? body : requestBodyData },
             },
           },
         },
