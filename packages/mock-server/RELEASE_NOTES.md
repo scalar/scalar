@@ -9,7 +9,7 @@
   on every release - edits made directly here will be overwritten.
 -->
 
-## 0.22.3 (2026-12-18)
+## 0.22.3 (2026-12-21)
 
 ### Polish and bug fixes shipped
 
