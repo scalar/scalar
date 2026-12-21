@@ -416,4 +416,44 @@ describe('auth', () => {
     })
     expect(result.security).toStrictEqual([{ oauth2Auth: ['read', 'write'] }])
   })
+
+  it.each([
+    {
+      grantType: 'client_credentials',
+      flows: { clientCredentials: { tokenUrl: 'https://login.example.com/oauth/token', scopes: { read: 'read' } } },
+    },
+    {
+      grantType: 'password_credentials',
+      flows: { password: { tokenUrl: 'https://login.example.com/oauth/token', scopes: { read: 'read' } } },
+    },
+    {
+      grantType: 'implicit',
+      flows: { implicit: { authorizationUrl: 'https://login.example.com/oauth/authorize', scopes: { read: 'read' } } },
+    },
+    {
+      grantType: 'authorization_code_with_pkce',
+      flows: {
+        authorizationCode: {
+          authorizationUrl: 'https://login.example.com/oauth/authorize',
+          tokenUrl: 'https://login.example.com/oauth/token',
+          scopes: { read: 'read' },
+        },
+      },
+    },
+  ])('uses the OAuth2 flow that matches the Postman grant type "$grantType"', ({ grantType, flows }) => {
+    const auth: Auth = {
+      type: 'oauth2',
+      oauth2: [
+        { key: 'grant_type', value: grantType },
+        { key: 'authUrl', value: 'https://login.example.com/oauth/authorize' },
+        { key: 'accessTokenUrl', value: 'https://login.example.com/oauth/token' },
+        { key: 'scope', value: 'read' },
+      ],
+    }
+
+    const result = processAuth(auth)
+
+    expect(result.securitySchemes).toStrictEqual({ oauth2Auth: { type: 'oauth2', flows } })
+    expect(result.security).toStrictEqual([{ oauth2Auth: ['read'] }])
+  })
 })
