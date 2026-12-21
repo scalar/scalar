@@ -782,4 +782,19 @@ describe('get-operation-from-curl', () => {
       properties: { [field]: { type: 'string' } },
     })
   })
+
+  it.each([
+    ['application/xml', `-d '<item><id>1</id></item>'`, '<item><id>1</id></item>'],
+    ['text/plain', `-d 'hello world'`, 'hello world'],
+    ['text/csv', `--data-binary 'id,name'`, 'id,name'],
+    ['text/plain; charset=utf-8', `-d 'a=b'`, 'a=b'],
+  ])('keeps a %s body as raw text', (contentType, data, body) => {
+    const result = getOperationFromCurl(
+      `curl -X POST https://example.com/items -H 'Content-Type: ${contentType}' ${data}`,
+    )
+    const requestBody = getResolvedRef(result.operation.requestBody)
+    expect(requestBody?.content[contentType]?.examples).toStrictEqual({ curl: { value: body } })
+    expect(requestBody?.content[contentType]?.schema).toStrictEqual({ type: 'string' })
+    expect(requestBody?.['x-scalar-selected-content-type']).toStrictEqual({ curl: contentType })
+  })
 })
