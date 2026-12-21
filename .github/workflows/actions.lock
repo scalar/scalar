@@ -101,9 +101,9 @@ workflows:
     '.github/workflows/release.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'actions/setup-node@v7.2.0'
-        - 'changesets/action@v2.1.2'
+        - 'changesets/action@v2.2.0'
         - 'pnpm/action-setup@v6.1.1'
         - 'step-security/changed-files@v47.0.6'
         - 'useblacksmith/stickydisk@v1.8.0'
@@ -133,18 +133,18 @@ workflows:
         - 'useblacksmith/stickydisk@v1.8.0'
     '.github/workflows/update-contributors.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'actions/github-script@v9.0.0'
         - 'peter-evans/create-pull-request@v8.1.4'
     '.github/workflows/update-monthly-contributors.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'actions/setup-node@v7.2.0'
         - 'peter-evans/create-pull-request@v8.1.4'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/update-scalar-cli-documentation.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
+        - 'actions/create-github-app-token@v3.5.0'
         - 'actions/setup-node@v7.2.0'
         - 'peter-evans/create-pull-request@v8.1.4'
         - 'pnpm/action-setup@v6.1.1'
@@ -176,9 +176,9 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.4.0':
-        ref: 'v3.4.0'
-        commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
+    'actions/create-github-app-token@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-acaece7d8da19e4b5d04e168913c70a76932682e'
         owner_id: 44036562
         repo_id: 642580244
     'actions/dependency-review-action@v5.0.1':
@@ -231,9 +231,9 @@ dependencies:
         commit: 'sha1-66e72920af32222769c386d81f89656ebcb6d6d5'
         owner_id: 4038316
         repo_id: 220418983
-    'changesets/action@v2.1.2':
-        ref: 'v2.1.2'
-        commit: 'sha1-ae32849d5ba541f9ae29e40e22a623bc13562f51'
+    'changesets/action@v2.2.0':
+        ref: 'v2.2.0'
+        commit: 'sha1-8e7ff653316c02f4d48119ea3c54515d9625d65a'
         owner_id: 51163350
         repo_id: 202093906
     'cloudflare/wrangler-action@v4.1.3':
