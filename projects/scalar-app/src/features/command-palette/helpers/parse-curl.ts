@@ -240,6 +240,7 @@ export function parseCurlCommand(curlCommand: string) {
   const data: DataPiece[] = []
   const form: string[] = []
   let isGet = false
+  let isHead = false
 
   const queue = [...args]
   const iterator = { next: () => ({ value: nextArgument(queue) }) }
@@ -271,6 +272,9 @@ export function parseCurlCommand(curlCommand: string) {
     } else if (arg === '-G' || arg === '--get') {
       // Send the data in the query string instead of the body e.g curl -G -d 'a=b'
       isGet = true
+    } else if (arg === '-I' || arg === '--head') {
+      // Send a HEAD request e.g curl -I https://example.com
+      isHead = true
     } else if (typeof arg === 'string' && !result.url && (arg.startsWith('http') || arg.startsWith('www.'))) {
       // Extract URL e.g curl https://example.com
       parseUrl([arg][Symbol.iterator]() as Iterator<string>, result)
@@ -295,6 +299,11 @@ export function parseCurlCommand(curlCommand: string) {
       queue.shift()
     }
     arg = iterator.next().value
+  }
+
+  // An explicit method of -X wins over -I, wherever it comes in the command
+  if (isHead) {
+    result.method ??= 'head'
   }
 
   if (data.length) {
