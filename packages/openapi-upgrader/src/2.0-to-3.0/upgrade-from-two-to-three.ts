@@ -882,17 +882,25 @@ function getParameterSerializationStyle(parameter: OpenAPIV2.ParameterObject): P
 /**
  * Translate the Swagger 2.0 `collectionFormat` of a formData array parameter into an OpenAPI 3.0
  * encoding entry. Form bodies serialize arrays with the same styles as query parameters, so the
- * query serialization mapping is reused. Returns undefined when there is nothing to preserve, for
- * example a non-array parameter, one without a `collectionFormat`, or `tsv` which has no OpenAPI
- * 3.0 equivalent.
+ * query serialization mapping is reused. A missing `collectionFormat` means `csv` in Swagger 2.0,
+ * while OpenAPI form encoding explodes arrays by default, so for `application/x-www-form-urlencoded`
+ * it is written out as well. Multipart bodies are left without an entry in that case, so arrays of
+ * files keep being sent as separate parts.
+ * Returns undefined when there is nothing to preserve, for example a non-array parameter, or `tsv`
+ * which has no OpenAPI 3.0 equivalent.
  */
-function getFormDataEncoding(parameter: OpenAPIV2.ParameterObject): OpenAPIV3.EncodingObject | undefined {
-  if (parameter.type !== 'array' || typeof parameter.collectionFormat !== 'string') {
+function getFormDataEncoding(
+  parameter: OpenAPIV2.ParameterObject,
+  contentType: string,
+): OpenAPIV3.EncodingObject | undefined {
+  const collectionFormat =
+    parameter.collectionFormat ?? (contentType === 'application/x-www-form-urlencoded' ? 'csv' : undefined)
+
+  if (parameter.type !== 'array' || typeof collectionFormat !== 'string') {
     return undefined
   }
 
-  const encoding: ParameterSerializationStyle | undefined =
-    querySerialization[parameter.collectionFormat as CollectionFormat]
+  const encoding: ParameterSerializationStyle | undefined = querySerialization[collectionFormat as CollectionFormat]
 
   if (!encoding || Object.keys(encoding).length === 0) {
     return undefined
@@ -1004,7 +1012,7 @@ export function migrateFormDataParameter(
 
             // Preserve the array serialization hint (Swagger 2.0 `collectionFormat`) as an
             // OpenAPI 3.0 encoding entry on the media type, so it is not silently dropped.
-            const encoding = getFormDataEncoding(param)
+            const encoding = getFormDataEncoding(param, contentType)
             if (encoding) {
               formContent.encoding ??= {}
               formContent.encoding[param.name] = encoding
