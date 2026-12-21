@@ -35,6 +35,7 @@ import type {
   SearchOpenAPIOperationsToolOutput,
 } from '@/entities/tools/search-openapi-operations'
 import { useTermsAndConditions } from '@/hooks/use-term-and-conditions'
+import { useUploadConsent } from '@/hooks/use-upload-consent'
 import { type UploadTmpDocumentState, removeTmpDocFromLocalStorage } from '@/hooks/use-upload-tmp-document'
 import { persistencePlugin } from '@/plugins/persistance'
 import { loadDocument } from '@/registry/add-documents-to-store'
@@ -76,6 +77,7 @@ type State = {
   prompt: Ref<string>
   submittedQuestion: Ref<SubmittedQuestion | undefined>
   agentKeyDocumentsReady: Ref<boolean>
+  canUseAgentKey: () => boolean
   canAutoSend: ComputedRef<boolean>
   submitDisabled: ComputedRef<boolean>
   hasPendingDocuments: ComputedRef<boolean>
@@ -96,6 +98,7 @@ type State = {
   pendingDocuments: Record<string, boolean>
   mode: ChatMode
   terms: { accepted: Ref<boolean>; accept: () => void }
+  uploadConsent: ReturnType<typeof useUploadConsent>
   addDocument: (document: { namespace: string; slug: string; removable?: boolean; tmp?: boolean }) => Promise<void>
   addDocumentAsync: (document: { namespace: string; slug: string; removable?: boolean }) => Promise<void>
   removeDocument: (document: { namespace: string; slug: string }) => void
@@ -194,7 +197,8 @@ export function createState({
 }): State {
   const prompt = ref<State['prompt']['value']>(prefilledMessageRef?.value ?? '')
   const submittedQuestion = shallowRef<SubmittedQuestion>()
-  const agentKeyDocumentsReady = ref(mode !== 'full' || !getAgentKey)
+  const canUseAgentKey = (): boolean => mode === 'full' && !!getAgentKey?.()
+  const agentKeyDocumentsReady = ref(!canUseAgentKey())
   const registryDocuments = ref<ApiMetadata[]>([])
   const pendingDocuments = reactive<Record<string, boolean>>({})
   const curatedDocuments = ref<ApiMetadata[]>([])
@@ -203,6 +207,7 @@ export function createState({
   const uploadState = ref<UploadTmpDocumentState>()
   const uploadedTmpDocumentUrl = ref<string>()
   const terms = useTermsAndConditions()
+  const uploadConsent = useUploadConsent()
 
   const eventBus = createWorkspaceEventBus()
   const workspaceStore = createWorkspaceStore({
@@ -253,21 +258,23 @@ export function createState({
 
   const submitDisabled = computed(() => {
     const promptLength = prompt.value.trim().length
-    const previewIsBlocked =
-      mode === 'preview' && (!terms.accepted.value || (!!uploadState.value && uploadState.value.type !== 'done'))
+    const needsTerms = mode === 'preview' && !getActiveDocumentJson && !terms.accepted.value
+    const status = uploadState.value?.type
+    const uploadBlocksSubmission = status !== undefined && status !== 'done' && status !== 'cancelled'
 
     return (
       promptLength === 0 ||
       promptLength > MAX_PROMPT_SIZE ||
       hasPendingClientTools.value ||
-      previewIsBlocked ||
+      needsTerms ||
+      uploadBlocksSubmission ||
       hasPendingDocuments.value
     )
   })
 
   const canAutoSend = computed(() => {
-    // Consent can arrive before the upload starts. Wait until the API context is available.
-    const waitingForPreviewDocument = mode === 'preview' && getActiveDocumentJson && !uploadedTmpDocumentUrl.value
+    // Only send a queued question once its API description is available for chat.
+    const waitingForUploadedDocument = getActiveDocumentJson && !uploadedTmpDocumentUrl.value
 
     return (
       !!submittedQuestion.value &&
@@ -275,7 +282,7 @@ export function createState({
       agentKeyDocumentsReady.value &&
       chat.status !== 'submitted' &&
       chat.status !== 'streaming' &&
-      !waitingForPreviewDocument
+      !waitingForUploadedDocument
     )
   })
 
@@ -436,6 +443,7 @@ export function createState({
     prompt,
     submittedQuestion,
     agentKeyDocumentsReady,
+    canUseAgentKey,
     canAutoSend,
     submitDisabled,
     hasPendingDocuments,
@@ -455,6 +463,7 @@ export function createState({
     proxyUrlRaw,
     mode,
     terms,
+    uploadConsent,
     isLoggedIn,
     addDocument,
     addDocumentAsync,

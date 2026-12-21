@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { ScalarButton } from '@scalar/components/button'
 import { ScalarLoading, useLoadingState } from '@scalar/components/loading'
 import { ScalarIconCheck, ScalarIconXCircle } from '@scalar/icons'
 import { computed } from 'vue'
 
 import { type UploadTmpDocumentState } from '@/hooks/use-upload-tmp-document'
 
-const { uploadState } = defineProps<{
+const { uploadState, canRetry } = defineProps<{
   uploadState: UploadTmpDocumentState
+  canRetry?: boolean
 }>()
+const emit = defineEmits<{ retry: [] }>()
 
 const loadingState = useLoadingState()
 
@@ -61,6 +64,14 @@ const isLoading = computed(() =>
       <ScalarIconXCircle class="icon text-red" />
       {{ uploadState.error }}
     </strong>
+    <ScalarButton
+      v-if="uploadState.type === 'error' && canRetry"
+      class="shrink-0"
+      size="sm"
+      variant="outlined"
+      @click="emit('retry')">
+      Try upload again
+    </ScalarButton>
   </div>
 </template>
 
@@ -80,6 +91,7 @@ const isLoading = computed(() =>
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   position: absolute;
   top: 0;
   transform: translate3d(0, calc(-100% + 16px), 0);
