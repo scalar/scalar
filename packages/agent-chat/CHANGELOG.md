@@ -1,5 +1,11 @@
 # @scalar/agent-chat
 
+## 0.12.70
+
+### Patch Changes
+
+- [#11563](https://github.com/scalar/scalar/pull/11563): Use pixel units instead of rem so embedded references keep their sizes when the host page changes its root font size. Markdown headings no longer scale with the browser's default font-size setting, which keeps them in proportion with body text (browser zoom still scales everything).
+
 ## 0.12.69
 
 No changes in this release.

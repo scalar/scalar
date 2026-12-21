@@ -9,6 +9,20 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.1.67 (2026-12-21)
+
+### Web component embed, font-size fixes, and SEO cleanup
+
+This release ships a CSS-isolated web component for embedding the API reference, fixes font sizing inside embedded references on host pages that override the root font size, and tightens up search engine indexing for client.scalar.com so only the home page is crawlable.
+
+- A new `<scalar-api-reference>` web component uses a shadow root to keep host-page CSS (such as Bootstrap) from restyling the reference.
+- Sizes inside embedded references now use pixel units, so a host page that sets a custom root font size no longer shrinks or enlarges Scalar's text and headings.
+- Focus management in the embedded API Client is improved: opening Test Request moves focus to the client, and closing it restores focus correctly.
+- The Ctrl/Cmd+K search shortcut is now scoped to the embedded reference so it does not conflict with the host page.
+- Search engines are now blocked from indexing app-state routes on client.scalar.com while keeping the home page discoverable.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/projects/scalar-app/CHANGELOG.md#1167)
+
 ## 1.1.66 (2026-12-18)
 
 ### Polish and bug fixes shipped

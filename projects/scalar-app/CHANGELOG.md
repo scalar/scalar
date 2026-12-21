@@ -1,5 +1,11 @@
 # scalar-app
 
+## 1.1.67
+
+### Patch Changes
+
+- [#11591](https://github.com/scalar/scalar/pull/11591): fix: keep search engines off client.scalar.com app routes while leaving the home page indexable
+
 ## 1.1.66
 
 No changes in this release.
