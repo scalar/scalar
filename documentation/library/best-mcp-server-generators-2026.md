@@ -159,7 +159,7 @@ Several docs platforms, including Mintlify, Fern, and Scalar, offer an MCP serve
 
 Postman's [MCP generator](https://learning.postman.com/docs/postman-ai/mcp-servers/generate) builds a server from public APIs you pick in the Postman API Network, not from your own OpenAPI document; Postman's product page says generating servers for internal APIs goes through its Agent Mode, which it labels as beta. Its remote server at `mcp.postman.com` lets agents manage Postman resources, not call your API.
 
-API gateways are the other route. Kong, Azure API Management, Apigee, AWS (through AgentCore Gateway), Tyk, WSO2, and Zuplo can each expose the APIs they already proxy as MCP tools. If your API sits behind one of them, that may be the shortest path; [best API management platforms (2026)](/library/best-api-management-platforms-2026) lists which tiers include it. [How to host an MCP server](/learn/mcp/host-mcp-server) compares gateway-hosted, managed, and self-deployed options.
+API gateways are the other route. Kong, Azure API Management, Apigee, AWS (through AgentCore Gateway), Tyk, WSO2, and Zuplo can each expose the APIs they already proxy as MCP tools. If your API sits behind one of them, that may be the shortest path; [best API management platforms (2026)](/library/best-api-management-platforms-2026) lists which tiers include it. [How to host an MCP server](/learn/mcp/host-mcp-server) compares gateway-hosted, managed, and self-deployed options, and [best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026) compares the hosts vendor by vendor.
 
 ## When to pick something other than Scalar
 

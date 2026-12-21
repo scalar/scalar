@@ -6604,6 +6604,105 @@
                     }
                   ]
                 }
+              },
+              "/best-hosted-mcp-platforms-2026": {
+                "type": "page",
+                "title": "Best hosted MCP server platforms",
+                "filepath": "documentation/library/best-hosted-mcp-platforms-2026.md",
+                "description": "Where to host an MCP server without running infrastructure: OpenAPI-to-MCP hosts, managed MCP platforms, compute and gateways compared on auth, pricing and licence, with vendor sources.",
+                "head": {
+                  "title": "Best Hosted MCP Server Platforms (2026): Managed MCP Hosting Compared — Scalar",
+                  "links": [
+                    {
+                      "rel": "canonical",
+                      "href": "https://scalar.com/library/best-hosted-mcp-platforms-2026"
+                    }
+                  ],
+                  "meta": [
+                    {
+                      "name": "description",
+                      "content": "Where to host an MCP server without running infrastructure: OpenAPI-to-MCP hosts, managed MCP platforms, compute and gateways compared on auth, pricing and licence, with vendor sources."
+                    },
+                    {
+                      "property": "og:title",
+                      "content": "Best Hosted MCP Server Platforms (2026): Managed MCP Hosting Compared — Scalar"
+                    },
+                    {
+                      "property": "og:description",
+                      "content": "Where to host an MCP server without running infrastructure: OpenAPI-to-MCP hosts, managed MCP platforms, compute and gateways compared on auth, pricing and licence, with vendor sources."
+                    },
+                    {
+                      "name": "robots",
+                      "content": "index, follow"
+                    }
+                  ]
+                }
+              },
+              "/best-api-governance-tools-2026": {
+                "type": "page",
+                "title": "Best API governance tools",
+                "filepath": "documentation/library/best-api-governance-tools-2026.md",
+                "description": "API governance tools compared by layer: OpenAPI linting and breaking-change checks in CI, API catalogs and registries, and runtime governance, with pricing, licences and vendor sources.",
+                "head": {
+                  "title": "Best API Governance Tools (2026): Linting, Registries and CI Checks — Scalar",
+                  "links": [
+                    {
+                      "rel": "canonical",
+                      "href": "https://scalar.com/library/best-api-governance-tools-2026"
+                    }
+                  ],
+                  "meta": [
+                    {
+                      "name": "description",
+                      "content": "API governance tools compared by layer: OpenAPI linting and breaking-change checks in CI, API catalogs and registries, and runtime governance, with pricing, licences and vendor sources."
+                    },
+                    {
+                      "property": "og:title",
+                      "content": "Best API Governance Tools (2026): Linting, Registries and CI Checks — Scalar"
+                    },
+                    {
+                      "property": "og:description",
+                      "content": "API governance tools compared by layer: OpenAPI linting and breaking-change checks in CI, API catalogs and registries, and runtime governance, with pricing, licences and vendor sources."
+                    },
+                    {
+                      "name": "robots",
+                      "content": "index, follow"
+                    }
+                  ]
+                }
+              },
+              "/best-api-developer-portals-2026": {
+                "type": "page",
+                "title": "Best API developer portals",
+                "filepath": "documentation/library/best-api-developer-portals-2026.md",
+                "description": "External API developer portals compared: docs-first platforms and gateway portals on try-it consoles, private partner portals, SSO, API key self-service, AI features and published pricing.",
+                "head": {
+                  "title": "Best API Developer Portals (2026): Docs Platforms and Gateway Portals — Scalar",
+                  "links": [
+                    {
+                      "rel": "canonical",
+                      "href": "https://scalar.com/library/best-api-developer-portals-2026"
+                    }
+                  ],
+                  "meta": [
+                    {
+                      "name": "description",
+                      "content": "External API developer portals compared: docs-first platforms and gateway portals on try-it consoles, private partner portals, SSO, API key self-service, AI features and published pricing."
+                    },
+                    {
+                      "property": "og:title",
+                      "content": "Best API Developer Portals (2026): Docs Platforms and Gateway Portals — Scalar"
+                    },
+                    {
+                      "property": "og:description",
+                      "content": "External API developer portals compared: docs-first platforms and gateway portals on try-it consoles, private partner portals, SSO, API key self-service, AI features and published pricing."
+                    },
+                    {
+                      "name": "robots",
+                      "content": "index, follow"
+                    }
+                  ]
+                }
               }
             },
             "icon": "phosphor/regular/books",
@@ -6611,7 +6710,7 @@
               "type": "page",
               "title": "Library",
               "filepath": "documentation/library/index.md",
-              "description": "Dated, sourced roundups of API documentation tools, SDK generators, MCP server generators and open-source API clients, plus monthly pricing reviews.",
+              "description": "Dated, sourced roundups of API documentation tools, developer portals, SDK generators, MCP server generators and hosting, API governance tools and open-source API clients, plus monthly pricing reviews.",
               "head": {
                 "title": "API Tool Roundups and Reviews (2026) — Scalar Library",
                 "links": [
@@ -6623,7 +6722,7 @@
                 "meta": [
                   {
                     "name": "description",
-                    "content": "Dated, sourced roundups of API documentation tools, SDK generators, MCP server generators and open-source API clients, plus monthly pricing reviews."
+                    "content": "Dated, sourced roundups of API documentation tools, developer portals, SDK generators, MCP server generators and hosting, API governance tools and open-source API clients, plus monthly pricing reviews."
                   },
                   {
                     "property": "og:title",
@@ -6631,7 +6730,7 @@
                   },
                   {
                     "property": "og:description",
-                    "content": "Dated, sourced roundups of API documentation tools, SDK generators, MCP server generators and open-source API clients, plus monthly pricing reviews."
+                    "content": "Dated, sourced roundups of API documentation tools, developer portals, SDK generators, MCP server generators and hosting, API governance tools and open-source API clients, plus monthly pricing reviews."
                   },
                   {
                     "name": "robots",

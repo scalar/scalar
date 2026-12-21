@@ -286,7 +286,7 @@ From $0 for open-source renderers to custom enterprise contracts. On 26 Septembe
 
 ## Related
 
-- **Learn:** [What is an API reference?](/learn/openapi/what-is-an-api-reference) · [API documentation best practices](/learn/openapi/api-documentation-best-practices)
+- **Learn:** [What is an API reference?](/learn/openapi/what-is-an-api-reference) · [API documentation best practices](/learn/openapi/api-documentation-best-practices) · [Best API developer portals (2026)](/library/best-api-developer-portals-2026)
 - **Docs:** [API reference getting started](/products/api-references/getting-started)
 - **Product:** [Scalar Docs](/products/docs) — hosted API docs from your OpenAPI document, with an open-source reference you can also self-host
 
