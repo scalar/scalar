@@ -91,6 +91,32 @@ type PresetId = keyof typeof presets
 const presetIds = Object.keys(presets) as PresetId[]
 
 describe('preset-contrast', () => {
+  it('keeps the default muted text and method labels readable', async () => {
+    const { light, dark } = await loadCssVariables(presets.default.theme)
+    const lightText = [
+      '--scalar-color-3',
+      '--scalar-color-accent',
+      '--scalar-color-blue',
+      '--scalar-color-green',
+      '--scalar-color-orange',
+      '--scalar-color-red',
+      '--scalar-color-yellow',
+    ]
+
+    for (const color of lightText) {
+      const page = parse(light['--scalar-background-1']!).channels
+      const raised = parse(light['--scalar-background-2']!).channels
+
+      expect(contrast(parse(light[color]!).channels, page), color).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(parse(light[color]!).channels, raised), color).toBeGreaterThanOrEqual(4.5)
+    }
+
+    const raisedDark = parse(dark['--scalar-background-3']!).channels
+    for (const color of ['--scalar-color-3', '--scalar-color-red']) {
+      expect(contrast(parse(dark[color]!).channels, raisedDark), color).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it.each(presetIds)('%s keeps body text at 4.5:1 or better on its own surfaces', async (id) => {
     const variables = await loadCssVariables(presets[id].theme)
 
