@@ -161,15 +161,31 @@ function createOAuth2Config(auth?: Auth): SecurityConfig {
   return {
     scheme: {
       type: 'oauth2',
-      flows: {
-        authorizationCode: {
-          authorizationUrl: authUrl,
-          tokenUrl,
-          scopes,
-        },
-      },
+      flows: createOAuth2Flows(attrMap.get('grant_type'), authUrl, tokenUrl, scopes),
     },
     requirement: { [AUTH_SCHEMES.OAUTH2]: Object.keys(scopes) },
+  }
+}
+
+/**
+ * Maps the Postman `grant_type` attribute to the matching OAuth Flows Object entry.
+ * Postman omits the attribute for its default grant, authorization code, and PKCE uses the same flow.
+ */
+const createOAuth2Flows = (
+  grantType: string | undefined,
+  authorizationUrl: string,
+  tokenUrl: string,
+  scopes: Record<string, string>,
+): OpenAPIV3_1.OAuthFlows => {
+  switch (grantType) {
+    case 'implicit':
+      return { implicit: { authorizationUrl, scopes } }
+    case 'password_credentials':
+      return { password: { tokenUrl, scopes } }
+    case 'client_credentials':
+      return { clientCredentials: { tokenUrl, scopes } }
+    default:
+      return { authorizationCode: { authorizationUrl, tokenUrl, scopes } }
   }
 }
 
