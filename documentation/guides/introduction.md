@@ -13,39 +13,23 @@ From an agent's first read of your docs to its millionth production call, Scalar
 
 </div>
 <div class="hl-trusted" data-md-exclude>
-  <div class="lp-trusted">
-    <div class="lp-trusted-viewport" role="img" aria-label="Trusted by Thomson Reuters, Maersk, Tailscale, Supabase, Fly.io, Clerk, Bobcat and PAR Technology">
-    <div class="lp-trusted-track">
-      <div class="lp-trusted-item lp-trusted-item-tr"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tr.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-maersk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tailscale.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-supabase.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-flyio.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-clerk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-bobcat.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-partech.svg"></scalar-icon></div>
-    </div>
-    <div class="lp-trusted-track" aria-hidden="true">
-      <div class="lp-trusted-item lp-trusted-item-tr"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tr.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-maersk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tailscale.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-supabase.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-flyio.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-clerk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-bobcat.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-partech.svg"></scalar-icon></div>
-    </div>
-    <div class="lp-trusted-track" aria-hidden="true">
-      <div class="lp-trusted-item lp-trusted-item-tr"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tr.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-maersk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-tailscale.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-supabase.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-flyio.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-clerk.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-bobcat.svg"></scalar-icon></div>
-      <div class="lp-trusted-item"><scalar-icon class="lp-trusted-logo" src="../assets/remote/logo-partech.svg"></scalar-icon></div>
-    </div>
-    </div>
+  <div class="hl-logos" role="img" aria-label="Trusted by Thomson Reuters, Maersk, Tailscale, Supabase, Fly.io, Clerk, Bobcat, PAR Technology, Lufthansa, Zoom, Warp, Lithic, Dedalus Labs, Airwallex, Profound and Later">
+    <div class="hl-logo hl-logo-tr"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-tr.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-maersk"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-maersk.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-tailscale"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-tailscale.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-supabase"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-supabase.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-flyio"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-flyio.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-clerk"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-clerk.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-bobcat"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-bobcat.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-par"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-partech.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lufthansa"><scalar-icon class="hl-logo-mark" src="../assets/logos/lufthansa.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-zoom"><scalar-icon class="hl-logo-mark" src="../assets/logos/zoom.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-warp"><scalar-icon class="hl-logo-mark" src="../assets/logos/warp.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lithic"><scalar-icon class="hl-logo-mark" src="../assets/remote/logo-lithic.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-dedalus"><scalar-icon class="hl-logo-mark" src="../assets/logos/dedalus.svg"></scalar-icon><span class="hl-logo-name">Dedalus Labs</span></div>
+    <div class="hl-logo hl-logo-airwallex"><scalar-icon class="hl-logo-mark" src="../assets/logos/airwallex.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-profound"><scalar-icon class="hl-logo-mark" src="../assets/logos/profound.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-later"><scalar-icon class="hl-logo-mark" src="../assets/logos/later.svg"></scalar-icon></div>
   </div>
 </div>
 </section>
@@ -353,7 +337,7 @@ The interface is still the product. It has moved to your API, where its newest u
     /* How far the meadow's canvas reaches below the words. headless-hero.js lays the land up from the canvas's foot:
        its meadow's deepest foot is 1.3 rooms of 256px under its top line and stands 19px above the canvas's foot.
        The top line sat 14px under the buttons when the land was first drawn; it rises 40px from there, so the land
-       sits a little above where it was and the logos stay on a 1512 by 820 screen. */
+       sits a little above where it was and the logo grid starts on a 1512 by 820 screen. */
     --hl-land: calc(1.3 * 256px + 19px + 14px - 40px);
     /* the room under the logos, as under the home page's: 24px, and 40px from 1100px down, where its sections'
        padding takes over */
@@ -361,7 +345,7 @@ The interface is still the product. It has moved to your API, where its newest u
     position: relative;
     display: grid;
     grid-template-rows: 1fr auto;
-    /* one column the width of the box: the slider's track is far wider */
+    /* one column the width of the box: the logo row is wider */
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     min-height: var(--hl-box);
@@ -565,10 +549,10 @@ The interface is still the product. It has moved to your API, where its newest u
     scale: 1;
   }
 
-  /* The home page's customer logo slider, as wide as it is there: the home page's 960px column and up to 76px past
+  /* The home page's customer logo row, as wide as it is there: the home page's 960px column and up to 76px past
      it, kept 32px clear of the window's edge (its .lp), its column alone from 1100px down, and 30px in from each
      edge once the sidebar goes at 1000px. Here it is centred under the copy, so it runs past this page's narrower
-     column on both sides, and it is never narrower than that column. */
+     column on both sides, and it is never narrower than that column. The cells in it size themselves by its width. */
   .hl-trusted {
     --hl-trusted-page: calc(100dvw - var(--scalar-sidebar-width, 0px));
     --hl-trusted-column: min(960px, var(--hl-trusted-page) - 100px);
@@ -581,65 +565,132 @@ The interface is still the product. It has moved to your API, where its newest u
     z-index: 2;
     width: var(--hl-trusted-width);
     margin: 0 calc((100% - var(--hl-trusted-width)) / 2);
+    container: hl-trusted / inline-size;
   }
-  /* Customer logos as one endless row. The track holds three copies of the list and slides exactly one copy's
-     width, so the loop has no seam; the spacing is padding on each item rather than a flex gap for the same reason.
-     Three copies rather than two because one copy is narrower than the full-width column on tablet widths, and the
-     copies behind the first have to cover the viewport right up to the end of the cycle. The edges fade out so logos
-     never look cut off. landing.js (initTrustedWalls) stops the animation while the row is off screen. */
-  .lp-trusted {
-    --lp-trusted-speed: 36s;
+  /* Customer logos in a grid of equal cells, laid out as cursor.com lays out its wall of mini cards but with no card
+     drawn round them, and always in two rows: all sixteen, eight to a row, or the first eight in rows of four where
+     eight to a row would squeeze the logos. */
+  .hl-logos {
+    --hl-logos-gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--hl-logos-gap);
     padding-top: 28px;
   }
-  .lp-trusted-viewport {
-    display: flex;
-    overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
-  }
-  .lp-trusted-track {
-    flex: none;
+  .hl-logo {
+    /* the logo in it is sized by the cell's width */
+    container-type: inline-size;
     display: flex;
     align-items: center;
-    width: max-content;
-    animation: lp-trusted-slide var(--lp-trusted-speed) linear infinite;
-  }
-  /* Only real pointers pause it: a tap leaves :hover stuck on touch screens */
-  @media (hover: hover) {
-    .lp-trusted-viewport:hover .lp-trusted-track {
-      animation-play-state: paused;
-    }
-  }
-  .lp-trusted.is-off .lp-trusted-track {
-    animation-play-state: paused;
-  }
-  @keyframes lp-trusted-slide {
-    to {
-      transform: translateX(-100%);
-    }
-  }
-  .lp-trusted-item {
-    display: flex;
-    align-items: center;
-    height: 28px;
-    padding-right: 44px;
+    justify-content: center;
+    /* in rows of four, wider than they are tall: 60px tall on a phone, 94px at most */
+    height: clamp(60px, (100cqi - 3 * var(--hl-logos-gap)) / 4 * 0.58, 94px);
+    padding-inline: 7.5px;
     color: var(--scalar-color-1);
   }
-  .lp-trusted-item .lp-trusted-logo {
-    display: block;
-    width: auto;
-    height: 20px;
-    max-width: none;
+  /* the second eight only come in where there is room for rows of eight */
+  .hl-logo:nth-child(n + 9) {
+    display: none;
   }
-  /* stacked lockup, see styles.css for the logo wall version of this */
-  .lp-trusted-item-tr .lp-trusted-logo {
-    height: 28px;
+  @container hl-trusted (min-width: 830px) {
+    .hl-logos {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    /* in rows of eight, 100px tall in the 119.75px cells of a 1440px window, and shorter as the rows narrow */
+    .hl-logo {
+      height: min(100px, (100cqi - 7 * var(--hl-logos-gap)) / 8 / 1.1975);
+    }
+    .hl-logo:nth-child(n + 9) {
+      display: flex;
+    }
+  }
+  /* on a phone, a little less room round the logos, so they stay big enough to read */
+  @container hl-trusted (max-width: 479px) {
+    .hl-logos {
+      --hl-logos-gap: 8px;
+    }
+    .hl-logo {
+      padding-inline: 5px;
+    }
+  }
+  /* The logos are not all one height: each is set by eye so that all sixteen carry about the same weight in the
+     cells of a 1440px window, as cursor.com balances its own wall, where the lettering of each logo comes out at
+     about one size. A heavy mark (PAR's solid letters, Maersk's square) is drawn a little smaller, and a light or
+     stacked one (the Thomson Reuters lockup, the Fly.io balloon, Later's word over its shadow) a little bigger. In
+     a narrower cell every logo scales down by the same amount, so the balance holds: 100.3px is the widest of them
+     (Supabase) at full size, and the scale keeps it inside the cell's padding. A wider cell leaves them at full
+     size. */
+  .hl-logo .hl-logo-mark {
+    display: block;
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    height: min(var(--hl-logo-h) * 1px, var(--hl-logo-h) * 100cqi / 100.3);
+  }
+  .hl-logo-tr {
+    --hl-logo-h: 27.5;
+  }
+  .hl-logo-maersk {
+    --hl-logo-h: 19.5;
+  }
+  .hl-logo-tailscale {
+    --hl-logo-h: 16.5;
+  }
+  .hl-logo-supabase {
+    --hl-logo-h: 19.5;
+  }
+  .hl-logo-flyio {
+    --hl-logo-h: 24.5;
+  }
+  .hl-logo-clerk {
+    --hl-logo-h: 19;
+  }
+  .hl-logo-bobcat {
+    --hl-logo-h: 19.5;
+  }
+  .hl-logo-par {
+    --hl-logo-h: 17;
+  }
+  .hl-logo-lufthansa {
+    --hl-logo-h: 16;
+  }
+  .hl-logo-zoom {
+    --hl-logo-h: 12.5;
+  }
+  .hl-logo-warp {
+    --hl-logo-h: 19;
+  }
+  .hl-logo-lithic {
+    --hl-logo-h: 11.5;
+  }
+  .hl-logo-dedalus {
+    --hl-logo-h: 18;
+  }
+  .hl-logo-airwallex {
+    --hl-logo-h: 12.5;
+  }
+  .hl-logo-profound {
+    --hl-logo-h: 15;
+  }
+  .hl-logo-later {
+    --hl-logo-h: 19.5;
   }
   /* Clerk's upper arc fades like it does on the logo wall */
-  .lp-trusted-item svg[viewBox="0 0 441 128"] path:last-of-type {
+  .hl-logo svg[viewBox="0 0 441 128"] path:last-of-type {
     opacity: 0.4;
   }
-  /* Knockouts inside the Maersk and Fly.io marks (the star and the balloon face) are drawn in the page background
-     colour */
+  /* Dedalus Labs has no wordmark of its own, so its mark stands with its name beside it, as on the customers page,
+     and the name scales with the logos. The pair is a little wider than Supabase and runs into its cell's padding,
+     where nothing is drawn. */
+  .hl-logo-name {
+    margin-left: min(5px, 5 * 100cqi / 100.3);
+    font-size: min(14px, 14 * 100cqi / 100.3);
+    font-weight: var(--scalar-bold);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  /* Knockouts inside the Maersk and Fly.io marks (the star and the balloon face) are drawn in the colour of the
+     page under them, so they read as holes through the mark */
   .ign-logo__fill {
     fill: var(--scalar-color-1);
   }
@@ -649,15 +700,6 @@ The interface is still the product. It has moved to your API, where its newest u
   @media screen and (max-width: 1100px) {
     .hl-trusted {
       --hl-trusted-width: max(100%, var(--hl-trusted-column));
-    }
-    .lp-trusted-item {
-      padding-right: 36px;
-    }
-    .lp-trusted-item .lp-trusted-logo {
-      height: 18px;
-    }
-    .lp-trusted-item-tr .lp-trusted-logo {
-      height: 24px;
     }
   }
 
@@ -690,31 +732,6 @@ The interface is still the product. It has moved to your API, where its newest u
     }
     .lp-onboard.is-copied .lp-onboard-done {
       animation: none;
-    }
-    /* Without motion, lay the logos out in rows so every one is visible. The row is centred under the copy here,
-       so its still rows are too, with each gap split either side of a logo rather than all after it. */
-    .lp-trusted-viewport {
-      mask-image: none;
-    }
-    .lp-trusted-track {
-      animation: none;
-      flex: auto;
-      min-width: 0;
-      flex-wrap: wrap;
-      justify-content: center;
-      row-gap: 12px;
-      width: auto;
-    }
-    .lp-trusted-track[aria-hidden] {
-      display: none;
-    }
-    .lp-trusted-item {
-      padding-inline: 22px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) and (max-width: 1100px) {
-    .lp-trusted-item {
-      padding-inline: 18px;
     }
   }
 
