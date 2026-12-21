@@ -1,0 +1,7 @@
+# client.scalar.com is an app, so only its home page belongs in search.
+# Every other route is app state that the client-side router rewrites,
+# which search consoles report as redirected pages.
+# `/$` matches the bare home page only, so `/?url=...` links stay blocked.
+User-agent: *
+Allow: /$
+Disallow: /
