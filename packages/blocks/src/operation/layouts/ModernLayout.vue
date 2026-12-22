@@ -167,6 +167,7 @@ const hasWebhookPayload = (): boolean => {
         jsonSchemaDialect: document?.jsonSchemaDialect,
         multipartNaming: options.multipartNaming,
         defaultDisabledParameters: true,
+        isWebhook: true,
       }).postData?.text,
     )
   } catch {
