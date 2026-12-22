@@ -2428,6 +2428,43 @@ describe('parameter styles', () => {
 
       expect(result.url).toEqual('/api/users/scalarUser')
     })
+
+    it('should percent-encode reserved characters in the example value', () => {
+      const result = runProcessParameters({
+        harRequest: createHarRequest('/api/files/{name}'),
+        parameters: [
+          {
+            name: 'name',
+            in: 'path',
+            schema: coerceValue(SchemaObjectSchema, {
+              type: 'string',
+              examples: ['report 2026/q1.pdf'],
+            }),
+          },
+        ],
+      })
+
+      expect(result.url).toEqual('/api/files/report%202026%2Fq1.pdf')
+    })
+
+    it('should percent-encode array items but keep the comma delimiter', () => {
+      const result = runProcessParameters({
+        harRequest: createHarRequest('/api/files/{names}'),
+        parameters: [
+          {
+            name: 'names',
+            in: 'path',
+            example: ['a b', 'x%y&z'],
+            schema: coerceValue(SchemaObjectSchema, {
+              type: 'array',
+              items: { type: 'string' },
+            }),
+          },
+        ],
+      })
+
+      expect(result.url).toEqual('/api/files/a%20b,x%25y%26z')
+    })
   })
 
   describe('content-based parameters', () => {
