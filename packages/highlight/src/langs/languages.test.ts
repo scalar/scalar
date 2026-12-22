@@ -721,6 +721,12 @@ describe('other languages', () => {
     },
   )
 
+  it('bash: closes a backtick substitution after a declaration with an empty value', () => {
+    const code = 'x="`export A=`" y=`z` w=1\necho "z" B=2'
+    assertHas(code, 'bash', 'echo', 'function.builtin')
+    assertHas(code, 'bash', 'B=2', 'string')
+  })
+
   it('bash: keeps an assignment inside an array value as a string', () => {
     assertHas('local args=(build --build-arg VERSION=1)', 'bash', 'VERSION=1', 'string')
     assertHas('local args=(\n  -e VERSION=1\n) region=eu', 'bash', 'VERSION=1', 'string')

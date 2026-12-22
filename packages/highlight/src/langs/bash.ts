@@ -132,9 +132,10 @@ const bash: Grammar = {
      */
     declaration: {
       rules: [
-        // A backtick right after `=` opens a value when another one closes it.
-        // Any other ends the substitution that holds this declaration.
-        { match: '`(?<==`)(?=[^`]{0,512}`)', scope: 'string', push: 'backtick' },
+        // A backtick right after `=` opens a value when a command follows and
+        // another backtick closes it. Any other ends the substitution that
+        // holds this declaration, as in "`export A=`".
+        { match: '`(?<==`)(?=[^`\\s;|&)"\'][^`]{0,512}`)', scope: 'string', push: 'backtick' },
         { match: '(?=[\\r\\n;|&)`])', pop: true },
         ARRAY_START,
         { match: `[A-Za-z_](?<=${SHELL_WORD_START}[A-Za-z_])\\w*(?==)`, scope: 'variable' },
