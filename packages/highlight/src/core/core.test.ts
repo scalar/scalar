@@ -427,6 +427,20 @@ describe('registry', () => {
     expect(resolveGrammar(tiny).name).toBe('tiny')
   })
 
+  it('compiles a grammar passed as an object once', () => {
+    const grammar: Grammar = { ...tiny }
+    const compiled = resolveGrammar(grammar)
+    expect(resolveGrammar(grammar)).toBe(compiled)
+    expect(resolveGrammar({ ...tiny })).not.toBe(compiled)
+  })
+
+  it('shares the compiled form between a grammar and its registered name', () => {
+    const grammar: Grammar = { ...tiny, name: 'shared-compile', aliases: [] }
+    const compiled = resolveGrammar(grammar)
+    registerLanguage(grammar)
+    expect(resolveGrammar('shared-compile')).toBe(compiled)
+  })
+
   it('re-registering replaces the grammar under its aliases too', () => {
     const first: Grammar = {
       name: 'swap',

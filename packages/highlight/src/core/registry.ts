@@ -11,6 +11,25 @@ import type { CompiledGrammar, Grammar } from './types'
 const sources = new Map<string, Grammar>()
 const cache = new Map<string, CompiledGrammar>()
 
+/**
+ * Compiled forms of grammars passed as objects. Compiling costs far more than
+ * highlighting a snippet, so `highlight(code, grammar)` should only pay for it
+ * once. Weak keys let a grammar built on the fly be collected with its
+ * compiled form.
+ */
+const compiledByGrammar = new WeakMap<Grammar, CompiledGrammar>()
+
+/** Compiles a grammar on first use. Later calls reuse the result. */
+const compileOnce = (grammar: Grammar): CompiledGrammar => {
+  const hit = compiledByGrammar.get(grammar)
+  if (hit) {
+    return hit
+  }
+  const built = compile(grammar)
+  compiledByGrammar.set(grammar, built)
+  return built
+}
+
 export const registerLanguage = (...grammars: Grammar[]): void => {
   for (const grammar of grammars) {
     const name = grammar.name.toLowerCase()
@@ -72,7 +91,7 @@ export const getLanguage = (name: string): CompiledGrammar | undefined => {
     return undefined
   }
 
-  const built = compile(grammar)
+  const built = compileOnce(grammar)
   // Cache under every alias so repeat lookups skip the alias hop.
   for (const alias of [grammar.name, ...(grammar.aliases ?? [])]) {
     cache.set(alias.toLowerCase(), built)
@@ -84,10 +103,13 @@ export const getLanguage = (name: string): CompiledGrammar | undefined => {
  * Accepts a registered language name, a grammar, or an already-compiled
  * grammar. Throws on an unknown name — silently rendering unhighlighted code
  * hides typos in a `lang` prop for a long time.
+ *
+ * A grammar is compiled the first time it is used, so changing the object after
+ * that has no effect. Pass a new object, or call `compile` directly, instead.
  */
 export const resolveGrammar = (lang: string | Grammar | CompiledGrammar): CompiledGrammar => {
   if (typeof lang !== 'string') {
-    return isCompiled(lang) ? lang : compile(lang)
+    return isCompiled(lang) ? lang : compileOnce(lang)
   }
   const found = getLanguage(lang)
   if (found) {
