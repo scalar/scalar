@@ -372,6 +372,23 @@ describe('ModernLayout', () => {
     expect(addressOf(wrapper.get('[data-scalar-request-bar]').element)).toMatch(/^put\s*\/widgets\/\{widgetId\}$/i)
   })
 
+  it('hides the Test Request button when x-scalar-hide-try-it is set on the operation', () => {
+    const wrapper = mountLayout({
+      operation: { ...operation, 'x-scalar-hide-try-it': true },
+    })
+
+    expect(testRequestButtons(wrapper.element).length).toBe(0)
+    expect(addressOf(wrapper.get('[data-scalar-request-bar]').element)).toMatch(/^put\s*\/widgets\/\{widgetId\}$/i)
+  })
+
+  it('shows the Test Request button when x-scalar-hide-try-it is false', () => {
+    const wrapper = mountLayout({
+      operation: { ...operation, 'x-scalar-hide-try-it': false },
+    })
+
+    expect(testRequestButtons(wrapper.element).length).toBe(1)
+  })
+
   it('shows the request bar and its Test Request button for a webhook', () => {
     const wrapper = mountLayout({ id: 'widget-updated', isWebhook: true, method: 'post', path: 'widget.updated' })
 
