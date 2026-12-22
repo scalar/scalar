@@ -714,6 +714,25 @@ describe('other languages', () => {
     assertHas(code, 'bash', 'MODE', 'variable')
   })
 
+  it.each(['local a=(x y) region=eu', 'local a=`pwd` region=eu', 'export A=1 \\\n  region=eu'])(
+    'bash: scopes a name after another value in %j',
+    (code) => {
+      assertHas(code, 'bash', 'region', 'variable')
+    },
+  )
+
+  it('bash: keeps an assignment inside an array value as a string', () => {
+    assertHas('local args=(build --build-arg VERSION=1)', 'bash', 'VERSION=1', 'string')
+    assertHas('local args=(\n  -e VERSION=1\n) region=eu', 'bash', 'VERSION=1', 'string')
+    assertHas('local args=(\n  -e VERSION=1\n) region=eu', 'bash', 'region', 'variable')
+  })
+
+  it('bash: reads a comment right after an array value', () => {
+    const code = 'local a=(x)# note\necho B=2'
+    assertHas(code, 'bash', '# note', 'comment')
+    assertHas(code, 'bash', 'B=2', 'string')
+  })
+
   it.each([
     'export A=1; echo B=2',
     'export A=1 && echo B=2',
@@ -731,6 +750,8 @@ describe('other languages', () => {
     ['if ! grep -q "$a" file; then', '!'],
     ['[ "$a" != "$b" ]', '!='],
     ['[[ $tag =~ ^v[0-9]+ ]]', '=~'],
+    ['[ "$a" !=\\\n "$b" ]', '!='],
+    ['[[ $a !=', '!='],
   ])('bash: scopes the operator in %s', (code, operator) => {
     assertHas(code, 'bash', operator, 'operator')
   })

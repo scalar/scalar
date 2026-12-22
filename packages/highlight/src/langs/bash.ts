@@ -1,5 +1,5 @@
 import type { Grammar, StateRule } from '../core/types'
-import { SHELL_SPLICES, SHELL_WORD_START, shellContinuation, shellEscape } from './shared/shell'
+import { SHELL_LINE_SPLICE, SHELL_SPLICES, SHELL_WORD_START, shellContinuation, shellEscape } from './shared/shell'
 
 /**
  * Bash, sh and zsh.
@@ -20,6 +20,9 @@ const BEFORE_COMMAND =
   '(?:^(?<!\\\\\\r?\\n)(?:[ \\t]*\\$(?=[ \\t]))?|[|&;(`{]|\\$\\(|\\b(?:then|do|else|elif|sudo|time|exec|xargs|nohup|env)\\b|!)'
 
 const heredocExpansions: StateRule[] = [shellContinuation, { match: '\\\\[\\\\$`]' }, { include: 'quoted-expansion' }]
+
+/** Leaves `(#` to the root rule that reads what follows as a comment. */
+const ARRAY_START: StateRule = { match: `\\((?!${SHELL_SPLICES}#)`, scope: 'punctuation.bracket', push: 'array' }
 
 const bash: Grammar = {
   name: 'bash',
@@ -97,9 +100,9 @@ const bash: Grammar = {
 
         { match: '\\b\\d+\\b', scope: 'number' },
         // `!`, `!=` and `=~` are operators only as whole words. They come before
-        // the argument rule, which would otherwise read them as strings. The
-        // lookbehind comes last for the same reason as in the command rule above.
-        { match: `(?:!=?|=~)(?<=${SHELL_WORD_START}(?:!=?|=~))(?=\\s)`, scope: 'operator' },
+        // the argument rule, which would otherwise read `!`, `!=` and the `~` of
+        // `=~` as strings. The lookbehind comes last for the same reason as in the command rule above.
+        { match: `(?:!=?|=~)(?<=${SHELL_WORD_START}(?:!=?|=~))(?=\\s|${SHELL_LINE_SPLICE}|$)`, scope: 'operator' },
         // An unquoted argument is a string to the shell, and themes colour it
         // like one. Command names, keywords and flags start at the same place
         // and come first.
@@ -129,8 +132,22 @@ const bash: Grammar = {
      */
     declaration: {
       rules: [
+        // A backtick right after `=` opens a value when another one closes it.
+        // Any other ends the substitution that holds this declaration.
+        { match: '`(?<==`)(?=[^`]{0,512}`)', scope: 'string', push: 'backtick' },
         { match: '(?=[\\r\\n;|&)`])', pop: true },
+        ARRAY_START,
         { match: `[A-Za-z_](?<=${SHELL_WORD_START}[A-Za-z_])\\w*(?==)`, scope: 'variable' },
+        { include: 'root' },
+      ],
+    },
+
+    /** An array value. `A=1` in `local args=(-e A=1)` is an element, not a name being set. */
+    array: {
+      rules: [
+        { match: `\\)(?=${SHELL_SPLICES}#)`, scope: 'punctuation.bracket', set: 'comment' },
+        { match: '\\)', scope: 'punctuation.bracket', pop: true },
+        ARRAY_START,
         { include: 'root' },
       ],
     },
