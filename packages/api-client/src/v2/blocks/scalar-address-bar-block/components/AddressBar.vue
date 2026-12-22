@@ -549,41 +549,41 @@ defineExpose({
         data-addressbar-part="url"
         dir="ltr">
         <div class="flex h-full min-w-max items-center">
-        <!-- Servers -->
-        <ServerDropdown
-          v-if="servers.length"
-          :layout="isWebhook ? 'modal' : layout"
-          :meta="serverMeta"
-          :server="server"
-          :servers="servers"
-          :target="id"
-          @update:open="(value) => (isServerDropdownOpen = value)"
-          @update:selectedServer="handleServerSelect"
-          @update:servers="navigateToServersPage"
-          @update:variable="handleServerVariable" />
+          <!-- Servers -->
+          <ServerDropdown
+            v-if="servers.length"
+            :layout="isWebhook ? 'modal' : layout"
+            :meta="serverMeta"
+            :server="server"
+            :servers="servers"
+            :target="id"
+            @update:open="(value) => (isServerDropdownOpen = value)"
+            @update:selectedServer="handleServerSelect"
+            @update:servers="navigateToServersPage"
+            @update:variable="handleServerVariable" />
 
-        <!-- Path + URL + env vars -->
-        <CodeInput
-          ref="addressBarRef"
-          alwaysEmitChange
-          :aria-label="translate('apiClient.addressBar.path')"
-          class="ml-1 min-w-fit pl-px outline-none"
-          disableCloseBrackets
-          :disabled="layout === 'modal' && !isWebhook"
-          disableEnter
-          disableTabIndent
-          :emitOnBlur="false"
-          :environment="environment"
-          :extensions="[addressBarScrollMargins]"
-          importCurl
-          :layout="layout"
-          :modelValue="path"
-          :placeholder="pathPlaceholder"
-          server
-          @blur="handlePathBlur"
-          @keydown.delete="handlePathBackspace"
-          @keydown.tab="tabbedOut = true"
-          @submit="handlePathSubmit" />
+          <!-- Path + URL + env vars -->
+          <CodeInput
+            ref="addressBarRef"
+            alwaysEmitChange
+            :aria-label="translate('apiClient.addressBar.path')"
+            class="ml-1 min-w-fit pl-px outline-none"
+            disableCloseBrackets
+            :disabled="layout === 'modal' && !isWebhook"
+            disableEnter
+            disableTabIndent
+            :emitOnBlur="false"
+            :environment="environment"
+            :extensions="[addressBarScrollMargins]"
+            importCurl
+            :layout="layout"
+            :modelValue="path"
+            :placeholder="pathPlaceholder"
+            server
+            @blur="handlePathBlur"
+            @keydown.delete="handlePathBackspace"
+            @keydown.tab="tabbedOut = true"
+            @submit="handlePathSubmit" />
         </div>
       </div>
 
