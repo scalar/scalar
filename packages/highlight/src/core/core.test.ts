@@ -427,6 +427,15 @@ describe('registry', () => {
     expect(resolveGrammar(tiny).name).toBe('tiny')
   })
 
+  it('keeps an alias with its new owner after the previous owner is used', () => {
+    const first: Grammar = { ...tiny, name: 'alias-first', aliases: ['alias-shared'] }
+    const second: Grammar = { ...tiny, name: 'alias-second', aliases: ['alias-shared'] }
+    registerLanguage(first)
+    registerLanguage(second)
+    resolveGrammar('alias-first')
+    expect(resolveGrammar('alias-shared').name).toBe('alias-second')
+  })
+
   it('compiles a grammar passed as an object once', () => {
     const grammar: Grammar = { ...tiny }
     const compiled = resolveGrammar(grammar)
