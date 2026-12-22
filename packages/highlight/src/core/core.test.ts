@@ -463,8 +463,8 @@ describe('registry', () => {
     }
 
     registerLanguage(first)
-    // Warm the cache under both names before replacing, then read the alias
-    // first: evicting only the canonical name would leave this one stale.
+    // Use the first grammar before replacing it, then read the alias first:
+    // retiring only the canonical name would leave it on the old grammar.
     resolveGrammar('swap')
     registerLanguage(second)
     expect(highlight('a', resolveGrammar('sw'))).toMatch(/shl-n/)
