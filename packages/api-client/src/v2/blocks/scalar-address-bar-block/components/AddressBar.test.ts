@@ -1070,6 +1070,18 @@ describe('AddressBar', () => {
     /** The reference opens the client as a modal, so that is the layout the parts matter in. */
     const mountInModal = () => mountWithProps({ layout: 'modal', method: 'get', path: '/pets/{petId}' })
 
+    it('url part contains a min-w-max inner wrapper so server URL and path scroll as one row', () => {
+      const { wrapper } = mountInModal()
+      const urlPart = wrapper.find('[data-addressbar-part="url"]')
+      // The outer div must not be a flex container — flex is on the inner wrapper
+      // so overflow-x can scroll the full server URL + path without constraining either.
+      expect(urlPart.classes()).not.toContain('flex')
+      const inner = urlPart.find('.min-w-max')
+      expect(inner.exists()).toBe(true)
+      expect(inner.classes()).toContain('flex')
+      wrapper.unmount()
+    })
+
     it.each(['bar', 'method', 'url'])('marks exactly one %s part', (part) => {
       const { wrapper } = mountInModal()
 

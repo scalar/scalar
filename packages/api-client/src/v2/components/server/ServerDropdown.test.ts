@@ -147,4 +147,51 @@ describe('ServerDropdown', () => {
     const updateBtn = wrapper.findAll('button').find((b) => b.text().includes('Update Servers'))
     expect(updateBtn).toBeUndefined()
   })
+
+  it('caps the trigger button width so a long domain URL does not push the path input off screen', () => {
+    const wrapper = makeWrapper({
+      server: { url: 'https://very-long-domain-name.availity.com/availity/v1/some-long-base-path' },
+      servers: [{ url: 'https://very-long-domain-name.availity.com/availity/v1/some-long-base-path' }],
+    })
+    const button = wrapper.find('button')
+    expect(button.classes()).toContain('max-w-[40%]')
+  })
+
+  it('wraps the server label in a truncate span so overflow is clipped with an ellipsis', () => {
+    const wrapper = makeWrapper({
+      server: { url: 'https://very-long-domain-name.availity.com/availity/v1/some-long-base-path' },
+      servers: [{ url: 'https://very-long-domain-name.availity.com/availity/v1/some-long-base-path' }],
+    })
+    const truncateSpan = wrapper.find('span.truncate')
+    expect(truncateSpan.exists()).toBe(true)
+    expect(truncateSpan.text()).toContain('https://very-long-domain-name.availity.com')
+  })
+
+  it('does not render a truncate span when no server is selected (plus icon state)', () => {
+    const wrapper = makeWrapper({ server: null })
+    const truncateSpan = wrapper.find('span.truncate')
+    expect(truncateSpan.exists()).toBe(false)
+  })
+
+  it('truncates the label for a named server with a long URL', () => {
+    const wrapper = makeWrapper({
+      server: { name: 'Production', url: 'https://very-long-domain-name.availity.com/availity/v1' },
+      servers: [{ name: 'Production', url: 'https://very-long-domain-name.availity.com/availity/v1' }],
+    })
+    // Named server with variables shows "name — url" format — still needs truncation
+    const truncateSpan = wrapper.find('span.truncate')
+    expect(truncateSpan.exists()).toBe(true)
+  })
+
+  it('renders the full URL in the truncate span so screen readers and tooltips can access it', () => {
+    const longUrl = 'https://very-long-domain-name.availity.com/availity/v1/some-long-base-path'
+    const wrapper = makeWrapper({
+      server: { url: longUrl },
+      servers: [{ url: longUrl }],
+    })
+    const truncateSpan = wrapper.find('span.truncate')
+    // The full URL must be in the DOM even though it is visually clipped,
+    // so assistive technology and copy-on-hover can still access it.
+    expect(truncateSpan.text()).toBe(longUrl)
+  })
 })
