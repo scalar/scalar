@@ -427,6 +427,29 @@ describe('registry', () => {
     expect(resolveGrammar(tiny).name).toBe('tiny')
   })
 
+  it('keeps an alias with its new owner after the previous owner is used', () => {
+    const first: Grammar = { ...tiny, name: 'alias-first', aliases: ['alias-shared'] }
+    const second: Grammar = { ...tiny, name: 'alias-second', aliases: ['alias-shared'] }
+    registerLanguage(first)
+    registerLanguage(second)
+    resolveGrammar('alias-first')
+    expect(resolveGrammar('alias-shared').name).toBe('alias-second')
+  })
+
+  it('compiles a grammar passed as an object once', () => {
+    const grammar: Grammar = { ...tiny }
+    const compiled = resolveGrammar(grammar)
+    expect(resolveGrammar(grammar)).toBe(compiled)
+    expect(resolveGrammar({ ...tiny })).not.toBe(compiled)
+  })
+
+  it('shares the compiled form between a grammar and its registered name', () => {
+    const grammar: Grammar = { ...tiny, name: 'shared-compile', aliases: [] }
+    const compiled = resolveGrammar(grammar)
+    registerLanguage(grammar)
+    expect(resolveGrammar('shared-compile')).toBe(compiled)
+  })
+
   it('re-registering replaces the grammar under its aliases too', () => {
     const first: Grammar = {
       name: 'swap',
@@ -440,8 +463,8 @@ describe('registry', () => {
     }
 
     registerLanguage(first)
-    // Warm the cache under both names before replacing, then read the alias
-    // first: evicting only the canonical name would leave this one stale.
+    // Use the first grammar before replacing it, then read the alias first:
+    // retiring only the canonical name would leave it on the old grammar.
     resolveGrammar('swap')
     registerLanguage(second)
     expect(highlight('a', resolveGrammar('sw'))).toMatch(/shl-n/)

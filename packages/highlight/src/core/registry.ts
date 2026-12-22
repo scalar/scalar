@@ -9,25 +9,40 @@ import type { CompiledGrammar, Grammar } from './types'
  * the one.
  */
 const sources = new Map<string, Grammar>()
-const cache = new Map<string, CompiledGrammar>()
 
+/**
+ * Compiled forms, keyed by the grammar object. Compiling costs far more than
+ * highlighting a snippet, so each grammar pays for it once, whether it is
+ * passed directly or looked up by name. Weak keys let a grammar built on the
+ * fly be collected with its compiled form.
+ */
+const compiledByGrammar = new WeakMap<Grammar, CompiledGrammar>()
+
+/** Compiles a grammar on first use. Later calls reuse the result. */
+const compileOnce = (grammar: Grammar): CompiledGrammar => {
+  const hit = compiledByGrammar.get(grammar)
+  if (hit) {
+    return hit
+  }
+  const built = compile(grammar)
+  compiledByGrammar.set(grammar, built)
+  return built
+}
+
+/**
+ * Registers grammars under their names and aliases, replacing any language that
+ * already uses the name. A grammar that has been used before keeps its compiled
+ * form, so register a new object to change a language.
+ */
 export const registerLanguage = (...grammars: Grammar[]): void => {
   for (const grammar of grammars) {
     const name = grammar.name.toLowerCase()
     const keys = [name, ...(grammar.aliases ?? [])].map((key) => key.toLowerCase())
 
-    // Registering the same grammar again changes nothing, so it keeps its
-    // compiled form. Evicting it here made a caller that registers on every
-    // render — a component's setup, say — recompile on every call, which is
-    // close to twenty times the cost of the highlight itself.
-    if (keys.every((key) => sources.get(key) === grammar)) {
-      continue
-    }
-
     // Re-registering replaces a language outright, so retire every name the
-    // previous grammar answered to before claiming the new one's. Evicting only
-    // the canonical name would leave each alias pointing at, and cached as, the
-    // grammar this call is replacing.
+    // previous grammar answered to before claiming the new one's. Retiring only
+    // the canonical name would leave each alias pointing at the grammar this
+    // call is replacing.
     const previous = sources.get(name)
     if (previous) {
       for (const key of [previous.name, ...(previous.aliases ?? [])]) {
@@ -35,13 +50,11 @@ export const registerLanguage = (...grammars: Grammar[]): void => {
         if (sources.get(lower) === previous) {
           sources.delete(lower)
         }
-        cache.delete(lower)
       }
     }
 
     for (const key of keys) {
       sources.set(key, grammar)
-      cache.delete(key)
     }
   }
 }
@@ -59,35 +72,23 @@ const isCompiled = (value: Grammar | CompiledGrammar): value is CompiledGrammar 
   return 'root' in value
 }
 
-/** Looks up and compiles a language, memoizing the compiled form. */
+/** Looks up a language and compiles it on first use. */
 export const getLanguage = (name: string): CompiledGrammar | undefined => {
-  const key = name.toLowerCase()
-  const hit = cache.get(key)
-  if (hit) {
-    return hit
-  }
-
-  const grammar = sources.get(key)
-  if (!grammar) {
-    return undefined
-  }
-
-  const built = compile(grammar)
-  // Cache under every alias so repeat lookups skip the alias hop.
-  for (const alias of [grammar.name, ...(grammar.aliases ?? [])]) {
-    cache.set(alias.toLowerCase(), built)
-  }
-  return built
+  const grammar = sources.get(name.toLowerCase())
+  return grammar && compileOnce(grammar)
 }
 
 /**
  * Accepts a registered language name, a grammar, or an already-compiled
  * grammar. Throws on an unknown name — silently rendering unhighlighted code
  * hides typos in a `lang` prop for a long time.
+ *
+ * A grammar is compiled the first time it is used, so do not change the object
+ * after that: the change may be ignored. Pass a new object instead.
  */
 export const resolveGrammar = (lang: string | Grammar | CompiledGrammar): CompiledGrammar => {
   if (typeof lang !== 'string') {
-    return isCompiled(lang) ? lang : compile(lang)
+    return isCompiled(lang) ? lang : compileOnce(lang)
   }
   const found = getLanguage(lang)
   if (found) {
