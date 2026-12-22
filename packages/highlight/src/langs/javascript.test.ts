@@ -55,6 +55,58 @@ describe('javascript', () => {
     })
   })
 
+  describe('contextual keywords', () => {
+    it.each([
+      ['type Id = string', 'type'],
+      ['type Box<T> = { value: T }', 'type'],
+      ["export type { A } from './a'", 'type'],
+      ["export type * from './a'", 'type'],
+      ["import type * as A from './a'", 'type'],
+      ["import { type A } from './a'", 'type'],
+      ['namespace Api.V1 {}', 'namespace'],
+      ["declare module 'vue' {}", 'module'],
+      ['class A { get size() {} }', 'get'],
+      ['class A { static set [key](v) {} }', 'set'],
+      ["const a = { get 'x-y'() {} }", 'get'],
+      ['class A { get #secret() {} }', 'get'],
+      ['class A { get in() {} }', 'get'],
+    ])('scopes a declaration in %j', (code, keyword) => {
+      expect(scopeOf(code, keyword)).toBe('keyword.declaration')
+    })
+
+    it.each([
+      ["import a from './a'", 'from'],
+      ["export * from\n  './a'", 'from'],
+      ["import a from'./a'", 'from'],
+    ])('scopes an import in %j', (code, keyword) => {
+      expect(scopeOf(code, keyword)).toBe('keyword.import')
+    })
+
+    it.each([
+      ['on(type, handler)', 'type'],
+      ["if (type === 'a') run()", 'type'],
+      ['type * 2', 'type'],
+      ['type instanceof Foo', 'type'],
+      ['f(type as string)', 'type'],
+      ["import type from './a'", 'type'],
+      ['set.add(value)', 'set'],
+      ['for (const item of set) run()', 'set'],
+      ['set[0]', 'set'],
+      ['use(get, set)', 'get'],
+      ['slice(from, to)', 'from'],
+      ['namespace.name', 'namespace'],
+    ])('does not scope the variable in %j as a keyword', (code, name) => {
+      const scopes = tokenize(code, 'javascript')
+        .filter((token) => new RegExp(`\\b${name}\\b`).test(token.text))
+        .map((token) => token.scope)
+      expect(scopes.every((scope) => scope === null)).toBe(true)
+    })
+
+    it('scopes module.exports as a builtin', () => {
+      expect(scopeOf('module.exports = {}', 'module')).toBe('variable.builtin')
+    })
+  })
+
   describe('calls versus comparisons', () => {
     it('scopes a call', () => {
       expect(scopeOf('doThing()', 'doThing')).toBe('function.call')

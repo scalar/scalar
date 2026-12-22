@@ -67,6 +67,22 @@ const NOT_TS_AFTER =
  */
 const NOT_KEY = '(?!\\??:)'
 
+/** Words that join a name to an expression or type, so the name before them is a value. */
+const WORD_OPERATOR = '(?:as|extends|in|instanceof|is|of|satisfies)\\b'
+
+/**
+ * `type`, `namespace`, `module`, `get` and `set` are ordinary names unless a
+ * declaration follows on the same line: `type Id = …` declares, while
+ * `on(type, handler)`, `type === 'a'`, `module.exports` and `set.add(x)` read a
+ * variable. An accessor can take any property name, including a word operator,
+ * so `get in() {}` still counts.
+ */
+const CONTEXTUAL_DECLARATION = [
+  `type(?=[ \\t]+(?!${WORD_OPERATOR}|from[ \\t]*['"])${ID}|[ \\t]*\\{|[ \\t]*\\*[ \\t]*(?:as|from)\\b)`,
+  `(?:namespace|module)(?=[ \\t]+(?!${WORD_OPERATOR})${ID}|[ \\t]*['"])`,
+  `[gs]et(?=[ \\t]+(?!${WORD_OPERATOR}(?![ \\t]*\\())[\\w$\\u0080-\\uFFFF]|[ \\t]*['"#]|[ \\t]+\\[)`,
+].join('|')
+
 /** A JSX tag name: a component, a member expression, or a lowercase element. */
 const TAG = '[A-Z][\\w.]*|[a-z][\\w-]*(?:[.:][\\w-]+)*'
 
@@ -150,9 +166,8 @@ const javascript: Grammar = {
         // after it reads as a key, since `responses: { default: { … } }` is the
         // commoner of the two in API code.
         //
-        // The contextual keywords that are also common method names (`get`,
-        // `set`, `of`, `delete`, `from`, `type`) stay keywords only when no `(`
-        // follows directly, so `static of(x)` and `cache.get(key)` read as calls.
+        // `of` and `delete` are also common method names, so they stay keywords
+        // only when no `(` follows directly and `static of(x)` reads as a call.
         {
           match:
             '\\bdefault\\b(?=[ \\t]*:[ \\t]*(?:$|\\/[/*]|\\b(?:return|break|continue|throw|case)\\b))|\\bdefault\\b(?!\\??:)',
@@ -186,13 +201,16 @@ const javascript: Grammar = {
           push: 'params',
         },
         {
-          match: `\\b(?:function|class|interface|enum|namespace|module|declare|abstract|implements|extends|constructor|static|readonly|override|public|private|protected|async|get(?!\\()|set(?!\\()|type(?!\\())\\b${NOT_KEY}`,
+          match: `\\b(?:function|class|interface|enum|declare|abstract|implements|extends|constructor|static|readonly|override|public|private|protected|async)\\b${NOT_KEY}`,
           scope: 'keyword.declaration',
         },
+        { match: `\\b(?:${CONTEXTUAL_DECLARATION})`, scope: 'keyword.declaration' },
         {
-          match: `\\b(?:import|export|from(?!\\()|require)\\b${NOT_KEY}`,
+          match: `\\b(?:import|export|require)\\b${NOT_KEY}`,
           scope: 'keyword.import',
         },
+        // Only a module path makes `from` a keyword: `slice(from, to)` reads a variable.
+        { match: `\\bfrom(?=\\s*['"])`, scope: 'keyword.import' },
         // Import attributes: `import data from './x.json' with { type: 'json' }`.
         { match: '\\bwith(?=[ \\t]*\\{)', scope: 'keyword.import' },
         {
