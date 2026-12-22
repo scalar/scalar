@@ -122,6 +122,14 @@ Omit it to release on the stable line. On the Scalar platform, a release train p
 
 Ruby generation options.
 
+### codeStyle
+
+**Type:** `"v1" | "speakeasy"`
+
+Experimental: may change in a later release. Which code style the Ruby SDK is generated in. `v1` (the default) generates this generator's own SDK shape and nothing extra. `speakeasy` makes the client constructor also accept `server_url:`, the name a Speakeasy-generated Ruby SDK gives its base-URL keyword, as an alias for `base_url:`, unless a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). An explicit `base_url:` wins, and the alias wins over the `*_BASE_URL` environment variable and `environment:`. A config that still sets the removed `targets.ruby.compatibility` key is migrated onto this option.
+
+**Default:** `"v1"`
+
 ### authTokenProvider
 
 **Type:** `boolean`
@@ -129,12 +137,6 @@ Ruby generation options.
 Whether credential client options also accept a token provider, the setting `targets.typescript.options.authTokenProvider` is for TypeScript. `true` (the default) lets each credential constructor argument, such as `api_key:`, take a `String` or a `Proc` (a lambda) that returns one, typed `String | ^-> String` in the RBS and Sorbet signatures; at runtime anything responding to `call`, such as a `Method`, works too, though the signatures do not admit it. The client calls the provider each time it builds a request, so a rotating or fetched token needs no new client; retries of that request resend what it returned. It must return a non-empty `String`, or the request raises `ArgumentError` rather than sending its text. A provider counts as set for the constructor's required check. Reading the credential back (`client.api_key`) calls the provider and returns the `String`, so code written against a plain string keeps working. `false` keeps each credential a plain `String` stored with `to_s`.
 
 **Default:** `true`
-
-## compatibility
-
-**Type:** `"speakeasy"`
-
-Experimental: may change in a later release. `speakeasy` makes the client constructor also accept `server_url:`, the name a Speakeasy-generated Ruby SDK gives its base-URL keyword, as an alias for `base_url:`, unless a client option or security scheme already takes that name, compared ignoring case and separators (so `serverURL` counts too). An explicit `base_url:` wins, and the alias wins over the `*_BASE_URL` environment variable and `environment:`. Omit to generate nothing extra.
 
 ## skip
 

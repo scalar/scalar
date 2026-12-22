@@ -184,7 +184,7 @@ Four scheme families become credentials:
 | AsyncAPI scheme | Generated credential |
 | --------------- | -------------------- |
 | `httpApiKey` | An API key in a header, query parameter, or cookie |
-| `http` | HTTP authentication, including `bearer` and `basic` |
+| `http` | HTTP authentication with `scheme` `bearer`, `basic` or `digest`; any other keyword is refused (`Unsupported/HttpAuthScheme`) and gets no credential |
 | `oauth2` | OAuth 2.0, with `availableScopes` read as the scope list |
 | `openIdConnect` | OpenID Connect |
 

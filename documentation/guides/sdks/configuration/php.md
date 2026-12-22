@@ -126,7 +126,7 @@ How a service method declares an optional parameter or body field that has a sch
 
 **Type:** `object`
 
-Query string serialization for the PHP SDK only, overriding the SDK-wide `querySettings` key by key: a key set here wins, and a key left out falls back to the top-level value, then to the PHP default (`comma` lists, `brackets` object keys). Use it when the PHP SDK must encode lists differently from the other targets, for example `arrayFormat: indices` (`ids[0]=1&ids[1]=2`) while the other SDKs comma-join. An `application/x-www-form-urlencoded` body follows the formats resolved here too, as it follows the top-level ones, and a multipart array field with no `multipartSettings.arrayFormat` falls back to the `arrayFormat` resolved here. Changing it on a published SDK changes the query strings and form bodies it sends.
+Query string serialization for the PHP SDK only, overriding the SDK-wide `querySettings` key by key: a key set here wins, and a key left out falls back to the top-level value, then to the PHP default (`comma` lists, `brackets` object keys). Use it when the PHP SDK must encode lists differently from the other targets, for example `arrayFormat: indices` (`ids[0]=1&ids[1]=2`) while the other SDKs comma-join. An `application/x-www-form-urlencoded` body follows the formats resolved here too, as it follows the top-level ones, and a multipart array field with no `multipartSettings.arrayFormat` falls back to the `arrayFormat` resolved here, or to the PHP default when that is `spec`. Changing it on a published SDK changes the query strings and form bodies it sends.
 
 #### nestedFormat
 
@@ -136,9 +136,9 @@ Object/nested query serialization strategy.
 
 #### arrayFormat
 
-**Type:** `"comma" | "repeat" | "indices" | "brackets"`
+**Type:** `"comma" | "repeat" | "indices" | "brackets" | "spec"`
 
-Array query serialization strategy: `comma` (`ids=1,2`), `repeat` (`ids=1&ids=2`), `indices` (`ids[0]=1&ids[1]=2`) or `brackets` (`ids[]=1&ids[]=2`). When unset, the default depends on the target: TypeScript, Python, Ruby, PHP, C# and Go comma-join every list, Dart comma-joins every list except `pipeDelimited`/`spaceDelimited` ones, Java, Kotlin, C++ and Swift follow each parameter's OpenAPI `style`/`explode`, and Rust repeats every `form` list. On C++, Rust and Swift a configured format applies to `form` lists only. Go applies one format to every list of a request, so a parameter's `explode` does not change it there.
+Array query serialization strategy: `comma` (`ids=1,2`), `repeat` (`ids=1&ids=2`), `indices` (`ids[0]=1&ids[1]=2`), `brackets` (`ids[]=1&ids[]=2`) or `spec`, which in every target writes each list as its parameter's OpenAPI `style` and `explode` say: repeated by default, comma-joined with `explode: false`, and joined with `|` or a space for `pipeDelimited` and `spaceDelimited`. An empty joined list goes out as the target's `comma` format sends one: as nothing in TypeScript, the CLI, PHP, Go, Dart, Rust, Swift and C++, and as an empty value (`ids=`) in Python, Ruby, C#, Java and Kotlin. When unset, the default depends on the target: TypeScript, Python, Ruby, PHP, C# and Go comma-join every list, Dart comma-joins every list except `pipeDelimited`/`spaceDelimited` ones, Java and Kotlin follow each parameter's `explode` but comma-join a `pipeDelimited`/`spaceDelimited` list, and C++, Swift and Rust follow each parameter's OpenAPI `style`/`explode`. Unless the value is `spec`, a configured format applies to `form` lists only on C++, Rust and Swift, and Go applies one format to every list of a request, so a parameter's `explode` does not change it there.
 
 ## skip
 

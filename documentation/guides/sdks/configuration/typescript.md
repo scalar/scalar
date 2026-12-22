@@ -140,6 +140,14 @@ Omit it to release on the stable line. On the Scalar platform, a release train p
 
 TypeScript generation options.
 
+### codeStyle
+
+**Type:** `"v1" | "speakeasy"`
+
+Experimental: may change in a later release. Which code style the TypeScript SDK is generated in. `v1` (the default) generates this generator's own SDK shape and nothing extra. `speakeasy` is not yet complete: it generates an extra module of deprecated wrapper functions that mirror a Speakeasy SDK's public surface and forward to the generated SDK, so code written against a Speakeasy SDK keeps compiling. The wrapper module does not yet reproduce every part of a Speakeasy SDK's surface. It generates standalone functions returning a functional `Result` in `src/compat/speakeasy.ts`, plus subpath modules laid out like a Speakeasy SDK (`src/funcs/`, `src/sdk/`, `src/models/`, `src/lib/`, `src/types/` and `src/core.ts`). The client constructor also accepts `serverURL` as an alias for `baseURL`, unless a client option or security scheme already takes that name, compared ignoring case and separators (so `server_url` counts too). A config that still sets the removed `targets.typescript.compatibility` key is migrated onto this option.
+
+**Default:** `"v1"`
+
 ### propertyCasing
 
 **Type:** `"wire" | "sdk"`
@@ -219,12 +227,6 @@ Type the alias points at, spelled as `module` itself names it: a type the module
 **Type:** `string`
 
 Rendered as the alias's `@deprecated` JSDoc tag, typically pointing callers at the current name.
-
-## compatibility
-
-**Type:** `"speakeasy"`
-
-Experimental: may change in a later release. Not yet complete: generates an extra module of deprecated wrapper functions that mirror a Speakeasy SDK's public surface and forward to the generated SDK, so code written against a Speakeasy SDK keeps compiling. The wrapper module does not yet reproduce every part of a Speakeasy SDK's surface. `speakeasy` generates standalone functions returning a functional `Result` in `src/compat/speakeasy.ts`, plus subpath modules laid out like a Speakeasy SDK (`src/funcs/`, `src/sdk/`, `src/models/`, `src/lib/`, `src/types/` and `src/core.ts`). The client constructor also accepts `serverURL` as an alias for `baseURL`, unless a client option or security scheme already takes that name, compared ignoring case and separators (so `server_url` counts too). Omit to generate nothing extra.
 
 ## skip
 

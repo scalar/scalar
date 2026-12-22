@@ -166,7 +166,7 @@ Every rule belongs to a category, named by the first half of its code. Each cate
 | [Schemas](diagnostics/schema.md) | Schemas whose shape gives the generated types less to work with than intended. | 8 |
 | [Security](diagnostics/security.md) | Security schemes and requirements that generated clients cannot authenticate with. | 2 |
 | [Targets](diagnostics/target.md) | Configured target languages, and the code generated for them. | 3 |
-| [Unsupported features](diagnostics/unsupported.md) | Features the API description or configuration uses that a target does not generate yet. | 19 |
+| [Unsupported features](diagnostics/unsupported.md) | Features the API description or configuration uses that a target does not generate yet. | 20 |
 
 <!-- diagnostics-categories:end -->
 

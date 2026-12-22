@@ -220,6 +220,12 @@ When a build has no SDK configuration and the document carries `x-fern-*` extens
 | `x-stainless-renameMap` | Enum schema | SDK member names, using `{ sdkName: wireValue }`. Honored by Go, Rust, and Swift, like `x-scalar-enum-names`. |
 | `x-stainless-override-schema` | Schema | Same behavior as `x-scalar-override-schema`; the native extension wins when both are present. |
 
+### Operation names from other generators
+
+| Extension | Supported placement | Scalar behavior |
+| --- | --- | --- |
+| `x-xgen-operation-id-override` | Operation | Used in place of `operationId` when a configuration is derived, so the method name is derived from it the same way it would be from an `operationId`. For example, `operationId: getGroupCluster` with `x-xgen-operation-id-override: getCluster` on a `clusters` resource generates `retrieve` rather than `retrieve_group`. `x-scalar-method`, `x-scalar-method-name`, and a method name in your configuration take precedence. On a Fern import, so do `x-fern-sdk-method-name` and `x-fern-sdk-group-name`; an operation grouped with no method name is named after its HTTP verb. A Speakeasy import names methods by `x-speakeasy-name-override` or `operationId`, so it uses this extension only for an operation that has neither. A value that yields no name (blank, punctuation only, or written only in non-Latin letters) is ignored and `operationId` is used. |
+
 ## Extensions outside the SDK vocabulary
 
 `x-scalar-navigation`, `x-scalar-order`, `x-scalar-is-dirty`, `x-scalar-original-document-hash`, `x-scalar-original-source-url`, and `x-scalar-registry-meta` are Scalar workspace metadata. The loader strips them before generation; do not use them to control an SDK.

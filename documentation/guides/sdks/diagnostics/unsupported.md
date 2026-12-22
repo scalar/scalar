@@ -25,6 +25,7 @@ Features the API description or configuration uses that a target does not genera
 | [`Unsupported/GrpcStreamingMode`](#unsupportedgrpcstreamingmode) | `warn` | A client-streaming or bidirectional RPC is dropped from the generated SDK. |
 | [`Unsupported/GrpcTranscodeBinding`](#unsupportedgrpctranscodebinding) | `info` | Only the primary google.api.http binding of an RPC is generated. |
 | [`Unsupported/GrpcTranscodeMissing`](#unsupportedgrpctranscodemissing) | `warn` | An RPC cannot be transcoded onto HTTP and falls back to the Connect protocol. |
+| [`Unsupported/HttpAuthScheme`](#unsupportedhttpauthscheme) | `warn` | An HTTP security scheme uses an authentication keyword the generated clients do not implement. |
 | [`Unsupported/SignedMultiFileUpload`](#unsupportedsignedmultifileupload) | `warn` | A multi-file signed upload is left out of a target that does not render one yet. |
 | [`Unsupported/SignedPartsUpload`](#unsupportedsignedpartsupload) | `warn` | A signed upload in parts is generated without its parts for a target that does not send parts yet. |
 | [`Unsupported/SignedUploadClientTransport`](#unsupportedsigneduploadclienttransport) | `warn` | A target sends signed uploads on a client of its own although `signedUploads.transport` is `client`. |
@@ -370,6 +371,37 @@ Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostic
     },
     "ignored": {
       "Unsupported/GrpcTranscodeMissing": "<suppression key>"
+    }
+  }
+}
+```
+
+## Unsupported/HttpAuthScheme
+
+An HTTP security scheme uses an authentication keyword the generated clients do not implement.
+
+| [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
+| --- | --- |
+| `warn` | Your API description or SDK configuration (`document`) |
+
+**When it fires**
+
+A `type: http` security scheme names a `scheme` keyword other than `basic`, `bearer` or `digest` (for example `negotiate`, `hoba` or a vendor keyword), or names none. The scheme gets no client option, no generated client sends a credential for it, and an operation alternative that requires it is dropped. Replace the scheme in the API description or through `openapi.securitySchemes`, or suppress the finding.
+
+**Changing or silencing it**
+
+Each finding's suppression key is the security scheme name.
+
+Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostics.ignored`, matching their suppression key exactly or with `*` as a wildcard:
+
+```json
+{
+  "diagnostics": {
+    "rules": {
+      "Unsupported/HttpAuthScheme": "info"
+    },
+    "ignored": {
+      "Unsupported/HttpAuthScheme": "<suppression key>"
     }
   }
 }

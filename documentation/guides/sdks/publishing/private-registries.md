@@ -2,7 +2,7 @@
 
 Scalar publishes to the public registry for each language out of the box. To publish somewhere else as well — JFrog Artifactory, AWS CodeArtifact, Sonatype Nexus, GitLab, Azure Artifacts, or any host that speaks the ecosystem's protocol — add a workflow your repository owns.
 
-This is a supported path rather than a workaround. [Custom code](../custom-code/overview.md) is carried forward on every build, so a workflow file you add is never overwritten or removed, and it keeps working as your SDK regenerates.
+This is a supported path rather than a workaround. [Custom code](../custom-code.md) is carried forward on every build, so a workflow file you add is never overwritten or removed, and it keeps working as your SDK regenerates.
 
 ## Before you start
 
@@ -25,7 +25,7 @@ Add a **new** file under `.github/workflows/`. Do not edit the workflows Scalar 
 
 Commit it to the integration branch, **`scalar-next`** unless you renamed it with [`integrationBranch`](github.md#repository-configuration), directly or through a pull request against it. Never commit to `scalar-generated`, which holds pristine generator output and is replaced on every build.
 
-Editing a generated workflow is not forbidden, but it costs you: when a later build changes the same lines you did, the merge conflicts and has to be [resolved by hand](../custom-code/overview.md#resolving-conflicts) — every time. A separate file never conflicts.
+Editing a generated workflow is not forbidden, but it costs you: when a later build changes the same lines you did, the merge conflicts and has to be [resolved by hand](../custom-code.md#resolving-conflicts) — every time. A separate file never conflicts.
 
 ## Choose a trigger that fires
 
@@ -267,7 +267,7 @@ If the public publish runs in a GitHub environment (`publish.<registry>.releaseE
 <scalar-steps>
   <scalar-step id="private-next-custom-code" title="Understand how custom code is preserved" interactivity="none">
 
-Your workflow is ordinary custom code. See [Custom Code](../custom-code/overview.md) for how edits are carried forward and how conflicts are resolved.
+Your workflow is ordinary custom code. See [Custom Code](../custom-code.md) for how edits are carried forward and how conflicts are resolved.
 
   </scalar-step>
   <scalar-step id="private-next-registries" title="Add a public registry too" interactivity="none">

@@ -113,6 +113,14 @@ Omit it to release on the stable line. On the Scalar platform, a release train p
 
 Java generation options. Each one changes generated class names, class shapes, or file layout, so changing one on an SDK that already has users is a breaking change.
 
+### codeStyle
+
+**Type:** `"v1" | "speakeasy"`
+
+Experimental: may change in a later release. Which code style the Java SDK is generated in. `v1` (the default) generates this generator's own SDK shape and nothing extra. `speakeasy` reproduces parts of a Speakeasy-generated Java SDK's public surface, to ease moving code written against one. It adds `serverURL(String)` and `serverURL(Optional<String>)` to the sync and async OkHttp client builders as aliases for `baseUrl(...)`: they set the same base URL, so whichever is called last wins. The alias is left out when a client option or security scheme already takes that name, compared ignoring case and separators (so `server_url` counts too). A config that still sets the removed `targets.java.compatibility` key is migrated onto this option.
+
+**Default:** `"v1"`
+
 ### backCompat
 
 **Type:** `object`
@@ -158,12 +166,6 @@ Name the response model an operation implies — one with no component schema of
 Leave required constant-valued properties out of the typed API and pin their values instead. True by default: such a property has no typed getter, enum, or builder setter, only a raw accessor and a raw setter for sending a value the API description does not describe, and `build()` does not check it. A closed union variant whose only property is its discriminator becomes raw JSON instead of a class. Set it to false to generate the property as an ordinary typed field (typed getter, required builder slot, checked on `build()`) and to give such a variant its own class. A string constant is then typed as a single-member enum; numeric and boolean constants keep their scalar types. A `readOnly` or nullable constant is never elided.
 
 **Default:** `true`
-
-## compatibility
-
-**Type:** `"speakeasy"`
-
-Experimental: may change in a later release. Reproduces parts of a Speakeasy-generated Java SDK's public surface, to ease moving code written against one. `speakeasy` adds `serverURL(String)` and `serverURL(Optional<String>)` to the sync and async OkHttp client builders as aliases for `baseUrl(...)`: they set the same base URL, so whichever is called last wins. The alias is left out when a client option or security scheme already takes that name, compared ignoring case and separators (so `server_url` counts too). Omit to generate nothing extra.
 
 ## skip
 

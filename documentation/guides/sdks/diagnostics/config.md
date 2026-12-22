@@ -28,7 +28,7 @@ Problems in the SDK configuration: settings that do not parse, name nothing, or 
 | [`Config/OidcIssuerMismatch`](#configoidcissuermismatch) | `warn` | The CLI's configured OAuth issuer rules out an OpenID Connect scheme's browser sign-in, which is left out. |
 | [`Config/ParseError`](#configparseerror) | `error` | The Scalar SDK config failed to parse or validate. |
 | [`Config/RemovedOption`](#configremovedoption) | `warn` | The config sets an option that has been removed and is now ignored. |
-| [`Config/SpeakeasyServerUrlClash`](#configspeakeasyserverurlclash) | `warn` | A client option or credential already takes Speakeasy's name for the base-URL option, so the Speakeasy compatibility profile leaves that alias out. |
+| [`Config/SpeakeasyServerUrlClash`](#configspeakeasyserverurlclash) | `warn` | A client option or credential already takes Speakeasy's name for the base-URL option, so the `speakeasy` code style leaves that alias out. |
 | [`Config/StaleEndpoint`](#configstaleendpoint) | `warn` | A configured endpoint no longer exists in the OpenAPI document. |
 | [`Config/UnknownBodyContentType`](#configunknownbodycontenttype) | `warn` | A method's bodyContentType is not a media type its operation accepts, so it was left out. |
 | [`Config/UnknownPublishKey`](#configunknownpublishkey) | `warn` | A publish block carries a key that is neither a registry nor a reserved option. |
@@ -467,7 +467,7 @@ Re-grade the rule with `diagnostics.rules`, or silence findings with `diagnostic
 
 ## Config/SpeakeasyServerUrlClash
 
-A client option or credential already takes Speakeasy's name for the base-URL option, so the Speakeasy compatibility profile leaves that alias out.
+A client option or credential already takes Speakeasy's name for the base-URL option, so the `speakeasy` code style leaves that alias out.
 
 | [Default severity](../diagnostics.md#severity-and-failing-the-build) | [Fix lives in](../diagnostics.md#provenance-whose-file-holds-the-fix) |
 | --- | --- |
@@ -475,7 +475,7 @@ A client option or credential already takes Speakeasy's name for the base-URL op
 
 **When it fires**
 
-A target uses `compatibility: 'speakeasy'` and a client option or security scheme is already named like Speakeasy's base-URL option (`serverURL` or `server_url`, in any casing), so the generated clients do not accept that name for the base URL.
+A target uses `options.codeStyle: 'speakeasy'` and a client option or security scheme is already named like Speakeasy's base-URL option (`serverURL` or `server_url`, in any casing), so the generated clients do not accept that name for the base URL.
 
 **Changing or silencing it**
 

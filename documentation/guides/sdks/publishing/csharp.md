@@ -1,6 +1,6 @@
 # C# (NuGet)
 
-The C# target publishes to [NuGet](https://www.nuget.org/). The package id is the target's `packageName` reduced to a PascalCase .NET identifier: `acme-api` and `Acme.Api` both publish as `AcmeApi`. See the [C# configuration](../configuration/csharp.md#publish) for options.
+The C# target publishes to [NuGet](https://www.nuget.org/). The package id is the target's `namespace` when it is set, used exactly as written, and otherwise its `packageName` reduced to a PascalCase .NET identifier: `acme-api` and `Acme.Api` both publish as `AcmeApi`. To publish as `Acme.Api`, set `"namespace": "Acme.Api"`, which also becomes the SDK's root namespace, project and assembly name. See the [C# configuration](../configuration/csharp.md#publish) for options.
 
 Authenticate the release with **OIDC trusted publishing** (recommended) or a **NuGet API key**.
 

@@ -63,7 +63,7 @@ Every property the schema requires, with a real value apiece. `$schema` is the o
 | [`targets`](#targets)* | Per-language packaging, publishing, and generation options, keyed by target id. |
 | [`environments`](#environments)* | Named base URLs the generated client can switch between. |
 | `environmentOrder`* | Order the generated client lists environments in; the first entry is the default. |
-| `readme` | Generated README content: its heading, whether it credits the generator, the example requests its sections render, and hand-written sections to add. [Custom Code](custom-code/overview.md#tips) shows how to add README sections in config. |
+| `readme` | Generated README content: its heading, whether it credits the generator, the example requests its sections render, and hand-written sections to add. [Custom Code](custom-code.md#tips) shows how to add README sections in config. |
 | `customCasings` | SDK symbol casing overrides, including initialisms. A key may span several words when written with separators (`three_ds`, not `threeDS`), and then matches that word sequence anywhere in a generated name. A multi-word key needs an explicit `pascal` or `camel` spelling, since `initialism` applies to a single word; whichever one it declares spells both PascalCase and camelCase names. snake_case names already spell the key as written. A word's `initialism` is `true`, `false`, or `pascal`: an initialism in PascalCase names only, for an SDK whose camelCase names spell it as an ordinary word (`id: { initialism: pascal }` generates `WidgetGetByExternalIDResponse` beside `getByExternalId`). |
 | [`clientSettings`](#clientsettings) | SDK-wide client constructor settings for auth, retries, timeouts, and headers. |
 | [`pagination`](#pagination) | Named pagination schemes referenced by method-level pagination settings. |
@@ -581,7 +581,7 @@ Supported pagination types are `cursor`, `cursorId`, `cursorUrl`, `fakePage`, `o
 | Property | Description |
 | --- | --- |
 | [`nestedFormat`](#nestedformat) | Object/nested query serialization strategy. |
-| [`arrayFormat`](#arrayformat) | Array query serialization strategy: `comma` (`ids=1,2`), `repeat` (`ids=1&ids=2`), `indices` (`ids[0]=1&ids[1]=2`) or `brackets` (`ids[]=1&ids[]=2`). When unset, the default depends on the target: TypeScript, Python, Ruby, PHP, C# and Go comma-join every list, Dart comma-joins every list except `pipeDelimited`/`spaceDelimited` ones, Java, Kotlin, C++ and Swift follow each parameter's OpenAPI `style`/`explode`, and Rust repeats every `form` list. On C++, Rust and Swift a configured format applies to `form` lists only. Go applies one format to every list of a request, so a parameter's `explode` does not change it there. |
+| [`arrayFormat`](#arrayformat) | Array query serialization strategy: `comma` (`ids=1,2`), `repeat` (`ids=1&ids=2`), `indices` (`ids[0]=1&ids[1]=2`), `brackets` (`ids[]=1&ids[]=2`) or `spec`, which in every target writes each list as its parameter's OpenAPI `style` and `explode` say: repeated by default, comma-joined with `explode: false`, and joined with `\|` or a space for `pipeDelimited` and `spaceDelimited`. An empty joined list goes out as the target's `comma` format sends one: as nothing in TypeScript, the CLI, PHP, Go, Dart, Rust, Swift and C++, and as an empty value (`ids=`) in Python, Ruby, C#, Java and Kotlin. When unset, the default depends on the target: TypeScript, Python, Ruby, PHP, C# and Go comma-join every list, Dart comma-joins every list except `pipeDelimited`/`spaceDelimited` ones, Java and Kotlin follow each parameter's `explode` but comma-join a `pipeDelimited`/`spaceDelimited` list, and C++, Swift and Rust follow each parameter's OpenAPI `style`/`explode`. Unless the value is `spec`, a configured format applies to `form` lists only on C++, Rust and Swift, and Go applies one format to every list of a request, so a parameter's `explode` does not change it there. |
 
 #### nestedFormat
 
@@ -589,7 +589,7 @@ Supported pagination types are `cursor`, `cursorId`, `cursorUrl`, `fakePage`, `o
 
 #### arrayFormat
 
-**Allowed values:** `"comma"`, `"repeat"`, `"indices"`, `"brackets"`
+**Allowed values:** `"comma"`, `"repeat"`, `"indices"`, `"brackets"`, `"spec"`
 
 ### multipartSettings
 

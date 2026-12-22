@@ -58,7 +58,7 @@ A referenced security scheme is undefined or has no client option supplying its 
 
 **When it fires**
 
-A security requirement references a scheme that is not defined, a required scheme has no client option supplying its credential, or a client option references a scheme that does not exist.
+A security requirement references a scheme that is not defined, a required scheme has no client option supplying its credential, a client option references a scheme that does not exist, or a client option is bound to an HTTP scheme whose keyword no generated client implements (see `Unsupported/HttpAuthScheme`), so it is never sent.
 
 **Changing or silencing it**
 
