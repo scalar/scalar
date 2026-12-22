@@ -1,7 +1,13 @@
 import { debounce } from '@scalar/helpers/general/debounce'
 
 import { createWorkspaceStorePersistence } from '@/persistence'
-import type { WorkspacePlugin } from '@/workspace-plugin'
+import type { WorkspacePlugin, WorkspaceStateChangeEvent } from '@/workspace-plugin'
+
+/** Sent to the other tabs that have the same workspace open. */
+type SavedDocumentMessage = {
+  documentName: string
+  document: Record<string, unknown>
+}
 
 const pendingFlushes = new Set<() => void>()
 // Flag to ensure lifecycle event listeners are only initialized once
@@ -51,10 +57,16 @@ export const persistencePlugin = async ({
   debounceDelay = 500,
   /** Maximum time in milliseconds to wait before forcing execution, even with continuous calls. */
   maxWait = 10000,
+  onDocumentSavedInOtherTab,
 }: {
   workspaceId: string
   debounceDelay?: number
   maxWait?: number
+  /**
+   * Called when another tab with the same workspace saves a document. Without it, tabs do not know about
+   * each other, and the last tab to write a document overwrites what the others saved.
+   */
+  onDocumentSavedInOtherTab?: (documentName: string, document: Record<string, unknown>) => Promise<unknown>
 }): Promise<WorkspacePlugin> => {
   // Create the persistence instance (e.g., IndexedDB, localForage, etc.)
   const persistence = await createWorkspaceStorePersistence()
@@ -64,7 +76,48 @@ export const persistencePlugin = async ({
   pendingFlushes.add(flushAll)
   initializePersistenceLifecycleListeners()
 
+  let channel =
+    onDocumentSavedInOtherTab && typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel(`scalar-workspace-${workspaceId}`)
+      : undefined
+  /** The document that is currently updated to the version another tab saved. */
+  let syncingDocument: string | undefined
+  let syncQueue: Promise<void> = Promise.resolve()
+
+  const syncDocument = async ({ documentName, document }: SavedDocumentMessage): Promise<void> => {
+    syncingDocument = documentName
+    try {
+      await onDocumentSavedInOtherTab?.(documentName, document)
+    } catch (error) {
+      console.error(`Failed to sync document '${documentName}' from another tab:`, error)
+    } finally {
+      syncingDocument = undefined
+    }
+  }
+
+  channel?.addEventListener('message', (event: MessageEvent<SavedDocumentMessage>) => {
+    // One at a time, so an older version never replaces a newer one.
+    syncQueue = syncQueue.then(() => syncDocument(event.data))
+  })
+
+  /**
+   * The other tab persists what it saved. Writing it here as well could overwrite newer edits from that tab,
+   * and announcing it again would send it back. Unsaved edits of this tab still have to be persisted.
+   */
+  const isPersistedByOtherTab = (event: WorkspaceStateChangeEvent): boolean => {
+    if (event.type === 'documents') {
+      return event.documentName === syncingDocument && !event.value['x-scalar-is-dirty']
+    }
+    return (
+      (event.type === 'originalDocuments' || event.type === 'intermediateDocuments') &&
+      event.documentName === syncingDocument
+    )
+  }
+
   const dispose = (): void => {
+    channel?.close()
+    // Posting to a closed channel throws, and a save can still be running when the store is replaced.
+    channel = undefined
     // Flush any pending writes and clear timers before removing from the set.
     // Otherwise pending data can be lost if the workspace is torn down and a
     // lifecycle event (e.g. pagehide) never fires or fires after the callback was removed.
@@ -80,6 +133,10 @@ export const persistencePlugin = async ({
        * Each write is debounced by a composite key to prevent frequent writes for the same entity.
        */
       onWorkspaceStateChanges(event) {
+        if (isPersistedByOtherTab(event)) {
+          return
+        }
+
         // If the event is for workspace meta data, debounce by workspaceId
         if (event.type === 'meta') {
           return execute(`meta-${workspaceId}`, () => persistence.meta.setItem(workspaceId, event.value))
@@ -101,6 +158,14 @@ export const persistencePlugin = async ({
 
         // Debounce per original document and workspace
         if (event.type === 'originalDocuments') {
+          // Deleting a document reports an empty value, which is not a saved version.
+          if (Object.keys(event.value).length > 0) {
+            channel?.postMessage({
+              documentName: event.documentName,
+              document: event.value,
+            } satisfies SavedDocumentMessage)
+          }
+
           return execute(`originalDocuments-${workspaceId}-${event.documentName}`, () =>
             persistence.originalDocuments.setItem(workspaceId, event.documentName, event.value),
           )

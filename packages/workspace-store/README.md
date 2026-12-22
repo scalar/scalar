@@ -484,6 +484,26 @@ The `revertDocumentChanges` method restores the active document from the origina
 
 **Warning:** This operation will discard all unsaved changes to the specified document.
 
+##### Sync a Document Saved Elsewhere
+
+Take over a version of a document that was saved somewhere else, for example in another browser tab.
+
+```ts
+await store.syncSavedDocument('documentName', savedDocument)
+```
+
+The given document becomes the saved baseline. Unsaved changes stay in the active document on top of it, and win when both changed the same value.
+
+The persistence plugin tells you when another tab with the same workspace saves a document:
+
+```ts
+const plugin = await persistencePlugin({
+  workspaceId,
+  onDocumentSavedInOtherTab: (name, document) => store.syncSavedDocument(name, document),
+})
+const store = createWorkspaceStore({ plugins: [plugin] })
+```
+
 ##### Complete Example
 
 ```ts
