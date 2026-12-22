@@ -2,6 +2,8 @@ import { resolve } from '@scalar/workspace-store/resolve'
 import type { ReferenceType, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
+import { isNeverSchema } from './is-never-schema'
+
 /**
  * Formats an array type string with proper wrapping for union types.
  */
@@ -53,6 +55,10 @@ export const getSchemaType = (valueOrRef: SchemaObject | ReferenceType<SchemaObj
   }
 
   const value = resolve.schema(valueOrRef)
+
+  if (isNeverSchema(value)) {
+    return 'never'
+  }
 
   // Handle const values first (highest priority)
   if (value.const !== undefined) {

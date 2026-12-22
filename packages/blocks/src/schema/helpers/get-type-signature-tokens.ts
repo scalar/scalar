@@ -4,6 +4,7 @@ import type { ReferenceType, SchemaObject } from '@scalar/workspace-store/schema
 
 import { formatStructuredValue } from './format-structured-value'
 import { getRefName } from './get-ref-name'
+import { isNeverSchema } from './is-never-schema'
 
 /**
  * One run of a type signature. `word` is English describing a shape (`array of`,
@@ -142,6 +143,10 @@ export const getTypeSignatureTokens = (
 
   if (!value || typeof value !== 'object') {
     return []
+  }
+
+  if (isNeverSchema(value)) {
+    return [ident('never')]
   }
 
   // const renders as its value, not as the word "const".

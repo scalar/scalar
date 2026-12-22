@@ -16,6 +16,7 @@ import Badge from '../shared/Badge.vue'
 import LinkButton from './LinkButton.vue'
 import { getSchemaType } from './helpers/get-schema-type'
 import { getDisplayTypeSignatureTokens } from './helpers/get-type-signature-tokens'
+import { isNeverSchema } from './helpers/is-never-schema'
 import {
   isModelLinkable,
   type ModelLinkOptions,
@@ -334,6 +335,10 @@ const signatureTokens = computed(() =>
 
 /** Check if we should show the type information */
 const shouldShowType = computed(() => {
+  if (isNeverSchema(props.value)) {
+    return true
+  }
+
   if (!props.value || !('type' in props.value)) {
     return false
   }
