@@ -70,6 +70,10 @@ describe('javascript', () => {
       ["const a = { get 'x-y'() {} }", 'get'],
       ['class A { get #secret() {} }', 'get'],
       ['class A { get in() {} }', 'get'],
+      ['class A { get in$() {} }', 'get'],
+      ['class A{get[Symbol.iterator](){return 1}}', 'get'],
+      ['const a={set[key](value){}}', 'set'],
+      ['type is$ = 1', 'type'],
     ])('scopes a declaration in %j', (code, keyword) => {
       expect(scopeOf(code, keyword)).toBe('keyword.declaration')
     })
@@ -89,6 +93,12 @@ describe('javascript', () => {
       ['type instanceof Foo', 'type'],
       ['f(type as string)', 'type'],
       ["import type from './a'", 'type'],
+      ["import type from\n  './a'", 'type'],
+      ["import get from './a'", 'get'],
+      ["import * as set from './a'", 'set'],
+      ["import namespace from './a'", 'namespace'],
+      ['f(get as (id: string) => string)', 'get'],
+      ['set[0](x)', 'set'],
       ['set.add(value)', 'set'],
       ['for (const item of set) run()', 'set'],
       ['set[0]', 'set'],
@@ -102,8 +112,8 @@ describe('javascript', () => {
       expect(scopes.every((scope) => scope === null)).toBe(true)
     })
 
-    it('scopes module.exports as a builtin', () => {
-      expect(scopeOf('module.exports = {}', 'module')).toBe('variable.builtin')
+    it.each(['module.exports = {}', "import module from './a'"])('scopes module as a builtin in %j', (code) => {
+      expect(scopeOf(code, 'module')).toBe('variable.builtin')
     })
   })
 

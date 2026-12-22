@@ -67,20 +67,27 @@ const NOT_TS_AFTER =
  */
 const NOT_KEY = '(?!\\??:)'
 
-/** Words that join a name to an expression or type, so the name before them is a value. */
-const WORD_OPERATOR = '(?:as|extends|in|instanceof|is|of|satisfies)\\b'
+/** Words that join a value to an expression or a type. */
+const WORD_OPERATOR = '(?:as|extends|in|instanceof|is|of|satisfies)'
+
+/**
+ * What cannot follow a contextual keyword, because the word before it is then a
+ * value or an imported name: a word operator (`type in obj`, `set as Foo`) or
+ * the path of a default import (`import get from 'lodash/get'`).
+ */
+const NOT_A_VALUE = `(?!${WORD_OPERATOR}(?![\\w$\\u0080-\\uFFFF])|from\\s*['"])`
 
 /**
  * `type`, `namespace`, `module`, `get` and `set` are ordinary names unless a
  * declaration follows on the same line: `type Id = …` declares, while
  * `on(type, handler)`, `type === 'a'`, `module.exports` and `set.add(x)` read a
- * variable. An accessor can take any property name, including a word operator,
- * so `get in() {}` still counts.
+ * variable. An accessor can be named after a word operator, so `get in() {}`
+ * still counts, and `get[key]() {}` is told from the lookup `get[key]` by its body.
  */
 const CONTEXTUAL_DECLARATION = [
-  `type(?=[ \\t]+(?!${WORD_OPERATOR}|from[ \\t]*['"])${ID}|[ \\t]*\\{|[ \\t]*\\*[ \\t]*(?:as|from)\\b)`,
-  `(?:namespace|module)(?=[ \\t]+(?!${WORD_OPERATOR})${ID}|[ \\t]*['"])`,
-  `[gs]et(?=[ \\t]+(?!${WORD_OPERATOR}(?![ \\t]*\\())[\\w$\\u0080-\\uFFFF]|[ \\t]*['"#]|[ \\t]+\\[)`,
+  `type(?=[ \\t]+${NOT_A_VALUE}${ID}|[ \\t]*\\{|[ \\t]*\\*[ \\t]*(?:as|from)\\b)`,
+  `(?:namespace|module)(?=[ \\t]+${NOT_A_VALUE}${ID}|[ \\t]*['"])`,
+  `[gs]et(?=[ \\t]+(?:${NOT_A_VALUE}[\\w$\\u0080-\\uFFFF]|${WORD_OPERATOR}\\(|\\[)|[ \\t]*['"#]|\\[[^\\]\\n]{0,128}\\]\\([^()\\n]{0,128}\\)[ \\t]*\\{)`,
 ].join('|')
 
 /** A JSX tag name: a component, a member expression, or a lowercase element. */
