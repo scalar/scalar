@@ -287,6 +287,37 @@ response <- request("https://example.com") |>
 resp_body_string(response)`)
   })
 
+  it('quotes JSON keys that are not valid R names', () => {
+    const result = rHttr2.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: {
+        mimeType: 'application/json',
+        text: JSON.stringify({
+          'user.name_1': 'a',
+          _id: 'b',
+          'first-name': 'c',
+          '@type': 'd',
+          '2fa': 'e',
+          if: 'f',
+          'say "hi"': { 'zip code': 'g' },
+        }),
+      },
+    })
+
+    expect(result).toContain(`  req_body_json(list(
+    user.name_1 = "a",
+    "_id" = "b",
+    "first-name" = "c",
+    "@type" = "d",
+    "2fa" = "e",
+    "if" = "f",
+    "say \\"hi\\"" = list(
+      "zip code" = "g"
+    )
+  ))`)
+  })
+
   it('has form-encoded body', () => {
     const result = rHttr2.generate({
       url: 'https://example.com',
