@@ -89,6 +89,43 @@ describe('partitionAllOfCompositions', () => {
     expect((segments[2] as any).schema.properties).toHaveProperty('issued')
   })
 
+  it('keeps every choice group of a property when its parent members are merged (#11622)', () => {
+    const data = {
+      allOf: [
+        { type: 'object', properties: { id: { type: 'string' } } },
+        { allOf: [{ oneOf: [{ title: 'Created' }, { title: 'Not created' }] }] },
+        {
+          allOf: [
+            { oneOf: [{ title: 'Use tags' }] },
+            { anyOf: [{ title: 'Add tags' }] },
+            { oneOf: [{ title: 'Tags' }] },
+          ],
+        },
+      ],
+    }
+    const { segments } = partitionAllOfCompositions({
+      allOf: [
+        { type: 'object', properties: { timestamp: { type: 'string' } } },
+        { type: 'object', properties: { data } },
+      ],
+    } as any)
+
+    expect(segments).toHaveLength(1)
+    const [segment] = segments as any[]
+    expect(segment.schema.properties.timestamp).toEqual({ type: 'string' })
+    expect(
+      partitionAllOfCompositions(segment.schema.properties.data).segments.map((part) =>
+        part.kind === 'choice' ? part.value : part.schema,
+      ),
+    ).toEqual([
+      { type: 'object', properties: { id: { type: 'string' } } },
+      { oneOf: [{ title: 'Created' }, { title: 'Not created' }] },
+      { oneOf: [{ title: 'Use tags' }] },
+      { anyOf: [{ title: 'Add tags' }] },
+      { oneOf: [{ title: 'Tags' }] },
+    ])
+  })
+
   it('coalesces consecutive object members into one segment', () => {
     const schema = {
       allOf: [
