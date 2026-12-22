@@ -49,6 +49,32 @@ const mergeEnums = (
   return merged
 }
 
+/** Count the independent `oneOf`/`anyOf` groups a schema declares, including those in nested `allOf` members. */
+const countChoiceGroups = (schema: SchemaObject, seenRefs: Set<string> = new Set()): number => {
+  let count = Number(Boolean(schema.oneOf?.length)) + Number(Boolean(schema.anyOf?.length))
+  for (const rawMember of Array.isArray(schema.allOf) ? schema.allOf : []) {
+    const member = resolve.schema(rawMember)
+    if (!member || typeof member !== 'object') {
+      continue
+    }
+    const ref = member.$ref
+    if (typeof ref !== 'string') {
+      count += countChoiceGroups(member, seenRefs)
+    } else if (!seenRefs.has(ref)) {
+      count += countChoiceGroups(member, new Set(seenRefs).add(ref))
+    }
+  }
+  return count
+}
+
+/**
+ * Merge a nested `allOf`, unless it combines several choice groups. One schema can hold only
+ * one `oneOf` and one `anyOf`, so merging would drop the others. The renderer splits an
+ * intact `allOf` into one selector per group.
+ */
+const mergeNestedAllOf = (schema: SchemaObject | undefined, seenRefs: Set<string>): SchemaObject =>
+  schema && countChoiceGroups(schema) > 1 ? schema : mergeAllOfSchemas(schema, undefined, seenRefs)
+
 /**
  * Merges multiple OpenAPI schema objects into a single schema object.
  * Handles nested allOf compositions and merges properties recursively.
@@ -297,11 +323,11 @@ const mergePropertiesIntoResult = (
 
       // Handle new property with allOf
       if (schema.allOf) {
-        result[key] = mergeAllOfSchemas(schema, undefined, nextNewSeenRefs)
+        result[key] = mergeNestedAllOf(schema, nextNewSeenRefs)
       } else if (isArraySchema(schema) && resolve.schema(schema.items)?.allOf) {
         result[key] = {
           ...schema,
-          items: mergeAllOfSchemas(resolve.schema(schema.items), undefined, seenRefs),
+          items: mergeNestedAllOf(resolve.schema(schema.items), seenRefs),
         }
       } else if (properties[key]) {
         result[key] = properties[key]
@@ -325,7 +351,7 @@ const mergePropertiesIntoResult = (
     const nextSeenRefs = typeof schemaRef === 'string' ? new Set(seenRefs).add(schemaRef) : seenRefs
 
     if (schema.allOf) {
-      result[key] = mergeAllOfSchemas({ allOf: [existing, schema] } as SchemaObject, undefined, nextSeenRefs)
+      result[key] = mergeNestedAllOf({ allOf: [existing, schema] } as SchemaObject, nextSeenRefs)
     } else if (isArraySchema(schema) && isArraySchema(existing) && schema.items) {
       const existingItems = resolve.schema(existing.items)
       result[key] = {
