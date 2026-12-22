@@ -5,6 +5,7 @@ import type { OpenApiDocument, SchemaObject } from '@scalar/workspace-store/sche
 import { isArraySchema } from '@scalar/workspace-store/schemas/v3.2/strict/type-guards'
 
 import { getRawRefName, getRefName } from './get-ref-name'
+import { isNeverSchema } from './is-never-schema'
 import { type CompositionKeyword, compositions } from './schema-composition'
 import { hasArrayItemComposition, shouldRenderArrayItemComposition } from './should-render-array-item-composition'
 import { unwrapForRead } from './unwrap-for-read'
@@ -112,6 +113,7 @@ export const getCompositionsToRender = (
     return []
   }
 
+  // A `not` that rejects every value is left out: the heading shows `never` as the type.
   return compositions
     .map((composition) => {
       if (composition === 'oneOf' && inferredDiscriminatorComposition) {
@@ -140,4 +142,5 @@ export const getCompositionsToRender = (
       return null
     })
     .filter(isDefined)
+    .filter(({ composition, value }) => composition !== 'not' || !isNeverSchema(value))
 }

@@ -1,5 +1,7 @@
 import type { SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
+import { isNeverSchema } from './is-never-schema'
+
 /**
  * Determine if property heading should be displayed
  *
@@ -27,6 +29,7 @@ export const shouldDisplayHeading = (schema: SchemaObject | undefined, name?: st
     ('type' in schema && schema.type !== undefined) ||
     ('nullable' in schema && schema.nullable === true) ||
     schema.writeOnly === true ||
-    schema.readOnly === true
+    schema.readOnly === true ||
+    isNeverSchema(schema)
   )
 }
