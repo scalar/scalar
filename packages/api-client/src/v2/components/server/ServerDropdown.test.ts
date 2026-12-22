@@ -195,4 +195,3 @@ describe('ServerDropdown', () => {
     expect(truncateSpan.text()).toBe(longUrl)
   })
 })
-

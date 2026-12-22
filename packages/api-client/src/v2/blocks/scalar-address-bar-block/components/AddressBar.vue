@@ -545,9 +545,10 @@ defineExpose({
       </div>
 
       <div
-        class="scroll-timeline-x scroll-timeline-x-hidden relative flex w-full bg-blend-normal"
+        class="scroll-timeline-x scroll-timeline-x-hidden relative w-full bg-blend-normal"
         data-addressbar-part="url"
         dir="ltr">
+        <div class="flex h-full min-w-max items-center">
         <!-- Servers -->
         <ServerDropdown
           v-if="servers.length"
@@ -583,6 +584,7 @@ defineExpose({
           @keydown.delete="handlePathBackspace"
           @keydown.tab="tabbedOut = true"
           @submit="handlePathSubmit" />
+        </div>
       </div>
 
       <!-- Copy url button -->
