@@ -2429,7 +2429,7 @@ describe('parameter styles', () => {
       expect(result.url).toEqual('/api/users/scalarUser')
     })
 
-    it('percent-encodes reserved characters in the example value', () => {
+    it('should percent-encode reserved characters in the example value', () => {
       const result = runProcessParameters({
         harRequest: createHarRequest('/api/files/{name}'),
         parameters: [
@@ -2447,7 +2447,7 @@ describe('parameter styles', () => {
       expect(result.url).toEqual('/api/files/report%202026%2Fq1.pdf')
     })
 
-    it('percent-encodes array items but keeps the comma delimiter', () => {
+    it('should percent-encode array items but keep the comma delimiter', () => {
       const result = runProcessParameters({
         harRequest: createHarRequest('/api/files/{names}'),
         parameters: [

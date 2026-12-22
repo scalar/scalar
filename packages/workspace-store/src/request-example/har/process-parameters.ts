@@ -5,7 +5,6 @@ import type { HarRequest } from '@scalar/types/snippetz'
 
 import {
   assertReservedPathUrl,
-  encodePathParameter,
   hasPathDotSegment,
   includesUndefinedPathPrefix,
   serializePathParameter,
@@ -306,13 +305,11 @@ export const processParameters = ({
             serializeReservedPathParameter(param.name, { value: paramValue, style, explode }),
           )
         } else {
-          const placeholder = `{${param.name}}`
+          // Keep the unfilled template readable instead of encoding its braces.
           const value =
-            paramValue === placeholder
-              ? placeholder
-              : style === 'simple'
-                ? serializePathParameter(param.name, { value: paramValue, style, explode })
-                : encodePathParameter(String(paramValue))
+            paramValue === `{${param.name}}`
+              ? paramValue
+              : serializePathParameter(param.name, { value: paramValue, style: 'simple', explode })
           substitutePathParameter(param.name, value)
         }
         break
