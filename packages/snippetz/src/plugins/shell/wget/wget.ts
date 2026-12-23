@@ -4,6 +4,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth, withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes, quoteShellWord } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
@@ -14,7 +15,7 @@ import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/s
  */
 const prettyPrintJson = (text: string): string => {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2)
+    return formatJsonText(text)
   } catch {
     return text
   }

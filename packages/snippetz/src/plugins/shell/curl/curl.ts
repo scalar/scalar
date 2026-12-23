@@ -5,6 +5,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 import { escapeSingleQuotes, quoteShellWord } from '@/libs/shell'
 import { buildShellBody, quoteShellBoundary, shellBoundarySetup } from '@/libs/shell-body'
@@ -116,9 +117,7 @@ export const shellCurl: Plugin = {
         // Pretty print JSON data
         if (normalizedRequest.postData.text) {
           try {
-            const jsonData = JSON.parse(normalizedRequest.postData.text)
-            const prettyJson = JSON.stringify(jsonData, null, 2)
-            parts.push(formatInlineData(prettyJson))
+            parts.push(formatInlineData(formatJsonText(normalizedRequest.postData.text)))
           } catch {
             // If JSON parsing fails, use the original text
             parts.push(formatInlineData(normalizedRequest.postData.text))
@@ -159,7 +158,7 @@ export const shellCurl: Plugin = {
               let displayValue = rawValue
               if (isJsonPart && rawValue) {
                 try {
-                  displayValue = JSON.stringify(JSON.parse(rawValue), null, 2)
+                  displayValue = formatJsonText(rawValue)
                 } catch {
                   // Fall back to the raw value if it is not valid JSON.
                 }
@@ -179,9 +178,7 @@ export const shellCurl: Plugin = {
       } else {
         // Try to parse and pretty print if it's JSON, otherwise use raw text
         try {
-          const jsonData = JSON.parse(normalizedRequest.postData.text ?? '')
-          const prettyJson = JSON.stringify(jsonData, null, 2)
-          parts.push(formatInlineData(prettyJson))
+          parts.push(formatInlineData(formatJsonText(normalizedRequest.postData.text ?? '')))
         } catch {
           parts.push(formatInlineData(normalizedRequest.postData.text ?? ''))
         }

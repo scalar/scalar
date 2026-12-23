@@ -3,6 +3,7 @@ import type { Plugin, PluginConfiguration } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 const escapeCString = (value: string): string =>
   value
@@ -42,7 +43,7 @@ const formatJsonBody = (text?: string): string => {
   }
 
   try {
-    return JSON.stringify(JSON.parse(text), null, 2)
+    return formatJsonText(text)
   } catch {
     return text
   }

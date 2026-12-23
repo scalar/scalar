@@ -710,4 +710,14 @@ print(String(data: data, encoding: .utf8) ?? "")`)
     expect(result).toContain('let credentials = "user:pass"')
     expect(result).toContain('  "hello": "world"')
   })
+
+  it('keeps large integers in a JSON body as written', () => {
+    const result = swiftNsurlsession.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"id":1866542978912034817}' },
+    })
+
+    expect(result).toContain('"id": 1866542978912034817')
+  })
 })

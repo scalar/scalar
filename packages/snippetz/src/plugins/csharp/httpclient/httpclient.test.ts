@@ -493,4 +493,14 @@ using var response = await client.SendAsync(request);`)
 
     expect(result).toContain('GetBytes("a\\\\b\\"c\\nd")')
   })
+
+  it('keeps large integers in a JSON body as written', () => {
+    const result = csharpHttpclient.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"id":1866542978912034817}' },
+    })
+
+    expect(result).toContain('"id": 1866542978912034817')
+  })
 })

@@ -3,6 +3,7 @@ import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 /**
  * F# HttpClient plugin for generating HTTP request code
@@ -179,7 +180,7 @@ function generateMultipartFormDataCode(postData: NonNullable<HarRequest['postDat
 function generateJsonContentCode(postData: NonNullable<HarRequest['postData']>): string {
   let prettyJson: string
   try {
-    prettyJson = JSON.stringify(JSON.parse(postData.text ?? '{}'), null, 2)
+    prettyJson = formatJsonText(postData.text ?? '{}')
   } catch {
     // If JSON parsing fails, use the raw text as-is
     prettyJson = postData.text ?? '{}'

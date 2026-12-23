@@ -5,6 +5,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 /**
  * Maps an HTTP method to a RestSharp `Method` enum member. The enum uses
@@ -132,7 +133,7 @@ export const csharpRestsharp: Plugin = {
         if (text) {
           let body = text
           try {
-            body = JSON.stringify(JSON.parse(text), null, 2)
+            body = formatJsonText(text)
           } catch {
             // Fall back to the raw text if it is not valid JSON
           }

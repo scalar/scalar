@@ -2,6 +2,7 @@ import type { HarRequest, Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 type BodySection = {
   imports: Set<string>
@@ -26,7 +27,7 @@ const toPrettyJson = (text?: string): string => {
   }
 
   try {
-    return JSON.stringify(JSON.parse(text), null, 2)
+    return formatJsonText(text)
   } catch {
     return text
   }
