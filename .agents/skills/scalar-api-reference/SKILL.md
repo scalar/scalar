@@ -1,6 +1,6 @@
 ---
 name: scalar-api-reference
-description: Install, configure, and troubleshoot Scalar API Reference in an application, for HTTP APIs described with OpenAPI and event-driven APIs (WebSocket, SSE, Kafka, MQTT) described with AsyncAPI. Covers framework integrations, API description loading, authentication, themes, and migration from Swagger UI or Redoc. Use for the embedded or self-hosted reference, rather than hosted Scalar Docs site configuration or standalone API Client development.
+description: Install, configure, and troubleshoot Scalar API Reference in an application, for HTTP APIs described with OpenAPI and event-driven APIs (WebSocket, SSE, Kafka, MQTT) described with AsyncAPI. Covers framework integrations, API description loading, authentication, themes, plugins, and migration from Swagger UI or Redoc. Use for the embedded or self-hosted reference, rather than hosted Scalar Docs site configuration or standalone API Client development.
 ---
 
 # Scalar API Reference
@@ -155,7 +155,7 @@ Validate the result with `npx @scalar/cli document validate asyncapi.yaml`.
 
 ### What differs in the reference
 
-- The reference documents channels, operations, and messages. It does not connect to servers or send messages, and HTTP code sample options such as `defaultHttpClient` do not apply to channels. To exercise WebSocket or SSE channels, use `@scalar/mock-server`; it does not serve Kafka, MQTT, or AMQP.
+- The reference documents channels, operations, and messages. It does not connect to servers or send messages, and HTTP code sample options such as `defaultHttpClient` do not apply to channels. To exercise WebSocket or SSE channels, use `@scalar/mock-server`; it does not serve Kafka, MQTT, or AMQP. If the user needs live interaction in the reference itself, look at [community plugins](#plugins).
 - `hideModels` hides the reusable **Messages** section as well as **Models**.
 - Agent does not support AsyncAPI documents and skips them.
 - AsyncAPI has no root-level `security`. Declare schemes in `components.securitySchemes` and reference them from servers or operations.
@@ -175,6 +175,20 @@ For request failures, inspect the selected server URL, request URL, headers, sta
 Start with supported configuration: `theme`, `layout` (`modern` or `classic`), `showSidebar`, and `darkMode`. Use [theme variables](https://scalar.com/products/api-references/themes) or `customCss` for branding instead of depending on internal DOM selectors. For embedded references, check the theme guide's CSS layer ordering when Tailwind styles conflict.
 
 Use `defaultHttpClient` with `targetKey` and `clientKey` to choose the initial code sample, and `hiddenClients` to limit the available clients. Consult the configuration reference for supported values and shapes. These settings change code sample choices, not the API's server implementation.
+
+## Plugins
+
+When built-in configuration does not cover a requirement, such as another document format or protocol-specific interaction, check the [plugin guide](https://scalar.com/products/api-references/plugins). It explains how to write a plugin and has a **Community Plugins** list. Read the current list instead of relying on remembered package names. Do not suggest a plugin for something Scalar already supports.
+
+Community plugins are built and maintained by third parties. Scalar does not deliver, review, endorse, or support them. Before installing or configuring one:
+
+1. Warn the user in plain words, for example: "This is a community plugin by <publisher>. It is not delivered, reviewed, or supported by Scalar, and it runs with the same privileges as your documentation page."
+2. Report what you found about the package: publisher, source repository, license, latest release, and whether it supports the installed Scalar version. Say what you could not verify. Mention any extra parts it needs, such as a server-side bridge.
+3. Offer the alternative of a custom plugin or no plugin, and wait for the user to approve the specific plugin.
+
+Being on the list is not a security review. Give the same warning for any other third-party plugin, and repeat it in the final summary.
+
+After approval, pass imported plugins through `plugins`. The standalone browser build and integrations that serialize their configuration to JSON can use `pluginUrls` instead. Pin an exact version in either case, never a floating tag. Take setup steps from the plugin's own documentation, and direct plugin issues to its maintainer rather than to Scalar.
 
 ## Migrate from Swagger UI or Redoc
 
