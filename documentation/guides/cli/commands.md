@@ -85,8 +85,8 @@ Manage Scalar SDKs.
 - [`scalar sdk create`](commands/sdk.md#create): Create an SDK in the namespace of its source API
 - [`scalar sdk update`](commands/sdk.md#update): Update SDK metadata
 - [`scalar sdk delete`](commands/sdk.md#delete): Delete an SDK
-- [`scalar sdk build`](commands/sdk.md#build): Start an SDK build and optionally wait for the ZIP
-- [`scalar sdk download`](commands/sdk.md#download): Download a generated SDK or CLI build as a ZIP
+- [`scalar sdk build`](commands/sdk.md#build): Start an SDK build and optionally wait for the ZIP or its extracted files
+- [`scalar sdk download`](commands/sdk.md#download): Download a generated SDK or CLI build as a ZIP, or extract it into a new directory
 
 ## [scalar access-group](commands/access-group.md)
 
