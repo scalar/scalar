@@ -16,9 +16,9 @@ export const getSecrets = (securitySchemes: SecuritySchemeObjectSecret[]): strin
           encode(`${scheme['x-scalar-secret-username']}:${scheme['x-scalar-secret-password']}`),
         ]
       }
-      if (scheme.type === 'oauth2') {
-        const flows = Object.values(scheme.flows)
-        return flows.map((flow) => flow['x-scalar-secret-token'])
+      if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
+        const flows = Object.values(scheme.flows ?? {})
+        return flows.map((flow) => flow?.['x-scalar-secret-token'])
       }
 
       return []

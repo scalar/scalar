@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { SecuritySchemeObjectSecret } from '@/request-example/builder'
+import { buildRequestSecurity } from '@/request-example/builder/security/build-request-security'
 
 import { processSecuritySchemes } from './process-security-schemes'
 
@@ -313,6 +314,95 @@ describe('process-security-schemes', () => {
           value: 'Bearer test-client-token',
         },
       ])
+    })
+  })
+
+  describe('openIdConnect security scheme', () => {
+    const openIdConnectUrl = 'https://example.com/.well-known/openid-configuration'
+
+    it.each([
+      {
+        name: 'the token of the first flow that has one',
+        flows: {
+          implicit: { 'x-scalar-secret-token': '' },
+          authorizationCode: { 'x-scalar-secret-token': 'code-token' },
+        },
+        token: 'code-token',
+      },
+      {
+        name: 'the first token when several flows have one',
+        flows: {
+          implicit: { 'x-scalar-secret-token': 'implicit-token' },
+          authorizationCode: { 'x-scalar-secret-token': 'code-token' },
+        },
+        token: 'implicit-token',
+      },
+      {
+        name: 'an undefined flow next to a token',
+        flows: { implicit: undefined, authorizationCode: { 'x-scalar-secret-token': 'code-token' } },
+        token: 'code-token',
+      },
+      {
+        name: 'an empty token',
+        flows: { authorizationCode: { 'x-scalar-secret-token': '' } },
+        token: 'YOUR_SECRET_TOKEN',
+      },
+      { name: 'no flows yet', flows: {}, token: 'YOUR_SECRET_TOKEN' },
+      { name: 'no flows property', flows: undefined, token: 'YOUR_SECRET_TOKEN' },
+    ])('adds a bearer Authorization header with $name', ({ flows, token }) => {
+      const scheme = {
+        type: 'openIdConnect',
+        openIdConnectUrl,
+        ...(flows ? { flows } : {}),
+      } as SecuritySchemeObjectSecret
+      const input = structuredClone(scheme)
+
+      expect(processSecuritySchemes([scheme])).toStrictEqual({
+        headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
+        queryString: [],
+        cookies: [],
+      })
+      expect(scheme).toStrictEqual(input)
+      // The snippet shows the token that Send uses.
+      expect(buildRequestSecurity([scheme], 'YOUR_SECRET_TOKEN')[0]?.value).toBe(token)
+    })
+
+    it('keeps the headers of the other schemes', () => {
+      const result = processSecuritySchemes([
+        { type: 'apiKey', name: 'X-API-Key', in: 'header', 'x-scalar-secret-token': 'key' },
+        { type: 'openIdConnect', openIdConnectUrl },
+      ] as SecuritySchemeObjectSecret[])
+
+      expect(result.headers).toStrictEqual([
+        { name: 'X-API-Key', value: 'key' },
+        { name: 'Authorization', value: 'Bearer YOUR_SECRET_TOKEN' },
+      ])
+    })
+
+    it('reads a flow named __proto__ as data', () => {
+      const flows = JSON.parse('{"__proto__": {"x-scalar-secret-token": "proto-token"}}')
+      const result = processSecuritySchemes([
+        { type: 'openIdConnect', openIdConnectUrl, flows } as SecuritySchemeObjectSecret,
+      ])
+
+      expect(result.headers).toStrictEqual([{ name: 'Authorization', value: 'Bearer proto-token' }])
+    })
+  })
+
+  describe('oauth2 without flows', () => {
+    it('adds the placeholder token that Send uses', () => {
+      const scheme = { type: 'oauth2' } as SecuritySchemeObjectSecret
+
+      expect(processSecuritySchemes([scheme]).headers).toStrictEqual([
+        { name: 'Authorization', value: 'Bearer YOUR_SECRET_TOKEN' },
+      ])
+      expect(buildRequestSecurity([scheme], 'YOUR_SECRET_TOKEN')[0]?.value).toBe('YOUR_SECRET_TOKEN')
+    })
+  })
+
+  describe('other http schemes', () => {
+    it.each(['digest', 'negotiate'])('adds no header for %s', (scheme) => {
+      expect(processSecuritySchemes([{ type: 'http', scheme } as SecuritySchemeObjectSecret]).headers).toStrictEqual([])
     })
   })
 

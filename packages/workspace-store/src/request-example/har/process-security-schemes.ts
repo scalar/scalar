@@ -76,12 +76,12 @@ export const processSecuritySchemes = (
       continue
     }
 
-    // Handle oauth2 type
-    if (scheme.type === 'oauth2' && scheme.flows) {
-      const flows = Object.values(scheme.flows)
+    // Handle oauth2 and openIdConnect types, which both send the access token as a bearer token
+    if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') {
+      const flows = Object.values(scheme.flows ?? {})
 
       // Find the first flow with a token
-      const flow = flows.find((f) => f['x-scalar-secret-token'])
+      const flow = flows.find((f) => f?.['x-scalar-secret-token'])
       const token = flow?.['x-scalar-secret-token'] || 'YOUR_SECRET_TOKEN'
 
       result.headers.push({
