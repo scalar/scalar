@@ -365,7 +365,7 @@ export function getHeadings(
  * Handles headings with nested phrasing content such as links.
  */
 export function textFromNode(node: Heading | PhrasingContent): string {
-  if (node.type === 'text') {
+  if (node.type === 'text' || node.type === 'inlineCode') {
     return node.value ?? ''
   }
 
