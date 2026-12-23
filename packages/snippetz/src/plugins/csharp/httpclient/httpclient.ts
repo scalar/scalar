@@ -5,6 +5,7 @@ import { withBasicAuthHeader } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 /**
  * csharp/httpclient
@@ -148,9 +149,7 @@ function addBodyContent(lines: string[], request: Partial<HarRequest>): void {
     }
   } else if (mimeType === 'application/json' && text) {
     try {
-      const jsonData = JSON.parse(text)
-      const prettyJson = JSON.stringify(jsonData, null, 2)
-      const rawStringLiteral = createRawStringLiteral(prettyJson)
+      const rawStringLiteral = createRawStringLiteral(formatJsonText(text))
       lines.push('request.Content = new StringContent(')
       lines.push(`${rawStringLiteral},`)
       lines.push('System.Text.Encoding.UTF8, "application/json");')
