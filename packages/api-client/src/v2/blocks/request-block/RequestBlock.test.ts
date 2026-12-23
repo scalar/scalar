@@ -342,6 +342,56 @@ describe('RequestBlock', () => {
       },
     })
 
+    /*
+     * Verifies that when a spec declares a header parameter matching an auto-generated
+     * default (e.g. Content-Type), the read-only default row is hidden from teh UI
+     * and only the editable spec-declared row remains.
+     */
+    it('hides auto-generated default headers when overridden by an enabled spec-declared header', () => {
+      const wrapper = mount(RequestBlock, {
+        props: {
+          ...defaultProps,
+          method: 'post',
+          defaultHeaders: { 'content-type': 'application/json' },
+          operation: {
+            summary: '',
+            parameters: [
+              {
+                name: 'content-type',
+                in: 'header',
+                required: true,
+                schema: { type: 'string' },
+              },
+            ],
+            requestBody: {
+              content: {
+                'application/json': {
+                  schema: { type: 'object' },
+                },
+              },
+            },
+          },
+        },
+        global: { stubs: { RouterLink: true } },
+      })
+
+      const headerParams = wrapper
+        .findAllComponents({ name: 'RequestParams' })
+        .find((p) => (p.props() as any).title === 'Headers')
+
+      expect(headerParams).toBeDefined()
+      const rows = (headerParams!.props() as any).rows as TableRow
+
+      // The auto-generated Content-Type default row should be hidden
+      // because the spec declares its own content-type header parameter
+      const defaultContentType = rows.find((r) => r.isReadonly && r.name.toLowerCase() === 'content-type')
+      expect(defaultContentType).toBeUndefined()
+
+      // The spec-declared content-type header should still be present
+      const specContentType = rows.find((r) => !r.isReadonly && r.name.toLowerCase() === 'content-type')
+      expect(specContentType).toBeDefined()
+    })
+
     const bodyGet = wrapper.findComponent(RequestBody)
     expect(bodyGet.exists()).toBe(true)
     expect(bodyGet.isVisible()).toBe(false)
