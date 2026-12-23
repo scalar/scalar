@@ -2499,7 +2499,8 @@ describe('createMockServer', () => {
 
     // Before the literal text was escaped this route was a plain parameter, so it answered any
     // single segment — including one without the `:cancel` the operation is named for.
-    expect((await server.request('/v1/jobs/42', { method: 'POST' })).status).toBe(404)
+    // `/v1/jobs/{jobId}` only describes GET, so POST there is not allowed.
+    expect((await server.request('/v1/jobs/42', { method: 'POST' })).status).toBe(405)
   })
 
   // `deprecated` marks a field as discouraged, not as absent from the wire, so a mocked response has
@@ -3002,7 +3003,43 @@ describe('createMockServer', () => {
       expect(await (await server.request('/items/1')).json()).toBe('templated')
       expect((await server.request('/items/1', { method: 'HEAD' })).status).toBe(200)
       expect((await server.request('/items/1', { method: 'copy' })).status).toBe(200)
-      expect((await server.request('/items/1', { method: 'COPY' })).status).toBe(404)
+      expect((await server.request('/items/1', { method: 'COPY' })).status).toBe(405)
+    })
+  })
+
+  describe('method not allowed', () => {
+    it('answers an undescribed method on a described path with 405 and Allow', async () => {
+      const server = await createMockServer({
+        document: {
+          openapi: '3.1.1',
+          info: { title: 'Files', version: '1.0.0' },
+          paths: {
+            '/files': {
+              get: { responses: { '200': { description: 'OK' } } },
+              post: { responses: { '201': { description: 'Created' } } },
+            },
+          },
+        },
+      })
+
+      const response = await server.request('/files', { method: 'PUT' })
+      expect(response.status).toBe(405)
+      expect(response.headers.get('Allow')).toBe('GET, HEAD, POST')
+      expect((await server.request('/files', { method: 'POST' })).status).toBe(201)
+      expect((await server.request('/unknown', { method: 'PUT' })).status).toBe(404)
+    })
+
+    it('keeps a 404 when a query variant of a described method does not match', async () => {
+      const server = await createMockServer({
+        document: {
+          openapi: '3.1.1',
+          info: { title: 'Messages', version: '1.0.0' },
+          paths: { '/messages?beta=true': { get: { responses: { '200': { description: 'OK' } } } } },
+        },
+      })
+
+      expect((await server.request('/messages?beta=true')).status).toBe(200)
+      expect((await server.request('/messages')).status).toBe(404)
     })
   })
 
