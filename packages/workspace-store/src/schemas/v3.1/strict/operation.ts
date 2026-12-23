@@ -12,6 +12,7 @@ import {
   type XScalarDisableParameters,
   XScalarDisableParametersSchema,
 } from '@/schemas/extensions/operation/x-scalar-disable-parameters'
+import { type XScalarHideTryIt, XScalarHideTryItSchema } from '@/schemas/extensions/operation/x-scalar-hide-try-it'
 import { type XScalarStability, XScalarStabilitySchema } from '@/schemas/extensions/operation/x-scalar-stability'
 import {
   type XScalarSelectedServer,
@@ -69,6 +70,7 @@ export const OperationObjectSchemaDefinition = compose(
   XCodeSamplesSchema,
   XScalarStabilitySchema,
   XScalarDisableParametersSchema,
+  XScalarHideTryItSchema,
   XPostResponseSchema,
   XPreRequestSchema,
   XDraftExamplesSchema,
@@ -106,6 +108,7 @@ export type OperationObject = {
   XCodeSamples &
   XScalarStability &
   XScalarDisableParameters &
+  XScalarHideTryIt &
   XPostResponse &
   XPreRequest &
   XDraftExamples &

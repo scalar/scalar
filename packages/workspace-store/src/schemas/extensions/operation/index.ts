@@ -12,6 +12,10 @@ export {
   type XReadmeCodeSample,
 } from './x-code-samples'
 export {
+  type XScalarHideTryIt,
+  XScalarHideTryItSchema,
+} from './x-scalar-hide-try-it'
+export {
   type XScalarSelectedContentType,
   XScalarSelectedContentTypeSchema,
 } from './x-scalar-selected-content-type'
