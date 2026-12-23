@@ -142,7 +142,12 @@ Transports, selected by the protocol of the channel's servers:
 - SSE (`sse`, or `http`/`https` with a `receive` operation): `GET` on the channel route emits one message per `receive` operation, then closes the stream.
 - Kafka, MQTT, AMQP, and other protocols are not served. Add them with a custom `MockTransport` in `transports`.
 
-The mock server treats `receive` as "the client receives". Do not change a document's `action` values only to get different mock behavior.
+Direction: in AsyncAPI 3, `action` describes the application the document is about: `send` means that application sends, `receive` means it receives (the `scalar-api-reference` skill uses the same rule). The mock server reads it the other way round, as if the document described the client: it pushes and streams `receive` operations and answers with `send` messages. For a document that describes a server, the usual case, the mock therefore runs the server's directions backwards:
+
+- On WebSocket, it pushes on connect the messages the server expects to receive from clients.
+- A server-to-client stream, correctly declared as `send` on an `sse` server, gives an empty stream, and a `404` on an `http` server.
+
+Do not change the application's own document to fit the mock. To mock a server, run the mock on a separate copy of the document with `send` and `receive` swapped, keep that copy out of the application, and tell the user why it exists.
 
 Routes:
 
