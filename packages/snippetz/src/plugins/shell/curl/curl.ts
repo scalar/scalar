@@ -51,14 +51,8 @@ export const shellCurl: Plugin = {
       parts.push('--globoff')
     }
 
-    // cURL defaults to POST when it sends data, so keep GET explicit for these bodies.
-    if (
-      normalizedRequest.method !== 'GET' ||
-      normalizedRequest.postData?._fileName !== undefined ||
-      normalizedRequest.postData?.text?.startsWith('@')
-    ) {
-      parts.push(`--request ${quoteShellWord(normalizedRequest.method)}`)
-    }
+    // Whether GET has to be explicit depends on the body options below, so remember where --request belongs.
+    const requestIndex = parts.length
 
     // Basic Auth
     const auth = getBasicAuth(request, configuration)
@@ -107,6 +101,7 @@ export const shellCurl: Plugin = {
     }
 
     // Body
+    const bodyIndex = parts.length
     if (normalizedRequest.postData) {
       if (normalizedRequest.postData._fileName !== undefined) {
         // With cURL's @ syntax, a path of "-" means stdin.
@@ -186,6 +181,11 @@ export const shellCurl: Plugin = {
           parts.push(formatInlineData(normalizedRequest.postData.text ?? ''))
         }
       }
+    }
+
+    // cURL defaults to POST when it sends data, so keep GET explicit whenever there is a body option.
+    if (normalizedRequest.method !== 'GET' || parts.length > bodyIndex) {
+      parts.splice(requestIndex, 0, `--request ${quoteShellWord(normalizedRequest.method)}`)
     }
 
     const command = parts.join(' \\\n  ')
