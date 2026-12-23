@@ -6528,6 +6528,232 @@ describe('getExampleFromSchema', () => {
     })
   })
 
+  describe('required-only oneOf alternatives', () => {
+    const idOrRepository = {
+      type: 'object',
+      properties: { id: { type: 'integer' }, owner: { type: 'string' }, repo: { type: 'string' } },
+      oneOf: [{ required: ['id'] }, { required: ['owner', 'repo'] }],
+    }
+    const idOrRepositoryProperties = idOrRepository.properties
+
+    type Row = {
+      name: string
+      schema: unknown
+      /** The schema the example is validated against, when the generator input carries resolved references. */
+      validator?: unknown
+      selection: Record<string, number>
+      expected: unknown
+    }
+
+    const rows: Row[] = [
+      { name: 'first alternative', schema: idOrRepository, selection: {}, expected: { id: 1 } },
+      {
+        name: 'second alternative',
+        schema: idOrRepository,
+        selection: { oneOf: 1 },
+        expected: { owner: '', repo: '' },
+      },
+      {
+        name: 'a parent that requires a property',
+        schema: {
+          ...idOrRepository,
+          required: ['type'],
+          properties: { ...idOrRepositoryProperties, type: { type: 'string', enum: ['Issue'] } },
+        },
+        selection: { oneOf: 1 },
+        expected: { type: 'Issue', owner: '', repo: '' },
+      },
+      {
+        name: 'three alternatives',
+        schema: {
+          type: 'object',
+          required: ['language'],
+          properties: {
+            language: { type: 'string' },
+            repositories: { type: 'array', items: { type: 'string' } },
+            repository_lists: { type: 'array', items: { type: 'string' } },
+            repository_owners: { type: 'array', items: { type: 'string' } },
+          },
+          oneOf: [
+            { required: ['repositories'] },
+            { required: ['repository_lists'] },
+            { required: ['repository_owners'] },
+          ],
+        },
+        selection: { oneOf: 2 },
+        expected: { language: '', repository_owners: [''] },
+      },
+      {
+        name: 'an alternative that shares a required property with the selected one',
+        schema: {
+          type: 'object',
+          properties: { a: { type: 'string' }, b: { type: 'string' } },
+          oneOf: [{ required: ['a'] }, { required: ['a', 'b'] }],
+        },
+        selection: {},
+        expected: { a: '' },
+      },
+      {
+        name: 'alternatives that also forbid the other property',
+        schema: {
+          type: 'object',
+          properties: { a: { type: 'string' }, b: { type: 'string' } },
+          oneOf: [
+            { required: ['a'], not: { required: ['b'] } },
+            { required: ['b'], not: { required: ['a'] } },
+          ],
+        },
+        selection: { oneOf: 1 },
+        expected: { b: '' },
+      },
+      {
+        name: 'a selected alternative that declares the property another alternative requires',
+        schema: {
+          type: 'object',
+          oneOf: [
+            { required: ['a'], properties: { a: { type: 'string' }, b: { type: 'string' } } },
+            { required: ['b'] },
+          ],
+        },
+        selection: {},
+        expected: { a: '' },
+      },
+      {
+        name: 'property names that match Object.prototype members',
+        schema: {
+          type: 'object',
+          properties: { constructor: { type: 'string' }, toString: { type: 'string' } },
+          oneOf: [{ required: ['constructor'] }, { required: ['toString'] }],
+        },
+        selection: { oneOf: 1 },
+        expected: { toString: '' },
+      },
+      {
+        name: 'a property of a nested object',
+        schema: { type: 'object', required: ['target'], properties: { target: idOrRepository } },
+        selection: { 'target.oneOf': 1 },
+        expected: { target: { owner: '', repo: '' } },
+      },
+      {
+        name: 'a oneOf next to the properties in an allOf',
+        schema: {
+          allOf: [{ type: 'object', properties: idOrRepositoryProperties }, { oneOf: idOrRepository.oneOf }],
+        },
+        selection: { '0.oneOf': 1 },
+        expected: { owner: '', repo: '' },
+      },
+      {
+        name: 'a oneOf next to the properties in a typed allOf',
+        schema: {
+          type: 'object',
+          allOf: [{ type: 'object', properties: idOrRepositoryProperties }, { oneOf: idOrRepository.oneOf }],
+        },
+        selection: {},
+        expected: { id: 1 },
+      },
+      {
+        name: 'a name that the object requires',
+        schema: { ...idOrRepository, required: ['owner'] },
+        selection: {},
+        expected: { id: 1, owner: '' },
+      },
+      {
+        name: 'a name that an allOf member requires',
+        schema: { type: 'object', allOf: [{ type: 'object', required: ['owner'] }, idOrRepository] },
+        selection: {},
+        expected: { id: 1, owner: '' },
+      },
+      {
+        name: 'alternatives that are references',
+        schema: {
+          type: 'object',
+          properties: idOrRepositoryProperties,
+          oneOf: [
+            { $ref: '#/components/schemas/ById', '$ref-value': { required: ['id'] } },
+            { $ref: '#/components/schemas/ByRepository', '$ref-value': { required: ['owner', 'repo'] } },
+          ],
+        },
+        validator: idOrRepository,
+        selection: { oneOf: 1 },
+        expected: { owner: '', repo: '' },
+      },
+    ]
+
+    it.each(rows)(
+      'generates an example that matches only the selected oneOf alternative for $name',
+      ({ schema, validator = schema, selection, expected }) => {
+        const example = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema), {
+          mode: 'write',
+          compositionSelection: selection,
+        })
+
+        expect(example).toStrictEqual(expected)
+        expect(new Ajv2020({ strict: false, ownProperties: true }).validate(validator as object, example)).toBe(true)
+      },
+    )
+
+    it.each([
+      {
+        name: 'anyOf alternatives, which may match together',
+        schema: {
+          type: 'object',
+          properties: { a: { type: 'string' }, b: { type: 'string' } },
+          anyOf: [{ required: ['a'] }, { required: ['b'] }],
+        },
+        expected: { a: '', b: '' },
+      },
+      {
+        name: 'alternatives that tell themselves apart by a constant',
+        schema: {
+          type: 'object',
+          oneOf: [
+            { required: ['kind'], properties: { kind: { const: 'a' }, x: { type: 'string' } } },
+            { required: ['kind', 'x'], properties: { kind: { const: 'b' }, x: { type: 'string' } } },
+          ],
+        },
+        expected: { kind: 'a', x: '' },
+      },
+      {
+        name: 'properties that no alternative requires',
+        schema: { ...idOrRepository, properties: { ...idOrRepositoryProperties, note: { type: 'string' } } },
+        expected: { id: 1, note: '' },
+      },
+    ])('leaves the optional properties of $name alone', ({ schema, expected }) => {
+      const example = getExampleFromSchema(coerceValue(SchemaObjectSchema, schema), { mode: 'write' })
+
+      expect(example).toStrictEqual(expected)
+      expect(new Ajv2020({ strict: false, ownProperties: true }).validate(schema, example)).toBe(true)
+    })
+
+    it('keeps the selection per call and leaves the schema untouched', () => {
+      const schema = coerceValue(SchemaObjectSchema, idOrRepository)
+      const input = structuredClone(schema)
+
+      // The same schema object is reused so a cache that ignores the selection would repeat the first answer.
+      expect(getExampleFromSchema(schema, { compositionSelection: { oneOf: 1 } })).toStrictEqual({
+        owner: '',
+        repo: '',
+      })
+      expect(getExampleFromSchema(schema)).toStrictEqual({ id: 1 })
+      expect(getExampleFromSchema(schema, { compositionSelection: { oneOf: 1 } })).toStrictEqual({
+        owner: '',
+        repo: '',
+      })
+      expect(schema).toStrictEqual(input)
+    })
+
+    it('handles a union with thousands of alternatives', () => {
+      const names = Array.from({ length: 2_000 }, (_, index) => `p${index}`)
+      const schema = {
+        type: 'object',
+        properties: Object.fromEntries(names.map((name) => [name, { type: 'string' }])),
+        oneOf: names.map((name) => ({ required: [name] })),
+      }
+
+      expect(getExampleFromSchema(coerceValue(SchemaObjectSchema, schema))).toStrictEqual({ p0: '' })
+    })
+  })
+
   describe('x-order', () => {
     it('orders properties by their x-order value', () => {
       const schema = coerceValue(SchemaObjectSchema, {

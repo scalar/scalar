@@ -1403,6 +1403,10 @@ const handleObjectSchema = (
     }
   }
 
+  if (memberRequiredScope) {
+    omitExcludedNames(response, memberRequiredScope, schema, options, schemaPath, level, seen, dynamicScope)
+  }
+
   if (
     intersection &&
     !applyObjectIntersection(response, intersection, options, { level, seen, schemaPath, dynamicScope: childScope })
@@ -2099,8 +2103,14 @@ let requiredSteps = MAX_REQUIRED_STEPS
  */
 const REQUIRED_STEPS_PER_VISIT = 25
 
+/**
+ * The names a composition requires, and the names only an unselected `oneOf` alternative requires.
+ * Leaving the second group out keeps the example from matching more than one alternative.
+ */
+type CompositionNames = { required: ReadonlySet<string>; excluded: ReadonlySet<string> }
+
 /** Cache requirements within one walk; generated discriminator values may select a new branch next time. */
-let compositionRequiredNamesCache = new WeakMap<object, Map<string, ReadonlySet<string>>>()
+let compositionRequiredNamesCache = new WeakMap<object, Map<string, CompositionNames>>()
 
 /** The value and optional XML provenance of a discriminator evaluated during requirement collection. */
 type DiscriminatorExample = { value: unknown; evaluation?: ExampleEvaluation }
@@ -2167,15 +2177,16 @@ const evaluateDiscriminator = (
 /**
  * Gather requirements across allOf members and the selected alternatives only. A name required by an
  * unselected alternative may be optional in the chosen one, and emitting it can match both oneOf branches.
+ * The names that only an unselected `oneOf` alternative requires are collected as `excluded`.
  */
-const getCompositionRequiredNames = (
+const collectCompositionNames = (
   schema: SchemaObject,
   options: GetExampleFromSchemaOptions | undefined,
   schemaPath: string[],
   level: number,
   seen: WeakSet<object>,
   dynamicScope: DynamicScope,
-): ReadonlySet<string> => {
+): CompositionNames => {
   const root = getSchemaCacheTarget(schema)
   const cacheKey = JSON.stringify([schemaPath, createOptionsCacheKey(options), level])
   const cached = compositionRequiredNamesCache.get(root)?.get(cacheKey)
@@ -2184,6 +2195,7 @@ const getCompositionRequiredNames = (
   }
 
   const names = new Set<string>()
+  const excluded = new Set<string>()
   const visited = new Map<object, Set<string>>()
   const scopeResourceIds = new Map<object, number>()
   const pending = [{ schema, options, schemaPath, dynamicScope, depth: 0 }]
@@ -2275,6 +2287,22 @@ const getCompositionRequiredNames = (
         omittedDiscriminator ? {} : discriminatorValue,
       )
       const resolved = selected ? resolve.schema(selected) : undefined
+      if (keyword === 'oneOf') {
+        for (const member of current.schema.oneOf ?? []) {
+          const alternative = member === selected ? undefined : resolve.schema(member)
+          // An alternative that only lists required names stops matching once one of them is left out.
+          if (
+            alternative &&
+            !('properties' in alternative) &&
+            'required' in alternative &&
+            Array.isArray(alternative.required)
+          ) {
+            for (const name of alternative.required) {
+              excluded.add(name)
+            }
+          }
+        }
+      }
       if (resolved) {
         pending.push({
           schema: resolved,
@@ -2306,12 +2334,36 @@ const getCompositionRequiredNames = (
   // A long search does the work of many visits, so the attempt pays for it.
   visitsLeft -= Math.floor(Math.min(MAX_REQUIRED_STEPS, MAX_REQUIRED_STEPS - steps) / REQUIRED_STEPS_PER_VISIT)
 
+  // A name the selected path requires is not left out, whichever alternative also asks for it.
+  for (const name of names) {
+    excluded.delete(name)
+  }
+
+  const result = { required: names, excluded }
   if (dynamicScope.length === 0) {
-    const contexts = compositionRequiredNamesCache.get(root) ?? new Map<string, ReadonlySet<string>>()
-    contexts.set(cacheKey, names)
+    const contexts = compositionRequiredNamesCache.get(root) ?? new Map<string, CompositionNames>()
+    contexts.set(cacheKey, result)
     compositionRequiredNamesCache.set(root, contexts)
   }
-  return names
+  return result
+}
+
+/** The names the selected composition requires. */
+const getCompositionRequiredNames = (...args: Parameters<typeof collectCompositionNames>): ReadonlySet<string> =>
+  collectCompositionNames(...args).required
+
+/** Remove the properties that only an unselected `oneOf` alternative requires, so one alternative matches. */
+const omitExcludedNames = (
+  example: Record<string, unknown>,
+  required: ReadonlySet<string>,
+  ...composition: Parameters<typeof collectCompositionNames>
+): void => {
+  for (const name of collectCompositionNames(...composition).excluded) {
+    // A requirement handed down from a parent composition still wins over this one.
+    if (!required.has(name)) {
+      delete example[name]
+    }
+  }
 }
 
 /**
@@ -2943,6 +2995,12 @@ const generateExampleFromSchema = (
       }
     }
     seen.delete(targetValue)
+    if (memberRequiredScope && isObject(merged)) {
+      // The merged value can be the cached example of a member, so the names come out of a copy.
+      const copy = { ...merged }
+      omitExcludedNames(copy, memberRequiredScope, _schema, options, schemaPath, level, seen, dynamicScope)
+      merged = copy
+    }
     if (projected && isObject(merged)) {
       const result = { ...merged }
       if (!applyObjectIntersection(result, projected, options, { level, seen, schemaPath, dynamicScope: childScope })) {
