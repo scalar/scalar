@@ -389,6 +389,33 @@ describe('ModernLayout', () => {
     expect(testRequestButtons(wrapper.element).length).toBe(1)
   })
 
+  it('hides the Test Request button for all operations when x-scalar-hide-try-it is true on the document', () => {
+    const wrapper = mountLayout({
+      document: { ...openApiDocument, 'x-scalar-hide-try-it': true },
+    })
+
+    expect(testRequestButtons(wrapper.element).length).toBe(0)
+    expect(addressOf(wrapper.get('[data-scalar-request-bar]').element)).toMatch(/^put\s*\/widgets\/\{widgetId\}$/i)
+  })
+
+  it('operation-level x-scalar-hide-try-it: false overrides document-level true', () => {
+    const wrapper = mountLayout({
+      document: { ...openApiDocument, 'x-scalar-hide-try-it': true },
+      operation: { ...operation, 'x-scalar-hide-try-it': false },
+    })
+
+    expect(testRequestButtons(wrapper.element).length).toBe(1)
+  })
+
+  it('operation-level x-scalar-hide-try-it: true overrides document-level false', () => {
+    const wrapper = mountLayout({
+      document: { ...openApiDocument, 'x-scalar-hide-try-it': false },
+      operation: { ...operation, 'x-scalar-hide-try-it': true },
+    })
+
+    expect(testRequestButtons(wrapper.element).length).toBe(0)
+  })
+
   it('shows the request bar and its Test Request button for a webhook', () => {
     const wrapper = mountLayout({ id: 'widget-updated', isWebhook: true, method: 'post', path: 'widget.updated' })
 
