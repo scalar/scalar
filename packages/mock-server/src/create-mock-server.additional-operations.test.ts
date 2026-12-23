@@ -35,7 +35,8 @@ describe('create-mock-server additional operations', () => {
       expect(await response.json()).toBe(method)
     }
     expect(await (await app.request('/pets/1?variant=yes', { method: 'copy' })).json()).toBe('variant')
-    expect((await app.request('/pets/1', { method: 'CUSTOMMETHOD' })).status).toBe(404)
+    // Method names are case-sensitive, so this path does not describe CUSTOMMETHOD.
+    expect((await app.request('/pets/1', { method: 'CUSTOMMETHOD' })).status).toBe(405)
     const preflight = await app.request('/pets/1', {
       method: 'OPTIONS',
       headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'customMethod' },
