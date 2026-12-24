@@ -2193,4 +2193,14 @@ describe('upgradeFromThreeToThreeOne', () => {
       })
     })
   })
+
+  it('returns undefined and non-object inputs unchanged without throwing', () => {
+    expect(
+      upgradeFromThreeToThreeOne(undefined as unknown as Parameters<typeof upgradeFromThreeToThreeOne>[0]),
+    ).toBeUndefined()
+    expect(upgradeFromThreeToThreeOne(null as unknown as Parameters<typeof upgradeFromThreeToThreeOne>[0])).toBeNull()
+    expect(
+      upgradeFromThreeToThreeOne('invalid' as unknown as Parameters<typeof upgradeFromThreeToThreeOne>[0]),
+    ).toBe('invalid')
+  })
 })
