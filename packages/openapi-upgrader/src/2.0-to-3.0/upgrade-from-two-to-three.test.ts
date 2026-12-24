@@ -4178,4 +4178,23 @@ describe('upgradeFromTwoToThree', () => {
     expect(response200.content?.['text/plain']?.example).toBe('active')
     expect((response200 as Record<string, unknown>).examples).toBeUndefined()
   })
+
+  it('does not crash when a parameter has a non-string $ref', () => {
+    const result = upgradeFromTwoToThree({
+      swagger: '2.0',
+      info: { title: 'Non-string $ref parameter', version: '1.0' },
+      paths: {
+        '/test': {
+          get: {
+            parameters: [{ $ref: 123, in: 'query', name: 'q', type: 'string' }],
+            responses: { '200': { description: 'OK' } },
+          },
+        },
+      },
+    } as unknown as Parameters<typeof upgradeFromTwoToThree>[0])
+
+    expect(result.paths?.['/test']?.get?.parameters).toStrictEqual([
+      { $ref: 123, in: 'query', name: 'q', schema: { type: 'string' } },
+    ])
+  })
 })

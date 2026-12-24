@@ -1088,7 +1088,11 @@ const resolveBodyParameter = (
   parameter: SwaggerParameter,
   sharedBodyParameters: ReadonlyMap<string, OpenAPIV2.ParameterObject>,
 ): SwaggerParameter => {
-  if ('$ref' in parameter && parameter.$ref.startsWith('#/components/requestBodies/')) {
+  if (
+    isObjectLike(parameter) &&
+    typeof parameter.$ref === 'string' &&
+    parameter.$ref.startsWith('#/components/requestBodies/')
+  ) {
     const segments = parseLocalReference(parameter.$ref)
     const name = segments[2]
     return (segments.length === 3 && name !== undefined ? sharedBodyParameters.get(name) : undefined) ?? parameter
@@ -1235,7 +1239,7 @@ export const createSharedResponseResolver = ({
 }
 
 const isRequestBodyParameter = (parameter: SwaggerParameter): parameter is OpenAPIV2.ParameterObject =>
-  'in' in parameter && (parameter.in === 'body' || parameter.in === 'formData')
+  isObjectLike(parameter) && 'in' in parameter && (parameter.in === 'body' || parameter.in === 'formData')
 
 function migrateParameters(
   parameters: SwaggerParameter[],
