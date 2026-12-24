@@ -11,18 +11,18 @@ stages:
         content: Add `getDocumentAuth(documentName)` to `AuthStore`, returning the reactive `Auth` entry for one document — see Security helpers take data
         status: pending
       - id: security-data
-        content: Change `mergeSecurity` and `extractSecuritySchemeSecrets` to take `secrets` instead of an `AuthStore` and a name, and update every caller — see Security helpers take data
+        content: Add `mergeSecuritySchemes`, which takes `secrets`, and make `mergeSecurity` a deprecated wrapper around it — see Security helpers take data
         status: pending
   - id: plain-context
     title: Request helpers take data
     goal: The request, channel and environment helpers take plain workspace and auth data.
-    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter scalar-app types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rlE ''\b(AuthStore|WorkspaceStore)\b'' packages/workspace-store/src/request-example packages/workspace-store/src/channel-example --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter scalar-app types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rlE ''\b(AuthStore|WorkspaceStore)\b'' packages/workspace-store/src/request-example packages/workspace-store/src/channel-example --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude=store-adapter.ts)"'
     todos:
       - id: environment-data
-        content: Change `getActiveEnvironment` to take `workspace` data and update every caller — see Request helpers take data
+        content: Add `getWorkspaceEnvironment`, which takes `workspace` data, and make `getActiveEnvironment` a deprecated wrapper — see Request helpers take data
         status: pending
       - id: context-data
-        content: Change `getRequestExampleContext` and `getChannelConnectionContext` to take `workspace` and `auth` data, and update every caller — see Request helpers take data
+        content: Add `createRequestContext` and `createChannelContext`, which take `workspace` and `auth` data, and make the two old functions deprecated wrappers — see Request helpers take data
         status: pending
   - id: selected-security
     title: Reference content without an auth store
@@ -34,6 +34,9 @@ stages:
         status: pending
       - id: content-auth
         content: Replace `authStore` with `auth` in `Content.vue`, `Auth.vue`, `TraversedEntry.vue` and the reference `Operation.vue` — see Reference content without an auth store
+        status: pending
+      - id: selected-security-compat
+        content: Export wrappers that still accept `authStore` for the public components — see Keeping the public API
         status: pending
   - id: block-mounts
     title: Blocks without a store
@@ -51,19 +54,19 @@ stages:
         status: pending
   - id: operation-page
     title: Client operation page without a store
-    goal: The API client's operation page takes data props, and its two hosts supply them.
+    goal: The API client's operation page takes data props, and the exported component still accepts a store.
     verification: 'pnpm turbo --filter @scalar/api-client --filter scalar-app types:check && (cd packages/api-client && pnpm vitest --run) && (cd projects/scalar-app && pnpm vitest --run) && test -z "$(grep -rlE ''[wW]orkspaceStore'' packages/api-client/src/v2/features/operation --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
     todos:
       - id: operation-page-props
         content: Replace the `workspaceStore` prop of `features/operation/Operation.vue` with data and two read callbacks — see Client operation page without a store
         status: pending
       - id: operation-page-hosts
-        content: Supply those props from `Modal.vue`, and from a new `OperationPage.vue` route component in scalar-app — see Client operation page without a store
+        content: Supply those props from `Modal.vue`, and export a wrapper that still accepts `workspaceStore` — see Client operation page without a store
         status: pending
   - id: client-modal
     title: Client modal without a store
     goal: The modal reads data and emits events, and `createApiClientModal` keeps accepting a store through an adapter.
-    verification: 'pnpm turbo --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter @scalar/api-client-react types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/api-client && pnpm vitest --run) && test -z "$(grep -rlE ''[wW]orkspaceStore'' packages/api-client/src/v2/features/modal packages/api-client/src/v2/blocks --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude=store-adapter.ts --exclude=create-api-client-modal.ts)"'
+    verification: 'pnpm turbo --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter @scalar/api-client-react types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/api-client && pnpm vitest --run) && test -z "$(grep -rlE ''[wW]orkspaceStore'' packages/api-client/src/v2/features/modal packages/api-client/src/v2/blocks --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude=create-api-client-modal.ts)"'
     todos:
       - id: sidebar-width-event
         content: Add a `workspace:update:sidebar-width` event with a mutator and handler, and emit it from `Modal.vue` — see Client modal without a store
@@ -72,7 +75,7 @@ stages:
         content: Make `Modal.vue`, `use-modal-sidebar.ts`, `resolve-route-parameters.ts` and `modal-events.ts` read `workspace` and `auth` data — see Client modal without a store
         status: pending
       - id: modal-adapter
-        content: Move the store branch of `createApiClientModal` into `features/modal/store-adapter.ts`, with event handlers, proxy sync and sidebar rebuild — see Client modal without a store
+        content: Move the store branch of `createApiClientModal` into `src/v2/store-adapter/`, with event handlers, proxy sync and sidebar rebuild — see Client modal without a store
         status: pending
       - id: store-types
         content: Replace the `WorkspaceStore[…]` lookups used only for types in `RequestBlock.vue` and `OperationBlock.vue` — see Client modal without a store
@@ -87,6 +90,9 @@ stages:
         status: pending
       - id: agent-drawer
         content: Pass `document`, `documentName` and `exportDocument` to the agent drawer and chat interface, and `exportDocument` to `OpenMCPButton.vue` — see Reference toolbar and agent drawer without a store
+        status: pending
+      - id: register-link-compat
+        content: Keep `useRegisterLink` accepting `workspace` through a wrapper — see Keeping the public API
         status: pending
   - id: agent-views
     title: Agent chat views without a store
@@ -164,6 +170,9 @@ stages:
       - id: schema-refs
         content: Add the `resolveRef` prop, `provideRefs` and `useRefs`, and use them in the components and helpers of `blocks/src/schema` — see Passing the resolver through the UI
         status: pending
+      - id: tracked-refs
+        content: Make `provideRefs` track the document on every resolve, and drop cached results when it changes — see Keeping data reactive
+        status: pending
   - id: resolver-operation
     title: Operation and code example blocks use the passed resolver
     goal: The remaining blocks take `resolveRef` and pass it to every helper.
@@ -215,16 +224,19 @@ stages:
       - id: resolver-ban
         content: Extend the lint ban to the module-level resolvers in the four UI packages — see Prove it with a host that has no store
         status: pending
+      - id: reactive-tests
+        content: Test that each block updates for a reactive document, a replaced document and `update()` — see Keeping data reactive
+        status: pending
   - id: coercion-out
     title: Coercion leaves the components
-    goal: Rendering a schema no longer casts it, so whoever loads the document decides how it is cleaned.
-    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-reference types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/blocks && pnpm vitest --run) && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -rlE ''coerceValue'' packages/workspace-store/src/resolve --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    goal: A host that passes its own resolver decides how a document is cleaned, and components do not cast it again.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-reference types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/blocks && pnpm vitest --run) && (cd packages/api-reference && pnpm vitest --run) && (cd packages/workspace-store && pnpm vitest --run coercion-parity)'
     todos:
       - id: ingest-gaps
         content: Coerce reference targets outside typed positions when a document is added — see Coercion leaves the components
         status: pending
       - id: drop-cast
-        content: Remove the TypeBox cast from `resolve.schema` — see Coercion leaves the components
+        content: Skip the TypeBox cast when the host passes `resolveRef`, and keep it for callers that pass none — see Coercion leaves the components
         status: pending
 ---
 
@@ -297,6 +309,46 @@ A prototype supports this for `$ref`. A resolver that knew only the document mat
 
 **Existing behaviour stays.** Until `coercion-out`, every stage is a refactor. The Scalar store keeps its proxy, and its hosts pass a `resolveRef` that reads `$ref-value`.
 
+### Keeping the public API
+
+Nothing public breaks. Every function and component exported today keeps its current arguments and props.
+
+- Where the store form is exported, the data form is the implementation and the store form becomes a thin wrapper, marked `@deprecated`.
+- Wrappers live in one `store-adapter` folder or file per package, the only place outside the hosts that may import a store. Package entry points export the wrapper. Code in this repo imports the inner component.
+- A component wrapper is a small functional component. It turns `authStore` or `workspaceStore` into data props and forwards everything else, slots and listeners included.
+- Existing tests that use a store form must pass without edits. They are the proof.
+
+| Package | Exports that need a wrapper |
+|---|---|
+| workspace-store | `mergeSecurity`, `getActiveEnvironment`, `getRequestExampleContext`, `getChannelConnectionContext` |
+| blocks | `Operation`, `createOperation`, `createSchema`, `createCodeExample`, `OperationRenderer` |
+| api-client | `Operation`, `createApiClientModal`, `initializeModalEvents` |
+| api-reference | `Content`, `ApiReferenceContent`, `Auth`, `TraversedEntry`, `Operation`, `useRegisterLink` |
+
+`mapConfigToWorkspaceStore`, `loadAuthFromStorage` and `loadClientFromStorage` are exported too. They move to `src/workspace/` and are still exported from `./helpers`.
+
+### Keeping data reactive
+
+The components stay Vue components, so they update when a prop changes. The host decides what counts as a change:
+
+| Host | What to pass | How it updates |
+|---|---|---|
+| A Vue store | The reactive document, or a getter for it | By itself |
+| A store that replaces objects, such as Redux or Zustand | The current document, then `update(data)` from its subscription | On each `update` |
+| Outside Vue with a ref | The ref or a getter | By itself |
+
+A getter over a store that Vue does not know about never updates, so the mount functions return `update` next to `destroy`.
+
+**The resolver can go stale separately.** If a store replaces only the schema behind a `$ref`, the node with the `$ref` is still the same object, so nothing tells the component to resolve again. A test of the common setups showed this. `provideRefs(resolveRef, () => document)` reads the document on every resolve, so replacing it always resolves again, even if the host's function reads a plain variable. The same test then updated correctly.
+
+**Rules for hosts:**
+
+- Replace a schema to change it. The schema tree strips Vue's reactivity for speed (`unwrapForRead`), so it does not see an edit made in place. This is true today. Other parts of a reactive document can be edited in place.
+- With a Vue reactive document, `resolveRef` must read from the reactive document, not from the raw object under it.
+- Keep unchanged parts as the same objects. A new document makes every part that reads it run again, so cloning everything on each change is slow.
+
+**Caches.** `sort-property-names.ts` caches by schema node, but its result can depend on what a `$ref` points to. Key such caches by document as well. `openapi-schema-view.ts` and `get-response-link-target.ts` already do.
+
 ### What a host has to provide
 
 | Down | Notes |
@@ -305,7 +357,7 @@ A prototype supports this for `$ref`. A resolver that knew only the document mat
 | `x-scalar-navigation` on each document | Built with the exported `createNavigation` |
 | Workspace settings | Environments, proxy, cookies, selected client and example, color mode |
 | Auth | One `Auth` entry per document |
-| `resolveRef` | Above |
+| `resolveRef` | See the rules above |
 | Read callbacks | History, original request body, external examples, document export |
 
 | Up | Notes |
@@ -315,20 +367,20 @@ A prototype supports this for `$ref`. A resolver that knew only the document mat
 ## Security helpers take data
 
 ```ts
-mergeSecurity(documentSchemes, configSchemes, secrets, oauth2RedirectUri)
+mergeSecuritySchemes(documentSchemes, configSchemes, secrets, oauth2RedirectUri)
 ```
 
 `secrets` is `auth?.secrets`, where `auth` is the `Auth | undefined` entry of one document. Callers with a store pass `store.auth.getDocumentAuth(name)?.secrets`. It must return the reactive entry, because `export()` strips reactivity. Keep the own-property checks the auth store uses today for names such as `__proto__`.
 
-About 135 test calls change, so use a codemod. `openapi-to-markdown` no longer has to create an empty auth store.
+`mergeSecurity(…, authStore, documentName, …)` moves to `request-example/store-adapter.ts`. It builds `secrets` with `getAuthSecrets` for each scheme name, so it also works with an `AuthStore` that lacks the new method. `extractSecuritySchemeSecrets` is not exported from the package, so it changes directly. A codemod can update its 93 test calls.
 
-**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/channel-example/get-channel-connection-context*`, `packages/workspace-store/src/entities/auth/**`, `packages/workspace-store/src/mutators/auth.ts`, `packages/workspace-store/src/helpers/auth-secret-fields.test.ts`, `packages/workspace-store/src/helpers/resolve-security-requirements.test.ts`, `packages/api-client/src/v2/blocks/scalar-auth-selector-block/helpers/oauth.test.ts`, `packages/openapi-to-markdown/src/render-code-samples.ts`, `packages/api-reference/src/components/Content/Content.vue`, `packages/blocks/src/operation/Operation.vue`, `packages/agent-chat/src/views/**`, `packages/agent-chat/src/helpers*`, `projects/scalar-app/src/features/collection/components/Authentication.vue`
+**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/request-example/store-adapter*`, `packages/workspace-store/src/request-example/index.ts`, `packages/workspace-store/src/entities/auth/**`, `packages/workspace-store/src/helpers/auth-secret-fields.test.ts`, `packages/api-reference/src/components/Content/Content.vue`, `packages/blocks/src/operation/Operation.vue`, `packages/agent-chat/src/views/**`, `packages/agent-chat/src/helpers*`
 
 **After:** nothing.
 
 ## Request helpers take data
 
-`getRequestExampleContext(workspaceStore, …)` reads the documents, four settings and the auth of one document. Callers pass those instead:
+`getRequestExampleContext(workspaceStore, …)` reads the documents, four settings and the auth of one document. The new functions take those instead:
 
 ```ts
 export type RequestWorkspace = Pick<
@@ -336,14 +388,14 @@ export type RequestWorkspace = Pick<
   'documents' | 'x-scalar-active-environment' | 'x-scalar-environments' | 'x-scalar-active-proxy' | 'x-scalar-cookies'
 >
 
-getRequestExampleContext({ workspace, auth }, documentName, meta, options)
-getChannelConnectionContext({ workspace, auth }, documentName, meta, options)
-getActiveEnvironment(workspace, document)
+createRequestContext({ workspace, auth }, documentName, meta, options)
+createChannelContext({ workspace, auth }, documentName, meta, options)
+getWorkspaceEnvironment(workspace, document)
 ```
 
-Callers with a store pass `store.workspace`. About 30 test calls change.
+The old functions move to `store-adapter.ts` in `request-example` and `channel-example`, and pass `store.workspace` and the document's auth. For auth they use the two existing getters, not the new one. Their tests stay as they are. scalar-app keeps calling the old functions.
 
-**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/channel-example/get-channel-connection-context*`, `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `packages/api-client/src/v2/blocks/operation-block/helpers/persist-script-environment.ts`, `packages/api-client/playground/test/index.ts`, `packages/api-reference/src/helpers/use-document-environment.test.ts`, `packages/api-reference/src/components/ApiReference.vue`, `packages/agent-chat/src/views/**`, `projects/scalar-app/src/features/collection/components/Runner/**`, `projects/scalar-app/src/features/app/app-state*`
+**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/request-example/store-adapter*`, `packages/workspace-store/src/request-example/index.ts`, `packages/workspace-store/src/channel-example/get-channel-connection-context*`, `packages/workspace-store/src/channel-example/store-adapter*`, `packages/workspace-store/src/channel-example/index.ts`, `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `packages/api-reference/src/components/ApiReference.vue`, `packages/agent-chat/src/views/**`
 
 **After:** `plain-security`.
 
@@ -353,7 +405,7 @@ Callers with a store pass `store.workspace`. About 30 test calls change.
 
 `ApiReference.vue` passes `clientStore.auth.getDocumentAuth(name)` into `Content.vue`, which hands it on. The name must be the one the auth store uses, `x-scalar-navigation.name`. The two operation layouts list `authStore` in an `Omit` type and need the new name. `TraversedEntry.vue` and `types.ts` also import `WorkspaceStore` for the type of two string props. Those become `string | undefined`.
 
-**Owns:** `packages/blocks/src/operation/OperationRenderer*`, `packages/blocks/src/operation/Operation.vue`, `packages/blocks/src/operation/types.ts`, `packages/blocks/src/operation/layouts/**`, `packages/api-reference/src/components/Content/**`, `packages/api-reference/src/features/Operation/**`, `packages/api-reference/src/components/ApiReference.vue`
+**Owns:** `packages/blocks/src/operation/OperationRenderer*`, `packages/blocks/src/operation/Operation.vue`, `packages/blocks/src/operation/types.ts`, `packages/blocks/src/operation/layouts/**`, `packages/blocks/src/operation/reference/**`, `packages/blocks/src/store-adapter/**`, `packages/api-reference/src/components/Content/**`, `packages/api-reference/src/components/index.ts`, `packages/api-reference/src/features/Operation/**`, `packages/api-reference/src/store-adapter/**`, `packages/api-reference/src/components/ApiReference.vue`
 
 **After:** `plain-context`.
 
@@ -378,7 +430,7 @@ createOperation(el, {
 | `createCodeExample` with `operationName` | `document`, for AsyncAPI | None |
 | `createSchema` | `document` | None |
 
-`data` is a `MaybeRefOrGetter`, so a host outside Vue can update it. The host listens on `eventBus` for `workspace:update:selected-client` and `workspace:update:selected-example`.
+`data` is a `MaybeRefOrGetter`. Each mount function also returns `update(data)`, for stores that Vue cannot track. The host listens on `eventBus` for `workspace:update:selected-client` and `workspace:update:selected-example`.
 
 - `store` keeps working. `src/store-adapter/` turns a store into the data form and applies the selection events. It is the only folder that imports the store or the mutators, and `subscribe-selections.ts` moves there.
 - Keep the behaviour on a missing operation. A mount throws if the operation is absent at the start and keeps the last good one if the active document changes later.
@@ -398,15 +450,15 @@ createOperation(el, {
 | `workspaceStore.externalExamples(slug)` | `externalExamples` |
 | `workspaceStore.getOriginalRequestBody(…)` | `getOriginalRequestBody(meta)` |
 
-scalar-app mounts this component straight from its route table, so it needs a small `OperationPage.vue` that reads its store and passes the props. The other route components keep their `workspaceStore` prop.
+scalar-app mounts this component straight from its route table with a `workspaceStore` prop, and outside users may too. The exported `Operation` is therefore the wrapper, and scalar-app does not change. `Modal.vue` imports the inner component.
 
-**Owns:** `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `projects/scalar-app/src/features/operation/**`, `projects/scalar-app/src/features/app/helpers/routes*`
+**Owns:** `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `packages/api-client/src/v2/store-adapter/**`
 
 **After:** `plain-context`.
 
 ## Client modal without a store
 
-`createApiClientModal` is public in `@scalar/api-client/modal` and takes `workspaceStore`. It gets a data form with `workspace`, `getAuth(name)`, `getHistory(…)`, `getOriginalRequestBody(…)` and `externalExamples(name)`. The last four are callbacks because the modal routes between documents and operations by itself. Passing `workspaceStore` keeps working through `store-adapter.ts`.
+`createApiClientModal` is public in `@scalar/api-client/modal` and takes `workspaceStore`. It gets a data form with `workspace`, `getAuth(name)`, `getHistory(…)`, `getOriginalRequestBody(…)` and `externalExamples(name)`. The last four are callbacks because the modal routes between documents and operations by itself. Passing `workspaceStore` keeps working through `src/v2/store-adapter/`, and so does `initializeModalEvents({ store })`.
 
 - **Handlers.** `initializeWorkspaceEventHandlers` moves from `modal-events.ts` to the adapter. In the data form the host registers its own.
 - **Proxy.** The data form uses `options.proxyUrl` when set and falls back to the workspace value. The adapter keeps the watcher that writes it to the store.
@@ -415,7 +467,7 @@ scalar-app mounts this component straight from its route table, so it needs a sm
 - **Color mode.** `Modal.vue` reads it from `workspace`.
 - **Types.** `WorkspaceStore['getOriginalRequestBody']` in the two blocks becomes `() => Promise<RequestBodyObject | undefined>`, which `RequestBody.vue` already uses.
 
-**Owns:** `packages/api-client/src/v2/features/modal/**`, `packages/api-client/src/v2/workspace-events*`, `packages/api-client/src/plugins/posthog/sanitize-event-payload*`, `packages/api-client/playground/modal/**`, `packages/api-client/README.md`, `packages/api-client/src/v2/blocks/request-block/RequestBlock.vue`, `packages/api-client/src/v2/blocks/operation-block/OperationBlock.vue`, `packages/workspace-store/src/events/definitions/workspace.ts`, `packages/workspace-store/src/mutators/workspace*`
+**Owns:** `packages/api-client/src/v2/features/modal/**`, `packages/api-client/src/v2/store-adapter/**`, `packages/api-client/src/v2/workspace-events*`, `packages/api-client/src/plugins/posthog/sanitize-event-payload*`, `packages/api-client/playground/modal/**`, `packages/api-client/README.md`, `packages/api-client/src/v2/blocks/request-block/RequestBlock.vue`, `packages/api-client/src/v2/blocks/operation-block/OperationBlock.vue`, `packages/workspace-store/src/events/definitions/workspace.ts`, `packages/workspace-store/src/mutators/workspace*`
 
 **After:** `operation-page`.
 
@@ -425,7 +477,7 @@ All nine toolbar and explore components take `workspace` only to call `exportAct
 
 The agent chat interface needs the document, its name and the same callback. `OpenMCPButton.vue` only needs the callback, for `use-register-link.ts`.
 
-**Owns:** `packages/api-reference/src/features/developer-tools/**`, `packages/api-reference/src/features/explore-scalar/**`, `packages/api-reference/src/components/AgentScalar/**`, `packages/api-reference/src/hooks/use-register-link*`, `packages/api-reference/src/components/ApiReference.vue`
+**Owns:** `packages/api-reference/src/features/developer-tools/**`, `packages/api-reference/src/features/explore-scalar/**`, `packages/api-reference/src/components/AgentScalar/**`, `packages/api-reference/src/hooks/use-register-link*`, `packages/api-reference/src/hooks/index.ts`, `packages/api-reference/src/store-adapter/**`, `packages/api-reference/src/components/ApiReference.vue`
 
 **After:** `selected-security`, because both edit `ApiReference.vue`.
 
@@ -462,7 +514,7 @@ After this stage, trying another store in the reference means replacing one fold
 
 Ban `@scalar/workspace-store/client`, `/mutators` and the `AuthStore` type from the source of the four UI packages. Biome covers `.ts` and ESLint covers `.vue`, so both need the rule.
 
-- Allowed files: `blocks/src/store-adapter/**`, `api-client/src/v2/features/modal/store-adapter.ts` and `modal/helpers/create-api-client-modal.ts` (for the type of its `workspaceStore` option), `api-client/src/v2/workspace-events.ts`, `api-reference/src/workspace/**`, `agent-chat/src/{Chat.vue,state,registry,helpers.ts}`, tests, stories and benchmarks.
+- Allowed files: `blocks/src/store-adapter/**`, `api-client/src/v2/store-adapter/**`, `api-client/src/v2/features/modal/helpers/create-api-client-modal.ts` (for the type of its `workspaceStore` option), `api-client/src/v2/workspace-events.ts`, `api-reference/src/{store-adapter,workspace}/**`, `agent-chat/src/{Chat.vue,state,registry,helpers.ts}`, tests, stories and benchmarks.
 - Before merging, add a banned import to one `.ts` and one `.vue` file, see lint fail on both, and remove them.
 - A Biome override replaces the options of the general `packages/*/src/**` rule, so repeat its patterns.
 
@@ -535,7 +587,7 @@ Caches keyed by schema must not be shared between two resolvers. Key them by `re
 
 ## Passing the resolver through the UI
 
-`provideRefs(resolveRef)` builds `Refs` once and provides it. `useRefs()` reads it in setup and falls back to `inlineRefs`, so scalar-app, agent-chat and existing users of these components need no provider. Helpers take `refs` as an argument. Call methods on the object (`refs.getResolvedRef(node)`), because each stage's check looks for bare calls. Helpers that live in a UI package, such as `resolveDisplaySchema`, take `refs` as a required argument, so the compiler finds every caller.
+`provideRefs(resolveRef, () => document)` builds `Refs` once and provides it. The second argument keeps it reactive, as described under [Keeping data reactive](#keeping-data-reactive). `useRefs()` reads it in setup and falls back to `inlineRefs`, so scalar-app, agent-chat and existing users of these components need no provider. Helpers take `refs` as an argument. Call methods on the object (`refs.getResolvedRef(node)`), because each stage's check looks for bare calls. Helpers that live in a UI package, such as `resolveDisplaySchema`, take `refs` as a required argument, so the compiler finds every caller.
 
 | Stage | Owns | After |
 |---|---|---|
@@ -588,9 +640,11 @@ Two checks catch a call that forgot the resolver. The test document gives every 
 
 `resolve.schema` runs a TypeBox cast on every schema it returns, so today the UI cleans documents while rendering them. The Scalar store already coerces when a document is added, but misses reference targets outside typed positions, meaning external files and custom `x-` keys. The cast at render time hides that.
 
-First close the gap when a document is added. For each reference whose target was not coerced, coerce it with the schema expected at the reference. [`load-document.ts`](../../packages/openapi-to-markdown/src/load-document.ts) already does this with `castFallback`. Then remove the cast.
+First close the gap when a document is added. For each reference whose target was not coerced, coerce it with the schema expected at the reference. [`load-document.ts`](../../packages/openapi-to-markdown/src/load-document.ts) already does this with `castFallback`. Then `createRefs(resolveRef)` returns schemas without casting them, and the Scalar hosts rely on the store.
 
-Compare resolved schemas before and after for both galaxy documents, an external file and a custom `x-` target. If they cannot be made to match, move the cast into `helpers/refs.ts` as an option of `createRefs`. `inlineRefs` turns it on, and another host leaves it out.
+Two callers must keep the cast, because their documents may never have been cleaned. These are the exported `resolve.schema`, and the exported `Schema` component when it gets no `resolveRef`. Both go through `inlineRefs`, so make the cast an option that `inlineRefs` turns on.
+
+Add `coercion-parity.test.ts`. It compares cast and uncast schemas from the store for both galaxy documents, an external file and a custom `x-` target. If they cannot be made to match, the Scalar hosts keep the option on, and only other hosts skip the cast.
 
 **Owns:** `packages/workspace-store/src/resolve/**`, `packages/workspace-store/src/client.ts`, `packages/workspace-store/src/helpers/**`, `packages/workspace-store/src/schemas/**`, `packages/blocks/src/schema/**`
 
@@ -604,10 +658,11 @@ Replacing coercion and storage is then a second plan that touches host files and
 
 - **There is no store in the UI.** Data goes down, events go up, and the host picks the store.
 - **References are resolved by a function the host passes down.**
-- **Assumed:** the documented functions that accept a store (`createOperation`, `createSchema`, `createCodeExample`, `createApiClientModal`) and the `Operation` block keep accepting it through an adapter. The data form is documented first.
-- **Assumed:** lower-level exports may change in a minor release without an adapter. These are `mergeSecurity`, `getActiveEnvironment`, `getRequestExampleContext`, `getChannelConnectionContext`, `OperationRenderer`, and `Operation` from `@scalar/api-client/features/operation`. The changesets say what to pass instead.
+- **No breaking changes.** Everything public keeps its current arguments and props, including the `store` options. Asked 2026-12-24: keep or remove the store option.
+- **Assumed:** the store forms are marked `@deprecated` but not scheduled for removal, and the docs show the data form first.
+- **Assumed:** schemas are changed by replacing them, not by editing them in place, as today.
 - **Assumed:** `resolveRef` is a prop on public components and injected below them.
-- **Assumed:** scalar-app is a host. It keeps passing its store to its own pages, and only the shared operation page changes there.
+- **Assumed:** scalar-app is a host. It keeps passing its store to its own pages, and nothing changes there.
 - **Assumed:** the new prop is called `resolveRef`, because `getResolvedRef` already names the function that follows a whole chain.
 - **If dynamic references cannot be bound from the tree:** cancel that stage and leave `$dynamicRef` out of `plain-host`. The Scalar store keeps working, and a host without the hidden property shows those schemas unbound.
 
@@ -615,8 +670,9 @@ Replacing coercion and storage is then a second plan that touches host files and
 
 1. No component in blocks, api-client, api-reference or agent-chat imports the workspace store, and lint fails if one does.
 2. The three `plain-host` tests pass with a frozen JSON document and no Scalar store.
-3. Existing code that passes a store to the four documented functions or the `Operation` block works unchanged.
+3. Every export listed under [Keeping the public API](#keeping-the-public-api) still works with a store, and its existing tests pass without edits.
 4. The Playwright snapshots of blocks and api-reference are unchanged.
+5. A block updates when its document is replaced, including when only the target of a `$ref` changed.
 
 ## Out of scope
 
