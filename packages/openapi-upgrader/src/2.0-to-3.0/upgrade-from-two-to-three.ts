@@ -544,7 +544,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
     }
 
     for (const [key, securityScheme] of Object.entries(document.securityDefinitions)) {
-      if (typeof securityScheme === 'object') {
+      if (isObjectLike(securityScheme)) {
         const metadata = Object.fromEntries(
           Object.entries(securityScheme).filter(([key]) => key === 'description' || key.startsWith('x-')),
         )
