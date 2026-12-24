@@ -1,453 +1,640 @@
 ---
-name: Replaceable workspace store
-overview: Put reference resolution, coercion and document storage behind three separate seams so each can be swapped on its own. Resolution is passed down as a `refs` object instead of being read from the virtual `$ref-value` property, one small PR at a time, with no behaviour change until each default is flipped.
+name: Take the workspace store out of the UI
+overview: Return the reference, the API client and the blocks to data down, events up. Components get plain data plus one function that resolves a `$ref`, and only the host knows which store holds the document. Once that is true, storage and coercion can be replaced without touching a component.
 stages:
-  - id: ref-seam
+  - id: plain-security
+    title: Security helpers take data
+    goal: The shared security helpers take a document's secrets, so a caller does not need an auth store.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter scalar-app --filter @scalar/openapi-to-markdown types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/openapi-to-markdown && pnpm vitest --run) && test -z "$(grep -rlE ''\bAuthStore\b'' packages/workspace-store/src/request-example/context/security --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: auth-data
+        content: Add `getDocumentAuth(documentName)` to `AuthStore`, returning the reactive `Auth` entry for one document — see Security helpers take data
+        status: pending
+      - id: security-data
+        content: Change `mergeSecurity` and `extractSecuritySchemeSecrets` to take `secrets` instead of an `AuthStore` and a name, and update every caller — see Security helpers take data
+        status: pending
+  - id: plain-context
+    title: Request helpers take data
+    goal: The request, channel and environment helpers take plain workspace and auth data.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter scalar-app types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rlE ''\b(AuthStore|WorkspaceStore)\b'' packages/workspace-store/src/request-example packages/workspace-store/src/channel-example --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: environment-data
+        content: Change `getActiveEnvironment` to take `workspace` data and update every caller — see Request helpers take data
+        status: pending
+      - id: context-data
+        content: Change `getRequestExampleContext` and `getChannelConnectionContext` to take `workspace` and `auth` data, and update every caller — see Request helpers take data
+        status: pending
+  - id: selected-security
+    title: Reference content without an auth store
+    goal: The operation renderer and the reference content receive the document's auth entry as data.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-reference types:check && (cd packages/blocks && pnpm vitest --run) && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -rlE ''authStore|AuthStore'' packages/blocks/src/operation packages/api-reference/src/components/Content packages/api-reference/src/features/Operation --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: renderer-auth
+        content: Replace the `authStore` prop of `OperationRenderer.vue` with `auth` — see Reference content without an auth store
+        status: pending
+      - id: content-auth
+        content: Replace `authStore` with `auth` in `Content.vue`, `Auth.vue`, `TraversedEntry.vue` and the reference `Operation.vue` — see Reference content without an auth store
+        status: pending
+  - id: block-mounts
+    title: Blocks without a store
+    goal: The Operation, Schema and Code Example blocks render from data and report selections as events, with store support in one adapter folder.
+    verification: 'pnpm turbo --filter @scalar/blocks types:check && (cd packages/blocks && pnpm vitest --run) && test -z "$(grep -rlE ''\bWorkspaceStore\b|generateClientMutators'' packages/blocks/src --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude-dir=store-adapter)"'
+    todos:
+      - id: operation-data
+        content: Give the block's `Operation.vue` data props and let its selection events reach the host — see Blocks without a store
+        status: pending
+      - id: mounts-data
+        content: Let `createOperation`, `createSchema` and both `createCodeExample` forms accept data, and move `store` handling to `src/store-adapter/` — see Blocks without a store
+        status: pending
+      - id: blocks-docs
+        content: Document the data form first in `documentation/guides/blocks/` and `packages/blocks/README.md` — see Blocks without a store
+        status: pending
+  - id: operation-page
+    title: Client operation page without a store
+    goal: The API client's operation page takes data props, and its two hosts supply them.
+    verification: 'pnpm turbo --filter @scalar/api-client --filter scalar-app types:check && (cd packages/api-client && pnpm vitest --run) && (cd projects/scalar-app && pnpm vitest --run) && test -z "$(grep -rlE ''[wW]orkspaceStore'' packages/api-client/src/v2/features/operation --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: operation-page-props
+        content: Replace the `workspaceStore` prop of `features/operation/Operation.vue` with data and two read callbacks — see Client operation page without a store
+        status: pending
+      - id: operation-page-hosts
+        content: Supply those props from `Modal.vue`, and from a new `OperationPage.vue` route component in scalar-app — see Client operation page without a store
+        status: pending
+  - id: client-modal
+    title: Client modal without a store
+    goal: The modal reads data and emits events, and `createApiClientModal` keeps accepting a store through an adapter.
+    verification: 'pnpm turbo --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter @scalar/api-client-react types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/api-client && pnpm vitest --run) && test -z "$(grep -rlE ''[wW]orkspaceStore'' packages/api-client/src/v2/features/modal packages/api-client/src/v2/blocks --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude=store-adapter.ts --exclude=create-api-client-modal.ts)"'
+    todos:
+      - id: sidebar-width-event
+        content: Add a `workspace:update:sidebar-width` event with a mutator and handler, and emit it from `Modal.vue` — see Client modal without a store
+        status: pending
+      - id: modal-data
+        content: Make `Modal.vue`, `use-modal-sidebar.ts`, `resolve-route-parameters.ts` and `modal-events.ts` read `workspace` and `auth` data — see Client modal without a store
+        status: pending
+      - id: modal-adapter
+        content: Move the store branch of `createApiClientModal` into `features/modal/store-adapter.ts`, with event handlers, proxy sync and sidebar rebuild — see Client modal without a store
+        status: pending
+      - id: store-types
+        content: Replace the `WorkspaceStore[…]` lookups used only for types in `RequestBlock.vue` and `OperationBlock.vue` — see Client modal without a store
+        status: pending
+  - id: reference-tools
+    title: Reference toolbar and agent drawer without a store
+    goal: The developer toolbar, share buttons, MCP button and agent drawer take a document and an export callback.
+    verification: 'pnpm turbo --filter @scalar/api-reference types:check && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -rlE ''\bWorkspaceStore\b'' packages/api-reference/src/features packages/api-reference/src/components/AgentScalar packages/api-reference/src/hooks/use-register-link.ts --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: toolbar-export
+        content: Replace `workspace` with `exportDocument` in the nine toolbar and explore components and in `use-register-link.ts` — see Reference toolbar and agent drawer without a store
+        status: pending
+      - id: agent-drawer
+        content: Pass `document`, `documentName` and `exportDocument` to the agent drawer and chat interface, and `exportDocument` to `OpenMCPButton.vue` — see Reference toolbar and agent drawer without a store
+        status: pending
+  - id: agent-views
+    title: Agent chat views without a store
+    goal: Agent chat keeps its store in `state.ts`, and its views read data and emit events.
+    verification: 'pnpm turbo --filter @scalar/agent-chat types:check && (cd packages/agent-chat && pnpm vitest --run) && test -z "$(grep -rlE ''workspaceStore|AuthStore'' packages/agent-chat/src/views packages/agent-chat/src/components --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: agent-state
+        content: Expose `workspace`, `auth` and `environment` data from `state/state.ts` and stop exposing the store to views — see Agent chat views without a store
+        status: pending
+      - id: agent-events
+        content: Replace the direct `x-scalar-active-document` writes in `Settings.vue` and `Auth.vue` with the `update:active-document` event — see Agent chat views without a store
+        status: pending
+  - id: reference-host
+    title: One file in the reference owns the store
+    goal: Every store call in `ApiReference.vue` moves to one composable that returns data and commands.
+    verification: 'pnpm turbo --filter @scalar/api-reference types:check && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -E ''workspaceStore|clientStore'' packages/api-reference/src/components/ApiReference.vue)"'
+    todos:
+      - id: reference-workspace
+        content: Add `src/workspace/use-reference-workspace.ts` that creates both stores, loads documents and handles events — see One file in the reference owns the store
+        status: pending
+      - id: reference-writes
+        content: Move the helpers that write to a store directly into `src/workspace/` — see One file in the reference owns the store
+        status: pending
+  - id: store-ban
+    title: Keep the store out
+    goal: Lint fails when a component imports the store, the auth store or the mutators.
+    verification: 'pnpm lint:check && grep -q ''workspace-store/client'' biome.json && grep -q ''workspace-store/client'' eslint.config.mjs'
+    todos:
+      - id: store-lint
+        content: Ban the store entry points in `biome.json` and `eslint.config.mjs`, except in the adapter files — see Keep the store out
+        status: pending
+  - id: resolver-seam
     title: One place that reads $ref-value
-    goal: Every read of `$ref-value` goes through a single one-hop function, and the store can hand out a `refs` object built on it.
-    verification: The only non-test read of `$ref-value` in workspace-store, blocks, api-client and api-reference is `readInlineRef`, and all four suites pass unchanged.
+    goal: Every read of `$ref-value` goes through one function that a host can replace.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-reference types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/blocks && pnpm vitest --run) && (cd packages/api-reference && pnpm vitest --run) && test "$(grep -rlE "(defineProperty|Reflect.get).*ref-value|\[''.ref-value''\]" packages/{workspace-store,blocks,api-client,api-reference,agent-chat}/src --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | sort | tr ''\n'' '' '')" = ''packages/workspace-store/src/helpers/refs.ts '''
     todos:
-      - id: read-ref-store
-        content: Add `readInlineRef` and route the direct reads in six workspace-store files through it — see One place that reads $ref-value
-        status: pending
-      - id: read-ref-ui
-        content: Route the direct reads in three blocks files and `api-reference/src/helpers/openapi.ts` through `readInlineRef` — see One place that reads $ref-value
-        status: pending
       - id: create-refs
-        content: Add `createRefs(readRef)` and `inlineRefs` in `helpers/refs.ts`, with the existing exports delegating to `inlineRefs` — see The refs object
+        content: Add `createRefs(resolveRef)`, `inlineRefs` and `linkRef` in `helpers/refs.ts`, with the existing exports and `resolve.schema` delegating to `inlineRefs` — see One place that reads $ref-value
         status: pending
-      - id: store-refs
-        content: Add `store.refs(documentName?)`, the `REFS` injection key and `useRefs()`, provided at every Vue root — see The refs object
+      - id: route-reads
+        content: Route the direct `$ref-value` reads in ten files through it — see One place that reads $ref-value
         status: pending
-  - id: pass-store
-    title: Pass refs through workspace-store
-    goal: Every function in workspace-store that resolves a reference accepts the resolver.
-    verification: Biome rejects an import of the module-level resolvers in each migrated folder, and tests and types pass in every package that imports workspace-store.
+      - id: link-writes
+        content: Replace the seven places that write a `$ref-value` onto a node they built with `linkRef` — see One place that reads $ref-value
+        status: pending
+  - id: resolver-helpers
+    title: Shared helpers accept the resolver
+    goal: Every helper in `workspace-store/src/helpers` that resolves a reference accepts `refs`.
+    verification: 'pnpm turbo --filter @scalar/workspace-store types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme)|followReferenceChain|resolve\.schema)[(<]'' packages/workspace-store/src/helpers --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude=refs.ts --exclude=get-resolved-* | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: pass-helpers
-        content: Take `refs` in `src/helpers`, `client.ts` and `server.ts` (40 calls, 20 files), starting with `for-each-path-item-operation.ts` — see Pass refs through workspace-store
+      - id: helpers-refs
+        content: Add an optional `refs` argument to the resolving functions in `src/helpers` — see Passing the resolver through the shared code
         status: pending
-      - id: pass-navigation
-        content: Take `refs` in `src/navigation` (20 calls, 7 files) — see Pass refs through workspace-store
-        status: pending
-      - id: pass-channel-example
-        content: Take `refs` in `src/channel-example` (27 calls, 9 files) — see Pass refs through workspace-store
-        status: pending
-      - id: pass-request-builder
-        content: Take `refs` in `src/request-example/builder` and `src/request-example/xml` — see Pass refs through workspace-store
-        status: pending
-      - id: pass-request-context
-        content: Take `refs` in `src/request-example/context` and `src/request-example/har` — see Pass refs through workspace-store
-        status: pending
-      - id: pass-mutators
-        content: Take `refs` from the store in the mutator factories (53 calls, 10 files) — see Pass refs through workspace-store
-        status: pending
-  - id: pass-ui
-    title: Pass refs through the UI packages
-    goal: Components get `refs` from `useRefs()` and hand it to their pure helpers.
-    verification: Biome rejects the module-level resolvers in blocks, api-client, api-reference, agent-chat and scalar-app sources, and their suites pass.
+  - id: resolver-examples
+    title: Example generation accepts the resolver
+    goal: Request examples, XML, HAR and the request factory resolve through `refs`.
+    verification: 'pnpm turbo --filter @scalar/workspace-store types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme)|followReferenceChain|resolve\.schema)[(<]'' packages/workspace-store/src/request-example --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: pass-blocks-schema
-        content: Use `refs` in `blocks/src/schema` (65 calls, 24 files) — see Pass refs through the UI packages
+      - id: examples-refs
+        content: Add `refs` to the functions in `src/request-example` and pass it on — see Passing the resolver through the shared code
         status: pending
-      - id: pass-blocks-rest
-        content: Use `refs` in `blocks/src/operation`, `code-example` and `shared` (50 calls, 30 files), giving `serverPathValue` its own resolver — see Pass refs through the UI packages
-        status: pending
-      - id: pass-api-client
-        content: Use `refs` in `api-client/src` (30 calls, 15 files) — see Pass refs through the UI packages
-        status: pending
-      - id: pass-api-reference
-        content: Use `refs` in `api-reference/src` and `agent-chat/src` (58 calls, 25 files) — see Pass refs through the UI packages
-        status: pending
-      - id: pass-scalar-app
-        content: Use `refs` in `projects/scalar-app/src` (8 calls, 6 files) — see Pass refs through the UI packages
-        status: pending
-  - id: coercion
-    title: Coercion as its own step
-    goal: Turning a loaded file into a clean document is a function from plain object to plain object that the store is given.
-    verification: A test passes a no-op `coerceDocument` and sees its output stored, and coerced galaxy documents match the current output apart from the listed marker difference.
+  - id: resolver-navigation
+    title: Navigation and channels accept the resolver
+    goal: A host can build `x-scalar-navigation` and AsyncAPI channel data with its own resolver.
+    verification: 'pnpm turbo --filter @scalar/workspace-store types:check && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme)|followReferenceChain|resolve\.schema)[(<]'' packages/workspace-store/src/navigation packages/workspace-store/src/channel-example --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: extract-ingest
-        content: Move the OpenAPI and AsyncAPI pipelines out of `addInMemoryDocument` into `src/ingest/`, with no behaviour change — see Coercion as its own step
+      - id: navigation-refs
+        content: Add `refs` to `createNavigation` and `traverseAsyncApiDocument` options, and to the functions in `src/channel-example` — see Passing the resolver through the shared code
         status: pending
-      - id: coerce-option
-        content: Add a `coerceDocument` option to `createWorkspaceStore` whose default is the current behaviour — see Coercion as its own step
-        status: pending
-      - id: coerce-plain
-        content: Coerce the plain OpenAPI document without following references, then coerce targets outside typed positions — see Coercion as its own step
-        status: pending
-      - id: coerce-asyncapi
-        content: Do the same for the AsyncAPI pipeline and its `recursiveRef` in `packages/schemas` — see Coercion as its own step
-        status: pending
-      - id: coerce-server
-        content: Route both coercions in `server.ts` through a `coerceDocument` option that defaults to the current schemas — see Coercion as its own step
-        status: pending
-      - id: coerce-on-read
-        content: Make the per-read cast inside `resolve.schema` an injected `coerceSchema` on `refs`, after `create-refs` — see Coercion as its own step
-        status: pending
-  - id: document-refs
-    title: Resolve without the proxy
-    goal: A resolver works from the document and a node, with no virtual property involved.
-    verification: Every suite passes with the checking resolver on, meaning both resolvers returned the same node for every reference the tests read.
+  - id: resolver-schema
+    title: Schema block uses the passed resolver
+    goal: The Schema block takes `resolveRef` as a prop and resolves nothing any other way.
+    verification: 'pnpm turbo --filter @scalar/blocks types:check && (cd packages/blocks && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme|PathItem)|getPathItemOperation|forEachPathItemOperation|followReferenceChain|resolve\.schema)[(<]'' packages/blocks/src/schema --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: reference-index
-        content: Export the reference index that `createMagicProxy` builds internally as `createReferenceIndex` from json-magic — see Resolve without the proxy
+      - id: schema-refs
+        content: Add the `resolveRef` prop, `provideRefs` and `useRefs`, and use them in the components and helpers of `blocks/src/schema` — see Passing the resolver through the UI
         status: pending
-      - id: create-document-refs
-        content: Add `createDocumentRefs(view)`, which finds the target by path from the view it was given — see Resolve without the proxy
-        status: pending
-      - id: detached-views
-        content: Record where a merged or coerced copy came from, so `$id`-relative references inside it still resolve — see Resolve without the proxy
-        status: pending
-      - id: index-refresh
-        content: Refresh the reference index after edits, including in a non-reactive store — see Resolve without the proxy
-        status: pending
-      - id: dynamic-refs
-        content: Resolve `$dynamicRef` from an explicit scope instead of `$dynamicRef-value` — see Resolve without the proxy
-        status: pending
-      - id: checked-refs
-        content: Add a test mode that throws when the two resolvers disagree or when a stored node reaches the `inlineRefs` fallback, and run every suite with it — see Resolve without the proxy
-        status: pending
-      - id: flip-refs
-        content: Make `store.refs()` return `createDocumentRefs` — see Resolve without the proxy
-        status: pending
-  - id: storage
-    title: Swappable document storage
-    goal: How a document is held, wrapped, overridden and observed is one object passed to `createWorkspaceStore`.
-    verification: The conformance suite passes against both the current backend and one that never calls `createMagicProxy`.
+  - id: resolver-operation
+    title: Operation and code example blocks use the passed resolver
+    goal: The remaining blocks take `resolveRef` and pass it to every helper.
+    verification: 'pnpm turbo --filter @scalar/blocks types:check && (cd packages/blocks && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme|PathItem)|getPathItemOperation|forEachPathItemOperation|followReferenceChain|resolve\.schema)[(<]'' packages/blocks/src --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: document-view
-        content: Replace the four places in `client.ts` that wrap a document with one `createDocumentView` function — see Swappable document storage
+      - id: operation-refs
+        content: Use `useRefs` in `blocks/src/operation`, `code-example` and `shared` — see Passing the resolver through the UI
         status: pending
-      - id: raw-access
-        content: Replace proxy unwrapping in 13 UI files with `refs.getSource`, `toPlainValue` or `readView` — see Swappable document storage
-        status: pending
-      - id: direct-writes
-        content: Move the direct document writes in api-reference and scalar-app into mutators or `updateDocument`, checked by a test mode that rejects other writes — see Swappable document storage
-        status: pending
-      - id: ingest-refs
-        content: Give ingestion and `server.ts` a document resolver over the plain document in place of their own `createMagicProxy` calls — see Swappable document storage
-        status: pending
-      - id: backend-option
-        content: Define `DocumentBackend` and accept it in `createWorkspaceStore`, defaulting to the current stack — see Swappable document storage
-        status: pending
-      - id: conformance-suite
-        content: Add a behaviour suite that takes a backend, and run it against the current one — see Swappable document storage
-        status: pending
-      - id: plain-backend
-        content: Add a backend with no magic proxy and pass the conformance suite with it — see Swappable document storage
-        status: pending
-      - id: flip-backend
-        content: Make the plain backend the default — see Swappable document storage
-        status: pending
-  - id: cleanup
-    title: Remove $ref-value from the store
-    goal: Nothing in the store or UI packages mentions `$ref-value`.
-    verification: A search for `$ref-value` in workspace-store, blocks, api-client, api-reference and scalar-app sources finds only the inline test resolver.
+  - id: resolver-client
+    title: API client uses the passed resolver
+    goal: The modal and the operation page take `resolveRef` and pass it down.
+    verification: 'pnpm turbo --filter @scalar/api-client types:check && (cd packages/api-client && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme|PathItem)|getPathItemOperation|forEachPathItemOperation|followReferenceChain|resolve\.schema)[(<]'' packages/api-client/src/v2 --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
     todos:
-      - id: synthetic-links
-        content: Replace the five places that write a `$ref-value` onto a node they build with `linkRef(node, target)` — see Remove $ref-value from the store
+      - id: client-refs
+        content: Use `useRefs` in the request, response, auth and search code of `api-client/src/v2` — see Passing the resolver through the UI
         status: pending
-      - id: drop-types
-        content: Remove `$ref-value` from the strict reference types and both `recursiveRef` helpers — see Remove $ref-value from the store
+  - id: resolver-reference
+    title: API reference uses the passed resolver
+    goal: The reference content, models and operation layouts resolve through the function the host passes.
+    verification: 'pnpm turbo --filter @scalar/api-reference --filter @scalar/agent-chat types:check && (cd packages/api-reference && pnpm vitest --run) && (cd packages/agent-chat && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme|PathItem)|getPathItemOperation|forEachPathItemOperation|followReferenceChain|resolve\.schema)[(<]'' packages/api-reference/src/components/Content packages/api-reference/src/features/Operation packages/agent-chat/src --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts --exclude-dir=AsyncApi | grep -vE ''^ *(\*|//)'')"'
+    todos:
+      - id: reference-refs
+        content: Provide `resolveRef` in `Content.vue` and use `useRefs` in the content, model and operation components, and in one agent-chat helper — see Passing the resolver through the UI
         status: pending
-      - id: drop-snapshots
-        content: Simplify `snapshot-schema.ts`, `merge-object.ts` and `reset-request-body.ts`, which only handle the virtual property — see Remove $ref-value from the store
+  - id: resolver-asyncapi
+    title: AsyncAPI and search use the passed resolver
+    goal: AsyncAPI content, the page blocks and search resolve through the function the host passes.
+    verification: 'pnpm turbo --filter @scalar/api-reference types:check && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -rhE ''(^|[^.[:alnum:]])(getResolved(Ref|RefDeep|AsyncApiRef|SecurityScheme|PathItem)|getPathItemOperation|forEachPathItemOperation|followReferenceChain|resolve\.schema)[(<]'' packages/api-reference/src --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts | grep -vE ''^ *(\*|//)'')"'
+    todos:
+      - id: asyncapi-refs
+        content: Use `useRefs` in `components/Content/AsyncApi`, `src/blocks`, `features/Search` and `src/helpers` — see Passing the resolver through the UI
         status: pending
-      - id: drop-exports
-        content: Remove the module-level resolvers, make `refs` a required argument, and pass `inlineRefs` from the packages that link their own documents — see Remove $ref-value from the store
+  - id: dynamic-refs
+    title: Dynamic references without the proxy
+    goal: A schema tree binds `$dynamicRef` from the path it was rendered through, not from a hidden property.
+    verification: 'pnpm turbo --filter @scalar/blocks types:check && (cd packages/json-magic && pnpm vitest --run) && (cd packages/blocks && pnpm vitest --run) && (cd packages/workspace-store && pnpm vitest --run) && test -z "$(grep -rlE ''readDynamicRefTarget'' packages/blocks/src/schema --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: dynamic-scope
+        content: Provide the dynamic scope in `Schema.vue` and resolve from it in `dynamic-scope.ts` — see Dynamic references without the proxy
+        status: pending
+  - id: plain-host
+    title: Prove it with a host that has no store
+    goal: Every public block, the modal and the reference content render a frozen JSON document with a small resolver and no Scalar store.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference types:check && (cd packages/blocks && pnpm vitest --run plain-host) && (cd packages/api-client && pnpm vitest --run plain-host) && (cd packages/api-reference && pnpm vitest --run plain-host) && pnpm lint:check'
+    todos:
+      - id: plain-host-tests
+        content: Add a `plain-host.test.ts` to each of the three packages — see Prove it with a host that has no store
+        status: pending
+      - id: resolver-ban
+        content: Extend the lint ban to the module-level resolvers in the four UI packages — see Prove it with a host that has no store
+        status: pending
+  - id: coercion-out
+    title: Coercion leaves the components
+    goal: Rendering a schema no longer casts it, so whoever loads the document decides how it is cleaned.
+    verification: 'pnpm turbo --filter @scalar/blocks --filter @scalar/api-reference types:check && (cd packages/workspace-store && pnpm vitest --run) && (cd packages/blocks && pnpm vitest --run) && (cd packages/api-reference && pnpm vitest --run) && test -z "$(grep -rlE ''coerceValue'' packages/workspace-store/src/resolve --include=*.ts --include=*.vue --exclude=*.test.ts --exclude=*.bench.ts --exclude=*.stories.ts)"'
+    todos:
+      - id: ingest-gaps
+        content: Coerce reference targets outside typed positions when a document is added — see Coercion leaves the components
+        status: pending
+      - id: drop-cast
+        content: Remove the TypeBox cast from `resolve.schema` — see Coercion leaves the components
         status: pending
 ---
 
 ## Context
 
-The store hides four jobs behind one property. Reading `node['$ref-value']` on a stored document resolves the reference, wraps the target in the right proxies, lets writes reach the shared component, and supplies the scope for `$dynamicRef`. Consumers rely on all four without naming any of them, so none can be replaced alone.
+The UI was meant to take data as props and report changes as events, so a host could keep the document in any store. Over time the workspace store was passed into components instead, and components came to rely on `$ref-value`, a property that only exists because the store wraps documents in a proxy.
 
-Size of the coupling today, excluding tests:
+This plan restores the original boundary. It does not swap the store. It makes swapping it a change to host files only.
 
-| What | Where | Count |
+```mermaid
+flowchart LR
+  Host["Host<br/>owns a store, any store"] -- "document, auth, settings" --> UI["Components"]
+  Host -- "resolveRef(node)" --> UI
+  UI -- "events" --> Host
+```
+
+### Are all writes already events?
+
+Nearly. The operation, request, auth and server blocks all write through the event bus, and [`workspace-events.ts`](../../packages/api-client/src/v2/workspace-events.ts) turns 67 events into store mutations. That file is already the host-side adapter this plan needs. The exceptions in reusable UI are:
+
+| Where | Direct write | Fixed in |
 |---|---|---|
-| Direct reads of `$ref-value` | workspace-store, blocks, api-reference | about 25 reads in 10 files |
-| Calls to a resolver (`getResolvedRef`, `resolve.schema` and similar) | workspace-store, blocks, api-client, api-reference, agent-chat, scalar-app | about 440 calls in 170 files |
-| The same, in packages that do not use the store | mock-server, openapi-to-markdown, asyncapi-to-markdown | about 95 calls in 32 files |
-| `createMagicProxy` calls | [`client.ts`](../../packages/workspace-store/src/client.ts) | 7, of which 4 produce the stored document and 3 are used during loading |
-| Document coercion | `client.ts` (2), [`server.ts`](../../packages/workspace-store/src/server.ts) (2), [`resolve/index.ts`](../../packages/workspace-store/src/resolve/index.ts) (once per schema read) | 5 |
-| Test files with inline `$ref-value` fixtures | the store and UI packages | 116 |
+| [`Modal.vue`](../../packages/api-client/src/v2/features/modal/Modal.vue) | Sidebar width | `client-modal` |
+| [`create-api-client-modal.ts`](../../packages/api-client/src/v2/features/modal/helpers/create-api-client-modal.ts) | Active proxy | `client-modal` |
+| [`modal-events.ts`](../../packages/api-client/src/v2/features/modal/modal-events.ts) | Rebuilds the sidebar after a draft example is added | `client-modal` |
+| [`subscribe-selections.ts`](../../packages/blocks/src/shared/subscribe-selections.ts) | Selected client and example | `block-mounts` |
+| agent-chat `Settings.vue` and `Auth.vue` | Active document | `agent-views` |
 
-The direct reads are few. The work is in passing the resolver to the 440 calls.
+The rest of the direct writes are in host code: five helpers in api-reference, and many places in scalar-app. A host may write to its own store.
 
-### Size
+### Where the store comes down today
 
-Each todo is meant to be one PR.
+| Package | What receives a store | What it actually needs |
+|---|---|---|
+| blocks | `Operation.vue`, `OperationRenderer.vue`, four mount files | Active document, selected client and example, one document's auth, external examples |
+| api-client | `Operation.vue`, `Modal.vue`, four modal helpers | Documents, environments, proxy, history, auth, original request body |
+| api-reference | `Content.vue`, `Auth.vue`, `TraversedEntry.vue` | One document's auth |
+| api-reference | Nine toolbar and explore components, two agent components, `OpenMCPButton.vue`, `use-register-link.ts` | The active document and its JSON export |
+| agent-chat | Four views and components | Documents, one document's auth, environment |
 
-| Stage | PRs | Kind of work | Risk |
-|---|---|---|---|
-| 1. One place that reads `$ref-value` | 4 | Refactor | Low |
-| 2. Pass refs through workspace-store | 6 | Mechanical, wide | Low |
-| 3. Pass refs through the UI packages | 5 | Mechanical, wide | Medium, two stores on one page |
-| 4. Coercion as its own step | 6 | Extraction, then a behaviour change | Medium |
-| 5. Resolve without the proxy | 7 | New code, then a default flip | High, `$id` scopes and `$dynamicRef` |
-| 6. Swappable document storage | 8 | New seam, then a default flip | High, reactivity and dirty tracking |
-| 7. Remove `$ref-value` | 4 | Deletion | Low |
+`OperationBlock.vue` and `RequestBlock.vue` already take data and callbacks. They show the target shape.
 
-Coercion is replaceable after `coerce-option`, the second PR of stage 4. Storage is replaceable after `plain-backend` in stage 6.
+### Where references are resolved
 
-### What was tested before planning
-
-Prototypes ran against the built packages on the galaxy 3.1 and 3.2 documents, three small edge-case documents, and a generated one with 230 operations and 600 schemas.
-
-| Question | Result |
-|---|---|
-| Can a resolver match the proxy using only the document and the node? | Yes. All 2,290 references resolved to the same object. |
-| Does that hold for a copy of a node, such as the merged view `resolve.schema` returns? | Not inside a schema with `$id`. A copy has no known location, so 2 of 3 references in that document failed. |
-| Do child nodes keep their identity through `resolve.schema`? | Yes. Only the top-level view is a copy. |
-| Can coercion skip references? | Mostly. Targets in external files or custom `x-` keys stopped being coerced, and some untyped schemas gained a `__scalar_` marker. |
-| Is that faster? | Median load of the generated document went from 608 ms to 351 ms over 12 alternating runs. Related to scalar/scalar#11514. |
-
-### An existing bug this fixes
-
-An override on a component depends on read order. With an override on `components.schemas.B.description`, reading `B` through a `$ref` first returns the original description, and so does every later direct read. Reading `B` directly first returns the override both ways. The overrides proxy caches by target, and a target reached through `$ref-value` is cached with no overrides. Resolving by path from the document root removes the second route.
+| Area | Resolver calls | Needs the resolver? |
+|---|---|---|
+| blocks | 115 | Yes |
+| api-reference | 54 | Yes |
+| api-client | 30 | Yes |
+| agent-chat | 4 | Yes |
+| workspace-store helpers, examples, navigation, channels | 163 | Yes, the UI or a custom host calls them |
+| workspace-store mutators | 53 | No, they belong to the Scalar store |
 
 ## Approach
 
-**One primitive.** A store has to supply one function, `readRef(node)`, that returns the immediate target of a reference. Following chains, merging siblings, AsyncAPI rules and security schemes are policies on top of it, and stay as shared pure code. A new store does not reimplement them.
+**Two tracks.** The first ten stages take the store out of components. The next ten pass the resolver down. They can overlap where the **After** lines allow. The last two prove the result and move coercion out.
 
-**Pass an object, not a function.** Callers need several of those policies at once, so `refs` is passed down, and `refs.getResolvedRef(node)` replaces the import. In Vue it is injected the way [`EXTERNAL_EXAMPLES`](../../packages/workspace-store/src/helpers/use-external-examples.ts) already is. In plain functions it is an argument.
+**One function for references.** The host passes `resolveRef(node)`, which returns the immediate target of a node with a `$ref`. Following chains, merging siblings and the AsyncAPI and security rules stay as shared code built on top of it, so a host does not reimplement them. This is the `getResolvedRef` idea, one hop at a time. A function that followed the whole chain could not support `resolve.schema`, which merges the siblings of every link.
 
-**Move callers first, change behaviour second.** Stages 1 to 3 keep reading `$ref-value` underneath, so each PR is a mechanical refactor and existing fixtures keep working. The resolver is swapped once, in stage 5, after every caller goes through `refs`.
+**Rules for `resolveRef`:**
 
-**Order.** Stages 1, 2, 3, 5, 6 and 7 are sequential. Stage 4 can run alongside from the start, except `coerce-on-read`, which needs `create-refs`. `document-view` in stage 6 is also independent.
+- It must resolve any node the host passed down, whichever document it came from. The reference page shows operations from its own document and servers from the client's copy, side by side.
+- It is only called with nodes from the host's data. Nodes the UI builds or copies are linked with `linkRef` and never reach the host.
+- It returns `undefined` when the target is missing or not loaded yet.
+- It returns the same object for the same target, because the schema tree detects cycles by identity.
 
-**Assumption about the new store.** It returns live nodes that can be written to and that Vue can track, as today. Mutators resolve a node and then assign to it, so an immutable or asynchronous store would need command-style mutators, which is one more stage before stage 6.
+A prototype supports this for `$ref`. A resolver that knew only the document matched the current proxy on all 2,290 references tested. It failed only for copied nodes inside an `$id` schema, which is why copies are linked. `$dynamicRef` was not part of it.
+
+**Prop at the edge, injection inside.** `resolveRef` is a normal prop on each public component and option on each mount function. Inside a block it is provided once and read with `useRefs()`, as external examples already are. Passing it by hand through the recursive schema tree would add a prop to about 40 components.
+
+**Existing behaviour stays.** Until `coercion-out`, every stage is a refactor. The Scalar store keeps its proxy, and its hosts pass a `resolveRef` that reads `$ref-value`.
+
+### What a host has to provide
+
+| Down | Notes |
+|---|---|
+| Documents that match the strict OpenAPI or AsyncAPI types | Coerced by the host |
+| `x-scalar-navigation` on each document | Built with the exported `createNavigation` |
+| Workspace settings | Environments, proxy, cookies, selected client and example, color mode |
+| Auth | One `Auth` entry per document |
+| `resolveRef` | Above |
+| Read callbacks | History, original request body, external examples, document export |
+
+| Up | Notes |
+|---|---|
+| Events in [`events/definitions`](../../packages/workspace-store/src/events/definitions) | `initializeWorkspaceEventHandlers` handles them for the Scalar store. Another host subscribes to those it supports. |
+
+## Security helpers take data
+
+```ts
+mergeSecurity(documentSchemes, configSchemes, secrets, oauth2RedirectUri)
+```
+
+`secrets` is `auth?.secrets`, where `auth` is the `Auth | undefined` entry of one document. Callers with a store pass `store.auth.getDocumentAuth(name)?.secrets`. It must return the reactive entry, because `export()` strips reactivity. Keep the own-property checks the auth store uses today for names such as `__proto__`.
+
+About 135 test calls change, so use a codemod. `openapi-to-markdown` no longer has to create an empty auth store.
+
+**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/channel-example/get-channel-connection-context*`, `packages/workspace-store/src/entities/auth/**`, `packages/workspace-store/src/mutators/auth.ts`, `packages/workspace-store/src/helpers/auth-secret-fields.test.ts`, `packages/workspace-store/src/helpers/resolve-security-requirements.test.ts`, `packages/api-client/src/v2/blocks/scalar-auth-selector-block/helpers/oauth.test.ts`, `packages/openapi-to-markdown/src/render-code-samples.ts`, `packages/api-reference/src/components/Content/Content.vue`, `packages/blocks/src/operation/Operation.vue`, `packages/agent-chat/src/views/**`, `packages/agent-chat/src/helpers*`, `projects/scalar-app/src/features/collection/components/Authentication.vue`
+
+**After:** nothing.
+
+## Request helpers take data
+
+`getRequestExampleContext(workspaceStore, …)` reads the documents, four settings and the auth of one document. Callers pass those instead:
+
+```ts
+export type RequestWorkspace = Pick<
+  Workspace,
+  'documents' | 'x-scalar-active-environment' | 'x-scalar-environments' | 'x-scalar-active-proxy' | 'x-scalar-cookies'
+>
+
+getRequestExampleContext({ workspace, auth }, documentName, meta, options)
+getChannelConnectionContext({ workspace, auth }, documentName, meta, options)
+getActiveEnvironment(workspace, document)
+```
+
+Callers with a store pass `store.workspace`. About 30 test calls change.
+
+**Owns:** `packages/workspace-store/src/request-example/context/**`, `packages/workspace-store/src/channel-example/get-channel-connection-context*`, `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `packages/api-client/src/v2/blocks/operation-block/helpers/persist-script-environment.ts`, `packages/api-client/playground/test/index.ts`, `packages/api-reference/src/helpers/use-document-environment.test.ts`, `packages/api-reference/src/components/ApiReference.vue`, `packages/agent-chat/src/views/**`, `projects/scalar-app/src/features/collection/components/Runner/**`, `projects/scalar-app/src/features/app/app-state*`
+
+**After:** `plain-security`.
+
+## Reference content without an auth store
+
+`OperationRenderer.vue` makes two lookups on `authStore`, for the document and for the operation. Both are in the document's `Auth` entry, under `selected.document` and `selected.path[path][method]`. Pass `auth?: Auth` and read them with `getOwnEntry`.
+
+`ApiReference.vue` passes `clientStore.auth.getDocumentAuth(name)` into `Content.vue`, which hands it on. The name must be the one the auth store uses, `x-scalar-navigation.name`. The two operation layouts list `authStore` in an `Omit` type and need the new name. `TraversedEntry.vue` and `types.ts` also import `WorkspaceStore` for the type of two string props. Those become `string | undefined`.
+
+**Owns:** `packages/blocks/src/operation/OperationRenderer*`, `packages/blocks/src/operation/Operation.vue`, `packages/blocks/src/operation/types.ts`, `packages/blocks/src/operation/layouts/**`, `packages/api-reference/src/components/Content/**`, `packages/api-reference/src/features/Operation/**`, `packages/api-reference/src/components/ApiReference.vue`
+
+**After:** `plain-context`.
+
+## Blocks without a store
+
+`Operation.vue`, `createOperation`, `createSchema` and `createCodeExample` are public and documented with a `store` option. Each gets a data form:
+
+```ts
+createOperation(el, {
+  data: () => ({ document, auth, selectedClient, selectedExample }),
+  eventBus,
+  externalExamples,
+  path,
+  method,
+})
+```
+
+| Block | `data` | Other options |
+|---|---|---|
+| `createOperation` | `document`, `auth`, `selectedClient`, `selectedExample` | `eventBus`, `externalExamples` |
+| `createCodeExample` | `document`, `selectedClient`, `selectedExample` | `eventBus`, `externalExamples` |
+| `createCodeExample` with `operationName` | `document`, for AsyncAPI | None |
+| `createSchema` | `document` | None |
+
+`data` is a `MaybeRefOrGetter`, so a host outside Vue can update it. The host listens on `eventBus` for `workspace:update:selected-client` and `workspace:update:selected-example`.
+
+- `store` keeps working. `src/store-adapter/` turns a store into the data form and applies the selection events. It is the only folder that imports the store or the mutators, and `subscribe-selections.ts` moves there.
+- Keep the behaviour on a missing operation. A mount throws if the operation is absent at the start and keeps the last good one if the active document changes later.
+- `OperationProps` becomes a union of the data and store forms.
+
+**Owns:** `packages/blocks/src/operation/Operation*`, `packages/blocks/src/operation/mount*`, `packages/blocks/src/operation/types.ts`, `packages/blocks/src/schema/mount*`, `packages/blocks/src/code-example/mount*`, `packages/blocks/src/shared/subscribe-selections*`, `packages/blocks/src/store-adapter/**`, `packages/blocks/playground/**`, `packages/blocks/README.md`, `documentation/guides/blocks/**`
+
+**After:** `selected-security`.
+
+## Client operation page without a store
+
+| Today | Becomes |
+|---|---|
+| `workspaceStore.workspace['x-scalar-…']` | `workspace: RequestWorkspace` and `selectedClient` |
+| `workspaceStore.auth` | `auth` |
+| `workspaceStore.history.getHistory(…)` | `history` |
+| `workspaceStore.externalExamples(slug)` | `externalExamples` |
+| `workspaceStore.getOriginalRequestBody(…)` | `getOriginalRequestBody(meta)` |
+
+scalar-app mounts this component straight from its route table, so it needs a small `OperationPage.vue` that reads its store and passes the props. The other route components keep their `workspaceStore` prop.
+
+**Owns:** `packages/api-client/src/v2/features/operation/**`, `packages/api-client/src/v2/features/modal/Modal.vue`, `projects/scalar-app/src/features/operation/**`, `projects/scalar-app/src/features/app/helpers/routes*`
+
+**After:** `plain-context`.
+
+## Client modal without a store
+
+`createApiClientModal` is public in `@scalar/api-client/modal` and takes `workspaceStore`. It gets a data form with `workspace`, `getAuth(name)`, `getHistory(…)`, `getOriginalRequestBody(…)` and `externalExamples(name)`. The last four are callbacks because the modal routes between documents and operations by itself. Passing `workspaceStore` keeps working through `store-adapter.ts`.
+
+- **Handlers.** `initializeWorkspaceEventHandlers` moves from `modal-events.ts` to the adapter. In the data form the host registers its own.
+- **Proxy.** The data form uses `options.proxyUrl` when set and falls back to the workspace value. The adapter keeps the watcher that writes it to the store.
+- **Draft examples.** Today a hook rebuilds the sidebar and then selects the new entry. The adapter keeps the rebuild. The modal waits for the entry to appear in its sidebar data, then selects it. It stops waiting on the next navigation or when it closes.
+- **Sidebar width.** Add the new event to the PostHog list in `sanitize-event-payload.ts`, which names every event.
+- **Color mode.** `Modal.vue` reads it from `workspace`.
+- **Types.** `WorkspaceStore['getOriginalRequestBody']` in the two blocks becomes `() => Promise<RequestBodyObject | undefined>`, which `RequestBody.vue` already uses.
+
+**Owns:** `packages/api-client/src/v2/features/modal/**`, `packages/api-client/src/v2/workspace-events*`, `packages/api-client/src/plugins/posthog/sanitize-event-payload*`, `packages/api-client/playground/modal/**`, `packages/api-client/README.md`, `packages/api-client/src/v2/blocks/request-block/RequestBlock.vue`, `packages/api-client/src/v2/blocks/operation-block/OperationBlock.vue`, `packages/workspace-store/src/events/definitions/workspace.ts`, `packages/workspace-store/src/mutators/workspace*`
+
+**After:** `operation-page`.
+
+## Reference toolbar and agent drawer without a store
+
+All nine toolbar and explore components take `workspace` only to call `exportActiveDocument('json')`, or to pass it to one that does. They take `exportDocument: () => string | undefined`. `DeveloperTools.vue` and `DeveloperToolsPanel.vue` also use its presence to decide whether to show the share tools, so `ApiReference.vue` passes `undefined` when no document is active, as now.
+
+The agent chat interface needs the document, its name and the same callback. `OpenMCPButton.vue` only needs the callback, for `use-register-link.ts`.
+
+**Owns:** `packages/api-reference/src/features/developer-tools/**`, `packages/api-reference/src/features/explore-scalar/**`, `packages/api-reference/src/components/AgentScalar/**`, `packages/api-reference/src/hooks/use-register-link*`, `packages/api-reference/src/components/ApiReference.vue`
+
+**After:** `selected-security`, because both edit `ApiReference.vue`.
+
+## Agent chat views without a store
+
+`state/state.ts` creates the store and hands it to every view through `useState()`. It stays the host, and its own code and `Chat.vue` import the store from there and not through `useState()`. It exposes computed data instead, plus `documentSettings` for `RequestPreview.vue`, and subscribes to `update:active-document`. That event already exists and has no handler in the shared adapter.
+
+`Chat.vue` embeds the API client modal and stays part of the host.
+
+**Owns:** `packages/agent-chat/src/**`
+
+**After:** `plain-context`.
+
+## One file in the reference owns the store
+
+`ApiReference.vue` mentions its two stores on 78 lines. Move store creation, loading, preloading, persistence, configured servers, the environment and event handling into `src/workspace/use-reference-workspace.ts`. The component keeps layout, routing and scroll logic. Creating the API client modal moves too, as `createClient(options)`, so the composable can use the modal's store adapter.
+
+```ts
+const { documents, activeDocument, clientDocument, auth, settings, loadDocument, exportDocument, createClient } =
+  useReferenceWorkspace({ configurations, eventBus })
+```
+
+These helpers write to a store directly and move with it: `use-document-environment.ts`, `map-config-to-workspace-store.ts`, `load-from-perssistance.ts`, `use-configured-servers.ts` and `restore-scoped-server-selections.ts`. `get-document-name.ts` imports the store for a type only and gets a plain one.
+
+After this stage, trying another store in the reference means replacing one folder. Do not add an `ApiReference` option for it here, since options must be mirrored in every integration.
+
+**Owns:** `packages/api-reference/src/components/ApiReference*`, `packages/api-reference/src/workspace/**`, `packages/api-reference/src/helpers/use-document-environment*`, `packages/api-reference/src/helpers/map-config-to-workspace-store*`, `packages/api-reference/src/helpers/load-from-perssistance*`, `packages/api-reference/src/helpers/restore-scoped-server-selections*`, `packages/api-reference/src/helpers/get-document-name*`, `packages/api-reference/src/hooks/use-configured-servers*`
+
+`resolver-reference` later adds `resolveRef` to what it returns.
+
+**After:** `reference-tools`, `client-modal`.
+
+## Keep the store out
+
+Ban `@scalar/workspace-store/client`, `/mutators` and the `AuthStore` type from the source of the four UI packages. Biome covers `.ts` and ESLint covers `.vue`, so both need the rule.
+
+- Allowed files: `blocks/src/store-adapter/**`, `api-client/src/v2/features/modal/store-adapter.ts` and `modal/helpers/create-api-client-modal.ts` (for the type of its `workspaceStore` option), `api-client/src/v2/workspace-events.ts`, `api-reference/src/workspace/**`, `agent-chat/src/{Chat.vue,state,registry,helpers.ts}`, tests, stories and benchmarks.
+- Before merging, add a banned import to one `.ts` and one `.vue` file, see lint fail on both, and remove them.
+- A Biome override replaces the options of the general `packages/*/src/**` rule, so repeat its patterns.
+
+**Owns:** `biome.json`, `eslint.config.mjs`
+
+**After:** `block-mounts`, `client-modal`, `reference-host`, `agent-views`.
 
 ## One place that reads $ref-value
 
-```ts
-/** The immediate target of a reference, as the document proxy or a static loader linked it. */
-export const readInlineRef = (node: object): unknown => Reflect.get(node, '$ref-value')
-```
-
-Files with direct reads:
-
-| Package | Files |
-|---|---|
-| workspace-store | `helpers/get-resolved-ref.ts`, `get-resolved-async-api-ref.ts`, `get-resolved-security-scheme.ts`, `for-each-path-item-operation.ts`, `snapshot-schema.ts`, `request-example/xml/get-xml-example.ts` |
-| blocks | `schema/helpers/openapi-schema-view.ts`, `schema-name.ts`, `is-display-schema-object.ts` |
-| api-reference | `helpers/openapi.ts` |
-
-Presence checks such as `'$ref-value' in node` need care. On a stored node the proxy answers `true` even when the target is missing, and without the proxy they would always answer `false`. Replace each with `readInlineRef(node) !== undefined`, and check the missing-target branch by hand in `get-xml-example.ts`, `openapi.ts` and `for-each-path-item-operation.ts`.
-
-Sets of keys to skip (such as `normalize-boolean-schemas.ts`) and the five places that write the property onto a node they build stay until stage 7.
-
-### The refs object
-
-New file `packages/workspace-store/src/helpers/refs.ts`. The `./helpers/*` export already covers it.
+New file `packages/workspace-store/src/helpers/refs.ts`, covered by the existing `./helpers/*` export:
 
 ```ts
-export type ReadRef = (node: object) => unknown
+/** The immediate target of a node with a `$ref`. Supplied by the host. */
+export type ResolveRef = (node: object) => unknown
 
 export type Refs = {
-  readRef: ReadRef
   getResolvedRef: <Node>(node: NodeInput<Node>) => Node | undefined
   /** The target with the reference's own siblings merged over it. */
   getMergedRef: <Node>(node: NodeInput<Node>) => Node | undefined
-  /** The same across a whole chain of schema references, which can end in a boolean schema. */
-  getMergedSchemaRef: <Node>(node: NodeInput<Node>) => Node | boolean | undefined
   getResolvedRefDeep: typeof getResolvedRefDeep
   getResolvedAsyncApiRef: typeof getResolvedAsyncApiRef
   getResolvedSecurityScheme: typeof getResolvedSecurityScheme
   followReferenceChain: typeof followReferenceChain
   resolveSchema: typeof resolve.schema
-  /** The stored object behind a node. Use it to compare identity, never to read or write. */
-  getSource: <Node>(node: Node) => Node
+  getResolvedPathItem: typeof getResolvedPathItem
+  getPathItemOperation: typeof getPathItemOperation
+  forEachPathItemOperation: typeof forEachPathItemOperation
 }
 
-export const createRefs = (readRef: ReadRef): Refs => { /* … */ }
-export const inlineRefs = createRefs(readInlineRef)
+export const createRefs = (resolveRef: ResolveRef): Refs => { /* … */ }
+/** For documents linked by the Scalar store or a static loader. */
+export const inlineRefs = createRefs((node) => Reflect.get(node, '$ref-value'))
+/** Link a node the UI built to its target. `undefined` marks it as already resolved. */
+export const linkRef = <T extends object>(node: T, target: unknown | (() => unknown)): T => { /* … */ }
 ```
 
-`getMergedRef` replaces `getResolvedRef(node, mergeSiblingReferences)`, and `getMergedSchemaRef` replaces the `mergeSchemaReferenceChain` form. Those are the only two transforms passed today. `getSource` starts as `unpackProxyShallow`.
+`createRefs` looks for a link before it calls `resolveRef`, so the host is never asked about a node the UI built.
 
-`store.refs(documentName?)` defaults to the active document, like `store.externalExamples()`. It returns `inlineRefs` until stage 5. `useRefs()` returns the injected value and falls back to `inlineRefs`, so components mounted without a store keep working.
+- **Store the link as an enumerable symbol property.** Code such as `get-compositions-to-render.ts` and `apply-schema-examples.ts` spreads resolved schemas into new objects. A symbol survives the spread and stays out of JSON. A `WeakMap` would lose it.
+- **Merged views** keep the author's `$ref` after it is resolved. Link each one to its next hop, or to `undefined` when it is finished. `getResolvedRef` returns `undefined` for a finished view, as it does today.
+- **`resolve.schema`** can return a new object from its cast. Put the link back on the result.
+- **Copies of an unresolved reference** need a link to the original's target: `linkRef(copy, () => resolveRef(original))`.
 
-Provide `REFS` as a getter, because the active document changes. The roots are `ApiReference.vue` next to `EXTERNAL_EXAMPLES`, `blocks/src/operation/Operation.vue`, `blocks/src/schema/mount.ts`, `blocks/src/code-example/mount.ts` and `mount-asyncapi.ts`, the API client's `Modal.vue`, `agent-chat/src/App.vue`, and the scalar-app `App.vue`.
+| Change | Files |
+|---|---|
+| Direct reads | workspace-store `helpers/get-resolved-ref.ts`, `get-resolved-async-api-ref.ts`, `get-resolved-security-scheme.ts`, `for-each-path-item-operation.ts`, `snapshot-schema.ts`, `request-example/xml/get-xml-example.ts`; blocks `schema/helpers/openapi-schema-view.ts`, `schema-name.ts`, `is-display-schema-object.ts`; api-reference `helpers/openapi.ts` |
+| Built nodes | blocks `openapi-schema-view.ts`, `get-compositions-to-render.ts`; api-reference `create-async-api-schema-adapter.ts`; workspace-store `get-async-api-schema-view.ts`, `collect-example-all-of.ts`, `get-resolved-ref.ts` (`mergeReferenceSiblings`), `snapshot-schema.ts` (`copyHiddenReference`, which needs a lazy target) |
+| Delegates to `refs.ts` | workspace-store `resolve/index.ts`, `get-resolved-ref-deep.ts` |
+| Copies or skips the key | workspace-store `merge-object.ts`, `normalize-boolean-schemas.ts`. No change. |
 
-## Pass refs through workspace-store
+Checks such as `'$ref-value' in node` need care. The proxy answers `true` even when the target is missing, and a plain document always answers `false`. Compare the resolved value to `undefined` instead, and test the missing-target branch. `hasUnfollowedRef` in `for-each-path-item-operation.ts` tests for an own property, so it must look for a link instead.
 
-One PR per folder. `helpers` goes first because every other folder calls `getPathItemOperation` and `forEachPathItemOperation`.
+**Owns:** `packages/workspace-store/src/helpers/refs*`, `packages/workspace-store/src/helpers/get-resolved-*`, `packages/workspace-store/src/helpers/get-async-api-schema-view*`, `packages/workspace-store/src/helpers/for-each-path-item-operation*`, `packages/workspace-store/src/helpers/snapshot-schema*`, `packages/workspace-store/src/resolve/**`, `packages/workspace-store/src/request-example/xml/get-xml-example*`, `packages/workspace-store/src/request-example/builder/helpers/collect-example-all-of*`, `packages/blocks/src/schema/helpers/openapi-schema-view*`, `packages/blocks/src/schema/helpers/schema-name*`, `packages/blocks/src/schema/helpers/is-display-schema-object*`, `packages/blocks/src/schema/helpers/get-compositions-to-render*`, `packages/api-reference/src/helpers/openapi*`, `packages/api-reference/src/helpers/create-async-api-schema-adapter*`
 
-- Functions take `refs` as an optional last argument that defaults to `inlineRefs`. Nine other packages import these functions, so a required argument would break them until stage 3 lands, and mock-server and the Markdown packages after it.
-- The default can hide a forgotten call. `checked-refs` in stage 5 catches those before anything flips, and `drop-exports` in stage 7 makes the argument required.
-- Where a function already takes an options object, add `refs` to it. `generateClientMutators(store)` reads it from `store.refs(name)` and passes it to each factory.
-- Each PR adds its folder to a Biome `noRestrictedImports` rule that bans the module-level resolvers, so a migrated folder cannot slip back. An override replaces the options of the general `packages/*/src/**` rule, so repeat its patterns. Match the `@/`, relative and package forms of the path, and still allow type imports such as `NodeInput`.
-- The bundler plugins already resolve against an explicit root in [`plugins/bundler/helpers.ts`](../../packages/workspace-store/src/plugins/bundler/helpers.ts) and need no change.
+**After:** nothing.
 
-## Pass refs through the UI packages
+## Passing the resolver through the shared code
 
-Components call `useRefs()` once in setup and pass the result to helpers. 42 Vue files call a resolver today.
+Three stages, one per area. Each function that resolves a reference takes `refs` as an optional last argument, or as a field of its options object if it has one, defaulting to `inlineRefs`. The default stays, because mock-server, the Markdown packages and scalar-app rely on it.
 
-**Two stores on one page.** `ApiReference.vue` creates a `workspaceStore` for the page and a `clientStore` for the API client. `TraversedEntry.vue` passes `serverPathValue` from the client store into `OperationRenderer.vue`, which resolves it next to nodes from the page store. The injected `refs` belongs to the page store, so that prop needs its own. `$ref-value` hides this now, because each node resolves itself. Check every prop that crosses the two stores in this stage.
-
-**Several documents at once.** The scalar-app search and collection pages read documents that are not active, so they call `store.refs(name)`, not the injected value.
-
-## Coercion as its own step
-
-`addInMemoryDocument` runs upgrade, bundle, security, coercion, validation, navigation and wrapping in one function. Split it so each format is a function from raw document to raw document:
-
-```ts
-type IngestContext = { name: string; source?: string; loaders: LoaderPlugin[]; coerceDocument: CoerceDocument }
-export type CoerceDocument = (document: UnknownObject, format: 'openapi' | 'asyncapi') => UnknownObject
-```
-
-`documentTypes` already lets a plugin claim and ingest a format, so this follows an existing pattern.
-
-**Why coercion is tied to references.** `recursiveRef` coerces `$ref-value` at each use, and `mergeObjects` writes the result back through the proxy onto the shared target. Coercing the plain document instead covers everything in a typed position. Only targets elsewhere are missed, meaning `x-ext` files and custom `x-` keys. `coerce-plain` therefore runs a second pass: for each reference, if its target was not already coerced, coerce it with the schema expected at the reference. [`openapi-to-markdown/src/load-document.ts`](../../packages/openapi-to-markdown/src/load-document.ts) already does this with `castFallback`.
-
-Parity test: compare old and new output for both galaxy documents, an external file and a custom `x-` target. The only accepted difference is extra `__scalar_` markers on untyped schemas.
-
-**Server.** For OpenAPI, `server.ts` uses the TypeBox schemas where the client uses `@scalar/validation`. For AsyncAPI both use the latter. Keep the two OpenAPI versions as separate defaults. Merging them is a separate behaviour change.
-
-**On read.** `resolve.schema` runs a TypeBox cast for every schema it returns. Injecting that as `coerceSchema` lets a store that guarantees clean documents pass the identity function.
-
-## Resolve without the proxy
-
-**Index.** `createMagicProxy` builds its index with the private `indexReferences` in [`proxy.ts`](../../packages/json-magic/src/magic-proxy/proxy.ts). Export that, so both resolvers share one implementation.
-
-**Resolve from a view.** `createDocumentRefs(view)` uses the index to find the target's path, then walks that path from `view`. The result carries the same layers as the caller's document:
-
-- From the reactive document, the target is tracked by Vue, overrides apply, and writes are observed.
-- From the view that [`unwrapForRead`](../../packages/blocks/src/schema/helpers/unwrap-for-read.ts) returns, the schema tree keeps its cheaper reads.
-
-Cache one resolver per view, and share the index between views of the same raw document. Changed behaviour to cover with tests: overrides no longer depend on read order, and a write through a reference reports `components/schemas/B/title` instead of `components/schemas/A/properties/b/$ref-value/title`.
-
-**Built nodes.** Some helpers create a reference and link it to an adapted target, for example `openapi-schema-view.ts` for schema dialects and `create-async-api-schema-adapter.ts`. If the raw node owns a `$ref-value`, that link wins over the path lookup. Otherwise these would resolve to the unadapted schema after the flip.
-
-**Copies.** `getMergedRef` and `resolveSchema` return a new top-level object. Record its source node in a `WeakMap` so the resolver can look up the original location. Without this, references relative to an `$id` break.
-
-**Edits.** Pointers from the document root read the live document and need no index. Only `$id`, `$anchor` and external files do. Rebuild the index when `getDocumentRevision` changes. That counter stays at 0 in a non-reactive store, so there `resolve()`, `replaceDocument()` and the mutators must invalidate it directly.
-
-**Dynamic references.** `$dynamicRef` depends on the path taken to reach a node, which the proxy tracks. `createSchemaDynamicRefResolver` already resolves from an explicit scope and is used by the example builder. In the schema tree, provide the scope the way `SCHEMA_ANCESTORS_SYMBOL` is provided. This is the hardest todo in the plan, so do it on its own. The affected files are `Schema.vue`, `SchemaProperty.vue`, `SchemaObjectProperties.vue` and `helpers/dynamic-scope.ts`.
-
-**Checking mode.** A flag set in the Vitest setup of each package does two things. `store.refs()` runs both resolvers and throws if the raw targets differ. `inlineRefs` throws when it is given a node that belongs to a stored document, which means a caller forgot to pass `refs`. Hand-written fixtures are plain objects, so they still resolve through `inlineRefs`.
-
-## Swappable document storage
-
-`document-view` replaces the four wrapping sites (plugin, AsyncAPI, OpenAPI and `loadWorkspace`) with one function. That function then becomes the default backend:
-
-```ts
-export type DocumentBackend = {
-  /** Take ownership of a plain, coerced document. */
-  createDocument: (raw: UnknownObject, options: { documentUri?: string; overrides?: unknown }) => {
-    /** What consumers read and write. */
-    view: WorkspaceDocument
-    refs: Refs
-    /** The view with write tracking removed, for rendering large schemas. */
-    readView: WorkspaceDocument
-    /** The plain document, for export and persistence. */
-    toRaw: () => UnknownObject
-  }
-}
-```
-
-History, auth, persistence, rebase and save stay in the store. They use only `view` and `toRaw`.
-
-**Loading.** Bundling, navigation, `migrateServerSelections` and `fetchNavigationChunk` read through their own magic proxies before a backend sees the document, as do `resolveLocalReferences` in `server.ts` and `resolve-security-requirements.ts`. `ingest-refs` gives them `createDocumentRefs` over the plain document. It is done when the only `createMagicProxy` call left in workspace-store is in the current backend. Without this the plain backend would pass its suite while loading still depended on the proxy.
-
-**Unwrapping in the UI.** 13 files unwrap proxies, for three different reasons:
-
-| Reason | Where | Replacement |
+| Stage | Owns | After |
 |---|---|---|
-| Compare identity | `create-async-api-schema-adapter.ts`, `get-binding-entries.ts`, `has-schema-constraints.ts`, `schema-name.ts`, `get-response-link-target.ts` | `refs.getSource(node)` |
-| Get a plain value to emit or assign | `RequestBlock.vue`, `RequestBody.vue`, `RequestTableRow.vue`, `multipart-body.ts`, `AuthSelector.vue`, scalar-app `Authentication.vue`, `drag-handle-factory.ts` | `toPlainValue(value)`, a new helper that must keep `File` values intact |
-| Cheaper reads in the schema tree | `unwrap-for-read.ts` | `readView` from the backend |
+| `resolver-helpers` | `packages/workspace-store/src/helpers/**` | `plain-context`, `resolver-seam` |
+| `resolver-examples` | `packages/workspace-store/src/request-example/**` | `resolver-helpers` |
+| `resolver-navigation` | `packages/workspace-store/src/navigation/**`, `packages/workspace-store/src/channel-example/**` | `resolver-helpers` |
 
-**Direct writes.** `api-reference/src/hooks/use-configured-servers.ts`, `api-reference/src/helpers/restore-scoped-server-selections.ts`, `scalar-app/src/helpers/drag-handle-factory.ts`, `scalar-app/src/features/app/helpers/check-version-conflict.ts` and `scalar-app/src/features/app/hooks/use-document-sync.ts` assign to documents outside the mutators. There may be more. To prove the list is complete, add a test mode in which the change hook throws on a write that did not come from the store or a mutator, and run the api-reference and scalar-app suites with it.
+`get-example-from-schema.ts` keeps module-level state for dynamic references. Hold `refs` in the same per-call state instead of adding a parameter to each inner function.
 
-**Hidden keys.** The magic proxy hides keys starting with `__scalar_`, including the coercion marker and the documentation base URI. A backend without it must keep those keys out of the document, or they appear in rendered schemas and exports.
+Caches keyed by schema must not be shared between two resolvers. Key them by `refs` first, or keep them per call.
 
-**Conformance suite.** Extract the behaviour that consumers rely on from `client.test.ts`, `client.non-reactive.test.ts`, `reactivity.test.ts` and `resolve.test.ts` into `packages/workspace-store/test/`, as a function that takes a backend. Cover add, resolve, write through a reference, overrides, dirty tracking, change events, save and revert, rebase, export and load, and lazy chunks.
+## Passing the resolver through the UI
 
-## Remove $ref-value from the store
+`provideRefs(resolveRef)` builds `Refs` once and provides it. `useRefs()` reads it in setup and falls back to `inlineRefs`, so scalar-app, agent-chat and existing users of these components need no provider. Helpers take `refs` as an argument. Call methods on the object (`refs.getResolvedRef(node)`), because each stage's check looks for bare calls. Helpers that live in a UI package, such as `resolveDisplaySchema`, take `refs` as a required argument, so the compiler finds every caller.
 
-- The five writers are `openapi-schema-view.ts`, `get-compositions-to-render.ts`, `create-async-api-schema-adapter.ts`, `get-async-api-schema-view.ts` and `collect-example-all-of.ts`. `linkRef(node, target)` stores the link in a `WeakMap`, next to the one that tracks copies.
-- `ReferenceType` and `SchemaReferenceType` in `schemas/v3.1/strict` and `schemas/v3.2/strict` lose the optional property. 56 files use `ReferenceType`, so the compiler finds what is left.
-- `snapshotSchema` exists to copy hidden links. With `refs` passed to the example generator, it becomes a plain copy.
-- The packages that build their own links (mock-server, openapi-to-markdown, asyncapi-to-markdown) import `inlineRefs` explicitly.
-- `inlineRefs` stays as the resolver for hand-written fixtures, so the 116 test files do not need rewriting.
+| Stage | Owns | After |
+|---|---|---|
+| `resolver-schema` | `packages/blocks/src/schema/**`, `packages/workspace-store/src/helpers/use-refs*` | `block-mounts`, `resolver-helpers` |
+| `resolver-operation` | `packages/blocks/src/operation/**`, `packages/blocks/src/code-example/**`, `packages/blocks/src/shared/**`, `packages/blocks/src/store-adapter/**` | `resolver-schema`, `resolver-examples` |
+| `resolver-client` | `packages/api-client/src/v2/**` | `client-modal`, `resolver-operation`, `resolver-navigation` |
+| `resolver-reference` | `packages/api-reference/src/**` except the row below, `packages/agent-chat/src/helpers/**` | `reference-host`, `agent-views`, `resolver-operation`, `resolver-navigation` |
+| `resolver-asyncapi` | `packages/api-reference/src/components/Content/AsyncApi/**`, `packages/api-reference/src/blocks/**`, `packages/api-reference/src/features/Search/**`, `packages/api-reference/src/helpers/**` | `resolver-reference` |
+
+- The modal is its own Vue app, so injection from the page does not reach it. It takes `resolveRef` as an option.
+- Lazily rendered and teleported parts still inherit injection. Check the client-side search index, which runs outside setup and needs `refs` passed in.
+- `serverPathValue` comes from the client document while the rest comes from the page document. The reference host's `resolveRef` must handle both, per the rules above.
+
+## Dynamic references without the proxy
+
+`$dynamicRef` depends on the path taken to a schema. The proxy tracks that path and exposes the result as `$dynamicRef-value`, which `dynamic-scope.ts` reads. A plain document has no such property.
+
+`createSchemaDynamicRefResolver` already resolves from an explicit scope for the example builder. Provide the scope down the schema tree next to `SCHEMA_ANCESTORS_SYMBOL`, extend it with `pushDynamicScope` at each schema, and resolve from it. Start the scope at the media type or parameter schema.
+
+Two things stand in the way:
+
+- For a schema from the Scalar store, that resolver ignores the scope and reads the proxy's property. Add a way to always use the scope.
+- `dereferenceSiblingRef` in json-magic's `dynamic-ref.ts` reads `$ref-value` itself, for a `$dynamicAnchor` next to a `$ref`. Let `collectDynamicAnchors`, `pushDynamicScope` and `resolveDynamicRef` accept the resolver, defaulting to the current read.
+
+Test the shared-template case from scalar/scalar#9414, where one template binds to two different types on the same page. This is the hardest stage, so it stands alone.
+
+**Owns:** `packages/blocks/src/schema/**`, `packages/workspace-store/src/helpers/dynamic-ref*`, `packages/workspace-store/src/resolve/**`, `packages/json-magic/src/magic-proxy/dynamic-ref*`
+
+**After:** `resolver-operation`.
+
+## Prove it with a host that has no store
+
+Each test loads a deeply frozen JSON document with unresolved `$ref`s and passes a short JSON Pointer resolver. It must not import `@scalar/workspace-store/client`.
+
+| Package | Renders | Checks |
+|---|---|---|
+| blocks | Operation, Schema, Code Example | Referenced parameters, bodies and nested schemas appear, and choosing a client emits an event |
+| api-client | The modal in its data form | A referenced request body is filled in, and editing a parameter emits an event |
+| api-reference | `Content.vue`, for OpenAPI and AsyncAPI | Operations, models and messages behind references appear |
+
+Freezing the document also proves that no component writes to it. `unpackProxyObject` writes values back into the object it unpacks and will warn if a payload holds document nodes. Fix that at the emitting component by copying the value.
+
+Two checks catch a call that forgot the resolver. The test document gives every node with a `$ref` a hidden `$ref-value` getter that throws, so any read that falls back to `inlineRefs` fails the test. The test's `resolveRef` throws for a node that is not in the document, so an unlinked copy fails too. Then lint bans importing the module-level resolvers in the four UI packages, while type imports such as `NodeInput` stay allowed. The fallback itself stays, so existing users are not affected.
+
+**Owns:** `packages/{blocks,api-client,api-reference}/src/**`, `packages/workspace-store/src/**`, `biome.json`, `eslint.config.mjs`
+
+**After:** `store-ban`, `dynamic-refs`, `resolver-client`, `resolver-asyncapi`.
+
+## Coercion leaves the components
+
+`resolve.schema` runs a TypeBox cast on every schema it returns, so today the UI cleans documents while rendering them. The Scalar store already coerces when a document is added, but misses reference targets outside typed positions, meaning external files and custom `x-` keys. The cast at render time hides that.
+
+First close the gap when a document is added. For each reference whose target was not coerced, coerce it with the schema expected at the reference. [`load-document.ts`](../../packages/openapi-to-markdown/src/load-document.ts) already does this with `castFallback`. Then remove the cast.
+
+Compare resolved schemas before and after for both galaxy documents, an external file and a custom `x-` target. If they cannot be made to match, move the cast into `helpers/refs.ts` as an option of `createRefs`. `inlineRefs` turns it on, and another host leaves it out.
+
+**Owns:** `packages/workspace-store/src/resolve/**`, `packages/workspace-store/src/client.ts`, `packages/workspace-store/src/helpers/**`, `packages/workspace-store/src/schemas/**`, `packages/blocks/src/schema/**`
+
+**After:** `plain-host`.
+
+## What this leaves for later
+
+Replacing coercion and storage is then a second plan that touches host files and workspace-store only. The research for it is in the first version of this file, at commit `1b1ce47`: a plain backend with path-based resolution, the parity rules for coercion, and a conformance suite.
+
+## Decisions
+
+- **There is no store in the UI.** Data goes down, events go up, and the host picks the store.
+- **References are resolved by a function the host passes down.**
+- **Assumed:** the documented functions that accept a store (`createOperation`, `createSchema`, `createCodeExample`, `createApiClientModal`) and the `Operation` block keep accepting it through an adapter. The data form is documented first.
+- **Assumed:** lower-level exports may change in a minor release without an adapter. These are `mergeSecurity`, `getActiveEnvironment`, `getRequestExampleContext`, `getChannelConnectionContext`, `OperationRenderer`, and `Operation` from `@scalar/api-client/features/operation`. The changesets say what to pass instead.
+- **Assumed:** `resolveRef` is a prop on public components and injected below them.
+- **Assumed:** scalar-app is a host. It keeps passing its store to its own pages, and only the shared operation page changes there.
+- **Assumed:** the new prop is called `resolveRef`, because `getResolvedRef` already names the function that follows a whole chain.
+- **If dynamic references cannot be bound from the tree:** cancel that stage and leave `$dynamicRef` out of `plain-host`. The Scalar store keeps working, and a host without the hidden property shows those schemas unbound.
+
+## Acceptance
+
+1. No component in blocks, api-client, api-reference or agent-chat imports the workspace store, and lint fails if one does.
+2. The three `plain-host` tests pass with a frozen JSON document and no Scalar store.
+3. Existing code that passes a store to the four documented functions or the `Operation` block works unchanged.
+4. The Playwright snapshots of blocks and api-reference are unchanged.
 
 ## Out of scope
 
-- Writing the new storage engine. The plain backend proves the seam works.
-- Removing `createMagicProxy` from json-magic, which is a public export that other packages use.
-- Changing how mock-server and the two Markdown packages resolve references. They only gain an explicit `inlineRefs` argument.
-- A new `@scalar/api-reference` configuration option. The backend is an option of `createWorkspaceStore` only.
-- Merging the client and server coercion schemas.
+- Replacing the storage engine or removing the proxy.
+- scalar-app's own pages, sidebar and command palette.
+- A new `@scalar/api-reference` option for supplying a store.
+- Moving the event bus and shared helpers out of the workspace-store package.
 
 ## Tests
 
-- Stages 1 to 3 add no behaviour, so existing suites are the check. Add unit tests for `createRefs` next to `get-resolved-ref.test.ts`.
-- Stage 4 adds the parity test above in `src/ingest/`.
-- Stage 5 adds `document-refs.test.ts` for `$id`-relative references in copies, external files, cycles, edits that move a target, and overrides in both read orders.
-- Before stages 3 and 5, and after each, record `proxy-performance.bench.ts` and `schema-tree.bench.ts` in blocks.
+- Stages before `plain-host` keep behaviour the same, so the existing suites are the main check. Each data form also needs a test next to its store form.
+- `createRefs` and `linkRef` get unit tests next to `get-resolved-ref.test.ts`, covering chains, cycles, missing targets and built nodes.
+- Record `schema-tree.bench.ts` in blocks before and after `resolver-schema` and `coercion-out`.
 
 ## Verification
 
-Build dependencies once per fresh checkout:
+Packages use each other's built output, so types go through Turbo, which rebuilds what a package depends on. That is why each stage's command starts with `pnpm turbo … types:check`. Run Vitest from inside each package, because the `@/` and `@test/` aliases do not resolve from the repo root.
 
-```bash
-pnpm turbo --filter '@scalar/api-reference^...' --filter 'scalar-app^...' --filter '@scalar/mock-server^...' build
-```
+Each stage's command also searches for what the stage should have removed, so it fails until the work is done.
 
-Then run the checks for the packages a PR touches. Run Vitest from inside each package, because the `@/` and `@test/` aliases do not resolve from the repo root:
-
-```bash
-(cd packages/workspace-store && pnpm vitest --run)
-```
-
-```bash
-(cd packages/blocks && pnpm vitest --run)
-```
-
-```bash
-(cd packages/api-client && pnpm vitest --run)
-```
-
-```bash
-(cd packages/api-reference && pnpm vitest --run)
-```
-
-```bash
-(cd projects/scalar-app && pnpm vitest --run)
-```
-
-```bash
-(cd packages/agent-chat && pnpm vitest --run)
-```
-
-```bash
-pnpm --filter @scalar/workspace-store --filter @scalar/blocks --filter @scalar/api-client --filter @scalar/api-reference --filter @scalar/agent-chat --filter scalar-app types:check
-```
-
-Stages 2 and 7 change functions that these packages import, so run their tests and types too:
-
-```bash
-pnpm --filter @scalar/mock-server --filter @scalar/openapi-to-markdown --filter @scalar/asyncapi-to-markdown --filter @scalar/oas-utils types:check
-```
-
-```bash
-(cd packages/mock-server && pnpm vitest --run)
-```
-
-```bash
-(cd packages/openapi-to-markdown && pnpm vitest --run)
-```
-
-```bash
-(cd packages/asyncapi-to-markdown && pnpm vitest --run)
-```
-
-Stages 3, 5 and 6 touch rendering, so they also need the Playwright snapshot jobs in CI (`test:e2e:storybook:ci` in blocks, `test:e2e:ci` in api-reference) and the benchmarks:
-
-```bash
-(cd packages/blocks && pnpm vitest bench --run)
-```
+Each PR also needs a changeset, and the lint and format commands from [`AGENTS.md`](../../AGENTS.md). Stages that touch rendering need the Playwright snapshot jobs in CI (`test:e2e:storybook:ci` in blocks and `test:e2e:ci` in api-reference).
