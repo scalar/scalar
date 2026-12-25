@@ -566,4 +566,45 @@ describe('responses', () => {
       expect(result?.['200']?.content?.['application/json']).toBeDefined()
     })
   })
+
+  it('keeps every saved response of a status code', () => {
+    const header = [{ key: 'Content-Type', value: 'application/json' }]
+    const result = extractResponses([
+      { name: 'Users', code: 200, header, body: '[{"id":1}]' },
+      { name: 'No users', code: 200, header, body: '[]' },
+      { name: 'Bad page', code: 400, header, body: '{"page":"too high"}' },
+      { name: 'Bad sort', code: 400, header, body: '{"sort":1}' },
+      { name: 'Bad sort', code: 400, header: [{ key: 'Content-Type', value: 'text/plain' }], body: 'sort' },
+    ])
+
+    expect(result?.['200']?.content).toEqual({
+      'application/json': {
+        schema: {
+          anyOf: [
+            { type: 'array', items: { type: 'object', properties: { id: { type: 'number' } } } },
+            { type: 'array', items: {} },
+          ],
+        },
+        examples: { Users: { value: [{ id: 1 }] }, 'No users': { value: [] } },
+      },
+    })
+    expect(result?.['400']?.content?.['application/json']?.examples).toEqual({
+      'Bad page': { value: { page: 'too high' } },
+      'Bad sort': { value: { sort: 1 } },
+    })
+    expect(result?.['400']?.content?.['text/plain']?.examples).toEqual({ default: { value: 'sort' } })
+  })
+
+  it('numbers saved responses that share a name', () => {
+    const result = extractResponses([
+      { name: 'Error', code: 500, body: '1' },
+      { name: 'Error', code: 500, body: '2' },
+      { code: 500, body: '3' },
+    ])
+
+    expect(result?.['500']?.content?.['application/json']).toEqual({
+      schema: { type: 'number' },
+      examples: { Error: { value: 1 }, 'Error 1': { value: 2 }, default: { value: 3 } },
+    })
+  })
 })
