@@ -35,8 +35,8 @@ export function extractPathFromUrl(url: string | undefined): string {
     return '/'
   }
 
-  // Remove scheme, domain, query parameters, and hash fragments
-  const path = url.replace(/^(?:https?:\/\/)?[^/]+(\/|$)/, '/').split(/[?#]/)[0] ?? ''
+  // Remove query parameters and hash fragments, which can contain slashes, then scheme and domain
+  const path = (url.split(/[?#]/)[0] ?? '').replace(/^(?:https?:\/\/)?[^/]+(\/|$)/, '/')
 
   // Replace Postman variables and ensure single leading slash
   const finalPath = ('/' + path.replace(POSTMAN_TEMPLATE_REGEX, '{$1}').replace(/^\/+/, '')).replace(/\/\/+/g, '/')
