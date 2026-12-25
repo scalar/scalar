@@ -1151,4 +1151,42 @@ describe('path-items', () => {
     expect(result.paths['/users']?.get?.security).toStrictEqual([{ 'apikeyAuth_header_X-API-Key': [] }])
     expect(result.paths['/users']?.post?.security).toStrictEqual([{ apikeyAuth_query_api_token: [] }])
   })
+
+  it.each([
+    { url: 'https://api.example.com/users/:id/{{tab}}?page=2&sort=name#top' },
+    { url: { raw: 'https://api.example.com/users/:id/{{tab}}?page=2&sort=name#top' } },
+  ])('reads the parameters of a request that only has the raw URL', ({ url }) => {
+    const { paths } = processItem({ name: 'Get User', request: { method: 'GET', url } })
+
+    expect(paths['/users/:id/{tab}']?.get?.parameters).toMatchObject([
+      { name: 'page', in: 'query', schema: { type: 'integer' }, examples: { default: { value: '2' } } },
+      { name: 'sort', in: 'query', schema: { type: 'string' }, examples: { default: { value: 'name' } } },
+      { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      { name: 'tab', in: 'path', required: true, schema: { type: 'string' } },
+    ])
+  })
+
+  it('reads the parameters of a request that is a plain URL', () => {
+    const { paths } = processItem({ name: 'List Users', request: 'https://api.example.com/users?page=2&empty' })
+
+    expect(paths['/users']?.get?.parameters).toMatchObject([
+      { name: 'page', in: 'query' },
+      { name: 'empty', in: 'query', schema: { type: 'string' } },
+    ])
+  })
+
+  it('declares every variable of a path segment', () => {
+    const { paths } = processItem({
+      name: 'Download File',
+      request: {
+        method: 'GET',
+        url: { raw: 'https://api.example.com/files/{{name}}.{{ext}}', path: ['files', '{{name}}.{{ext}}'] },
+      },
+    })
+
+    expect(paths['/files/{name}.{ext}']?.get?.parameters).toMatchObject([
+      { name: 'name', in: 'path', required: true },
+      { name: 'ext', in: 'path', required: true },
+    ])
+  })
 })

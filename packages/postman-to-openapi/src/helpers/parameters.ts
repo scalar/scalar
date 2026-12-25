@@ -58,21 +58,21 @@ export function extractParameters(
   const parameters: OpenAPIV3_1.ParameterObject[] = []
   const parameterMap: Map<string, OpenAPIV3_1.ParameterObject> = new Map()
 
-  if (typeof request === 'string' || !request.url) {
+  const requestUrl = typeof request === 'string' ? request : request.url
+  if (!requestUrl) {
     return parameters
   }
 
-  const url = typeof request.url === 'string' ? { raw: request.url } : request.url
+  const url: Exclude<typeof requestUrl, string> = typeof requestUrl === 'string' ? { raw: requestUrl } : requestUrl
 
-  // Process query parameters
-  if (url.query) {
-    url.query.forEach((param) => {
-      const paramObj = createParameterObject(param, 'query', exampleName)
-      if (paramObj.name) {
-        parameterMap.set(getParameterKey(paramObj), paramObj)
-      }
-    })
-  }
+  // Process query parameters, which only the raw URL has when it was not split into its parts
+  const query = url.query ?? parseRawQuery(url.raw)
+  query.forEach((param) => {
+    const paramObj = createParameterObject(param, 'query', exampleName)
+    if (paramObj.name) {
+      parameterMap.set(getParameterKey(paramObj), paramObj)
+    }
+  })
 
   // Process path parameters
   if (url.variable) {
@@ -104,7 +104,7 @@ export function extractParameters(
   }
 
   // Process header parameters
-  if (request.header && Array.isArray(request.header)) {
+  if (typeof request !== 'string' && Array.isArray(request.header)) {
     request.header.forEach((header: Header) => {
       if (isBlockedHeader(header.key, keepHeaders)) {
         return
@@ -117,6 +117,19 @@ export function extractParameters(
   }
 
   return Array.from(parameterMap.values())
+}
+
+/** Splits the query string of a raw URL into the rows Postman exports, without decoding them. */
+const parseRawQuery = (raw = ''): { key: string; value: string }[] => {
+  const query = raw.split('#')[0]?.split('?').slice(1).join('?')
+  if (!query) {
+    return []
+  }
+
+  return query.split('&').map((pair) => {
+    const [key = '', ...value] = pair.split('=')
+    return { key, value: value.join('=') }
+  })
 }
 
 /**
