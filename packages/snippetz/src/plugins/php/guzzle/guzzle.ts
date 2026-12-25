@@ -3,7 +3,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { hasRepeatedName, joinUrlAndQuery, normalizeMethod, reduceQueryParams } from '@/libs/http'
-import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, quotePhpString } from '@/libs/php'
+import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, parseJsonBody, quotePhpString } from '@/libs/php'
 
 /**
  * php/guzzle
@@ -67,7 +67,7 @@ export const phpGuzzle: Plugin = {
         options.body = new Raw(openGuzzleUploadFile(request.postData._fileName))
       } else if (request.postData.mimeType === 'application/json') {
         try {
-          options.json = JSON.parse(request.postData.text || '{}')
+          options.json = parseJsonBody(request.postData.text || '{}')
         } catch (_e) {
           // If JSON parsing fails, use the raw text
           options.body = request.postData.text
