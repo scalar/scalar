@@ -19,16 +19,20 @@ export const slugger = (options: SlugifyOptions = {}) => {
   return {
     slug(v: string): string {
       const base = slugify(v, options)
-      const count = seen.get(base)
+      let count = seen.get(base) ?? 0
+      let result = base
 
-      if (count === undefined) {
-        seen.set(base, 0)
-        return base
+      // The numbered slug can already be taken by another string, for example `Example 1`
+      while (seen.has(result)) {
+        count += 1
+        result = `${base}-${count}`
       }
 
-      const next = count + 1
-      seen.set(base, next)
-      return `${base}-${next}`
+      seen.set(base, count)
+      if (result !== base) {
+        seen.set(result, 0)
+      }
+      return result
     },
 
     reset() {
