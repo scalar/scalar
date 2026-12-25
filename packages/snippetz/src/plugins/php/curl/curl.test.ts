@@ -813,4 +813,13 @@ curl_exec($ch);`)
     })
     expect(result).toContain("curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([\n  'it\\'s' => 1\n]));")
   })
+
+  it.each(['application/json', 'application/vnd.api+json'])('keeps empty objects in a %s body', (mimeType) => {
+    const result = phpCurl.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType, text: '{"metadata":{},"tags":[]}' },
+    })
+    expect(result).toContain("json_encode([\n  'metadata' => (object) [],\n  'tags' => []\n])")
+  })
 })

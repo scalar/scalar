@@ -890,4 +890,48 @@ $response = Http::withCookies([
 
 $response = Http::send('OPTIONS', 'https://example.com');`)
   })
+
+  it('keeps empty objects in a JSON body', () => {
+    const result = phpLaravel.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"metadata":{},"tags":[]}' },
+    })
+
+    expect(result).toBe(`use Illuminate\\Support\\Facades\\Http;
+
+$response = Http::post('https://example.com', [
+    'metadata' => (object) [],
+    'tags' => []
+  ]);`)
+  })
+
+  it.each([
+    ['POST', "post('https://example.com', (object) [])"],
+    ['DELETE', "delete('https://example.com', (object) [])"],
+    ['GET', "get('https://example.com', [])"],
+    ['OPTIONS', "send('OPTIONS', 'https://example.com', [])"],
+  ])('passes an empty object as the whole %s body', (method, call) => {
+    const result = phpLaravel.generate({
+      url: 'https://example.com',
+      method,
+      postData: { mimeType: 'application/json', text: '{}' },
+    })
+
+    expect(result).toBe(`use Illuminate\\Support\\Facades\\Http;\n\n$response = Http::${call};`)
+  })
+
+  it('keeps nested empty objects as arrays in send() options', () => {
+    const result = phpLaravel.generate({
+      url: 'https://example.com',
+      method: 'OPTIONS',
+      postData: { mimeType: 'application/json', text: '{"headers":{}}' },
+    })
+
+    expect(result).toBe(`use Illuminate\\Support\\Facades\\Http;
+
+$response = Http::send('OPTIONS', 'https://example.com', [
+    'headers' => []
+  ]);`)
+  })
 })
