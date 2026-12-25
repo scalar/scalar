@@ -3,6 +3,7 @@ import type { OpenAPIV3_1 } from '@scalar/openapi-types'
 
 import type { HeaderList, Item, Response } from '@/types'
 
+import { generateUniqueValue } from './generate-unique-value'
 import { parseMediaType, readHeader } from './header-utils'
 import { inferSchemaFromExample } from './schemas'
 import { extractStatusCodesFromTests } from './status-codes'
@@ -42,45 +43,24 @@ export function extractResponses(
   // Extract status codes from tests
   const statusCodes = item ? extractStatusCodesFromTests(item) : []
 
-  // Create a map of status codes to descriptions from responses
-  const responseMap = responses.reduce<OpenAPIV3_1.ResponsesObject>((acc, response) => {
+  // Postman saves any number of responses for one status code
+  const responsesByStatusCode = new Map<string, Response[]>()
+  for (const response of responses) {
     const statusCode = response.code?.toString() || 'default'
-    const hasNoContentStatusCode = hasNoResponseBodyStatusCode(statusCode)
-    const hasExplicitBodyExample = response.body !== undefined && response.body !== null && response.body !== ''
+    responsesByStatusCode.set(statusCode, [...(responsesByStatusCode.get(statusCode) ?? []), response])
+  }
 
-    if (hasNoContentStatusCode && hasExplicitBodyExample) {
-      console.warn(
-        `[postman-to-openapi] Response ${statusCode} usually has no body, but Postman includes a body example. Keeping OpenAPI content.`,
-      )
-    }
+  const responseMap: OpenAPIV3_1.ResponsesObject = {}
+  for (const [statusCode, savedResponses] of responsesByStatusCode) {
+    const content = extractContent(savedResponses, statusCode, acceptMediaType)
+    const headers = savedResponses.map(({ header }) => extractHeaders(header)).filter((header) => header !== undefined)
 
-    const savedContentType = parseMediaType(readHeader(parseResponseHeaders(response.header), 'Content-Type'))
-    const mediaType = savedContentType ?? acceptMediaType ?? 'application/json'
-
-    const body = response.body ?? ''
-    const example = isJsonMediaType(mediaType) ? tryParseJson(body) : body
-
-    const content =
-      hasNoContentStatusCode && !hasExplicitBodyExample
-        ? undefined
-        : {
-            [mediaType]: {
-              schema: inferSchemaFromExample(example),
-              examples: {
-                default: {
-                  value: example,
-                },
-              },
-            },
-          }
-
-    acc[statusCode] = {
-      description: getResponseDescription(response, statusCode),
-      headers: extractHeaders(response.header),
+    responseMap[statusCode] = {
+      description: getResponseDescription(savedResponses[0] ?? {}, statusCode),
+      headers: headers.length > 0 ? Object.assign({}, ...headers) : undefined,
       ...(content ? { content } : {}),
     }
-    return acc
-  }, {})
+  }
 
   // Add status codes from tests if not already present
   const fallbackMediaType = acceptMediaType ?? 'application/json'
@@ -106,6 +86,59 @@ export function extractResponses(
   }
 
   return responseMap
+}
+
+/** Collects the saved bodies of one status code by media type, each as an example of its own. */
+function extractContent(
+  responses: Response[],
+  statusCode: string,
+  acceptMediaType: string | undefined,
+): OpenAPIV3_1.ResponseObject['content'] {
+  const hasNoContentStatusCode = hasNoResponseBodyStatusCode(statusCode)
+  const examplesByMediaType = new Map<string, { name: string | undefined; value: unknown }[]>()
+
+  for (const response of responses) {
+    const hasExplicitBodyExample = response.body !== undefined && response.body !== null && response.body !== ''
+
+    if (hasNoContentStatusCode && hasExplicitBodyExample) {
+      console.warn(
+        `[postman-to-openapi] Response ${statusCode} usually has no body, but Postman includes a body example. Keeping OpenAPI content.`,
+      )
+    }
+
+    if (hasNoContentStatusCode && !hasExplicitBodyExample) {
+      continue
+    }
+
+    const savedContentType = parseMediaType(readHeader(parseResponseHeaders(response.header), 'Content-Type'))
+    const mediaType = savedContentType ?? acceptMediaType ?? 'application/json'
+    const body = response.body ?? ''
+    const value = isJsonMediaType(mediaType) ? tryParseJson(body) : body
+    examplesByMediaType.set(mediaType, [
+      ...(examplesByMediaType.get(mediaType) ?? []),
+      { name: response.name?.trim(), value },
+    ])
+  }
+
+  if (examplesByMediaType.size === 0) {
+    return undefined
+  }
+
+  return Object.fromEntries(
+    Array.from(examplesByMediaType, ([mediaType, allExamples]) => {
+      // Empty bodies say nothing next to a real one
+      const withBody = allExamples.filter(({ value }) => value !== '')
+      const savedExamples = withBody.length > 0 ? withBody : allExamples.slice(0, 1)
+      const examples: Record<string, OpenAPIV3_1.ExampleObject> = {}
+      for (const { name, value } of savedExamples) {
+        // A single example keeps the name that the rest of the import uses
+        const exampleName = (savedExamples.length > 1 && name) || 'default'
+        examples[generateUniqueValue(exampleName, (key) => !Object.hasOwn(examples, key))] = { value }
+      }
+
+      return [mediaType, { schema: inferSchemaFromExample(...savedExamples.map(({ value }) => value)), examples }]
+    }),
+  )
 }
 
 function getResponseDescription(response: Response, statusCode: string): string {
