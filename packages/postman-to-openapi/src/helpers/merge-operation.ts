@@ -124,9 +124,11 @@ export const mergeOperations = (
         }
 
         // Example keys are expected to be unique, so shallow merge is safe.
-        existingParameter.examples = {
-          ...existingParameter.examples,
-          ...parameter.examples,
+        if (existingParameter.examples || parameter.examples) {
+          existingParameter.examples = {
+            ...existingParameter.examples,
+            ...parameter.examples,
+          }
         }
       } else {
         parameters.set(id, parameter)
