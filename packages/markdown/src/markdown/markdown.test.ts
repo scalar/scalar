@@ -29,6 +29,12 @@ describe('markdown', () => {
     expect(html.trim()).toEqual('<h1>Example <em>Heading</em></h1>')
   })
 
+  it('renders raw HTML that holds unpaired surrogates', () => {
+    const unpaired = String.fromCharCode(0xdc00, 0xdc00)
+
+    expect(htmlFromMarkdown(`<div>${unpaired}</div>`).trim()).toBe(`<div>${unpaired}</div>`)
+  })
+
   it('removes script tags', () => {
     const html = htmlFromMarkdown(`# Example Heading<script>alert('foobar');</script>`)
 
