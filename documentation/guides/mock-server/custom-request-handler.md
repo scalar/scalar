@@ -87,6 +87,8 @@ res['201']  // Example for 201 status
 res['404']  // Example for 404 status
 ```
 
+If a response has several named `examples`, the first one is used. Clients can pick another one with the `Prefer: example=<name>` header.
+
 ## Example: Blog Posts API
 
 Here's a complete example of a blog posts API using `x-handler`:
