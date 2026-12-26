@@ -63,13 +63,14 @@ So for each remote server below we only list the URL. Most use OAuth, which mean
 | Atlassian | Atlassian | Remote | `https://mcp.atlassian.com/v2/mcp` | OAuth 2.1 or API token | [Atlassian support](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/) |
 | Supabase | Supabase | Remote | `https://mcp.supabase.com/mcp` | OAuth or personal access token | [Supabase docs](https://supabase.com/docs/guides/getting-started/mcp) |
 | Cloudflare | Cloudflare | Remote | `https://docs.mcp.cloudflare.com/mcp` and others | Varies by server | [cloudflare/mcp-server-cloudflare](https://github.com/cloudflare/mcp-server-cloudflare) |
+| Depot | Depot | Remote | `https://mcp.depot.dev/mcp` | OAuth | [depot.dev/docs/mcp](https://depot.dev/docs/mcp) |
 | Stripe | Stripe | Remote | `https://mcp.stripe.com` | OAuth or agent API key | [docs.stripe.com/mcp](https://docs.stripe.com/mcp) |
 | Notion | Notion | Remote | `https://mcp.notion.com/mcp` | OAuth | [Notion developers](https://developers.notion.com/docs/mcp) |
 | Playwright | Microsoft | Local | `npx @playwright/mcp@latest` | None | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) |
 | AWS MCP servers | AWS Labs | Mostly local | `uvx awslabs.<server>@latest` | AWS credentials | [awslabs/mcp](https://github.com/awslabs/mcp) |
 | Context7 | Upstash | Remote | `https://mcp.context7.com/mcp` | API key recommended | [upstash/context7](https://github.com/upstash/context7) |
 
-Endpoints and auth methods were checked against each maintainer's documentation on 26 September 2026.
+Endpoints and auth methods were checked against each maintainer's documentation on 26 September 2026. Linear and Depot were checked on 25 December 2026.
 
 ## Official reference servers
 
@@ -142,9 +143,9 @@ Sentry's hosted server lives at `https://mcp.sentry.dev/mcp` and, per [its docum
 
 ### Linear
 
-Linear [documents](https://linear.app/docs/mcp) `https://mcp.linear.app/mcp` as its Streamable HTTP endpoint and keeps `https://mcp.linear.app/sse` only as a deprecated fallback. Interactive setup uses OAuth 2.1 with dynamic client registration, and you can pass a bearer token or Linear API key instead.
+Linear [documents](https://linear.app/docs/mcp) `https://mcp.linear.app/mcp` as its Streamable HTTP endpoint. The older `https://mcp.linear.app/sse` address is no longer available. Interactive setup uses OAuth 2.1 with dynamic client registration, and you can pass a bearer token or Linear API key instead.
 
-**Why it is a good example:** it shows a sensible migration path, keeping the old transport for older clients while pointing everyone at the new one.
+**Why it is a good example:** it shows a transport migration carried through to the end. The old address was a deprecated fallback first and was then removed, so a client that still points at `/sse` needs the new URL.
 
 ### Atlassian
 
@@ -165,6 +166,12 @@ https://mcp.supabase.com/mcp?project_ref=abc123&read_only=true
 Cloudflare runs a family of domain-specific remote servers listed in [its repository](https://github.com/cloudflare/mcp-server-cloudflare), including documentation (`https://docs.mcp.cloudflare.com/mcp`), Workers bindings, builds, observability, Radar and more, each on its own subdomain. It also publishes templates for deploying your own remote server on Workers.
 
 **Why it is a good example:** splitting a huge platform into many focused servers keeps each tool list short and lets users connect only what they need.
+
+### Depot
+
+Depot's [hosted server](https://depot.dev/docs/mcp) at `https://mcp.depot.dev/mcp` covers CI runs, container builds, usage and documentation search. It uses OAuth with dynamic client registration, and you choose the organization to connect while signing in. Some tools make changes, such as retrying a CI run, so review which ones you enable.
+
+**Why it is a good example:** choosing the organization at sign-in limits what the agent can reach, and nobody has to hand it an API token.
 
 ## Business and productivity servers
 

@@ -75,7 +75,7 @@ For a hosted server this change is good news. A stateless server can sit behind 
 
 ### The deprecated HTTP+SSE transport
 
-You will still see URLs ending in `/sse`. Those belong to the 2024-11-05 HTTP+SSE transport, which has been deprecated since 2025-03-26 and is formally listed as Deprecated in the current specification. Linear, for example, [documents `https://mcp.linear.app/sse` as a deprecated fallback](https://linear.app/docs/mcp) next to its primary `https://mcp.linear.app/mcp` endpoint. New servers should not offer SSE-only endpoints.
+You will still see URLs ending in `/sse`. Those belong to the 2024-11-05 HTTP+SSE transport, which has been deprecated since 2025-03-26 and is formally listed as Deprecated in the current specification. Linear, for example, kept `https://mcp.linear.app/sse` as a deprecated fallback for a while, and [its documentation](https://linear.app/docs/mcp) now says that address is no longer available and points to `https://mcp.linear.app/mcp`. New servers should not offer SSE-only endpoints.
 
 ## Local vs remote MCP servers
 
