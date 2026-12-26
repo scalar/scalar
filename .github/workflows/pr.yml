@@ -31,7 +31,7 @@ env:
     integrations/django-ninja
     projects/proxy-scalar-com
   # Pin the preview CLI so CI installs the reviewed version.
-  NETLIFY_CLI_VERSION: '27.29.0'
+  NETLIFY_CLI_VERSION: '27.33.0'
 
 jobs:
   # Initial build.

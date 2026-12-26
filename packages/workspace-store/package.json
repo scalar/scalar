@@ -181,7 +181,7 @@
     "fake-indexeddb": "catalog:*",
     "fastify": "catalog:*",
     "google-auth-library": "catalog:*",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "catalog:*",
     "vitest": "catalog:*"
   }

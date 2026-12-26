@@ -68,11 +68,11 @@
     "@scalar/client-side-rendering": "workspace:*"
   },
   "devDependencies": {
-    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/kit": "^3.7.0",
     "@sveltejs/package": "^3.0.3",
     "publint": "^0.3.25",
     "svelte": "catalog:*",
-    "svelte-check": "^4.8.0",
+    "svelte-check": "^4.8.2",
     "vitest": "catalog:*"
   },
   "peerDependencies": {
