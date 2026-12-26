@@ -128,6 +128,21 @@ describe('extractServer', () => {
     ])
   })
 
+  it('keeps encoded characters that would change the path when decoded', () => {
+    const path = '/api/v4/projects/group%2Fproject/files/a%3Fb%23c%25'
+
+    expect(extractServerFromPath(`https://gitlab.com${path}`)).toEqual(['https://gitlab.com', path])
+    expect(extractServerFromPath(`//gitlab.com${path}`)).toEqual(['//gitlab.com', path])
+    expect(extractServerFromPath(`gitlab.com${path}`)).toEqual(['gitlab.com', path])
+  })
+
+  it('keeps template variables and non-ASCII characters readable', () => {
+    expect(extractServerFromPath('https://api.example.com/straße/{userId}')).toEqual([
+      'https://api.example.com',
+      '/straße/{userId}',
+    ])
+  })
+
   it('handles OpenAPI server URL variables', () => {
     expect(extractServerFromPath('https://{environment}.example.com')).toEqual([
       'https://{environment}.example.com',

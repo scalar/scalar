@@ -1,4 +1,12 @@
 /**
+ * Decodes the pathname to preserve OpenAPI template variables like {userId}.
+ *
+ * Reserved characters and the percent sign stay encoded, because decoding them changes
+ * which resource the URL points to ("group%2Fproject" is one segment, "group/project" is two).
+ */
+const decodePathname = (pathname: string): string => decodeURI(pathname.replaceAll('%25', '%2525'))
+
+/**
  * Extracts the server from a string, used to check for servers in paths during migration
  *
  * @param path - The URL string to parse. If no protocol is provided, the URL API will throw an error.
@@ -61,7 +69,7 @@ export const extractServerFromPath = (path = ''): [string, string] | null => {
         if (explicitPortMatch && !url.port) {
           origin = `${url.hostname}:${explicitPortMatch[1]}`
         }
-        const remainingPath = decodeURIComponent(url.pathname) + url.search + url.hash
+        const remainingPath = decodePathname(url.pathname) + url.search + url.hash
         return [origin, remainingPath]
       } catch {
         return null
@@ -79,8 +87,7 @@ export const extractServerFromPath = (path = ''): [string, string] | null => {
       }
       const origin = url.origin.replace(/^https?:/, '')
 
-      /** Decode pathname to preserve OpenAPI template variables like {userId} */
-      const remainingPath = decodeURIComponent(url.pathname) + url.search + url.hash
+      const remainingPath = decodePathname(url.pathname) + url.search + url.hash
       return [origin, remainingPath]
     } catch {
       return null
@@ -93,8 +100,7 @@ export const extractServerFromPath = (path = ''): [string, string] | null => {
     if (url.origin === 'null') {
       return null
     }
-    /** Decode pathname to preserve OpenAPI template variables like {userId} */
-    const remainingPath = decodeURIComponent(url.pathname) + url.search + url.hash
+    const remainingPath = decodePathname(url.pathname) + url.search + url.hash
     return [url.origin, remainingPath]
   } catch {
     return null
