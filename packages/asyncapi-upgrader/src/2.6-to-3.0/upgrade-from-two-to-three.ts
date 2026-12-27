@@ -28,6 +28,7 @@ export function upgradeFromTwoToThree(originalDocument: UnknownObject): UnknownO
   // OAuth flows must be rewritten before security requirements consult them.
   upgradeComponentOAuthScopes(document)
   upgradeServers(document)
+  upgradeComponentParameters(document)
   upgradeChannelsAndOperations(document)
 
   return document
@@ -156,6 +157,82 @@ function upgradeComponentOAuthScopes(document: UnknownObject): void {
 }
 
 // ---------------------------------------------------------------------------
+// Parameters
+// ---------------------------------------------------------------------------
+
+/** Upgrades the reusable parameters, which channels point to with a `$ref`. */
+function upgradeComponentParameters(document: UnknownObject): void {
+  if (!isObject(document.components) || !isObject(document.components.parameters)) {
+    return
+  }
+
+  document.components.parameters = upgradeParameters(document.components.parameters, document)
+}
+
+/** Upgrades every entry of a 2.x Parameters Object. */
+function upgradeParameters(parameters: UnknownObject, document: UnknownObject): UnknownObject {
+  return Object.fromEntries(
+    Object.entries(parameters).map(([name, parameter]) => [name, upgradeParameter(parameter, document)]),
+  )
+}
+
+/**
+ * Parameters lose their `schema`: 3.0 keeps only `enum`, `default`, `examples`, and `description`, directly on the
+ * parameter. The first three hold strings, because a parameter is always a part of the channel address.
+ */
+function upgradeParameter(parameter: unknown, document: UnknownObject): unknown {
+  if (!isObject(parameter) || typeof parameter.$ref === 'string' || !('schema' in parameter)) {
+    return parameter
+  }
+
+  const { schema: originalSchema, ...result } = parameter
+  const schema = resolveLocalRef(originalSchema, document)
+
+  // Keep a schema we cannot read (for example an external `$ref`) rather than dropping it silently.
+  if (!isObject(schema)) {
+    return parameter
+  }
+
+  if (Array.isArray(schema.enum)) {
+    result.enum = schema.enum.map(String)
+  } else if ('const' in schema) {
+    result.enum = [String(schema.const)]
+  }
+  if (schema.default !== undefined) {
+    result.default = String(schema.default)
+  }
+  if (Array.isArray(schema.examples)) {
+    result.examples = schema.examples.map(String)
+  }
+  if (typeof schema.description === 'string') {
+    result.description ??= schema.description
+  }
+
+  return result
+}
+
+/** Follows local `$ref`s (`#/…`) to the value they point at. Returns `undefined` when that is not possible. */
+function resolveLocalRef(value: unknown, document: UnknownObject): unknown {
+  const visited = new Set<string>()
+  let current = value
+
+  while (isObject(current) && typeof current.$ref === 'string') {
+    if (!current.$ref.startsWith('#/') || visited.has(current.$ref)) {
+      return undefined
+    }
+    visited.add(current.$ref)
+
+    current = current.$ref
+      .slice(2)
+      .split('/')
+      .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+      .reduce<unknown>((parent, key) => (isObject(parent) ? parent[key] : undefined), document)
+  }
+
+  return current
+}
+
+// ---------------------------------------------------------------------------
 // Channels & operations
 // ---------------------------------------------------------------------------
 
@@ -198,7 +275,7 @@ function upgradeChannelsAndOperations(document: UnknownObject): void {
       newChannel[field] = value
     }
     if (isObject(channel.parameters)) {
-      newChannel.parameters = channel.parameters
+      newChannel.parameters = upgradeParameters(channel.parameters, document)
     }
 
     const publishMessages = collectMessages(channel.publish, messages)
