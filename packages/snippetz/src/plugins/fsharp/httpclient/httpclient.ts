@@ -184,7 +184,11 @@ function generateJsonContentCode(postData: NonNullable<HarRequest['postData']>):
     // If JSON parsing fails, use the raw text as-is
     prettyJson = postData.text ?? '{}'
   }
-  return `let content = new StringContent("""${prettyJson}""", Encoding.UTF8, "application/json")\n`
+  const literal =
+    prettyJson.includes('"""') || prettyJson.startsWith('"') || prettyJson.endsWith('"')
+      ? `"${escapeString(prettyJson)}"`
+      : `"""${prettyJson}"""`
+  return `let content = new StringContent(${literal}, Encoding.UTF8, "application/json")\n`
 }
 
 /**
