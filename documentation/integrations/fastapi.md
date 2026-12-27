@@ -37,6 +37,8 @@ add_scalar_reference(app, route="/docs/scalar", theme=Theme.KEPLER)
 
 `add_scalar_reference` accepts `route` (default `/scalar`) and `include_in_schema` (default `False`); every other keyword argument is forwarded to `get_scalar_api_reference`.
 
+The OpenAPI URL includes the root path of the app, so the reference also works behind a proxy prefix and in mounted sub-applications.
+
 ### Custom route
 
 If you want full control over the route, add it yourself with `get_scalar_api_reference`:
