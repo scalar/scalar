@@ -423,6 +423,65 @@ describe('upgradeFromTwoToThree', () => {
     })
   })
 
+  it('keeps different publish and subscribe messages with the same name separate', () => {
+    const sent = { name: 'chatMessage', payload: { type: 'object', properties: { text: { type: 'string' } } } }
+    const received = { name: 'chatMessage', payload: { type: 'object', properties: { sender: { type: 'string' } } } }
+
+    const document = upgradeFromTwoToThree({
+      asyncapi: '2.6.0',
+      channels: {
+        chat: {
+          publish: { operationId: 'sendMessage', message: sent },
+          subscribe: { operationId: 'receiveMessage', message: received },
+        },
+      },
+    })
+
+    expect(document.channels).toEqual({
+      chat: { address: 'chat', messages: { chatMessage: sent, 'chatMessage-2': received } },
+    })
+    expect(document.operations).toEqual({
+      sendMessage: {
+        action: 'receive',
+        channel: { $ref: '#/channels/chat' },
+        messages: [{ $ref: '#/channels/chat/messages/chatMessage' }],
+      },
+      receiveMessage: {
+        action: 'send',
+        channel: { $ref: '#/channels/chat' },
+        messages: [{ $ref: '#/channels/chat/messages/chatMessage-2' }],
+      },
+    })
+  })
+
+  it('keeps an inline message separate from a referenced message with the same name', () => {
+    const referenced = { $ref: '#/components/messages/chatMessage' }
+    const inline = { name: 'chatMessage', payload: { type: 'string' } }
+
+    const document = upgradeFromTwoToThree({
+      asyncapi: '2.6.0',
+      channels: { chat: { subscribe: { message: { oneOf: [referenced, inline] } } } },
+    })
+
+    expect(document.channels).toEqual({
+      chat: { address: 'chat', messages: { chatMessage: referenced, 'chatMessage-2': inline } },
+    })
+  })
+
+  it.each([
+    ['referenced', () => ({ $ref: '#/components/messages/chatMessage' })],
+    ['inline', () => ({ name: 'chatMessage', payload: { type: 'string' } })],
+  ])('shares one entry when publish and subscribe use the same %s message', (_type, createMessage) => {
+    const document = upgradeFromTwoToThree({
+      asyncapi: '2.6.0',
+      channels: { chat: { publish: { message: createMessage() }, subscribe: { message: createMessage() } } },
+    })
+
+    expect(document.channels).toEqual({
+      chat: { address: 'chat', messages: { chatMessage: createMessage() } },
+    })
+  })
+
   it('leaves info, defaultContentType, and components.messages untouched', () => {
     const document = upgradeFromTwoToThree({
       asyncapi: '2.6.0',
