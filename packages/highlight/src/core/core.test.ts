@@ -463,8 +463,8 @@ describe('registry', () => {
     }
 
     registerLanguage(first)
-    // Use the first grammar before replacing it, then read the alias first:
-    // retiring only the canonical name would leave it on the old grammar.
+    // Use the first grammar before replacing it, so a stale compiled form would
+    // show up under either name.
     resolveGrammar('swap')
     registerLanguage(second)
     expect(highlight('a', resolveGrammar('sw'))).toMatch(/shl-n/)
