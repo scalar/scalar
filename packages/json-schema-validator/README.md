@@ -53,6 +53,8 @@ if (!result.valid) {
 
 The dialect is picked automatically from the schema's `$schema` (JSON Schema draft-04, draft-07, and 2020-12 are supported).
 
+Schema validation errors use JSON Pointer paths. For example, if both version keys fail an enum check, you get separate errors for `/versions/1.0` and `/versions/1.1`. An empty property name adds an empty segment, as in `/labels//status`.
+
 ### Reuse a schema
 
 When validating many documents against the same schema, compile it once:

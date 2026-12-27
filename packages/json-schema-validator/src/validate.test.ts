@@ -56,6 +56,25 @@ describe('validate', () => {
     expect(result.errors[0]?.message).toBe('Property extra is not expected to be here')
   })
 
+  it('keeps enum errors on distinct version keys with the same numeric prefix', () => {
+    const result = validate(
+      { versions: { '1.0': 'draft', '1.1': 'draft' } },
+      { properties: { versions: { additionalProperties: { enum: ['released'] } } } },
+    )
+
+    expect(result.errors.map((error) => error.path)).toEqual(['/versions/1.0', '/versions/1.1'])
+  })
+
+  it('keeps an empty segment in a nested error path', () => {
+    const status = { enum: ['released'] }
+    const result = validate(
+      { labels: { status: 'draft', '': { status: 'draft' } } },
+      { properties: { labels: { properties: { status, '': { properties: { status } } } } } },
+    )
+
+    expect(result.errors.map((error) => error.path)).toEqual(['/labels/status', '/labels//status'])
+  })
+
   it('accepts a JSON string', () => {
     expect(validate('{ "name": "Hi" }', schema).valid).toBe(true)
   })
