@@ -36,7 +36,7 @@ const literalRepresentation = (value: unknown, indentation?: number): string => 
     }
     case '[object Object]': {
       const entries = Object.entries(value as Record<string, unknown>).map(
-        ([key, item]) => `@"${key}": ${literalRepresentation(item)}`,
+        ([key, item]) => `${objcStringLiteral(key)}: ${literalRepresentation(item)}`,
       )
       return `@{ ${entries.join(join)} }`
     }
@@ -173,7 +173,7 @@ export const objcNsurlsession: Plugin = {
       `NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:${objcStringLiteral(url)}]`,
       '                                                      cachePolicy:NSURLRequestUseProtocolCachePolicy',
       '                                                  timeoutInterval:10.0];',
-      `[request setHTTPMethod:@"${method}"];`,
+      `[request setHTTPMethod:${objcStringLiteral(method)}];`,
     )
 
     if (hasHeaders) {
