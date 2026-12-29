@@ -243,6 +243,17 @@ SearchHotKey.K   # Use 'K' key for 'Cmd+K' (Mac) / 'Ctrl+K' (Windows/Linux)
 ```python
 from scalar_ninja import Theme
 
-# Available options:
-Theme.DEFAULT   # Default theme
-Theme.NONE      # No theme
+# Available options (default is Theme.DEFAULT):
+Theme.DEFAULT
+Theme.ALTERNATE
+Theme.MOON
+Theme.PURPLE
+Theme.SOLARIZED
+Theme.BLUE_PLANET
+Theme.SATURN
+Theme.KEPLER
+Theme.MARS
+Theme.DEEP_SPACE
+Theme.LASERWAVE
+Theme.NONE  # Render without a Scalar theme
+```

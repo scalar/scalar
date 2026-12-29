@@ -4605,6 +4605,12 @@
                         "description": "Manage access groups and the email domains allowed into private docs.",
                         "filepath": "documentation/guides/cli/commands/access-group.md"
                       },
+                      "mcp": {
+                        "type": "page",
+                        "title": "MCP",
+                        "description": "List, create, update, and delete Scalar-hosted MCP servers.",
+                        "filepath": "documentation/guides/cli/commands/mcp.md"
+                      },
                       "general": {
                         "type": "page",
                         "title": "General",

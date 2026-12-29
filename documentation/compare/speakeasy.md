@@ -140,7 +140,7 @@ export const withBackoff = async <T>(fn: () => Promise<T>) => {
 // scalar-sdk-generator:custom-code retry-helper:end
 ```
 
-Conflicts arrive as a pull request you resolve on GitHub, and the whole flow runs on managed branches you can inspect: `scalar-generated` holds pristine output, `scalar-next` holds output merged with your commits, and `scalar-merge-conflict` carries anything needing a human. See [custom code](../guides/sdks/custom-code.md) for the details.
+Conflicts arrive as a pull request you resolve on GitHub, and the whole flow runs on managed branches you can inspect: `scalar-generated` holds pristine output, `scalar-next` holds output merged with your commits, and `scalar-merge-conflict` carries anything needing a human. See [custom code](../guides/sdks/custom-code/overview.md) for the details.
 
 Speakeasy is comparable here, and we would not pick between the two products on this point. They support [custom code anywhere in the generated SDK, preserved across regeneration through three-way merging](https://www.speakeasy.com/docs/sdks/customize/basics), plus [SDK hooks](https://www.speakeasy.com/docs/sdks/customize/code/sdk-hooks) for lifecycle logic — initialization, before request, after success, after error — which is a cleaner extension point than editing files when what you need is cross-cutting behavior rather than a one-off method.
 
