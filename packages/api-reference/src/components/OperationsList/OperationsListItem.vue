@@ -74,6 +74,8 @@ const navigate = (event: MouseEvent): void => {
             color: getHttpMethodInfo(operation.method).colorVar,
           }" />
       </HttpMethod>
+      <!-- Keeps the method and the path two words in the text of the page. A flex row does not draw it. -->
+      {{ ' ' }}
       <span
         class="endpoint-path"
         :class="{ deprecated: operation.isDeprecated }">

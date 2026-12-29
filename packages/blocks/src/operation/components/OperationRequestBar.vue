@@ -238,15 +238,21 @@ watchPostEffect((onCleanup) => {
         A method and a path read left to right in every language, as they do in the client. Only
         this box turns them, so the address around it keeps the direction of the page, and in a
         right-to-left language they still sit at the start of the bar, away from the controls.
+
+        The Markdown of the page lists the method and the path as two fields, so
+        `data-markdown-ignore` tells a tool that compares the page with its Markdown not to look
+        for this line there. The space keeps them two words for anything else that reads the text
+        of the page; it is not drawn, because the box is a flex row.
       -->
       <span
         class="operation-request-bar-address-text"
+        data-markdown-ignore
         dir="ltr">
         <HttpMethod
           as="span"
           class="operation-request-bar-method"
           :method
-          property="--operation-request-bar-method-color" />
+          property="--operation-request-bar-method-color" />{{ ' ' }}
         <!-- Safari needs an explicit Tab stop for scrolling. Skip it when all of the text fits. -->
         <span
           ref="pathScroller"

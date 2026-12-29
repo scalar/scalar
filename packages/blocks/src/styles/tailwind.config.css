@@ -29,6 +29,10 @@
  * plain markup. `clip-path` replaces the deprecated `clip`; `white-space:
  * nowrap` matters because some engines announce a wrapped 1x1 box one word per
  * line, breaking the sentence apart.
+ *
+ * Every element that takes this class takes `sr-only` as well. The two hide
+ * text the same way, and `sr-only` is the name that tools reading the text of
+ * a page know as text for screen readers.
  */
 @utility screenreader-only {
   position: absolute;
