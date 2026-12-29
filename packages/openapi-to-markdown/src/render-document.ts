@@ -45,6 +45,22 @@ const serialize = createMarkdownSerializer({
   ],
 })
 
+/** The longest generated example linked mode prints unless the caller sets its own limit. */
+const MAX_GENERATED_EXAMPLE_LENGTH = 4_000
+
+/** The caller's limit for generated examples in linked mode, or undefined when they are not asked for. */
+const getGeneratedExampleLimit = (options: OpenApiRenderOptions): number | undefined => {
+  const requested = options.schemaReferences?.generatedExamples
+  if (!requested) {
+    return undefined
+  }
+  const { maxLength } = requested
+  // `NaN` compares as false against every length, so it would print every example.
+  const limit = typeof maxLength === 'number' && maxLength >= 0 ? maxLength : MAX_GENERATED_EXAMPLE_LENGTH
+  // No example fits a limit below one character, so nothing is generated either.
+  return limit < 1 ? undefined : limit
+}
+
 /** Authored values must survive even when the model does not generate an object example. */
 const hasAuthoredExamples = (view: SchemaView): boolean =>
   isObject(view.schema) &&
@@ -153,6 +169,7 @@ export const createDocumentRenderer = (
     })
     // Each page expands a shared schema once, then refers back to it.
     const schemas = schemaRenderer.forDocument(document.components?.schemas, options, destinations)
+    const maxGeneratedLength = schemas.linked ? getGeneratedExampleLimit(options) : undefined
     // A page for one operation, webhook or model starts with that item, not with the API.
     const single = options.operation !== undefined || options.webhook !== undefined || options.model !== undefined
     const nodes: RootContent[] = []
@@ -341,6 +358,7 @@ export const createDocumentRenderer = (
             callbackRequests: lookup.callbackRequests,
             tagLabels,
             codeSamples: options.codeSamples,
+            maxGeneratedLength,
           })),
         )
         await flush()

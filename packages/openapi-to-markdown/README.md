@@ -375,8 +375,9 @@ that supplies a name or description wins, regardless of which supported spelling
 A linked discriminator branch lists names and descriptions for its mapped values when
 its discriminator property defines them directly or through `allOf`.
 
-Linked mode uses authored media-type and schema examples and does not generate
-examples on operation pages, which would expand every linked schema. A model page
+Linked mode uses authored media-type and schema examples and, unless
+`generatedExamples` is set, does not generate examples on operation pages, which
+would expand every linked schema. A model page
 generates an example for its own schema, with linked schemas left as empty
 stubs. Authored examples are not capped in size. Inline schema content and authored
 text also remain proportional to the source; this mode bounds traversal across
@@ -384,6 +385,36 @@ shared references, not the byte size of arbitrary authored content. Root
 composition branches that contain references link to those schemas rather than
 flattening their constraints. Full-document exports still include every visible model
 section; use a page selector for individual exports.
+
+Pass `generatedExamples` to print the response examples the API reference
+generates, with linked schemas expanded inside them. In a response, a string that
+has no example of its own prints as `string`, as it does in the reference. The
+payload of a webhook gets a generated example as well, with such strings left
+empty. The request body of an operation does not: the reference shows it inside
+the request sample, which `codeSamples` prints for an operation that has no code
+samples of its own.
+
+```ts
+const markdown = await renderer.render({
+  operation: { path: '/v1/account', method: 'get' },
+  schemaReferences: {
+    mode: 'linked',
+    resolveUrl: ({ name }) => modelUrls.get(name),
+    generatedExamples: { maxLength: 2_000 },
+  },
+})
+```
+
+A generated example whose text is longer than `maxLength` characters is left out
+without a placeholder, and so is one that is empty or cannot be generated. The
+default is 4,000, which also stands in for a limit that is not a number or is
+below zero, and a limit of 0 generates nothing. The limit applies to each example: a response with several media
+types can print one for each, and only a whole-document export links to a
+repeated example instead of printing it again. Generated `date-time` and `time`
+values are the time of the render, so they change from one render to the next.
+Parameters, headers and a streaming response that declares only an `itemSchema`
+still print authored examples only, and a model page
+still generates the stubbed example for its own schema.
 
 ## Browser playground
 

@@ -25,6 +25,7 @@ export const renderExamples = async (
   {
     linked = false,
     quiet = linked,
+    maxGeneratedLength,
     examples,
     linkedSamples,
   }: {
@@ -32,6 +33,11 @@ export const renderExamples = async (
     linked?: boolean
     /** Leave out an example that is too large to generate, instead of noting it. */
     quiet?: boolean
+    /**
+     * Generate in linked mode after all, the way the API reference does, and leave out an example
+     * that is empty, cannot be generated, or is longer than this many characters.
+     */
+    maxGeneratedLength?: number
     /** A whole document shares generation and links to identical generated examples. */
     examples?: DocumentExamples
     /** Only request body examples can have linked code samples. */
@@ -39,14 +45,29 @@ export const renderExamples = async (
   } = {},
 ): Promise<RootContent[]> => {
   const nodes: RootContent[] = []
-  const values = (examples?.get ?? getMarkdownExamples)(
-    source,
-    mediaType,
-    mode,
-    openapiVersion,
-    schemaOpenapiVersion,
-    linked,
-  )
+  const getExamples = (authoredOnly: boolean): ReturnType<typeof getMarkdownExamples> =>
+    (examples?.get ?? getMarkdownExamples)(
+      source,
+      mediaType,
+      mode,
+      openapiVersion,
+      schemaOpenapiVersion,
+      authoredOnly,
+      // The API reference fills a response string that has no example with the name of its type.
+      !authoredOnly && maxGeneratedLength !== undefined && mode === 'read' ? 'string' : undefined,
+    )
+  let values: ReturnType<typeof getMarkdownExamples>
+  if (linked && maxGeneratedLength !== undefined) {
+    try {
+      values = getExamples(false)
+    } catch {
+      // The generator can throw on a schema it does not support. The page then prints what it
+      // prints without generated examples.
+      values = getExamples(true)
+    }
+  } else {
+    values = getExamples(linked)
+  }
   for (const example of values) {
     if ('omitted' in example && quiet) {
       continue
@@ -57,6 +78,16 @@ export const renderExamples = async (
     const exampleLabel = example.name ? `Example: ${example.name}` : 'Example:'
     nodes.push(paragraph(strong(text(generated ? 'Generated example:' : exampleLabel))))
     const addExample = (node: Code | Paragraph): void => {
+      const leftOut =
+        example.generated &&
+        maxGeneratedLength !== undefined &&
+        // Anything but code is the note that no example could be generated.
+        (node.type !== 'code' || !node.value || node.value.length > maxGeneratedLength)
+      if (leftOut) {
+        // The label goes with it, and a whole document never links to an example it left out.
+        nodes.splice(start)
+        return
+      }
       if (generated && node.type === 'code') {
         const scope = JSON.stringify([mediaType, mode, openapiVersion, schemaOpenapiVersion, node.lang])
         const destination = examples.show(source, scope, node)

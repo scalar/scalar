@@ -121,6 +121,8 @@ export const getMarkdownExamples = (
   // Schema metadata can be upgraded while example fields still follow the original version.
   schemaOpenapiVersion = openapiVersion,
   linked = false,
+  /** What a generated example prints for a string that has no example of its own. */
+  emptyString?: string,
 ): MarkdownExample[] => {
   if (source.example !== undefined) {
     return [{ value: source.example }]
@@ -171,6 +173,7 @@ export const getMarkdownExamples = (
   if (isXmlMediaType(mediaType)) {
     const result = getXmlBodyExample((scoped ?? source.schema) as SchemaObject, undefined, {
       mode,
+      emptyString,
       openapiVersion: schemaOpenapiVersion,
     })
     return [
@@ -181,6 +184,7 @@ export const getMarkdownExamples = (
   }
   const value = getExampleFromSchema((scoped ?? schema) as SchemaObject, {
     mode,
+    emptyString,
   })
   return value === undefined ? [] : [{ value, generated: true }]
 }
