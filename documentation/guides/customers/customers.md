@@ -417,7 +417,7 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
   /* a cover's drawing only moves while its book is open, or, in the
      lists, while the pointer or the focus is on its card */
   .cust-book:not([data-on], .cust-card:hover *, .cust-card:has(:focus-visible) *) .cust-art * {
-    animation-play-state: paused !important;
+    animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
     .cust-art * {
@@ -1711,7 +1711,7 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     color: inherit;
     font-weight: inherit;
   }
-  .cust-card-use .cust-sdk:hover {
+  .cust-card-use .cust-sdk:is(:hover, :focus-visible) {
     color: var(--scalar-color-1);
   }
   @media (max-width: 720px) {
