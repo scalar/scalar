@@ -10,6 +10,7 @@
     // Referenced in scalar.config.json
     "documentation/assets/agent-hero.js",
     "documentation/assets/agent-marks.js",
+    "documentation/assets/customers-hero.js",
     "documentation/assets/landing.js",
     "documentation/assets/powered-by.js",
     "documentation/assets/fathom.js",
