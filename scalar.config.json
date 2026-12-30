@@ -1245,6 +1245,11 @@
             },
             "head": {
               "title": "Scalar Customers — Trusted by the World's Best API Teams",
+              "scripts": [
+                {
+                  "path": "documentation/assets/customers-hero.js"
+                }
+              ],
               "links": [
                 {
                   "rel": "canonical",

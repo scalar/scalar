@@ -1,51 +1,91 @@
 <div class="cust-hero">
-<div class="cust-field" aria-hidden="true" data-md-exclude>
-<div class="cust-floor"></div>
-<div class="cust-ball cust-ball--bobcat" data-icon="bobcat"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--warp cust-ball--dark" data-icon="warp"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--clerk" data-icon="clerk"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--zoom" data-icon="zoom"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--lufthansa cust-ball--dark" data-icon="lufthansa"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--thomson-reuters" data-icon="thomson-reuters"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--tailscale cust-ball--dark" data-icon="tailscale"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--later" data-icon="later"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--profound cust-ball--dark" data-icon="profound"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--partech" data-icon="partech"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-<div class="cust-ball cust-ball--dedalus" data-icon="dedalus"><div class="cust-ball-paint"></div><div class="cust-ball-roll"></div><div class="cust-ball-gloss"></div><div class="cust-ball-grain"></div></div>
-</div>
-<div class="cust-sun" aria-hidden="true" data-md-exclude></div>
-<div class="cust-glass" aria-hidden="true" data-md-exclude></div>
 <div class="cust-copy">
 <div class="hero relative flex flex-col gap-3">
+  <div class="cust-swap">
   <scalar-heading level="1" slug="customers" class="text-balance">
     Trusted by the world's best API teams.
   </scalar-heading>
+<p class="cust-title" data-for="zoom" data-md-exclude>Zoom uses Scalar for their developer docs.</p>
+<p class="cust-title" data-for="bobcat" data-md-exclude>Bobcat uses Scalar for their developer docs.</p>
+<p class="cust-title" data-for="tailscale" data-md-exclude>Tailscale uses Scalar for their API docs.</p>
+<p class="cust-title" data-for="gitlab" data-md-exclude>GitLab uses Scalar for their REST API docs.</p>
+<p class="cust-title" data-for="clerk" data-md-exclude>Clerk uses Scalar for their API reference.</p>
+<p class="cust-title" data-for="thomson-reuters" data-md-exclude>Thomson Reuters uses Scalar for their API docs.</p>
+<p class="cust-title" data-for="profound" data-md-exclude>Profound uses Scalar for their SDKs.</p>
+<p class="cust-title" data-for="later" data-md-exclude>Later uses Scalar for their API docs.</p>
+<p class="cust-title" data-for="warp" data-md-exclude>Warp uses Scalar for their SDKs and CLI.</p>
+<p class="cust-title" data-for="dedalus" data-md-exclude>Dedalus Labs uses Scalar for their SDKs.</p>
+<p class="cust-title" data-for="partech" data-md-exclude>PAR uses Scalar for their developer portal.</p>
+  </div>
+  <div class="cust-swap">
   <p class="lp-lede">
     Powering Docs, MCP servers &amp; SDKs for the most ambitious API companies in the world, all kept in
     sync from one OpenAPI document.
   </p>
+<p class="lp-lede cust-line" data-for="zoom" data-md-exclude>From Meetings and Phone to Chat and Calendar, the APIs developers need to build on Zoom are all documented in one place.</p>
+<p class="lp-lede cust-line" data-for="bobcat" data-md-exclude>The Bobcat Telematics API gives customers machine data for their whole fleet, and the docs show developers how to put it to work.</p>
+<p class="lp-lede cust-line" data-for="tailscale" data-md-exclude>Everything developers need to manage the devices, keys, users and DNS of a Tailscale network from code is in one API reference.</p>
+<p class="lp-lede cust-line" data-for="gitlab" data-md-exclude>Developers can look up everything from commits and merge requests to CI/CD jobs and runners in one searchable reference.</p>
+<p class="lp-lede cust-line" data-for="clerk" data-md-exclude>The Frontend, Backend and Platform APIs behind Clerk's sign‑in and user management are laid out for developers to explore.</p>
+<p class="lp-lede cust-line" data-for="thomson-reuters" data-md-exclude>Developers building on products like ONESOURCE Income Tax can search every endpoint and see what it returns.</p>
+<p class="lp-lede cust-line" data-for="profound" data-md-exclude>Developers reach the Profound API from TypeScript, Python or Rust, with libraries generated from one OpenAPI document.</p>
+<p class="lp-lede cust-line" data-for="later" data-md-exclude>The Later Reporting API docs show developers how to pull campaign results, creator metrics and social analytics.</p>
+<p class="lp-lede cust-line" data-for="warp" data-md-exclude>Warp's payroll and HR platform can be run from Go, TypeScript, Python or the command line, with every one of them kept at parity.</p>
+<p class="lp-lede cust-line" data-for="dedalus" data-md-exclude>Developers create and run persistent machines for their agents from TypeScript, Python or Go, with a library for each language.</p>
+<p class="lp-lede cust-line" data-for="partech" data-md-exclude>Restaurant and retail partners find the docs for PAR's ordering, POS, loyalty and payments APIs together in a single portal.</p>
+  </div>
   <div class="lp-hero-cta flex gap-2">
     <a class="t-editor__button lp-pill" href="https://dashboard.scalar.com/register">Get Started</a>
     <button type="button" class="lp-pill lp-onboard" data-lp-onboard data-md-exclude aria-label="Onboard your agent: copy the Scalar setup prompt"><span class="lp-onboard-agents" aria-hidden="true"><span class="lp-onboard-agent" data-icon="claude"></span><span class="lp-onboard-agent" data-icon="chatgpt"></span><span class="lp-onboard-agent" data-icon="cursor"></span></span><span class="lp-onboard-text" aria-live="polite"><span class="lp-onboard-rest">Onboard your agent</span><span class="lp-onboard-done">Paste to your agent</span></span><span class="lp-onboard-icon" aria-hidden="true"><scalar-icon class="lp-onboard-copy" src="phosphor/regular/copy"></scalar-icon><scalar-icon class="lp-onboard-check" src="phosphor/regular/check"></scalar-icon></span></button>
   </div>
 </div>
 </div>
+<div class="cust-fan" data-md-exclude>
+<div class="cust-wheel">
+<a class="cust-book cust-book--zoom" href="https://developers.zoom.us/docs/api/" target="_blank" rel="noopener noreferrer" data-book="zoom" style="--seat:-5" aria-label="Zoom: Scalar Docs, developers.zoom.us"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#ffffff"/><defs><clipPath id="cust-zoom-rise"><path class="zoom-rise" d="M-156 -263.64V-68.52L202 -355.1V-550.22ZM-156 50.39V245.51L202 -41.07V-236.19ZM-156 364.42V559.54L202 272.96V77.84Z"/></clipPath><clipPath id="cust-zoom-rise-gap"><path class="zoom-rise" d="M-156 -71.08V52.95L202 -233.63V-357.66ZM-156 242.95V366.98L202 80.4V-43.63ZM-156 556.98V681.01L202 394.43V270.4Z"/></clipPath><clipPath id="cust-zoom-fall"><path class="zoom-fall" d="M-87 -140.83V9.82L202 121.78V-28.87ZM-87 109.53V260.18L202 372.14V221.49ZM-87 359.89V510.54L202 622.5V471.85Z"/></clipPath></defs><path class="zoom-steep" fill="#b5d0f8" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/><g clip-path="url(#cust-zoom-rise)"><path class="zoom-steep" fill="#d7e6fc" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#4f90ee" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g><g clip-path="url(#cust-zoom-fall)"><g clip-path="url(#cust-zoom-rise-gap)"><path class="zoom-steep" fill="#88c2ff" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#ff9900" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g><g clip-path="url(#cust-zoom-rise)"><path class="zoom-steep" fill="#0d6bde" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#0b5cff" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g></g><text class="zoom-small" x="5.74" y="68.58">developers.zoom.us</text><text class="zoom-small" x="197.83" y="68.58" text-anchor="end">Scalar Docs</text><text class="zoom-name" x="100.95" y="169.67" text-anchor="middle">zoom</text></svg></span></a>
+<a class="cust-book cust-book--bobcat" href="https://developer.bobcat.com/" target="_blank" rel="noopener noreferrer" data-book="bobcat" style="--seat:-4" aria-label="Bobcat: Scalar Docs, developer.bobcat.com"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f1f1f1"/><g transform="translate(-60.92 214.88)"><path class="bobcat-left" fill="#231f20" d="M142.98 16.71q-.38 3.25-.91 6.47c-.77 4.45-11.71 5.03-15.26 4.88c-3.15-.93-7.05-2.54-10.34-1.66c-1.23 .33-5.1 2.15-5.52 3.67q-.95 3.49-2.11 6.92c-.5 1.5 1.69 5.17 2.53 6.13c2.24 2.57 6.37 3.41 9.5 4.39c3.03 1.86 11.79 8.45 9.94 12.57q-1.36 2.97-2.86 5.87c-2.1 3.99-12.69 1.16-16.02-.08c-2.71-1.86-5.92-4.59-9.32-4.77c-1.27-.07-5.51 .47-6.38 1.78q-1.98 3.03-4.15 5.93c-.94 1.28 .02 5.44 .52 6.61c1.33 3.14 5 5.21 7.68 7.12c2.3 2.7 8.59 11.67 5.57 15.02q-2.22 2.4-4.54 4.7c-3.24 3.15-12.43-2.82-15.21-5.02c-2-2.61-4.21-6.2-7.39-7.42c-1.19-.46-5.39-1.26-6.63-.28q-2.82 2.27-5.77 4.36c-1.29 .92-1.67 5.18-1.55 6.44c.3 3.4 3.15 6.51 5.1 9.14c1.36 3.29 4.57 13.76 .66 16.02q-2.85 1.6-5.77 3.06c-4.05 1.99-10.95-6.52-12.92-9.48c-1.09-3.09-2.08-7.19-4.73-9.34c-.99-.8-4.73-2.86-6.21-2.31q-3.39 1.29-6.84 2.36c-1.51 .48-3.19 4.41-3.47 5.65c-.77 3.32 .99 7.16 2.03 10.27c.27 3.55 .09 14.5-4.32 15.43q-3.21 .65-6.44 1.14c-4.46 .64-8.39-9.59-9.35-13.01c-.09-3.28 .24-7.48-1.62-10.34c-.69-1.07-3.61-4.18-5.19-4.12q-3.62 .18-7.24 .13c-1.58-.01-4.39 3.21-5.04 4.3c-1.76 2.93-1.28 7.12-1.24 10.4c-.84 3.45-4.4 13.81-8.88 13.34q-3.25-.38-6.47-.91c-4.45-.77-5.03-11.71-4.88-15.26c.93-3.15 2.54-7.05 1.66-10.34c-.33-1.23-2.15-5.1-3.67-5.52q-3.49-.95-6.92-2.11c-1.5-.5-5.17 1.69-6.13 2.53c-2.57 2.24-3.41 6.37-4.39 9.5c-1.86 3.03-8.45 11.79-12.57 9.94q-2.97-1.36-5.87-2.86c-3.99-2.1-1.16-12.69 .08-16.02c1.86-2.71 4.59-5.92 4.77-9.32c.07-1.27-.47-5.51-1.78-6.38q-3.03-1.98-5.93-4.15c-1.28-.94-5.44 .02-6.61 .52c-3.14 1.33-5.21 5-7.12 7.68c-2.7 2.3-11.67 8.59-15.02 5.57q-2.4-2.22-4.7-4.54c-3.15-3.24 2.82-12.43 5.02-15.21c2.61-2 6.2-4.21 7.42-7.39c.46-1.19 1.26-5.39 .28-6.63q-2.27-2.82-4.36-5.77c-.92-1.29-5.18-1.67-6.44-1.55c-3.4 .3-6.51 3.15-9.14 5.1c-3.29 1.36-13.76 4.57-16.02 .66q-1.6-2.85-3.06-5.77c-1.99-4.05 6.52-10.95 9.48-12.92c3.09-1.09 7.19-2.08 9.34-4.73c.8-.99 2.86-4.73 2.31-6.21q-1.29-3.39-2.36-6.84c-.48-1.51-4.41-3.19-5.65-3.47c-3.32-.77-7.16 .99-10.27 2.03c-3.55 .27-14.5 .09-15.43-4.32q-.65-3.21-1.14-6.44c-.64-4.46 9.59-8.39 13.01-9.35c3.28-.09 7.48 .24 10.34-1.62c1.07-.69 4.18-3.61 4.12-5.19q-.18-3.62-.13-7.24c.01-1.58-3.21-4.39-4.3-5.04c-2.93-1.76-7.12-1.28-10.4-1.24c-3.45-.84-13.81-4.4-13.34-8.88q.38-3.25 .91-6.47c.77-4.45 11.71-5.03 15.26-4.88c3.15 .93 7.05 2.54 10.34 1.66c1.23-.33 5.1-2.15 5.52-3.67q.95-3.49 2.11-6.92c.5-1.5-1.69-5.17-2.53-6.13c-2.24-2.57-6.37-3.41-9.5-4.39c-3.03-1.86-11.79-8.45-9.94-12.57q1.36-2.97 2.86-5.87c2.1-3.99 12.69-1.16 16.02 .08c2.71 1.86 5.92 4.59 9.32 4.77c1.27 .07 5.51-.47 6.38-1.78q1.98-3.03 4.15-5.93c.94-1.28-.02-5.44-.52-6.61c-1.33-3.14-5-5.21-7.68-7.12c-2.3-2.7-8.59-11.67-5.57-15.02q2.22-2.4 4.54-4.7c3.24-3.15 12.43 2.82 15.21 5.02c2 2.61 4.21 6.2 7.39 7.42c1.19 .46 5.39 1.26 6.63 .28q2.82-2.27 5.77-4.36c1.29-.92 1.67-5.18 1.55-6.44c-.3-3.4-3.15-6.51-5.1-9.14c-1.36-3.29-4.57-13.76-.66-16.02q2.85-1.6 5.77-3.06c4.05-1.99 10.95 6.52 12.92 9.48c1.09 3.09 2.08 7.19 4.73 9.34c.99 .8 4.73 2.86 6.21 2.31q3.39-1.29 6.84-2.36c1.51-.48 3.19-4.41 3.47-5.65c.77-3.32-.99-7.16-2.03-10.27c-.27-3.55-.09-14.5 4.32-15.43q3.21-.65 6.44-1.14c4.46-.64 8.39 9.59 9.35 13.01c.09 3.28-.24 7.48 1.62 10.34c.69 1.07 3.61 4.18 5.19 4.12q3.62-.18 7.24-.13c1.58 .01 4.39-3.21 5.04-4.3c1.76-2.93 1.28-7.12 1.24-10.4c.84-3.45 4.4-13.81 8.88-13.34q3.25 .38 6.47 .91c4.45 .77 5.03 11.71 4.88 15.26c-.93 3.15-2.54 7.05-1.66 10.34c.33 1.23 2.15 5.1 3.67 5.52q3.49 .95 6.92 2.11c1.5 .5 5.17-1.69 6.13-2.53c2.57-2.24 3.41-6.37 4.39-9.5c1.86-3.03 8.45-11.79 12.57-9.94q2.97 1.36 5.87 2.86c3.99 2.1 1.16 12.69-.08 16.02c-1.86 2.71-4.59 5.92-4.77 9.32c-.07 1.27 .47 5.51 1.78 6.38q3.03 1.98 5.93 4.15c1.28 .94 5.44-.02 6.61-.52c3.14-1.33 5.21-5 7.12-7.68c2.7-2.3 11.67-8.59 15.02-5.57q2.4 2.22 4.7 4.54c3.15 3.24-2.82 12.43-5.02 15.21c-2.61 2-6.2 4.21-7.42 7.39c-.46 1.19-1.26 5.39-.28 6.63q2.27 2.82 4.36 5.77c.92 1.29 5.18 1.67 6.44 1.55c3.4-.3 6.51-3.15 9.14-5.1c3.29-1.36 13.76-4.57 16.02-.66q1.6 2.85 3.06 5.77c1.99 4.05-6.52 10.95-9.48 12.92c-3.09 1.09-7.19 2.08-9.34 4.73c-.8 .99-2.86 4.73-2.31 6.21q1.29 3.39 2.36 6.84c.48 1.51 4.41 3.19 5.65 3.47c3.32 .77 7.16-.99 10.27-2.03c3.55-.27 14.5-.09 15.43 4.32q.65 3.21 1.14 6.44c.64 4.46-9.59 8.39-13.01 9.35c-3.28 .09-7.48-.24-10.34 1.62c-1.07 .69-4.18 3.61-4.12 5.19q.18 3.62 .13 7.24c-.01 1.58 3.21 4.39 4.3 5.04c2.93 1.76 7.12 1.28 10.4 1.24c3.45 .84 13.81 4.4 13.34 8.88z"/></g><g transform="translate(275.02 211.65)"><path class="bobcat-right" fill="#ff3600" d="M212.25 40.95q-.6 3.15-1.3 6.28c-.92 4.04-20.93 4.06-24.8 4.1c-2.02 .01-6.96-.43-7.75 2.08q-1.03 3.43-2.18 6.82c-.83 2.5 3.45 5.01 5.09 6.2c3.13 2.28 19.4 13.93 17.79 17.75q-1.25 2.96-2.58 5.87c-1.73 3.76-21.31-.37-25.11-1.14c-1.98-.41-6.72-1.87-8.01 .43q-1.72 3.14-3.56 6.21c-1.32 2.28 2.34 5.62 3.7 7.13c2.59 2.88 16.07 17.66 13.71 21.06q-1.84 2.63-3.75 5.2c-2.48 3.32-20.77-4.79-24.32-6.33c-1.86-.82-6.19-3.23-7.93-1.25q-2.33 2.71-4.77 5.34c-1.77 1.95 1.12 5.98 2.14 7.74c1.93 3.35 12.05 20.61 9.03 23.45q-2.34 2.19-4.75 4.31c-3.11 2.73-19.32-9.01-22.47-11.26c-1.65-1.18-5.38-4.44-7.49-2.87q-2.85 2.17-5.78 4.24c-2.14 1.54-.15 6.08 .48 8.01c1.19 3.68 7.5 22.67 3.96 24.81q-2.75 1.66-5.55 3.23c-3.61 2.03-17.02-12.82-19.63-15.68c-1.37-1.49-4.34-5.46-6.74-4.36q-3.24 1.53-6.53 2.94c-2.41 1.06-1.41 5.92-1.2 7.93c.4 3.85 2.63 23.74-1.28 25.1q-3.03 1.05-6.1 2.01c-3.95 1.23-13.98-16.09-15.94-19.42c-1.03-1.75-3.12-6.25-5.68-5.67q-3.49 .82-7.01 1.51c-2.57 .54-2.61 5.5-2.82 7.52c-.4 3.85-2.36 23.76-6.47 24.28q-3.19 .39-6.38 .69c-4.12 .39-10.33-18.64-11.56-22.31c-.64-1.92-1.74-6.76-4.38-6.73q-3.58 .09-7.16 .03c-2.63-.01-3.7 4.84-4.32 6.77c-1.2 3.68-7.26 22.75-11.39 22.4q-3.19-.27-6.38-.64c-4.11-.49-6.23-20.39-6.67-24.23c-.23-2.02-.3-6.97-2.88-7.49q-3.52-.67-7.01-1.46c-2.58-.56-4.62 3.96-5.64 5.71c-1.93 3.35-11.82 20.75-15.79 19.55q-3.07-.93-6.11-1.96c-3.92-1.33-1.86-21.23-1.48-25.08c.19-2.02 1.15-6.89-1.27-7.93q-3.3-1.38-6.55-2.89c-2.4-1.08-5.35 2.92-6.7 4.43c-2.59 2.87-15.88 17.83-19.51 15.83q-2.81-1.55-5.57-3.18c-3.56-2.12 2.6-21.16 3.76-24.85c.61-1.93 2.56-6.49 .41-8.02q-2.94-2.03-5.81-4.18c-2.12-1.56-5.83 1.74-7.47 2.93c-3.13 2.27-19.24 14.14-22.38 11.43q-2.42-2.1-4.78-4.27c-3.05-2.81 6.94-20.15 8.84-23.52c1-1.76 3.86-5.82 2.07-7.76q-2.45-2.6-4.81-5.3c-1.76-1.96-6.07 .49-7.92 1.31c-3.54 1.58-21.76 9.84-24.26 6.54q-1.94-2.56-3.8-5.18c-2.39-3.38 10.98-18.27 13.55-21.17c1.34-1.51 4.98-4.89 3.63-7.15q-1.86-3.06-3.6-6.19c-1.31-2.28-6.04-.78-8.02-.36c-3.79 .8-23.33 5.09-25.09 1.34q-1.36-2.9-2.64-5.85c-1.63-3.8 14.54-15.58 17.65-17.89c1.63-1.2 5.89-3.74 5.05-6.24q-1.19-3.38-2.24-6.8c-.81-2.51-5.75-2.02-7.77-2.02c-3.87-.01-23.88 .13-24.83-3.91q-.72-3.12-1.36-6.26c-.81-4.07 17.46-12.23 20.98-13.83c1.85-.84 6.54-2.45 6.24-5.06q-.46-3.55-.78-7.12c-.27-2.62-5.19-3.17-7.18-3.59c-3.78-.81-23.38-4.84-23.47-8.98q-.06-3.21-.02-6.42c.05-4.14 19.61-8.32 23.39-9.16c1.98-.44 6.91-1.03 7.15-3.65q.29-3.57 .72-7.13c.29-2.62-4.42-4.18-6.27-5c-3.54-1.58-21.87-9.6-21.09-13.67q.6-3.15 1.3-6.28c.92-4.04 20.93-4.06 24.8-4.1c2.02-.01 6.96 .43 7.75-2.08q1.03-3.43 2.18-6.82c.83-2.5-3.45-5.01-5.09-6.2c-3.13-2.28-19.4-13.93-17.79-17.75q1.25-2.96 2.58-5.87c1.73-3.76 21.31 .37 25.11 1.14c1.98 .41 6.72 1.87 8.01-.43q1.72-3.14 3.56-6.21c1.32-2.28-2.34-5.62-3.7-7.13c-2.59-2.88-16.07-17.66-13.71-21.06q1.84-2.63 3.75-5.2c2.48-3.32 20.77 4.79 24.32 6.33c1.86 .82 6.19 3.23 7.93 1.25q2.33-2.71 4.77-5.34c1.77-1.95-1.12-5.98-2.14-7.74c-1.93-3.35-12.05-20.61-9.03-23.45q2.34-2.19 4.75-4.31c3.11-2.73 19.32 9.01 22.47 11.26c1.65 1.18 5.38 4.44 7.49 2.87q2.85-2.17 5.78-4.24c2.14-1.54 .15-6.08-.48-8.01c-1.19-3.68-7.5-22.67-3.96-24.81q2.75-1.66 5.55-3.23c3.61-2.03 17.02 12.82 19.63 15.68c1.37 1.49 4.34 5.46 6.74 4.36q3.24-1.53 6.53-2.94c2.41-1.06 1.41-5.92 1.2-7.93c-.4-3.85-2.63-23.74 1.28-25.1q3.03-1.05 6.1-2.01c3.95-1.23 13.98 16.09 15.94 19.42c1.03 1.75 3.12 6.25 5.68 5.67q3.49-.82 7.01-1.51c2.57-.54 2.61-5.5 2.82-7.52c.4-3.85 2.36-23.76 6.47-24.28q3.19-.39 6.38-.69c4.12-.39 10.33 18.64 11.56 22.31c.64 1.92 1.74 6.76 4.38 6.73q3.58-.09 7.16-.03c2.63 .01 3.7-4.84 4.32-6.77c1.2-3.68 7.26-22.75 11.39-22.4q3.19 .27 6.38 .64c4.11 .49 6.23 20.39 6.67 24.23c.23 2.02 .3 6.97 2.88 7.49q3.52 .67 7.01 1.46c2.58 .56 4.62-3.96 5.64-5.71c1.93-3.35 11.82-20.75 15.79-19.55q3.07 .93 6.11 1.96c3.92 1.33 1.86 21.23 1.48 25.08c-.19 2.02-1.15 6.89 1.27 7.93q3.3 1.38 6.55 2.89c2.4 1.08 5.35-2.92 6.7-4.43c2.59-2.87 15.88-17.83 19.51-15.83q2.81 1.55 5.57 3.18c3.56 2.12-2.6 21.16-3.76 24.85c-.61 1.93-2.56 6.49-.41 8.02q2.94 2.03 5.81 4.18c2.12 1.56 5.83-1.74 7.47-2.93c3.13-2.27 19.24-14.14 22.38-11.43q2.42 2.1 4.78 4.27c3.05 2.81-6.94 20.15-8.84 23.52c-1 1.76-3.86 5.82-2.07 7.76q2.45 2.6 4.81 5.3c1.76 1.96 6.07-.49 7.92-1.31c3.54-1.58 21.76-9.84 24.26-6.54q1.94 2.56 3.8 5.18c2.39 3.38-10.98 18.27-13.55 21.17c-1.34 1.51-4.98 4.89-3.63 7.15q1.86 3.06 3.6 6.19c1.31 2.28 6.04 .78 8.02 .36c3.79-.8 23.33-5.09 25.09-1.34q1.36 2.9 2.64 5.85c1.63 3.8-14.54 15.58-17.65 17.89c-1.63 1.2-5.89 3.74-5.05 6.24q1.19 3.38 2.24 6.8c.81 2.51 5.75 2.02 7.77 2.02c3.87 .01 23.88-.13 24.83 3.91q.72 3.12 1.36 6.26c.81 4.07-17.46 12.23-20.98 13.83c-1.85 .84-6.54 2.45-6.24 5.06q.46 3.55 .78 7.12c.27 2.62 5.19 3.17 7.18 3.59c3.78 .81 23.38 4.84 23.47 8.98q.06 3.21 .02 6.42c-.05 4.14-19.61 8.32-23.39 9.16c-1.98 .44-6.91 1.03-7.15 3.65q-.29 3.57-.72 7.13c-.29 2.62 4.42 4.18 6.27 5c3.54 1.58 21.87 9.6 21.09 13.67z"/></g><text class="bobcat-title" x="13.07" y="35.25">Bobcat</text><text class="bobcat-site" x="14.4" y="54.12">developer.bobcat.com</text><text class="bobcat-series" x="75" y="73.25">Scalar Docs</text></svg></span></a>
+<a class="cust-book cust-book--tailscale" href="https://tailscale.com/api" target="_blank" rel="noopener noreferrer" data-book="tailscale" style="--seat:-3" aria-label="Tailscale: Scalar Docs, tailscale.com/api"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#082429"/><text class="tailscale-title" x="14.01" y="41.63">Tailscale</text><text class="tailscale-site" x="14.41" y="62.5">tailscale.com/api</text><svg class="cust-mark" x="157" y="5" width="38" height="38" viewBox="0 0 48 48" fill="#ffffff"><g opacity=".4"><circle cx="15" cy="15" r="3"/><circle cx="24" cy="15" r="3"/><circle cx="33" cy="15" r="3"/><circle cx="15" cy="33" r="3"/><circle cx="33" cy="33" r="3"/></g><circle cx="15" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="33" cy="24" r="3"/><circle cx="24" cy="33" r="3"/></svg><defs><clipPath id="cust-tailscale-holes"><circle cx="42" cy="132" r="27.5"/><circle cx="100" cy="132" r="27.5"/><circle cx="158" cy="132" r="27.5"/><circle cx="42" cy="190" r="27.5"/><circle cx="100" cy="190" r="27.5"/><circle cx="158" cy="190" r="27.5"/><circle cx="42" cy="248" r="27.5"/><circle cx="100" cy="248" r="27.5"/><circle cx="158" cy="248" r="27.5"/></clipPath></defs><g clip-path="url(#cust-tailscale-holes)"><rect x="12" y="102" width="176" height="176" fill="#09825d"/><path fill="#cbf4c9" d="M12 161h176v58h-59v59h-58v-59h-59z"/><g transform="translate(42 132)" style="--i: 0"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(100 132)" style="--i: 1"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(158 132)" style="--i: 2"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(42 190)" style="--i: 3"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(100 190)" style="--i: 4"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(158 190)" style="--i: 5"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(42 248)" style="--i: 6"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(100 248)" style="--i: 7"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(158 248)" style="--i: 8"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g></g><svg class="cust-mark" x="14.5" y="290" width="8" height="8" viewBox="0 0 24 24" fill="#cbf4c9"><path d="M14.044 0c.243 0 .486.202.486.486v5.423l3.804-3.845c.202-.202.526-.202.688 0l2.914 2.914c.162.162.202.486 0 .648v.04L18.09 9.47h5.423c.284 0 .486.203.486.486v4.088a.468.468 0 0 1-.486.486h-5.423l3.845 3.804c.162.202.202.526 0 .688l-2.914 2.914c-.162.162-.486.202-.648 0h-.04L14.53 18.09v5.423a.468.468 0 0 1-.486.486H9.956a.468.468 0 0 1-.486-.486v-2.833c0-.89.365-1.74.972-2.388l5.261-5.261a1.466 1.466 0 0 0 0-2.064l-5.22-5.221A3.4 3.4 0 0 1 9.47 3.359V.486c0-.284.203-.486.486-.486h4.088ZM5.585 2.105h.04l8.864 8.863a1.466 1.466 0 0 1 0 2.064l-8.863 8.904c-.162.202-.486.202-.688 0l-2.874-2.833c-.162-.203-.202-.486 0-.688L5.91 14.53H.486A.468.468 0 0 1 0 14.043V9.956c0-.283.202-.486.486-.486h5.423L2.064 5.666a.548.548 0 0 1 0-.688l2.874-2.873a.421.421 0 0 1 .647 0Z"/></svg><text class="tailscale-list" x="26.5" y="297">SCALAR DOCS</text></svg></span></a>
+<a class="cust-book cust-book--gitlab" href="https://api.gitlab.com/rest/#gitlab" target="_blank" rel="noopener noreferrer" data-book="gitlab" style="--seat:-2" aria-label="GitLab: Scalar Docs, api.gitlab.com/rest"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#2f2a6b"/><rect x="12.6" y="9.13" width="178.5" height="1.5" fill="#fc6d26"/><text class="gitlab-name" x="10.22" y="52.06">GitLab</text><text class="gitlab-site" x="12.28" y="65.56">api.gitlab.com/rest</text><text class="gitlab-list" x="133.53" y="65.56">Scalar Docs</text><g class="gitlab-field" transform="translate(201.4 0) scale(-1 1)"><g fill="#e24329" style="--ink:#e24329" transform="translate(11.05 120.92) scale(2.3563)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-l0" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-l0"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.314;--i:2.467"><path id="cust-gitlab-l1" d="M11.02 0h10v10h-10zM0 10.94h10v10h-10z"/><use href="#cust-gitlab-l1"/><line style="--x:16.02;--y:5" x2="10"/><line style="--x:5;--y:15.94" x2="10"/></g><g style="--r:.34;--i:2.334"><path id="cust-gitlab-l2" d="M22.05 0h10v10h-10zM11.02 10.94h10v10h-10zM0 22.02h10v10h-10z"/><use href="#cust-gitlab-l2"/><line style="--x:27.05;--y:5" x2="10"/><line style="--x:16.02;--y:15.94" x2="10"/><line style="--x:5;--y:27.02" x2="10"/></g><g style="--r:.367;--i:2.167"><path id="cust-gitlab-l3" d="M33.07 0h10v10h-10zM22.05 10.94h10v10h-10zM11.02 22.02h10v10h-10zM0 33.19h10v10h-10z"/><use href="#cust-gitlab-l3"/><line style="--x:38.07;--y:5" x2="10"/><line style="--x:27.05;--y:15.94" x2="10"/><line style="--x:16.02;--y:27.02" x2="10"/><line style="--x:5;--y:38.19" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-l4" d="M44.12 0h10v10h-10zM33.07 10.94h10v10h-10zM11.02 33.19h10v10h-10zM0 44.15h10v10h-10z"/><use href="#cust-gitlab-l4"/><line style="--x:49.12;--y:5" x2="10"/><line style="--x:38.07;--y:15.94" x2="10"/><line style="--x:16.02;--y:38.19" x2="10"/><line style="--x:5;--y:49.15" x2="10"/></g><g style="--r:.352;--i:1.734"><path id="cust-gitlab-l5" d="M55.16 0h10v10h-10zM44.12 10.94h10v10h-10zM11.02 44.15h10v10h-10zM0 55.11h10v10h-10z"/><use href="#cust-gitlab-l5"/><line style="--x:60.16;--y:5" x2="10"/><line style="--x:49.12;--y:15.94" x2="10"/><line style="--x:16.02;--y:49.15" x2="10"/><line style="--x:5;--y:60.11" x2="10"/></g><g style="--r:.307;--i:1.5"><path id="cust-gitlab-l6" d="M66.08 0h10v10h-10zM55.16 10.94h10v10h-10zM11.02 55.11h10v10h-10zM0 66.08h10v10h-10z"/><use href="#cust-gitlab-l6"/><line style="--x:71.08;--y:5" x2="10"/><line style="--x:60.16;--y:15.94" x2="10"/><line style="--x:16.02;--y:60.11" x2="10"/><line style="--x:5;--y:71.08" x2="10"/></g><g style="--r:.264;--i:1.3"><path id="cust-gitlab-l7" d="M66.08 10.94h10v10h-10zM11.02 66.08h10v10h-10z"/><use href="#cust-gitlab-l7"/><line style="--x:71.08;--y:15.94" x2="10"/><line style="--x:16.02;--y:71.08" x2="10"/></g></g><g fill="#fc6d26" style="--ink:#fc6d26" transform="translate(61.98 172.82) scale(1.675)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-m0" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-m0"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.327;--i:2.4"><path id="cust-gitlab-m1" d="M11.06 0h10v10h-10zM0 10.93h10v10h-10z"/><use href="#cust-gitlab-m1"/><line style="--x:16.06;--y:5" x2="10"/><line style="--x:5;--y:15.93" x2="10"/></g><g style="--r:.357;--i:2.234"><path id="cust-gitlab-m2" d="M22.06 0h10v10h-10zM11.06 10.93h10v10h-10zM0 22.03h10v10h-10z"/><use href="#cust-gitlab-m2"/><line style="--x:27.06;--y:5" x2="10"/><line style="--x:16.06;--y:15.93" x2="10"/><line style="--x:5;--y:27.03" x2="10"/></g><g style="--r:.371;--i:2.134"><path id="cust-gitlab-m3" d="M33.06 0h10v10h-10zM22.06 10.93h10v10h-10zM11.06 22.03h10v10h-10zM0 33.15h10v10h-10z"/><use href="#cust-gitlab-m3"/><line style="--x:38.06;--y:5" x2="10"/><line style="--x:27.06;--y:15.93" x2="10"/><line style="--x:16.06;--y:27.03" x2="10"/><line style="--x:5;--y:38.15" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-m4" d="M44.15 0h10v10h-10zM33.06 10.93h10v10h-10zM22.06 22.03h10v10h-10zM11.06 33.15h10v10h-10zM0 44.15h10v10h-10z"/><use href="#cust-gitlab-m4"/><line style="--x:49.15;--y:5" x2="10"/><line style="--x:38.06;--y:15.93" x2="10"/><line style="--x:27.06;--y:27.03" x2="10"/><line style="--x:16.06;--y:38.15" x2="10"/><line style="--x:5;--y:49.15" x2="10"/></g><g style="--r:.371;--i:1.867"><path id="cust-gitlab-m5" d="M55.12 0h10v10h-10zM44.15 10.93h10v10h-10zM33.06 22.03h10v10h-10zM22.06 33.15h10v10h-10zM11.06 44.15h10v10h-10zM0 55.13h10v10h-10z"/><use href="#cust-gitlab-m5"/><line style="--x:60.12;--y:5" x2="10"/><line style="--x:49.15;--y:15.93" x2="10"/><line style="--x:38.06;--y:27.03" x2="10"/><line style="--x:27.06;--y:38.15" x2="10"/><line style="--x:16.06;--y:49.15" x2="10"/><line style="--x:5;--y:60.13" x2="10"/></g><g style="--r:.352;--i:1.734"><path id="cust-gitlab-m6" d="M66.04 0h10v10h-10zM55.12 10.93h10v10h-10zM44.15 22.03h10v10h-10zM22.06 44.15h10v10h-10zM11.06 55.13h10v10h-10zM0 66.09h10v10h-10z"/><use href="#cust-gitlab-m6"/><line style="--x:71.04;--y:5" x2="10"/><line style="--x:60.12;--y:15.93" x2="10"/><line style="--x:49.15;--y:27.03" x2="10"/><line style="--x:27.06;--y:49.15" x2="10"/><line style="--x:16.06;--y:60.13" x2="10"/><line style="--x:5;--y:71.09" x2="10"/></g><g style="--r:.314;--i:1.534"><path id="cust-gitlab-m7" d="M66.04 10.93h10v10h-10zM55.12 22.03h10v10h-10zM22.06 55.13h10v10h-10zM11.06 66.09h10v10h-10z"/><use href="#cust-gitlab-m7"/><line style="--x:71.04;--y:15.93" x2="10"/><line style="--x:60.12;--y:27.03" x2="10"/><line style="--x:27.06;--y:60.13" x2="10"/><line style="--x:16.06;--y:71.09" x2="10"/></g><g style="--r:.286;--i:1.4"><path id="cust-gitlab-m8" d="M66.04 22.03h10v10h-10zM22.06 66.09h10v10h-10z"/><use href="#cust-gitlab-m8"/><line style="--x:71.04;--y:27.03" x2="10"/><line style="--x:27.06;--y:71.09" x2="10"/></g></g><g fill="#fca326" style="--ink:#fca326" transform="translate(117.47 228.47) scale(1.1)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-s0" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-s0"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.314;--i:2.467"><path id="cust-gitlab-s1" d="M11.02 0h10v10h-10zM0 11.02h10v10h-10z"/><use href="#cust-gitlab-s1"/><line style="--x:16.02;--y:5" x2="10"/><line style="--x:5;--y:16.02" x2="10"/></g><g style="--r:.351;--i:2.267"><path id="cust-gitlab-s2" d="M22.14 0h10v10h-10zM11.02 11.02h10v10h-10zM0 22.11h10v10h-10z"/><use href="#cust-gitlab-s2"/><line style="--x:27.14;--y:5" x2="10"/><line style="--x:16.02;--y:16.02" x2="10"/><line style="--x:5;--y:27.11" x2="10"/></g><g style="--r:.371;--i:2.134"><path id="cust-gitlab-s3" d="M33.11 0h10v10h-10zM22.14 11.02h10v10h-10zM11.02 22.11h10v10h-10zM0 33.09h10v10h-10z"/><use href="#cust-gitlab-s3"/><line style="--x:38.11;--y:5" x2="10"/><line style="--x:27.14;--y:16.02" x2="10"/><line style="--x:16.02;--y:27.11" x2="10"/><line style="--x:5;--y:38.09" x2="10"/></g><g style="--r:.377;--i:2.067"><path id="cust-gitlab-s4" d="M44.18 0h10v10h-10zM33.11 11.02h10v10h-10zM22.14 22.11h10v10h-10zM11.02 33.09h10v10h-10zM0 44.18h10v10h-10z"/><use href="#cust-gitlab-s4"/><line style="--x:49.18;--y:5" x2="10"/><line style="--x:38.11;--y:16.02" x2="10"/><line style="--x:27.14;--y:27.11" x2="10"/><line style="--x:16.02;--y:38.09" x2="10"/><line style="--x:5;--y:49.18" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-s5" d="M55.25 0h10v10h-10zM44.18 11.02h10v10h-10zM33.11 22.11h10v10h-10zM22.14 33.09h10v10h-10zM11.02 44.18h10v10h-10zM0 55.25h10v10h-10z"/><use href="#cust-gitlab-s5"/><line style="--x:60.25;--y:5" x2="10"/><line style="--x:49.18;--y:16.02" x2="10"/><line style="--x:38.11;--y:27.11" x2="10"/><line style="--x:27.14;--y:38.09" x2="10"/><line style="--x:16.02;--y:49.18" x2="10"/><line style="--x:5;--y:60.25" x2="10"/></g><g style="--r:.367;--i:1.834"><path id="cust-gitlab-s6" d="M55.25 11.02h10v10h-10zM44.18 22.11h10v10h-10zM33.11 33.09h10v10h-10zM22.14 44.18h10v10h-10zM11.02 55.25h10v10h-10z"/><use href="#cust-gitlab-s6"/><line style="--x:60.25;--y:16.02" x2="10"/><line style="--x:49.18;--y:27.11" x2="10"/><line style="--x:38.11;--y:38.09" x2="10"/><line style="--x:27.14;--y:49.18" x2="10"/><line style="--x:16.02;--y:60.25" x2="10"/></g><g style="--r:.346;--i:1.7"><path id="cust-gitlab-s7" d="M55.25 22.11h10v10h-10zM44.18 33.09h10v10h-10zM33.11 44.18h10v10h-10zM22.14 55.25h10v10h-10z"/><use href="#cust-gitlab-s7"/><line style="--x:60.25;--y:27.11" x2="10"/><line style="--x:49.18;--y:38.09" x2="10"/><line style="--x:38.11;--y:49.18" x2="10"/><line style="--x:27.14;--y:60.25" x2="10"/></g><g style="--r:.321;--i:1.567"><path id="cust-gitlab-s8" d="M55.25 33.09h10v10h-10zM44.18 44.18h10v10h-10zM33.11 55.25h10v10h-10z"/><use href="#cust-gitlab-s8"/><line style="--x:60.25;--y:38.09" x2="10"/><line style="--x:49.18;--y:49.18" x2="10"/><line style="--x:38.11;--y:60.25" x2="10"/></g><g style="--r:.293;--i:1.434"><path id="cust-gitlab-s9" d="M55.25 44.18h10v10h-10zM44.18 55.25h10v10h-10z"/><use href="#cust-gitlab-s9"/><line style="--x:60.25;--y:49.18" x2="10"/><line style="--x:49.18;--y:60.25" x2="10"/></g><g style="--r:.257;--i:1.267"><path id="cust-gitlab-s10" d="M55.25 55.25h10v10h-10z"/><use href="#cust-gitlab-s10"/><line style="--x:60.25;--y:60.25" x2="10"/></g></g></g></svg></span></a>
+<a class="cust-book cust-book--clerk" href="https://clerk.com/docs/reference/frontend-api" target="_blank" rel="noopener noreferrer" data-book="clerk" style="--seat:-1" aria-label="Clerk: Scalar Docs, clerk.com/docs"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f7f7f8"/><text class="clerk-series" x="101.23" y="17.63" text-anchor="middle">Scalar Docs</text><text class="clerk-title" x="2.81" y="72.38">Clerk</text><text class="clerk-site" x="4.23" y="98.88">clerk.com/docs</text><defs><clipPath id="cust-clerk-a"><rect x="0" y="112.88" width="99.63" height="100"/></clipPath><clipPath id="cust-clerk-b"><rect x="99.63" y="112.88" width="100.38" height="100"/></clipPath><clipPath id="cust-clerk-c"><rect x="0" y="212.88" width="99.63" height="97.13"/></clipPath><clipPath id="cust-clerk-d"><rect x="99.63" y="212.88" width="100.38" height="97.13"/></clipPath></defs><g clip-path="url(#cust-clerk-a)"><g transform="translate(49.6 162.69)"><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-b)"><rect x="99.63" y="112.88" width="100.38" height="100" fill="#6c47ff"/><g transform="translate(149.64 162.69)"><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-c)"><rect x="0" y="212.88" width="99.63" height="97.13" fill="#6c47ff"/><g transform="translate(49.6 262.81)"><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-d)"><g transform="translate(149.64 262.81)"><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 0; --b: 5.4"/></g></g></svg></span></a>
+<a class="cust-book cust-book--thomson-reuters" href="https://developers.thomsonreuters.com/pages/api-reference/19232a0d-5cf9-53a9-a215-efe481550832" target="_blank" rel="noopener noreferrer" data-book="thomson-reuters" style="--seat:0" aria-label="Thomson Reuters: Scalar Docs, developers.thomsonreuters.com"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#d64000"/><text class="thomson-reuters-title" x="13.4" y="38.5">Thomson</text><text class="thomson-reuters-title" x="11.8" y="68">Reuters</text><text class="thomson-reuters-site" x="13.6" y="84">developers.thomsonreuters.com</text><svg class="cust-mark" x="161.56" y="14.9" width="24.44" height="22" viewBox="0 0 30 27" fill="#ffffff"><g fill="none"><path fill="#fff" d="M193 16.84c0-1.46-.86-2.2-2.18-2.72l-2.65-1.02c-.7-.26-1.29-.72-1.29-1.22 0-.68.87-1.08 2.03-1.08 1.37 0 2.44.19 3.48.28h.03a.26.26 0 0 0 .26-.27V9.68c0-.15-.12-.25-.28-.28-.53-.13-1.9-.4-3.4-.4-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.85 2.64 1.37.55 4.17 1.18 4.17 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.91-.2-3.54-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.75.17 2.16.4 3.54.4 3.14 0 4.13-1.64 4.13-3.17zm-101.05 0c0-1.46-.86-2.2-2.18-2.72L87.1 13.1c-.7-.26-1.28-.72-1.28-1.22 0-.68.87-1.08 2.03-1.08 1.36 0 2.44.19 3.47.28h.03a.26.26 0 0 0 .27-.27V9.68c0-.15-.12-.25-.28-.28a16 16 0 0 0-3.4-.4c-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.84 2.64 1.37.55 4.18 1.18 4.18 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.92-.2-3.55-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.76.17 2.16.4 3.55.4 3.14 0 4.13-1.64 4.13-3.17zm23.28 2.43V9.41c0-.17-.13-.29-.3-.29h-1.35c-.18 0-.3.12-.3.29v7.47c0 .09-.05.14-.08.14-.05 0-.1-.05-.12-.13l-4.43-7.28c-.19-.4-.36-.49-.69-.49h-1.7a.61.61 0 0 0-.62.6v9.86c0 .16.14.3.32.3h1.33a.3.3 0 0 0 .3-.3v-7.13c0-.09.03-.12.07-.12.05 0 .1.03.14.12l4.26 6.88c.25.55.58.55.95.55h1.59a.62.62 0 0 0 .63-.6zm-33.63.38V9.73a.62.62 0 0 0-.63-.6h-1.29a.66.66 0 0 0-.58.35l-3 5.92c-.08.14-.12.21-.18.21s-.1-.07-.17-.21l-3.01-5.92a.66.66 0 0 0-.58-.36h-1.29a.62.62 0 0 0-.63.6v9.93c0 .15.13.23.27.23h1.58c.15 0 .26-.15.26-.3v-6.55c0-.1.01-.15.04-.15.02 0 .05.04.08.09l2.55 5.41c.1.17.3.26.5.26h.82c.2 0 .4-.1.5-.26l2.53-5.41.07-.1c.04 0 .05.05.05.16v6.55c0 .15.11.3.25.3h1.59c.14 0 .27-.08.27-.23zm19.75-5.92c0-2-1.25-2.9-2.79-2.9-1.53 0-2.78.9-2.78 2.9v1.55c0 2 1.25 2.89 2.78 2.89 1.54 0 2.8-.9 2.8-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.99 4.72-2.58 0-4.98-1.4-4.98-4.73v-1.54c0-3.33 2.4-4.73 4.98-4.73 2.6 0 4.99 1.4 4.99 4.73zm-37.43 0c0-2-1.25-2.9-2.78-2.9-1.54 0-2.8.9-2.8 2.9v1.55c0 2 1.26 2.89 2.8 2.89 1.53 0 2.78-.9 2.78-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.98 4.72-2.6 0-4.99-1.4-4.99-4.73v-1.54c0-3.33 2.4-4.73 4.99-4.73 2.58 0 4.98 1.4 4.98 4.73zm-12.1 5.85V9.4c0-.17-.15-.29-.32-.29h-1.55c-.18 0-.32.12-.32.29v3.93h-4.96V9.41c0-.17-.15-.29-.32-.29H47.2c-.17 0-.31.12-.31.29v10.17c0 .16.14.3.31.3h1.55a.31.31 0 0 0 .32-.3v-4.4h4.96v4.4c0 .16.14.3.32.3h1.55c.17 0 .31-.14.31-.3zm106.04-8.7h-3.12v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7h-3.14c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm-117.5 0h-3.13v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7H36.3c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm107.36 4.83v-6.3c0-.17-.14-.29-.31-.29h-1.56c-.17 0-.3.12-.3.29v6.3c0 1.73-.83 2.55-2.53 2.55-1.7 0-2.52-.82-2.52-2.55v-6.3c0-.17-.14-.29-.31-.29h-1.55c-.17 0-.32.12-.32.29v6.3c0 3.23 2.18 4.29 4.7 4.29 2.53 0 4.7-1.06 4.7-4.29zm14.07-.52h5.02a.31.31 0 0 0 .31-.3v-1.1a.31.31 0 0 0-.31-.3h-5.02V12.1c0-1.26.05-1.3 1.23-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.9-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.18 0-1.23-.04-1.23-1.3zm-31 0h5.02a.31.31 0 0 0 .32-.3v-1.1a.31.31 0 0 0-.32-.3h-5.02V12.1c0-1.26.05-1.3 1.24-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.89-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.19 0-1.24-.04-1.24-1.3zm45.68-2.77c0-1.13-.9-1.62-2.48-1.62-.33 0-1.76.03-2.04.06v3.29l2.04.04c1.62 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.18.18h-1.92c-.17 0-.23-.15-.31-.3l-2.26-3.68h-.35c-.4 0-1.67-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.56a.31.31 0 0 1-.32-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.58-.2 3.72-.2 2.42 0 4.65.83 4.65 3.42v.14c0 1.6-.83 2.48-2.12 2.96l2.46 4.06c.04.04.04.08.04.12zm-54.6-7.28c0-1.13-.91-1.62-2.48-1.62a44 44 0 0 0-2.04.06v3.29l2.04.04c1.61 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.19.18h-1.91c-.17 0-.24-.15-.32-.3l-2.25-3.68h-.35c-.41 0-1.68-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.57a.31.31 0 0 1-.31-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.57-.2 3.72-.2 2.41 0 4.64.83 4.64 3.42v.14c0 1.6-.83 2.48-2.11 2.96l2.46 4.06c.03.04.03.08.03.12z"/><path fill="#fff" d="M27.78 16.33c-.76 0-1.37.6-1.37 1.35 0 .75.61 1.35 1.37 1.35s1.38-.6 1.38-1.35c0-.75-.62-1.35-1.38-1.35zm-1.74 3.5c-.64 0-1.17.52-1.17 1.16 0 .63.53 1.14 1.17 1.14.64 0 1.17-.51 1.17-1.14 0-.64-.53-1.15-1.17-1.15zm-2.59 2.76a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1-.99 1 1 0 0 0-1-1zm-2.9 1.85a.81.81 0 0 0-.83.8c0 .45.37.81.82.81s.82-.36.82-.8a.81.81 0 0 0-.82-.81zm-2.87.98a.7.7 0 0 0-.7.69c0 .38.31.7.7.7a.7.7 0 0 0 .7-.7.7.7 0 0 0-.7-.7zm-2.68.39a.6.6 0 0 0-.6.6.6.6 0 0 0 .6.59.6.6 0 0 0 .6-.6.6.6 0 0 0-.6-.6zm-2.68-.39a.7.7 0 0 0-.7.7c0 .37.31.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm-2.86-.98c-.45 0-.82.36-.82.8s.37.8.82.8c.45 0 .82-.35.82-.8s-.37-.8-.82-.8zm-2.9-1.85a1 1 0 0 0-1.02 1 1 1 0 0 0 1.01.99 1 1 0 0 0 1-1 1 1 0 0 0-1-.99zm-2.6-2.75a1.15 1.15 0 1 0 0 2.3c.64 0 1.17-.52 1.17-1.15 0-.64-.52-1.15-1.17-1.15zm-1.74-3.52a1.36 1.36 0 1 0 0 2.71 1.36 1.36 0 1 0 0-2.71zm-.63-4.38c-.88 0-1.59.7-1.59 1.56 0 .87.71 1.57 1.59 1.57.88 0 1.59-.7 1.59-1.57 0-.86-.71-1.56-1.6-1.56zm.63-3.96c-.76 0-1.37.6-1.37 1.35s.61 1.35 1.37 1.35 1.37-.6 1.37-1.35c0-.75-.61-1.35-1.37-1.35zm1.74-3.11c-.64 0-1.17.51-1.17 1.15s.53 1.14 1.17 1.14c.65 0 1.17-.51 1.17-1.14S4.6 4.87 3.96 4.87zm2.6-2.44a1 1 0 0 0-1.01.99 1 1 0 0 0 1 .99 1 1 0 0 0 1.01-1 1 1 0 0 0-1-.98zM9.45.95a.81.81 0 0 0-.81.8.81.81 0 0 0 .81.81.81.81 0 0 0 .82-.8.8.8 0 0 0-.82-.8zM12.32.2a.7.7 0 1 0 0 1.38.7.7 0 1 0 0-1.39zM15 0a.6.6 0 1 0 0 1.19A.6.6 0 1 0 15 0zm2.68.2a.7.7 0 0 0-.7.7c0 .37.32.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm2.86.76a.81.81 0 0 0-.81.8c0 .44.36.8.81.8a.8.8 0 0 0 .82-.8.8.8 0 0 0-.82-.8zm2.9 1.47a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1.01-.99 1 1 0 0 0-1-.99zm2.6 2.44a1.16 1.16 0 0 0-1.17 1.15c0 .63.52 1.15 1.17 1.15a1.16 1.16 0 0 0 1.17-1.15 1.16 1.16 0 0 0-1.17-1.15zm1.74 3.1c-.75 0-1.37.6-1.37 1.35 0 .75.62 1.35 1.37 1.35.76 0 1.38-.6 1.38-1.35s-.62-1.35-1.38-1.35zm-6.3 7.6a.61.61 0 0 0-.61.6c0 .34.27.61.61.61a.6.6 0 0 0 .62-.6.61.61 0 0 0-.62-.61zm-1.54 2.25a.61.61 0 0 0-.61.6c0 .34.27.61.62.61s.61-.27.61-.6a.61.61 0 0 0-.61-.61zm-2.28 1.44c-.37 0-.67.3-.67.66 0 .36.3.66.67.66.37 0 .67-.3.67-.66 0-.36-.3-.66-.67-.66zm-2.7.4a.9.9 0 0 0-.9.88c0 .5.4.89.9.89s.9-.4.9-.89a.9.9 0 0 0-.9-.88zm-2.7-.53a1 1 0 1 0 .01 2 1 1 0 0 0 1.02-1c0-.55-.46-1-1.02-1zm-2.44-1.7c-.62 0-1.13.5-1.13 1.12 0 .61.5 1.11 1.13 1.11s1.14-.5 1.14-1.11-.5-1.12-1.14-1.12zm-1.6-2.27a.94.94 0 0 0-.96.94c0 .51.43.93.95.93s.96-.42.96-.93a.95.95 0 0 0-.96-.94zm-.38-2.5a.73.73 0 0 0-.74.73c0 .4.33.73.74.73a.73.73 0 0 0 .73-.73.73.73 0 0 0-.73-.73zm.65-2.44a.61.61 0 0 0-.63.61c0 .34.28.61.62.61a.61.61 0 0 0 .62-.6.61.61 0 0 0-.62-.62zM10.01 8a.61.61 0 0 0-.61.6c0 .34.27.6.62.6a.6.6 0 0 0 .61-.6.61.61 0 0 0-.61-.6zm2.28-1.56c-.36 0-.66.3-.66.66s.3.66.67.66c.37 0 .67-.3.67-.66s-.3-.66-.67-.66zm2.7-.86a.89.89 0 0 0-.89.89c0 .48.4.88.9.88a.89.89 0 0 0 .9-.88c0-.5-.41-.88-.9-.88zm2.7.3c-.56 0-1.02.45-1.02 1s.46 1 1.02 1c.57 0 1.02-.45 1.02-1s-.45-1-1.02-1zm2.44 1.47c-.63 0-1.14.5-1.14 1.12 0 .62.51 1.12 1.14 1.12s1.14-.5 1.14-1.12c0-.62-.51-1.12-1.14-1.12zm1.61 2.63a.94.94 0 0 0-.95.94c0 .51.42.93.95.93s.95-.42.95-.93a.94.94 0 0 0-.95-.94zm-2.48 4.11c-.31 0-.57.25-.57.56s.26.56.57.56c.32 0 .57-.25.57-.56s-.25-.56-.57-.56zm-1.1 1.74a.84.84 0 0 0-.85.83c0 .46.38.83.85.83s.84-.37.84-.83a.84.84 0 0 0-.84-.84zm-2.18 1.13a.88.88 0 0 0-.89.87c0 .48.4.87.9.87s.88-.39.88-.87a.88.88 0 0 0-.89-.87zm-2.55-.07a.78.78 0 0 0-.78.78.78.78 0 0 0 .78.77.78.78 0 0 0 .79-.77.78.78 0 0 0-.79-.78zm-1.89-1.26a.57.57 0 0 0-.58.57c0 .31.26.57.58.57a.57.57 0 0 0 .58-.57.57.57 0 0 0-.58-.57zM10.8 14a.41.41 0 0 0-.42.42c0 .22.19.4.42.4a.41.41 0 0 0 .42-.4.41.41 0 0 0-.42-.42zm-.04-2.13a.56.56 0 0 0-.57.56c0 .31.25.56.57.56.31 0 .56-.25.56-.56a.56.56 0 0 0-.56-.56zm1.1-2.28a.84.84 0 0 0-.84.83c0 .46.38.83.84.83a.84.84 0 0 0 .85-.83.84.84 0 0 0-.85-.83zm2.17-1.22c-.5 0-.89.4-.89.88s.4.87.89.87.88-.39.88-.87-.4-.88-.88-.88zm2.55.28a.78.78 0 0 0-.79.78c0 .42.36.77.8.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.79-.78zm1.88 1.65a.57.57 0 0 0-.57.57c0 .31.26.57.57.57s.58-.26.58-.57a.57.57 0 0 0-.58-.57zm.8 1.96a.42.42 0 0 0-.42.42c0 .22.18.4.42.4.23 0 .42-.18.42-.4a.42.42 0 0 0-.42-.42zm2.86.65c-.4 0-.74.33-.74.73 0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.73zm3.06.88a.77.77 0 0 0-.78.77c0 .43.35.77.78.77.43 0 .78-.34.78-.77a.77.77 0 0 0-.78-.77zm-.78 2.72a.73.73 0 0 0-.74.72c0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.72zm-1.33 2.27a.62.62 0 0 0-.62.62c0 .33.28.61.62.61a.62.62 0 0 0 .63-.61.62.62 0 0 0-.63-.62zm-1.6 1.7a.54.54 0 0 0-.53.52c0 .3.24.53.54.53a.54.54 0 0 0 .54-.53.54.54 0 0 0-.54-.53zM19.8 21.7a.46.46 0 0 0-.46.45c0 .25.2.46.46.46a.46.46 0 0 0 .46-.46.46.46 0 0 0-.46-.45zm-1.9.7a.53.53 0 0 0-.55.52c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.54.54 0 0 0-.54-.53zm-2.25.35a.62.62 0 0 0-.62.62c0 .33.28.6.62.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm-2.57-.25a.8.8 0 0 0-.8.8.8.8 0 0 0 1.62 0 .8.8 0 0 0-.82-.8zm-2.7-.95a.95.95 0 0 0-.95.94c0 .52.43.94.96.94.52 0 .95-.42.95-.94a.95.95 0 0 0-.95-.94zM8 19.8c-.62 0-1.12.5-1.12 1.1 0 .61.5 1.1 1.12 1.1.62 0 1.12-.5 1.12-1.1 0-.61-.5-1.1-1.12-1.1zm-2-2.68a1.2 1.2 0 0 0-1.22 1.2 1.21 1.21 0 0 0 2.43 0c0-.66-.54-1.2-1.21-1.2zm-1.13-2.77a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .96-.94.95.95 0 0 0-.96-.94zm-.05-2.67a.78.78 0 0 0-.79.77c0 .43.35.77.79.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.78-.77zm.77-2.63a.73.73 0 0 0-.74.73c0 .4.33.72.74.72.4 0 .74-.32.74-.72a.73.73 0 0 0-.74-.73zM6.93 7a.62.62 0 0 0-.62.62c0 .34.28.61.62.61a.62.62 0 0 0 .62-.61.62.62 0 0 0-.62-.61zm1.6-1.52a.53.53 0 0 0-.54.53c0 .3.24.53.53.53A.53.53 0 0 0 9.06 6a.53.53 0 0 0-.54-.53zM10.2 4.4a.46.46 0 0 0-.46.46.46.46 0 0 0 .46.45.46.46 0 0 0 .46-.45.46.46 0 0 0-.46-.46zm1.91-.84a.53.53 0 0 0-.54.53c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.53.53 0 0 0-.54-.53zm2.24-.53a.62.62 0 0 0-.63.62c0 .33.28.6.63.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm2.57-.1c-.45 0-.81.35-.81.79s.36.8.8.8c.45 0 .81-.36.81-.8s-.36-.8-.8-.8zm2.62.6a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .95-.94.95.95 0 0 0-.95-.94zM22.02 5c-.62 0-1.12.5-1.12 1.1s.5 1.1 1.12 1.1c.62 0 1.13-.49 1.13-1.1S22.65 5 22.02 5zM24 7.49a1.2 1.2 0 0 0-1.21 1.2c0 .65.54 1.19 1.21 1.19s1.22-.54 1.22-1.2-.55-1.2-1.22-1.2zm1.13 3.28c-.53 0-.96.42-.96.94s.43.94.96.94a.94.94 0 1 0 0-1.88zM30 13.5c0 .87-.71 1.57-1.59 1.57-.88 0-1.59-.7-1.59-1.57 0-.86.71-1.56 1.6-1.56s1.58.7 1.58 1.56z"/></g></svg><defs><g id="cust-thomson-reuters-ring"><circle cx="77.84" cy="0" r="9.96"/><circle cx="75.19" cy="20.15" r="9.96"/><circle cx="67.41" cy="38.92" r="9.96"/><circle cx="55.04" cy="55.04" r="9.96"/><circle cx="38.92" cy="67.41" r="9.96"/><circle cx="20.15" cy="75.19" r="9.96"/><circle cx="0" cy="77.84" r="9.96"/><circle cx="-20.15" cy="75.19" r="9.96"/><circle cx="-38.92" cy="67.41" r="9.96"/><circle cx="-55.04" cy="55.04" r="9.96"/><circle cx="-67.41" cy="38.92" r="9.96"/><circle cx="-75.19" cy="20.15" r="9.96"/><circle cx="-77.84" cy="0" r="9.96"/><circle cx="-75.19" cy="-20.15" r="9.96"/><circle cx="-67.41" cy="-38.92" r="9.96"/><circle cx="-55.04" cy="-55.04" r="9.96"/><circle cx="-38.92" cy="-67.41" r="9.96"/><circle cx="-20.15" cy="-75.19" r="9.96"/><circle cx="0" cy="-77.84" r="9.96"/><circle cx="20.15" cy="-75.19" r="9.96"/><circle cx="38.92" cy="-67.41" r="9.96"/><circle cx="55.04" cy="-55.04" r="9.96"/><circle cx="67.41" cy="-38.92" r="9.96"/><circle cx="75.19" cy="-20.15" r="9.96"/></g></defs><g transform="translate(100 190)" fill="#f8eadd"><g transform="translate(0.33 0.39)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring"/></g><g transform="translate(0.26 0.31)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.8)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.8)"/></g><g transform="translate(0.21 0.25)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.64)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.64)"/></g><g transform="translate(0.17 0.2)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.512)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.512)"/></g><g transform="translate(0.13 0.16)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.41)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.41)"/></g><g transform="translate(0.11 0.13)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.328)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.328)"/></g><g transform="translate(0.09 0.1)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.262)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring" transform="scale(0.262)"/></g><g transform="translate(0.07 0.08)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.21)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring" transform="scale(0.21)"/></g></g><svg class="cust-mark" x="14" y="290" width="8" height="8" viewBox="0 0 24 24" fill="#ffffff"><path d="M14.044 0c.243 0 .486.202.486.486v5.423l3.804-3.845c.202-.202.526-.202.688 0l2.914 2.914c.162.162.202.486 0 .648v.04L18.09 9.47h5.423c.284 0 .486.203.486.486v4.088a.468.468 0 0 1-.486.486h-5.423l3.845 3.804c.162.202.202.526 0 .688l-2.914 2.914c-.162.162-.486.202-.648 0h-.04L14.53 18.09v5.423a.468.468 0 0 1-.486.486H9.956a.468.468 0 0 1-.486-.486v-2.833c0-.89.365-1.74.972-2.388l5.261-5.261a1.466 1.466 0 0 0 0-2.064l-5.22-5.221A3.4 3.4 0 0 1 9.47 3.359V.486c0-.284.203-.486.486-.486h4.088ZM5.585 2.105h.04l8.864 8.863a1.466 1.466 0 0 1 0 2.064l-8.863 8.904c-.162.202-.486.202-.688 0l-2.874-2.833c-.162-.203-.202-.486 0-.688L5.91 14.53H.486A.468.468 0 0 1 0 14.043V9.956c0-.283.202-.486.486-.486h5.423L2.064 5.666a.548.548 0 0 1 0-.688l2.874-2.873a.421.421 0 0 1 .647 0Z"/></svg><text class="thomson-reuters-list" x="26" y="297">SCALAR DOCS</text></svg></span></a>
+<a class="cust-book cust-book--profound" href="https://github.com/cooper-square-technologies/profound-typescript-sdk" target="_blank" rel="noopener noreferrer" data-book="profound" style="--seat:1" aria-label="Profound: Scalar SDKs, TypeScript SDK on GitHub"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#000000"/><text class="profound-title" x="98.38" y="59.56" text-anchor="middle">PROFOUND</text><text class="profound-small" x="99.61" y="93.21" text-anchor="middle">TypeScript, Python, Rust</text><text class="profound-series" transform="translate(10.34 292.5) rotate(-90)">SCALAR SDKS</text><defs><g id="cust-profound-pyramid"><g stroke="none"><path d="M-9.88-9.88H9.88L0 0z" fill="#edf2f5"/><path d="M9.88-9.88V9.88L0 0z" fill="#edf2f5"/><path d="M-9.88-9.88V9.88L0 0z" fill="#505050"/><path d="M-9.88 9.88H9.88L0 0z" fill="#000000"/></g><path d="M-9.88-9.88H9.88V9.88H-9.88zL9.88 9.88M9.88-9.88L-9.88 9.88" fill="none" vector-effect="non-scaling-stroke"/></g><path id="cust-profound-square" d="M-9.88-9.88H9.88V9.88H-9.88z" fill="#376cff" vector-effect="non-scaling-stroke"/><path id="cust-profound-grid" d="M17.73 128.5h19.77v19.77h-19.77zM41.73 128.5h19.77v19.77h-19.77zM65.72 128.5h19.77v19.77h-19.77zM89.72 128.5h19.77v19.77h-19.77zM113.72 128.5h19.77v19.77h-19.77zM137.73 128.5h19.77v19.77h-19.77zM161.73 128.5h19.77v19.77h-19.77zM17.73 152.5h19.77v19.77h-19.77zM41.73 152.5h19.77v19.77h-19.77zM65.72 152.5h19.77v19.77h-19.77zM89.72 152.5h19.77v19.77h-19.77zM113.72 152.5h19.77v19.77h-19.77zM137.73 152.5h19.77v19.77h-19.77zM161.73 152.5h19.77v19.77h-19.77zM17.73 176.5h19.77v19.77h-19.77zM41.73 176.5h19.77v19.77h-19.77zM65.72 176.5h19.77v19.77h-19.77zM89.72 176.5h19.77v19.77h-19.77zM113.72 176.5h19.77v19.77h-19.77zM137.73 176.5h19.77v19.77h-19.77zM161.73 176.5h19.77v19.77h-19.77zM17.73 200.5h19.77v19.77h-19.77zM41.73 200.5h19.77v19.77h-19.77zM65.72 200.5h19.77v19.77h-19.77zM89.72 200.5h19.77v19.77h-19.77zM113.72 200.5h19.77v19.77h-19.77zM137.73 200.5h19.77v19.77h-19.77zM161.73 200.5h19.77v19.77h-19.77zM17.73 224.5h19.77v19.77h-19.77zM41.73 224.5h19.77v19.77h-19.77zM65.72 224.5h19.77v19.77h-19.77zM89.72 224.5h19.77v19.77h-19.77zM113.72 224.5h19.77v19.77h-19.77zM137.73 224.5h19.77v19.77h-19.77zM161.73 224.5h19.77v19.77h-19.77zM17.73 248.5h19.77v19.77h-19.77zM41.73 248.5h19.77v19.77h-19.77zM65.72 248.5h19.77v19.77h-19.77zM89.72 248.5h19.77v19.77h-19.77zM113.72 248.5h19.77v19.77h-19.77zM137.73 248.5h19.77v19.77h-19.77zM161.73 248.5h19.77v19.77h-19.77zM17.73 272.5h19.77v19.77h-19.77zM41.73 272.5h19.77v19.77h-19.77zM65.72 272.5h19.77v19.77h-19.77zM89.72 272.5h19.77v19.77h-19.77zM113.72 272.5h19.77v19.77h-19.77zM137.73 272.5h19.77v19.77h-19.77zM161.73 272.5h19.77v19.77h-19.77z" vector-effect="non-scaling-stroke"/><clipPath id="cust-profound-inside"><use href="#cust-profound-grid"/></clipPath></defs><g class="profound-studs" stroke="#000000"><use href="#cust-profound-grid" fill="#376cff" stroke="none"/><g clip-path="url(#cust-profound-inside)"><g class="profound-ring3"><g transform="translate(27.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(27.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(171.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g></g><g class="profound-ring2"><g transform="translate(51.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(51.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(147.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g></g><g class="profound-ring1"><g transform="translate(75.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(75.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(99.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g><g transform="translate(123.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g></g><g class="profound-ring0"><g transform="translate(99.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid"/><use class="profound-square" href="#cust-profound-square"/></g></g></g><use href="#cust-profound-grid" fill="none"/></g></svg></span></a>
+<a class="cust-book cust-book--later" href="https://docs.reporting.api.later.com/" target="_blank" rel="noopener noreferrer" data-book="later" style="--seat:2" aria-label="Later: Scalar Docs, docs.reporting.api.later.com"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f8f2ea"/><defs><clipPath id="cust-later-0"><path d="M16.9 58h.7l39.4 19.5l9.9-5.1h.7V319H16.9z"/></clipPath><clipPath id="cust-later-1"><path d="M63.5 63h1.9l5.6-2.8l10.9 4.4l4.9-2.5h.7V319H63.5z"/></clipPath><clipPath id="cust-later-2"><path d="M34.2 49.1h.8l34.5 21.9l4.8-2.4h.8V319H34.2z"/></clipPath><clipPath id="cust-later-3"><path d="M43.4 50.2h1.9l21.8 8.4h1.9V319H43.4z"/></clipPath><clipPath id="cust-later-4"><path d="M58.4 39.9h1.9l3.7-1.9h.7V319H58.4z"/></clipPath><clipPath id="cust-later-5"><path d="M46.7 42.6h.7l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8h.7V319H46.7z"/></clipPath><clipPath id="cust-later-6"><path d="M87.7 42h1.9l5.6-2.9h.7V319H87.7z"/></clipPath><clipPath id="cust-later-7"><path d="M70.6 33.6h1.9l7.3-3.8h.7V319H70.6z"/></clipPath><clipPath id="cust-later-8"><path d="M62.7 34.4h.7l39.4 19.4l12.6-6.5h.7V319H62.7z"/></clipPath><clipPath id="cust-later-9"><path d="M104 33.9h1.9l2.7-1.4l21.3 7.4l5.2-2.7h.7V319H104z"/></clipPath><clipPath id="cust-later-a"><path d="M78.6 26.2h.7l39.4 19.5l5.4-2.8h.7V319H78.6z"/></clipPath><clipPath id="cust-later-b"><path d="M86.5 25.2h1.9l3.1-1.6c2.7-1.5 13.2 2.4 13.2 5.9V319H86.5z"/></clipPath><clipPath id="cust-later-c"><path d="M-8.7 121.2h.7l4 1.9l20.6-10.6l2.4 1.1h1.9V319H-8.7z"/></clipPath><clipPath id="cust-later-d"><path d="M.2 125.4h.9l4.1 1.9l17.9-12.4l10.5-2.4l5.9-3l5.1-5.7h1.5V319H.2z"/></clipPath><clipPath id="cust-later-e"><path d="M18.9 110.3h1.9l15.6-8.1l2 1V319H18.9z"/></clipPath><clipPath id="cust-later-f"><path d="M6.9 128.4h.7l10 4.6l4.4-2.3h.7V319H6.9z"/></clipPath><clipPath id="cust-later-g"><path d="M14.1 127.9h1.9l16.3-8.4l4.6 2.1l4.2-2.2h.7V319H14.1z"/></clipPath><clipPath id="cust-later-h"><path d="M34.6 117.3h1.9l15-7.8l6 2.8l4.4-2.3h.7V319H34.6z"/></clipPath><clipPath id="cust-later-i"><path d="M19.4 134.2h.7l4.3 2l18.8-9.8l21.1-2.5l2.7-1.4l5.8-4.6l.4-1.3h1.5V319H19.4z"/></clipPath><clipPath id="cust-later-j"><path d="M45.8 124.1h1.9l16.6-8.6c.8.7 1.1 1.4 1.1 2V319H45.8z"/></clipPath><clipPath id="cust-later-k"><path d="M41.2 144.3h.6l1.6.7l9.2-.4l9.5-3.5l14.9-7.8l7.6-4.8l4.8-4.6v-.5h1.5V319H41.2z"/></clipPath><clipPath id="cust-later-l"><path d="M46.8 141.5c0-1.6 4.8-4.6 5.6-5l17.2-8.9l5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c2.3-.5 3.2 0 3.2.7V319H46.8z"/></clipPath><clipPath id="cust-later-m"><path d="M51.2 148.9h.7l4.1 1.9l20.5-10.6l2.5 1.2h1.9V319H51.2z"/></clipPath><clipPath id="cust-later-n"><path d="M60.2 153.1h.8l4.1 2l17.9-12.5l10.5-2.3l5.9-3.1l5.2-5.7h1.5V319H60.2z"/></clipPath><clipPath id="cust-later-o"><path d="M78.8 138.1h1.9l15.6-8.1l2.1.9V319H78.8z"/></clipPath><clipPath id="cust-later-p"><path d="M69.1 157.2h.7l4 1.9l40-20.7l3.1 1.4l4.3-2.3h.7V319H69.1z"/></clipPath><clipPath id="cust-later-q"><path d="M106.1 135.1h.7l3 1.4h1.9V319H106.1z"/></clipPath><clipPath id="cust-later-r"><path d="M78.7 161.7h.7l4 1.8l44.3-23h.7V319H78.7z"/></clipPath><clipPath id="cust-later-s"><path d="M85.7 164.9h.7l3.9 1.8l23.9-12.4h1.9V319H85.7z"/></clipPath><clipPath id="cust-later-t"><path d="M94.1 168.9h.9l4.1 1.9l44.4-23h.7V319H94.1z"/></clipPath><clipPath id="cust-later-u"><path d="M113.8 158.4h1.9l19.2-14.6h.9V319H113.8z"/></clipPath><clipPath id="cust-later-v"><path d="M112.9 177.6h1l2 1l20.4-10.7h.7V319H112.9z"/></clipPath><clipPath id="cust-later-w"><path d="M126.7 167.2h.7l1.7.8h1.9V319H126.7z"/></clipPath><clipPath id="cust-later-x"><path d="M112.6 172.4c0-1.3 3.9-3.9 5.4-4.7l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6h1.9V319H112.6z"/></clipPath><clipPath id="cust-later-y"><path d="M142.1 160.8h.8l3.9 1.8l6-3.6l4.3-3.9l.1-.6h1.5V319H142.1z"/></clipPath><clipPath id="cust-later-z"><path d="M105.1 173.3h1.5l1 1.4l1.4.7l7.2.2h1.9V319H105.1z"/></clipPath><clipPath id="cust-later-10"><path d="M122.6 182h.7l3.4 1.6l12.1-5.4l5 2.3h1.9V319H122.6z"/></clipPath><clipPath id="cust-later-11"><path d="M132.5 186.6h.8l3.7 1.8l41.2-24.5h.7V319H132.5z"/></clipPath><clipPath id="cust-later-12"><path d="M141.3 176.3h1.9l26.1-11.4h1.9V319H141.3z"/></clipPath><clipPath id="cust-later-13"><path d="M138.7 189.5h.7l4.3 2l18.9-9.8l21.1-2.5l2.7-1.4l5.8-4.6l.3-1.4h1.5V319H138.7z"/></clipPath><clipPath id="cust-later-14"><path d="M165.1 179.4h1.9l16.6-8.6c.8.7 1.2 1.3 1.2 2V319H165.1z"/></clipPath><clipPath id="cust-later-15"><path d="M154.2 196.6h.6l4 1.9l44.4-23h.7V319H154.2z"/></clipPath></defs><g fill="#fe3f00" stroke="#fe3f00" stroke-width="3" stroke-linejoin="bevel"><g class="later-red"><g class="later-a0"><g clip-path="url(#cust-later-0)"><path d="M17.6 114.6l39.4 19.5l9.9-5.1V56H17.6z"/></g></g><g class="later-a1"><g clip-path="url(#cust-later-1)"><path d="M65.4 119.6l5.6-2.8l10.9 4.4l4.9-2.5V58.2H65.4z"/></g><g clip-path="url(#cust-later-2)"><path d="M35 105.7l34.5 21.9l4.8-2.4V47.1H35z"/></g><g clip-path="url(#cust-later-3)"><path d="M45.3 106.8l21.8 8.4V48.2H45.3z"/></g></g><g class="later-a2"><g clip-path="url(#cust-later-4)"><path d="M60.3 96.5l3.7-1.9V36H60.3z"/></g><g clip-path="url(#cust-later-5)"><path d="M47.4 99.2l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8V40.6H47.4z"/></g></g><g class="later-a3"><g clip-path="url(#cust-later-6)"><path d="M89.6 98.6l5.6-2.9V37.1H89.6z"/></g><g clip-path="url(#cust-later-7)"><path d="M72.5 90.2l7.3-3.8V27.8H72.5z"/></g><g clip-path="url(#cust-later-8)"><path d="M63.4 91l39.4 19.4l12.6-6.5V32.4H63.4z"/></g></g><g class="later-a4"><g clip-path="url(#cust-later-9)"><path d="M105.9 90.5l2.7-1.4l21.3 7.4l5.2-2.7V30.5H105.9z"/></g><g clip-path="url(#cust-later-a)"><path d="M79.3 82.8l39.4 19.5l5.4-2.8V24.2H79.3z"/></g><g clip-path="url(#cust-later-b)"><path d="M88.4 81.8l3.1-1.6c2.7-1.5 13.2 2.4 13.2 5.9V21.6H88.4z"/></g></g></g><use href="#cust-later-top"/></g><g id="cust-later-top" fill="#f8f2ea"><path d="M57 77.5l9.9-5.1l-3.7-1.9l-4.1 2.1l-35.7-17.6l-5.8 3z"/><path d="M43.4 44.7l-8.4 4.4l34.5 21.9l4.8-2.4l-8.9-5.6l5.6-2.8l10.9 4.4l4.9-2.5zM67.1 58.6l-4.7 2.5l-17.1-10.9z"/><path d="M60.3 39.9l3.7-1.9l-3.9-1.9l-12.7 6.5l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8z"/><path d="M102.8 53.8l12.6-6.5l-3.9-1.9l-7.4 3.8l-14.5-7.2l5.6-2.9l-3.7-1.8l-5.6 2.9l-13.4-6.6l7.3-3.8l-3.8-1.9l-12.6 6.5z"/><path d="M118.7 45.7l5.4-2.8l-18.2-9l2.7-1.4l21.3 7.4l5.2-2.7l-22.1-7c-.1-2.1-.1-4.1-2.4-5.2l-5.2-2.6c-5-2.4-14.3-2.3-19.1.2l-7 3.6zM88.4 25.2l3.1-1.6c3.4-1.8 19.1 4.7 10.9 8.5z"/></g><g fill="#5124c1" stroke="#5124c1" stroke-width="3" stroke-linejoin="bevel"><g class="later-navy"><g class="later-b0"><g clip-path="url(#cust-later-c)"><path d="M-8 222.5l4 1.9l20.6-10.6l2.4 1.1V110.5H-8z"/></g><g clip-path="url(#cust-later-d)"><path d="M1.1 226.7l4.1 1.9l17.9-12.4c3.5-.5 7.7-.9 10.5-2.4l5.9-3c3.4-1.8 5.1-3.9 5.1-5.7V101.8H1.1z"/></g><g clip-path="url(#cust-later-e)"><path d="M20.8 211.6l15.6-8.1l2 1V100.2H20.8z"/></g></g><g class="later-b1"><g clip-path="url(#cust-later-f)"><path d="M7.6 229.7l10 4.6l4.4-2.3V126.4H7.6z"/></g><g clip-path="url(#cust-later-g)"><path d="M16 229.2l16.3-8.4l4.6 2.1l4.2-2.2V117.4H16z"/></g><g clip-path="url(#cust-later-h)"><path d="M36.5 218.6l15-7.8l6 2.8l4.4-2.3V107.5H36.5z"/></g></g><g class="later-b2"><g clip-path="url(#cust-later-i)"><path d="M20.1 235.5l4.3 2l18.8-9.8c5.5 2.6 14 1.2 21.1-2.5l2.7-1.4c2.3-1.2 5.2-3.4 5.8-4.6c.3-.5.4-.9.4-1.3V114.6H20.1z"/></g><g clip-path="url(#cust-later-j)"><path d="M47.7 225.4l16.6-8.6c.8.7 1.1 1.4 1.1 2V113.5H47.7z"/></g></g><g class="later-b3"><g clip-path="url(#cust-later-k)"><path d="M41.8 245.6l1.6.7c2.3 1.1 5.6.6 9.2-.4c1.8-.6 8.2-2.9 9.5-3.5l14.9-7.8c1.5-.7 6.2-3.8 7.6-4.8c2.3-1.6 4.5-3.4 4.8-4.6c0-.2 0-.4 0-.5V121.4H41.8z"/></g><g clip-path="url(#cust-later-l)"><path d="M46.8 242.8c0-1.6 4.8-4.6 5.6-5l17.2-8.9c.8-.4 4.1-1.7 5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c2.3-.5 3.2 0 3.2.7V121.5H46.8z"/></g></g><g class="later-b4"><g clip-path="url(#cust-later-m)"><path d="M51.9 250.2l4.1 1.9l20.5-10.6l2.5 1.2V138.2H51.9z"/></g><g clip-path="url(#cust-later-n)"><path d="M61 254.4l4.1 2l17.9-12.5c3.5-.4 7.7-.9 10.5-2.3l5.9-3.1c3.4-1.7 5.2-3.9 5.2-5.7V129.5H61z"/></g><g clip-path="url(#cust-later-o)"><path d="M80.7 239.4l15.6-8.1l2.1.9V128H80.7z"/></g></g><g class="later-b5"><g clip-path="url(#cust-later-p)"><path d="M69.8 258.5l4 1.9l40-20.7l3.1 1.4l4.3-2.3V135.5H69.8z"/></g><g clip-path="url(#cust-later-q)"><path d="M106.8 236.4l3 1.4V133.1H106.8z"/></g></g><g class="later-b6"><g clip-path="url(#cust-later-r)"><path d="M79.4 263l4 1.8l44.3-23V138.5H79.4z"/></g></g><g class="later-b7"><g clip-path="url(#cust-later-s)"><path d="M86.4 266.2l3.9 1.8l23.9-12.4V152.3H86.4z"/></g><g clip-path="url(#cust-later-t)"><path d="M95 270.2l4.1 1.9l44.4-23V145.8H95z"/></g><g clip-path="url(#cust-later-u)"><path d="M115.7 259.7l19.2-14.6V141.8H115.7z"/></g></g><g class="later-b8"><g clip-path="url(#cust-later-v)"><path d="M113.9 278.9l2 1l20.4-10.7V165.9H113.9z"/></g><g clip-path="url(#cust-later-w)"><path d="M127.4 268.5l1.7.8V165.2H127.4z"/></g><g clip-path="url(#cust-later-x)"><path d="M112.6 273.7c0-1.3 3.9-3.9 5.4-4.7l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6V152.6H112.6z"/></g><g clip-path="url(#cust-later-y)"><path d="M142.9 262.1l3.9 1.8c1.8-1 4.3-2.4 6-3.6c1.5-1 3.9-3.1 4.3-3.9c.1-.2.1-.4.1-.6V152.5H142.9z"/></g><g clip-path="url(#cust-later-z)"><path d="M106.6 274.6c0 .6.3 1.1 1 1.4l1.4.7c1.1.5 3.5.6 7.2.2V171.3H106.6z"/></g></g><g class="later-b9"><g clip-path="url(#cust-later-10)"><path d="M123.3 283.3l3.4 1.6l12.1-5.4l5 2.3V176.2H123.3z"/></g><g clip-path="url(#cust-later-11)"><path d="M133.3 287.9l3.7 1.8l41.2-24.5V161.9H133.3z"/></g><g clip-path="url(#cust-later-12)"><path d="M143.2 277.6l26.1-11.4V162.9H143.2z"/></g></g><g class="later-b10"><g clip-path="url(#cust-later-13)"><path d="M139.4 290.8l4.3 2l18.9-9.8c5.4 2.6 14 1.1 21.1-2.5l2.7-1.4c2.2-1.2 5.1-3.4 5.8-4.6c.2-.5.3-1 .3-1.4V169.8H139.4z"/></g><g clip-path="url(#cust-later-14)"><path d="M167 280.7l16.6-8.6c.8.7 1.2 1.3 1.2 2V168.8H167z"/></g></g><g class="later-b11"><g clip-path="url(#cust-later-15)"><path d="M154.8 297.9l4 1.9l44.4-23V173.5H154.8z"/></g></g></g><use href="#cust-later-low"/></g><g id="cust-later-low" fill="#f8f2ea"><path d="M-8 121.2l4 1.9l20.6-10.6l2.4 1.1l-17.9 11.8l4.1 1.9l17.9-12.4c3.5-.5 7.7-.9 10.5-2.4l5.9-3c5.4-2.8 6.7-6.7 3.1-8.4l-6.2-2.9zM36.4 102.2l2 1c3.7 1.7-11.6 10.5-17.6 7.1z"/><path d="M7.6 128.4l10 4.6l4.4-2.3l-6-2.8l16.3-8.4l4.6 2.1l4.2-2.2l-4.6-2.1l15-7.8l6 2.8l4.4-2.3l-9.9-4.6z"/><path d="M20.1 134.2l4.3 2l18.8-9.8c5.5 2.6 14 1.2 21.1-2.5l2.7-1.4c2.3-1.2 5.2-3.4 5.8-4.6c.8-1.5.4-2.6-1.5-3.5l-6.9-3.2zM64.3 115.5c3.2 2.6-.8 5-4.4 6.9c-3.5 1.8-7.5 3.6-12.2 1.7z"/><path d="M77 133.3c1.5-.7 6.2-3.8 7.6-4.8c2.3-1.6 4.5-3.4 4.8-4.6c.3-1.4-.7-2.7-2.6-3.4c-2.4-.9-5.9-.3-9.3.6c-3.4 1-6.5 2.3-9.5 3.6c-3.3 1.4-5.6 2.5-8.7 4.1l-3.6 1.9c-3.7 1.9-8.7 5-11.5 7.2c-2.8 2.2-5 5.2-2.4 6.4l1.6.7c2.3 1.1 5.6.6 9.2-.4c1.8-.6 8.2-2.9 9.5-3.5zM57.5 139.3c-1.9 1-7.2 3.5-9.8 2.9c-3.4-.7 3.7-5.2 4.7-5.7l17.2-8.9c.8-.4 4.1-1.7 5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c4-.9 3.6 1.1 2.1 2.4c-.9.8-3 2.1-4.1 2.7z"/><path d="M51.9 148.9l4.1 1.9l20.5-10.6l2.5 1.2l-18 11.7l4.1 2l17.9-12.5c3.5-.4 7.7-.9 10.5-2.3l5.9-3.1c5.5-2.8 6.7-6.7 3.2-8.3l-6.3-2.9zM96.3 130l2.1.9c3.6 1.7-11.7 10.6-17.7 7.2z"/><path d="M113.8 138.4l3.1 1.4l4.3-2.3l-10-4.6l-4.4 2.2l3 1.4l-40 20.7l4 1.9z"/><path d="M127.7 140.5l-4-1.8l-44.3 23l4 1.8z"/><path d="M86.4 164.9l3.9 1.8l23.9-12.4l-19.2 14.6l4.1 1.9l44.4-23l-3.9-1.8l-23.9 12.4l19.2-14.6l-4.1-1.9z"/><path d="M136.3 167.9l-5.5-2.5l-3.4 1.8l1.7.8c-4.2 1.8-8.9 4.1-12.4 4.8c-8.9 1.6-.9-4 1.3-5.1l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6c-2.1 2.9-6.4 4.9-8.6 6.2l3.9 1.8c1.8-1 4.3-2.4 6-3.6c1.5-1 3.9-3.1 4.3-3.9c.4-.9-.2-2-1.1-2.7c-1.2-.9-3.3-1.3-6-1.1c-2.8.2-5.6.9-8.4 1.7c-2.9.9-4.8 1.7-7.5 2.8c-2.3 1-4.8 2-6.9 3.1l-7.8 4.1c-3.3 1.6-7.6 4.3-10 6.3c-2.3 1.9-4 4.4-1.8 5.4l1.4.7c1.1.5 3.5.6 7.2.2l-2.3 2l2 1z"/><path d="M123.3 182l3.4 1.6l12.1-5.4l5 2.3l-10.5 6.1l3.7 1.8l41.2-24.5l-6.6-3zM169.3 164.9l-21.9 13.4l-4.2-2z"/><path d="M139.4 189.5l4.3 2l18.9-9.8c5.4 2.6 14 1.1 21.1-2.5l2.7-1.4c2.2-1.2 5.1-3.4 5.8-4.6c.7-1.6.3-2.7-1.5-3.5l-6.9-3.2zM183.6 170.8c3.2 2.6-.7 4.9-4.4 6.8c-3.5 1.8-7.4 3.6-12.2 1.8z"/><path d="M203.2 175.5l-4-1.9l-44.4 23l4 1.9z"/></g><text class="later-line" x="13.88" y="283.34">docs.reporting.api.later.com</text><text class="later-line" x="13.88" y="289.63">Scalar Docs</text></svg></span></a>
+<a class="cust-book cust-book--warp" href="/customers/warp" data-book="warp" style="--seat:3" aria-label="Warp: Scalar SDKs, Read the story"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#ff3d00"/><text class="warp-title" x="8.32 56.42 95.77 134.65" y="77.57">WARP</text><text class="warp-line" x="8.32" y="91.88">Go, TypeScript, Python, CLI</text><text class="warp-list" x="8.52" y="103.95">SCALAR SDKS</text><rect x="5.97" y="113.53" width="188.22" height="188.37" fill="none" stroke="#fbf6f4" stroke-width="1.5"/><defs><clipPath id="cust-warp-box"><rect x="12" y="119.8" width="176.5" height="176.5"/></clipPath><clipPath id="cust-warp-cut"><rect x="-400" y="128.22" width="1000" height="200"/></clipPath><g id="cust-warp-strip" stroke-width="121.8"><path d="M0 -13.66V477.1" stroke="#ff3d00" stroke-dasharray="9.3 1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55"/><path d="M0 -4.36V477.1" stroke="#d24000" stroke-dasharray="1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55 9.3"/></g></defs><g clip-path="url(#cust-warp-box)"><rect x="12" y="119.8" width="176.5" height="176.5" fill="#d24000"/><path class="warp-down" d="M100.28 -120.03V296.15" stroke="#ff3d00" stroke-width="170.1" stroke-dasharray="9.3 1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55"/><g class="warp-slide"><path d="M99.95 125.64h121.8M-143.65 125.64h121.8" stroke="#d24000" stroke-width="7.17"/><g clip-path="url(#cust-warp-cut)"><g class="warp-up"><use href="#cust-warp-strip" x="160.85"/><use href="#cust-warp-strip" x="-82.75"/></g></g></g></g><path fill="#d24000" fill-rule="evenodd" d="M8.82 116.3H190.95V298.57H8.82zM16.23 208.1a84.05 84.05 0 1 0 168.1 0a84.05 84.05 0 1 0 -168.1 0z"/></svg></span></a>
+<a class="cust-book cust-book--dedalus" href="https://github.com/dedalus-labs/dedalus-typescript" target="_blank" rel="noopener noreferrer" data-book="dedalus" style="--seat:4" aria-label="Dedalus Labs: Scalar SDKs, TypeScript SDK on GitHub"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f5f5f5"/><rect x="7.25" y="7" width="188" height="297.38" fill="#d2beff"/><path class="dedalus-line" d="M22.44 143.25L22.44 269.63L179.31 269.63L179.31 150.88L52.81 150.88L52.81 240L149.13 240L149.13 180.81L83.25 180.81L83.25 210.31L126.5 210.31" fill="none" stroke="#3b2e7e" stroke-width="15.3" stroke-linejoin="miter" stroke-linecap="butt" stroke-dasharray="911.76 911.76"/><text class="dedalus-second" x="187.5" y="27.5" text-anchor="end">TypeScript, Python, Go</text><text class="dedalus-name" x="186.82" y="69.5" text-anchor="end">Dedalus</text><text class="dedalus-name" x="186.82" y="104.46" text-anchor="end">Labs</text><text class="dedalus-series" x="187.25" y="296.38" text-anchor="end">Scalar SDKs</text></svg></span></a>
+<a class="cust-book cust-book--partech" href="/customers/partech" data-book="partech" style="--seat:5" aria-label="PAR: Scalar Docs, Read the story"><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#2f3452"/><text class="partech-name" x="7.46" y="44.52" textLength="89.65" lengthAdjust="spacingAndGlyphs">PAR</text><text class="partech-line" x="138.84" y="13" textLength="48" lengthAdjust="spacingAndGlyphs">developers.</text><text class="partech-line" x="138.7" y="23.38" textLength="52.28" lengthAdjust="spacingAndGlyphs">partech.com</text><text class="partech-line" x="138.96" y="33.75" textLength="49.56" lengthAdjust="spacingAndGlyphs">Scalar Docs</text><defs><g id="cust-partech-strip"><path fill="#6864d1" d="M0 0h227.32v204h-227.32z"/><path fill="#ff5719" d="M14.21 0h213.11v204h-213.11z"/><path fill="#f8931c" d="M28.42 0h198.91v204h-198.91z"/><path fill="#ffbc7d" d="M42.62 0h184.7v204h-184.7z"/><path fill="#ffffff" d="M56.83 0h170.49v204h-170.49z"/><path fill="#d1d9ff" d="M71.04 0h156.28v204h-156.28z"/><path fill="#8c9fff" d="M85.25 0h142.08v204h-142.08z"/><path fill="#6864d1" d="M99.45 0h127.87v204h-127.87z"/><path fill="#ff5719" d="M113.66 0h113.66v204h-113.66z"/><path fill="#f8931c" d="M127.87 0h99.45v204h-99.45z"/><path fill="#ffbc7d" d="M142.08 0h85.25v204h-85.25z"/><path fill="#ffffff" d="M156.28 0h71.04v204h-71.04z"/><path fill="#d1d9ff" d="M170.49 0h56.83v204h-56.83z"/><path fill="#8c9fff" d="M184.7 0h42.62v204h-42.62z"/><path fill="#6864d1" d="M198.91 0h28.42v204h-28.42z"/><path fill="#ff5719" d="M213.11 0h14.21v204h-14.21z"/></g><clipPath id="cust-partech-l"><path d="M0 167.05L81.35 248.4L20.92 248.4L20.42 247.9L0 247.9z"/></clipPath><clipPath id="cust-partech-r"><path d="M200 156.75L200 227.95L128.3 156.25L189 156.25L189.5 156.75z"/></clipPath><clipPath id="cust-partech-z"><path d="M-0.5 167.25L69.75 97L210.38 237.63L140.13 307.88z"/></clipPath><clipPath id="cust-partech-b"><path d="M119.8 86.65L49.69 156.75L189.9 156.75z"/></clipPath><clipPath id="cust-partech-d"><path d="M20.02 247.9L161.35 247.9L90.69 318.56z"/></clipPath></defs><g clip-path="url(#cust-partech-l)"><g transform="translate(-128.25 154.75) scale(1.003 1)"><g class="partech-run"><use href="#cust-partech-strip"/></g></g></g><g clip-path="url(#cust-partech-r)"><g transform="translate(15.85 154.75) scale(1.003 1)"><g class="partech-run"><use href="#cust-partech-strip"/></g></g></g><g clip-path="url(#cust-partech-z)"><g transform="rotate(-45) translate(-231.68 115.91)"><g class="partech-run"><use href="#cust-partech-strip"/></g></g></g><g clip-path="url(#cust-partech-b)"><g transform="rotate(-45) translate(-189.06 143.97)"><g class="partech-run"><use href="#cust-partech-strip"/></g></g></g><g clip-path="url(#cust-partech-d)"><g transform="rotate(-45) translate(-274.3 187.45)"><g class="partech-run"><use href="#cust-partech-strip"/></g></g></g></svg></span></a>
+</div>
+<canvas class="cust-glass" aria-hidden="true"></canvas>
+</div>
 </div>
 
-<template id="lp-icon-later"><svg xmlns="http://www.w3.org/2000/svg" viewBox="16 186 498 102"><path fill="#F7F2EA" d="M277.389 208.005h12.407l7.596 8.94c.519-.381 11.631-10.106 40.005-10.106 38.266 0 49.003 20.224 49.203 20.448v-19.282h39.161l2.801 3.292c5.719-2.961 12.566-4.458 20.498-4.458 8.978 0 15.398 1.241 20.485 2.463l3.837.916v-.006l43.8 49.878v33.527l-6.173-1.477c-6.319-1.515-11.395-2.189-16.444-2.189-8.933 0-18.092.898-24.993 7.114v40.589H430.41l-8.821-9.463c-9.137 6.951-22.032 9.463-41.596 9.463-19.565 0-24.733-1.645-39.75-6.975-.197-.071-6.55-3.03-6.638-3.111v8.734c-5.205.742-20.084 1.147-30.151 1.352-8.753.188-23.613-1.303-30.708-3.865-6.394-2.306-15.704-6.127-15.804-6.221v10.086h-70.72c-13.752 0-24.132-3.185-30.183-9.213-.15-.138-.932-.917-.957-.942v10.155H60.1177l-43.8032-49.878v-91.41H57.909l50.179 56.599.382-.754c2.24-4.327 6.281-8.553 13.295-11.72l-11.862-24.762 5.512-1.714c15.172-4.726 31.277-7.325 45.342-7.325 36.261 0 45.36 16.642 45.424 16.719v-15.41h14.697V197.42l39.161-9.376zm-116.388 3.965c-13.483-.05-29.275 2.562-43.847 7.094l9.473 19.775c15.879-4.844 26.979-5.137 33.767-5.287 7.189-.155 17.794 1.627 18.583 6.272-8.841-.879-15.561-2.076-24.483-1.385-21.191 1.64-43.296 6.684-43.296 24.831 0 15.124 14.578 20.822 31.214 20.822 12.633 0 25.265-1.746 36.565-9.657v8.491h29.15v-34.549c-.244-26.638-18.771-36.307-47.132-36.413zm64.876-10.623v11.633H211.18v23.265h14.697v25.947c0 15.123 11.175 21.756 33.767 21.756 9.598 0 18.22-.579 25.146-1.745v-22.686c-8.377 1.166-12.025 1.166-18.582 1.166-8.503 0-11.174-3.373-11.174-10.006v-14.426l-.007-.006h29.757V212.98h-29.757v-18.615zm111.52 10.473c-29.763 0-49.56 10.237-49.56 36.064 0 25.828 18.345 36.064 48.346 36.064s45.674-8.84 49.316-27.336h-28.544v-.006c-5.95 4.538-10.204 5.236-20.772 5.236-8.015 0-16.155-1.864-18.582-9.307h69.111c0-30.478-19.552-40.715-49.315-40.715M21.3198 201.353v81.435h84.9542v-25.59H52.9037v-55.845zM449.06 211.82c-11.9 0-21.86 3.61-28.299 12.799v-11.633h-29.15v69.797h29.15v-37.691c8.379-8.84 19.678-10.006 30.003-10.006 5.342 0 10.811.698 17.611 2.325v-23.265c-4.86-1.16-10.81-2.326-19.315-2.326m-287.121 42.342c6.889 0 12.514.355 17.044 1.072v5.636c-7.64 2.537-17.356 4.326-26.422 4.326-8.172 0-11.925-.642-11.925-4.875 0-4.875 6.432-6.159 21.303-6.159m175.339-22.567c7.771 0 15.06.698 18.338 6.982H318.94c3.278-6.284 10.567-6.982 18.338-6.982"/></svg></template>
-<template id="lp-icon-partech"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 849 400" fill="#fff"><path d="M0 0h159.389c4.052.78388 10.696 1.17881 14.993 1.56048 6.193.55 11.344 1.26442 17.446 2.23414 36.151 5.74573 65.025 21.15868 85.874 51.80748 21.925 32.2292 27.819 75.1309 20.326 112.9269-.119.599-.248 1.197-.387 1.793 8.977-14.231 21.131-30.832 30.832-44.811l57.154-82.3359 20.072-28.9165c2.68-3.862 7.685-10.56485 9.834-14.2586h98.075l.008 265.93.004 88.803c0 14.916-.211 30.387.021 45.267h-98.108c-.456-18.199-.091-39.332-.012-57.617-14.414-.475-31.122-.062-45.714-.061l-88.96.013c-3.259 5.439-9.358 13.586-13.216 19.137L240.901 400H137.938c6.622-10.112 14.259-20.695 21.18-30.667l39.118-56.364 26.582-38.335c4.605-6.637 10.489-15.629 15.432-21.789-22.376 13.596-53.13 19.92-78.91 21.347-9.786.542-20.596.356-30.469.362-10.997.042-21.995.022-32.9918-.06L97.9372 400H0zm190.206 171.326c9.606-9.09 12.384-19.505 12.842-32.251 1.435-39.8439-28.839-48.8901-62.635-49.177-13.222-.1123-29.238.4295-42.5123-.0994l-.0128 95.1884c10.2371-.116 20.4751-.145 30.7131-.086 20.112.008 45.517.618 61.605-13.575m148.463 89.682c15.406-.38 31.655-.112 47.12-.139 8.158-.014 22.063-.424 29.844.185-.473-9.364-.145-21.29-.145-30.803l.012-57.504c0-3.472.456-21.096-.261-23.223l-56.5 80.78-14.5 20.746c-1.367 1.954-5.559 7.595-6.306 9.307l.264.597zM525.265 0h159.071c8.047 1.88866 18.041 1.26011 26.701 3.38596 10.443 2.56177 20.641 3.97147 30.914 7.64794 25.441 9.2765 46.989 26.9025 61.117 50.0007 36.791 59.3584 26.311 148.3044-35.747 186.8314-15.206 9.442-26.009 11.566-42.396 16.097 9.448 11.93 18.999 25.153 28.165 37.38l50.799 67.789c7.445 9.937 15.541 21.226 23.206 30.868H716.481c-2.981-4.756-7.686-10.933-11.015-15.579l-20.645-28.836-61.639-86.197c.336 4.023.182 10.377.182 14.492l-.004 24.343c-.008 30.048-.555 61.863.046 91.777h-98.104c-.381-14.69-.045-30.901-.045-45.678v-88.273zm97.995 201.019c28.629-.316 63.97 4.512 86.7-15.389 11.561-11.043 15.748-23.307 16.374-39.271.556-14.165-3.561-28.088-13.365-38.56-11.603-12.3984-30.788-17.736-47.362-17.9333-13.933-.1658-28.243-.0133-42.272.0124l.013 72.4079c0 12.475.302 26.424-.088 38.733M823.853 0h5.928c8.225 2.30481 14.713 5.99834 17.656 14.6737 1.828 5.3898 1.323 12.0628-1.239 17.1378-2.587 5.1092-7.122 8.9578-12.586 10.6718-5.671 1.77-11.811 1.2149-17.071-1.5428-15.728-8.136-14.87-31.64525 1.185-38.80622C819.758 1.22719 821.731.64027 823.853 0m5.862 39.2714c9.667-1.5524 16.238-10.6531 14.667-20.3141-1.571-9.66093-10.683-16.21421-20.342-14.62781-9.634 1.58247-16.172 10.66711-14.605 20.30411 1.567 9.6369 10.642 16.1864 20.28 14.6378"/><path d="M819 33V10h8.833c1.81 0 3.328.307 4.555.9209 1.234.6139 2.166 1.4749 2.795 2.583.636 1.1006.954 2.3846.954 3.8521 0 1.4749-.322 2.7552-.966 3.8408-.636 1.0781-1.575 1.9129-2.818 2.5044-1.242.584-2.768.8759-4.577.8759h-6.292v-3.4589h5.717c1.058 0 1.924-.1423 2.599-.4268.675-.292 1.173-.715 1.495-1.269q.495-.8424.495-2.0664 0-1.22415-.495-2.0889c-.33-.584-.832-1.0257-1.507-1.3252-.674-.307-1.545-.4605-2.61-.4605h-3.911V33zm12.169-10.4219L837 33h-4.762l-5.727-10.4219z"/></svg></template>
+<div class="cust-trusted" data-md-exclude>
+  <div class="hl-logos" role="img" aria-label="Trusted by Thomson Reuters, Maersk, Tailscale, Supabase, Fly.io, Clerk, Bobcat, PAR Technology, Lufthansa, Zoom, Warp, Lithic, Dedalus Labs, Airwallex, Profound and Later">
+    <div class="hl-logo hl-logo-tr"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-tr.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-maersk"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-maersk.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-tailscale"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-tailscale.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-supabase"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-supabase.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-flyio"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-flyio.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-clerk"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-clerk.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-bobcat"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-bobcat.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-par"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-partech.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lufthansa"><scalar-icon class="hl-logo-mark" src="../../assets/logos/lufthansa.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-zoom"><scalar-icon class="hl-logo-mark" src="../../assets/logos/zoom.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-warp"><scalar-icon class="hl-logo-mark" src="../../assets/logos/warp.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-lithic"><scalar-icon class="hl-logo-mark" src="../../assets/remote/logo-lithic.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-dedalus"><scalar-icon class="hl-logo-mark" src="../../assets/logos/dedalus.svg"></scalar-icon><span class="hl-logo-name">Dedalus Labs</span></div>
+    <div class="hl-logo hl-logo-airwallex"><scalar-icon class="hl-logo-mark" src="../../assets/logos/airwallex.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-profound"><scalar-icon class="hl-logo-mark" src="../../assets/logos/profound.svg"></scalar-icon></div>
+    <div class="hl-logo hl-logo-later"><scalar-icon class="hl-logo-mark" src="../../assets/logos/later.svg"></scalar-icon></div>
+  </div>
+</div>
+
+Building on a great API is one of the best feelings in software: the docs are up to date, there's an SDK in your favourite language, and it all just works. The teams on this page give that feeling to the developers who build on them, and we're proud to help.
+
+We think every company deserves Stripe-level docs, SDKs, and MCP servers, whether it hosts video meetings, runs payroll, or builds excavators. We're fans of show-don't-tell, so the best intro to Scalar is the docs and SDKs below: open a few and see for yourself.
+
 <template id="lp-icon-claude"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"></path></svg></template>
 <template id="lp-icon-chatgpt"><svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg></template>
 <template id="lp-icon-cursor"><svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"></path></svg></template>
-<template id="lp-icon-bobcat"><svg xmlns="http://www.w3.org/2000/svg" fill="#fff" viewBox="0 0 35 35"><path d="M48.1 18.3h-1.3v-5.1c1.6 0 2.9 0 2.9 1.8s.1 3.3-1.6 3.3m-6.8 14.3h8.4c6 0 6-5.6 6-7.6s0-3.9-3-4.9c2.7-1.5 2.4-4.7 2.4-6.2s0-4.9-5.3-4.9h-8.5zm5.5-4.2v-6c2.2 0 3.2 0 3.2 2.8s-.8 3.2-3.2 3.2M63.1 17c1 0 1 1.3 1 1.7v8.7c0 .5 0 1.7-1 1.7S62 27.9 62 27.4v-8.9c0-.4 0-1.7 1.1-1.7m.1 16.3c6.1 0 6.1-5 6.1-5.5v-7.8c0-1.9 0-6.3-6.1-6.3s-6.3 4.4-6.3 5.5v8.5c0 .9 0 5.5 6.3 5.5zM113.399 14h1.1v-3.9h5.2V14h1.4v3.8h-1.4v9.4c0 1.9.3 1.7 1.4 1.8v3.6c-.5.3-2 .3-2.6.3-1.5 0-3.9-.4-3.9-3.9V17.7h-1.1v-3.8zM77.5 17.6c.8 0 .8 1.1.8 1.5v8.5c0 1.1-.3 1.6-.8 1.6s-1.3-.7-1.3-2.5v-6.8c0-.8.3-2.3 1.2-2.3m-6.3 15h5.1v-1.7c.3.7 1.5 2.2 3.6 2.2 3.8 0 3.8-3.8 3.8-6.1v-8.6c0-1 0-4.9-3.8-4.9S76.7 15 76.2 16V9.1H71v23.6zM97.8 21h-5.1v-2.4s0-1.5-1.1-1.5-1 1.4-1 2.5v7.5c0 1.2 0 2.4 1 2.4s1.1-1.1 1.1-2.4v-2.5h5.1c0 4 .5 8.5-6.2 8.5s-6.3-4.9-6.3-6.8V20c0-1.8 0-6.5 6.3-6.5s6.2 3.1 6.2 7.5m6.8 4.8c0-1.5 1.1-1.9 2.1-2.6v3.2c0 1.7-.1 2.4-1.2 2.4s-.9-.3-.9-1zm2.2 6.8h5.2V18.8c0-3.7-3.1-5.1-6.2-5.1s-6.2 1.3-6.2 5.1v1.3h5.2v-1.6c0-.7.2-1.4 1.1-1.4s1.1.6 1.1 1.4c0 3.5-7.3 2.9-7.3 7.8v2.8c0 2.4 1.4 3.8 3.6 3.8s3-1.1 3.6-2.4v2.2zM21.4 21.9s-1.2-2-.5-5.1c0 0 1.5.4 3 .3 2.7-.3 3.7-2.2 3.7-2.2s-.4-1.2-1.1-1.9c0 0 2.1-.6 4.5-4.1 2.1-2.9 2.4-5.7 2.4-5.7s-2.1 2.1-5 3.7c-3 1.6-4.5 1.8-5 2.4-.2.3-.7.7-.7.7S19 8.2 15.2 7.8c-2.8-.3-4.5 0-5.3.2 0 0 0-.6-.6-.8C7.8 6.7 3.1 5.3 1.5 0c0 0-.7 8.6 4.3 12.3 3.1 2.2 7.1 3.4 9.7 3.8.9.1 2.2.2 2.2.2-.3 1.1-.8 2.2-1.1 2.7s-.6.9-2.1.8-2.4-.2-3.1-1.1-1.1-2.5-1.7-3.2c-.4-.5-2-.6-4.6-2.7 0 0-1.9 1.9-3.1 3.6C.9 18 .1 20.1 0 20.3l3.4 3.2s2.2-.7 3.8-.9c1.3-.2 3.5-.3 3.5-.3s0 .4.3.9c.3.8.8 1.8 2.3 2.2 2.8.7 4.7-.5 5.3-1l.2-.2s-1.8-1-1.7-1.9c0-.6 1.1-.4 1.4-.7.2-.2.3-.2.7-.2h.7c.3 0 .5 0 .7.2.1.1.4.2.8.2z"/><path d="M26.3 23.7v-1.3s1.8 0 2.9.4c0 0-.6-.7-.8-1.5 0-.3-.4-1.5-.5-3v-2.4s-.4.5-.8.9c-.2.2-.2.3-.3.6 0 .6.2 1.8-1 2.6-1.9 1.4-4.2.4-4.2.4s.3.9.6 1.5c.1.3 0 .5-.4 1-.4.6-1.5 1.3-1.5 1.3s.1.2.2.2c.4.4 1.6 1.4 3.3 1.2 1.9-.2 2.3-1.2 2.5-2zm-7.6 7.4c-1 .4-2.1.3-2.7-.5-.7-1-.5-1.6-.5-1.6s-.3.3-.4.9c-.1.5 0 1.1 0 1.2h-1.7s-.3.6-.4 1.7c0 .7.1 1.8.1 1.8.4.1 1.1.3 1.9.4h2.7c1 0 1.5-.6 1.7-1.4.3-1.1-.2-1.6-.2-1.6s.3-.5.4-.9 0-.6 0-.6-.4.6-.9.8zm9.9-3.3c-.9-.7-1.8-1.3-2.8-1.8-.3.2-.7.4-1.1.5 1.6.5 3 1.3 4.3 2.4l.4-.4c-.2-.3-.5-.5-.8-.7m-1.7-3c-.1.2-.3.5-.5.7 1.5.4 2.9 1.1 4.1 2l.4-.4c-.6-.6-1.3-1-2-1.5-.6-.4-1.3-.7-2-.9z"/><path d="M27.2 23.3c0 .3 0 .6-.1.9.1 0 .3 0 .4.1 1.5.4 3 1.1 4.3 2l.4-.4c-.6-.6-1.3-1-2-1.5-.9-.5-2-.9-3-1.2zM6.1 24.8c.7-.2 1.6-.3 2.3-.4.6 0 1.3 0 2-.1l-.3-.9c-3.5.1-7 1.2-9.8 3.2l.4.4c.1 0 .2-.1.3-.2 1.6-.9 3.3-1.5 5.1-1.9zm4.1 1.1c.4 0 .8-.2 1.2-.3-.3-.3-.5-.5-.7-.8-2.9.7-5.8 2-8.1 3.9l.4.4c1.5-1.1 3.2-1.9 4.9-2.5.7-.3 1.5-.5 2.3-.7m1.9.3c-.2.1-.5.2-.7.3C9.1 27.6 6.9 29 5.1 31l.4.4 1.8-1.5c.4-.3.9-.6 1.3-.9 1.4-.9 3-1.7 4.6-2.3-.4-.1-.8-.3-1.1-.5m5 1.3c.2-.6.3-1.1.4-1.3-.4.2-.9.4-1.4.5 0 .3 0 .6.1.7 0 .7.3 1.5.3 1.5s.3-.4.6-1.4m3.9-.2c-.2.9-.9 1.7-.9 1.7s.7 0 1.6-1.2c.4-.4.5-1 .6-1.3-.6-.2-1-.4-1.4-.6 0 .3.1.9 0 1.4z"/></svg></template>
-<template id="lp-icon-thomson-reuters"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 27"><g fill="none"><path fill="#fff" d="M193 16.84c0-1.46-.86-2.2-2.18-2.72l-2.65-1.02c-.7-.26-1.29-.72-1.29-1.22 0-.68.87-1.08 2.03-1.08 1.37 0 2.44.19 3.48.28h.03a.26.26 0 0 0 .26-.27V9.68c0-.15-.12-.25-.28-.28-.53-.13-1.9-.4-3.4-.4-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.85 2.64 1.37.55 4.17 1.18 4.17 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.91-.2-3.54-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.75.17 2.16.4 3.54.4 3.14 0 4.13-1.64 4.13-3.17zm-101.05 0c0-1.46-.86-2.2-2.18-2.72L87.1 13.1c-.7-.26-1.28-.72-1.28-1.22 0-.68.87-1.08 2.03-1.08 1.36 0 2.44.19 3.47.28h.03a.26.26 0 0 0 .27-.27V9.68c0-.15-.12-.25-.28-.28a16 16 0 0 0-3.4-.4c-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.84 2.64 1.37.55 4.18 1.18 4.18 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.92-.2-3.55-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.76.17 2.16.4 3.55.4 3.14 0 4.13-1.64 4.13-3.17zm23.28 2.43V9.41c0-.17-.13-.29-.3-.29h-1.35c-.18 0-.3.12-.3.29v7.47c0 .09-.05.14-.08.14-.05 0-.1-.05-.12-.13l-4.43-7.28c-.19-.4-.36-.49-.69-.49h-1.7a.61.61 0 0 0-.62.6v9.86c0 .16.14.3.32.3h1.33a.3.3 0 0 0 .3-.3v-7.13c0-.09.03-.12.07-.12.05 0 .1.03.14.12l4.26 6.88c.25.55.58.55.95.55h1.59a.62.62 0 0 0 .63-.6zm-33.63.38V9.73a.62.62 0 0 0-.63-.6h-1.29a.66.66 0 0 0-.58.35l-3 5.92c-.08.14-.12.21-.18.21s-.1-.07-.17-.21l-3.01-5.92a.66.66 0 0 0-.58-.36h-1.29a.62.62 0 0 0-.63.6v9.93c0 .15.13.23.27.23h1.58c.15 0 .26-.15.26-.3v-6.55c0-.1.01-.15.04-.15.02 0 .05.04.08.09l2.55 5.41c.1.17.3.26.5.26h.82c.2 0 .4-.1.5-.26l2.53-5.41.07-.1c.04 0 .05.05.05.16v6.55c0 .15.11.3.25.3h1.59c.14 0 .27-.08.27-.23zm19.75-5.92c0-2-1.25-2.9-2.79-2.9-1.53 0-2.78.9-2.78 2.9v1.55c0 2 1.25 2.89 2.78 2.89 1.54 0 2.8-.9 2.8-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.99 4.72-2.58 0-4.98-1.4-4.98-4.73v-1.54c0-3.33 2.4-4.73 4.98-4.73 2.6 0 4.99 1.4 4.99 4.73zm-37.43 0c0-2-1.25-2.9-2.78-2.9-1.54 0-2.8.9-2.8 2.9v1.55c0 2 1.26 2.89 2.8 2.89 1.53 0 2.78-.9 2.78-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.98 4.72-2.6 0-4.99-1.4-4.99-4.73v-1.54c0-3.33 2.4-4.73 4.99-4.73 2.58 0 4.98 1.4 4.98 4.73zm-12.1 5.85V9.4c0-.17-.15-.29-.32-.29h-1.55c-.18 0-.32.12-.32.29v3.93h-4.96V9.41c0-.17-.15-.29-.32-.29H47.2c-.17 0-.31.12-.31.29v10.17c0 .16.14.3.31.3h1.55a.31.31 0 0 0 .32-.3v-4.4h4.96v4.4c0 .16.14.3.32.3h1.55c.17 0 .31-.14.31-.3zm106.04-8.7h-3.12v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7h-3.14c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm-117.5 0h-3.13v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7H36.3c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm107.36 4.83v-6.3c0-.17-.14-.29-.31-.29h-1.56c-.17 0-.3.12-.3.29v6.3c0 1.73-.83 2.55-2.53 2.55-1.7 0-2.52-.82-2.52-2.55v-6.3c0-.17-.14-.29-.31-.29h-1.55c-.17 0-.32.12-.32.29v6.3c0 3.23 2.18 4.29 4.7 4.29 2.53 0 4.7-1.06 4.7-4.29zm14.07-.52h5.02a.31.31 0 0 0 .31-.3v-1.1a.31.31 0 0 0-.31-.3h-5.02V12.1c0-1.26.05-1.3 1.23-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.9-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.18 0-1.23-.04-1.23-1.3zm-31 0h5.02a.31.31 0 0 0 .32-.3v-1.1a.31.31 0 0 0-.32-.3h-5.02V12.1c0-1.26.05-1.3 1.24-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.89-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.19 0-1.24-.04-1.24-1.3zm45.68-2.77c0-1.13-.9-1.62-2.48-1.62-.33 0-1.76.03-2.04.06v3.29l2.04.04c1.62 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.18.18h-1.92c-.17 0-.23-.15-.31-.3l-2.26-3.68h-.35c-.4 0-1.67-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.56a.31.31 0 0 1-.32-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.58-.2 3.72-.2 2.42 0 4.65.83 4.65 3.42v.14c0 1.6-.83 2.48-2.12 2.96l2.46 4.06c.04.04.04.08.04.12zm-54.6-7.28c0-1.13-.91-1.62-2.48-1.62a44 44 0 0 0-2.04.06v3.29l2.04.04c1.61 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.19.18h-1.91c-.17 0-.24-.15-.32-.3l-2.25-3.68h-.35c-.41 0-1.68-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.57a.31.31 0 0 1-.31-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.57-.2 3.72-.2 2.41 0 4.64.83 4.64 3.42v.14c0 1.6-.83 2.48-2.11 2.96l2.46 4.06c.03.04.03.08.03.12z"/><path fill="#fff" d="M27.78 16.33c-.76 0-1.37.6-1.37 1.35 0 .75.61 1.35 1.37 1.35s1.38-.6 1.38-1.35c0-.75-.62-1.35-1.38-1.35zm-1.74 3.5c-.64 0-1.17.52-1.17 1.16 0 .63.53 1.14 1.17 1.14.64 0 1.17-.51 1.17-1.14 0-.64-.53-1.15-1.17-1.15zm-2.59 2.76a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1-.99 1 1 0 0 0-1-1zm-2.9 1.85a.81.81 0 0 0-.83.8c0 .45.37.81.82.81s.82-.36.82-.8a.81.81 0 0 0-.82-.81zm-2.87.98a.7.7 0 0 0-.7.69c0 .38.31.7.7.7a.7.7 0 0 0 .7-.7.7.7 0 0 0-.7-.7zm-2.68.39a.6.6 0 0 0-.6.6.6.6 0 0 0 .6.59.6.6 0 0 0 .6-.6.6.6 0 0 0-.6-.6zm-2.68-.39a.7.7 0 0 0-.7.7c0 .37.31.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm-2.86-.98c-.45 0-.82.36-.82.8s.37.8.82.8c.45 0 .82-.35.82-.8s-.37-.8-.82-.8zm-2.9-1.85a1 1 0 0 0-1.02 1 1 1 0 0 0 1.01.99 1 1 0 0 0 1-1 1 1 0 0 0-1-.99zm-2.6-2.75a1.15 1.15 0 1 0 0 2.3c.64 0 1.17-.52 1.17-1.15 0-.64-.52-1.15-1.17-1.15zm-1.74-3.52a1.36 1.36 0 1 0 0 2.71 1.36 1.36 0 1 0 0-2.71zm-.63-4.38c-.88 0-1.59.7-1.59 1.56 0 .87.71 1.57 1.59 1.57.88 0 1.59-.7 1.59-1.57 0-.86-.71-1.56-1.6-1.56zm.63-3.96c-.76 0-1.37.6-1.37 1.35s.61 1.35 1.37 1.35 1.37-.6 1.37-1.35c0-.75-.61-1.35-1.37-1.35zm1.74-3.11c-.64 0-1.17.51-1.17 1.15s.53 1.14 1.17 1.14c.65 0 1.17-.51 1.17-1.14S4.6 4.87 3.96 4.87zm2.6-2.44a1 1 0 0 0-1.01.99 1 1 0 0 0 1 .99 1 1 0 0 0 1.01-1 1 1 0 0 0-1-.98zM9.45.95a.81.81 0 0 0-.81.8.81.81 0 0 0 .81.81.81.81 0 0 0 .82-.8.8.8 0 0 0-.82-.8zM12.32.2a.7.7 0 1 0 0 1.38.7.7 0 1 0 0-1.39zM15 0a.6.6 0 1 0 0 1.19A.6.6 0 1 0 15 0zm2.68.2a.7.7 0 0 0-.7.7c0 .37.32.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm2.86.76a.81.81 0 0 0-.81.8c0 .44.36.8.81.8a.8.8 0 0 0 .82-.8.8.8 0 0 0-.82-.8zm2.9 1.47a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1.01-.99 1 1 0 0 0-1-.99zm2.6 2.44a1.16 1.16 0 0 0-1.17 1.15c0 .63.52 1.15 1.17 1.15a1.16 1.16 0 0 0 1.17-1.15 1.16 1.16 0 0 0-1.17-1.15zm1.74 3.1c-.75 0-1.37.6-1.37 1.35 0 .75.62 1.35 1.37 1.35.76 0 1.38-.6 1.38-1.35s-.62-1.35-1.38-1.35zm-6.3 7.6a.61.61 0 0 0-.61.6c0 .34.27.61.61.61a.6.6 0 0 0 .62-.6.61.61 0 0 0-.62-.61zm-1.54 2.25a.61.61 0 0 0-.61.6c0 .34.27.61.62.61s.61-.27.61-.6a.61.61 0 0 0-.61-.61zm-2.28 1.44c-.37 0-.67.3-.67.66 0 .36.3.66.67.66.37 0 .67-.3.67-.66 0-.36-.3-.66-.67-.66zm-2.7.4a.9.9 0 0 0-.9.88c0 .5.4.89.9.89s.9-.4.9-.89a.9.9 0 0 0-.9-.88zm-2.7-.53a1 1 0 1 0 .01 2 1 1 0 0 0 1.02-1c0-.55-.46-1-1.02-1zm-2.44-1.7c-.62 0-1.13.5-1.13 1.12 0 .61.5 1.11 1.13 1.11s1.14-.5 1.14-1.11-.5-1.12-1.14-1.12zm-1.6-2.27a.94.94 0 0 0-.96.94c0 .51.43.93.95.93s.96-.42.96-.93a.95.95 0 0 0-.96-.94zm-.38-2.5a.73.73 0 0 0-.74.73c0 .4.33.73.74.73a.73.73 0 0 0 .73-.73.73.73 0 0 0-.73-.73zm.65-2.44a.61.61 0 0 0-.63.61c0 .34.28.61.62.61a.61.61 0 0 0 .62-.6.61.61 0 0 0-.62-.62zM10.01 8a.61.61 0 0 0-.61.6c0 .34.27.6.62.6a.6.6 0 0 0 .61-.6.61.61 0 0 0-.61-.6zm2.28-1.56c-.36 0-.66.3-.66.66s.3.66.67.66c.37 0 .67-.3.67-.66s-.3-.66-.67-.66zm2.7-.86a.89.89 0 0 0-.89.89c0 .48.4.88.9.88a.89.89 0 0 0 .9-.88c0-.5-.41-.88-.9-.88zm2.7.3c-.56 0-1.02.45-1.02 1s.46 1 1.02 1c.57 0 1.02-.45 1.02-1s-.45-1-1.02-1zm2.44 1.47c-.63 0-1.14.5-1.14 1.12 0 .62.51 1.12 1.14 1.12s1.14-.5 1.14-1.12c0-.62-.51-1.12-1.14-1.12zm1.61 2.63a.94.94 0 0 0-.95.94c0 .51.42.93.95.93s.95-.42.95-.93a.94.94 0 0 0-.95-.94zm-2.48 4.11c-.31 0-.57.25-.57.56s.26.56.57.56c.32 0 .57-.25.57-.56s-.25-.56-.57-.56zm-1.1 1.74a.84.84 0 0 0-.85.83c0 .46.38.83.85.83s.84-.37.84-.83a.84.84 0 0 0-.84-.84zm-2.18 1.13a.88.88 0 0 0-.89.87c0 .48.4.87.9.87s.88-.39.88-.87a.88.88 0 0 0-.89-.87zm-2.55-.07a.78.78 0 0 0-.78.78.78.78 0 0 0 .78.77.78.78 0 0 0 .79-.77.78.78 0 0 0-.79-.78zm-1.89-1.26a.57.57 0 0 0-.58.57c0 .31.26.57.58.57a.57.57 0 0 0 .58-.57.57.57 0 0 0-.58-.57zM10.8 14a.41.41 0 0 0-.42.42c0 .22.19.4.42.4a.41.41 0 0 0 .42-.4.41.41 0 0 0-.42-.42zm-.04-2.13a.56.56 0 0 0-.57.56c0 .31.25.56.57.56.31 0 .56-.25.56-.56a.56.56 0 0 0-.56-.56zm1.1-2.28a.84.84 0 0 0-.84.83c0 .46.38.83.84.83a.84.84 0 0 0 .85-.83.84.84 0 0 0-.85-.83zm2.17-1.22c-.5 0-.89.4-.89.88s.4.87.89.87.88-.39.88-.87-.4-.88-.88-.88zm2.55.28a.78.78 0 0 0-.79.78c0 .42.36.77.8.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.79-.78zm1.88 1.65a.57.57 0 0 0-.57.57c0 .31.26.57.57.57s.58-.26.58-.57a.57.57 0 0 0-.58-.57zm.8 1.96a.42.42 0 0 0-.42.42c0 .22.18.4.42.4.23 0 .42-.18.42-.4a.42.42 0 0 0-.42-.42zm2.86.65c-.4 0-.74.33-.74.73 0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.73zm3.06.88a.77.77 0 0 0-.78.77c0 .43.35.77.78.77.43 0 .78-.34.78-.77a.77.77 0 0 0-.78-.77zm-.78 2.72a.73.73 0 0 0-.74.72c0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.72zm-1.33 2.27a.62.62 0 0 0-.62.62c0 .33.28.61.62.61a.62.62 0 0 0 .63-.61.62.62 0 0 0-.63-.62zm-1.6 1.7a.54.54 0 0 0-.53.52c0 .3.24.53.54.53a.54.54 0 0 0 .54-.53.54.54 0 0 0-.54-.53zM19.8 21.7a.46.46 0 0 0-.46.45c0 .25.2.46.46.46a.46.46 0 0 0 .46-.46.46.46 0 0 0-.46-.45zm-1.9.7a.53.53 0 0 0-.55.52c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.54.54 0 0 0-.54-.53zm-2.25.35a.62.62 0 0 0-.62.62c0 .33.28.6.62.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm-2.57-.25a.8.8 0 0 0-.8.8.8.8 0 0 0 1.62 0 .8.8 0 0 0-.82-.8zm-2.7-.95a.95.95 0 0 0-.95.94c0 .52.43.94.96.94.52 0 .95-.42.95-.94a.95.95 0 0 0-.95-.94zM8 19.8c-.62 0-1.12.5-1.12 1.1 0 .61.5 1.1 1.12 1.1.62 0 1.12-.5 1.12-1.1 0-.61-.5-1.1-1.12-1.1zm-2-2.68a1.2 1.2 0 0 0-1.22 1.2 1.21 1.21 0 0 0 2.43 0c0-.66-.54-1.2-1.21-1.2zm-1.13-2.77a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .96-.94.95.95 0 0 0-.96-.94zm-.05-2.67a.78.78 0 0 0-.79.77c0 .43.35.77.79.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.78-.77zm.77-2.63a.73.73 0 0 0-.74.73c0 .4.33.72.74.72.4 0 .74-.32.74-.72a.73.73 0 0 0-.74-.73zM6.93 7a.62.62 0 0 0-.62.62c0 .34.28.61.62.61a.62.62 0 0 0 .62-.61.62.62 0 0 0-.62-.61zm1.6-1.52a.53.53 0 0 0-.54.53c0 .3.24.53.53.53A.53.53 0 0 0 9.06 6a.53.53 0 0 0-.54-.53zM10.2 4.4a.46.46 0 0 0-.46.46.46.46 0 0 0 .46.45.46.46 0 0 0 .46-.45.46.46 0 0 0-.46-.46zm1.91-.84a.53.53 0 0 0-.54.53c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.53.53 0 0 0-.54-.53zm2.24-.53a.62.62 0 0 0-.63.62c0 .33.28.6.63.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm2.57-.1c-.45 0-.81.35-.81.79s.36.8.8.8c.45 0 .81-.36.81-.8s-.36-.8-.8-.8zm2.62.6a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .95-.94.95.95 0 0 0-.95-.94zM22.02 5c-.62 0-1.12.5-1.12 1.1s.5 1.1 1.12 1.1c.62 0 1.13-.49 1.13-1.1S22.65 5 22.02 5zM24 7.49a1.2 1.2 0 0 0-1.21 1.2c0 .65.54 1.19 1.21 1.19s1.22-.54 1.22-1.2-.55-1.2-1.22-1.2zm1.13 3.28c-.53 0-.96.42-.96.94s.43.94.96.94a.94.94 0 1 0 0-1.88zM30 13.5c0 .87-.71 1.57-1.59 1.57-.88 0-1.59-.7-1.59-1.57 0-.86.71-1.56 1.6-1.56s1.58.7 1.58 1.56z"/></g></svg></template>
-<template id="lp-icon-clerk"><svg xmlns="http://www.w3.org/2000/svg" fill="#fff" viewBox="0 0 128 128"><path d="M166.971 40.917c11.605 0 23.824 4.606 31.392 13.519a.14.14 0 0 1-.015.196l-11.393 9.858a.14.14 0 0 1-.198-.013 24.4 24.4 0 0 0-8.422-6.174 24.9 24.9 0 0 0-10.437-2.133c-13.41 0-22.35 9.192-22.35 22.63 0 6.713 2.223 12.345 6.087 16.29a22.1 22.1 0 0 0 7.464 4.805 22.5 22.5 0 0 0 8.799 1.511 26.7 26.7 0 0 0 10.378-1.996 26.25 26.25 0 0 0 8.635-5.752.14.14 0 0 1 .192-.007l11.645 10.047a.13.13 0 0 1 .034.044.14.14 0 0 1 .015.053.14.14 0 0 1-.036.103c-6.497 7.175-17.999 12.866-32.397 12.866-11.139 0-20.793-3.91-27.569-10.565S128 90.12 128 78.928c0-22.63 16.169-38.011 38.971-38.011M272.297 45.924c22.067 0 36.337 15.52 36.337 36.95a61 61 0 0 1-.457 6.659.14.14 0 0 1-.047.088.14.14 0 0 1-.093.035h-54.261a.14.14 0 0 0-.136.171c2.321 10.287 10.27 16.557 21.26 16.557a23.64 23.64 0 0 0 10.369-2.151 23.24 23.24 0 0 0 8.236-6.335.14.14 0 0 1 .096-.051.14.14 0 0 1 .103.032l.447.373 11.163 9.719a.14.14 0 0 1 .049.093.14.14 0 0 1-.031.101c-6.316 7.834-16.808 13.599-31.355 13.599-21.772 0-38.196-15.077-38.196-37.983 0-11.238 3.87-20.663 10.319-27.317a35.7 35.7 0 0 1 11.989-7.934 36.2 36.2 0 0 1 14.208-2.606m.887 15.229a19.4 19.4 0 0 0-8.036 1.46 19.2 19.2 0 0 0-6.683 4.624 20.44 20.44 0 0 0-4.538 8.68.2.2 0 0 0-.001.062q.007.031.027.057a.14.14 0 0 0 .109.054h37.036a.14.14 0 0 0 .135-.174c-2.156-8.804-8.293-14.763-18.049-14.763M225.661 11.976a.14.14 0 0 1 .1.04.142.142 0 0 1 .041.1v103.509a.14.14 0 0 1-.01.054.144.144 0 0 1-.077.077.14.14 0 0 1-.054.01h-16.684a.14.14 0 0 1-.054-.01.14.14 0 0 1-.077-.077.14.14 0 0 1-.01-.054V12.117a.14.14 0 0 1 .141-.14zM361.385 40.92q.029 0 .054.01a.14.14 0 0 1 .077.076.14.14 0 0 1 .011.054v18.552c0 .081-.07.146-.151.14-1.944-.147-3.88-.29-5.072-.29-13.058 0-20.725 9.19-20.725 21.253v34.91a.14.14 0 0 1-.01.054.144.144 0 0 1-.077.077.14.14 0 0 1-.054.01h-16.683a.14.14 0 0 1-.054-.01.14.14 0 0 1-.077-.077.14.14 0 0 1-.01-.054v-73.52a.14.14 0 0 1 .087-.13.14.14 0 0 1 .054-.01h16.683a.14.14 0 0 1 .1.04.142.142 0 0 1 .041.1V53.04a.104.104 0 0 0 .15.092.1.1 0 0 0 .037-.03c5.851-7.815 14.488-12.162 23.613-12.162l2.006-.022zm26.947-28.944a.14.14 0 0 1 .1.04.142.142 0 0 1 .041.1v63.165c0 .13.157.19.244.095l30.691-33.455a.14.14 0 0 1 .104-.046h20.063c.122 0 .187.145.105.236l-26.752 29.515a.13.13 0 0 0-.036.082.14.14 0 0 0 .02.088l27.119 43.755a.15.15 0 0 1 .022.071.144.144 0 0 1-.069.125.14.14 0 0 1-.072.019h-19.033a.14.14 0 0 1-.12-.067l-19.234-30.912a.14.14 0 0 0-.119-.066h-.18a.2.2 0 0 0-.057.012.14.14 0 0 0-.047.033l-12.612 13.55a.14.14 0 0 0-.037.096v17.213a.1.1 0 0 1-.011.054.14.14 0 0 1-.076.077.14.14 0 0 1-.054.01h-16.685a.14.14 0 0 1-.099-.041.14.14 0 0 1-.031-.046.14.14 0 0 1-.01-.054V12.117q0-.028.01-.054a.14.14 0 0 1 .13-.087zM84 64c0 11.046-8.954 20-20 20s-20-8.954-20-20 8.954-20 20-20 20 8.954 20 20m16.04 47.354c1.702 1.702 1.531 4.519-.468 5.858C89.399 124.026 77.163 128 64 128s-25.4-3.974-35.572-10.788c-2-1.339-2.17-4.156-.468-5.858l14.615-14.616c1.321-1.32 3.37-1.53 5.033-.678A35.84 35.84 0 0 0 64 100a35.85 35.85 0 0 0 16.391-3.94c1.663-.85 3.712-.643 5.033.678z"/><path d="M99.572 10.788c1.999 1.34 2.17 4.156.468 5.858L85.424 31.262c-1.32 1.32-3.37 1.53-5.033.678A35.85 35.85 0 0 0 64 28c-19.882 0-36 16.118-36 36a35.85 35.85 0 0 0 3.94 16.391c.851 1.663.643 3.712-.678 5.033L16.646 100.04c-1.702 1.702-4.519 1.531-5.858-.468C3.974 89.399 0 77.163 0 64 0 28.654 28.654 0 64 0c13.163 0 25.399 3.974 35.572 10.788"/></svg></template>
-<template id="lp-icon-lufthansa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 586 586"><path fill="#FFAD00" d="M402.827 236.545c-2.155 0-3.968.056-4.988.17-1.19 2.154-2.948 5.045-5.556 9.07 40.587 0 77.433 3.344 118.19 10.656l-11.508 11.11c-36.789-6.518-67.342-9.125-106.285-9.125-5.668 0-6.858 0-8.218.056-1.362 2.04-4.423 6.008-7.483 9.694 3.457-.227 10.147-.34 19.385-.34 32.028 0 61.958 2.38 94.439 7.596l-11.508 11.166c-24.715-3.854-54.928-6.065-82.024-6.065-9.636 0-20.576.34-30.383.907-2.21 2.55-7.992 8.786-9.749 10.713 12.98-1.36 27.265-1.984 44.27-1.984 24.206 0 47.334 1.588 69.214 4.819l-11.508 11.053c-15.588-1.927-34.521-3.06-51.243-3.06-43.137 0-77.149 9.352-112.294 30.836 33.501 35.938 88.373 58.669 141.544 58.669h4.988l-18.592 17.972c-76.696-14.4-157.416-48.128-225.608-94.328-65.585-44.27-88.542-57.364-139.729-79.981l-.34-13.152 34.635 14.852 11.79-9.353 113.087 51.81-7.37 5.895-58.045-25.224-5.725 4.477 30.157 16.836c25.452 14.172 44.837 20.52 62.75 20.52 39.17 0 74.315-27.776 96.989-76.581 17.062-2.212 35.258-3.232 57.138-3.232 44.895 0 88.485 4.308 137.858 13.548l-12.017 11.62c-30.723-6.405-82.93-11.62-116.261-11.62M292.914 559.367c-147.117 0-266.455-119.339-266.455-266.455 0-147.117 119.338-266.457 266.455-266.457s266.455 119.34 266.455 266.457c0 147.116-119.338 266.455-266.455 266.455m0-549.919C136.16 9.448 9.449 136.156 9.449 292.912c0 156.755 126.71 283.464 283.465 283.464 156.756 0 283.465-126.709 283.465-283.464 0-156.756-126.71-283.464-283.465-283.464m748.883 396.31h162.52v76.13H954.33V103.935h87.467v301.823zm359.056-195.996h81.527v272.126h-76.668v-31.316c-11.34 21.058-34.554 39.414-77.211 39.414-69.648 0-105.824-31.316-105.824-120.944v-159.28h81.53v155.499c0 36.177 15.659 52.373 48.594 52.373 29.696 0 48.052-16.196 48.052-52.373V209.762zm144.162-10.257c0-65.87 41.577-100.969 106.908-100.969 21.06 0 34.555 3.24 34.555 3.24v65.87s-11.338-1.075-21.06-1.075c-25.375 0-38.875 8.638-38.875 32.394v10.797h59.935v66.412h-59.935v205.714h-81.528V276.174h-41.033v-66.412h41.033v-10.257m285.075 10.257h62.093v66.412h-62.093v105.827c0 29.157 15.12 36.716 38.88 36.716 9.72 0 23.213-1.62 23.213-1.62v65.331s-18.893 4.318-38.866 4.318c-65.333 0-104.747-29.695-104.747-95.564V276.174h-41.04v-66.412h41.04v-79.369h81.52v79.37zm242.6-8.098c69.12 0 105.293 31.314 105.293 120.943v159.281h-81.534V326.386c0-36.173-15.653-52.37-49.666-52.37-30.787 0-49.133 16.197-49.133 52.37v155.502h-81.533V104.476h82.066v131.742c14.04-19.978 36.173-34.554 74.506-34.554m313.16 174.397c0 29.697-28.08 51.836-71.267 51.836-21.053 0-33.48-9.72-33.48-28.08 0-14.036 8.64-25.914 36.187-29.691l46.973-6.483c8.093-1.081 16.733-2.698 21.587-4.318v16.736zm-45.347-174.396c-80.453 0-119.333 30.777-122.56 88.55h79.36c1.08-15.12 9.72-26.46 43.2-26.46 29.693 0 43.733 9.722 43.733 24.297 0 12.962-8.106 17.82-28.08 19.978l-51.826 5.399c-70.2 7.557-102.053 36.716-102.053 89.632 0 49.131 30.24 86.925 94.493 86.925 43.733 0 69.653-14.038 92.32-42.116v34.018h74.52V303.172c0-75.051-43.734-101.507-123.107-101.507m311.626-.001c70.733 0 106.906 31.314 106.906 120.943v159.281h-81.533V326.386c0-36.173-15.653-52.37-49.666-52.37-30.787 0-49.133 16.197-49.133 52.37v155.502h-81.534V209.764h76.667v31.317c11.347-21.06 34.56-39.417 78.293-39.417m278.893 109.605c69.106 9.181 103.666 30.777 103.666 87.47 0 57.233-40.493 91.248-126.346 91.248-93.4 0-126.347-37.252-127.96-91.79h80.453c2.16 19.98 16.187 29.7 47.507 29.7 31.853 0 44.813-7.562 44.813-22.678 0-14.037-10.8-20.516-38.867-24.296l-28.626-3.782c-59.933-8.098-94.48-31.314-94.48-85.308 0-51.833 38.333-90.17 118.786-90.17 74.507 0 114.467 29.697 118.24 88.55h-79.373c-2.693-15.655-11.333-25.376-38.867-25.376-27 0-37.253 9.18-37.253 21.06 0 11.875 6.48 18.354 29.693 21.596l28.614 3.776m307.759 64.797c0 29.693-28.08 51.83-71.267 51.83-21.066 0-33.48-9.718-33.48-28.078 0-14.037 8.64-25.915 36.174-29.692l46.973-6.483c8.107-1.076 16.733-2.698 21.6-4.318v16.741zm-45.36-174.4c-80.44 0-119.32 30.776-122.56 88.548h79.373c1.08-15.12 9.72-26.454 43.187-26.454 29.707 0 43.747 9.717 43.747 24.296 0 12.958-8.107 17.815-28.08 19.974l-51.84 5.399c-70.187 7.561-102.04 36.717-102.04 89.632 0 49.131 30.227 86.925 94.48 86.925 43.733 0 69.653-14.038 92.333-42.116v34.018h74.506V303.172c0-75.047-43.733-101.507-123.106-101.507"/></svg></template>
-<template id="lp-icon-zoom"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><path fill="#fff" d="M15.125 15.9c0 1.16-.924 2.1-2.063 2.1H4.126C1.847 18 0 16.12 0 13.8V6.1C0 4.94.923 4 2.063 4H11c2.278 0 4.125 1.88 4.125 4.2v7.7zM20.35 5.26l-3.025 2.31a2.113 2.113 0 0 0-.825 1.68v3.5c0 .66.306 1.283.825 1.68l3.025 2.31c.68.519 1.65.025 1.65-.84V6.1c0-.865-.97-1.36-1.65-.84z"/></svg></template>
-<template id="lp-icon-tailscale"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#fff"><g opacity=".4"><circle cx="15" cy="15" r="3"/><circle cx="24" cy="15" r="3"/><circle cx="33" cy="15" r="3"/><circle cx="15" cy="33" r="3"/><circle cx="33" cy="33" r="3"/></g><circle cx="15" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="33" cy="24" r="3"/><circle cx="24" cy="33" r="3"/></svg></template>
-<template id="lp-icon-warp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" fill="none"><g fill="#fff" clip-path="url(#warp-icon-clip)"><path d="M341.87 122.39A175.4 175.4 0 0 0 224.76 7.21c21.37 68.74 71.94 110.54 117.11 115.18"/><path d="m345.73 136.78-.61-2.66C276.82 131.98 208.24 86.83 189.65.61q-7.28-.61-14.72-.62c-12.08 0-23.87 1.22-35.26 3.55 26.94 83.98 123.11 131.57 206.06 133.23z"/><path d="M348.13 149.95c-118.71-.69-218.72-60.46-249.67-132.4a176 176 0 0 0-53.29 40.03c66.49 57.59 183.26 94.65 303.33 95q-.17-1.32-.37-2.63"/><path d="M349.68 165.77c-101.84-.05-244.09-15.45-332.26-67.13a174 174 0 0 0-15.43 49.35c97.11 17.89 226.18 20.16 347.78 20.17q-.05-1.19-.09-2.39zM224.85 342.76a175.4 175.4 0 0 0 116.93-114.88c-45.08 4.68-95.52 46.36-116.93 114.88"/><path d="m345.05 216.13.62-2.66c-82.86 1.68-178.88 49.18-205.93 132.98a176 176 0 0 0 49.96 2.91c18.67-86.02 87.15-131.08 155.35-133.24z"/><path d="m348.09 200.31.37-2.63c-119.98.35-236.66 37.37-303.16 94.88a176 176 0 0 0 53.26 39.93C129.61 260.66 229.52 201 348.1 200.31z"/><path d="M349.77 182.11c-121.58 0-250.62 2.28-347.73 20.16a174 174 0 0 0 15.48 49.3c88.17-51.63 230.33-67.02 332.14-67.07q.06-1.19.11-2.38z"/></g><defs><clipPath id="warp-icon-clip"><path fill="#fff" d="M0 0h350v350H0z"/></clipPath></defs></svg></template>
-<template id="lp-icon-profound"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 55 55" fill="none"><path fill="#fff" d="M4.02597e-06 36.685V21.349C-0.000526443 20.2383 0.262632 19.1433 0.767834 18.1541C1.27304 17.1649 2.00585 16.3097 2.906 15.659L22.648 1.409C23.9159 0.493342 25.44 0.000346267 27.004 0L27.066 0C28.689 0 30.259 0.508 31.567 1.452L51.251 15.659C52.1512 16.3097 52.8841 17.1648 53.3893 18.154C53.8945 19.1432 54.1576 20.2382 54.157 21.349V33.651C54.1576 34.7617 53.8943 35.8567 53.3889 36.8457C52.8835 37.8348 52.1504 38.6897 51.25 39.34L31.527 53.562C30.2318 54.4966 28.6752 54.9997 27.078 55C25.4755 55.0001 23.9135 54.4963 22.613 53.56C20.032 51.701 15.881 48.705 15.881 48.705V29.777C15.881 29.528 16.161 29.384 16.363 29.529L26.901 37.134C27.007 37.211 27.15 37.211 27.256 37.134L40.261 27.748C40.3002 27.7196 40.3322 27.6824 40.3542 27.6393C40.3763 27.5961 40.3877 27.5484 40.3877 27.5C40.3877 27.4516 40.3763 27.4039 40.3542 27.3607C40.3322 27.3176 40.3002 27.2804 40.261 27.252L27.256 17.866C27.2043 17.8287 27.1422 17.8086 27.0785 17.8086C27.0148 17.8086 26.9527 17.8287 26.901 17.866L0.482004 36.933C0.436506 36.9659 0.382798 36.9855 0.326831 36.9897C0.270864 36.9939 0.214823 36.9826 0.164915 36.9569C0.115008 36.9312 0.0731844 36.8922 0.044077 36.8442C0.0149696 36.7962 -0.000284776 36.7411 4.02597e-06 36.685Z"/></svg></template>
-<template id="lp-icon-dedalus"><svg xmlns="http://www.w3.org/2000/svg" viewBox="106 78 1264 1264" fill="none"><path d="M1122.47 309.002C1123.92 308.948 1125.16 310.079 1125.32 311.532L1125.81 316.432H1125.75C1128.28 341.574 1125.81 365.801 1121.23 390.189C1116.38 414.416 1108.74 438.267 1098.35 461.04C1077.78 506.695 1046.56 548.043 1008.76 581.53C1004.08 585.783 999.341 589.928 994.388 593.858L987.012 599.781L979.797 605.219C970.106 612.433 960.685 619.917 950.671 626.754L935.758 637.145C930.751 640.59 925.581 643.82 920.467 647.158C910.345 653.996 899.793 660.133 889.241 666.324C846.925 691.09 801.593 710.741 757.607 727.808L692.194 753.273C670.605 761.78 649.177 770.394 627.804 779.277C617.09 783.638 606.591 788.429 595.878 792.897L587.91 796.29L580.804 799.628L573.696 802.966L566.752 806.734C548.232 816.748 530.68 828.915 514.26 842.967C481.311 870.963 453.315 906.227 429.249 944.56C405.453 983 385.103 1024.99 369.382 1068.28L367.659 1073.07C367.175 1074.42 365.774 1075.17 364.429 1074.9L356.515 1073.29C355.061 1073.02 354.092 1071.67 354.253 1070.16L354.791 1065.26C357.321 1040.93 362.437 1017.56 368.951 994.252C375.304 970.94 383.702 948.059 393.501 925.662C413.421 881.138 439.91 838.176 475.658 801.835C493.479 783.692 513.452 767.217 535.472 753.381L543.763 748.267L552.323 743.582L560.938 738.898L568.959 734.914C579.673 729.638 590.333 724.2 601.154 719.247C644.279 698.789 688.641 680.484 731.927 663.202C753.623 654.48 774.674 645.65 795.455 636.498C816.183 627.346 836.211 617.332 856.131 606.834C865.983 601.343 875.889 596.066 885.634 590.252C890.533 587.399 895.433 584.599 900.278 581.638L914.761 572.593C924.505 566.724 934.035 560.317 943.618 554.126L950.832 549.442L957.508 544.759L964.237 540.128L970.752 535.283C1005.59 509.226 1036.17 477.407 1060.23 440.366C1072.34 421.9 1082.68 402.034 1091.35 381.307C1095.71 370.916 1099.53 360.255 1102.76 349.38C1106.16 338.612 1108.9 327.253 1110.84 316.539L1111.75 311.371C1112.02 310.025 1113.15 309.056 1114.55 309.002H1122.47ZM1026.7 903.424C1027.78 902.616 1029.34 902.67 1030.37 903.639L1034.78 907.73C1035.86 908.699 1036.02 910.315 1035.16 911.499L1032.84 914.729H1032.9C1007.54 949.832 975.72 979.066 940.187 1003.94C904.654 1028.54 864.383 1048.25 821.259 1058.64C800.154 1063.91 778.887 1067.52 757.567 1070.21C736.248 1072.64 714.874 1074.2 693.608 1074.52C650.969 1075.01 608.598 1072.26 566.712 1063.43L562.782 1062.62C561.382 1062.35 560.413 1061.01 560.521 1059.61L561.005 1053.52C561.113 1052.12 562.243 1051.05 563.589 1050.89L567.681 1050.56C609.136 1047.06 650.43 1043.35 691.078 1038.29C711.429 1035.87 731.564 1032.69 751.592 1029.4C771.566 1025.74 791.378 1021.92 810.76 1016.97C848.823 1007.55 885.379 991.933 920.805 972.659C956.069 953.331 990.417 930.612 1023.37 905.954L1026.7 903.424ZM1112.37 592.452C1113.07 591.375 1114.36 590.837 1115.6 591.214L1121.15 592.883C1122.44 593.26 1123.3 594.552 1123.19 595.897L1122.76 600.366H1122.87C1120.55 623.247 1114.15 644.513 1105.86 665.402C1097.46 686.184 1086.85 706.212 1074.31 725.001C1061.66 743.737 1047.23 761.503 1030.91 777.493C1022.78 785.515 1014.22 793.106 1005.34 800.32C996.458 807.481 987.359 813.995 978.045 820.456C940.628 845.706 899.441 865.034 856.586 877.471C835.158 883.716 813.354 888.238 791.334 890.93C780.351 892.276 769.261 893.191 758.225 893.406C747.08 893.729 736.205 893.567 724.791 892.275L720.43 891.791C719.03 891.629 717.953 890.499 717.899 889.1L717.631 882.908C717.577 881.562 718.438 880.378 719.729 880.001L724.145 878.816C744.28 873.486 764.577 867.08 784.12 860.135C803.771 853.19 822.937 845.329 841.673 836.931C879.09 819.918 914.624 799.944 947.519 776.578C964.047 764.841 979.606 752.404 994.411 739.106C1001.79 732.377 1008.95 725.432 1016.05 718.379C1023 711.165 1030 703.897 1036.62 696.306C1063.43 666.157 1087.77 632.4 1109.84 596.544L1112.37 592.452Z" fill="#fff"/></svg></template>
 
 <a class="featured-story-card" href="/customers/warp" aria-label="Read the Warp customer story">
   <div class="featured-story-media" aria-hidden="true">
@@ -67,46 +107,46 @@
 
 These teams use Scalar Docs to give developers a direct, dependable path from reading about an API to making the first request.
 
-<div class="cust-rows" role="list" aria-label="Scalar Docs customers">
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Bobcat"><scalar-icon class="cust-logo" src="../../assets/remote/logo-bobcat.svg"></scalar-icon></span>
-    <span class="cust-row-use">developer.bobcat.com</span>
-    <a class="cust-row-out" data-md-exclude href="https://developer.bobcat.com/" target="_blank" rel="noopener noreferrer" aria-label="Bobcat: developer.bobcat.com"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+<div class="cust-cards" role="list" aria-label="Scalar Docs customers">
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--zoom" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#ffffff"/><defs><clipPath id="cust-zoom-rise-card"><path class="zoom-rise" d="M-156 -263.64V-68.52L202 -355.1V-550.22ZM-156 50.39V245.51L202 -41.07V-236.19ZM-156 364.42V559.54L202 272.96V77.84Z"/></clipPath><clipPath id="cust-zoom-rise-gap-card"><path class="zoom-rise" d="M-156 -71.08V52.95L202 -233.63V-357.66ZM-156 242.95V366.98L202 80.4V-43.63ZM-156 556.98V681.01L202 394.43V270.4Z"/></clipPath><clipPath id="cust-zoom-fall-card"><path class="zoom-fall" d="M-87 -140.83V9.82L202 121.78V-28.87ZM-87 109.53V260.18L202 372.14V221.49ZM-87 359.89V510.54L202 622.5V471.85Z"/></clipPath></defs><path class="zoom-steep" fill="#b5d0f8" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/><g clip-path="url(#cust-zoom-rise-card)"><path class="zoom-steep" fill="#d7e6fc" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#4f90ee" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g><g clip-path="url(#cust-zoom-fall-card)"><g clip-path="url(#cust-zoom-rise-gap-card)"><path class="zoom-steep" fill="#88c2ff" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#ff9900" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g><g clip-path="url(#cust-zoom-rise-card)"><path class="zoom-steep" fill="#0d6bde" d="M-147.96 -2H-49.87L2.72 344H-95.37ZM63.89 -2H161.98L214.57 344H116.48Z"/><path class="zoom-steep" fill="#0b5cff" d="M-263.74 -2H-145.93L-93.34 344H-211.15ZM-51.9 -2H65.91L118.51 344H0.7ZM159.95 -2H277.76L330.36 344H212.55Z"/></g></g><text class="zoom-small" x="5.74" y="68.58">developers.zoom.us</text><text class="zoom-small" x="197.83" y="68.58" text-anchor="end">Scalar Docs</text><text class="zoom-name" x="100.95" y="169.67" text-anchor="middle">zoom</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://developers.zoom.us/docs/api/" target="_blank" rel="noopener noreferrer">Zoom</a></p>
+    <p class="cust-card-use">Developer docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Thomson Reuters"><scalar-icon class="cust-logo" src="../../assets/remote/logo-tr.svg"></scalar-icon></span>
-    <span class="cust-row-use">developers.thomsonreuters.com</span>
-    <a class="cust-row-out" data-md-exclude href="https://developers.thomsonreuters.com/pages/api-reference/19232a0d-5cf9-53a9-a215-efe481550832" target="_blank" rel="noopener noreferrer" aria-label="Thomson Reuters: developers.thomsonreuters.com"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--bobcat" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f1f1f1"/><g transform="translate(-60.92 214.88)"><path class="bobcat-left" fill="#231f20" d="M142.98 16.71q-.38 3.25-.91 6.47c-.77 4.45-11.71 5.03-15.26 4.88c-3.15-.93-7.05-2.54-10.34-1.66c-1.23 .33-5.1 2.15-5.52 3.67q-.95 3.49-2.11 6.92c-.5 1.5 1.69 5.17 2.53 6.13c2.24 2.57 6.37 3.41 9.5 4.39c3.03 1.86 11.79 8.45 9.94 12.57q-1.36 2.97-2.86 5.87c-2.1 3.99-12.69 1.16-16.02-.08c-2.71-1.86-5.92-4.59-9.32-4.77c-1.27-.07-5.51 .47-6.38 1.78q-1.98 3.03-4.15 5.93c-.94 1.28 .02 5.44 .52 6.61c1.33 3.14 5 5.21 7.68 7.12c2.3 2.7 8.59 11.67 5.57 15.02q-2.22 2.4-4.54 4.7c-3.24 3.15-12.43-2.82-15.21-5.02c-2-2.61-4.21-6.2-7.39-7.42c-1.19-.46-5.39-1.26-6.63-.28q-2.82 2.27-5.77 4.36c-1.29 .92-1.67 5.18-1.55 6.44c.3 3.4 3.15 6.51 5.1 9.14c1.36 3.29 4.57 13.76 .66 16.02q-2.85 1.6-5.77 3.06c-4.05 1.99-10.95-6.52-12.92-9.48c-1.09-3.09-2.08-7.19-4.73-9.34c-.99-.8-4.73-2.86-6.21-2.31q-3.39 1.29-6.84 2.36c-1.51 .48-3.19 4.41-3.47 5.65c-.77 3.32 .99 7.16 2.03 10.27c.27 3.55 .09 14.5-4.32 15.43q-3.21 .65-6.44 1.14c-4.46 .64-8.39-9.59-9.35-13.01c-.09-3.28 .24-7.48-1.62-10.34c-.69-1.07-3.61-4.18-5.19-4.12q-3.62 .18-7.24 .13c-1.58-.01-4.39 3.21-5.04 4.3c-1.76 2.93-1.28 7.12-1.24 10.4c-.84 3.45-4.4 13.81-8.88 13.34q-3.25-.38-6.47-.91c-4.45-.77-5.03-11.71-4.88-15.26c.93-3.15 2.54-7.05 1.66-10.34c-.33-1.23-2.15-5.1-3.67-5.52q-3.49-.95-6.92-2.11c-1.5-.5-5.17 1.69-6.13 2.53c-2.57 2.24-3.41 6.37-4.39 9.5c-1.86 3.03-8.45 11.79-12.57 9.94q-2.97-1.36-5.87-2.86c-3.99-2.1-1.16-12.69 .08-16.02c1.86-2.71 4.59-5.92 4.77-9.32c.07-1.27-.47-5.51-1.78-6.38q-3.03-1.98-5.93-4.15c-1.28-.94-5.44 .02-6.61 .52c-3.14 1.33-5.21 5-7.12 7.68c-2.7 2.3-11.67 8.59-15.02 5.57q-2.4-2.22-4.7-4.54c-3.15-3.24 2.82-12.43 5.02-15.21c2.61-2 6.2-4.21 7.42-7.39c.46-1.19 1.26-5.39 .28-6.63q-2.27-2.82-4.36-5.77c-.92-1.29-5.18-1.67-6.44-1.55c-3.4 .3-6.51 3.15-9.14 5.1c-3.29 1.36-13.76 4.57-16.02 .66q-1.6-2.85-3.06-5.77c-1.99-4.05 6.52-10.95 9.48-12.92c3.09-1.09 7.19-2.08 9.34-4.73c.8-.99 2.86-4.73 2.31-6.21q-1.29-3.39-2.36-6.84c-.48-1.51-4.41-3.19-5.65-3.47c-3.32-.77-7.16 .99-10.27 2.03c-3.55 .27-14.5 .09-15.43-4.32q-.65-3.21-1.14-6.44c-.64-4.46 9.59-8.39 13.01-9.35c3.28-.09 7.48 .24 10.34-1.62c1.07-.69 4.18-3.61 4.12-5.19q-.18-3.62-.13-7.24c.01-1.58-3.21-4.39-4.3-5.04c-2.93-1.76-7.12-1.28-10.4-1.24c-3.45-.84-13.81-4.4-13.34-8.88q.38-3.25 .91-6.47c.77-4.45 11.71-5.03 15.26-4.88c3.15 .93 7.05 2.54 10.34 1.66c1.23-.33 5.1-2.15 5.52-3.67q.95-3.49 2.11-6.92c.5-1.5-1.69-5.17-2.53-6.13c-2.24-2.57-6.37-3.41-9.5-4.39c-3.03-1.86-11.79-8.45-9.94-12.57q1.36-2.97 2.86-5.87c2.1-3.99 12.69-1.16 16.02 .08c2.71 1.86 5.92 4.59 9.32 4.77c1.27 .07 5.51-.47 6.38-1.78q1.98-3.03 4.15-5.93c.94-1.28-.02-5.44-.52-6.61c-1.33-3.14-5-5.21-7.68-7.12c-2.3-2.7-8.59-11.67-5.57-15.02q2.22-2.4 4.54-4.7c3.24-3.15 12.43 2.82 15.21 5.02c2 2.61 4.21 6.2 7.39 7.42c1.19 .46 5.39 1.26 6.63 .28q2.82-2.27 5.77-4.36c1.29-.92 1.67-5.18 1.55-6.44c-.3-3.4-3.15-6.51-5.1-9.14c-1.36-3.29-4.57-13.76-.66-16.02q2.85-1.6 5.77-3.06c4.05-1.99 10.95 6.52 12.92 9.48c1.09 3.09 2.08 7.19 4.73 9.34c.99 .8 4.73 2.86 6.21 2.31q3.39-1.29 6.84-2.36c1.51-.48 3.19-4.41 3.47-5.65c.77-3.32-.99-7.16-2.03-10.27c-.27-3.55-.09-14.5 4.32-15.43q3.21-.65 6.44-1.14c4.46-.64 8.39 9.59 9.35 13.01c.09 3.28-.24 7.48 1.62 10.34c.69 1.07 3.61 4.18 5.19 4.12q3.62-.18 7.24-.13c1.58 .01 4.39-3.21 5.04-4.3c1.76-2.93 1.28-7.12 1.24-10.4c.84-3.45 4.4-13.81 8.88-13.34q3.25 .38 6.47 .91c4.45 .77 5.03 11.71 4.88 15.26c-.93 3.15-2.54 7.05-1.66 10.34c.33 1.23 2.15 5.1 3.67 5.52q3.49 .95 6.92 2.11c1.5 .5 5.17-1.69 6.13-2.53c2.57-2.24 3.41-6.37 4.39-9.5c1.86-3.03 8.45-11.79 12.57-9.94q2.97 1.36 5.87 2.86c3.99 2.1 1.16 12.69-.08 16.02c-1.86 2.71-4.59 5.92-4.77 9.32c-.07 1.27 .47 5.51 1.78 6.38q3.03 1.98 5.93 4.15c1.28 .94 5.44-.02 6.61-.52c3.14-1.33 5.21-5 7.12-7.68c2.7-2.3 11.67-8.59 15.02-5.57q2.4 2.22 4.7 4.54c3.15 3.24-2.82 12.43-5.02 15.21c-2.61 2-6.2 4.21-7.42 7.39c-.46 1.19-1.26 5.39-.28 6.63q2.27 2.82 4.36 5.77c.92 1.29 5.18 1.67 6.44 1.55c3.4-.3 6.51-3.15 9.14-5.1c3.29-1.36 13.76-4.57 16.02-.66q1.6 2.85 3.06 5.77c1.99 4.05-6.52 10.95-9.48 12.92c-3.09 1.09-7.19 2.08-9.34 4.73c-.8 .99-2.86 4.73-2.31 6.21q1.29 3.39 2.36 6.84c.48 1.51 4.41 3.19 5.65 3.47c3.32 .77 7.16-.99 10.27-2.03c3.55-.27 14.5-.09 15.43 4.32q.65 3.21 1.14 6.44c.64 4.46-9.59 8.39-13.01 9.35c-3.28 .09-7.48-.24-10.34 1.62c-1.07 .69-4.18 3.61-4.12 5.19q.18 3.62 .13 7.24c-.01 1.58 3.21 4.39 4.3 5.04c2.93 1.76 7.12 1.28 10.4 1.24c3.45 .84 13.81 4.4 13.34 8.88z"/></g><g transform="translate(275.02 211.65)"><path class="bobcat-right" fill="#ff3600" d="M212.25 40.95q-.6 3.15-1.3 6.28c-.92 4.04-20.93 4.06-24.8 4.1c-2.02 .01-6.96-.43-7.75 2.08q-1.03 3.43-2.18 6.82c-.83 2.5 3.45 5.01 5.09 6.2c3.13 2.28 19.4 13.93 17.79 17.75q-1.25 2.96-2.58 5.87c-1.73 3.76-21.31-.37-25.11-1.14c-1.98-.41-6.72-1.87-8.01 .43q-1.72 3.14-3.56 6.21c-1.32 2.28 2.34 5.62 3.7 7.13c2.59 2.88 16.07 17.66 13.71 21.06q-1.84 2.63-3.75 5.2c-2.48 3.32-20.77-4.79-24.32-6.33c-1.86-.82-6.19-3.23-7.93-1.25q-2.33 2.71-4.77 5.34c-1.77 1.95 1.12 5.98 2.14 7.74c1.93 3.35 12.05 20.61 9.03 23.45q-2.34 2.19-4.75 4.31c-3.11 2.73-19.32-9.01-22.47-11.26c-1.65-1.18-5.38-4.44-7.49-2.87q-2.85 2.17-5.78 4.24c-2.14 1.54-.15 6.08 .48 8.01c1.19 3.68 7.5 22.67 3.96 24.81q-2.75 1.66-5.55 3.23c-3.61 2.03-17.02-12.82-19.63-15.68c-1.37-1.49-4.34-5.46-6.74-4.36q-3.24 1.53-6.53 2.94c-2.41 1.06-1.41 5.92-1.2 7.93c.4 3.85 2.63 23.74-1.28 25.1q-3.03 1.05-6.1 2.01c-3.95 1.23-13.98-16.09-15.94-19.42c-1.03-1.75-3.12-6.25-5.68-5.67q-3.49 .82-7.01 1.51c-2.57 .54-2.61 5.5-2.82 7.52c-.4 3.85-2.36 23.76-6.47 24.28q-3.19 .39-6.38 .69c-4.12 .39-10.33-18.64-11.56-22.31c-.64-1.92-1.74-6.76-4.38-6.73q-3.58 .09-7.16 .03c-2.63-.01-3.7 4.84-4.32 6.77c-1.2 3.68-7.26 22.75-11.39 22.4q-3.19-.27-6.38-.64c-4.11-.49-6.23-20.39-6.67-24.23c-.23-2.02-.3-6.97-2.88-7.49q-3.52-.67-7.01-1.46c-2.58-.56-4.62 3.96-5.64 5.71c-1.93 3.35-11.82 20.75-15.79 19.55q-3.07-.93-6.11-1.96c-3.92-1.33-1.86-21.23-1.48-25.08c.19-2.02 1.15-6.89-1.27-7.93q-3.3-1.38-6.55-2.89c-2.4-1.08-5.35 2.92-6.7 4.43c-2.59 2.87-15.88 17.83-19.51 15.83q-2.81-1.55-5.57-3.18c-3.56-2.12 2.6-21.16 3.76-24.85c.61-1.93 2.56-6.49 .41-8.02q-2.94-2.03-5.81-4.18c-2.12-1.56-5.83 1.74-7.47 2.93c-3.13 2.27-19.24 14.14-22.38 11.43q-2.42-2.1-4.78-4.27c-3.05-2.81 6.94-20.15 8.84-23.52c1-1.76 3.86-5.82 2.07-7.76q-2.45-2.6-4.81-5.3c-1.76-1.96-6.07 .49-7.92 1.31c-3.54 1.58-21.76 9.84-24.26 6.54q-1.94-2.56-3.8-5.18c-2.39-3.38 10.98-18.27 13.55-21.17c1.34-1.51 4.98-4.89 3.63-7.15q-1.86-3.06-3.6-6.19c-1.31-2.28-6.04-.78-8.02-.36c-3.79 .8-23.33 5.09-25.09 1.34q-1.36-2.9-2.64-5.85c-1.63-3.8 14.54-15.58 17.65-17.89c1.63-1.2 5.89-3.74 5.05-6.24q-1.19-3.38-2.24-6.8c-.81-2.51-5.75-2.02-7.77-2.02c-3.87-.01-23.88 .13-24.83-3.91q-.72-3.12-1.36-6.26c-.81-4.07 17.46-12.23 20.98-13.83c1.85-.84 6.54-2.45 6.24-5.06q-.46-3.55-.78-7.12c-.27-2.62-5.19-3.17-7.18-3.59c-3.78-.81-23.38-4.84-23.47-8.98q-.06-3.21-.02-6.42c.05-4.14 19.61-8.32 23.39-9.16c1.98-.44 6.91-1.03 7.15-3.65q.29-3.57 .72-7.13c.29-2.62-4.42-4.18-6.27-5c-3.54-1.58-21.87-9.6-21.09-13.67q.6-3.15 1.3-6.28c.92-4.04 20.93-4.06 24.8-4.1c2.02-.01 6.96 .43 7.75-2.08q1.03-3.43 2.18-6.82c.83-2.5-3.45-5.01-5.09-6.2c-3.13-2.28-19.4-13.93-17.79-17.75q1.25-2.96 2.58-5.87c1.73-3.76 21.31 .37 25.11 1.14c1.98 .41 6.72 1.87 8.01-.43q1.72-3.14 3.56-6.21c1.32-2.28-2.34-5.62-3.7-7.13c-2.59-2.88-16.07-17.66-13.71-21.06q1.84-2.63 3.75-5.2c2.48-3.32 20.77 4.79 24.32 6.33c1.86 .82 6.19 3.23 7.93 1.25q2.33-2.71 4.77-5.34c1.77-1.95-1.12-5.98-2.14-7.74c-1.93-3.35-12.05-20.61-9.03-23.45q2.34-2.19 4.75-4.31c3.11-2.73 19.32 9.01 22.47 11.26c1.65 1.18 5.38 4.44 7.49 2.87q2.85-2.17 5.78-4.24c2.14-1.54 .15-6.08-.48-8.01c-1.19-3.68-7.5-22.67-3.96-24.81q2.75-1.66 5.55-3.23c3.61-2.03 17.02 12.82 19.63 15.68c1.37 1.49 4.34 5.46 6.74 4.36q3.24-1.53 6.53-2.94c2.41-1.06 1.41-5.92 1.2-7.93c-.4-3.85-2.63-23.74 1.28-25.1q3.03-1.05 6.1-2.01c3.95-1.23 13.98 16.09 15.94 19.42c1.03 1.75 3.12 6.25 5.68 5.67q3.49-.82 7.01-1.51c2.57-.54 2.61-5.5 2.82-7.52c.4-3.85 2.36-23.76 6.47-24.28q3.19-.39 6.38-.69c4.12-.39 10.33 18.64 11.56 22.31c.64 1.92 1.74 6.76 4.38 6.73q3.58-.09 7.16-.03c2.63 .01 3.7-4.84 4.32-6.77c1.2-3.68 7.26-22.75 11.39-22.4q3.19 .27 6.38 .64c4.11 .49 6.23 20.39 6.67 24.23c.23 2.02 .3 6.97 2.88 7.49q3.52 .67 7.01 1.46c2.58 .56 4.62-3.96 5.64-5.71c1.93-3.35 11.82-20.75 15.79-19.55q3.07 .93 6.11 1.96c3.92 1.33 1.86 21.23 1.48 25.08c-.19 2.02-1.15 6.89 1.27 7.93q3.3 1.38 6.55 2.89c2.4 1.08 5.35-2.92 6.7-4.43c2.59-2.87 15.88-17.83 19.51-15.83q2.81 1.55 5.57 3.18c3.56 2.12-2.6 21.16-3.76 24.85c-.61 1.93-2.56 6.49-.41 8.02q2.94 2.03 5.81 4.18c2.12 1.56 5.83-1.74 7.47-2.93c3.13-2.27 19.24-14.14 22.38-11.43q2.42 2.1 4.78 4.27c3.05 2.81-6.94 20.15-8.84 23.52c-1 1.76-3.86 5.82-2.07 7.76q2.45 2.6 4.81 5.3c1.76 1.96 6.07-.49 7.92-1.31c3.54-1.58 21.76-9.84 24.26-6.54q1.94 2.56 3.8 5.18c2.39 3.38-10.98 18.27-13.55 21.17c-1.34 1.51-4.98 4.89-3.63 7.15q1.86 3.06 3.6 6.19c1.31 2.28 6.04 .78 8.02 .36c3.79-.8 23.33-5.09 25.09-1.34q1.36 2.9 2.64 5.85c1.63 3.8-14.54 15.58-17.65 17.89c-1.63 1.2-5.89 3.74-5.05 6.24q1.19 3.38 2.24 6.8c.81 2.51 5.75 2.02 7.77 2.02c3.87 .01 23.88-.13 24.83 3.91q.72 3.12 1.36 6.26c.81 4.07-17.46 12.23-20.98 13.83c-1.85 .84-6.54 2.45-6.24 5.06q.46 3.55 .78 7.12c.27 2.62 5.19 3.17 7.18 3.59c3.78 .81 23.38 4.84 23.47 8.98q.06 3.21 .02 6.42c-.05 4.14-19.61 8.32-23.39 9.16c-1.98 .44-6.91 1.03-7.15 3.65q-.29 3.57-.72 7.13c-.29 2.62 4.42 4.18 6.27 5c3.54 1.58 21.87 9.6 21.09 13.67z"/></g><text class="bobcat-title" x="13.07" y="35.25">Bobcat</text><text class="bobcat-site" x="14.4" y="54.12">developer.bobcat.com</text><text class="bobcat-series" x="75" y="73.25">Scalar Docs</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://developer.bobcat.com/" target="_blank" rel="noopener noreferrer">Bobcat</a></p>
+    <p class="cust-card-use">Developer docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Clerk"><scalar-icon class="cust-logo" src="../../assets/remote/logo-clerk.svg"></scalar-icon></span>
-    <span class="cust-row-use">clerk.com/docs</span>
-    <a class="cust-row-out" data-md-exclude href="https://clerk.com/docs/reference/frontend-api" target="_blank" rel="noopener noreferrer" aria-label="Clerk: clerk.com/docs"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--tailscale" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#082429"/><text class="tailscale-title" x="14.01" y="41.63">Tailscale</text><text class="tailscale-site" x="14.41" y="62.5">tailscale.com/api</text><svg class="cust-mark" x="157" y="5" width="38" height="38" viewBox="0 0 48 48" fill="#ffffff"><g opacity=".4"><circle cx="15" cy="15" r="3"/><circle cx="24" cy="15" r="3"/><circle cx="33" cy="15" r="3"/><circle cx="15" cy="33" r="3"/><circle cx="33" cy="33" r="3"/></g><circle cx="15" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="33" cy="24" r="3"/><circle cx="24" cy="33" r="3"/></svg><defs><clipPath id="cust-tailscale-holes-card"><circle cx="42" cy="132" r="27.5"/><circle cx="100" cy="132" r="27.5"/><circle cx="158" cy="132" r="27.5"/><circle cx="42" cy="190" r="27.5"/><circle cx="100" cy="190" r="27.5"/><circle cx="158" cy="190" r="27.5"/><circle cx="42" cy="248" r="27.5"/><circle cx="100" cy="248" r="27.5"/><circle cx="158" cy="248" r="27.5"/></clipPath></defs><g clip-path="url(#cust-tailscale-holes-card)"><rect x="12" y="102" width="176" height="176" fill="#09825d"/><path fill="#cbf4c9" d="M12 161h176v58h-59v59h-58v-59h-59z"/><g transform="translate(42 132)" style="--i: 0"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(100 132)" style="--i: 1"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(158 132)" style="--i: 2"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(42 190)" style="--i: 3"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(100 190)" style="--i: 4"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(158 190)" style="--i: 5"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(42 248)" style="--i: 6"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g><g transform="translate(100 248)" style="--i: 7"><circle class="tailscale-out" r="28.5" fill="#09825d"/><circle class="tailscale-back" r="28.5" fill="#cbf4c9"/></g><g transform="translate(158 248)" style="--i: 8"><circle class="tailscale-out" r="28.5" fill="#cbf4c9"/><circle class="tailscale-back" r="28.5" fill="#09825d"/></g></g><svg class="cust-mark" x="14.5" y="290" width="8" height="8" viewBox="0 0 24 24" fill="#cbf4c9"><path d="M14.044 0c.243 0 .486.202.486.486v5.423l3.804-3.845c.202-.202.526-.202.688 0l2.914 2.914c.162.162.202.486 0 .648v.04L18.09 9.47h5.423c.284 0 .486.203.486.486v4.088a.468.468 0 0 1-.486.486h-5.423l3.845 3.804c.162.202.202.526 0 .688l-2.914 2.914c-.162.162-.486.202-.648 0h-.04L14.53 18.09v5.423a.468.468 0 0 1-.486.486H9.956a.468.468 0 0 1-.486-.486v-2.833c0-.89.365-1.74.972-2.388l5.261-5.261a1.466 1.466 0 0 0 0-2.064l-5.22-5.221A3.4 3.4 0 0 1 9.47 3.359V.486c0-.284.203-.486.486-.486h4.088ZM5.585 2.105h.04l8.864 8.863a1.466 1.466 0 0 1 0 2.064l-8.863 8.904c-.162.202-.486.202-.688 0l-2.874-2.833c-.162-.203-.202-.486 0-.688L5.91 14.53H.486A.468.468 0 0 1 0 14.043V9.956c0-.283.202-.486.486-.486h5.423L2.064 5.666a.548.548 0 0 1 0-.688l2.874-2.873a.421.421 0 0 1 .647 0Z"/></svg><text class="tailscale-list" x="26.5" y="297">SCALAR DOCS</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://tailscale.com/api" target="_blank" rel="noopener noreferrer">Tailscale</a></p>
+    <p class="cust-card-use">API docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Lufthansa"><scalar-icon class="cust-logo" src="../../assets/logos/lufthansa.svg"></scalar-icon></span>
-    <span class="cust-row-use">developer.lufthansa.com</span>
-    <a class="cust-row-out" data-md-exclude href="https://developer.lufthansa.com/" target="_blank" rel="noopener noreferrer" aria-label="Lufthansa: developer.lufthansa.com"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--gitlab" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#2f2a6b"/><rect x="12.6" y="9.13" width="178.5" height="1.5" fill="#fc6d26"/><text class="gitlab-name" x="10.22" y="52.06">GitLab</text><text class="gitlab-site" x="12.28" y="65.56">api.gitlab.com/rest</text><text class="gitlab-list" x="133.53" y="65.56">Scalar Docs</text><g class="gitlab-field" transform="translate(201.4 0) scale(-1 1)"><g fill="#e24329" style="--ink:#e24329" transform="translate(11.05 120.92) scale(2.3563)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-l0-card" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-l0-card"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.314;--i:2.467"><path id="cust-gitlab-l1-card" d="M11.02 0h10v10h-10zM0 10.94h10v10h-10z"/><use href="#cust-gitlab-l1-card"/><line style="--x:16.02;--y:5" x2="10"/><line style="--x:5;--y:15.94" x2="10"/></g><g style="--r:.34;--i:2.334"><path id="cust-gitlab-l2-card" d="M22.05 0h10v10h-10zM11.02 10.94h10v10h-10zM0 22.02h10v10h-10z"/><use href="#cust-gitlab-l2-card"/><line style="--x:27.05;--y:5" x2="10"/><line style="--x:16.02;--y:15.94" x2="10"/><line style="--x:5;--y:27.02" x2="10"/></g><g style="--r:.367;--i:2.167"><path id="cust-gitlab-l3-card" d="M33.07 0h10v10h-10zM22.05 10.94h10v10h-10zM11.02 22.02h10v10h-10zM0 33.19h10v10h-10z"/><use href="#cust-gitlab-l3-card"/><line style="--x:38.07;--y:5" x2="10"/><line style="--x:27.05;--y:15.94" x2="10"/><line style="--x:16.02;--y:27.02" x2="10"/><line style="--x:5;--y:38.19" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-l4-card" d="M44.12 0h10v10h-10zM33.07 10.94h10v10h-10zM11.02 33.19h10v10h-10zM0 44.15h10v10h-10z"/><use href="#cust-gitlab-l4-card"/><line style="--x:49.12;--y:5" x2="10"/><line style="--x:38.07;--y:15.94" x2="10"/><line style="--x:16.02;--y:38.19" x2="10"/><line style="--x:5;--y:49.15" x2="10"/></g><g style="--r:.352;--i:1.734"><path id="cust-gitlab-l5-card" d="M55.16 0h10v10h-10zM44.12 10.94h10v10h-10zM11.02 44.15h10v10h-10zM0 55.11h10v10h-10z"/><use href="#cust-gitlab-l5-card"/><line style="--x:60.16;--y:5" x2="10"/><line style="--x:49.12;--y:15.94" x2="10"/><line style="--x:16.02;--y:49.15" x2="10"/><line style="--x:5;--y:60.11" x2="10"/></g><g style="--r:.307;--i:1.5"><path id="cust-gitlab-l6-card" d="M66.08 0h10v10h-10zM55.16 10.94h10v10h-10zM11.02 55.11h10v10h-10zM0 66.08h10v10h-10z"/><use href="#cust-gitlab-l6-card"/><line style="--x:71.08;--y:5" x2="10"/><line style="--x:60.16;--y:15.94" x2="10"/><line style="--x:16.02;--y:60.11" x2="10"/><line style="--x:5;--y:71.08" x2="10"/></g><g style="--r:.264;--i:1.3"><path id="cust-gitlab-l7-card" d="M66.08 10.94h10v10h-10zM11.02 66.08h10v10h-10z"/><use href="#cust-gitlab-l7-card"/><line style="--x:71.08;--y:15.94" x2="10"/><line style="--x:16.02;--y:71.08" x2="10"/></g></g><g fill="#fc6d26" style="--ink:#fc6d26" transform="translate(61.98 172.82) scale(1.675)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-m0-card" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-m0-card"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.327;--i:2.4"><path id="cust-gitlab-m1-card" d="M11.06 0h10v10h-10zM0 10.93h10v10h-10z"/><use href="#cust-gitlab-m1-card"/><line style="--x:16.06;--y:5" x2="10"/><line style="--x:5;--y:15.93" x2="10"/></g><g style="--r:.357;--i:2.234"><path id="cust-gitlab-m2-card" d="M22.06 0h10v10h-10zM11.06 10.93h10v10h-10zM0 22.03h10v10h-10z"/><use href="#cust-gitlab-m2-card"/><line style="--x:27.06;--y:5" x2="10"/><line style="--x:16.06;--y:15.93" x2="10"/><line style="--x:5;--y:27.03" x2="10"/></g><g style="--r:.371;--i:2.134"><path id="cust-gitlab-m3-card" d="M33.06 0h10v10h-10zM22.06 10.93h10v10h-10zM11.06 22.03h10v10h-10zM0 33.15h10v10h-10z"/><use href="#cust-gitlab-m3-card"/><line style="--x:38.06;--y:5" x2="10"/><line style="--x:27.06;--y:15.93" x2="10"/><line style="--x:16.06;--y:27.03" x2="10"/><line style="--x:5;--y:38.15" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-m4-card" d="M44.15 0h10v10h-10zM33.06 10.93h10v10h-10zM22.06 22.03h10v10h-10zM11.06 33.15h10v10h-10zM0 44.15h10v10h-10z"/><use href="#cust-gitlab-m4-card"/><line style="--x:49.15;--y:5" x2="10"/><line style="--x:38.06;--y:15.93" x2="10"/><line style="--x:27.06;--y:27.03" x2="10"/><line style="--x:16.06;--y:38.15" x2="10"/><line style="--x:5;--y:49.15" x2="10"/></g><g style="--r:.371;--i:1.867"><path id="cust-gitlab-m5-card" d="M55.12 0h10v10h-10zM44.15 10.93h10v10h-10zM33.06 22.03h10v10h-10zM22.06 33.15h10v10h-10zM11.06 44.15h10v10h-10zM0 55.13h10v10h-10z"/><use href="#cust-gitlab-m5-card"/><line style="--x:60.12;--y:5" x2="10"/><line style="--x:49.15;--y:15.93" x2="10"/><line style="--x:38.06;--y:27.03" x2="10"/><line style="--x:27.06;--y:38.15" x2="10"/><line style="--x:16.06;--y:49.15" x2="10"/><line style="--x:5;--y:60.13" x2="10"/></g><g style="--r:.352;--i:1.734"><path id="cust-gitlab-m6-card" d="M66.04 0h10v10h-10zM55.12 10.93h10v10h-10zM44.15 22.03h10v10h-10zM22.06 44.15h10v10h-10zM11.06 55.13h10v10h-10zM0 66.09h10v10h-10z"/><use href="#cust-gitlab-m6-card"/><line style="--x:71.04;--y:5" x2="10"/><line style="--x:60.12;--y:15.93" x2="10"/><line style="--x:49.15;--y:27.03" x2="10"/><line style="--x:27.06;--y:49.15" x2="10"/><line style="--x:16.06;--y:60.13" x2="10"/><line style="--x:5;--y:71.09" x2="10"/></g><g style="--r:.314;--i:1.534"><path id="cust-gitlab-m7-card" d="M66.04 10.93h10v10h-10zM55.12 22.03h10v10h-10zM22.06 55.13h10v10h-10zM11.06 66.09h10v10h-10z"/><use href="#cust-gitlab-m7-card"/><line style="--x:71.04;--y:15.93" x2="10"/><line style="--x:60.12;--y:27.03" x2="10"/><line style="--x:27.06;--y:60.13" x2="10"/><line style="--x:16.06;--y:71.09" x2="10"/></g><g style="--r:.286;--i:1.4"><path id="cust-gitlab-m8-card" d="M66.04 22.03h10v10h-10zM22.06 66.09h10v10h-10z"/><use href="#cust-gitlab-m8-card"/><line style="--x:71.04;--y:27.03" x2="10"/><line style="--x:27.06;--y:71.09" x2="10"/></g></g><g fill="#fca326" style="--ink:#fca326" transform="translate(117.47 228.47) scale(1.1)"><g style="--r:.249;--i:2.767"><path id="cust-gitlab-s0-card" d="M0 0h10v10h-10z"/><use href="#cust-gitlab-s0-card"/><line style="--x:5;--y:5" x2="10"/></g><g style="--r:.314;--i:2.467"><path id="cust-gitlab-s1-card" d="M11.02 0h10v10h-10zM0 11.02h10v10h-10z"/><use href="#cust-gitlab-s1-card"/><line style="--x:16.02;--y:5" x2="10"/><line style="--x:5;--y:16.02" x2="10"/></g><g style="--r:.351;--i:2.267"><path id="cust-gitlab-s2-card" d="M22.14 0h10v10h-10zM11.02 11.02h10v10h-10zM0 22.11h10v10h-10z"/><use href="#cust-gitlab-s2-card"/><line style="--x:27.14;--y:5" x2="10"/><line style="--x:16.02;--y:16.02" x2="10"/><line style="--x:5;--y:27.11" x2="10"/></g><g style="--r:.371;--i:2.134"><path id="cust-gitlab-s3-card" d="M33.11 0h10v10h-10zM22.14 11.02h10v10h-10zM11.02 22.11h10v10h-10zM0 33.09h10v10h-10z"/><use href="#cust-gitlab-s3-card"/><line style="--x:38.11;--y:5" x2="10"/><line style="--x:27.14;--y:16.02" x2="10"/><line style="--x:16.02;--y:27.11" x2="10"/><line style="--x:5;--y:38.09" x2="10"/></g><g style="--r:.377;--i:2.067"><path id="cust-gitlab-s4-card" d="M44.18 0h10v10h-10zM33.11 11.02h10v10h-10zM22.14 22.11h10v10h-10zM11.02 33.09h10v10h-10zM0 44.18h10v10h-10z"/><use href="#cust-gitlab-s4-card"/><line style="--x:49.18;--y:5" x2="10"/><line style="--x:38.11;--y:16.02" x2="10"/><line style="--x:27.14;--y:27.11" x2="10"/><line style="--x:16.02;--y:38.09" x2="10"/><line style="--x:5;--y:49.18" x2="10"/></g><g style="--r:.379;--i:1.967"><path id="cust-gitlab-s5-card" d="M55.25 0h10v10h-10zM44.18 11.02h10v10h-10zM33.11 22.11h10v10h-10zM22.14 33.09h10v10h-10zM11.02 44.18h10v10h-10zM0 55.25h10v10h-10z"/><use href="#cust-gitlab-s5-card"/><line style="--x:60.25;--y:5" x2="10"/><line style="--x:49.18;--y:16.02" x2="10"/><line style="--x:38.11;--y:27.11" x2="10"/><line style="--x:27.14;--y:38.09" x2="10"/><line style="--x:16.02;--y:49.18" x2="10"/><line style="--x:5;--y:60.25" x2="10"/></g><g style="--r:.367;--i:1.834"><path id="cust-gitlab-s6-card" d="M55.25 11.02h10v10h-10zM44.18 22.11h10v10h-10zM33.11 33.09h10v10h-10zM22.14 44.18h10v10h-10zM11.02 55.25h10v10h-10z"/><use href="#cust-gitlab-s6-card"/><line style="--x:60.25;--y:16.02" x2="10"/><line style="--x:49.18;--y:27.11" x2="10"/><line style="--x:38.11;--y:38.09" x2="10"/><line style="--x:27.14;--y:49.18" x2="10"/><line style="--x:16.02;--y:60.25" x2="10"/></g><g style="--r:.346;--i:1.7"><path id="cust-gitlab-s7-card" d="M55.25 22.11h10v10h-10zM44.18 33.09h10v10h-10zM33.11 44.18h10v10h-10zM22.14 55.25h10v10h-10z"/><use href="#cust-gitlab-s7-card"/><line style="--x:60.25;--y:27.11" x2="10"/><line style="--x:49.18;--y:38.09" x2="10"/><line style="--x:38.11;--y:49.18" x2="10"/><line style="--x:27.14;--y:60.25" x2="10"/></g><g style="--r:.321;--i:1.567"><path id="cust-gitlab-s8-card" d="M55.25 33.09h10v10h-10zM44.18 44.18h10v10h-10zM33.11 55.25h10v10h-10z"/><use href="#cust-gitlab-s8-card"/><line style="--x:60.25;--y:38.09" x2="10"/><line style="--x:49.18;--y:49.18" x2="10"/><line style="--x:38.11;--y:60.25" x2="10"/></g><g style="--r:.293;--i:1.434"><path id="cust-gitlab-s9-card" d="M55.25 44.18h10v10h-10zM44.18 55.25h10v10h-10z"/><use href="#cust-gitlab-s9-card"/><line style="--x:60.25;--y:49.18" x2="10"/><line style="--x:49.18;--y:60.25" x2="10"/></g><g style="--r:.257;--i:1.267"><path id="cust-gitlab-s10-card" d="M55.25 55.25h10v10h-10z"/><use href="#cust-gitlab-s10-card"/><line style="--x:60.25;--y:60.25" x2="10"/></g></g></g></svg></span></span>
+    <p class="cust-card-name"><a href="https://api.gitlab.com/rest/#gitlab" target="_blank" rel="noopener noreferrer">GitLab</a></p>
+    <p class="cust-card-use">REST API docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="PAR"><scalar-icon class="cust-logo" src="../../assets/remote/logo-partech.svg"></scalar-icon></span>
-    <span class="cust-row-use">developers.partech.com</span>
-    <a class="cust-row-out" data-md-exclude href="/customers/partech" aria-label="PAR: read the story"><scalar-icon src="phosphor/bold/arrow-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--clerk" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f7f7f8"/><text class="clerk-series" x="101.23" y="17.63" text-anchor="middle">Scalar Docs</text><text class="clerk-title" x="2.81" y="72.38">Clerk</text><text class="clerk-site" x="4.23" y="98.88">clerk.com/docs</text><defs><clipPath id="cust-clerk-a-card"><rect x="0" y="112.88" width="99.63" height="100"/></clipPath><clipPath id="cust-clerk-b-card"><rect x="99.63" y="112.88" width="100.38" height="100"/></clipPath><clipPath id="cust-clerk-c-card"><rect x="0" y="212.88" width="99.63" height="97.13"/></clipPath><clipPath id="cust-clerk-d-card"><rect x="99.63" y="212.88" width="100.38" height="97.13"/></clipPath></defs><g clip-path="url(#cust-clerk-a-card)"><g transform="translate(49.6 162.69)"><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-b-card)"><rect x="99.63" y="112.88" width="100.38" height="100" fill="#6c47ff"/><g transform="translate(149.64 162.69)"><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-c-card)"><rect x="0" y="212.88" width="99.63" height="97.13" fill="#6c47ff"/><g transform="translate(49.6 262.81)"><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 0; --b: 5.4"/></g></g><g clip-path="url(#cust-clerk-d-card)"><g transform="translate(149.64 262.81)"><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 63; --m: 71.25; --b: 79.5"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 55.92; --m: 63; --b: 71.25"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 48.42; --m: 55.92; --b: 63"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 41.73; --m: 48.42; --b: 55.92"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 34.23; --m: 41.73; --b: 48.42"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 27.13; --m: 34.23; --b: 41.73"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 20.05; --m: 27.13; --b: 34.23"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 12.93; --m: 20.05; --b: 27.13"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 5.4; --m: 12.93; --b: 20.05"/><circle class="clerk-ring" r="1" fill="#f7f7f8" style="--a: 0; --m: 5.4; --b: 12.93"/><circle class="clerk-ring" r="1" fill="#6c47ff" style="--a: 0; --m: 0; --b: 5.4"/></g></g></svg></span></span>
+    <p class="cust-card-name"><a href="https://clerk.com/docs/reference/frontend-api" target="_blank" rel="noopener noreferrer">Clerk</a></p>
+    <p class="cust-card-use">API reference</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Zoom"><scalar-icon class="cust-logo" src="../../assets/logos/zoom.svg"></scalar-icon></span>
-    <span class="cust-row-use">developers.zoom.us</span>
-    <a class="cust-row-out" data-md-exclude href="https://developers.zoom.us/docs/api/" target="_blank" rel="noopener noreferrer" aria-label="Zoom: developers.zoom.us"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--thomson-reuters" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#d64000"/><text class="thomson-reuters-title" x="13.4" y="38.5">Thomson</text><text class="thomson-reuters-title" x="11.8" y="68">Reuters</text><text class="thomson-reuters-site" x="13.6" y="84">developers.thomsonreuters.com</text><svg class="cust-mark" x="161.56" y="14.9" width="24.44" height="22" viewBox="0 0 30 27" fill="#ffffff"><g fill="none"><path fill="#fff" d="M193 16.84c0-1.46-.86-2.2-2.18-2.72l-2.65-1.02c-.7-.26-1.29-.72-1.29-1.22 0-.68.87-1.08 2.03-1.08 1.37 0 2.44.19 3.48.28h.03a.26.26 0 0 0 .26-.27V9.68c0-.15-.12-.25-.28-.28-.53-.13-1.9-.4-3.4-.4-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.85 2.64 1.37.55 4.17 1.18 4.17 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.91-.2-3.54-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.75.17 2.16.4 3.54.4 3.14 0 4.13-1.64 4.13-3.17zm-101.05 0c0-1.46-.86-2.2-2.18-2.72L87.1 13.1c-.7-.26-1.28-.72-1.28-1.22 0-.68.87-1.08 2.03-1.08 1.36 0 2.44.19 3.47.28h.03a.26.26 0 0 0 .27-.27V9.68c0-.15-.12-.25-.28-.28a16 16 0 0 0-3.4-.4c-2.91 0-4.3 1.21-4.3 2.88 0 1.06.48 2.1 1.84 2.64 1.37.55 4.18 1.18 4.18 2.32 0 .87-.42 1.36-1.82 1.36-1.45 0-2.92-.2-3.55-.28h-.03a.3.3 0 0 0-.3.29v1.09c0 .17.14.27.3.3.76.17 2.16.4 3.55.4 3.14 0 4.13-1.64 4.13-3.17zm23.28 2.43V9.41c0-.17-.13-.29-.3-.29h-1.35c-.18 0-.3.12-.3.29v7.47c0 .09-.05.14-.08.14-.05 0-.1-.05-.12-.13l-4.43-7.28c-.19-.4-.36-.49-.69-.49h-1.7a.61.61 0 0 0-.62.6v9.86c0 .16.14.3.32.3h1.33a.3.3 0 0 0 .3-.3v-7.13c0-.09.03-.12.07-.12.05 0 .1.03.14.12l4.26 6.88c.25.55.58.55.95.55h1.59a.62.62 0 0 0 .63-.6zm-33.63.38V9.73a.62.62 0 0 0-.63-.6h-1.29a.66.66 0 0 0-.58.35l-3 5.92c-.08.14-.12.21-.18.21s-.1-.07-.17-.21l-3.01-5.92a.66.66 0 0 0-.58-.36h-1.29a.62.62 0 0 0-.63.6v9.93c0 .15.13.23.27.23h1.58c.15 0 .26-.15.26-.3v-6.55c0-.1.01-.15.04-.15.02 0 .05.04.08.09l2.55 5.41c.1.17.3.26.5.26h.82c.2 0 .4-.1.5-.26l2.53-5.41.07-.1c.04 0 .05.05.05.16v6.55c0 .15.11.3.25.3h1.59c.14 0 .27-.08.27-.23zm19.75-5.92c0-2-1.25-2.9-2.79-2.9-1.53 0-2.78.9-2.78 2.9v1.55c0 2 1.25 2.89 2.78 2.89 1.54 0 2.8-.9 2.8-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.99 4.72-2.58 0-4.98-1.4-4.98-4.73v-1.54c0-3.33 2.4-4.73 4.98-4.73 2.6 0 4.99 1.4 4.99 4.73zm-37.43 0c0-2-1.25-2.9-2.78-2.9-1.54 0-2.8.9-2.8 2.9v1.55c0 2 1.26 2.89 2.8 2.89 1.53 0 2.78-.9 2.78-2.9zm2.2 0v1.55c0 3.33-2.4 4.72-4.98 4.72-2.6 0-4.99-1.4-4.99-4.73v-1.54c0-3.33 2.4-4.73 4.99-4.73 2.58 0 4.98 1.4 4.98 4.73zm-12.1 5.85V9.4c0-.17-.15-.29-.32-.29h-1.55c-.18 0-.32.12-.32.29v3.93h-4.96V9.41c0-.17-.15-.29-.32-.29H47.2c-.17 0-.31.12-.31.29v10.17c0 .16.14.3.31.3h1.55a.31.31 0 0 0 .32-.3v-4.4h4.96v4.4c0 .16.14.3.32.3h1.55c.17 0 .31-.14.31-.3zm106.04-8.7h-3.12v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7h-3.14c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm-117.5 0h-3.13v8.7a.31.31 0 0 1-.32.3h-1.55a.3.3 0 0 1-.31-.3v-8.7H36.3c-.17 0-.31-.1-.31-.27V9.4c0-.17.14-.29.31-.29h8.44c.18 0 .32.12.32.29v1.2c0 .16-.14.27-.32.27zm107.36 4.83v-6.3c0-.17-.14-.29-.31-.29h-1.56c-.17 0-.3.12-.3.29v6.3c0 1.73-.83 2.55-2.53 2.55-1.7 0-2.52-.82-2.52-2.55v-6.3c0-.17-.14-.29-.31-.29h-1.55c-.17 0-.32.12-.32.29v6.3c0 3.23 2.18 4.29 4.7 4.29 2.53 0 4.7-1.06 4.7-4.29zm14.07-.52h5.02a.31.31 0 0 0 .31-.3v-1.1a.31.31 0 0 0-.31-.3h-5.02V12.1c0-1.26.05-1.3 1.23-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.9-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.18 0-1.23-.04-1.23-1.3zm-31 0h5.02a.31.31 0 0 0 .32-.3v-1.1a.31.31 0 0 0-.32-.3h-5.02V12.1c0-1.26.05-1.3 1.24-1.3h3.97a.31.31 0 0 0 .32-.3v-.97c0-.21-.08-.29-.32-.32-.5-.07-1.52-.2-3.39-.2-2.6 0-3.98-.03-3.98 3.1v4.78c0 3.12 1.38 3.1 3.98 3.1 1.87 0 2.89-.13 3.4-.2.23-.03.3-.11.3-.32v-.97a.31.31 0 0 0-.3-.3h-3.98c-1.19 0-1.24-.04-1.24-1.3zm45.68-2.77c0-1.13-.9-1.62-2.48-1.62-.33 0-1.76.03-2.04.06v3.29l2.04.04c1.62 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.18.18h-1.92c-.17 0-.23-.15-.31-.3l-2.26-3.68h-.35c-.4 0-1.67-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.56a.31.31 0 0 1-.32-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.58-.2 3.72-.2 2.42 0 4.65.83 4.65 3.42v.14c0 1.6-.83 2.48-2.12 2.96l2.46 4.06c.04.04.04.08.04.12zm-54.6-7.28c0-1.13-.91-1.62-2.48-1.62a44 44 0 0 0-2.04.06v3.29l2.04.04c1.61 0 2.48-.3 2.48-1.63zm2.54 7.28c0 .1-.06.18-.19.18h-1.91c-.17 0-.24-.15-.32-.3l-2.25-3.68h-.35c-.41 0-1.68-.04-2.04-.06v3.74a.3.3 0 0 1-.3.3h-1.57a.31.31 0 0 1-.31-.3V9.65c0-.3.19-.41.5-.45.82-.12 2.57-.2 3.72-.2 2.41 0 4.64.83 4.64 3.42v.14c0 1.6-.83 2.48-2.11 2.96l2.46 4.06c.03.04.03.08.03.12z"/><path fill="#fff" d="M27.78 16.33c-.76 0-1.37.6-1.37 1.35 0 .75.61 1.35 1.37 1.35s1.38-.6 1.38-1.35c0-.75-.62-1.35-1.38-1.35zm-1.74 3.5c-.64 0-1.17.52-1.17 1.16 0 .63.53 1.14 1.17 1.14.64 0 1.17-.51 1.17-1.14 0-.64-.53-1.15-1.17-1.15zm-2.59 2.76a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1-.99 1 1 0 0 0-1-1zm-2.9 1.85a.81.81 0 0 0-.83.8c0 .45.37.81.82.81s.82-.36.82-.8a.81.81 0 0 0-.82-.81zm-2.87.98a.7.7 0 0 0-.7.69c0 .38.31.7.7.7a.7.7 0 0 0 .7-.7.7.7 0 0 0-.7-.7zm-2.68.39a.6.6 0 0 0-.6.6.6.6 0 0 0 .6.59.6.6 0 0 0 .6-.6.6.6 0 0 0-.6-.6zm-2.68-.39a.7.7 0 0 0-.7.7c0 .37.31.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm-2.86-.98c-.45 0-.82.36-.82.8s.37.8.82.8c.45 0 .82-.35.82-.8s-.37-.8-.82-.8zm-2.9-1.85a1 1 0 0 0-1.02 1 1 1 0 0 0 1.01.99 1 1 0 0 0 1-1 1 1 0 0 0-1-.99zm-2.6-2.75a1.15 1.15 0 1 0 0 2.3c.64 0 1.17-.52 1.17-1.15 0-.64-.52-1.15-1.17-1.15zm-1.74-3.52a1.36 1.36 0 1 0 0 2.71 1.36 1.36 0 1 0 0-2.71zm-.63-4.38c-.88 0-1.59.7-1.59 1.56 0 .87.71 1.57 1.59 1.57.88 0 1.59-.7 1.59-1.57 0-.86-.71-1.56-1.6-1.56zm.63-3.96c-.76 0-1.37.6-1.37 1.35s.61 1.35 1.37 1.35 1.37-.6 1.37-1.35c0-.75-.61-1.35-1.37-1.35zm1.74-3.11c-.64 0-1.17.51-1.17 1.15s.53 1.14 1.17 1.14c.65 0 1.17-.51 1.17-1.14S4.6 4.87 3.96 4.87zm2.6-2.44a1 1 0 0 0-1.01.99 1 1 0 0 0 1 .99 1 1 0 0 0 1.01-1 1 1 0 0 0-1-.98zM9.45.95a.81.81 0 0 0-.81.8.81.81 0 0 0 .81.81.81.81 0 0 0 .82-.8.8.8 0 0 0-.82-.8zM12.32.2a.7.7 0 1 0 0 1.38.7.7 0 1 0 0-1.39zM15 0a.6.6 0 1 0 0 1.19A.6.6 0 1 0 15 0zm2.68.2a.7.7 0 0 0-.7.7c0 .37.32.68.7.68a.7.7 0 0 0 .7-.69.7.7 0 0 0-.7-.69zm2.86.76a.81.81 0 0 0-.81.8c0 .44.36.8.81.8a.8.8 0 0 0 .82-.8.8.8 0 0 0-.82-.8zm2.9 1.47a1 1 0 0 0-1 1 1 1 0 0 0 1 .98 1 1 0 0 0 1.01-.99 1 1 0 0 0-1-.99zm2.6 2.44a1.16 1.16 0 0 0-1.17 1.15c0 .63.52 1.15 1.17 1.15a1.16 1.16 0 0 0 1.17-1.15 1.16 1.16 0 0 0-1.17-1.15zm1.74 3.1c-.75 0-1.37.6-1.37 1.35 0 .75.62 1.35 1.37 1.35.76 0 1.38-.6 1.38-1.35s-.62-1.35-1.38-1.35zm-6.3 7.6a.61.61 0 0 0-.61.6c0 .34.27.61.61.61a.6.6 0 0 0 .62-.6.61.61 0 0 0-.62-.61zm-1.54 2.25a.61.61 0 0 0-.61.6c0 .34.27.61.62.61s.61-.27.61-.6a.61.61 0 0 0-.61-.61zm-2.28 1.44c-.37 0-.67.3-.67.66 0 .36.3.66.67.66.37 0 .67-.3.67-.66 0-.36-.3-.66-.67-.66zm-2.7.4a.9.9 0 0 0-.9.88c0 .5.4.89.9.89s.9-.4.9-.89a.9.9 0 0 0-.9-.88zm-2.7-.53a1 1 0 1 0 .01 2 1 1 0 0 0 1.02-1c0-.55-.46-1-1.02-1zm-2.44-1.7c-.62 0-1.13.5-1.13 1.12 0 .61.5 1.11 1.13 1.11s1.14-.5 1.14-1.11-.5-1.12-1.14-1.12zm-1.6-2.27a.94.94 0 0 0-.96.94c0 .51.43.93.95.93s.96-.42.96-.93a.95.95 0 0 0-.96-.94zm-.38-2.5a.73.73 0 0 0-.74.73c0 .4.33.73.74.73a.73.73 0 0 0 .73-.73.73.73 0 0 0-.73-.73zm.65-2.44a.61.61 0 0 0-.63.61c0 .34.28.61.62.61a.61.61 0 0 0 .62-.6.61.61 0 0 0-.62-.62zM10.01 8a.61.61 0 0 0-.61.6c0 .34.27.6.62.6a.6.6 0 0 0 .61-.6.61.61 0 0 0-.61-.6zm2.28-1.56c-.36 0-.66.3-.66.66s.3.66.67.66c.37 0 .67-.3.67-.66s-.3-.66-.67-.66zm2.7-.86a.89.89 0 0 0-.89.89c0 .48.4.88.9.88a.89.89 0 0 0 .9-.88c0-.5-.41-.88-.9-.88zm2.7.3c-.56 0-1.02.45-1.02 1s.46 1 1.02 1c.57 0 1.02-.45 1.02-1s-.45-1-1.02-1zm2.44 1.47c-.63 0-1.14.5-1.14 1.12 0 .62.51 1.12 1.14 1.12s1.14-.5 1.14-1.12c0-.62-.51-1.12-1.14-1.12zm1.61 2.63a.94.94 0 0 0-.95.94c0 .51.42.93.95.93s.95-.42.95-.93a.94.94 0 0 0-.95-.94zm-2.48 4.11c-.31 0-.57.25-.57.56s.26.56.57.56c.32 0 .57-.25.57-.56s-.25-.56-.57-.56zm-1.1 1.74a.84.84 0 0 0-.85.83c0 .46.38.83.85.83s.84-.37.84-.83a.84.84 0 0 0-.84-.84zm-2.18 1.13a.88.88 0 0 0-.89.87c0 .48.4.87.9.87s.88-.39.88-.87a.88.88 0 0 0-.89-.87zm-2.55-.07a.78.78 0 0 0-.78.78.78.78 0 0 0 .78.77.78.78 0 0 0 .79-.77.78.78 0 0 0-.79-.78zm-1.89-1.26a.57.57 0 0 0-.58.57c0 .31.26.57.58.57a.57.57 0 0 0 .58-.57.57.57 0 0 0-.58-.57zM10.8 14a.41.41 0 0 0-.42.42c0 .22.19.4.42.4a.41.41 0 0 0 .42-.4.41.41 0 0 0-.42-.42zm-.04-2.13a.56.56 0 0 0-.57.56c0 .31.25.56.57.56.31 0 .56-.25.56-.56a.56.56 0 0 0-.56-.56zm1.1-2.28a.84.84 0 0 0-.84.83c0 .46.38.83.84.83a.84.84 0 0 0 .85-.83.84.84 0 0 0-.85-.83zm2.17-1.22c-.5 0-.89.4-.89.88s.4.87.89.87.88-.39.88-.87-.4-.88-.88-.88zm2.55.28a.78.78 0 0 0-.79.78c0 .42.36.77.8.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.79-.78zm1.88 1.65a.57.57 0 0 0-.57.57c0 .31.26.57.57.57s.58-.26.58-.57a.57.57 0 0 0-.58-.57zm.8 1.96a.42.42 0 0 0-.42.42c0 .22.18.4.42.4.23 0 .42-.18.42-.4a.42.42 0 0 0-.42-.42zm2.86.65c-.4 0-.74.33-.74.73 0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.73zm3.06.88a.77.77 0 0 0-.78.77c0 .43.35.77.78.77.43 0 .78-.34.78-.77a.77.77 0 0 0-.78-.77zm-.78 2.72a.73.73 0 0 0-.74.72c0 .4.33.73.74.73s.74-.33.74-.73a.73.73 0 0 0-.74-.72zm-1.33 2.27a.62.62 0 0 0-.62.62c0 .33.28.61.62.61a.62.62 0 0 0 .63-.61.62.62 0 0 0-.63-.62zm-1.6 1.7a.54.54 0 0 0-.53.52c0 .3.24.53.54.53a.54.54 0 0 0 .54-.53.54.54 0 0 0-.54-.53zM19.8 21.7a.46.46 0 0 0-.46.45c0 .25.2.46.46.46a.46.46 0 0 0 .46-.46.46.46 0 0 0-.46-.45zm-1.9.7a.53.53 0 0 0-.55.52c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.54.54 0 0 0-.54-.53zm-2.25.35a.62.62 0 0 0-.62.62c0 .33.28.6.62.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm-2.57-.25a.8.8 0 0 0-.8.8.8.8 0 0 0 1.62 0 .8.8 0 0 0-.82-.8zm-2.7-.95a.95.95 0 0 0-.95.94c0 .52.43.94.96.94.52 0 .95-.42.95-.94a.95.95 0 0 0-.95-.94zM8 19.8c-.62 0-1.12.5-1.12 1.1 0 .61.5 1.1 1.12 1.1.62 0 1.12-.5 1.12-1.1 0-.61-.5-1.1-1.12-1.1zm-2-2.68a1.2 1.2 0 0 0-1.22 1.2 1.21 1.21 0 0 0 2.43 0c0-.66-.54-1.2-1.21-1.2zm-1.13-2.77a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .96-.94.95.95 0 0 0-.96-.94zm-.05-2.67a.78.78 0 0 0-.79.77c0 .43.35.77.79.77a.78.78 0 0 0 .78-.77.78.78 0 0 0-.78-.77zm.77-2.63a.73.73 0 0 0-.74.73c0 .4.33.72.74.72.4 0 .74-.32.74-.72a.73.73 0 0 0-.74-.73zM6.93 7a.62.62 0 0 0-.62.62c0 .34.28.61.62.61a.62.62 0 0 0 .62-.61.62.62 0 0 0-.62-.61zm1.6-1.52a.53.53 0 0 0-.54.53c0 .3.24.53.53.53A.53.53 0 0 0 9.06 6a.53.53 0 0 0-.54-.53zM10.2 4.4a.46.46 0 0 0-.46.46.46.46 0 0 0 .46.45.46.46 0 0 0 .46-.45.46.46 0 0 0-.46-.46zm1.91-.84a.53.53 0 0 0-.54.53c0 .3.24.53.54.53a.53.53 0 0 0 .54-.53.53.53 0 0 0-.54-.53zm2.24-.53a.62.62 0 0 0-.63.62c0 .33.28.6.63.6a.62.62 0 0 0 .62-.6.62.62 0 0 0-.62-.62zm2.57-.1c-.45 0-.81.35-.81.79s.36.8.8.8c.45 0 .81-.36.81-.8s-.36-.8-.8-.8zm2.62.6a.95.95 0 0 0-.96.94c0 .52.43.94.96.94a.95.95 0 0 0 .95-.94.95.95 0 0 0-.95-.94zM22.02 5c-.62 0-1.12.5-1.12 1.1s.5 1.1 1.12 1.1c.62 0 1.13-.49 1.13-1.1S22.65 5 22.02 5zM24 7.49a1.2 1.2 0 0 0-1.21 1.2c0 .65.54 1.19 1.21 1.19s1.22-.54 1.22-1.2-.55-1.2-1.22-1.2zm1.13 3.28c-.53 0-.96.42-.96.94s.43.94.96.94a.94.94 0 1 0 0-1.88zM30 13.5c0 .87-.71 1.57-1.59 1.57-.88 0-1.59-.7-1.59-1.57 0-.86.71-1.56 1.6-1.56s1.58.7 1.58 1.56z"/></g></svg><defs><g id="cust-thomson-reuters-ring-card"><circle cx="77.84" cy="0" r="9.96"/><circle cx="75.19" cy="20.15" r="9.96"/><circle cx="67.41" cy="38.92" r="9.96"/><circle cx="55.04" cy="55.04" r="9.96"/><circle cx="38.92" cy="67.41" r="9.96"/><circle cx="20.15" cy="75.19" r="9.96"/><circle cx="0" cy="77.84" r="9.96"/><circle cx="-20.15" cy="75.19" r="9.96"/><circle cx="-38.92" cy="67.41" r="9.96"/><circle cx="-55.04" cy="55.04" r="9.96"/><circle cx="-67.41" cy="38.92" r="9.96"/><circle cx="-75.19" cy="20.15" r="9.96"/><circle cx="-77.84" cy="0" r="9.96"/><circle cx="-75.19" cy="-20.15" r="9.96"/><circle cx="-67.41" cy="-38.92" r="9.96"/><circle cx="-55.04" cy="-55.04" r="9.96"/><circle cx="-38.92" cy="-67.41" r="9.96"/><circle cx="-20.15" cy="-75.19" r="9.96"/><circle cx="0" cy="-77.84" r="9.96"/><circle cx="20.15" cy="-75.19" r="9.96"/><circle cx="38.92" cy="-67.41" r="9.96"/><circle cx="55.04" cy="-55.04" r="9.96"/><circle cx="67.41" cy="-38.92" r="9.96"/><circle cx="75.19" cy="-20.15" r="9.96"/></g></defs><g transform="translate(100 190)" fill="#f8eadd"><g transform="translate(0.33 0.39)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card"/></g><g transform="translate(0.26 0.31)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.8)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.8)"/></g><g transform="translate(0.21 0.25)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.64)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.64)"/></g><g transform="translate(0.17 0.2)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.512)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.512)"/></g><g transform="translate(0.13 0.16)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.41)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.41)"/></g><g transform="translate(0.11 0.13)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.328)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.328)"/></g><g transform="translate(0.09 0.1)"><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.262)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.262)"/></g><g transform="translate(0.07 0.08)"><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.21)" fill="#ab3300" stroke="#ab3300" stroke-width="1.42"/></g></g><g class="thomson-reuters-ring thomson-reuters-ring--back"><use href="#cust-thomson-reuters-ring-card" transform="scale(0.21)"/></g></g><svg class="cust-mark" x="14" y="290" width="8" height="8" viewBox="0 0 24 24" fill="#ffffff"><path d="M14.044 0c.243 0 .486.202.486.486v5.423l3.804-3.845c.202-.202.526-.202.688 0l2.914 2.914c.162.162.202.486 0 .648v.04L18.09 9.47h5.423c.284 0 .486.203.486.486v4.088a.468.468 0 0 1-.486.486h-5.423l3.845 3.804c.162.202.202.526 0 .688l-2.914 2.914c-.162.162-.486.202-.648 0h-.04L14.53 18.09v5.423a.468.468 0 0 1-.486.486H9.956a.468.468 0 0 1-.486-.486v-2.833c0-.89.365-1.74.972-2.388l5.261-5.261a1.466 1.466 0 0 0 0-2.064l-5.22-5.221A3.4 3.4 0 0 1 9.47 3.359V.486c0-.284.203-.486.486-.486h4.088ZM5.585 2.105h.04l8.864 8.863a1.466 1.466 0 0 1 0 2.064l-8.863 8.904c-.162.202-.486.202-.688 0l-2.874-2.833c-.162-.203-.202-.486 0-.688L5.91 14.53H.486A.468.468 0 0 1 0 14.043V9.956c0-.283.202-.486.486-.486h5.423L2.064 5.666a.548.548 0 0 1 0-.688l2.874-2.873a.421.421 0 0 1 .647 0Z"/></svg><text class="thomson-reuters-list" x="26" y="297">SCALAR DOCS</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://developers.thomsonreuters.com/pages/api-reference/19232a0d-5cf9-53a9-a215-efe481550832" target="_blank" rel="noopener noreferrer">Thomson Reuters</a></p>
+    <p class="cust-card-use">API docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Tailscale"><scalar-icon class="cust-logo" src="../../assets/remote/logo-tailscale.svg"></scalar-icon></span>
-    <span class="cust-row-use">tailscale.com/api</span>
-    <a class="cust-row-out" data-md-exclude href="https://tailscale.com/api" target="_blank" rel="noopener noreferrer" aria-label="Tailscale: tailscale.com/api"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--later" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f8f2ea"/><defs><clipPath id="cust-later-0-card"><path d="M16.9 58h.7l39.4 19.5l9.9-5.1h.7V319H16.9z"/></clipPath><clipPath id="cust-later-1-card"><path d="M63.5 63h1.9l5.6-2.8l10.9 4.4l4.9-2.5h.7V319H63.5z"/></clipPath><clipPath id="cust-later-2-card"><path d="M34.2 49.1h.8l34.5 21.9l4.8-2.4h.8V319H34.2z"/></clipPath><clipPath id="cust-later-3-card"><path d="M43.4 50.2h1.9l21.8 8.4h1.9V319H43.4z"/></clipPath><clipPath id="cust-later-4-card"><path d="M58.4 39.9h1.9l3.7-1.9h.7V319H58.4z"/></clipPath><clipPath id="cust-later-5-card"><path d="M46.7 42.6h.7l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8h.7V319H46.7z"/></clipPath><clipPath id="cust-later-6-card"><path d="M87.7 42h1.9l5.6-2.9h.7V319H87.7z"/></clipPath><clipPath id="cust-later-7-card"><path d="M70.6 33.6h1.9l7.3-3.8h.7V319H70.6z"/></clipPath><clipPath id="cust-later-8-card"><path d="M62.7 34.4h.7l39.4 19.4l12.6-6.5h.7V319H62.7z"/></clipPath><clipPath id="cust-later-9-card"><path d="M104 33.9h1.9l2.7-1.4l21.3 7.4l5.2-2.7h.7V319H104z"/></clipPath><clipPath id="cust-later-a-card"><path d="M78.6 26.2h.7l39.4 19.5l5.4-2.8h.7V319H78.6z"/></clipPath><clipPath id="cust-later-b-card"><path d="M86.5 25.2h1.9l3.1-1.6c2.7-1.5 13.2 2.4 13.2 5.9V319H86.5z"/></clipPath><clipPath id="cust-later-c-card"><path d="M-8.7 121.2h.7l4 1.9l20.6-10.6l2.4 1.1h1.9V319H-8.7z"/></clipPath><clipPath id="cust-later-d-card"><path d="M.2 125.4h.9l4.1 1.9l17.9-12.4l10.5-2.4l5.9-3l5.1-5.7h1.5V319H.2z"/></clipPath><clipPath id="cust-later-e-card"><path d="M18.9 110.3h1.9l15.6-8.1l2 1V319H18.9z"/></clipPath><clipPath id="cust-later-f-card"><path d="M6.9 128.4h.7l10 4.6l4.4-2.3h.7V319H6.9z"/></clipPath><clipPath id="cust-later-g-card"><path d="M14.1 127.9h1.9l16.3-8.4l4.6 2.1l4.2-2.2h.7V319H14.1z"/></clipPath><clipPath id="cust-later-h-card"><path d="M34.6 117.3h1.9l15-7.8l6 2.8l4.4-2.3h.7V319H34.6z"/></clipPath><clipPath id="cust-later-i-card"><path d="M19.4 134.2h.7l4.3 2l18.8-9.8l21.1-2.5l2.7-1.4l5.8-4.6l.4-1.3h1.5V319H19.4z"/></clipPath><clipPath id="cust-later-j-card"><path d="M45.8 124.1h1.9l16.6-8.6c.8.7 1.1 1.4 1.1 2V319H45.8z"/></clipPath><clipPath id="cust-later-k-card"><path d="M41.2 144.3h.6l1.6.7l9.2-.4l9.5-3.5l14.9-7.8l7.6-4.8l4.8-4.6v-.5h1.5V319H41.2z"/></clipPath><clipPath id="cust-later-l-card"><path d="M46.8 141.5c0-1.6 4.8-4.6 5.6-5l17.2-8.9l5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c2.3-.5 3.2 0 3.2.7V319H46.8z"/></clipPath><clipPath id="cust-later-m-card"><path d="M51.2 148.9h.7l4.1 1.9l20.5-10.6l2.5 1.2h1.9V319H51.2z"/></clipPath><clipPath id="cust-later-n-card"><path d="M60.2 153.1h.8l4.1 2l17.9-12.5l10.5-2.3l5.9-3.1l5.2-5.7h1.5V319H60.2z"/></clipPath><clipPath id="cust-later-o-card"><path d="M78.8 138.1h1.9l15.6-8.1l2.1.9V319H78.8z"/></clipPath><clipPath id="cust-later-p-card"><path d="M69.1 157.2h.7l4 1.9l40-20.7l3.1 1.4l4.3-2.3h.7V319H69.1z"/></clipPath><clipPath id="cust-later-q-card"><path d="M106.1 135.1h.7l3 1.4h1.9V319H106.1z"/></clipPath><clipPath id="cust-later-r-card"><path d="M78.7 161.7h.7l4 1.8l44.3-23h.7V319H78.7z"/></clipPath><clipPath id="cust-later-s-card"><path d="M85.7 164.9h.7l3.9 1.8l23.9-12.4h1.9V319H85.7z"/></clipPath><clipPath id="cust-later-t-card"><path d="M94.1 168.9h.9l4.1 1.9l44.4-23h.7V319H94.1z"/></clipPath><clipPath id="cust-later-u-card"><path d="M113.8 158.4h1.9l19.2-14.6h.9V319H113.8z"/></clipPath><clipPath id="cust-later-v-card"><path d="M112.9 177.6h1l2 1l20.4-10.7h.7V319H112.9z"/></clipPath><clipPath id="cust-later-w-card"><path d="M126.7 167.2h.7l1.7.8h1.9V319H126.7z"/></clipPath><clipPath id="cust-later-x-card"><path d="M112.6 172.4c0-1.3 3.9-3.9 5.4-4.7l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6h1.9V319H112.6z"/></clipPath><clipPath id="cust-later-y-card"><path d="M142.1 160.8h.8l3.9 1.8l6-3.6l4.3-3.9l.1-.6h1.5V319H142.1z"/></clipPath><clipPath id="cust-later-z-card"><path d="M105.1 173.3h1.5l1 1.4l1.4.7l7.2.2h1.9V319H105.1z"/></clipPath><clipPath id="cust-later-10-card"><path d="M122.6 182h.7l3.4 1.6l12.1-5.4l5 2.3h1.9V319H122.6z"/></clipPath><clipPath id="cust-later-11-card"><path d="M132.5 186.6h.8l3.7 1.8l41.2-24.5h.7V319H132.5z"/></clipPath><clipPath id="cust-later-12-card"><path d="M141.3 176.3h1.9l26.1-11.4h1.9V319H141.3z"/></clipPath><clipPath id="cust-later-13-card"><path d="M138.7 189.5h.7l4.3 2l18.9-9.8l21.1-2.5l2.7-1.4l5.8-4.6l.3-1.4h1.5V319H138.7z"/></clipPath><clipPath id="cust-later-14-card"><path d="M165.1 179.4h1.9l16.6-8.6c.8.7 1.2 1.3 1.2 2V319H165.1z"/></clipPath><clipPath id="cust-later-15-card"><path d="M154.2 196.6h.6l4 1.9l44.4-23h.7V319H154.2z"/></clipPath></defs><g fill="#fe3f00" stroke="#fe3f00" stroke-width="3" stroke-linejoin="bevel"><g class="later-red"><g class="later-a0"><g clip-path="url(#cust-later-0-card)"><path d="M17.6 114.6l39.4 19.5l9.9-5.1V56H17.6z"/></g></g><g class="later-a1"><g clip-path="url(#cust-later-1-card)"><path d="M65.4 119.6l5.6-2.8l10.9 4.4l4.9-2.5V58.2H65.4z"/></g><g clip-path="url(#cust-later-2-card)"><path d="M35 105.7l34.5 21.9l4.8-2.4V47.1H35z"/></g><g clip-path="url(#cust-later-3-card)"><path d="M45.3 106.8l21.8 8.4V48.2H45.3z"/></g></g><g class="later-a2"><g clip-path="url(#cust-later-4-card)"><path d="M60.3 96.5l3.7-1.9V36H60.3z"/></g><g clip-path="url(#cust-later-5-card)"><path d="M47.4 99.2l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8V40.6H47.4z"/></g></g><g class="later-a3"><g clip-path="url(#cust-later-6-card)"><path d="M89.6 98.6l5.6-2.9V37.1H89.6z"/></g><g clip-path="url(#cust-later-7-card)"><path d="M72.5 90.2l7.3-3.8V27.8H72.5z"/></g><g clip-path="url(#cust-later-8-card)"><path d="M63.4 91l39.4 19.4l12.6-6.5V32.4H63.4z"/></g></g><g class="later-a4"><g clip-path="url(#cust-later-9-card)"><path d="M105.9 90.5l2.7-1.4l21.3 7.4l5.2-2.7V30.5H105.9z"/></g><g clip-path="url(#cust-later-a-card)"><path d="M79.3 82.8l39.4 19.5l5.4-2.8V24.2H79.3z"/></g><g clip-path="url(#cust-later-b-card)"><path d="M88.4 81.8l3.1-1.6c2.7-1.5 13.2 2.4 13.2 5.9V21.6H88.4z"/></g></g></g><use href="#cust-later-top-card"/></g><g id="cust-later-top-card" fill="#f8f2ea"><path d="M57 77.5l9.9-5.1l-3.7-1.9l-4.1 2.1l-35.7-17.6l-5.8 3z"/><path d="M43.4 44.7l-8.4 4.4l34.5 21.9l4.8-2.4l-8.9-5.6l5.6-2.8l10.9 4.4l4.9-2.5zM67.1 58.6l-4.7 2.5l-17.1-10.9z"/><path d="M60.3 39.9l3.7-1.9l-3.9-1.9l-12.7 6.5l3.9 1.9l3.7-1.9l35.5 17.6l5.3-2.8z"/><path d="M102.8 53.8l12.6-6.5l-3.9-1.9l-7.4 3.8l-14.5-7.2l5.6-2.9l-3.7-1.8l-5.6 2.9l-13.4-6.6l7.3-3.8l-3.8-1.9l-12.6 6.5z"/><path d="M118.7 45.7l5.4-2.8l-18.2-9l2.7-1.4l21.3 7.4l5.2-2.7l-22.1-7c-.1-2.1-.1-4.1-2.4-5.2l-5.2-2.6c-5-2.4-14.3-2.3-19.1.2l-7 3.6zM88.4 25.2l3.1-1.6c3.4-1.8 19.1 4.7 10.9 8.5z"/></g><g fill="#5124c1" stroke="#5124c1" stroke-width="3" stroke-linejoin="bevel"><g class="later-navy"><g class="later-b0"><g clip-path="url(#cust-later-c-card)"><path d="M-8 222.5l4 1.9l20.6-10.6l2.4 1.1V110.5H-8z"/></g><g clip-path="url(#cust-later-d-card)"><path d="M1.1 226.7l4.1 1.9l17.9-12.4c3.5-.5 7.7-.9 10.5-2.4l5.9-3c3.4-1.8 5.1-3.9 5.1-5.7V101.8H1.1z"/></g><g clip-path="url(#cust-later-e-card)"><path d="M20.8 211.6l15.6-8.1l2 1V100.2H20.8z"/></g></g><g class="later-b1"><g clip-path="url(#cust-later-f-card)"><path d="M7.6 229.7l10 4.6l4.4-2.3V126.4H7.6z"/></g><g clip-path="url(#cust-later-g-card)"><path d="M16 229.2l16.3-8.4l4.6 2.1l4.2-2.2V117.4H16z"/></g><g clip-path="url(#cust-later-h-card)"><path d="M36.5 218.6l15-7.8l6 2.8l4.4-2.3V107.5H36.5z"/></g></g><g class="later-b2"><g clip-path="url(#cust-later-i-card)"><path d="M20.1 235.5l4.3 2l18.8-9.8c5.5 2.6 14 1.2 21.1-2.5l2.7-1.4c2.3-1.2 5.2-3.4 5.8-4.6c.3-.5.4-.9.4-1.3V114.6H20.1z"/></g><g clip-path="url(#cust-later-j-card)"><path d="M47.7 225.4l16.6-8.6c.8.7 1.1 1.4 1.1 2V113.5H47.7z"/></g></g><g class="later-b3"><g clip-path="url(#cust-later-k-card)"><path d="M41.8 245.6l1.6.7c2.3 1.1 5.6.6 9.2-.4c1.8-.6 8.2-2.9 9.5-3.5l14.9-7.8c1.5-.7 6.2-3.8 7.6-4.8c2.3-1.6 4.5-3.4 4.8-4.6c0-.2 0-.4 0-.5V121.4H41.8z"/></g><g clip-path="url(#cust-later-l-card)"><path d="M46.8 242.8c0-1.6 4.8-4.6 5.6-5l17.2-8.9c.8-.4 4.1-1.7 5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c2.3-.5 3.2 0 3.2.7V121.5H46.8z"/></g></g><g class="later-b4"><g clip-path="url(#cust-later-m-card)"><path d="M51.9 250.2l4.1 1.9l20.5-10.6l2.5 1.2V138.2H51.9z"/></g><g clip-path="url(#cust-later-n-card)"><path d="M61 254.4l4.1 2l17.9-12.5c3.5-.4 7.7-.9 10.5-2.3l5.9-3.1c3.4-1.7 5.2-3.9 5.2-5.7V129.5H61z"/></g><g clip-path="url(#cust-later-o-card)"><path d="M80.7 239.4l15.6-8.1l2.1.9V128H80.7z"/></g></g><g class="later-b5"><g clip-path="url(#cust-later-p-card)"><path d="M69.8 258.5l4 1.9l40-20.7l3.1 1.4l4.3-2.3V135.5H69.8z"/></g><g clip-path="url(#cust-later-q-card)"><path d="M106.8 236.4l3 1.4V133.1H106.8z"/></g></g><g class="later-b6"><g clip-path="url(#cust-later-r-card)"><path d="M79.4 263l4 1.8l44.3-23V138.5H79.4z"/></g></g><g class="later-b7"><g clip-path="url(#cust-later-s-card)"><path d="M86.4 266.2l3.9 1.8l23.9-12.4V152.3H86.4z"/></g><g clip-path="url(#cust-later-t-card)"><path d="M95 270.2l4.1 1.9l44.4-23V145.8H95z"/></g><g clip-path="url(#cust-later-u-card)"><path d="M115.7 259.7l19.2-14.6V141.8H115.7z"/></g></g><g class="later-b8"><g clip-path="url(#cust-later-v-card)"><path d="M113.9 278.9l2 1l20.4-10.7V165.9H113.9z"/></g><g clip-path="url(#cust-later-w-card)"><path d="M127.4 268.5l1.7.8V165.2H127.4z"/></g><g clip-path="url(#cust-later-x-card)"><path d="M112.6 273.7c0-1.3 3.9-3.9 5.4-4.7l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6V152.6H112.6z"/></g><g clip-path="url(#cust-later-y-card)"><path d="M142.9 262.1l3.9 1.8c1.8-1 4.3-2.4 6-3.6c1.5-1 3.9-3.1 4.3-3.9c.1-.2.1-.4.1-.6V152.5H142.9z"/></g><g clip-path="url(#cust-later-z-card)"><path d="M106.6 274.6c0 .6.3 1.1 1 1.4l1.4.7c1.1.5 3.5.6 7.2.2V171.3H106.6z"/></g></g><g class="later-b9"><g clip-path="url(#cust-later-10-card)"><path d="M123.3 283.3l3.4 1.6l12.1-5.4l5 2.3V176.2H123.3z"/></g><g clip-path="url(#cust-later-11-card)"><path d="M133.3 287.9l3.7 1.8l41.2-24.5V161.9H133.3z"/></g><g clip-path="url(#cust-later-12-card)"><path d="M143.2 277.6l26.1-11.4V162.9H143.2z"/></g></g><g class="later-b10"><g clip-path="url(#cust-later-13-card)"><path d="M139.4 290.8l4.3 2l18.9-9.8c5.4 2.6 14 1.1 21.1-2.5l2.7-1.4c2.2-1.2 5.1-3.4 5.8-4.6c.2-.5.3-1 .3-1.4V169.8H139.4z"/></g><g clip-path="url(#cust-later-14-card)"><path d="M167 280.7l16.6-8.6c.8.7 1.2 1.3 1.2 2V168.8H167z"/></g></g><g class="later-b11"><g clip-path="url(#cust-later-15-card)"><path d="M154.8 297.9l4 1.9l44.4-23V173.5H154.8z"/></g></g></g><use href="#cust-later-low-card"/></g><g id="cust-later-low-card" fill="#f8f2ea"><path d="M-8 121.2l4 1.9l20.6-10.6l2.4 1.1l-17.9 11.8l4.1 1.9l17.9-12.4c3.5-.5 7.7-.9 10.5-2.4l5.9-3c5.4-2.8 6.7-6.7 3.1-8.4l-6.2-2.9zM36.4 102.2l2 1c3.7 1.7-11.6 10.5-17.6 7.1z"/><path d="M7.6 128.4l10 4.6l4.4-2.3l-6-2.8l16.3-8.4l4.6 2.1l4.2-2.2l-4.6-2.1l15-7.8l6 2.8l4.4-2.3l-9.9-4.6z"/><path d="M20.1 134.2l4.3 2l18.8-9.8c5.5 2.6 14 1.2 21.1-2.5l2.7-1.4c2.3-1.2 5.2-3.4 5.8-4.6c.8-1.5.4-2.6-1.5-3.5l-6.9-3.2zM64.3 115.5c3.2 2.6-.8 5-4.4 6.9c-3.5 1.8-7.5 3.6-12.2 1.7z"/><path d="M77 133.3c1.5-.7 6.2-3.8 7.6-4.8c2.3-1.6 4.5-3.4 4.8-4.6c.3-1.4-.7-2.7-2.6-3.4c-2.4-.9-5.9-.3-9.3.6c-3.4 1-6.5 2.3-9.5 3.6c-3.3 1.4-5.6 2.5-8.7 4.1l-3.6 1.9c-3.7 1.9-8.7 5-11.5 7.2c-2.8 2.2-5 5.2-2.4 6.4l1.6.7c2.3 1.1 5.6.6 9.2-.4c1.8-.6 8.2-2.9 9.5-3.5zM57.5 139.3c-1.9 1-7.2 3.5-9.8 2.9c-3.4-.7 3.7-5.2 4.7-5.7l17.2-8.9c.8-.4 4.1-1.7 5.3-2.3c1.7-.7 3.1-1.3 5.2-1.8c4-.9 3.6 1.1 2.1 2.4c-.9.8-3 2.1-4.1 2.7z"/><path d="M51.9 148.9l4.1 1.9l20.5-10.6l2.5 1.2l-18 11.7l4.1 2l17.9-12.5c3.5-.4 7.7-.9 10.5-2.3l5.9-3.1c5.5-2.8 6.7-6.7 3.2-8.3l-6.3-2.9zM96.3 130l2.1.9c3.6 1.7-11.7 10.6-17.7 7.2z"/><path d="M113.8 138.4l3.1 1.4l4.3-2.3l-10-4.6l-4.4 2.2l3 1.4l-40 20.7l4 1.9z"/><path d="M127.7 140.5l-4-1.8l-44.3 23l4 1.8z"/><path d="M86.4 164.9l3.9 1.8l23.9-12.4l-19.2 14.6l4.1 1.9l44.4-23l-3.9-1.8l-23.9 12.4l19.2-14.6l-4.1-1.9z"/><path d="M136.3 167.9l-5.5-2.5l-3.4 1.8l1.7.8c-4.2 1.8-8.9 4.1-12.4 4.8c-8.9 1.6-.9-4 1.3-5.1l4.5-2.3l15-7.4c2.1-1 4.4-2 6.6-2.8c2.4-.8 4.6-1.7 7.4-.6c-2.1 2.9-6.4 4.9-8.6 6.2l3.9 1.8c1.8-1 4.3-2.4 6-3.6c1.5-1 3.9-3.1 4.3-3.9c.4-.9-.2-2-1.1-2.7c-1.2-.9-3.3-1.3-6-1.1c-2.8.2-5.6.9-8.4 1.7c-2.9.9-4.8 1.7-7.5 2.8c-2.3 1-4.8 2-6.9 3.1l-7.8 4.1c-3.3 1.6-7.6 4.3-10 6.3c-2.3 1.9-4 4.4-1.8 5.4l1.4.7c1.1.5 3.5.6 7.2.2l-2.3 2l2 1z"/><path d="M123.3 182l3.4 1.6l12.1-5.4l5 2.3l-10.5 6.1l3.7 1.8l41.2-24.5l-6.6-3zM169.3 164.9l-21.9 13.4l-4.2-2z"/><path d="M139.4 189.5l4.3 2l18.9-9.8c5.4 2.6 14 1.1 21.1-2.5l2.7-1.4c2.2-1.2 5.1-3.4 5.8-4.6c.7-1.6.3-2.7-1.5-3.5l-6.9-3.2zM183.6 170.8c3.2 2.6-.7 4.9-4.4 6.8c-3.5 1.8-7.4 3.6-12.2 1.8z"/><path d="M203.2 175.5l-4-1.9l-44.4 23l4 1.9z"/></g><text class="later-line" x="13.88" y="283.34">docs.reporting.api.later.com</text><text class="later-line" x="13.88" y="289.63">Scalar Docs</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://docs.reporting.api.later.com/" target="_blank" rel="noopener noreferrer">Later</a></p>
+    <p class="cust-card-use">API docs</p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Later"><scalar-icon class="cust-logo" src="../../assets/logos/later.svg"></scalar-icon></span>
-    <span class="cust-row-use">docs.reporting.api.later.com</span>
-    <a class="cust-row-out" data-md-exclude href="https://docs.reporting.api.later.com/" target="_blank" rel="noopener noreferrer" aria-label="Later: docs.reporting.api.later.com"><scalar-icon src="phosphor/bold/arrow-up-right"></scalar-icon></a>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--partech" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#2f3452"/><text class="partech-name" x="7.46" y="44.52" textLength="89.65" lengthAdjust="spacingAndGlyphs">PAR</text><text class="partech-line" x="138.84" y="13" textLength="48" lengthAdjust="spacingAndGlyphs">developers.</text><text class="partech-line" x="138.7" y="23.38" textLength="52.28" lengthAdjust="spacingAndGlyphs">partech.com</text><text class="partech-line" x="138.96" y="33.75" textLength="49.56" lengthAdjust="spacingAndGlyphs">Scalar Docs</text><defs><g id="cust-partech-strip-card"><path fill="#6864d1" d="M0 0h227.32v204h-227.32z"/><path fill="#ff5719" d="M14.21 0h213.11v204h-213.11z"/><path fill="#f8931c" d="M28.42 0h198.91v204h-198.91z"/><path fill="#ffbc7d" d="M42.62 0h184.7v204h-184.7z"/><path fill="#ffffff" d="M56.83 0h170.49v204h-170.49z"/><path fill="#d1d9ff" d="M71.04 0h156.28v204h-156.28z"/><path fill="#8c9fff" d="M85.25 0h142.08v204h-142.08z"/><path fill="#6864d1" d="M99.45 0h127.87v204h-127.87z"/><path fill="#ff5719" d="M113.66 0h113.66v204h-113.66z"/><path fill="#f8931c" d="M127.87 0h99.45v204h-99.45z"/><path fill="#ffbc7d" d="M142.08 0h85.25v204h-85.25z"/><path fill="#ffffff" d="M156.28 0h71.04v204h-71.04z"/><path fill="#d1d9ff" d="M170.49 0h56.83v204h-56.83z"/><path fill="#8c9fff" d="M184.7 0h42.62v204h-42.62z"/><path fill="#6864d1" d="M198.91 0h28.42v204h-28.42z"/><path fill="#ff5719" d="M213.11 0h14.21v204h-14.21z"/></g><clipPath id="cust-partech-l-card"><path d="M0 167.05L81.35 248.4L20.92 248.4L20.42 247.9L0 247.9z"/></clipPath><clipPath id="cust-partech-r-card"><path d="M200 156.75L200 227.95L128.3 156.25L189 156.25L189.5 156.75z"/></clipPath><clipPath id="cust-partech-z-card"><path d="M-0.5 167.25L69.75 97L210.38 237.63L140.13 307.88z"/></clipPath><clipPath id="cust-partech-b-card"><path d="M119.8 86.65L49.69 156.75L189.9 156.75z"/></clipPath><clipPath id="cust-partech-d-card"><path d="M20.02 247.9L161.35 247.9L90.69 318.56z"/></clipPath></defs><g clip-path="url(#cust-partech-l-card)"><g transform="translate(-128.25 154.75) scale(1.003 1)"><g class="partech-run"><use href="#cust-partech-strip-card"/></g></g></g><g clip-path="url(#cust-partech-r-card)"><g transform="translate(15.85 154.75) scale(1.003 1)"><g class="partech-run"><use href="#cust-partech-strip-card"/></g></g></g><g clip-path="url(#cust-partech-z-card)"><g transform="rotate(-45) translate(-231.68 115.91)"><g class="partech-run"><use href="#cust-partech-strip-card"/></g></g></g><g clip-path="url(#cust-partech-b-card)"><g transform="rotate(-45) translate(-189.06 143.97)"><g class="partech-run"><use href="#cust-partech-strip-card"/></g></g></g><g clip-path="url(#cust-partech-d-card)"><g transform="rotate(-45) translate(-274.3 187.45)"><g class="partech-run"><use href="#cust-partech-strip-card"/></g></g></g></svg></span></span>
+    <p class="cust-card-name"><a href="/customers/partech">PAR</a></p>
+    <p class="cust-card-use">Developer portal</p>
   </div>
 </div>
 
@@ -114,19 +154,21 @@ These teams use Scalar Docs to give developers a direct, dependable path from re
 
 These teams use Scalar SDKs to turn their APIs into polished client libraries.
 
-<div class="cust-rows" role="list" aria-label="Scalar SDK customers">
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Warp"><scalar-icon class="cust-logo" src="../../assets/logos/warp.svg"></scalar-icon></span>
-    <span class="cust-row-use cust-row-use--sdk"><a class="cust-sdk t-editor__anchor" href="https://github.com/TeamWarp/warp-sdk-go" target="_blank" rel="noopener noreferrer" aria-label="Warp Go SDK on GitHub">Go</a><a class="cust-sdk t-editor__anchor" href="https://github.com/TeamWarp/warp-sdk-typescript" target="_blank" rel="noopener noreferrer" aria-label="Warp TypeScript SDK on GitHub">TypeScript</a><a class="cust-sdk t-editor__anchor" href="https://github.com/TeamWarp/warp-sdk-python" target="_blank" rel="noopener noreferrer" aria-label="Warp Python SDK on GitHub">Python</a><a class="cust-sdk t-editor__anchor" href="https://github.com/TeamWarp/warp-cli" target="_blank" rel="noopener noreferrer" aria-label="Warp CLI SDK on GitHub">CLI</a></span>
-    <a class="cust-row-out" data-md-exclude href="/customers/warp" aria-label="Warp: read the story"><scalar-icon src="phosphor/bold/arrow-right"></scalar-icon></a>
+<div class="cust-cards" role="list" aria-label="Scalar SDK customers">
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--profound" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#000000"/><text class="profound-title" x="98.38" y="59.56" text-anchor="middle">PROFOUND</text><text class="profound-small" x="99.61" y="93.21" text-anchor="middle">TypeScript, Python, Rust</text><text class="profound-series" transform="translate(10.34 292.5) rotate(-90)">SCALAR SDKS</text><defs><g id="cust-profound-pyramid-card"><g stroke="none"><path d="M-9.88-9.88H9.88L0 0z" fill="#edf2f5"/><path d="M9.88-9.88V9.88L0 0z" fill="#edf2f5"/><path d="M-9.88-9.88V9.88L0 0z" fill="#505050"/><path d="M-9.88 9.88H9.88L0 0z" fill="#000000"/></g><path d="M-9.88-9.88H9.88V9.88H-9.88zL9.88 9.88M9.88-9.88L-9.88 9.88" fill="none" vector-effect="non-scaling-stroke"/></g><path id="cust-profound-square-card" d="M-9.88-9.88H9.88V9.88H-9.88z" fill="#376cff" vector-effect="non-scaling-stroke"/><path id="cust-profound-grid-card" d="M17.73 128.5h19.77v19.77h-19.77zM41.73 128.5h19.77v19.77h-19.77zM65.72 128.5h19.77v19.77h-19.77zM89.72 128.5h19.77v19.77h-19.77zM113.72 128.5h19.77v19.77h-19.77zM137.73 128.5h19.77v19.77h-19.77zM161.73 128.5h19.77v19.77h-19.77zM17.73 152.5h19.77v19.77h-19.77zM41.73 152.5h19.77v19.77h-19.77zM65.72 152.5h19.77v19.77h-19.77zM89.72 152.5h19.77v19.77h-19.77zM113.72 152.5h19.77v19.77h-19.77zM137.73 152.5h19.77v19.77h-19.77zM161.73 152.5h19.77v19.77h-19.77zM17.73 176.5h19.77v19.77h-19.77zM41.73 176.5h19.77v19.77h-19.77zM65.72 176.5h19.77v19.77h-19.77zM89.72 176.5h19.77v19.77h-19.77zM113.72 176.5h19.77v19.77h-19.77zM137.73 176.5h19.77v19.77h-19.77zM161.73 176.5h19.77v19.77h-19.77zM17.73 200.5h19.77v19.77h-19.77zM41.73 200.5h19.77v19.77h-19.77zM65.72 200.5h19.77v19.77h-19.77zM89.72 200.5h19.77v19.77h-19.77zM113.72 200.5h19.77v19.77h-19.77zM137.73 200.5h19.77v19.77h-19.77zM161.73 200.5h19.77v19.77h-19.77zM17.73 224.5h19.77v19.77h-19.77zM41.73 224.5h19.77v19.77h-19.77zM65.72 224.5h19.77v19.77h-19.77zM89.72 224.5h19.77v19.77h-19.77zM113.72 224.5h19.77v19.77h-19.77zM137.73 224.5h19.77v19.77h-19.77zM161.73 224.5h19.77v19.77h-19.77zM17.73 248.5h19.77v19.77h-19.77zM41.73 248.5h19.77v19.77h-19.77zM65.72 248.5h19.77v19.77h-19.77zM89.72 248.5h19.77v19.77h-19.77zM113.72 248.5h19.77v19.77h-19.77zM137.73 248.5h19.77v19.77h-19.77zM161.73 248.5h19.77v19.77h-19.77zM17.73 272.5h19.77v19.77h-19.77zM41.73 272.5h19.77v19.77h-19.77zM65.72 272.5h19.77v19.77h-19.77zM89.72 272.5h19.77v19.77h-19.77zM113.72 272.5h19.77v19.77h-19.77zM137.73 272.5h19.77v19.77h-19.77zM161.73 272.5h19.77v19.77h-19.77z" vector-effect="non-scaling-stroke"/><clipPath id="cust-profound-inside-card"><use href="#cust-profound-grid-card"/></clipPath></defs><g class="profound-studs" stroke="#000000"><use href="#cust-profound-grid-card" fill="#376cff" stroke="none"/><g clip-path="url(#cust-profound-inside-card)"><g class="profound-ring3"><g transform="translate(27.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 138.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(27.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(171.61 282.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g></g><g class="profound-ring2"><g transform="translate(51.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 162.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(51.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(147.61 258.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g></g><g class="profound-ring1"><g transform="translate(75.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 186.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(75.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(99.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g><g transform="translate(123.61 234.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g></g><g class="profound-ring0"><g transform="translate(99.61 210.38)"><use class="profound-pyramid" href="#cust-profound-pyramid-card"/><use class="profound-square" href="#cust-profound-square-card"/></g></g></g><use href="#cust-profound-grid-card" fill="none"/></g></svg></span></span>
+    <p class="cust-card-name"><a href="https://github.com/cooper-square-technologies/profound-typescript-sdk" target="_blank" rel="noopener noreferrer">Profound</a></p>
+    <p class="cust-card-use"><a class="cust-sdk" href="https://github.com/cooper-square-technologies/profound-typescript-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound TypeScript SDK on GitHub">TypeScript</a>, <a class="cust-sdk" href="https://github.com/cooper-square-technologies/profound-python-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound Python SDK on GitHub">Python</a>, <a class="cust-sdk" href="https://github.com/cooper-square-technologies/profound-rust-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound Rust SDK on GitHub">Rust</a></p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo" role="img" aria-label="Profound"><scalar-icon class="cust-logo" src="../../assets/logos/profound.svg"></scalar-icon></span>
-    <span class="cust-row-use cust-row-use--sdk"><a class="cust-sdk t-editor__anchor" href="https://github.com/cooper-square-technologies/profound-typescript-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound TypeScript SDK on GitHub">TypeScript</a><a class="cust-sdk t-editor__anchor" href="https://github.com/cooper-square-technologies/profound-python-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound Python SDK on GitHub">Python</a><a class="cust-sdk t-editor__anchor" href="https://github.com/cooper-square-technologies/profound-rust-sdk" target="_blank" rel="noopener noreferrer" aria-label="Profound Rust SDK on GitHub">Rust</a></span>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--warp" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#ff3d00"/><text class="warp-title" x="8.32 56.42 95.77 134.65" y="77.57">WARP</text><text class="warp-line" x="8.32" y="91.88">Go, TypeScript, Python, CLI</text><text class="warp-list" x="8.52" y="103.95">SCALAR SDKS</text><rect x="5.97" y="113.53" width="188.22" height="188.37" fill="none" stroke="#fbf6f4" stroke-width="1.5"/><defs><clipPath id="cust-warp-box-card"><rect x="12" y="119.8" width="176.5" height="176.5"/></clipPath><clipPath id="cust-warp-cut-card"><rect x="-400" y="128.22" width="1000" height="200"/></clipPath><g id="cust-warp-strip-card" stroke-width="121.8"><path d="M0 -13.66V477.1" stroke="#ff3d00" stroke-dasharray="9.3 1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55"/><path d="M0 -4.36V477.1" stroke="#d24000" stroke-dasharray="1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55 9.3"/></g></defs><g clip-path="url(#cust-warp-box-card)"><rect x="12" y="119.8" width="176.5" height="176.5" fill="#d24000"/><path class="warp-down" d="M100.28 -120.03V296.15" stroke="#ff3d00" stroke-width="170.1" stroke-dasharray="9.3 1.57 7.73 2.36 6.94 3.17 5.4 3.9 4.63 4.71 3.87 5.4 3.12 7.02 2.28 7.77 1.56 9.22 0.5 9.21 1.56 7.78 2.27 7.03 3.11 5.4 3.87 4.72 4.62 3.9 5.4 3.18 6.93 2.37 7.72 1.58 9.3 0.55"/><g class="warp-slide"><path d="M99.95 125.64h121.8M-143.65 125.64h121.8" stroke="#d24000" stroke-width="7.17"/><g clip-path="url(#cust-warp-cut-card)"><g class="warp-up"><use href="#cust-warp-strip-card" x="160.85"/><use href="#cust-warp-strip-card" x="-82.75"/></g></g></g></g><path fill="#d24000" fill-rule="evenodd" d="M8.82 116.3H190.95V298.57H8.82zM16.23 208.1a84.05 84.05 0 1 0 168.1 0a84.05 84.05 0 1 0 -168.1 0z"/></svg></span></span>
+    <p class="cust-card-name"><a href="/customers/warp">Warp</a></p>
+    <p class="cust-card-use"><a class="cust-sdk" href="https://github.com/TeamWarp/warp-sdk-go" target="_blank" rel="noopener noreferrer" aria-label="Warp Go SDK on GitHub">Go</a>, <a class="cust-sdk" href="https://github.com/TeamWarp/warp-sdk-typescript" target="_blank" rel="noopener noreferrer" aria-label="Warp TypeScript SDK on GitHub">TypeScript</a>, <a class="cust-sdk" href="https://github.com/TeamWarp/warp-sdk-python" target="_blank" rel="noopener noreferrer" aria-label="Warp Python SDK on GitHub">Python</a>, <a class="cust-sdk" href="https://github.com/TeamWarp/warp-cli" target="_blank" rel="noopener noreferrer" aria-label="Warp CLI on GitHub">CLI</a></p>
   </div>
-  <div class="cust-row">
-    <span class="cust-row-logo cust-row-logo--mark"><scalar-icon class="cust-logo" src="../../assets/logos/dedalus.svg"></scalar-icon><span class="cust-row-name">Dedalus Labs</span></span>
-    <span class="cust-row-use cust-row-use--sdk"><a class="cust-sdk t-editor__anchor" href="https://github.com/dedalus-labs/dedalus-typescript" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs TypeScript SDK on GitHub">TypeScript</a><a class="cust-sdk t-editor__anchor" href="https://github.com/dedalus-labs/dedalus-python" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs Python SDK on GitHub">Python</a><a class="cust-sdk t-editor__anchor" href="https://github.com/dedalus-labs/dedalus-go" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs Go SDK on GitHub">Go</a></span>
+  <div class="cust-card" role="listitem">
+    <span class="cust-book cust-book--dedalus" aria-hidden="true" data-md-exclude><span class="cust-cover"><svg class="cust-art" viewBox="0 0 200 310" aria-hidden="true" focusable="false"><rect width="200" height="310" fill="#f5f5f5"/><rect x="7.25" y="7" width="188" height="297.38" fill="#d2beff"/><path class="dedalus-line" d="M22.44 143.25L22.44 269.63L179.31 269.63L179.31 150.88L52.81 150.88L52.81 240L149.13 240L149.13 180.81L83.25 180.81L83.25 210.31L126.5 210.31" fill="none" stroke="#3b2e7e" stroke-width="15.3" stroke-linejoin="miter" stroke-linecap="butt" stroke-dasharray="911.76 911.76"/><text class="dedalus-second" x="187.5" y="27.5" text-anchor="end">TypeScript, Python, Go</text><text class="dedalus-name" x="186.82" y="69.5" text-anchor="end">Dedalus</text><text class="dedalus-name" x="186.82" y="104.46" text-anchor="end">Labs</text><text class="dedalus-series" x="187.25" y="296.38" text-anchor="end">Scalar SDKs</text></svg></span></span>
+    <p class="cust-card-name"><a href="https://github.com/dedalus-labs/dedalus-typescript" target="_blank" rel="noopener noreferrer">Dedalus Labs</a></p>
+    <p class="cust-card-use"><a class="cust-sdk" href="https://github.com/dedalus-labs/dedalus-typescript" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs TypeScript SDK on GitHub">TypeScript</a>, <a class="cust-sdk" href="https://github.com/dedalus-labs/dedalus-python" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs Python SDK on GitHub">Python</a>, <a class="cust-sdk" href="https://github.com/dedalus-labs/dedalus-go" target="_blank" rel="noopener noreferrer" aria-label="Dedalus Labs Go SDK on GitHub">Go</a></p>
   </div>
 </div>
 
@@ -147,62 +189,54 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     margin-top: 0;
   }
   /* ------------------------------------------------------------------
-     The hero, after the home page's: the copy centred on the first
-     screen, the spacing between the heading, the lede and the buttons
-     the same (12px, then 24px), and the buttons as pills, the second of
-     them the one that puts the Scalar setup prompt on the clipboard.
-
-     Under it, every customer on this page as a ball of its own, the
-     mark and the name round its equator like the planets on the home
-     page. They drop in from over the fold and settle in a row on a
-     hairline floor, which is the hero's bottom edge; landing.js
-     (initCustomerBalls) runs the world and lets a pointer throw them.
+     The hero: the heading, the lede and the buttons as on the home
+     page, then every customer on this page as a book. The books stand
+     round a wheel, each a paperback with an abstract drawing in its
+     company's colours, each lying over the one before it. The wheel
+     turns slowly and only its top shows: at the foot of the frame the
+     books sink behind glass. The one under the pointer (or holding
+     focus) comes to the front, the wheel stops, its drawing starts to
+     move, and the heading and the sentence under it say whose it is. A
+     click opens it.
+     customers-hero.js turns the wheel, draws the glass and keeps track
+     of which book is open; everything else is in here.
      ------------------------------------------------------------------ */
   .cust-hero {
-    /* the floor and its balls reach past the text column, up to 160px
-       each side, as far as the room beside the content allows; the copy
-       stays its own width, centred over them */
-    --cust-bleed: max(0px, min(160px, (100dvw - var(--scalar-sidebar-width, 0px) - 100%) / 2 - 24px));
+    /* the frame the wheel stands in reaches past the text column, as far
+       as the room beside it allows */
+    --cust-bleed: max(0px, calc((100dvw - var(--scalar-sidebar-width, 0px) - 100%) / 2 - 8px));
     position: relative;
     width: calc(100% + 2 * var(--cust-bleed));
     margin-inline: calc(-1 * var(--cust-bleed));
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* a screen, never more than 640px, so the row of balls along the
-       bottom edge is there before any scroll; the room under the copy
-       is the balls' */
-    /* The hero ends where the home page's does: its planets bottom out
-       around 600px down and its logo strip starts at 608, so the floor
-       the balls settle on is the same line. */
-    min-height: min(calc(90dvh - var(--scalar-header-height, 48px)), 560px);
-    /* and the room under the copy is what is left after that, which
-       still centres this heading on the same line as the home page's
-       (the copy is one line of lede shorter than the home page's, so
-       the two boxes are not the same, only their headings) */
-    padding: 48px 0 62px;
+    /* the heading on the line every other landing page puts it on: the
+       copy of a 560px hero, centred, starts 200px down */
+    padding: calc((min(90dvh - var(--scalar-header-height, 48px), 560px) - 160px) / 2) 0 0;
   }
   .cust-copy {
     position: relative;
     z-index: 1;
     width: 100%;
-    /* the home page's hero copy: 680 wide, centred in the room above
-       the balls, its lines balanced */
+    /* the home page's hero copy: 680 wide, its lines balanced */
     max-width: 680px;
-    margin: auto 0;
     min-width: 0;
     text-wrap: balance;
+    /* clear of the site's header when customers-hero.js scrolls back to it */
+    scroll-margin-top: calc(var(--scalar-header-height, 48px) + 24px);
   }
   .cust-hero .hero {
     align-items: center;
     text-align: center;
   }
-  .cust-copy .t-editor__heading {
+  /* (the selector is this long to outrank the site's own first-heading
+     margin, which would put the heading 10px under its line) */
+  .cust-hero .cust-copy .t-editor__heading {
     --font-size: var(--scalar-heading-1);
     margin-top: 0;
-  }
-  /* the heading is a flex row (it holds its anchor button) */
-  .cust-hero .hero .t-editor__heading {
+    /* the heading is a flex row (it holds its anchor button) */
     justify-content: center;
   }
   /* The heading is centred, so the button that appears beside it on
@@ -224,6 +258,252 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     line-height: 1.5;
     color: var(--scalar-color-1);
     text-wrap: pretty;
+  }
+
+  /* The frame: the top of the wheel, and nothing below it. (clip, not
+     hidden: focus on a book that is out of sight must not scroll the
+     frame, since the wheel turns to bring it up.) */
+  .cust-fan {
+    /* the whole fan is a little wider than the text column; on a phone the
+       books keep a size worth looking at and it runs off both sides */
+    --cust-w: clamp(110px, calc(100cqi / 7.42), 166px);
+    --cust-h: calc(var(--cust-w) * 1.55);
+    /* from the middle of the wheel to a book's top edge */
+    --cust-rad: calc(var(--cust-w) * 2.75);
+    /* room over the books, for the corners that stand higher than the
+       top edges and for the ring round the one in focus */
+    --cust-head: 24px;
+    position: relative;
+    /* from the sidebar to the edge of the window: the glass draws the
+       books out sideways as well as down */
+    --cust-wide: calc(100dvw - var(--scalar-sidebar-width, 0px));
+    align-self: flex-start;
+    width: var(--cust-wide);
+    height: calc(var(--cust-w) * 1.5 + var(--cust-head));
+    margin: calc(60px - var(--cust-head)) 0 0 calc((100% - var(--cust-wide)) / 2);
+    overflow: clip;
+    isolation: isolate;
+  }
+  /* (below 1000px the docs hide the sidebar but leave its width set) */
+  @media (max-width: 1000px) {
+    .cust-fan {
+      --cust-wide: 100dvw;
+    }
+  }
+  /* The wheel is a box of a fixed size round its own middle, so a book
+     changing places never changes the size of the picture that turns. */
+  .cust-wheel {
+    --cust-rim: calc(var(--cust-rad) * 0.12);
+    position: absolute;
+    top: calc(var(--cust-head) - var(--cust-rim));
+    left: calc(50% - var(--cust-rad) - var(--cust-rim));
+    width: calc(2 * (var(--cust-rad) + var(--cust-rim)));
+    aspect-ratio: 1;
+    will-change: transform;
+  }
+  .cust-book {
+    /* one hundredth of the book's width: the cover's details (page
+       edges, shadow) are sized in it, so they keep their proportions on
+       a small book and a large one */
+    --u: calc(var(--cust-w) / 100);
+    position: relative;
+    flex: none;
+    display: block;
+    width: var(--cust-w);
+    height: var(--cust-h);
+    border-radius: calc(1.5 * var(--u));
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  /* Its place on the wheel. There are eleven books and twenty-two places,
+     so half the wheel is always empty, and that half is out of sight.
+     --seat counts places from the top, and a later place lies over an
+     earlier one; customers-hero.js moves a book that has sunk on the right to
+     the free place on the left. */
+  .cust-wheel .cust-book {
+    position: absolute;
+    top: var(--cust-rim);
+    left: calc(50% - var(--cust-w) / 2);
+    z-index: calc(var(--seat) + 40);
+    transform: rotate(calc(var(--seat) * 360deg / 22));
+    transform-origin: 50% var(--cust-rad);
+  }
+  /* a book is a link, and a link's underline would run under every word
+     printed on its cover (the selectors are this long to outrank the
+     site's own, which underlines a link under the pointer) */
+  .cust-hero .cust-book,
+  .cust-hero .cust-book:hover {
+    text-decoration: none;
+  }
+  .cust-book:focus-visible {
+    outline: none;
+  }
+  .cust-cover {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: calc(1 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) calc(1 * var(--u));
+    background: #efe7d6;
+    /* the block of pages under the cover, seen along the fore edge and
+       the foot, then the shadow the book throws on the page */
+    box-shadow:
+      calc(0.9 * var(--u)) calc(0.9 * var(--u)) 0 #f3ecdc,
+      calc(1.8 * var(--u)) calc(1.8 * var(--u)) 0 #d9cfb8,
+      calc(2.7 * var(--u)) calc(2.7 * var(--u)) 0 #efe7d4,
+      calc(3.4 * var(--u)) calc(3.4 * var(--u)) 0 #c9bea4,
+      0 calc(1 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 0.16),
+      calc(3 * var(--u)) calc(9 * var(--u)) calc(18 * var(--u)) calc(-4 * var(--u)) rgb(0 0 0 / 0.28);
+    /* the paper and the scuffs below blend with the cover and nothing
+       behind it */
+    isolation: isolate;
+  }
+  .cust-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  /* the paper: a fine grain over the ink, the groove where the cover
+     hinges on the spine, and the edges a little darker where hands have
+     been */
+  .cust-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to right,
+        rgb(0 0 0 / 0.2) 0,
+        rgb(255 255 255 / 0.16) 1.6%,
+        rgb(0 0 0 / 0.1) 4.2%,
+        rgb(0 0 0 / 0) 7.5%
+      ),
+      var(--cust-grain) 0 0 / 180px 180px;
+    box-shadow:
+      inset 0 0 calc(9 * var(--u)) rgb(60 40 10 / 0.16),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+    mix-blend-mode: multiply;
+  }
+  /* black ink scuffs: pale flecks that only show where a cover is dark */
+  .cust-cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--cust-scuff) 0 0 / 240px 240px;
+    mix-blend-mode: screen;
+    opacity: 0.3;
+  }
+  .cust-hero,
+  .cust-cards {
+    --cust-scuff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.86  0 0 0 0 0.83  0 0 0 0 0.78  2.6 2.6 0 0 -3.05'/%3E%3C/filter%3E%3Crect width='240' height='240' fill='%23000'/%3E%3Crect width='240' height='240' filter='url(%23s)'/%3E%3C/svg%3E");
+    --cust-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93  0 0 0 0 0.9  0 0 0 0 0.84  0.5 0.5 0.5 0 -0.42'/%3E%3C/filter%3E%3Crect width='180' height='180' fill='%23fff'/%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* the open book lies over all the others */
+  .cust-wheel .cust-book[data-on] {
+    z-index: 100;
+  }
+  .cust-book:focus-visible .cust-cover {
+    outline: 2px solid var(--scalar-color-1);
+    outline-offset: 3px;
+  }
+  /* a cover's drawing only moves while its book is open, or, in the
+     lists, while the pointer or the focus is on its card */
+  .cust-book:not([data-on], .cust-card:hover *, .cust-card:has(:focus-visible) *) .cust-art * {
+    animation-play-state: paused !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cust-art * {
+      animation: none !important;
+    }
+  }
+  .dark-mode .cust-cover {
+    box-shadow:
+      calc(0.9 * var(--u)) calc(0.9 * var(--u)) 0 #e4dccb,
+      calc(1.8 * var(--u)) calc(1.8 * var(--u)) 0 #b9b09b,
+      calc(2.7 * var(--u)) calc(2.7 * var(--u)) 0 #dcd4c1,
+      calc(3.4 * var(--u)) calc(3.4 * var(--u)) 0 #a59b84,
+      0 calc(1 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / 0.5),
+      calc(3 * var(--u)) calc(9 * var(--u)) calc(18 * var(--u)) calc(-4 * var(--u)) rgb(0 0 0 / 0.7);
+  }
+
+  /* The words. While a book is open the heading and the sentence under
+     it are about that customer. Each book's words lie in the same cell as
+     the page's own, and only one set shows at a time; a cell is as tall
+     as the tallest thing in it, so nothing below moves as they change.
+     The page's own heading is only made clear, never hidden, so it is
+     always there for a screen reader (a book says whose it is in its own
+     label). */
+  .cust-swap {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+  }
+  .cust-swap > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  /* (set like the heading it stands in for) */
+  .cust-hero .cust-title {
+    margin: 0;
+    font-size: var(--scalar-heading-1);
+    font-weight: var(--scalar-bold);
+    line-height: 1.33;
+    color: var(--scalar-color-1);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .cust-hero .cust-line {
+    text-wrap: balance;
+  }
+  /* (how the words change places, the old ones up and away and the new
+     ones up from below, is flipWords in customers-hero.js) */
+  .cust-swap > [data-for]:not([data-on]) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* (clear, but still lying over the words that show, so it lets the
+     pointer through to them) */
+  .cust-hero[data-open] .cust-swap > :not([data-for]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The glass, along the foot of the frame, where the books leave: a
+     canvas the height of the lens and the 8px it fades in over, drawn by
+     customers-hero.js after the hero on /products/agent. Until it has
+     drawn, and where it cannot, the books fade into the page there. */
+  .cust-fan::after,
+  .cust-glass {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    pointer-events: none;
+  }
+  .cust-fan::after {
+    content: '';
+    height: calc(var(--cust-w) * 0.314);
+    background: linear-gradient(transparent, var(--scalar-background-1));
+  }
+  .cust-glass {
+    display: block;
+    z-index: 1;
+    /* (a pixel past the foot, or a sliver of the books it covers shows
+       under it where the frame ends between two pixels) */
+    bottom: -1px;
+    height: calc(var(--cust-w) * 0.3668 + 9px);
+    opacity: 0;
+    transition: opacity 400ms ease-out;
+  }
+  .cust-glass[data-on] {
+    opacity: 1;
   }
   /* the calls to action as pills: the theme's button rounded full, and
      beside it "Onboard your agent", three agents in a stack, the label
@@ -354,337 +634,892 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     scale: 1;
   }
 
-  /* The field the balls live in: the hero's own box, clipped, so a ball
-     waiting over the fold or thrown at an edge never widens the page.
-     It is behind the copy, and only the balls themselves meet a
-     pointer */
-  .cust-field {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: clip;
-    pointer-events: none;
+  /* The covers. Each is one drawing, 200 by 310, retro tech inspired: the
+     name set as the title, a line for what the company uses, and an
+     abstract figure that moves while the book is open. The type is sized
+     here because the site's reset outranks an SVG's own attributes. */
+  .cust-art text {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1;
+    text-rendering: geometricPrecision;
   }
-  /* the floor: the hairline the balls settle on, drawn like every other
-     border on the page */
-  .cust-floor {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 0;
-    border-bottom: var(--scalar-border-width) solid var(--scalar-border-color);
+  /* a company's mark, drawn in the ink the cover gives it */
+  .cust-mark path,
+  .cust-mark circle,
+  .cust-mark g {
+    fill: inherit;
   }
-  /* A ball sits at the field's origin and the script moves it with
-     translate, on a layer of its own, so a frame of the fall is
-     compositing work and never layout */
-  .cust-ball {
-    --ink: #fff;
-    --tint: #f8f8f8;
-    /* nothing is drawn until the script has a place for it, or the
-       whole set shows stacked in the corner for a moment on load */
-    opacity: 0;
-    /* a tile of grey noise round mid-grey, the same one the home page's
-       planets carry, laid over the whole ball with overlay so white
-       stays white and the colours take the grain */
-    --lp-grain-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0.805 0.0975 0 0 0 0.805 0.0975 0 0 0 0.805 0.0975 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    position: absolute;
-    /* the room the ball's surface turns in: seven times the ball across,
-       deep enough that a piece near the front is not blown up past the
-       ball's own edge */
-    perspective: calc(var(--s) * 7);
-    left: 0;
-    top: 0;
-    width: var(--s);
-    height: var(--s);
-    pointer-events: auto;
-    cursor: grab;
-    /* a finger dragged sideways takes the ball with it, while one
-       dragged up or down scrolls the page as it would anywhere else */
-    touch-action: pan-y;
-    user-select: none;
-    will-change: translate;
-  }
-  .cust-field.is-ready .cust-ball {
-    opacity: 1;
-  }
-  .cust-ball.is-held {
-    z-index: 3;
-    cursor: grabbing;
-  }
-  /* The ball is painted in three layers, in this order: its colour,
-     then the mark, then the light. The light and the shading lie over
-     the mark, so the mark is printed on the ball and takes the dark
-     crescent along the top and the sheen along the bottom with
-     everything else, rather than being stuck to the front of it. The
-     light is the room's, so it stays where it is however the ball
-     rolls, and only the mark between the layers turns. */
-  .cust-ball-paint {
-    /* the light (the white sheen along the bottom) is shared by every
-       ball; a brand replaces only the paint under it */
-    --lp-ball-light: radial-gradient(
-      calc(var(--s) * 0.7) calc(var(--s) * 0.6) at 50% calc(50% + var(--s) * 0.54),
-      rgba(255, 255, 255, 0.45),
-      rgba(255, 255, 255, 0) 70%
-    );
-    --lp-ball-paint: radial-gradient(
-      calc(var(--s) / 2) at 50% 50%,
-      color-mix(in oklab, var(--tint) 90%, white) 40%,
-      var(--tint) 80%
-    );
-    /* the shading, kept faint: a crescent along the top, a darker edge
-       at the bottom */
-    --lp-ball-shade:
-      inset 4px 16px 18px -12px rgba(0, 0, 0, 0.14),
-      inset 0 -5px 8px -5px rgba(0, 0, 0, 0.1);
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--lp-ball-paint);
-    /* the ball's own box is what the pointer meets */
-    pointer-events: none;
-  }
-  .cust-ball-gloss {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--lp-ball-light);
-    box-shadow: var(--lp-ball-shade);
-    pointer-events: none;
-  }
-  /* the grain lies in the surface, so it falls on the mark as well as
-     on the paint: it blends with the ball under it, and the ball's own
-     perspective keeps that blending inside the one ball rather than
-     letting it reach the balls behind */
-  .cust-ball-grain {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--lp-grain-ball) 50% 50% / 160px 160px;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-  }
-  /* a dark ball: the body lifted off black, the rim catching light at
-     the top instead of shading */
-  .cust-ball--dark .cust-ball-paint,
-  .cust-ball--dark .cust-ball-gloss {
-    --lp-ball-light: radial-gradient(
-      calc(var(--s) * 0.7) calc(var(--s) * 0.6) at 50% calc(50% + var(--s) * 0.54),
-      rgba(255, 255, 255, 0.22),
-      rgba(255, 255, 255, 0) 70%
-    );
-    --lp-ball-paint: radial-gradient(
-      calc(var(--s) / 2) at 50% 50%,
-      color-mix(in oklab, var(--tint) 45%, #8b8b93) 55%,
-      color-mix(in oklab, var(--tint) 75%, #4a4a52) 100%
-    );
-    --lp-ball-shade:
-      inset 4px 16px 18px -12px rgba(255, 255, 255, 0.1),
-      inset 0 -5px 8px -5px rgba(0, 0, 0, 0.15),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  }
-  /* The mark, lying on the ball's surface rather than stuck to its
-     face. landing.js cuts it into a grid of little pieces and places
-     each one with its corners on the sphere, so the mark narrows
-     towards the rim and goes over the horizon as the ball turns, and
-     nothing it does can carry it past the ball's own edge.
 
-     The cage turns about the ball's axle, which is square to the way
-     the ball travels. We are looking down at the floor rather than
-     along it, so that axle leans well out of the screen, and it is
-     that lean which carries the mark over the horizon and round the
-     back instead of spinning it where it lies: an axle along the line
-     of sight would only ever turn the face of the ball on the spot,
-     which is a sticker, not a ball. */
-  .cust-ball-roll {
-    position: absolute;
-    inset: 0;
-    transform-style: preserve-3d;
-    /* the axle itself comes from landing.js as --cust-axis, so the lean
-       is one number rather than two that can drift apart */
-    transform: rotate3d(var(--cust-axis, 0, 0.788, -0.6157), var(--roll, 0deg));
-    pointer-events: none;
-    will-change: transform;
+  /* Zoom: three sets of wide bands that slide across each other and overprint. */
+  .cust-book--zoom .zoom-name {
+    font-size: 56px;
+    font-weight: 700;
+    fill: #00053d;
   }
-  .cust-quad {
-    position: absolute;
-    left: 0;
-    top: 0;
+  .cust-book--zoom .zoom-small {
+    font-size: 7.5px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    fill: #00053d;
+  }
+  /* Each set slides along its own normal by exactly one pitch (209.44, 245.16 and 233.45
+     units) in 4s and is where it began, so the loop has no seam. The motion is steady:
+     52.36, 61.29 and 58.36 units a second, the steep set to the right, the rise set down and
+     to the right, the fall set up and to the right. A set only slides: nothing is scaled. */
+  .cust-book--zoom .zoom-steep {
+    animation: cust-zoom-steep 4s linear infinite;
+  }
+  .cust-book--zoom .zoom-rise {
+    animation: cust-zoom-rise 4s linear infinite;
+  }
+  .cust-book--zoom .zoom-fall {
+    animation: cust-zoom-fall 4s linear infinite;
+  }
+  @keyframes cust-zoom-steep {
+    to {
+      transform: translate(207.07px, -31.47px);
+    }
+  }
+  @keyframes cust-zoom-rise {
+    to {
+      transform: translate(153.21px, 191.39px);
+    }
+  }
+  @keyframes cust-zoom-fall {
+    to {
+      transform: translate(84.33px, -217.69px);
+    }
+  }
+
+  /* Bobcat: two gears in mesh, one tooth on every five sixths of a second. */
+  .cust-book--bobcat .bobcat-title {
+    font-family: Superclarendon, Rockwell, 'Rockwell Nova', 'Roboto Slab', Georgia, 'Times New Roman', serif;
+    font-size: 36px;
+    font-size-adjust: cap-height 0.743;
+    font-weight: 700;
+    letter-spacing: -1.04px;
+    fill: #000000;
+  }
+  .cust-book--bobcat .bobcat-site,
+  .cust-book--bobcat .bobcat-series {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 10px;
+    font-weight: 400;
+    fill: #000000;
+  }
+  .cust-book--bobcat .bobcat-series {
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 8px;
+    font-weight: 700;
+    word-spacing: 1.5px;
+    fill: #000000;
+  }
+  /* The gears turn through three teeth in the same time, against each other, so they stay in mesh
+     and the end of the loop is its beginning. */
+  .cust-book--bobcat .bobcat-left {
+    animation: cust-bobcat-left 2.5s linear infinite;
+  }
+  .cust-book--bobcat .bobcat-right {
+    animation: cust-bobcat-right 2.5s linear infinite;
+  }
+  @keyframes cust-bobcat-left {
+    to {
+      transform: rotate(-54deg);
+    }
+  }
+  @keyframes cust-bobcat-right {
+    to {
+      transform: rotate(36deg);
+    }
+  }
+
+  /* Tailscale: its mark as nine discs, each filling from the centre and back, one after another. */
+  .cust-book--tailscale .tailscale-title {
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -1.9px;
+    fill: #ffffff;
+  }
+  .cust-book--tailscale .tailscale-site {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    fill: #85d996;
+  }
+  .cust-book--tailscale .tailscale-list {
+    font-size: 7px;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 0.5px;
+    fill: #cbf4c9;
+  }
+  /* each disc runs 0.15s behind the one before it; at time zero the top row has just begun
+     (three dots, each smaller than the last) and the rest are whole, so the shelf shows the mark */
+  .cust-book--tailscale .tailscale-out,
+  .cust-book--tailscale .tailscale-back {
+    animation: cust-tailscale-out 6s linear infinite;
+    animation-delay: calc(var(--i) * 0.15s - 6.45s);
+  }
+  .cust-book--tailscale .tailscale-back {
+    animation-name: cust-tailscale-back;
+  }
+  @keyframes cust-tailscale-out {
+    from {
+      transform: scale(0);
+    }
+    37.5%,
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes cust-tailscale-back {
+    from,
+    50% {
+      transform: scale(0);
+    }
+    87.5%,
+    to {
+      transform: scale(1);
+    }
+  }
+
+  /* GitLab: a field of arrows at three scales, every arrow's weight breathing from a hairline to heavy in a wave down the diagonals. */
+  .cust-book--gitlab .gitlab-name {
+    font-size: 54px;
+    font-weight: 700;
+    letter-spacing: -2.16px;
+    fill: #ffffff;
+  }
+  .cust-book--gitlab .gitlab-site {
+    font-size: 10.8px;
+    letter-spacing: -0.43px;
+    fill: #ffffff;
+  }
+  .cust-book--gitlab .gitlab-list {
+    font-size: 7.5px;
+    letter-spacing: -0.3px;
+    fill: #ffffff;
+  }
+  /* The bars: a square of the ground, the size of the cell (and 2 more all round), stands
+     over the cell, in from its top left corner by the weight, so a top bar and a left bar are
+     left showing. Without the animation it stands at the resting weight. */
+  .cust-book--gitlab .gitlab-field use {
+    fill: #2f2a6b;
+    stroke: #2f2a6b;
+    stroke-width: 4px;
+    transform: translate(calc(var(--r) * 10px + 2px), calc(var(--r) * 10px + 2px));
+    animation: cust-gitlab-bars 2s cubic-bezier(0.328, 0.32, 0.809, 1) infinite alternate;
+    animation-delay: calc(var(--i) * -1s);
+  }
+  /* The shaft: a bar about the middle of the cell, turned onto the diagonal, as wide as the
+     weight and shorter by half of it at each end, which keeps the corners of its square cut
+     on the cell's far edges. */
+  .cust-book--gitlab .gitlab-field line {
+    stroke: var(--ink);
+    stroke-width: 10px;
+    transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) rotate(45deg) scale(calc(1.4142 - var(--r)), var(--r)) translate(-5px);
+    animation: cust-gitlab-shaft 2s cubic-bezier(0.328, 0.32, 0.809, 1) infinite alternate;
+    animation-delay: calc(var(--i) * -1s);
+  }
+  /* One ramp, light to heavy in 2s, played there and back: a loop of 4s with no hold at the
+     heavy end. A line much finer than 0.0637 of the cell cannot be drawn at this size, so the
+     ramp rests there before it grows. The delay sets where each diagonal is in the loop at rest:
+     the corner arrows are 2.767s in, and each diagonal is a little behind the one before it. */
+  @keyframes cust-gitlab-bars {
+    from,
+    19.75% {
+      transform: translate(2.64px, 2.64px);
+    }
+    to {
+      transform: translate(5.8px, 5.8px);
+    }
+  }
+  @keyframes cust-gitlab-shaft {
+    from,
+    19.75% {
+      transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) rotate(45deg) scale(1.3506, 0.0637) translate(-5px);
+    }
+    to {
+      transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px)) rotate(45deg) scale(1.0342, 0.38) translate(-5px);
+    }
+  }
+
+  /* Clerk: four targets, each the negative of its neighbours, their rings travelling outward. */
+  .cust-book--clerk .clerk-title {
+    font-size: 57.77px;
+    font-weight: 700;
+    letter-spacing: -2.89px;
+    fill: #6c47ff;
+  }
+  .cust-book--clerk .clerk-site {
+    font-size: 25.56px;
+    font-weight: 700;
+    letter-spacing: -1.28px;
+    fill: #131316;
+  }
+  .cust-book--clerk .clerk-series {
+    font-size: 10.85px;
+    font-weight: 400;
+    letter-spacing: -0.54px;
+    fill: #131316;
+  }
+  /* Every circle where the inks meet moves out to the next one in half a loop and to the one
+     after in a whole loop, at one speed, while a new dot grows from nothing at the centre: the
+     picture half way is the negative, and at the end it is the first again. The scale outside
+     the animation is the resting pose, for when the animation is switched off. */
+  .cust-book--clerk .clerk-ring {
+    transform: scale(var(--a));
+    animation: cust-clerk-out 0.6667s linear infinite;
+  }
+  @keyframes cust-clerk-out {
+    from {
+      transform: scale(var(--a));
+    }
+    50% {
+      transform: scale(var(--m));
+    }
+    to {
+      transform: scale(var(--b));
+    }
+  }
+
+  /* Thomson Reuters: rings of discs turning against each other, after its mark of dots. */
+  .cust-book--thomson-reuters .thomson-reuters-title {
+    font-size: 33px;
+    font-weight: 700;
+    letter-spacing: -1.65px;
+    fill: #ffffff;
+  }
+  .cust-book--thomson-reuters .thomson-reuters-site {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: -0.35px;
+    fill: #ffffff;
+  }
+  .cust-book--thomson-reuters .thomson-reuters-list {
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    fill: #ffffff;
+  }
+  /* A ring turns one disc on (15 degrees) and is where it began, so the loop has no
+     seam. Every other ring starts half a disc round and turns the other way: at rest the
+     discs of one ring sit in the gaps of the next, and twice a loop they pass spoke to spoke. */
+  .cust-book--thomson-reuters .thomson-reuters-ring {
+    animation: cust-thomson-reuters-turn 0.6s linear infinite;
+  }
+  .cust-book--thomson-reuters .thomson-reuters-ring--back {
+    animation-direction: reverse;
+    animation-delay: -0.3s;
+  }
+  @keyframes cust-thomson-reuters-turn {
+    to {
+      transform: rotate(15deg);
+    }
+  }
+
+  /* Profound: a grid of studs that rise and flatten, a square wave rolling in to the middle. */
+  .cust-book--profound .profound-title {
+    font-size: 34.2px;
+    font-weight: 300;
+    letter-spacing: -1.3px;
+    fill: #edf2f5;
+  }
+  .cust-book--profound .profound-small {
+    font-size: 11.5px;
+    font-weight: 300;
+    letter-spacing: -0.02px;
+    fill: #9f9f9f;
+  }
+  .cust-book--profound .profound-series {
+    font-size: 6px;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.54px;
+    fill: #9f9f9f;
+  }
+  /* Every line is drawn at one weight, whatever the size of the square it goes round. So the
+     lines do not scale with the drawing (vector-effect, in the SVG), and their width is given here
+     as a share of the book's own: 0.47 of the cover's 200 units. */
+  .cust-book--profound .profound-studs {
+    stroke-width: calc(var(--cust-w, 92px) * 0.00235);
+  }
+  /* Half the loop the pyramid grows from nothing to the whole stud, half the loop the flat square
+     does the same on top of it. Then the stud is flat orange, as it was at the start, so the loop
+     has no seam. A ring begins 0.333s after the one outside it.
+     Each goes on a little past the stud, where the clip hides it, so that its own line is gone
+     when the stud's is reached. A pyramid cut by the stud looks the same at any size; the square
+     has only the last 2 percent, in which its line already lies against the stud's. */
+  .cust-book--profound .profound-ring3 {
+    --at: 0.823;
+    --since: -1.097s;
+  }
+  .cust-book--profound .profound-ring2 {
+    --at: 0.573;
+    --since: -0.764s;
+  }
+  .cust-book--profound .profound-ring1 {
+    --at: 0.323;
+    --since: -0.431s;
+  }
+  .cust-book--profound .profound-ring0 {
+    --at: 0.073;
+    --since: -0.097s;
+  }
+  /* the scales here are the resting ones, for when the animations are off altogether */
+  .cust-book--profound .profound-pyramid {
+    transform: scale(var(--at));
+    animation: cust-profound-rise 2.6667s linear var(--since) infinite;
+  }
+  .cust-book--profound .profound-square {
+    transform: scale(0);
+    animation: cust-profound-flatten 2.6667s linear var(--since) infinite;
+  }
+  @keyframes cust-profound-rise {
+    0% {
+      transform: scale(0);
+    }
+    60%,
+    100% {
+      transform: scale(1.2);
+    }
+  }
+  @keyframes cust-profound-flatten {
+    0%,
+    50% {
+      transform: scale(0);
+    }
+    98% {
+      transform: scale(0.96);
+    }
+    100% {
+      transform: scale(1.1);
+    }
+  }
+
+  /* Later: the title lying flat, each letter pushed down the page into a block. */
+  .cust-book--later .later-line {
+    font-size: 6.5px;
+    font-weight: 300;
+    fill: #5124c1;
+  }
+  /* A block is shallower when its shapes are raised. At time zero the cover is finished. All the
+     blocks sink together, but only until 30 per cent of each is left, so the letters are never
+     bare outlines. Then each letter's block grows on its own clock, left to right in both words
+     at once: a red block takes 4.2s and begins a third of a second after the one before it, a
+     navy one 4.9s and 8/30 of a second. Then the cover holds. */
+  .cust-book--later .later-red {
+    --later-low: -39.62px;
+  }
+  .cust-book--later .later-navy {
+    --later-low: -70.91px;
+  }
+  .cust-book--later .later-red path,
+  .cust-book--later .later-navy path {
+    animation: 10.6s cubic-bezier(0.333, 0, 0.667, 1) infinite;
+  }
+  .cust-book--later .later-a0 path {
+    animation-name: cust-later-a0;
+  }
+  .cust-book--later .later-a1 path {
+    animation-name: cust-later-a1;
+  }
+  .cust-book--later .later-a2 path {
+    animation-name: cust-later-a2;
+  }
+  .cust-book--later .later-a3 path {
+    animation-name: cust-later-a3;
+  }
+  .cust-book--later .later-a4 path {
+    animation-name: cust-later-a4;
+  }
+  .cust-book--later .later-b0 path {
+    animation-name: cust-later-b0;
+  }
+  .cust-book--later .later-b1 path {
+    animation-name: cust-later-b1;
+  }
+  .cust-book--later .later-b2 path {
+    animation-name: cust-later-b2;
+  }
+  .cust-book--later .later-b3 path {
+    animation-name: cust-later-b3;
+  }
+  .cust-book--later .later-b4 path {
+    animation-name: cust-later-b4;
+  }
+  .cust-book--later .later-b5 path {
+    animation-name: cust-later-b5;
+  }
+  .cust-book--later .later-b6 path {
+    animation-name: cust-later-b6;
+  }
+  .cust-book--later .later-b7 path {
+    animation-name: cust-later-b7;
+  }
+  .cust-book--later .later-b8 path {
+    animation-name: cust-later-b8;
+  }
+  .cust-book--later .later-b9 path {
+    animation-name: cust-later-b9;
+  }
+  .cust-book--later .later-b10 path {
+    animation-name: cust-later-b10;
+  }
+  .cust-book--later .later-b11 path {
+    animation-name: cust-later-b11;
+  }
+  @keyframes cust-later-a0 {
+    7.925%,
+    8.868% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    48.491%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-a1 {
+    7.925%,
+    12.013% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    51.635%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-a2 {
+    7.925%,
+    15.157% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    54.78%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-a3 {
+    7.925%,
+    18.302% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    57.925%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-a4 {
+    7.925%,
+    21.447% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    61.069%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b0 {
+    7.925%,
+    15.157% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    61.384%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b1 {
+    7.925%,
+    17.673% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    63.899%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b2 {
+    7.925%,
+    20.189% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    66.415%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b3 {
+    7.925%,
+    22.704% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    68.931%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b4 {
+    7.925%,
+    25.22% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    71.447%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b5 {
+    7.925%,
+    27.736% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    73.962%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b6 {
+    7.925%,
+    30.252% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    76.478%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b7 {
+    7.925%,
+    32.767% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    78.994%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b8 {
+    7.925%,
+    35.283% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    81.509%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b9 {
+    7.925%,
+    37.799% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    84.025%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b10 {
+    7.925%,
+    40.314% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    86.541%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes cust-later-b11 {
+    7.925%,
+    42.83% {
+      transform: translateY(var(--later-low));
+    }
+    0%,
+    89.057%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  /* Warp: a disc of level bars cut into strips that travel, their bars rising and sinking by turns. */
+  .cust-book--warp .warp-title {
+    font-size: 59.9px;
+    font-weight: 700;
+    fill: #fbf6f4;
+  }
+  .cust-book--warp .warp-line {
+    font-size: 10px;
+    font-weight: 500;
+    fill: #fbf6f4;
+  }
+  .cust-book--warp .warp-list {
+    font-size: 6.85px;
+    font-weight: 500;
+    word-spacing: 1.37px;
+    fill: #fbf6f4;
+  }
+  /* All at constant speed: the bars of one strip sink and the bars of the next rise,
+     one period of the stripes in the loop, while the strips themselves travel to the right, two
+     of them in the loop. All three are then where they began. */
+  .cust-book--warp .warp-down {
+    animation: cust-warp-sink 8s linear infinite;
+  }
+  .cust-book--warp .warp-up {
+    animation: cust-warp-rise 8s linear infinite;
+  }
+  .cust-book--warp .warp-slide {
+    animation: cust-warp-travel 8s linear infinite;
+  }
+  @keyframes cust-warp-sink {
+    to {
+      transform: translateY(180.95px);
+    }
+  }
+  @keyframes cust-warp-rise {
+    to {
+      transform: translateY(-180.95px);
+    }
+  }
+  @keyframes cust-warp-travel {
+    to {
+      transform: translateX(243.6px);
+    }
+  }
+
+  /* Dedalus Labs: one black line wound into a rectangular spiral. */
+  .cust-book--dedalus .dedalus-name {
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -1.52px;
+    fill: #3b2e7e;
+  }
+  .cust-book--dedalus .dedalus-second,
+  .cust-book--dedalus .dedalus-series {
+    font-size: 15.28px;
+    font-weight: 400;
+    letter-spacing: -0.46px;
+    fill: #0f0f0f;
+  }
+  /* The line is one dash as long as itself, followed by a gap as long again. Sliding the dash
+     off the far end takes the line away from its outer end (the tail follows the head into
+     the middle); sliding on by the same amount again brings the next dash in from the outer
+     end, which draws it. Two lengths on, the pattern is where it began, so the loop has no
+     seam. At time zero the line is whole. */
+  .cust-book--dedalus .dedalus-line {
+    animation: cust-dedalus-wind 9s linear infinite;
+  }
+  @keyframes cust-dedalus-wind {
+    from,
+    0.33% {
+      stroke-dashoffset: 0;
+      animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+    }
+    44.78% {
+      stroke-dashoffset: -911.76px;
+      animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+    }
+    89.22%,
+    to {
+      stroke-dashoffset: -1823.52px;
+    }
+  }
+
+  /* PAR: a folded ribbon of seven inks that run through it. */
+  .cust-book--partech .partech-name {
+    font-size: 55px;
+    font-weight: 900;
+    font-stretch: condensed;
+    fill: #ffffff;
+  }
+  .cust-book--partech .partech-line {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-stretch: condensed;
+    fill: #aebcff;
+  }
+  /* The strip travels seven stripes (99.45 units) and is where it began, so the loop has no
+     seam. The motion is steady: every slanting stripe goes up and to the right and every
+     upright one to the right, one stripe every 0.47s, at one constant speed. */
+  .cust-book--partech .partech-run {
+    animation: cust-partech-run 3.317s linear infinite;
+  }
+  @keyframes cust-partech-run {
+    to {
+      transform: translateX(99.45px);
+    }
+  }
+  /* The home page's wall of customer logos, under the wheel and as wide
+     as it is there: the home page's 960px column and up to 76px past it,
+     kept 32px clear of the window's edge, its column alone from 1100px
+     down, and 30px in from each edge once the sidebar goes at 1000px. It
+     is centred under the hero, so it runs past this page's narrower
+     column on both sides, and it is never narrower than that column. The
+     cells in it size themselves by its width. */
+  .cust-trusted {
+    --cust-trusted-page: calc(100dvw - var(--scalar-sidebar-width, 0px));
+    --cust-trusted-column: min(960px, var(--cust-trusted-page) - 100px);
+    --cust-trusted-width: max(
+      100%,
+      calc(
+        var(--cust-trusted-column) +
+          max(0px, min(76px, (var(--cust-trusted-page) - var(--cust-trusted-column)) / 2 - 32px))
+      )
+    );
+    width: var(--cust-trusted-width);
+    margin: 16px calc((100% - var(--cust-trusted-width)) / 2) 24px;
+    container: cust-trusted / inline-size;
+  }
+  /* Two rows of equal cells with no card drawn round them: all sixteen,
+     eight to a row, or the first eight in rows of four where eight to a
+     row would squeeze the logos. */
+  .hl-logos {
+    --hl-logos-gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--hl-logos-gap);
+  }
+  .hl-logo {
+    /* the logo in it is sized by the cell's width */
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* in rows of four, wider than they are tall: 60px tall on a phone, 94px at most */
+    height: clamp(60px, (100cqi - 3 * var(--hl-logos-gap)) / 4 * 0.58, 94px);
+    padding-inline: 7.5px;
+    color: var(--scalar-color-1);
+  }
+  /* the second eight only come in where there is room for rows of eight */
+  .hl-logo:nth-child(n + 9) {
+    display: none;
+  }
+  @container cust-trusted (min-width: 830px) {
+    .hl-logos {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    /* in rows of eight, 100px tall in the 119.75px cells of a 1440px window, and shorter as the rows narrow */
+    .hl-logo {
+      height: min(100px, (100cqi - 7 * var(--hl-logos-gap)) / 8 / 1.1975);
+    }
+    .hl-logo:nth-child(n + 9) {
+      display: flex;
+    }
+  }
+  /* on a phone, a little less room round the logos, so they stay big enough to read */
+  @container cust-trusted (max-width: 479px) {
+    .hl-logos {
+      --hl-logos-gap: 8px;
+    }
+    .hl-logo {
+      padding-inline: 5px;
+    }
+  }
+  /* The logos are not all one height: each is set by eye, so that all
+     sixteen carry about the same weight in the cells of a 1440px window.
+     A heavy mark (PAR's solid letters, Maersk's square) is drawn a little
+     smaller, and a light or stacked one (the Thomson Reuters lockup, the
+     Fly.io balloon, Later's word over its shadow) a little bigger. In a
+     narrower cell every logo scales down by the same amount, so the
+     balance holds: 100.3px is the widest of them (Supabase) at full size,
+     and the scale keeps it inside the cell's padding. A wider cell leaves
+     them at full size. */
+  .hl-logo .hl-logo-mark {
     display: block;
-    /* the matrix places the piece outright, from its own corner */
-    transform-origin: 0 0;
-    /* the far side of the ball never shows through the near side */
-    backface-visibility: hidden;
-    background-repeat: no-repeat;
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    height: min(var(--hl-logo-h) * 1px, var(--hl-logo-h) * 100cqi / 100.3);
   }
-  /* Each ball in its brand's colour, at a size of its own, in the range
-     the home page gives its planets (92 to 116). landing.js scales the
-     heap from these as the column narrows, writing the size it lands on
-     back onto each ball. */
-  .cust-ball--bobcat {
-    --s: 104px;
-    --tint: #ff3600;
+  .hl-logo-tr {
+    --hl-logo-h: 27.5;
   }
-  .cust-ball--warp {
-    --s: 112px;
-    --tint: #000000;
+  .hl-logo-maersk {
+    --hl-logo-h: 19.5;
   }
-  .cust-ball--clerk {
-    --s: 96px;
-    --tint: #6c47ff;
+  .hl-logo-tailscale {
+    --hl-logo-h: 16.5;
   }
-  .cust-ball--zoom {
-    --s: 100px;
-    --tint: #0b5cff;
+  .hl-logo-supabase {
+    --hl-logo-h: 19.5;
   }
-  .cust-ball--lufthansa {
-    --s: 108px;
-    --tint: #05164d;
+  .hl-logo-flyio {
+    --hl-logo-h: 24.5;
   }
-  .cust-ball--thomson-reuters {
-    --s: 116px;
-    --tint: #d64000;
+  .hl-logo-clerk {
+    --hl-logo-h: 19;
   }
-  .cust-ball--tailscale {
-    --s: 94px;
-    --tint: #1f1e1e;
+  .hl-logo-bobcat {
+    --hl-logo-h: 19.5;
   }
-  .cust-ball--later {
-    --s: 102px;
-    --tint: #5124c1;
+  .hl-logo-par {
+    --hl-logo-h: 17;
   }
-  .cust-ball--profound {
-    --s: 92px;
-    --tint: #08090a;
+  .hl-logo-lufthansa {
+    --hl-logo-h: 16;
   }
-  .cust-ball--partech {
-    --s: 96px;
-    --tint: #6864d1;
+  .hl-logo-zoom {
+    --hl-logo-h: 12.5;
   }
-  .cust-ball--dedalus {
-    --s: 98px;
-    --tint: #3b2e7e;
+  .hl-logo-warp {
+    --hl-logo-h: 19;
   }
-  /* ------------------------------------------------------------------
-     The window. Low sun comes in through a venetian blind off to the
-     left of the hero and lies across its upper part, over the words and
-     the buttons: broad soft bands of light and shade at a gentle slant,
-     softer the further they fall from the window (the near corner, top
-     left, is the sharpest), and gone well before the heap. It is meant
-     to be seen on a second look, not the first: the slats darken the
-     white page by about five per cent at most.
-
-     The slats are a still picture drawn once (a mask: the blind as an
-     SVG, blurred into its penumbra), and nothing about it ever moves.
-     On the white page the shade is multiplied over everything under it,
-     the way shade is. On the dark page shade cannot show, so the light
-     carries it instead: a faint warm wash of window light added to the
-     page, with the slats cut out of it.
-     ------------------------------------------------------------------ */
-  .cust-hero {
-    /* the shade is multiplied over the hero alone, not the whole page */
-    isolation: isolate;
+  .hl-logo-lithic {
+    --hl-logo-h: 11.5;
   }
-  .cust-sun {
-    --cust-blinds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cdefs%3E%3Cfilter id='n' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='9'/%3E%3C/filter%3E%3Cfilter id='f' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='24'/%3E%3C/filter%3E%3ClinearGradient id='gn' x1='542' y1='180' x2='1410' y2='662' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.1' stop-color='%23fff'/%3E%3Cstop offset='.9' stop-color='%23000'/%3E%3C/linearGradient%3E%3ClinearGradient id='gf' x1='542' y1='180' x2='1410' y2='662' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.1' stop-color='%23000'/%3E%3Cstop offset='.9' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='mn'%3E%3Crect width='1600' height='900' fill='url(%23gn)'/%3E%3C/mask%3E%3Cmask id='mf'%3E%3Crect width='1600' height='900' fill='url(%23gf)'/%3E%3C/mask%3E%3Cg id='s'%3E%3Cpath d='M-293 1103L2059 772L2064 740L-288 1072Z'/%3E%3Cpath d='M-281 1034L2071 703L2077 671L-275 1003Z'/%3E%3Cpath d='M-268 965L2084 634L2089 603L-263 934Z'/%3E%3Cpath d='M-256 897L2096 565L2102 534L-250 865Z'/%3E%3Cpath d='M-244 828L2108 497L2114 465L-238 796Z'/%3E%3Cpath d='M-231 759L2121 428L2127 396L-225 727Z'/%3E%3Cpath d='M-219 690L2133 359L2139 327L-213 658Z'/%3E%3Cpath d='M-206 621L2146 290L2152 258L-200 589Z'/%3E%3Cpath d='M-194 552L2158 221L2164 189L-188 520Z'/%3E%3Cpath d='M-181 483L2171 152L2176 120L-176 452Z'/%3E%3Cpath d='M-169 414L2183 83L2189 51L-163 383Z'/%3E%3Cpath d='M-156 345L2196 14L2201 -17L-151 314Z'/%3E%3Cpath d='M-144 277L2208 -55L2214 -86L-138 245Z'/%3E%3Cpath d='M-132 208L2220 -123L2226 -155L-126 176Z'/%3E%3Cpath d='M-119 139L2233 -192L2239 -224L-113 107Z'/%3E%3C/g%3E%3C/defs%3E%3Cg mask='url(%23mn)'%3E%3Cuse href='%23s' filter='url(%23n)'/%3E%3C/g%3E%3Cg mask='url(%23mf)'%3E%3Cuse href='%23s' filter='url(%23f)'/%3E%3C/g%3E%3C/svg%3E");
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    overflow: clip;
-    pointer-events: none;
-    mix-blend-mode: multiply;
-    /* where the light falls: in under the glass, full round the
-       heading, and fading out down the words, well before the heap and
-       well before the hero's sides, so nothing stops at the box */
-    -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 20%, #000 80%, transparent),
-      linear-gradient(to bottom, transparent 4%, #000 22%, #000 40%, transparent 64%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent, #000 20%, #000 80%, transparent),
-      linear-gradient(to bottom, transparent 4%, #000 22%, #000 40%, transparent 64%);
-    mask-composite: intersect;
+  .hl-logo-dedalus {
+    --hl-logo-h: 18;
   }
-  /* the blind's picture is drawn for a hero of about a thousand by five
-     hundred and sixty, and centred on the one it lies on */
-  .cust-sun::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 1600px;
-    height: 900px;
-    margin: -450px 0 0 -800px;
-    background: rgb(34 38 50 / 0.05);
-    -webkit-mask: var(--cust-blinds) 0 0 / 100% 100% no-repeat;
-    mask: var(--cust-blinds) 0 0 / 100% 100% no-repeat;
+  .hl-logo-airwallex {
+    --hl-logo-h: 12.5;
   }
-  .dark-mode .cust-sun {
-    mix-blend-mode: screen;
+  .hl-logo-profound {
+    --hl-logo-h: 15;
   }
-  /* the dark page: the window's light, with the slats cut out of it */
-  .dark-mode .cust-sun::before {
-    background: rgb(255 212 158 / 0.05);
-    -webkit-mask-image: linear-gradient(#000 0 0), var(--cust-blinds);
-    -webkit-mask-composite: source-out;
-    mask-image: linear-gradient(#000 0 0), var(--cust-blinds);
-    mask-composite: subtract;
+  .hl-logo-later {
+    --hl-logo-h: 19.5;
   }
-  /* The glass along the top edge, where the balls come in (landing.js
-     dresses it with its layers and its lens). It is plain air until a
-     ball is in it, and only then frosted and split into its colours. */
-  .cust-glass {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 3;
-    height: 76px;
-    pointer-events: none;
+  /* Clerk's upper arc fades, as it does on the home page */
+  .hl-logo svg[viewBox="0 0 441 128"] path:last-of-type {
+    opacity: 0.4;
   }
-  .cust-glass-defs {
-    position: absolute;
-    width: 0;
-    height: 0;
+  /* Dedalus Labs has no wordmark of its own, so its mark stands with its
+     name beside it, and the name scales with the logos. The pair is a
+     little wider than Supabase and runs into its cell's padding, where
+     nothing is drawn. */
+  .hl-logo-name {
+    margin-left: min(5px, 5 * 100cqi / 100.3);
+    font-size: min(14px, 14 * 100cqi / 100.3);
+    font-weight: var(--scalar-bold);
+    line-height: 1;
+    white-space: nowrap;
   }
-  .cust-glass-page {
-    flood-color: var(--scalar-background-1);
+  @media (max-width: 1100px) {
+    .cust-trusted {
+      --cust-trusted-width: max(100%, var(--cust-trusted-column));
+    }
   }
-  .cust-glass > i {
-    position: absolute;
-    inset: 0;
-  }
-  /* each layer fades out down the glass, the frost over the top half,
-     the fine split most of the way down and the wide one near the edge */
-  .cust-glass-frost {
-    -webkit-mask-image: linear-gradient(#000 30%, transparent 85%);
-    mask-image: linear-gradient(#000 30%, transparent 85%);
-  }
-  .cust-glass-haze {
-    -webkit-mask-image: linear-gradient(#000, transparent 45%);
-    mask-image: linear-gradient(#000, transparent 45%);
-  }
-  .cust-glass-near {
-    -webkit-mask-image: linear-gradient(#000 45%, transparent);
-    mask-image: linear-gradient(#000 45%, transparent);
-  }
-  .cust-glass-edge {
-    -webkit-mask-image: linear-gradient(#000, transparent 60%);
-    mask-image: linear-gradient(#000, transparent 60%);
-  }
-  .cust-glass.is-on .cust-glass-frost {
-    -webkit-backdrop-filter: blur(1.5px);
-    backdrop-filter: blur(1.5px);
-  }
-  .cust-glass.is-on .cust-glass-haze {
-    -webkit-backdrop-filter: blur(5px);
-    backdrop-filter: blur(5px);
-  }
-  .cust-glass.is-on .cust-glass-near {
-    backdrop-filter: url(#cust-lens-near);
-  }
-  .cust-glass.is-on .cust-glass-edge {
-    backdrop-filter: url(#cust-lens-edge);
+  @media (max-width: 1000px) {
+    .cust-trusted {
+      --cust-trusted-width: max(100%, min(960px, 100dvw - 60px));
+    }
   }
   .fill-current-bg {
     fill: var(--scalar-background-1);
@@ -707,9 +1542,7 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     display: grid;
     grid-template-areas: 'stack';
     width: calc(100% + 2 * var(--featured-story-inset));
-    /* a good gap over the card: the hero's heap of logo balls ends
-       close to the fold, and the card crowded it */
-    margin: 148px calc(-1 * var(--featured-story-inset)) 48px;
+    margin: 48px calc(-1 * var(--featured-story-inset));
     overflow: hidden;
     color: #fff;
     text-decoration: none;
@@ -820,135 +1653,71 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
   .featured-story-card:hover .featured-story-cta {
     color: #fff;
   }
-  /* The customers, laid out the way the open roles are on the company
-     page: a row each, ruled off from the next, with the company's own
-     logo at the left, what they run on Scalar beside it, and the way
-     out at the end for the ones we can link to. */
-  .cust-rows {
-    margin: 24px 0 56px;
-    border-top: var(--scalar-border-width) solid var(--scalar-border-color);
-  }
-  .cust-row {
-    position: relative;
+  /* The customers, shown the way the team is on the company page: three
+     to a row, each a picture over a name that is the link and a line in
+     grey. The picture is the customer's book from the hero, as wide as
+     a sticker is there; its cover plays while the pointer is on the
+     card. */
+  .cust-cards {
     display: grid;
-    grid-template-columns: minmax(0, calc((100% - 12px) / 2)) minmax(0, 1fr) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-    align-items: center;
-    padding: 16px 0;
-    border-bottom: var(--scalar-border-width) solid var(--scalar-border-color);
+    margin: 24px 0 56px;
   }
-  /* the row lights up as one, which the link at its end does by
-     reaching across the whole of it */
-  .cust-row:has(.cust-row-out:hover)::before,
-  .cust-row:has(.cust-row-out:focus-visible)::before {
+  .cust-card {
+    position: relative;
+    /* the book is sized from the card, so it can shrink with it */
+    container-type: inline-size;
+    min-width: 0;
+    margin-bottom: 36px;
+  }
+  .cust-card .cust-book {
+    --cust-w: min(190px, 94cqi);
+    --cust-h: calc(var(--cust-w) * 1.55);
+    margin-bottom: 24px;
+  }
+  .cust-card-name,
+  .cust-card-use {
+    margin: 0;
+    padding-left: 0;
+    line-height: var(--scalar-line-height-2);
+  }
+  .cust-card-name {
+    color: var(--scalar-color-1);
+    font-size: var(--scalar-heading-3);
+    font-weight: var(--scalar-bold);
+  }
+  .cust-card-use {
+    color: var(--scalar-color-3);
+    font-size: var(--scalar-font-size-2);
+  }
+  /* the name's link reaches over the whole card, so the cover opens it
+     too; the links in the line under it stand above that */
+  .cust-card-name a::after {
     content: '';
     position: absolute;
-    top: -0.5px;
-    left: -12px;
-    width: calc(100% + 24px);
-    height: calc(100% + 1px);
-    background: var(--scalar-background-2);
-    border-radius: var(--scalar-radius);
+    inset: 0;
   }
-  .cust-row:has(.cust-row-out:focus-visible)::before {
-    outline: 2px solid var(--scalar-color-accent);
-  }
-  .cust-row-logo {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    color: var(--scalar-color-1);
-  }
-  .cust-logo {
-    display: block;
-    width: auto;
-    height: 20px;
-    max-width: 100%;
-  }
-  /* the stacked lockup wants the room its second line takes */
-  .cust-row-logo svg[viewBox='0 0 1601 533'] {
-    height: 28px;
-  }
-  /* Later's shadow hangs below the word, so the box stands taller for the
-     word itself to read at the height of the others */
-  .cust-row-logo svg[viewBox='16 188 501 150'] {
-    height: 29px;
-  }
-  /* Clerk's upper arc fades, as it does on the home page */
-  .cust-row-logo svg[viewBox='0 0 441 128'] path:last-of-type {
-    opacity: 0.4;
-  }
-  /* the few with no wordmark of their own show their mark and their
-     name instead */
-  .cust-row-logo--mark .cust-logo {
-    height: 22px;
-    flex: none;
-  }
-  .cust-row-name {
-    font-size: var(--scalar-heading-3);
-    font-weight: var(--scalar-semibold);
-    line-height: var(--scalar-line-height-2);
-    white-space: nowrap;
-  }
-  .cust-row-use {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    min-width: 0;
-    color: var(--scalar-color-3);
-    font-size: var(--scalar-heading-3);
-    line-height: var(--scalar-line-height-2);
-    overflow-wrap: anywhere;
-  }
-  /* the languages we generate for them, each one its repository, each
-     written the way an open role is on the company page */
-  .cust-row-use--sdk {
-    gap: 6px 16px;
-  }
-  .cust-sdk {
-    position: relative;
-    z-index: 1;
-    color: var(--scalar-color-1);
-    font-weight: var(--scalar-semibold);
-  }
+  .cust-card-name a:focus-visible,
   .cust-sdk:focus-visible {
     border-radius: var(--scalar-radius);
     outline: 2px solid var(--scalar-color-accent);
     outline-offset: 2px;
   }
-  /* the link at the end of the row covers the row, so anywhere in it
-     takes you there; the links inside it stand above that */
-  .cust-row-out {
-    /* it takes no position of its own, so the box below reaches for the
-       row instead and covers whatever height the row happens to be */
-    display: inline-flex;
-    align-items: center;
-    color: var(--scalar-color-3);
-    text-decoration: none;
-  }
-  .cust-row-out::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .cust-row-out:hover {
-    color: var(--scalar-color-1);
-    text-decoration: none;
-  }
-  /* the row's hover wash is positioned, so the arrow has to be too, or
-     it is painted over; the link itself stays unpositioned so the box
-     that covers the row still reaches for the row */
-  .cust-row-out scalar-icon,
-  .cust-row-out svg {
+  /* the languages we generate for them, each one its repository */
+  .cust-card-use .cust-sdk {
     position: relative;
+    z-index: 1;
+    color: inherit;
+    font-weight: inherit;
   }
-  .cust-row-out svg {
-    width: 16px;
-    height: 16px;
+  .cust-card-use .cust-sdk:hover {
+    color: var(--scalar-color-1);
+  }
+  @media (max-width: 720px) {
+    .cust-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   /* the page's gutter is down to 24px by the time the window is this
      narrow, so the picture reaches no further than that */
@@ -958,22 +1727,8 @@ These teams use Scalar SDKs to turn their APIs into polished client libraries.
     }
   }
   @media (max-width: 720px) {
-    /* the copy is taller here (the heading wraps and the buttons
-       stack), and the heap is no shorter for it, so it takes more of
-       the room under the copy */
-    .cust-hero {
-      padding-bottom: 152px;
-    }
     .cust-hero .lp-hero-cta {
       width: 100%;
-    }
-    /* the glass in proportion to the smaller balls */
-    .cust-glass {
-      height: 60px;
-    }
-    /* and the blind in proportion to the narrower hero */
-    .cust-sun::before {
-      transform: scale(0.62);
     }
     .cust-hero .lp-hero-cta .lp-pill {
       flex: 1 1 auto;
