@@ -10,11 +10,13 @@ import type {
   OpenApiDocument,
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { computed } from 'vue'
+import { resolve } from '@scalar/workspace-store/resolve'
 
 import { CompactSection, SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
 
-const { schema, options, document } = defineProps<
+const { schema, options, document, name } = defineProps<
   {
     id: string
     name: string
@@ -34,6 +36,8 @@ const { schema, options, document } = defineProps<
   } & SchemaRenderingProps
 >()
 
+const displaySchema = computed(() => resolve.schema(schema))
+
 const { level: headingLevel } = useDocumentOutline('model')
 </script>
 <template>
@@ -49,8 +53,8 @@ const { level: headingLevel } = useDocumentOutline('model')
     <template #heading>
       <SectionHeaderTag :level="headingLevel">
         <SchemaHeading
-          :name="schema.title ?? name"
-          :value="schema" />
+          :name="displaySchema?.title ?? name"
+          :value="displaySchema" />
       </SectionHeaderTag>
     </template>
     <ScalarErrorBoundary>
