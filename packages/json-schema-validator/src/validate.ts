@@ -1,12 +1,11 @@
-import { YAML_MAX_ALIAS_COUNT } from '@scalar/helpers/general/yaml-max-alias-count'
 import type { AnyObject } from '@scalar/types/utils'
 import Ajv, { type ValidateFunction } from 'ajv'
 import Ajv2020 from 'ajv/dist/2020.js'
 import Ajv04 from 'ajv-draft-04'
 import addFormats from 'ajv-formats'
-import { parse as parseYaml } from 'yaml'
 
 import { useDecimalMultipleOf } from '@/decimal-multiple-of'
+import { parseDocument } from '@/parse-document'
 import type { AjvError } from '@/prettify-ajv-errors'
 import { transformErrors } from '@/transform-errors'
 import type { CreateValidatorOptions, ValidateOptions, ValidationResult } from '@/types'
@@ -78,7 +77,7 @@ const runValidation = (
     // A malformed JSON/YAML string is a validation failure like any other, so it
     // has to respect `throwOnError` rather than escaping as a parser exception.
     try {
-      value = parseYaml(document, { maxAliasCount: YAML_MAX_ALIAS_COUNT })
+      value = parseDocument(document)
     } catch (error) {
       if (options?.throwOnError) {
         throw error
