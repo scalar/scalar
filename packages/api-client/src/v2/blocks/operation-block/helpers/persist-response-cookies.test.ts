@@ -291,7 +291,7 @@ describe('getResponseCookieActions', () => {
     const actions = getResponseCookieActions({
       cookieHeaderKeys: ['session=new; Path=/; Domain=example.com'],
       documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
-      requestUrl: 'https://api.example.com/login',
+      requestUrl: 'https://example.com/login',
     })
 
     expect(actions).toStrictEqual([
@@ -303,10 +303,32 @@ describe('getResponseCookieActions', () => {
     const actions = getResponseCookieActions({
       cookieHeaderKeys: ['session=; Max-Age=0; Path=/; Domain=example.com'],
       documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
-      requestUrl: 'https://api.example.com/logout',
+      requestUrl: 'https://example.com/logout',
     })
 
     expect(actions).toStrictEqual([{ type: 'delete', cookieName: 'session', index: 0 }])
+  })
+
+  it('leaves a dot-less entry of a parent host alone when a domain cookie expires', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=; Max-Age=0; Path=/; Domain=.example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://api.example.com/logout',
+    })
+
+    expect(actions).toStrictEqual([])
+  })
+
+  it('adds a domain cookie next to a dot-less entry of a parent host', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=new; Path=/; Domain=.example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://api.example.com/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'new', domain: '.example.com', path: '/' } },
+    ])
   })
 
   it.each(['.example.com', 'example.com'])(
@@ -362,15 +384,45 @@ describe('getResponseCookieActions', () => {
     ])
   })
 
-  it('does not widen the scope of a cookie with Domain=com', () => {
+  it.each([
+    ['com', 'com'],
+    ['co.uk', 'co.uk'],
+    ['.co.uk', 'co.uk'],
+    ['com.au', 'com.au'],
+    ['or.jp', 'or.jp'],
+  ])('does not widen the scope of a cookie with Domain=%s', (domain, suffix) => {
     const actions = getResponseCookieActions({
-      cookieHeaderKeys: ['session=abc; Path=/; Domain=com'],
+      cookieHeaderKeys: [`session=abc; Path=/; Domain=${domain}`],
       documentCookies: [],
-      requestUrl: 'https://api.example.com/login',
+      requestUrl: `https://api.example.${suffix}/login`,
     })
 
     expect(actions).toStrictEqual([
-      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: 'com', path: '/' } },
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: suffix, path: '/' } },
+    ])
+  })
+
+  it('widens the scope of a cookie for a domain registered below a public suffix', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=abc; Path=/; Domain=example.co.uk'],
+      documentCookies: [],
+      requestUrl: 'https://api.example.co.uk/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: '.example.co.uk', path: '/' } },
+    ])
+  })
+
+  it('keeps the leading dot for Domain=.localhost on a subdomain of localhost', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=abc; Path=/; Domain=.localhost'],
+      documentCookies: [],
+      requestUrl: 'http://api.localhost:3000/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: '.localhost', path: '/' } },
     ])
   })
 
@@ -474,6 +526,28 @@ describe('response cookies are replayed by the request builder', () => {
 
     expect(
       filterGlobalCookie({ cookie: action.cookie, url: 'https://notexample.com/', disabledGlobalCookies: {} }),
+    ).toBe(false)
+  })
+
+  it.each([
+    ['com', 'com'],
+    ['co.uk', 'co.uk'],
+    ['.co.uk', 'co.uk'],
+    ['com.au', 'com.au'],
+    ['or.jp', 'or.jp'],
+  ])('does not send a cookie set with Domain=%s to another site under that suffix', (domain, suffix) => {
+    const [action] = getResponseCookieActions({
+      cookieHeaderKeys: [`session=abc; Domain=${domain}; Path=/`],
+      documentCookies: [],
+      requestUrl: `https://api.example.${suffix}/login`,
+    })
+
+    if (action?.type !== 'upsert') {
+      throw new Error('expected an upsert action')
+    }
+
+    expect(
+      filterGlobalCookie({ cookie: action.cookie, url: `https://unrelated.${suffix}/`, disabledGlobalCookies: {} }),
     ).toBe(false)
   })
 

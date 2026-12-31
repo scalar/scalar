@@ -69,20 +69,32 @@ const getRequestScope = (requestUrl: string): { hostname: string; defaultPath: s
 }
 
 /**
+ * Common second levels below a country code, such as `co.uk` or `com.au`, which many
+ * unrelated sites share. This is a heuristic: the full public suffix list is too large
+ * to ship, so suffixes such as `github.io` are missed, and a regular domain that looks
+ * like one, such as `go.de`, keeps the exact-host scope.
+ */
+const COUNTRY_SUFFIX = /^(ac|co|com|edu|go|gob|gov|mil|ne|net|or|org)\.[a-z]{2}$/
+
+/**
  * Turn a `Domain` attribute into the domain we store. A browser ignores a leading
  * dot and the letter case (RFC 6265, section 5.2.3) and sends such a cookie to the
  * domain and all of its subdomains (section 4.1.2.3). Our cookie jar writes that
  * scope with a leading dot, so without it the cookie would never reach a subdomain,
  * not even the one that set it.
  *
- * Any other attribute, such as the single label `com`, is returned unchanged. We
- * have no public suffix list, so suffixes such as `co.uk` are not caught.
+ * A country suffix such as `co.uk` is stored without the dot, so it only matches that
+ * exact host. Any other attribute, such as the single label `com`, is returned unchanged.
  */
 const getCookieDomain = (attribute: string, hostname: string): string => {
   const domain = attribute.toLowerCase().replace(/^\./, '')
   const coversHost = hostname === domain || (domain.includes('.') && hostname.endsWith(`.${domain}`))
 
-  return coversHost ? `.${domain}` : attribute
+  if (!coversHost) {
+    return attribute
+  }
+
+  return COUNTRY_SUFFIX.test(domain) ? domain : `.${domain}`
 }
 
 /** Two stored cookies share an identity when name, domain, and path all match. */
@@ -169,12 +181,15 @@ export const getResponseCookieActions = ({
    * Find the stored entry a cookie replaces. An exact match always wins. Jars saved
    * before we stored the leading dot hold a domain cookie without it, and that stale
    * value would otherwise be sent next to the new one, so we adopt such an entry.
-   * Not when this response also holds the dot-less cookie, as that one owns the entry.
+   * Only for the request host itself, where a cookie with and without `Domain` used to
+   * share one entry. A dot-less entry for any other host may be a live host-only cookie,
+   * so we leave it alone. Not when this response also holds the dot-less cookie, as that
+   * one owns the entry.
    */
   const findStoredIndex = (cookie: Pick<XScalarCookie, 'name' | 'domain' | 'path'>): number => {
     const exactIndex = documentCookies.findIndex((existing) => isSameCookie(cookie, existing))
 
-    if (exactIndex !== -1 || !cookie.domain?.startsWith('.')) {
+    if (exactIndex !== -1 || cookie.domain !== `.${hostname}`) {
       return exactIndex
     }
 
