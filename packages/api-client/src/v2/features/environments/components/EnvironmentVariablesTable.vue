@@ -157,6 +157,7 @@ const handleVariableDelete = (index: number): void =>
       <DataTableCell class="flex items-center justify-center">
         <ScalarButton
           v-if="index < environment.variables.length"
+          :aria-label="translate('apiClient.requestTableRow.deleteRow', { name: row.name || translate('apiClient.requestTableRow.row') })"
           class="text-c-2 hover:text-c-1 hover:bg-b-2 hidden h-fit rounded p-1 group-focus-within:flex group-hover/row:flex"
           size="sm"
           variant="ghost"
