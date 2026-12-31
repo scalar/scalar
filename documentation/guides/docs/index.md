@@ -402,6 +402,16 @@ Most migrations come down to moving Markdown files and pointing Scalar at your O
     outline: 1px solid var(--scalar-color-1);
     outline-offset: 2px;
   }
+  /* on a phone the two stand one over the other, each the full width */
+  @media screen and (max-width: 560px) {
+    .dh-cta {
+      width: 100%;
+    }
+    .dh-cta .dh-pill {
+      flex: 1 0 100%;
+      justify-content: center;
+    }
+  }
   .lp-onboard-agents {
     display: flex;
   }

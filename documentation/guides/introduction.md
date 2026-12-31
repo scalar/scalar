@@ -468,6 +468,16 @@ The interface is still the product. It has moved to your API, where its newest u
     outline: 1px solid var(--scalar-color-1);
     outline-offset: 2px;
   }
+  /* on a phone the two stand one over the other, each the full width */
+  @media screen and (max-width: 560px) {
+    .hl-cta {
+      width: 100%;
+    }
+    .hl-cta .hl-pill {
+      flex: 1 0 100%;
+      justify-content: center;
+    }
+  }
   .lp-onboard-agents {
     display: flex;
   }

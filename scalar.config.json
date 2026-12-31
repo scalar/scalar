@@ -1081,7 +1081,8 @@
             "title": "Introduction",
             "description": "Scalar is the infrastructure layer between an API and the agents that use it. One OpenAPI document in; docs, SDKs, and a hosted MCP server out.",
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "pageTitle": false,
               "pageActions": false,
               "feedback": false,
@@ -1238,7 +1239,8 @@
             "filepath": "documentation/guides/customers/customers.md",
             "type": "page",
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "pageTitle": false,
               "pageActions": false,
               "feedback": false
@@ -1248,6 +1250,15 @@
               "scripts": [
                 {
                   "path": "documentation/assets/customers-hero.js"
+                },
+                {
+                  "path": "documentation/assets/sdk-hero.js",
+                  "defer": true
+                }
+              ],
+              "styles": [
+                {
+                  "path": "documentation/assets/warp-scene.css"
                 }
               ],
               "links": [
@@ -1368,7 +1379,8 @@
               ]
             },
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "pageTitle": false,
               "feedback": false
             }
@@ -1379,7 +1391,8 @@
             "filepath": "documentation/guides/company.md",
             "type": "page",
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "pageTitle": false,
               "pageActions": false,
               "feedback": false
@@ -1471,7 +1484,8 @@
                 "filepath": "documentation/guides/api-hosting/index.md",
                 "description": "Deploy your API from the server framework you already use: NestJS, Hono, Elysia, .NET and more.",
                 "layout": {
-                  "toc": false,
+                  "toc": true,
+                  "tocLayout": "condensed",
                   "pageTitle": false,
                   "pageActions": false,
                   "feedback": false,
@@ -1668,7 +1682,8 @@
               ]
             },
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "sidebar": false,
               "search": {
                 "enabled": false
@@ -1683,6 +1698,17 @@
             "showInSidebar": false,
             "description": "How Warp made every button in its HR platform callable by API, and moved its Go, TypeScript, Python and CLI SDKs to Scalar with no breaking changes.",
             "head": {
+              "scripts": [
+                {
+                  "path": "documentation/assets/sdk-hero.js",
+                  "defer": true
+                }
+              ],
+              "styles": [
+                {
+                  "path": "documentation/assets/warp-scene.css"
+                }
+              ],
               "links": [
                 {
                   "rel": "canonical",
@@ -1698,7 +1724,8 @@
               ]
             },
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "sidebar": false,
               "search": {
                 "enabled": false
@@ -1782,7 +1809,8 @@
             "icon": "phosphor/regular/house",
             "showInSidebar": true,
             "layout": {
-              "toc": false,
+              "toc": true,
+              "tocLayout": "condensed",
               "pageActions": false,
               "pageTitle": false,
               "feedback": false
@@ -1861,7 +1889,8 @@
                       ]
                     },
                     "layout": {
-                      "toc": false,
+                      "toc": true,
+                      "tocLayout": "condensed",
                       "pageTitle": false,
                       "pageActions": false,
                       "feedback": false
@@ -2471,7 +2500,8 @@
                       ]
                     },
                     "layout": {
-                      "toc": false,
+                      "toc": true,
+                      "tocLayout": "condensed",
                       "pageTitle": false,
                       "pageActions": false,
                       "feedback": false
@@ -2702,7 +2732,8 @@
                     "filepath": "documentation/guides/sdks/index.md",
                     "description": "Generate idiomatic SDKs and a CLI from OpenAPI. TypeScript, Python, Go, Java, Kotlin, Ruby, C#, PHP, Dart, C++, and CLI are GA, plus experimental Rust and Swift. Your custom code survives.",
                     "layout": {
-                      "toc": false,
+                      "toc": true,
+                      "tocLayout": "condensed",
                       "pageTitle": false,
                       "pageActions": false,
                       "feedback": false
@@ -3325,6 +3356,7 @@
                       ]
                     },
                     "layout": {
+                      "tocLayout": "condensed",
                       "feedback": false
                     }
                   },
@@ -3444,6 +3476,7 @@
                       ]
                     },
                     "layout": {
+                      "tocLayout": "condensed",
                       "feedback": false
                     }
                   },
@@ -4091,6 +4124,7 @@
                       ]
                     },
                     "layout": {
+                      "tocLayout": "condensed",
                       "feedback": false
                     }
                   },
@@ -6074,14 +6108,20 @@
                 "title": "We wrote up the Stainless wind-down",
                 "description": "A full account of the Stainless SDK generator wind-down: what changed, what your options are, and how stainless.yml carries across.",
                 "filepath": "documentation/blog/2026-08-16-stainless-wind-down.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2026-04-11-oss-pledge": {
                 "type": "page",
                 "title": "Scalar's 2025 Open Source Pledge",
                 "description": "Scalar renews its Open Source Pledge for 2025, continuing to fund the open source maintainers we depend on.",
                 "filepath": "documentation/blog/2026-04-11-oss-pledge.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2026-03-25-scalar-mcp-oauth": {
                 "type": "page",
@@ -6089,6 +6129,9 @@
                 "description": "How OAuth works with Scalar MCP servers: authenticate agents against your API with delegated user permissions.",
                 "filepath": "documentation/blog/2026-03-25-scalar-mcp-oauth.md",
                 "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "head": {
                   "scripts": [
                     {
@@ -6103,6 +6146,9 @@
                 "description": "Expose your OpenAPI document as an MCP server and use your API directly in Cursor or any MCP-compatible tool.",
                 "filepath": "documentation/blog/2026-03-17-agent-mcp.md",
                 "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "head": {
                   "scripts": [
                     {
@@ -6116,96 +6162,138 @@
                 "title": "Introducing Agent",
                 "description": "Introducing Scalar Agent: connect LLMs to your API using a fraction of the context window instead of pasting your whole OpenAPI document.",
                 "filepath": "documentation/blog/2026-03-05-agent-scalar.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-08-19-how-to-set-up-an-openapi-mock-server": {
                 "type": "page",
                 "title": "How to set up an OpenAPI mock server",
                 "description": "How to set up an OpenAPI mock server with the Scalar CLI in a few commands.",
                 "filepath": "documentation/blog/2025-08-19-how-to-set-up-an-openapi-mock-server.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-07-07-how-to-do-openapi-validation-and": {
                 "type": "page",
                 "title": "How to do OpenAPI validation (and why it matters)",
                 "description": "How to validate OpenAPI documents with the Scalar CLI, and why validation matters for your API workflow.",
                 "filepath": "documentation/blog/2025-07-07-how-to-do-openapi-validation-and.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-05-28-how-we-created-an-animated-responsive": {
                 "type": "page",
                 "title": "How we created an animated, responsive README",
                 "description": "How we built an animated, responsive README for the Scalar GitHub repository with GitHub-flavored Markdown.",
                 "filepath": "documentation/blog/2025-05-28-how-we-created-an-animated-responsive.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-05-07-how-scalar-themes-work": {
                 "type": "page",
                 "title": "How Scalar themes work",
                 "description": "How Scalar themes work: the CSS variable system that lets you restyle an entire API reference.",
                 "filepath": "documentation/blog/2025-05-07-how-scalar-themes-work.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-04-28-how-cloudinarys-api-docs-create-a": {
                 "type": "page",
                 "title": "How Cloudinary’s API docs create a great developer experience",
                 "description": "What Cloudinary API docs get right, and what API-first companies can learn from their developer experience.",
                 "filepath": "documentation/blog/2025-04-28-how-cloudinarys-api-docs-create-a.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-04-23-an-introduction-to-openapi-variables": {
                 "type": "page",
                 "title": "An introduction to OpenAPI variables",
                 "description": "An introduction to OpenAPI variables: the different types and how to use them in your API documentation.",
                 "filepath": "documentation/blog/2025-04-23-an-introduction-to-openapi-variables.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-04-06-how-we-extended-the-openapi-specification": {
                 "type": "page",
                 "title": "How we extended the OpenAPI specification",
                 "description": "The extensions we added to the OpenAPI specification and how we process them under the hood.",
                 "filepath": "documentation/blog/2025-04-06-how-we-extended-the-openapi-specification.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-03-26-a-guide-to-openapi-security-and-how": {
                 "type": "page",
                 "title": "A guide to OpenAPI security (and how we handle it in Scalar)",
                 "description": "A practical guide to defining authentication and authorization in OpenAPI, and how Scalar renders security schemes.",
                 "filepath": "documentation/blog/2025-03-26-a-guide-to-openapi-security-and-how.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-03-19-the-hidden-complexity-of-building": {
                 "type": "page",
                 "title": "The hidden complexity of building drag and drop",
                 "description": "Why drag and drop is deceptively hard to build, and how we implemented it in the Scalar API Client.",
                 "filepath": "documentation/blog/2025-03-19-the-hidden-complexity-of-building.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-03-12-how-we-sped-up-our-api-docs-25x": {
                 "type": "page",
                 "title": "How we sped up our API docs 25x",
                 "description": "The structural and rendering changes that made our API documentation 25x faster.",
                 "filepath": "documentation/blog/2025-03-12-how-we-sped-up-our-api-docs-25x.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2025-03-05-how-net-9-and-scalar-solve-the-problem": {
                 "type": "page",
                 "title": "How .NET 9 and Scalar solve the problem of under-documented APIs",
                 "description": "How .NET 9 OpenAPI document generation and Scalar work together to keep your APIs documented.",
                 "filepath": "documentation/blog/2025-03-05-how-net-9-and-scalar-solve-the-problem.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2024-09-01-oss-pledge": {
                 "type": "page",
                 "title": "Scalar Joins the Open-Source Pledge",
                 "description": "Scalar joins the Open Source Pledge, committing at least $2,000 per developer per year to open source maintainers.",
                 "filepath": "documentation/blog/2024-09-01-oss-pledge.md",
-                "showInSidebar": false
+                "showInSidebar": false,
+                "layout": {
+                  "tocLayout": "condensed"
+                }
               },
               "/posts/2026-09-29-release-notes-2026-09-26": {
                 "type": "page",
                 "title": "Release notes: 19–26 September 2026",
                 "filepath": "documentation/blog/2026-09-29-release-notes-2026-09-26.md",
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "description": "OpenAPI 3.2 querystring parameters, custom methods, new examples, OAuth device flow, Copy as Markdown, client translations, fixes and upgrade notes.",
                 "head": {
                   "title": "Scalar Release Notes: 19–26 September 2026",
@@ -6240,6 +6328,9 @@
                 "type": "page",
                 "title": "Migrating off Stainless: week-one checklist",
                 "filepath": "documentation/blog/2026-10-01-migrating-off-stainless-week-one-checklist.md",
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "description": "A five-day checklist for teams with Stainless-generated SDKs: inventory, snapshot your public surface, audit credentials and build a compatibility harness.",
                 "head": {
                   "title": "Migrating off Stainless: A Week-One SDK Checklist",
@@ -6274,6 +6365,9 @@
                 "type": "page",
                 "title": "OpenAPI with ASP.NET Core in .NET 9 and 10",
                 "filepath": "documentation/blog/2026-10-06-openapi-aspnet-core-dotnet-9-10.md",
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "description": "Generate OpenAPI in ASP.NET Core with Microsoft.AspNetCore.OpenApi: .NET 9 vs 10 defaults, metadata, XML comments, transformers and build-time output.",
                 "head": {
                   "title": "OpenAPI with ASP.NET Core in .NET 9 and .NET 10",
@@ -6308,6 +6402,9 @@
                 "type": "page",
                 "title": "OpenAPI with FastAPI",
                 "filepath": "documentation/blog/2026-10-08-openapi-with-fastapi.md",
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "description": "How FastAPI generates OpenAPI 3.1 from type hints: metadata, error responses, stable operation IDs, security schemes, webhooks and exporting in CI.",
                 "head": {
                   "title": "OpenAPI with FastAPI: A Practical Guide",
@@ -6342,6 +6439,9 @@
                 "type": "page",
                 "title": "OpenAPI with NestJS",
                 "filepath": "documentation/blog/2026-10-13-openapi-with-nestjs.md",
+                "layout": {
+                  "tocLayout": "condensed"
+                },
                 "description": "Generate an accurate OpenAPI document from NestJS with @nestjs/swagger: the CLI plugin, response decorators, operation IDs, auth, mapped types and CI export.",
                 "head": {
                   "title": "OpenAPI with NestJS: @nestjs/swagger Guide",

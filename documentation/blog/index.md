@@ -6,6 +6,41 @@
   Summaries are preserved between runs and normalized for brevity.
 -->
 <div class="blog-post-list">
+<article class="blog-post-list__item" data-file="2026-10-13-openapi-with-nestjs.md">
+  <a class="blog-post-list__link" href="./2026-10-13-openapi-with-nestjs.md">
+    <div class="blog-post-list__meta">Oct 13, 2026</div>
+    <h2 class="blog-post-list__title">OpenAPI with NestJS</h2>
+    <p class="blog-post-list__description">Generate an accurate OpenAPI document from NestJS with @nestjs/swagger: the CLI plugin, response decorators, operation IDs, auth, mapped types and CI export.</p>
+  </a>
+</article>
+<article class="blog-post-list__item" data-file="2026-10-08-openapi-with-fastapi.md">
+  <a class="blog-post-list__link" href="./2026-10-08-openapi-with-fastapi.md">
+    <div class="blog-post-list__meta">Oct 8, 2026</div>
+    <h2 class="blog-post-list__title">OpenAPI with FastAPI</h2>
+    <p class="blog-post-list__description">How FastAPI generates OpenAPI 3.1 from type hints: metadata, error responses, stable operation IDs, security schemes, webhooks and exporting in CI.</p>
+  </a>
+</article>
+<article class="blog-post-list__item" data-file="2026-10-06-openapi-aspnet-core-dotnet-9-10.md">
+  <a class="blog-post-list__link" href="./2026-10-06-openapi-aspnet-core-dotnet-9-10.md">
+    <div class="blog-post-list__meta">Oct 6, 2026</div>
+    <h2 class="blog-post-list__title">OpenAPI with ASP.NET Core in .NET 9 and 10</h2>
+    <p class="blog-post-list__description">Generate OpenAPI in ASP.NET Core with Microsoft.AspNetCore.OpenApi: .NET 9 vs 10 defaults, metadata, XML comments, transformers and build-time output.</p>
+  </a>
+</article>
+<article class="blog-post-list__item" data-file="2026-10-01-migrating-off-stainless-week-one-checklist.md">
+  <a class="blog-post-list__link" href="./2026-10-01-migrating-off-stainless-week-one-checklist.md">
+    <div class="blog-post-list__meta">Oct 1, 2026</div>
+    <h2 class="blog-post-list__title">Migrating off Stainless: a week-one checklist for your generated SDKs</h2>
+    <p class="blog-post-list__description">A five-day checklist for teams with Stainless-generated SDKs: inventory, snapshot your public surface, audit credentials and build a compatibility harness.</p>
+  </a>
+</article>
+<article class="blog-post-list__item" data-file="2026-09-29-release-notes-2026-09-26.md">
+  <a class="blog-post-list__link" href="./2026-09-29-release-notes-2026-09-26.md">
+    <div class="blog-post-list__meta">Sep 29, 2026</div>
+    <h2 class="blog-post-list__title">Release notes: 19–26 September 2026</h2>
+    <p class="blog-post-list__description">OpenAPI 3.2 querystring parameters, custom methods, new examples, OAuth device flow, Copy as Markdown, client translations, fixes and upgrade notes.</p>
+  </a>
+</article>
 <article class="blog-post-list__item" data-file="2026-08-16-stainless-wind-down.md">
   <a class="blog-post-list__link" href="./2026-08-16-stainless-wind-down.md">
     <div class="blog-post-list__meta">Aug 16, 2026</div>
