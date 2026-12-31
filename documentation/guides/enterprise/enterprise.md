@@ -110,7 +110,7 @@ Scalar covers the API lifecycle: the versioned registry with breaking-change det
 
 <div class="enterprise-features-copy">
 
-<h2 class="mt-10 t-editor__heading"> Govern and scale APIs across the organization</h2>
+## Govern and scale APIs across the organization
 
 <h3 class="flex items-center icon-text gap-2 font-bold min-h-8 mt-6"><scalar-icon src="phosphor/bold/database"></scalar-icon>API governance and registry</h3>
 
@@ -381,6 +381,15 @@ Validate contracts early so exploration and testing stay tied to the same API de
     padding: 0 20px;
     border-radius: 999px;
     justify-content: center;
+  }
+  /* on a phone the two fill the row between them, as on /company */
+  @media screen and (max-width: 560px) {
+    .ent-cta {
+      width: 100%;
+    }
+    .ent-cta .ent-pill {
+      flex: 1 1 auto;
+    }
   }
 
   /* ---- the customers ------------------------------------------------ */
@@ -998,8 +1007,7 @@ Validate contracts early so exploration and testing stay tied to the same API de
   .notify-container,
   .subheading,
   .t-editor .page-header,
-  .content .page-nav,
-  .t-doc__toc {
+  .content .page-nav {
     display: none;
   }
   main.content {

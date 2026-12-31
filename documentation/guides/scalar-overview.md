@@ -357,6 +357,16 @@ Start here to get up and running with Scalar, whether you are building docs, SDK
     outline: 1px solid var(--scalar-color-1);
     outline-offset: 2px;
   }
+  /* on a phone the two stand one over the other, each the full width */
+  @media screen and (max-width: 560px) {
+    .dc-cta {
+      width: 100%;
+    }
+    .dc-cta .dc-pill {
+      flex: 1 0 100%;
+      justify-content: center;
+    }
+  }
   .lp-onboard-agents {
     display: flex;
   }

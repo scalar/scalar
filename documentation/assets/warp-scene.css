@@ -1,0 +1,167 @@
+/* ------------------------------------------------------------------
+   Warp's lines and car from the SDK page's hero, in a band of their own
+   across the page: on /customers over the lists, and at the head of
+   Warp's story. The markup is the SDK page's, and sdk-hero.js draws the
+   lines and stands the car on them as it does there. All that is set
+   here is the room it does that in.
+   ------------------------------------------------------------------ */
+.warp-scene {
+  --warp-scene-w: calc(100dvw - var(--scalar-sidebar-width, 0px));
+  /* The room the car stands in. sdk-hero.js draws the car up to half the
+     width of the lines and up to 2.9 rooms wide, and this is where the two
+     meet; on a phone, 170px lets it fill the screen. */
+  --warp-scene-room: clamp(170px, calc(var(--warp-scene-w) * 0.175), 340px);
+  /* what the lines need over that room to run out in, rather than be cut */
+  --warp-scene-over: calc(var(--warp-scene-room) * 0.16 + 32px);
+  /* how far up beside the words over it the lines may climb, as on the SDK
+     page (LOOK.rise in sdk-hero.js) */
+  --warp-scene-rise: 150px;
+  position: relative;
+  height: calc(var(--warp-scene-over) + var(--warp-scene-room));
+  margin-bottom: 24px;
+}
+/* It is hidden in the markup, so until these styles arrive it cannot stand
+   in the page's flow. */
+.warp-scene .sh-flow {
+  /* from its edge to the text column, which is 680px at its widest */
+  --warp-scene-side: max(0px, 50% - 340px);
+  position: absolute;
+  top: calc(-1 * var(--warp-scene-rise));
+  bottom: 0;
+  left: calc(50% - var(--warp-scene-w) / 2);
+  width: var(--warp-scene-w);
+  z-index: 0;
+  display: block;
+  overflow: clip;
+  /* The words over the scene stand in the part it climbs up beside, so that
+     is cut out of it, and they keep the pointer. */
+  clip-path: polygon(
+    0 0,
+    var(--warp-scene-side) 0,
+    var(--warp-scene-side) var(--warp-scene-rise),
+    calc(100% - var(--warp-scene-side)) var(--warp-scene-rise),
+    calc(100% - var(--warp-scene-side)) 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+  /* a sideways drag belongs to the lines; up and down still scrolls the
+     page, and pinching still zooms */
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+.warp-scene .sh-flow.is-held {
+  cursor: grabbing;
+}
+.warp-scene .sh-flow canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* sdk-hero.js places everything from the SDK page's row of buttons: the
+   lines fade out at its top edge, the car stands in the room under it, and
+   the car's cockpit stands just past its right edge. Here the row holds
+   nothing, and ends in the middle, so that is where the car stands. */
+.warp-scene .dh-cta {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  width: 50%;
+  height: calc(var(--warp-scene-over) - 24px);
+  margin: 0;
+  pointer-events: none;
+}
+/* and it keeps the lines clear of the SDK page's paragraph on either side,
+   which here stands for the text column */
+.warp-scene .dh-lede {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  margin: 0;
+}
+
+/* The car, as vector art, from the SDK page with its markup. It waits for
+   sdk-hero.js to say where it stands. */
+.sh-car {
+  display: none;
+}
+.sh-flow[data-sh-placed] .sh-car {
+  display: block;
+}
+.sh-car {
+  position: absolute;
+  left: var(--sh-car-x);
+  top: var(--sh-car-y);
+  width: calc(var(--sh-car-s) * 1292px);
+  height: calc(var(--sh-car-sy) * 672px);
+  z-index: 1;
+  pointer-events: none;
+}
+.sh-car-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sh-car text {
+  font:
+    700 100px system-ui,
+    sans-serif;
+}
+.sh-car .sha {
+  stroke: #6d7284;
+  stroke-opacity: 0.7;
+}
+.sh-car .shb,
+.sh-car .shw {
+  stroke: none;
+  fill: #d6d9e4;
+  fill-opacity: 0.82;
+}
+.sh-car .shw {
+  fill: #ffc49a;
+  fill-opacity: 0.85;
+}
+.sh-car .shk0 {
+  stop-color: #ff5f0a;
+}
+.sh-car .shk1 {
+  stop-color: #000;
+}
+.sh-car .shk2 {
+  stop-color: #e5200a;
+}
+.sh-car .shk3 {
+  stop-color: #ff8f0a;
+}
+.sh-car .shk4 {
+  stop-color: #ddd3d0;
+}
+/* end of the car */
+
+/* Below 1000px the docs hide the sidebar but leave its width set, so the
+   lines take the whole screen there */
+@media screen and (max-width: 1000px) {
+  .warp-scene {
+    --warp-scene-w: 100dvw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* the lines stand still, so there is nothing to take hold of */
+  .warp-scene .sh-flow,
+  .warp-scene .sh-flow.is-held {
+    cursor: auto;
+  }
+  /* The site gives everything a .01ms transition here, which lands a length
+     a frame or two late. The room and the car are measured against each
+     other, so all of it has to be where it says. */
+  .warp-scene,
+  .warp-scene * {
+    transition-property: none;
+  }
+}
