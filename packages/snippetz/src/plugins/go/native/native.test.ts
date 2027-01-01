@@ -563,4 +563,14 @@ describe('goNative', () => {
 
     expect(result).toContain('payload := strings.NewReader("{\\n  \\"script\\": \\"const value = `hello`\\"\\n}")')
   })
+
+  it('keeps large integers in a JSON body as written', () => {
+    const result = goNative.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"id":1866542978912034817}' },
+    })
+
+    expect(result).toContain('"id": 1866542978912034817')
+  })
 })

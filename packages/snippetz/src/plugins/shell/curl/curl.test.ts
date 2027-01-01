@@ -883,4 +883,34 @@ describe('shellCurl', () => {
     expect(result).toBe(`curl 'https://example.com/api?ids={1,2,3}' \\
   --globoff`)
   })
+
+  it('keeps large integers in a JSON body as written', () => {
+    const result = shellCurl.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"id":1866542978912034817}' },
+    })
+
+    expect(result).toContain('"id": 1866542978912034817')
+  })
+
+  it('keeps large integers as written in multipart JSON parts and bodies without a JSON media type', () => {
+    const text = '{"id":1866542978912034817}'
+    const multipart = shellCurl.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: {
+        mimeType: 'multipart/form-data',
+        params: [{ name: 'data', value: text, contentType: 'application/json' }],
+      },
+    })
+    const untyped = shellCurl.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'text/plain', text },
+    })
+
+    expect(multipart).toContain('"id": 1866542978912034817\n')
+    expect(untyped).toContain('"id": 1866542978912034817\n')
+  })
 })

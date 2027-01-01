@@ -3,6 +3,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 /** Escapes a double-quoted Ruby string, including a `#` that would otherwise start `#{}`, `#$` or `#@` interpolation. */
 const escapeRubyDoubleQuoted = (value: string): string =>
@@ -127,8 +128,7 @@ export const rubyNative: Plugin = {
         lines.push(`request.body = File.binread(${toRubyStringLiteral(_fileName)})`)
       } else if (mimeType === 'application/json' && text !== undefined) {
         try {
-          const parsed = JSON.parse(text)
-          const prettyJson = JSON.stringify(parsed, null, 2)
+          const prettyJson = formatJsonText(text)
           // Quote the delimiter so Ruby keeps backslashes and `#{}` in the JSON as written
           lines.push("request.body = <<~'JSON'")
           lines.push(prettyJson)

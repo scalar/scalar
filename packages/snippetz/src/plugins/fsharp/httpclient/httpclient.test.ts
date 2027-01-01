@@ -527,4 +527,14 @@ let! result = client.SendAsync(httpRequestMessage)
     expect(result).toContain('let content = new StringContent("""{invalid json}""", Encoding.UTF8, "application/json")')
     expect(result).toContain('httpRequestMessage.Content <- content')
   })
+
+  it('keeps large integers in a JSON body as written', () => {
+    const result = fsharpHttpclient.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"id":1866542978912034817}' },
+    })
+
+    expect(result).toContain('"id": 1866542978912034817')
+  })
 })

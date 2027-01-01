@@ -2,6 +2,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 
 import { getBasicAuth } from '@/libs/basic-auth'
 import { collectHeaders, joinUrlAndQuery, normalizeMethod, normalizeUrl } from '@/libs/http'
+import { formatJsonText } from '@/libs/json'
 
 /** Convert JSON escapes to Swift escapes while preserving escaped backslashes. */
 const swiftStringLiteral = (value: string): string =>
@@ -29,7 +30,7 @@ const rawMultilineStringHashes = (value: string): string => {
 
 const toPrettyJson = (value: string): string => {
   try {
-    return JSON.stringify(JSON.parse(value), null, 2)
+    return formatJsonText(value)
   } catch {
     return value
   }
