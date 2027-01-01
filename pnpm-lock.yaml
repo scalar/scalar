@@ -933,8 +933,8 @@ importers:
         version: link:../../integrations/sveltekit
     devDependencies:
       '@sveltejs/adapter-auto':
-        specifier: ^9.0.0
-        version: 9.0.0(@sveltejs/kit@3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3))
+        specifier: ^10.0.0
+        version: 10.0.0(@sveltejs/kit@3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3))
       '@sveltejs/kit':
         specifier: ^3.5.2
         version: 3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3)
@@ -10462,10 +10462,10 @@ packages:
     peerDependencies:
       acorn: ^8.9.0
 
-  '@sveltejs/adapter-auto@9.0.0':
-    resolution: {integrity: sha512-AV89HWxrAWoT6/TmuALWcLookGPmIsv1mDIxKORRvf0fjHWr9qX753FU/xPFh9fsmF84abrvK79Czr5HmIIPhw==}
+  '@sveltejs/adapter-auto@10.0.0':
+    resolution: {integrity: sha512-eWIy3jZ26eWEx6jDC02OeniQp1y/Yl6SjQwFeFLUaUtD9vMts37t/TNJgdJhxK2UIAMAvv4fAsAbXxvIKPBsAw==}
     peerDependencies:
-      '@sveltejs/kit': ^3.0.0-next.0
+      '@sveltejs/kit': ^3.4.0
 
   '@sveltejs/kit@3.5.2':
     resolution: {integrity: sha512-NOUA60hur0QRbMbIRtBklUuhm6X4h3xi206E675OEiShd6X1rQvBgvmJm8ERpkV/DMt4hTGdqPgMklPAaH0gjw==}
@@ -30975,7 +30975,7 @@ snapshots:
     dependencies:
       acorn: 8.19.0
 
-  '@sveltejs/adapter-auto@9.0.0(@sveltejs/kit@3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3))':
+  '@sveltejs/adapter-auto@10.0.0(@sveltejs/kit@3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3))':
     dependencies:
       '@sveltejs/kit': 3.5.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.3(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(vite@8.4.3))(@vitejs/devtools@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(terser@5.31.2)(typescript@6.0.3)(vite@8.4.3)
 
