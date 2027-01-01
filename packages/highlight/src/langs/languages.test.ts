@@ -699,6 +699,74 @@ describe('other languages', () => {
     assertHas('rm -rf --force /tmp\n', 'bash', '-rf', 'constant')
   })
 
+  it.each(['local', 'declare -r', 'export'])('bash: scopes every name that %s sets', (declaration) => {
+    const code = `${declaration} service="$1" region="\${2:-us-east-1}" tier=free\n`
+    assertHas(code, 'bash', 'service', 'variable')
+    assertHas(code, 'bash', 'region', 'variable')
+    assertHas(code, 'bash', 'tier', 'variable')
+    assertHas(code, 'bash', 'free', 'string')
+  })
+
+  it('bash: scopes names in a declaration that continues on the next line', () => {
+    const code = 'export \\\n  HOST=localhost \\\n  PORT=80 MODE=dev\n'
+    assertHas(code, 'bash', 'HOST', 'variable')
+    assertHas(code, 'bash', 'PORT', 'variable')
+    assertHas(code, 'bash', 'MODE', 'variable')
+  })
+
+  it.each(['local a=(x y) region=eu', 'local a=`pwd` region=eu', 'export A=1 \\\n  region=eu'])(
+    'bash: scopes a name after another value in %j',
+    (code) => {
+      assertHas(code, 'bash', 'region', 'variable')
+    },
+  )
+
+  it('bash: closes a backtick substitution after a declaration with an empty value', () => {
+    const code = 'x="`export A=`" y=`z` w=1\necho "z" B=2'
+    assertHas(code, 'bash', 'echo', 'function.builtin')
+    assertHas(code, 'bash', 'B=2', 'string')
+  })
+
+  it('bash: keeps an assignment inside an array value as a string', () => {
+    assertHas('local args=(build --build-arg VERSION=1)', 'bash', 'VERSION=1', 'string')
+    assertHas('local args=(\n  -e VERSION=1\n) region=eu', 'bash', 'VERSION=1', 'string')
+    assertHas('local args=(\n  -e VERSION=1\n) region=eu', 'bash', 'region', 'variable')
+  })
+
+  it('bash: reads a comment right after an array value', () => {
+    const code = 'local a=(x)# note\necho B=2'
+    assertHas(code, 'bash', '# note', 'comment')
+    assertHas(code, 'bash', 'B=2', 'string')
+  })
+
+  it.each([
+    'export A=1; echo B=2',
+    'export A=1 && echo B=2',
+    'export A=1\necho B=2',
+    'export A=1\r\necho B=2',
+    '$(export A=1) B=2',
+    '`export A=1` B=2',
+  ])('bash: ends a declaration with its command in %j', (code) => {
+    assertHas(code, 'bash', 'A', 'variable')
+    assertHas(code, 'bash', 'B=2', 'string')
+  })
+
+  it.each([
+    ['[[ ! -f "$file" ]]', '!'],
+    ['if ! grep -q "$a" file; then', '!'],
+    ['[ "$a" != "$b" ]', '!='],
+    ['[[ $tag =~ ^v[0-9]+ ]]', '=~'],
+    ['[ "$a" !=\\\n "$b" ]', '!='],
+    ['[[ $a !=', '!='],
+  ])('bash: scopes the operator in %s', (code, operator) => {
+    assertHas(code, 'bash', operator, 'operator')
+  })
+
+  it('bash: keeps an exclamation mark inside an argument as a string', () => {
+    assertHas('echo hi! there', 'bash', 'hi!', 'string')
+    assertHas('echo !important', 'bash', '!important', 'string')
+  })
+
   it('yaml: scopes keys apart from values', () => {
     assertHas('name: ci\n', 'yaml', 'name', 'property')
     assertHas('debug: true\n', 'yaml', 'true', 'boolean')

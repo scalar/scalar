@@ -1,5 +1,5 @@
 import type { Grammar, StateRule } from '../core/types'
-import { SHELL_SPLICES, SHELL_WORD_START, shellContinuation, shellEscape } from './shared/shell'
+import { SHELL_LINE_SPLICE, SHELL_SPLICES, SHELL_WORD_START, shellContinuation, shellEscape } from './shared/shell'
 
 /**
  * Bash, sh and zsh.
@@ -20,6 +20,9 @@ const BEFORE_COMMAND =
   '(?:^(?<!\\\\\\r?\\n)(?:[ \\t]*\\$(?=[ \\t]))?|[|&;(`{]|\\$\\(|\\b(?:then|do|else|elif|sudo|time|exec|xargs|nohup|env)\\b|!)'
 
 const heredocExpansions: StateRule[] = [shellContinuation, { match: '\\\\[\\\\$`]' }, { include: 'quoted-expansion' }]
+
+/** Leaves `(#` to the root rule that reads what follows as a comment. */
+const ARRAY_START: StateRule = { match: `\\((?!${SHELL_SPLICES}#)`, scope: 'punctuation.bracket', push: 'array' }
 
 const bash: Grammar = {
   name: 'bash',
@@ -96,6 +99,10 @@ const bash: Grammar = {
         { match: '(?:^|\\s)(--?[A-Za-z][\\w-]*)', scope: ['constant'] },
 
         { match: '\\b\\d+\\b', scope: 'number' },
+        // `!`, `!=` and `=~` are operators only as whole words. They come before
+        // the argument rule, which would otherwise read `!`, `!=` and the `~` of
+        // `=~` as strings. The lookbehind comes last for the same reason as in the command rule above.
+        { match: `(?:!=?|=~)(?<=${SHELL_WORD_START}(?:!=?|=~))(?=\\s|${SHELL_LINE_SPLICE}|$)`, scope: 'operator' },
         // An unquoted argument is a string to the shell, and themes colour it
         // like one. Command names, keywords and flags start at the same place
         // and come first.
@@ -110,12 +117,39 @@ const bash: Grammar = {
       rules: [shellContinuation, { match: '#[^\\n]*', scope: 'comment', pop: true }],
     },
 
-    /** After `export`, `local` and the like: flags, then the one name it sets. */
+    /** After `export`, `local` and the like: flags, then the first name it sets. */
     'declared-name': {
       rules: [
+        shellContinuation,
         { match: '(?:^|\\s)(--?[A-Za-z][\\w-]*)', scope: ['constant'] },
-        { match: '[A-Za-z_]\\w*', scope: 'variable', pop: true },
+        { match: '[A-Za-z_]\\w*', scope: 'variable', set: 'declaration' },
         { match: '(?=[^ \\t])', pop: true },
+      ],
+    },
+    /**
+     * The rest of a declaration, up to the end of the command. One declaration
+     * can set several names, as in `local service="$1" region="$2"`.
+     */
+    declaration: {
+      rules: [
+        // A backtick right after `=` opens a value when a command follows and
+        // another backtick closes it. Any other ends the substitution that
+        // holds this declaration, as in "`export A=`".
+        { match: '`(?<==`)(?=[^`\\s;|&)"\'][^`]{0,512}`)', scope: 'string', push: 'backtick' },
+        { match: '(?=[\\r\\n;|&)`])', pop: true },
+        ARRAY_START,
+        { match: `[A-Za-z_](?<=${SHELL_WORD_START}[A-Za-z_])\\w*(?==)`, scope: 'variable' },
+        { include: 'root' },
+      ],
+    },
+
+    /** An array value. `A=1` in `local args=(-e A=1)` is an element, not a name being set. */
+    array: {
+      rules: [
+        { match: `\\)(?=${SHELL_SPLICES}#)`, scope: 'punctuation.bracket', set: 'comment' },
+        { match: '\\)', scope: 'punctuation.bracket', pop: true },
+        ARRAY_START,
+        { include: 'root' },
       ],
     },
 
