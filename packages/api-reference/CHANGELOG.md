@@ -1,5 +1,21 @@
 # @scalar/api-reference
 
+## 1.90.0
+
+### Minor Changes
+
+- [#10589](https://github.com/scalar/scalar/pull/10589): Add a `component.js` bundle registering `<scalar-api-reference>` with shadow-root styles and navigation.
+
+  Share the embedded reference’s saved color mode with its host and support a reactive forced theme, including in Ask AI settings.
+
+  Keep request editor padding and focus styles consistent inside the embedded API Client.
+
+  Scope the Search shortcut to the embedded reference. Move focus into the embedded API Client when it opens and restore focus to Test Request when it closes.
+
+### Patch Changes
+
+- [#11563](https://github.com/scalar/scalar/pull/11563): Use pixel units instead of rem so embedded references keep their sizes when the host page changes its root font size. Markdown headings no longer scale with the browser's default font-size setting, which keeps them in proportion with body text (browser zoom still scales everything).
+
 ## 1.89.0
 
 ### Minor Changes

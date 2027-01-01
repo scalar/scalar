@@ -1,5 +1,17 @@
 # @scalar/use-hooks
 
+## 0.5.8
+
+### Patch Changes
+
+- [#10589](https://github.com/scalar/scalar/pull/10589): Add a `component.js` bundle registering `<scalar-api-reference>` with shadow-root styles and navigation.
+
+  Share the embedded reference’s saved color mode with its host and support a reactive forced theme, including in Ask AI settings.
+
+  Keep request editor padding and focus styles consistent inside the embedded API Client.
+
+  Scope the Search shortcut to the embedded reference. Move focus into the embedded API Client when it opens and restore focus to Test Request when it closes.
+
 ## 0.5.7
 
 No changes in this release.
