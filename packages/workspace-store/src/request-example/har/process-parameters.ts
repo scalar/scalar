@@ -305,8 +305,12 @@ export const processParameters = ({
             serializeReservedPathParameter(param.name, { value: paramValue, style, explode }),
           )
         } else {
-          const value = style === 'simple' ? serializeSimpleStyle(paramValue, explode) : paramValue
-          substitutePathParameter(param.name, String(value))
+          // Keep the unfilled template readable instead of encoding its braces.
+          const value =
+            paramValue === `{${param.name}}`
+              ? paramValue
+              : serializePathParameter(param.name, { value: paramValue, style: 'simple', explode })
+          substitutePathParameter(param.name, value)
         }
         break
       }
