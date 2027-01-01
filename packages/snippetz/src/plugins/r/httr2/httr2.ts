@@ -8,6 +8,33 @@ import { normalizeMethod, reduceQueryParams } from '@/libs/http'
 /** Quotes a value as an R string literal, escaping backslashes and double quotes. */
 const toRString = (value: string): string => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 
+/** Words R does not accept as an unquoted name. */
+const R_RESERVED_WORDS = new Set([
+  'if',
+  'else',
+  'repeat',
+  'while',
+  'function',
+  'for',
+  'in',
+  'next',
+  'break',
+  'TRUE',
+  'FALSE',
+  'NULL',
+  'Inf',
+  'NaN',
+  'NA',
+  'NA_integer_',
+  'NA_real_',
+  'NA_complex_',
+  'NA_character_',
+])
+
+/** Formats a list name, quoting it when R would not accept it as is, such as `_id` or `first-name`. */
+const toRName = (name: string): string =>
+  /^(?:[a-z]|\.(?!\d))[\w.]*$/i.test(name) && !R_RESERVED_WORDS.has(name) ? name : toRString(name)
+
 /**
  * Formats JSON text as an R list structure
  */
@@ -48,7 +75,7 @@ const formatRValue = (value: unknown, indent: string): string => {
     if (entries.length === 0) {
       return 'list()'
     }
-    const items = entries.map(([k, v]) => `${indent}  ${k} = ${formatRValue(v, indent + '  ')}`).join(',\n')
+    const items = entries.map(([k, v]) => `${indent}  ${toRName(k)} = ${formatRValue(v, indent + '  ')}`).join(',\n')
     return `list(\n${items}\n${indent})`
   }
   return String(value)
