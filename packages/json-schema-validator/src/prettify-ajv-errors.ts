@@ -36,13 +36,10 @@ type ErrorNode = {
   children: Record<string, ErrorNode>
 }
 
-// Splits an instance path into its `/segment` chunks, keeping a trailing array
-// index attached to its property (`/parameters/0`). The segment class is
-// `[^/]+` (anything up to the next slash) rather than word characters only, so
-// JSON Pointer-escaped keys (`/paths/~1pets`) and keys with dots (`/pet.store`)
-// keep their own node instead of being dropped — dropping them collapsed
-// distinct paths onto the same node and let one error prune away another.
-const JSON_POINTERS_REGEX = /\/[^/]+(\/\d+)?/g
+// Keep every JSON Pointer segment, including empty keys. Attach an array index
+// to its property (/parameters/0) only when the entire segment is numeric,
+// or keys like /versions/1.0 and /versions/1.1 collapse into /versions/1.
+const JSON_POINTERS_REGEX = /\/[^/]*(?:\/\d+(?=\/|$))?/g
 
 const isKeyword = (keyword: string) => (error: AjvError) => error.keyword === keyword
 const isRequiredError = isKeyword('required')
