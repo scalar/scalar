@@ -142,6 +142,23 @@ describe('parseCurlCommand', () => {
       expect(result.method).toBeUndefined()
     })
 
+    it.each(['-I', '--head', '-sI', '-Is'])('reads a HEAD request from %s', (flag) => {
+      const result = parseCurlCommand(`curl ${flag} http://example.com`)
+      expect(result.method).toBe('head')
+    })
+
+    it.each(['-X GET -I', '-I -X GET'])('keeps the explicit method from %s', (flags) => {
+      const result = parseCurlCommand(`curl ${flags} http://example.com`)
+      expect(result.method).toBe('get')
+    })
+
+    it('sends the data of -G in the query of a HEAD request', () => {
+      const result = parseCurlCommand("curl -G -I -d 'name=example' http://example.com")
+      expect(result.method).toBe('head')
+      expect(result.body).toBeUndefined()
+      expect(result.queryParameters).toStrictEqual([{ key: 'name', value: 'example' }])
+    })
+
     it('imports the Chrome copy as cURL output of a POST request', () => {
       const result = parseCurlCommand(`curl 'https://api.example.com/v1/users' \\
   -H 'accept: application/json' \\
