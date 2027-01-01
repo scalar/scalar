@@ -102,6 +102,7 @@ describe('EnvironmentVariablesTable', () => {
      */
     const deleteButtons = wrapper.findAll('button')
     expect(deleteButtons.length).toBeGreaterThanOrEqual(2)
+    expect(deleteButtons.at(0)!.attributes('aria-label')).toBe('Delete API_URL')
 
     await deleteButtons.at(1)!.trigger('click')
 
