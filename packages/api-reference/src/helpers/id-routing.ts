@@ -264,16 +264,22 @@ export const resolveHashPrefix = (
     }
   }
 
-  const { rawId: sectionHash } = getSchemaParamsFromId(currentHash)
+  let { rawId: sectionHash } = getSchemaParamsFromId(currentHash)
 
-  // Check longest suffixes first so a nested tag takes precedence over its child name.
-  for (let start = 0; start < sectionHash.length; start = sectionHash.indexOf('/', start) + 1) {
-    if (ids.has(sectionHash.slice(start))) {
-      return start === 0 ? '' : currentHash.slice(0, start - 1)
+  while (sectionHash) {
+    // Check longest suffixes first so a nested tag takes precedence over its child name.
+    for (let start = 0; start < sectionHash.length; start = sectionHash.indexOf('/', start) + 1) {
+      if (ids.has(sectionHash.slice(start))) {
+        return start === 0 ? '' : currentHash.slice(0, start - 1)
+      }
+      if (sectionHash.indexOf('/', start) === -1) {
+        break
+      }
     }
-    if (sectionHash.indexOf('/', start) === -1) {
-      break
-    }
+
+    // Model and AsyncAPI message properties (`models/Planet.name`) have no marker to split on,
+    // so trim dot segments until the navigation recognises the section that owns the property.
+    sectionHash = sectionHash.slice(0, Math.max(0, sectionHash.lastIndexOf('.')))
   }
 
   return currentHash

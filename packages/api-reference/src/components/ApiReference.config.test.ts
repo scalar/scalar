@@ -5,9 +5,10 @@ import type { TraversedEntry, TraversedTag } from '@scalar/workspace-store/schem
 import { accessibleName } from '@test/utils/accessible-name'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toValue } from 'vue'
+import { toValue, watch } from 'vue'
 
 import { ServerSelector } from '@/blocks/scalar-server-selector-block'
+import { scrollTargetId } from '@/helpers/lazy-bus'
 
 import ApiReference from './ApiReference.vue'
 
@@ -1716,6 +1717,46 @@ describe('host-app hash routing', () => {
       }
     },
   )
+
+  it.each([
+    ['#models/Widget.size', '#', false],
+    ['#models/Widget.size.unit', '#', false],
+    ['#docs/api-spec/models/Widget.size', '#docs/api-spec/', false],
+    ['#second/models/Widget.size', '#second/', true],
+  ])('opens the model of the property linked by %s', async (hash, prefix, multi) => {
+    locationMock.hash = hash
+    locationMock.href = `http://localhost:3000/${hash}`
+
+    const configuration = {
+      slug: 'doc',
+      content: {
+        openapi: '3.1.0',
+        info: { title: 'Model property links', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Widget: {
+              type: 'object',
+              properties: { size: { type: 'object', properties: { unit: { type: 'string' } } } },
+            },
+          },
+        },
+      },
+    }
+    // The target is cleared once the page has scrolled to it, so keep every value it had
+    const targets: string[] = []
+    const stopWatching = watch(scrollTargetId, (id) => targets.push(id), { flush: 'sync' })
+    const wrapper = mountComponent({
+      props: { configuration: multi ? [configuration, { ...configuration, slug: 'second' }] : configuration },
+    })
+    await flushPromises()
+    stopWatching()
+
+    const slug = multi ? 'second' : 'doc'
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toContain(`${prefix}models/Widget`)
+    expect(targets).toContain(`${slug}/${hash.slice(hash.indexOf('models/'))}`)
+    wrapper.unmount()
+  })
 })
 
 /** The accent color of the theme the `acmeThemes` plugin registers */

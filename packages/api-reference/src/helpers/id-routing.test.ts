@@ -1387,6 +1387,13 @@ describe('resolveHashPrefix', () => {
     ['docs/api-spec/tag/users/GET/users.responses.200.name', ['doc/tag/users/GET/users'], false, 'docs/api-spec'],
     ['tag/users-extra', ['doc/tag/users'], false, 'tag/users-extra'],
     ['docs/my api/tag/users', ['doc/tag/users'], false, 'docs/my api'],
+    ['models/Widget.size', ['doc/models/Widget'], false, ''],
+    ['doc/models/Widget.size', ['doc/models/Widget'], true, ''],
+    ['docs/api-spec/models/Widget.size.unit', ['doc/models/Widget'], false, 'docs/api-spec'],
+    ['models/Widget.a/b', ['doc/models/Widget'], false, ''],
+    ['models/Widget.v2.size', ['doc/models/Widget', 'doc/models/Widget.v2'], false, ''],
+    ['models/WidgetList.size', ['doc/models/Widget'], false, 'models/WidgetList.size'],
+    ['app/doc.v2/doc/models/Widget.size', ['doc', 'doc/models/Widget'], true, 'app/doc.v2'],
   ])('resolves %s against known navigation IDs', (hash, ids, multi, expected) => {
     expect(resolveHashPrefix(hash, ids, multi)).toBe(expected)
   })
