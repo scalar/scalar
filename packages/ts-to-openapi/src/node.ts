@@ -95,9 +95,10 @@ export const getSchemaFromNode = (node: Node, typeChecker: TypeChecker): OpenAPI
       const varDeclaration = declarations.find(
         (declaration) =>
           isVariableDeclaration(declaration) && isIdentifier(declaration.name) && declaration.name.escapedText === text,
-      ) as VariableDeclaration
+      ) as VariableDeclaration | undefined
 
-      if (varDeclaration.initializer) {
+      // Parameters, destructured names and imports have no matching variable declaration
+      if (varDeclaration?.initializer) {
         return getSchemaFromNode(varDeclaration.initializer, typeChecker)
       }
     }
