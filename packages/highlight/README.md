@@ -376,7 +376,8 @@ and [log4net layouts](https://logging.apache.org/log4net/manual/configuration/la
 **It emits more markup.** Punctuation, operators and brackets get their own scopes rather
 than inheriting the foreground, which is roughly 45% of the spans. That is the deliberate
 cost of the way it looks. If you want it back, drop the punctuation rules from a grammar —
-it is data.
+it is data. Make the change on a copy: a grammar is compiled the first time it is used, and
+later edits to the same object may be ignored.
 
 **Hand-written grammars are approximations.** A tokenizer built on real TextMate grammars
 will get things right on unusual syntax that these do not. The trade is startup cost and
