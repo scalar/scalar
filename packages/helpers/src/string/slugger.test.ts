@@ -21,6 +21,21 @@ describe('slugger', () => {
     expect(slug('Hello World')).toBe('hello-world-2')
   })
 
+  it('does not repeat a numbered slug for a string that already ends in that number', () => {
+    const { slug } = slugger()
+    expect(['Example', 'Example', 'Example 1'].map(slug)).toEqual(['example', 'example-1', 'example-1-1'])
+  })
+
+  it('skips a numbered slug that another string already uses', () => {
+    const { slug } = slugger()
+    expect(['Example 1', 'Example', 'Example', 'Example'].map(slug)).toEqual([
+      'example-1',
+      'example',
+      'example-2',
+      'example-3',
+    ])
+  })
+
   it('tracks collisions independently per base slug', () => {
     const { slug } = slugger()
     slug('Foo')
