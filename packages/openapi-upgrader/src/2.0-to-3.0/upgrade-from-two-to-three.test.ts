@@ -1177,6 +1177,110 @@ describe('upgradeFromTwoToThree', () => {
     })
   })
 
+  it('uses the csv default for a formData array without a collectionFormat', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/submit': {
+          post: {
+            consumes: ['application/x-www-form-urlencoded'],
+            parameters: [
+              {
+                name: 'tags',
+                in: 'formData',
+                type: 'array',
+                items: {
+                  type: 'string',
+                },
+              },
+            ],
+          },
+        },
+      },
+    })
+
+    // Without an encoding, OpenAPI 3.0 form bodies explode arrays (`tags=a&tags=b`).
+    expect(result.paths?.['/submit']?.post?.requestBody).toStrictEqual({
+      content: {
+        'application/x-www-form-urlencoded': {
+          schema: {
+            type: 'object',
+            properties: {
+              tags: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                },
+              },
+            },
+          },
+          encoding: {
+            tags: { style: 'form', explode: false },
+          },
+        },
+      },
+    })
+  })
+
+  it('does not add an encoding for a multipart array without a collectionFormat', () => {
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/upload': {
+          post: {
+            consumes: ['multipart/form-data', 'application/x-www-form-urlencoded'],
+            parameters: [
+              {
+                name: 'files',
+                in: 'formData',
+                type: 'array',
+                items: {
+                  type: 'string',
+                },
+              },
+            ],
+          },
+        },
+      },
+    })
+
+    const content = result.paths?.['/upload']?.post?.requestBody
+    // Multipart arrays keep the default of one part per item, only the urlencoded body gets the csv default.
+    expect(content).toStrictEqual({
+      content: {
+        'multipart/form-data': {
+          schema: {
+            type: 'object',
+            properties: {
+              files: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                },
+              },
+            },
+          },
+        },
+        'application/x-www-form-urlencoded': {
+          schema: {
+            type: 'object',
+            properties: {
+              files: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                },
+              },
+            },
+          },
+          encoding: {
+            files: { style: 'form', explode: false },
+          },
+        },
+      },
+    })
+  })
+
   it('maps a multi collectionFormat to an exploded form encoding without leaking into the schema', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

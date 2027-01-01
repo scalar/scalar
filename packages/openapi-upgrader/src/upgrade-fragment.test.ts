@@ -590,6 +590,23 @@ describe('upgrade-fragment', () => {
     })
   })
 
+  it('uses the csv default for a form array without a collectionFormat', async () => {
+    const result = await upgradeFragment(
+      { parameters: [{ name: 'tags', in: 'formData', type: 'array', items: { type: 'string' } }] },
+      { from: '2.0', to: '3.1', kind: 'operation', consumes: ['application/x-www-form-urlencoded'] },
+    )
+    expect(result.value).toStrictEqual({
+      requestBody: {
+        content: {
+          'application/x-www-form-urlencoded': {
+            schema: { type: 'object', properties: { tags: { type: 'array', items: { type: 'string' } } } },
+            encoding: { tags: { style: 'form', explode: false } },
+          },
+        },
+      },
+    })
+  })
+
   it('preserves extension data that shares nested parameter items', async () => {
     const items = {
       type: 'array',
