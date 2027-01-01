@@ -30,6 +30,12 @@ describe('urls', () => {
     )
   })
 
+  it('does not read a path from the query or hash of a URL without one', () => {
+    expect(extractPathFromUrl('https://auth.example.com?redirect=/app/home')).toBe('/')
+    expect(extractPathFromUrl('{{baseUrl}}?redirect=https://app.example.com/home')).toBe('/')
+    expect(extractPathFromUrl('https://example.com#/users')).toBe('/')
+  })
+
   it('collapses duplicate slashes in the path', () => {
     expect(extractPathFromUrl('http://example.com///users//posts')).toBe('/users/posts')
   })
