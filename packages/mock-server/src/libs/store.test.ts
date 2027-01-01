@@ -140,6 +140,15 @@ describe('store', () => {
     expect(updated.name).toBe('Updated')
   })
 
+  it('update keeps a numeric id when the item is addressed by a string', () => {
+    store.create('items', { id: 1, name: 'Item' })
+
+    const updated = store.update('items', '1', { name: 'Updated' })
+
+    expect(updated).toStrictEqual({ id: 1, name: 'Updated' })
+    expect(store.get('items', '1')).toStrictEqual({ id: 1, name: 'Updated' })
+  })
+
   it('update merges new data with existing item', () => {
     store.create('items', { id: '1', name: 'Item', count: 5 })
 

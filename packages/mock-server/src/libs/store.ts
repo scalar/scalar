@@ -53,7 +53,8 @@ export class Store {
 
     // Handle null/undefined data by defaulting to empty object
     const safeData = data ?? {}
-    const updated = { ...items[id], ...safeData, id }
+    // Handlers pass the ID from the URL as a string, so keep the stored one to preserve its type
+    const updated = { ...items[id], ...safeData, id: items[id].id }
     items[id] = updated
 
     return updated
