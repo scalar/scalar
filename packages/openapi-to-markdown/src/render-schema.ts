@@ -89,6 +89,8 @@ export type SchemaView = EnumDisplay & {
   core?: MarkdownSchema
   /** Whether a union with `null` wrapped the core schema. */
   nullable?: boolean
+  /** Properties that become required when another property is present. */
+  dependentRequired?: Record<string, string[]>
 }
 
 type MultipartContext =
@@ -1372,6 +1374,26 @@ export const createSchemaRenderer = ({
             ),
           )
         }
+      }
+      const dependencies = Object.entries(isObject(value.dependentRequired) ? value.dependentRequired : {}).filter(
+        ([, names]) => Array.isArray(names) && names.length,
+      )
+      if (dependencies.length) {
+        nodes.push(
+          paragraph(strong(text('Dependent required:'))),
+          list(
+            dependencies.map(([name, names]) =>
+              item(
+                paragraph(
+                  text('If '),
+                  inlineCode(name),
+                  text(' is set, also requires '),
+                  ...names.flatMap((required, index) => [...(index ? [text(', ')] : []), inlineCode(String(required))]),
+                ),
+              ),
+            ),
+          ),
+        )
       }
       return nodes
     }
