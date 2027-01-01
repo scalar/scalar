@@ -1,4 +1,4 @@
-import type { ParameterObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import type { ParameterObject, SchemaObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
@@ -40,6 +40,16 @@ describe('ParameterList', () => {
 
     const items = wrapper.findAllComponents(ParameterListItem)
     expect(items).toHaveLength(2)
+  })
+
+  it('has nothing to expand for a schema that rejects every value', () => {
+    const toggles = (schema: SchemaObject): number =>
+      mount(ParameterList, {
+        props: { eventBus: null, parameters: [createParameter('param1', { schema })], options: defaultOptions },
+      }).findAll('[aria-expanded]').length
+
+    expect(toggles({ not: {} } as SchemaObject)).toBe(0)
+    expect(toggles({ not: { type: 'string' } } as SchemaObject)).toBe(1)
   })
 
   it('renders nothing when parameters array is empty', () => {

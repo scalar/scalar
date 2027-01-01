@@ -37,6 +37,7 @@ import { useLocalization } from '../localization'
 import { resolveMediaType } from '../helpers/resolve-media-type'
 import { getResolvedResponseLinks } from '../helpers/get-resolved-response-links'
 import type { OperationRendererProps } from '../types'
+import { isNeverSchema } from '../../schema/helpers/is-never-schema'
 import { isOnSchemaTargetPath } from '../../schema/helpers/is-on-schema-target-path'
 import { RESPONSE_PROPERTY_TARGET } from '../helpers/response-property-target'
 
@@ -277,6 +278,10 @@ const hasChildElements = (input: unknown): boolean => {
 
   if (
     COMPOSITION_KEYWORDS.some((keyword) => {
+      if (keyword === 'not' && isNeverSchema(schemaObject)) {
+        return false
+      }
+
       const members = schemaObject[keyword]
       return Array.isArray(members) ? members.length > 0 : Boolean(members)
     })

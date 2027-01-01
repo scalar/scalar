@@ -12,6 +12,7 @@ import { defineComponent, h } from 'vue'
 import WithBreadcrumb from './components/WithBreadcrumb.vue'
 import { SCHEMA_ANCESTORS_SYMBOL } from './helpers/schema-cycle'
 import Schema from './Schema.vue'
+import SchemaComposition from './SchemaComposition.vue'
 import SchemaProperty from './SchemaProperty.vue'
 import SchemaRailPanel from './SchemaRailPanel.vue'
 
@@ -1519,6 +1520,30 @@ describe('SchemaProperty', () => {
       })
 
       expect(wrapper.findComponent(SpecificationExtension).exists()).toBe(false)
+    })
+  })
+
+  describe('never', () => {
+    it.each([
+      ['not: {}', { not: {} }, 'never'],
+      ['a false schema', { __scalar_: '', not: { __scalar_: '' } }, 'never'],
+      ['an array of not: {}', { type: 'array', items: { not: {} } }, 'array of never'],
+    ])('shows the type of %s', (_, schema, type) => {
+      const wrapper = mount(SchemaProperty, {
+        props: { eventBus: null, name: 'foo', schema: schema as SchemaObject, options: {} },
+      })
+
+      expect(wrapper.find('.property-type-signature').text()).toBe(type)
+      expect(wrapper.findComponent(SchemaComposition).exists()).toBe(false)
+    })
+
+    it('keeps the not composition of a schema that excludes some values', () => {
+      const wrapper = mount(SchemaProperty, {
+        props: { eventBus: null, name: 'foo', schema: { not: { type: 'string' } } as SchemaObject, options: {} },
+      })
+
+      expect(wrapper.text()).not.toContain('never')
+      expect(wrapper.findComponent(SchemaComposition).exists()).toBe(true)
     })
   })
 
