@@ -1,4 +1,6 @@
 import type { HttpMethod } from '@scalar/helpers/http/http-methods'
+import { ensureProtocol } from '@scalar/helpers/url/ensure-protocol'
+import { isValidUrl } from '@scalar/helpers/url/is-valid-url'
 import { encode } from 'js-base64'
 import { parse as parseShellCommand } from 'shell-quote'
 
@@ -216,6 +218,12 @@ function splitShortFlags(bundle: string): string[] {
   return tokens
 }
 
+/** Curl defaults to http when the URL has no scheme, e.g. curl localhost:3000/health */
+const toCurlUrl = (arg: string): string => ensureProtocol(arg.replace(/['"]/g, ''))
+
+/** The program name is not the URL, whether the command was copied from a shell or from Windows. */
+const isCurlProgram = (arg: unknown): boolean => typeof arg === 'string' && /^curl(\.exe)?$/i.test(arg)
+
 /** Empty arguments are not flags, so skip them wherever a flag or the value of a flag other than data is expected. */
 function nextArgument<T>(queue: T[]): T | undefined {
   let next = queue.shift()
@@ -241,7 +249,7 @@ export function parseCurlCommand(curlCommand: string) {
   const form: string[] = []
   let isGet = false
 
-  const queue = [...args]
+  const queue = isCurlProgram(args[0]) ? args.slice(1) : [...args]
   const iterator = { next: () => ({ value: nextArgument(queue) }) }
   let arg = iterator.next().value
 
@@ -271,8 +279,8 @@ export function parseCurlCommand(curlCommand: string) {
     } else if (arg === '-G' || arg === '--get') {
       // Send the data in the query string instead of the body e.g curl -G -d 'a=b'
       isGet = true
-    } else if (typeof arg === 'string' && !result.url && (arg.startsWith('http') || arg.startsWith('www.'))) {
-      // Extract URL e.g curl https://example.com
+    } else if (typeof arg === 'string' && !result.url && !arg.startsWith('-') && isValidUrl(toCurlUrl(arg))) {
+      // Extract URL e.g curl https://example.com or curl example.com
       parseUrl([arg][Symbol.iterator]() as Iterator<string>, result)
     } else if (arg === '-P') {
       // Extract path variables e.g -P 'foo=bar'
@@ -315,7 +323,7 @@ function parseMethod(iterator: Iterator<string>, result: any) {
 
 /** Get the URL from a curl command */
 function parseUrl(iterator: Iterator<string>, result: any) {
-  const url = new URL(iterator.next().value.replace(/['"]/g, ''))
+  const url = new URL(toCurlUrl(iterator.next().value))
   result.servers = [url.origin]
   result.path = url.pathname !== '/' ? url.pathname : ''
   result.url = result.servers[0] + result.path

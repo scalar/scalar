@@ -78,6 +78,28 @@ describe('parseCurlCommand', () => {
       expect(result.url).toBe('http://example.com/path')
       expect(result.queryParameters).toStrictEqual([{ key: 'param', value: 'value' }])
     })
+
+    it.each([
+      ['localhost:4010/health', 'http://localhost:4010', '/health'],
+      ['httpbin.org/get', 'http://httpbin.org', '/get'],
+      ['example.com/items', 'http://example.com', '/items'],
+      ['www.example.com', 'http://www.example.com', ''],
+    ])('defaults the URL %s without a scheme to http like curl', (url, server, path) => {
+      const result = parseCurlCommand(`curl ${url}`)
+      expect(result).toMatchObject({ servers: [server], path, url: `${server}${path}` })
+    })
+
+    it('reads a URL without a scheme after flags and keeps its query parameters', () => {
+      const result = parseCurlCommand("curl -X POST -H 'Accept: */*' 'localhost:4010/items?page=2' -d 'a=b'")
+      expect(result.url).toBe('http://localhost:4010/items')
+      expect(result.queryParameters).toStrictEqual([{ key: 'page', value: '2' }])
+      expect(result.body).toBe('a=b')
+    })
+
+    it.each(['curl', 'curl.exe', 'CURL'])('does not read the program name %s as the URL', (program) => {
+      expect(parseCurlCommand(`${program} -X POST`).url).toBe('')
+      expect(parseCurlCommand(`${program} example.com`).url).toBe('http://example.com')
+    })
   })
 
   describe('method', () => {
