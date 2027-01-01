@@ -110,13 +110,13 @@ const serverTriggerLabel = computed(() => {
     :target="target"
     :teleport="`#${target}`">
     <ScalarButton
-      class="hover:bg-b-2 font-code text-c-2 h-auto gap-0.75 rounded border px-1.5 text-base whitespace-nowrap @3xl:ml-0.75"
+      class="hover:bg-b-2 font-code text-c-2 h-auto max-w-[40%] gap-0.75 rounded border px-1.5 text-base whitespace-nowrap @3xl:ml-0.75"
       variant="ghost">
       <template v-if="server">
         <span class="sr-only">{{
           translate('apiClient.serverDropdown.server')
         }}</span>
-        {{ serverTriggerLabel }}
+        <span class="truncate">{{ serverTriggerLabel }}</span>
       </template>
       <template v-else>
         <span class="sr-only">{{
