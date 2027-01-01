@@ -15,12 +15,13 @@ import type {
   OpenApiDocument,
   SchemaObject,
 } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import { computed } from 'vue'
 
 import { Anchor } from '@/components/Anchor'
 import { SectionAccordion, SectionHeaderTag } from '@/components/Section'
 import { useDocumentOutline } from '@/features/document-outline'
 
-const { eventBus, id, options, document } = defineProps<
+const { eventBus, id, options, document, schema, name } = defineProps<
   {
     id: string
     name: string
@@ -42,6 +43,8 @@ const { eventBus, id, options, document } = defineProps<
   } & SchemaRenderingProps
 >()
 
+const displaySchema = computed(() => resolve.schema(schema))
+
 const { level: headingLevel } = useDocumentOutline('model')
 </script>
 <template>
@@ -59,8 +62,8 @@ const { level: headingLevel } = useDocumentOutline('model')
         <SectionHeaderTag :level="headingLevel">
           <SchemaHeading
             class="reference-models-label"
-            :name="schema.title ?? name"
-            :value="schema" />
+            :name="displaySchema?.title ?? name"
+            :value="displaySchema" />
         </SectionHeaderTag>
       </Anchor>
     </template>

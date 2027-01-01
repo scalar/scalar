@@ -56,6 +56,42 @@ describe('Model', () => {
     expect(wrapper.text()).toContain(value ? 'Accepts any value.' : 'Accepts no value.')
   })
 
+  it.each(['classic', 'modern'] as const)('shows referenced schema metadata in the %s layout', async (layout) => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'referenced-schema',
+      document: {
+        openapi: '3.1.0',
+        info: { title: 'Reference fixture', version: '1.0.0' },
+        components: {
+          schemas: {
+            Alias: { $ref: '#/components/schemas/Target' },
+            Target: { title: 'Target title', type: 'string' },
+          },
+        },
+      },
+    })
+    const document = store.workspace.documents['referenced-schema']
+    if (!isOpenApiDocument(document)) {
+      throw new Error('Expected an OpenAPI document')
+    }
+
+    const wrapper = mount(Model, {
+      props: {
+        id: 'alias',
+        name: 'Alias',
+        schema: document.components?.schemas?.Alias as SchemaObject,
+        document,
+        eventBus,
+        isCollapsed: false,
+        options: layout === 'classic' ? mockConfigClassic : mockConfigModern,
+      },
+    })
+
+    expect(wrapper.text()).toContain('Target title')
+    expect(wrapper.get('.schema-type-icon').attributes('title')).toBe('string')
+  })
+
   it.each(['classic', 'modern'] as const)('shows only property-level badges in the %s model layout', async (layout) => {
     const store = createWorkspaceStore()
     await store.addDocument({
