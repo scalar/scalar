@@ -65,11 +65,12 @@ So for each remote server below we only list the URL. Most use OAuth, which mean
 | Cloudflare | Cloudflare | Remote | `https://docs.mcp.cloudflare.com/mcp` and others | Varies by server | [cloudflare/mcp-server-cloudflare](https://github.com/cloudflare/mcp-server-cloudflare) |
 | Stripe | Stripe | Remote | `https://mcp.stripe.com` | OAuth or agent API key | [docs.stripe.com/mcp](https://docs.stripe.com/mcp) |
 | Notion | Notion | Remote | `https://mcp.notion.com/mcp` | OAuth | [Notion developers](https://developers.notion.com/docs/mcp) |
+| Bitpont | Bitpont | Remote | `https://www.bitpont.com/api/v1/mcp` | None for public resources | [Bitpont setup](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) |
 | Playwright | Microsoft | Local | `npx @playwright/mcp@latest` | None | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) |
 | AWS MCP servers | AWS Labs | Mostly local | `uvx awslabs.<server>@latest` | AWS credentials | [awslabs/mcp](https://github.com/awslabs/mcp) |
 | Context7 | Upstash | Remote | `https://mcp.context7.com/mcp` | API key recommended | [upstash/context7](https://github.com/upstash/context7) |
 
-Endpoints and auth methods were checked against each maintainer's documentation on 26 September 2026.
+Endpoints and auth methods were checked against each maintainer's documentation on 26 September 2026 for the original entries and 29 December 2026 for Bitpont.
 
 ## Official reference servers
 
@@ -181,6 +182,17 @@ Stripe also notes a change worth knowing about if you use it: from 31 October 20
 Notion describes its server as ["a remote MCP server hosted by Notion"](https://developers.notion.com/docs/mcp) that uses OAuth. Claude Code's documentation uses `https://mcp.notion.com/mcp` as its example endpoint. Notion's older self-hosted server repository is marked as no longer actively maintained, with users pointed to the hosted one.
 
 **Why it is a good example:** the move from a self-hosted server to a vendor-hosted one is a pattern you will see again and again. Hosted servers are easier to update and let permissions follow the user's own account.
+
+### Bitpont
+
+You can try MCP resources on a remote server without an account. On Bitpont, use `resources/list` to find two resources for the same topic, then call `resources/read` with each URI.
+
+- `bitpont://guides/cross-chain-bridge` returns the [bridge guide](https://www.bitpont.com/help/ai-agents/cross-chain-bridge/) as Markdown.
+- `bitpont://products/bridge` returns a JSON description of the available actions.
+
+**Why it is a good example**
+
+Both responses carry text in `contents[0].text`. A client can use `contents[0].mimeType` to decide whether to render Markdown or parse JSON. You can compare the two formats without invoking any tools.
 
 ## Local tool servers
 
