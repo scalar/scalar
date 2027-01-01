@@ -56,8 +56,10 @@ export const dartHttp: Plugin = {
         return acc
       }, {}) || {}
 
+    // Basic auth is encoded at runtime, so its header value is a Dart expression, not a string
     const auth = getBasicAuth(request, configuration)
     if (auth) {
+      code = `import 'dart:convert';\n${code}`
       const credentials = `${auth.username}:${auth.password}`
       headers.Authorization = `'Basic ' + base64Encode(utf8.encode(${dartSingleQuoted(credentials)}))`
     }
@@ -65,7 +67,7 @@ export const dartHttp: Plugin = {
     if (Object.keys(headers).length > 0) {
       code += '  final headers = <String,String>{\n'
       for (const [key, value] of Object.entries(headers)) {
-        if (value.includes('utf8.encode')) {
+        if (auth && key === 'Authorization') {
           code += `    '${key}': ${value},\n`
         } else {
           code += `    ${dartSingleQuoted(key)}: ${dartSingleQuoted(value)},\n`

@@ -186,7 +186,8 @@ void main() async {
       },
     )
 
-    expect(result).toBe(`import 'package:http/http.dart' as http;
+    expect(result).toBe(`import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 void main() async {
   final headers = <String,String>{
@@ -224,7 +225,8 @@ void main() async {
       },
     )
 
-    expect(result).toBe(`import 'package:http/http.dart' as http;
+    expect(result).toBe(`import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 void main() async {
   final headers = <String,String>{
@@ -242,11 +244,30 @@ void main() async {
       { auth: { username: "o'neil", password: 'pa$word\\' } },
     )
 
-    expect(result).toBe(`import 'package:http/http.dart' as http;
+    expect(result).toBe(`import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 void main() async {
   final headers = <String,String>{
     'Authorization': 'Basic ' + base64Encode(utf8.encode('o\\'neil:pa\\$word\\\\')),
+  };
+
+  final response = await http.get(Uri.parse('https://example.com'), headers: headers);
+  print(response.body);
+}`)
+  })
+
+  it('quotes a header value that mentions utf8.encode', () => {
+    const result = dartHttp.generate({
+      url: 'https://example.com',
+      headers: [{ name: 'X-Note', value: 'uses utf8.encode()' }],
+    })
+
+    expect(result).toBe(`import 'package:http/http.dart' as http;
+
+void main() async {
+  final headers = <String,String>{
+    'X-Note': 'uses utf8.encode()',
   };
 
   final response = await http.get(Uri.parse('https://example.com'), headers: headers);
