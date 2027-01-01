@@ -167,7 +167,7 @@ scalar project rollback [options]
 | --- | --- |
 | `--json` | Output the result as JSON without prompting. |
 | `-s, --slug [slug]` | Project slug from scalar project list. |
-| `-t, --to <publishUid>` | Roll back to a specific build id (defaults to the next older deployed build). |
+| `-t, --to <publishUid>` | Roll back to a specific build id (defaults to the next older deployed build that is not held). |
 | `-y, --yes` | Skip the confirmation prompt. |
 | `--no-input` | Disable prompts and browser launches. |
 
