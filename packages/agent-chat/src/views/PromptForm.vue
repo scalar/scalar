@@ -9,7 +9,7 @@ import {
   ScalarIconPlus,
   ScalarIconX,
 } from '@scalar/icons'
-import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
+import { computed, nextTick, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import ActionsDropdown from '@/components/ActionsDropdown.vue'
 import ApprovalSection from '@/components/ApprovalSection.vue'
@@ -17,10 +17,12 @@ import ErrorMessageMessage from '@/components/ErrorMessage.vue'
 import FreeMessagesInfoSection from '@/components/FreeMessagesInfoSection.vue'
 import PaymentSection from '@/components/PaymentSection.vue'
 import SearchPopover from '@/components/SearchPopover.vue'
+import UploadConsent from '@/components/UploadConsent.vue'
 import UploadSection from '@/components/UploadSection.vue'
 import { AgentErrorCodes } from '@/entities/error/constants'
 import { useRequestApprovals } from '@/hooks/use-chat-approvals'
 import { useChatError } from '@/hooks/use-chat-error'
+import { useUploadTmpDocument } from '@/hooks/use-upload-tmp-document'
 import { useState } from '@/state/state'
 
 const emit = defineEmits<{
@@ -92,6 +94,36 @@ watch(
 const { approvalRequiredParts, respondToRequestApprovals } =
   useRequestApprovals()
 
+const { uploadTempDocument } = useUploadTmpDocument()
+
+const requestUpload = (): void => {
+  const document =
+    state.getActiveDocumentJson?.() ?? state.uploadConsent.document.value
+  if (document) {
+    void uploadTempDocument(document, true)
+  }
+}
+
+const showUploadConsent = computed(
+  () => uploadState.value?.type === 'awaiting-consent',
+)
+const showUploadStatus = computed(
+  () =>
+    !!uploadState.value &&
+    uploadState.value.type !== 'cancelled' &&
+    uploadState.value.type !== 'awaiting-consent',
+)
+
+watch(showUploadConsent, async (visible) => {
+  if (!visible) {
+    await nextTick()
+    // Restore composer focus after a choice, but leave focus with the host if the drawer closed.
+    if (!showUploadConsent.value && uploadState.value) {
+      focusPrompt()
+    }
+  }
+})
+
 function acceptTerms() {
   state.terms.accept()
 }
@@ -106,6 +138,12 @@ const handleSubmit = (): void => {
   }
 
   cancelSubmittedQuestion()
+  // Full-mode sessions with an agent key already have API context they can use.
+  if (uploadState.value?.type === 'cancelled' && !state.canUseAgentKey()) {
+    requestUpload()
+    return
+  }
+
   emit('submit')
 }
 
@@ -119,10 +157,13 @@ const chatError = useChatError()
 </script>
 
 <template>
+  <UploadConsent />
   <div class="actionContainer">
     <UploadSection
-      v-if="uploadState || hasPendingDocuments"
-      :uploadState="uploadState ?? { type: 'loading' }" />
+      v-if="showUploadStatus || hasPendingDocuments"
+      :canRetry="!!state.uploadConsent.document.value"
+      :uploadState="uploadState ?? { type: 'loading' }"
+      @retry="requestUpload" />
     <ErrorMessageMessage
       v-if="chatError"
       :error="chatError" />
@@ -209,7 +250,11 @@ const chatError = useChatError()
           </template>
           <div class="sendCheckboxContinue">
             <div
-              v-if="!state.terms.accepted.value && state.mode === 'preview'"
+              v-if="
+                !state.terms.accepted.value &&
+                state.mode === 'preview' &&
+                !state.uploadConsent.document.value
+              "
               class="relative flex items-center gap-1.5">
               <input
                 id="agentTermsAgree"

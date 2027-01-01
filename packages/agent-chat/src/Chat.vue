@@ -14,6 +14,8 @@ import { useState } from '@/state/state'
 import Layout from '@/views/Layout.vue'
 import Settings from '@/views/Settings/Settings.vue'
 
+const { visible } = defineProps<{ visible: boolean }>()
+
 defineEmits<{
   (e: 'uploadApi'): void
 }>()
@@ -28,7 +30,9 @@ const {
   mode,
   addDocument,
   getActiveDocumentJson,
-  terms,
+  uploadConsent,
+  uploadState,
+  uploadedTmpDocumentUrl,
 } = useState()
 
 const clientModalRef = useTemplateRef<HTMLElement>('clientModal')
@@ -74,10 +78,20 @@ onMounted(async () => {
 })
 
 const { uploadTempDocument } = useUploadTmpDocument()
+// A source change recreates this session even while the reference drawer is closed.
 watch(
-  terms.accepted,
-  (accepted) => {
-    if (accepted && mode === 'preview' && getActiveDocumentJson) {
+  () => visible,
+  (isVisible) => {
+    if (!isVisible) {
+      uploadConsent.respond('dismissed')
+      return
+    }
+
+    if (
+      getActiveDocumentJson &&
+      !uploadState.value &&
+      !uploadedTmpDocumentUrl.value
+    ) {
       void uploadTempDocument(getActiveDocumentJson(), true)
     }
   },

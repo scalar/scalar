@@ -4,11 +4,11 @@ import { onMounted } from 'vue'
 import { useState } from '@/state/state'
 
 export function useAgentKeyDocuments() {
-  const { api, addDocument, mode, getAgentKey, agentKeyDocumentsReady } = useState()
+  const { api, addDocument, canUseAgentKey, agentKeyDocumentsReady } = useState()
   const { toast } = useToasts()
 
   onMounted(async () => {
-    if (mode !== 'full' || !getAgentKey) {
+    if (!canUseAgentKey()) {
       return
     }
 

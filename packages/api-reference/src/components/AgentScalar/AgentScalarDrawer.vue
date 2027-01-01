@@ -54,6 +54,7 @@ const { translate } = useLocalization()
           :agentScalarConfiguration
           :externalUrls
           :submittedQuestion="agentContext?.submittedQuestion"
+          :visible="agentContext?.showAgent.value ?? false"
           :workspaceStore />
       </div>
       <ScalarIconButton

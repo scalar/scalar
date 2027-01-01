@@ -60,6 +60,7 @@
     "@scalar/helpers": "workspace:*",
     "@scalar/icons": "workspace:*",
     "@scalar/json-magic": "workspace:*",
+    "@scalar/localization": "workspace:*",
     "@scalar/openapi-types": "workspace:*",
     "@scalar/schemas": "workspace:*",
     "@scalar/themes": "workspace:*",
