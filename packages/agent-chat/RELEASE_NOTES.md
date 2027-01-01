@@ -9,6 +9,14 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 0.12.70 (2027-01-01)
+
+### Fix embedded layout sizes when the host page overrides the root font size
+
+On pages that set a custom root font size (a common CSS technique), markdown headings and other UI elements inside the chat embed could end up too small or misaligned. This fix swaps rem units for px equivalents so the embed always renders at the intended size regardless of the host page's font settings. Browser zoom continues to work as expected.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/agent-chat/CHANGELOG.md#01270)
+
 ## 0.12.69 (2026-12-18)
 
 ### Polish and bug fixes shipped

@@ -9,6 +9,19 @@
   on every release - edits made directly here will be overwritten.
 -->
 
+## 1.90.0 (2027-01-01)
+
+### CSS-isolated web component for embedding Scalar API Reference
+
+You can now embed Scalar API Reference as a native web component using a shadow root, which keeps host page styles from leaking in. Import `@scalar/api-reference/component.js` to register `<scalar-api-reference>` and set its `configuration` property from JavaScript. This release also fixes sizing inside embeds so the reference no longer inherits a host page's root font size.
+
+- A new `<scalar-api-reference>` custom element registers via `@scalar/api-reference/component.js` and isolates its styles inside a shadow root, so frameworks like Bootstrap cannot accidentally restyle the reference.
+- The embedded reference shares its saved color mode with the host page and respects a reactive forced theme, including inside Ask AI settings.
+- Keyboard shortcuts (Ctrl/Cmd+K), focus management, and scroll locking all work correctly inside the embed, so the experience matches the full-page reference.
+- Switched from rem to px units throughout shared UI CSS so the reference keeps correct proportions when a host page sets a non-standard root font size.
+
+[Read full release notes](https://github.com/scalar/scalar/blob/main/packages/api-reference/CHANGELOG.md#1900)
+
 ## 1.89.0 (2026-12-18)
 
 ### Hide AI links, SDK install instructions in exports, and request card description improvements
