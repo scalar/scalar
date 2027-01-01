@@ -712,6 +712,35 @@ class TestAddScalarReference:
         assert '"theme": "kepler"' in response.text
         assert "<title>Docs</title>" in response.text
 
+    def test_openapi_url_follows_the_root_path(self):
+        """Behind a proxy prefix, the URL matches the one FastAPI uses for /docs"""
+        app = FastAPI()
+        add_scalar_reference(app)
+
+        response = TestClient(app, root_path="/api/v1").get("/api/v1/scalar")
+
+        assert '"url": "/api/v1/openapi.json"' in response.text
+
+    def test_mounted_app_loads_its_own_document(self):
+        """A mounted app does not show the document of the parent app"""
+        app = FastAPI()
+        sub_app = FastAPI()
+        add_scalar_reference(sub_app)
+        app.mount("/sub", sub_app)
+
+        response = TestClient(app).get("/sub/scalar")
+
+        assert '"url": "/sub/openapi.json"' in response.text
+
+    def test_custom_openapi_url_is_left_alone(self):
+        """A URL passed by the caller is not prefixed with the root path"""
+        app = FastAPI()
+        add_scalar_reference(app, openapi_url="https://example.com/openapi.json")
+
+        response = TestClient(app, root_path="/api/v1").get("/api/v1/scalar")
+
+        assert '"url": "https://example.com/openapi.json"' in response.text
+
     def test_route_is_hidden_from_schema_by_default(self):
         """The reference route does not clutter the OpenAPI schema"""
         app = FastAPI()

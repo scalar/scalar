@@ -6,6 +6,7 @@ from enum import Enum
 from html import escape as escape_html
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 from typing_extensions import Annotated, Doc, Literal
+from fastapi import Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -899,11 +900,17 @@ def add_scalar_reference(
     or a custom ``route="/docs/scalar"``.
     """
     # Fall back to the app's own values, but let callers override either one.
-    kwargs.setdefault("openapi_url", app.openapi_url)
+    use_app_openapi_url = "openapi_url" not in kwargs and app.openapi_url is not None
     kwargs.setdefault("title", app.title)
 
     @app.get(route, include_in_schema=include_in_schema)
-    async def scalar_html() -> HTMLResponse:
-        return get_scalar_api_reference(**kwargs)
+    async def scalar_html(request: Request) -> HTMLResponse:
+        if not use_app_openapi_url:
+            return get_scalar_api_reference(**kwargs)
+        # The root path is only known per request. FastAPI does the same for /docs.
+        root_path = request.scope.get("root_path", "").rstrip("/")
+        return get_scalar_api_reference(
+            **kwargs, openapi_url=f"{root_path}{app.openapi_url}"
+        )
 
     return app
