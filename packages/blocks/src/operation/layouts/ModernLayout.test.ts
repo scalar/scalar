@@ -799,6 +799,30 @@ describe('ModernLayout', () => {
     expect(actionNames(container)).toStrictEqual(['Auth Required', 'Copy as Markdown'])
   })
 
+  it.each(['get', 'head'] as const)(
+    'leaves the authentication to the card of a webhook declared under %s with a payload on the server',
+    async (method) => {
+      const container = document.createElement('div')
+      container.innerHTML = await renderToString(
+        createSSRApp({
+          render: () =>
+            h(ModernLayout, {
+              ...props,
+              document: openApiDocument,
+              id: 'widget-updated',
+              isWebhook: true,
+              method,
+              operation: operationWithExamples,
+              path: 'widget.updated',
+              requiredSecurity: bearerRequired,
+            }),
+        }),
+      )
+
+      expect(actionNames(container)).toStrictEqual(['Copy as Markdown'])
+    },
+  )
+
   it('moves the authentication to the row once the browser finds the request example empty', async () => {
     // The server expects a request example from the sample, and the card finds it has no code
     const createApp = (): App =>

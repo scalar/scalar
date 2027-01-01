@@ -560,6 +560,7 @@ const webhookHar = computed(() => {
       // Only required parameters are shown in code examples; optional parameters
       // are omitted unless explicitly enabled via `x-disabled: false`.
       defaultDisabledParameters: true,
+      isWebhook: true,
     })
   } catch (error) {
     console.error('[webhookHar]', error)

@@ -1,3 +1,4 @@
+import { canMethodHaveBody } from '@scalar/helpers/http/can-method-have-body'
 import type { MultipartNaming } from '@scalar/types/api-reference'
 import type { HarRequest } from '@scalar/types/snippetz'
 
@@ -63,6 +64,12 @@ export type OperationToHarProps = {
    * which only the app knows, so callers pass it in.
    */
   defaultHeaderOptions?: { isElectron: boolean; appVersion: string }
+  /**
+   * Whether the operation is a webhook, whose body is the payload the API sends to the reader.
+   * The payload is kept for every method, because it is not a request the reader's client sends.
+   * @default false
+   */
+  isWebhook?: boolean
 }
 
 /**
@@ -103,6 +110,7 @@ export const operationToHar = ({
   requestBodyCompositionSelection,
   defaultDisabledParameters = false,
   defaultHeaderOptions,
+  isWebhook = false,
 }: OperationToHarProps): HarRequest => {
   const defaultHeaders = includeDefaultHeaders
     ? getDefaultHeaders({
@@ -171,8 +179,9 @@ export const operationToHar = ({
 
   const body = getResolvedRef(operation.requestBody)
 
-  // Handle request body
-  if (body?.content) {
+  // A method that cannot carry a body sends none, so the sample must show neither it nor its Content-Type.
+  // This is the same decision Send and the default headers make. A webhook payload is not sent by a client, so it stays.
+  if ((isWebhook || canMethodHaveBody(method)) && body?.content) {
     const postData = processBody({
       requestBody: body,
       contentType,

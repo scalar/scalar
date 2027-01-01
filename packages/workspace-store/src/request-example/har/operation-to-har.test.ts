@@ -1,6 +1,6 @@
 import type { HttpMethod } from '@scalar/helpers/http/http-methods'
 import { snippetz } from '@scalar/snippetz'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type SecuritySchemeObjectSecret, buildRequest, requestFactory } from '@/request-example/builder'
 import { coerceValue } from '@/schemas/typebox-coerce'
@@ -1213,6 +1213,102 @@ describe('operationToHar', () => {
           },
         }),
       )
+    })
+  })
+
+  describe('request body by method', () => {
+    const jsonBody: OperationObject = {
+      requestBody: {
+        content: { 'application/json': { examples: { default: { value: { name: 'Ada' } } } } },
+      },
+    }
+    const emptyFormBody: OperationObject = {
+      requestBody: {
+        content: {
+          'application/x-www-form-urlencoded': {
+            schema: coerceValue(SchemaObjectSchema, { type: 'object', properties: {} }),
+          },
+        },
+      },
+    }
+    const getHeader = (headers: { name: string; value: string }[], name: string): string | undefined =>
+      headers.find((header) => header.name.toLowerCase() === name)?.value
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it.each(['get', 'GET', 'head', 'options'])('drops the body and its Content-Type for %s', (method) => {
+      for (const includeDefaultHeaders of [false, true]) {
+        const result = operationToHar({ operation: jsonBody, method, path: '/users', includeDefaultHeaders })
+
+        expect(result.postData).toBeUndefined()
+        expect(result.bodySize).toBe(-1)
+        expect(getHeader(result.headers, 'content-type')).toBeUndefined()
+      }
+    })
+
+    it('drops the empty form body that Stripe declares on its GET operations', () => {
+      const result = operationToHar({
+        operation: emptyFormBody,
+        method: 'get',
+        path: '/v1/customers/{customer}',
+        server: { url: 'https://api.stripe.com' },
+      })
+
+      expect(result.postData).toBeUndefined()
+      expect(getHeader(result.headers, 'content-type')).toBeUndefined()
+      expect(snippetz().print('js', 'fetch', result)).toBe(`fetch('https://api.stripe.com/v1/customers/{customer}')`)
+      expect(snippetz().print('shell', 'curl', result)).toBe(`curl 'https://api.stripe.com/v1/customers/{customer}'`)
+    })
+
+    it('keeps parameters and security when it drops the body of a GET', () => {
+      const result = operationToHar({
+        operation: {
+          ...jsonBody,
+          parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string', examples: ['ada'] } }],
+        },
+        method: 'get',
+        path: '/search',
+        securitySchemes: [{ type: 'apiKey', name: 'X-Key', in: 'header', 'x-scalar-secret-token': 'secret' }],
+      })
+
+      expect(result.postData).toBeUndefined()
+      expect(result.queryString).toStrictEqual([{ name: 'q', value: 'ada' }])
+      expect(getHeader(result.headers, 'x-key')).toBe('secret')
+    })
+
+    it.each(['post', 'put', 'patch', 'delete', 'query', 'PROPFIND'])(
+      'keeps the body and Content-Type for %s',
+      (method) => {
+        const result = operationToHar({ operation: jsonBody, method, path: '/users' })
+
+        expect(result.postData?.text).toBe('{"name":"Ada"}')
+        expect(getHeader(result.headers, 'content-type')).toBe('application/json')
+      },
+    )
+
+    it.each(['get', 'head'])('keeps the body for %s in Electron, the same way Send does', (method) => {
+      vi.stubGlobal('window', { electron: {} })
+
+      const result = operationToHar({ operation: jsonBody, method, path: '/users', includeDefaultHeaders: true })
+
+      expect(result.postData?.text).toBe('{"name":"Ada"}')
+      expect(getHeader(result.headers, 'content-type')).toBe('application/json')
+    })
+
+    it.each(['get', 'head', 'options'])('keeps the payload of a webhook declared under %s', (method) => {
+      const result = operationToHar({ operation: jsonBody, method, path: '/events', isWebhook: true })
+
+      expect(result.postData?.text).toBe('{"name":"Ada"}')
+    })
+
+    it('leaves the operation unchanged', () => {
+      const before = structuredClone(jsonBody)
+
+      operationToHar({ operation: jsonBody, method: 'get', path: '/users' })
+
+      expect(jsonBody).toStrictEqual(before)
     })
   })
 

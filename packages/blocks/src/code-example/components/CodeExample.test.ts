@@ -168,6 +168,17 @@ describe('RequestExample', () => {
     eventBus: mockEventBus,
   }
 
+  it.each(['get', 'head', 'options'] as const)('leaves the request body out of the sample for %s', (method) => {
+    const wrapper = mount(RequestExample, {
+      props: { ...defaultProps, method, selectedContentType: 'application/json', selectedExample: 'example1' },
+    })
+
+    const sample = wrapper.getComponent({ name: 'ScalarCodeBlock' }).props('content')
+    expect(sample).toContain('https://api.example.com/api/test')
+    expect(sample).not.toContain('"test": "data"')
+    expect(sample).not.toContain('Content-Type')
+  })
+
   it('shows the description of the selected request body example', () => {
     const wrapper = mount(RequestExample, {
       props: {
@@ -1103,6 +1114,7 @@ describe('RequestExample', () => {
       const wrapper = mount(RequestExample, {
         props: {
           ...defaultProps,
+          method: 'post',
           operation: {
             summary: 'Referenced operation',
             requestBody: {
@@ -2378,7 +2390,7 @@ describe('RequestExample', () => {
     it('shows the example chosen in the header picker, and tells the footer slot which one it is', async () => {
       const wrapper = mount(RequestExample, {
         attachTo: document.body,
-        props: titledProps,
+        props: { ...titledProps, method: 'post' },
         slots: { footer: '<template #footer="{ exampleName }"><output>{{ exampleName }}</output></template>' },
       })
       const sample = wrapper.getComponent({ name: 'ScalarCodeBlock' })
