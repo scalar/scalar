@@ -7,31 +7,14 @@ import { accumulateRepeatedValue, normalizeMethod, reduceQueryParams } from '@/l
 
 export const LENGTH_CONSIDERED_AS_SHORT = 40
 
-// Function to convert JavaScript boolean and null values to Python equivalents
-function convertToPythonSyntax(str: string): string {
-  const replacements = [
-    ['true', 'True'],
-    ['false', 'False'],
-    ['null', 'None'],
-  ]
+const PYTHON_LITERALS: Record<string, string> = { true: 'True', false: 'False', null: 'None' }
 
-  let result = str
-  for (const [jsonVal, pythonVal] of replacements) {
-    const patterns = [`(: )${jsonVal}(?=,|\\n)`, `^( +)${jsonVal}(?=,|\\n)`]
-
-    for (const pattern of patterns) {
-      result = result.replace(new RegExp(pattern, 'gm'), `$1${pythonVal}`)
-    }
-  }
-
-  return result
+/** Convert JSON literals to Python. Strings are matched first, so their content is never changed. */
+function convertToPythonSyntax(json: string): string {
+  return json.replace(/"(?:\\.|[^"\\])*"|true|false|null/g, (token) => PYTHON_LITERALS[token] ?? token)
 }
 
 export function formatPythonValue(value: unknown, indentation = 4): string {
-  if (typeof value === 'boolean') {
-    return value ? 'True' : 'False'
-  }
-
   return convertToPythonSyntax(
     JSON.stringify(value, null, 2)
       .split('\n')

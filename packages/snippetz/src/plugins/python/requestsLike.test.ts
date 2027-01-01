@@ -10,6 +10,7 @@ describe('formatPythonValue', () => {
   it.each([
     [true, 'True'],
     [false, 'False'],
+    [null, 'None'],
   ])('formats the root JSON literal %s', (value, expected) => {
     expect(formatPythonValue(value)).toBe(expected)
   })
@@ -17,6 +18,16 @@ describe('formatPythonValue', () => {
   it.each(['true', 'false', 'null'])('keeps the string %s quoted', (value) => {
     expect(formatPythonValue(value)).toBe(JSON.stringify(value))
   })
+
+  it.each(['Set enabled: true, retries: null, then go', '{"active": true, "limit": null, "beta": false, "id": 1}'])(
+    'keeps literals inside the string %s',
+    (value) => {
+      expect(formatPythonValue(value)).toBe(JSON.stringify(value))
+      expect(formatPythonValue({ value, active: true })).toBe(
+        `{\n      "value": ${JSON.stringify(value)},\n      "active": True\n    }`,
+      )
+    },
+  )
 })
 
 describe.each([pythonRequests, pythonHttpxSync, pythonHttpxAsync, pythonAiohttp])(
