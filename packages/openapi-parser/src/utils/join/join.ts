@@ -1,3 +1,7 @@
+import { isHttpMethod } from '@scalar/helpers/http/is-http-method'
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
+import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
+import { getValueAtPath } from '@scalar/helpers/object/get-value-at-path'
 import { isObject } from '@scalar/helpers/object/is-object'
 import { isPollutionKey } from '@scalar/helpers/object/prevent-pollution'
 import { bundle } from '@scalar/json-magic/bundle'
@@ -24,11 +28,91 @@ const withDefault = <T, K>(value: T, defaultValue: K): T | K => {
 }
 
 /**
+ * Prefixes the security scheme names used by security requirements, in-place.
+ *
+ * Security requirements refer to security schemes by name instead of by $ref, so rewriting references does
+ * not cover them. Only the document and its operations are visited, because examples can contain a
+ * `security` key too.
+ */
+const prefixSecurityRequirements = (document: UnknownObject, prefix: string): void => {
+  const schemes = isObject(document.components) ? document.components.securitySchemes : undefined
+
+  if (!isObject(schemes)) {
+    return
+  }
+
+  const visited = new WeakSet<object>()
+
+  const visit = (value: unknown, callback: (node: UnknownObject) => void): void => {
+    if (!isObject(value) || visited.has(value)) {
+      return
+    }
+    visited.add(value)
+
+    // Bundled documents keep path items and operations of other files behind local references.
+    if (typeof value.$ref === 'string' && value.$ref.startsWith('#/')) {
+      const segments = parseDecodedJsonPointer(decodeUriFragment(value.$ref.slice(1))) ?? []
+      visit(getValueAtPath(document, segments), callback)
+    }
+    callback(value)
+  }
+
+  const visitEntries = (value: unknown, visitEntry: (entry: unknown) => void): void =>
+    visit(value, (entries) => Object.values(entries).forEach(visitEntry))
+
+  const prefixSecurity = (node: UnknownObject): void => {
+    if (!Array.isArray(node.security)) {
+      return
+    }
+
+    // Create new objects, YAML aliases can share the same requirements between operations.
+    node.security = node.security.map((requirement: unknown) =>
+      isObject(requirement)
+        ? Object.fromEntries(
+            Object.entries(requirement).map(([name, scopes]) => [
+              Object.hasOwn(schemes, name) ? `${prefix}${name}` : name,
+              scopes,
+            ]),
+          )
+        : requirement,
+    )
+  }
+
+  const visitOperation = (value: unknown): void =>
+    visit(value, (operation) => {
+      prefixSecurity(operation)
+      visitEntries(operation.callbacks, visitCallback)
+    })
+
+  const visitPathItem = (value: unknown): void =>
+    visit(value, (pathItem) => {
+      for (const [key, operation] of Object.entries(pathItem)) {
+        if (isHttpMethod(key)) {
+          visitOperation(operation)
+        }
+      }
+      visitEntries(pathItem.additionalOperations, visitOperation)
+    })
+
+  const visitCallback = (value: unknown): void => visitEntries(value, visitPathItem)
+
+  prefixSecurity(document)
+  visitEntries(document.paths, visitPathItem)
+  visitEntries(document.webhooks, visitPathItem)
+
+  if (isObject(document.components)) {
+    visitEntries(document.components.pathItems, visitPathItem)
+    visitEntries(document.components.callbacks, visitCallback)
+  }
+}
+
+/**
  * Prefixes component names and their references in multiple OpenAPI documents.
  *
  * This function mutates each input document in-place by:
  *   1. Prefixing all component names (e.g., schema names) with the corresponding prefix.
  *   2. Updating all $ref values that point to components to use the prefixed names.
+ *   3. Updating all security requirements to use the prefixed security scheme names.
  *
  * This is useful when merging multiple OpenAPI documents to avoid component name collisions.
  *
@@ -37,6 +121,9 @@ const withDefault = <T, K>(value: T, defaultValue: K): T | K => {
  */
 const prefixComponents = async (inputs: OpenApiDocumentV3_1[], prefixes: string[]): Promise<void> => {
   for (const index of inputs.keys()) {
+    // Needs the original security scheme names, so it has to run before the components are renamed.
+    prefixSecurityRequirements(inputs[index], prefixes[index] ?? '')
+
     await bundle(inputs[index], {
       treeShake: false,
       urlMap: false,

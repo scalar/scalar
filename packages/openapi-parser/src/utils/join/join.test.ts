@@ -852,6 +852,169 @@ describe('join', () => {
     })
   })
 
+  it('prefixes security requirements together with the security schemes', async () => {
+    const createDocument = (path: string, header: string) => ({
+      security: [{ apiKey: [] }],
+      paths: {
+        [path]: {
+          get: { security: [{ apiKey: [], oauth: ['read', 'write'] }, {}] },
+          post: { security: [] },
+        },
+      },
+      components: {
+        securitySchemes: {
+          apiKey: { type: 'apiKey', in: 'header', name: header },
+          oauth: { type: 'oauth2', flows: {} },
+        },
+      },
+    })
+
+    const result = await join([createDocument('/users', 'X-Users-Key'), createDocument('/invoices', 'X-Billing-Key')], {
+      prefixComponents: ['users-', 'billing-'],
+    })
+
+    expect(result).toEqual({
+      ok: true,
+      document: {
+        info: {},
+        security: [{ 'users-apiKey': [] }],
+        paths: {
+          '/users': {
+            get: { security: [{ 'users-apiKey': [], 'users-oauth': ['read', 'write'] }, {}] },
+            post: { security: [] },
+          },
+          '/invoices': {
+            get: { security: [{ 'billing-apiKey': [], 'billing-oauth': ['read', 'write'] }, {}] },
+            post: { security: [] },
+          },
+        },
+        components: {
+          securitySchemes: {
+            'users-apiKey': { type: 'apiKey', in: 'header', name: 'X-Users-Key' },
+            'users-oauth': { type: 'oauth2', flows: {} },
+            'billing-apiKey': { type: 'apiKey', in: 'header', name: 'X-Billing-Key' },
+            'billing-oauth': { type: 'oauth2', flows: {} },
+          },
+        },
+      },
+    })
+  })
+
+  it('prefixes security requirements of webhooks, callbacks, path item components and additional operations', async () => {
+    const createDocument = (prefix = '') => {
+      const createOperation = () => ({ security: [{ [`${prefix}apiKey`]: [] }] })
+
+      return {
+        openapi: '3.2.0',
+        paths: {
+          '/jobs': {
+            post: {
+              ...createOperation(),
+              callbacks: { done: { '{$request.body#/url}': { post: createOperation() } } },
+            },
+            additionalOperations: { PURGE: createOperation() },
+          },
+        },
+        webhooks: { finished: { post: createOperation() } },
+        components: {
+          securitySchemes: { [`${prefix}apiKey`]: { type: 'http', scheme: 'bearer' } },
+          pathItems: { [`${prefix}Shared`]: { get: createOperation() } },
+          callbacks: { [`${prefix}Done`]: { '{$request.body#/url}': { put: createOperation() } } },
+        },
+      }
+    }
+
+    const result = await join([createDocument()], { prefixComponents: ['jobs-'] })
+
+    expect(result).toEqual({ ok: true, document: { ...createDocument('jobs-'), info: {} } })
+  })
+
+  it('prefixes security requirements of path items and operations behind local references', async () => {
+    // Bundling a split description moves its files to x-ext.
+    const createDocument = (name: string) => ({
+      paths: {
+        '/users': { $ref: '#/x-ext/path-item' },
+        '/teams': { get: { $ref: '#/x-ext/operation' } },
+        '/malformed': { $ref: '#/x-ext/%' },
+        '/circular': { $ref: '#/paths/~1circular' },
+      },
+      components: { securitySchemes: { [name]: { type: 'http', scheme: 'bearer' } } },
+      'x-ext': {
+        'path-item': { get: { security: [{ [name]: [] }] } },
+        operation: { security: [{ [name]: [] }] },
+      },
+    })
+
+    const result = await join([createDocument('apiKey')], { prefixComponents: ['users-'] })
+
+    expect(result).toEqual({ ok: true, document: { ...createDocument('users-apiKey'), info: {} } })
+  })
+
+  it('only prefixes security requirements that name a security scheme of the same document', async () => {
+    const example = { paths: { '/users': { get: { security: [{ apiKey: [] }] } } } }
+    const documents = [
+      {
+        paths: {
+          '/users': {
+            get: {
+              security: [{ apiKey: [], shared: [] }],
+              requestBody: { content: { 'application/json': { example } } },
+            },
+          },
+        },
+        components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer' } } },
+      },
+    ]
+
+    const result = await join(documents, { prefixComponents: ['users-'] })
+
+    expect(result).toMatchObject({
+      document: {
+        paths: {
+          '/users': {
+            get: {
+              security: [{ 'users-apiKey': [], shared: [] }],
+              requestBody: { content: { 'application/json': { example: structuredClone(example) } } },
+            },
+          },
+        },
+      },
+    })
+  })
+
+  it('keeps security requirements of documents without a prefix', async () => {
+    const document = {
+      paths: { '/users': { get: { security: [{ apiKey: [] }] } } },
+      components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer' } } },
+    }
+
+    const result = await join([structuredClone(document)], { prefixComponents: [] })
+
+    expect(result).toEqual({ ok: true, document: { ...document, info: {} } })
+  })
+
+  it('prefixes security requirements once when operations share them', async () => {
+    // YAML aliases parse to the same object instance.
+    const security = [{ apiKey: [] }]
+    const shared = { get: { security } }
+
+    const result = await join(
+      [
+        {
+          security,
+          paths: { '/a': shared, '/b': shared, '/c': { get: { security } } },
+          components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer' } } },
+        },
+      ],
+      { prefixComponents: ['users-'] },
+    )
+
+    const prefixed = { security: [{ 'users-apiKey': [] }] }
+    expect(result).toMatchObject({
+      document: { ...prefixed, paths: { '/a': { get: prefixed }, '/b': { get: prefixed }, '/c': { get: prefixed } } },
+    })
+  })
+
   it('should handle components with undefined or null values', async () => {
     const result = await join([
       {
