@@ -4,7 +4,7 @@ import type { Auth, Item, ItemGroup } from '@/types'
 
 import { processAuth, resolveAuth } from './auth'
 import { parseMediaType, pickAcceptMediaType, readHeader } from './header-utils'
-import { parseMdTable } from './markdown'
+import { isParameterTableHeader, isTableDelimiter, parseMdTable } from './markdown'
 import { extractParameters, getParameterKey } from './parameters'
 import { processPostResponseScripts } from './post-response-scripts'
 import { processPreRequestScripts } from './pre-request-scripts'
@@ -375,13 +375,26 @@ function parseParametersFromDescription(description: string): {
 } {
   const lines = description.split('\n')
   let inTable = false
-  const tableLines: string[] = []
+  // Stays set across empty lines, because the rows after them still belong to the parameter table.
+  let parameterTable: string[] | undefined
+  const parameterTables: string[][] = []
   const descriptionLines: string[] = []
 
-  for (const line of lines) {
-    // Detect the start of the table
-    if (line.trim().startsWith('|')) {
-      // Remove any preceding headers or empty lines before the table
+  lines.forEach((line, index) => {
+    const startsTable = !inTable && line.trim().startsWith('|')
+    // Within a table, rows may omit the leading pipe and the alignment line may only have dashes
+    inTable = startsTable || (inTable && (line.includes('|') || /^-+$/.test(line.trim())))
+
+    if (startsTable && isParameterTableHeader(line)) {
+      parameterTable = []
+      parameterTables.push(parameterTable)
+    } else if ((startsTable && isTableDelimiter(lines[index + 1])) || (!inTable && line.trim() !== '')) {
+      // Text and other tables, such as a list of error codes, are part of the description
+      parameterTable = undefined
+    }
+
+    if (startsTable && parameterTable) {
+      // Remove any preceding headers or empty lines before the parameter table
       while (
         descriptionLines.length > 0 &&
         (descriptionLines[descriptionLines.length - 1]?.trim() === '' ||
@@ -389,24 +402,14 @@ function parseParametersFromDescription(description: string): {
       ) {
         descriptionLines.pop()
       }
-
-      // Start collecting table lines
-      inTable = true
     }
 
-    if (inTable) {
-      tableLines.push(line)
-      // Detect the end of the table (any line that doesn't start with '|', excluding the alignment line)
-      if (!line.trim().startsWith('|') && !line.trim().match(/^-+$/)) {
-        inTable = false
-      }
-    } else {
-      descriptionLines.push(line)
-    }
-  }
+    const target = inTable && parameterTable ? parameterTable : descriptionLines
+    target.push(line)
+  })
 
-  const tableMarkdown = tableLines.join('\n')
-  const parametersFromTable = parseMdTable(tableMarkdown)
+  const parametersFromTable = parameterTables
+    .flatMap((table) => parseMdTable(table.join('\n')))
     .map((paramData) => {
       const row: ParameterRow = paramData
       if (row.object !== 'query' && row.object !== 'header' && row.object !== 'path') {

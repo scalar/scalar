@@ -406,6 +406,69 @@ describe('path-items', () => {
     expect(result.paths['/users']?.get?.description).not.toContain('|')
   })
 
+  it('keeps a table that does not describe parameters in the description', () => {
+    const description = `Get a list of users
+
+## Errors
+
+| Code | Meaning |
+| ---- | ------- |
+| 401  | Missing token |
+
+See the changelog for details.`
+
+    const result = processItem({
+      name: 'Get Users',
+      request: { method: 'GET', url: { raw: 'https://api.example.com/users' }, description },
+    })
+
+    expect(result.paths['/users']?.get?.description).toBe(description)
+    expect(result.paths['/users']?.get?.parameters).toStrictEqual([])
+  })
+
+  it.each([
+    { order: 'before', sections: ['errors', 'parameters'] },
+    { order: 'after', sections: ['parameters', 'errors'] },
+  ] as const)('extracts parameters with another table $order the parameter table', ({ sections }) => {
+    const tables = {
+      errors: '## Errors\n\n| Code | Meaning |\n| ---- | ------- |\n| 401  | Missing token |',
+      parameters:
+        '## Parameters\n\n| object | name | description |\n| --- | --- | --- |\n| query | page | Page number |',
+    }
+
+    const result = processItem({
+      name: 'Get Users',
+      request: {
+        method: 'GET',
+        url: { raw: 'https://api.example.com/users' },
+        description: ['Get a list of users', ...sections.map((section) => tables[section])].join('\n\n'),
+      },
+    })
+
+    expect(result.paths['/users']?.get?.parameters).toStrictEqual([
+      { name: 'page', in: 'query', description: 'Page number', required: false, schema: { type: 'string' } },
+    ])
+    expect(result.paths['/users']?.get?.description).toBe(`Get a list of users\n\n${tables.errors}`)
+  })
+
+  it('reads parameter rows that follow an empty line', () => {
+    const result = processItem({
+      name: 'Get Users',
+      request: {
+        method: 'GET',
+        url: { raw: 'https://api.example.com/users' },
+        description: `| object | name |
+| --- | --- |
+| query | page |
+
+| query | limit |`,
+      },
+    })
+
+    expect(result.paths['/users']?.get?.description).toBe('')
+    expect(result.paths['/users']?.get?.parameters?.map(({ name }) => name)).toStrictEqual(['page', 'limit'])
+  })
+
   it('defaults parameter type to string when type is missing from markdown table', () => {
     const item: Item = {
       name: 'Get Users',
