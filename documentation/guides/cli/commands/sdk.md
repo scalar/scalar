@@ -11,8 +11,8 @@ Manage Scalar SDKs.
 | [`scalar sdk create`](#create) | Create an SDK in the namespace of its source API |
 | [`scalar sdk update`](#update) | Update SDK metadata |
 | [`scalar sdk delete`](#delete) | Delete an SDK |
-| [`scalar sdk build`](#build) | Start an SDK build and optionally wait for the ZIP |
-| [`scalar sdk download`](#download) | Download a generated SDK or CLI build as a ZIP |
+| [`scalar sdk build`](#build) | Start an SDK build and optionally wait for the ZIP or its extracted files |
+| [`scalar sdk download`](#download) | Download a generated SDK or CLI build as a ZIP, or extract it into a new directory |
 
 ## list
 
@@ -104,7 +104,7 @@ scalar sdk delete [options]
 
 ## build
 
-Start an SDK build and optionally wait for the ZIP.
+Start an SDK build and optionally wait for the ZIP or its extracted files.
 
 ```bash
 scalar sdk build [options]
@@ -118,6 +118,7 @@ scalar sdk build [options]
 | `--wait` | Wait for SDK generation to finish. |
 | `--timeout <seconds>` | Timeout for --wait in seconds (default: 600). |
 | `-o, --output <path>` | ZIP file to create for a single target with --wait (never overwrites). |
+| `-x, --extract <directory>` | Directory to create and extract a single target into with --wait, instead of --output (never overwrites). |
 | `-s, --slug <slug>` | SDK slug. |
 | `-n, --namespace <namespace>` | Team namespace. |
 | `--version <version>` | API description version to build (defaults to its latest version). |
@@ -129,7 +130,7 @@ scalar sdk build [options]
 
 ## download
 
-Download a generated SDK or CLI build as a ZIP.
+Download a generated SDK or CLI build as a ZIP, or extract it into a new directory.
 
 ```bash
 scalar sdk download [options]
@@ -143,6 +144,7 @@ scalar sdk download [options]
 | `-n, --namespace <namespace>` | Team namespace. |
 | `-l, --language <language>` | **Required.** Target language. One of `typescript`, `python`, `cli`, `csharp`, `java`, `ruby`, `php`, `go`, `rust`, `kotlin`, `swift`, `cpp`, `dart`. |
 | `--build <id>` | **Required.** Exact build UID from scalar sdk get --json. |
-| `-o, --output <path>` | **Required.** ZIP file to create (parent directory must exist; never overwrites). |
+| `-o, --output <path>` | ZIP file to create (parent directory must exist; never overwrites). |
+| `-x, --extract <directory>` | Directory to create and extract the files into, instead of --output (parent directory must exist; never overwrites). |
 | `--json` | Output download provenance as JSON. |
 | `--no-input` | Disable prompts and browser launches. |
