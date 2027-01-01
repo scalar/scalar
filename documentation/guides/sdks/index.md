@@ -851,7 +851,7 @@ export const withBackoff = async <T>(fn: () => Promise<T>) => {
 // scalar-sdk-generator:custom-code retry-helper:end
 ```
 
-Conflicts happen only when a regenerated file changes the same lines you edited. When that happens, the build surfaces the conflict as a pull request you resolve on GitHub like any other merge conflict. The whole flow runs on managed branches you can inspect yourself: `scalar-generated` holds pristine output, `scalar-next` holds output merged with your commits, and `scalar-merge-conflict` carries anything that needs a human. Read more in [custom code](custom-code.md).
+Conflicts happen only when a regenerated file changes the same lines you edited. When that happens, the build surfaces the conflict as a pull request you resolve on GitHub like any other merge conflict. The whole flow runs on managed branches you can inspect yourself: `scalar-generated` holds pristine output, `scalar-next` holds output merged with your commits, and `scalar-merge-conflict` carries anything that needs a human. Read more in [custom code](custom-code/overview.md).
 
 ## Built for coding agents
 

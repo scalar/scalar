@@ -201,6 +201,7 @@ On Windows, the standalone CLI keeps the skill in `%LOCALAPPDATA%\Scalar\current
 | [`scalar schema`](commands/schema.md)             | Publish and manage shared schemas.                                  |
 | [`scalar sdk`](commands/sdk.md)                   | Create, build, and inspect SDKs.                                    |
 | [`scalar access-group`](commands/access-group.md) | Control who can read private docs.                                  |
+| [`scalar mcp`](commands/mcp.md)                   | Manage Scalar-hosted MCP servers.                                   |
 
 The [command reference](commands.md) lists every command and option.
 

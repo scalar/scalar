@@ -25,7 +25,7 @@ Enable at least one reader sign-in method in your team's external-access setting
 
 ## Login portals
 
-A [login portal](../../login-portals.md) customizes the reader sign-in page with your company name, logo, theme, copy, and policy links. Select the portal in the environment's authorization settings.
+A login portal customizes the reader sign-in page with your company name, logo, theme, copy, and policy links. Select the portal in the environment's authorization settings.
 
 The portal changes the sign-in page's appearance. Access groups still decide who is admitted, and your team's enabled reader methods determine how they sign in.
 

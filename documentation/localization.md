@@ -138,9 +138,9 @@ that subtree.
 
 `ApiClientTranslations`, exported from `@scalar/types/api-reference`, lists the available keys.
 The English dictionary is in
-[`packages/api-client/src/v2/features/localization/translations.ts`](../packages/api-client/src/v2/features/localization/translations.ts).
+[`packages/api-client/src/v2/features/localization/translations.ts`](https://github.com/scalar/scalar/blob/main/packages/api-client/src/v2/features/localization/translations.ts).
 The other built-in dictionaries are in
-[`packages/api-client/src/v2/features/localization/locales`](../packages/api-client/src/v2/features/localization/locales).
+[`packages/api-client/src/v2/features/localization/locales`](https://github.com/scalar/scalar/tree/main/packages/api-client/src/v2/features/localization/locales).
 Preserve placeholders such as `{method}`, `{url}`, and `{name}` in translated messages. Translation
 values render as text. Request URLs, HTTP methods, MIME types, credentials, and content from your API
 description remain unchanged.

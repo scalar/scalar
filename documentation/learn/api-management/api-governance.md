@@ -247,7 +247,7 @@ We ran the validate, lint, and oasdiff steps locally with the files on this page
 
 ## AsyncAPI and event-driven APIs
 
-Governance that stops at HTTP misses the webhooks, Kafka topics, and WebSocket channels that are also contracts. `scalar document lint` detects an AsyncAPI document and runs Spectral's `spectral:asyncapi` ruleset instead of `spectral:oas`, and `scalar registry publish` accepts AsyncAPI documents with the same command. `scalar document validate` is OpenAPI-only today, so the validate step above should be skipped or replaced for AsyncAPI files. The [AsyncAPI guide](/asyncapi) covers rendering and publishing event-driven APIs.
+Governance that stops at HTTP misses the webhooks, Kafka topics, and WebSocket channels that are also contracts. `scalar document lint` detects an AsyncAPI document and runs Spectral's `spectral:asyncapi` ruleset instead of `spectral:oas`, and `scalar registry publish` accepts AsyncAPI documents with the same command. `scalar document validate` is OpenAPI-only today, so the validate step above should be skipped or replaced for AsyncAPI files. The [AsyncAPI guide](/products/api-references/asyncapi) covers rendering and publishing event-driven APIs.
 
 ## Where governance ends and the gateway begins
 
