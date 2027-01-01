@@ -191,7 +191,7 @@ export function upgradeFromThreeToThreeOne(originalContent: UnknownObject) {
   let content = originalContent
 
   // Version check - early return if not 3.0.x
-  if (content === null || typeof content.openapi !== 'string' || !content.openapi.startsWith('3.0')) {
+  if (!isObject(content) || typeof content.openapi !== 'string' || !content.openapi.startsWith('3.0')) {
     return content
   }
 
