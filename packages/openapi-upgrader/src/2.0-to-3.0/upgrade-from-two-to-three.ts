@@ -1,4 +1,3 @@
-import { HTTP_METHODS } from '@scalar/helpers/http/http-methods'
 import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment'
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseDecodedJsonPointer } from '@scalar/helpers/json/parse-decoded-json-pointer'
@@ -358,6 +357,7 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
 
   // Relocation creates a new paths tree. Keep authored references for alias resolution.
   const sourcePaths = document.paths
+  const sourceWebhooks = document['x-webhooks']
   let sharedResponses: UnknownObject | undefined
   const migratedResponses: Record<string, OpenAPIV3.ResponseObject | OpenAPIV3.ReferenceObject> = {}
 
@@ -411,6 +411,96 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
     section: 'components/responses',
   })
 
+  /** Convert the parameters, request bodies and responses of a Path Item in place. */
+  const migratePathItem = (pathItem: UnknownObject, sourcePathItem: unknown): void => {
+    // Path parameters apply to every operation, regardless of their position in the document.
+    const pathParameters = (Array.isArray(pathItem.parameters) ? structuredClone(pathItem.parameters) : []).map(
+      (original: SwaggerParameter) => ({
+        original,
+        resolved: resolveBodyParameter(original, sharedBodyParameters),
+      }),
+    )
+    const inheritedBodyParameters = pathParameters.filter(({ resolved }) => isRequestBodyParameter(resolved))
+
+    if (Array.isArray(pathItem.parameters)) {
+      const parameters = pathParameters
+        .filter(({ resolved }) => !isRequestBodyParameter(resolved))
+        .map(({ original }) => transformParameterObject(original))
+      if (parameters.length === 0) {
+        delete pathItem.parameters
+      } else {
+        pathItem.parameters = parameters
+      }
+    }
+
+    for (const methodOrParameters in pathItem) {
+      if (methodOrParameters !== 'parameters' && Object.hasOwn(pathItem, methodOrParameters)) {
+        if (!isObjectLike(pathItem[methodOrParameters]) || methodOrParameters.startsWith('x-')) {
+          continue
+        }
+
+        const operationItem = (pathItem as any)[methodOrParameters]
+
+        const operationParameters: SwaggerParameter[] = Array.isArray(operationItem.parameters)
+          ? operationItem.parameters
+          : []
+        const operationBodies = operationParameters
+          .map((parameter) => resolveBodyParameter(parameter, sharedBodyParameters))
+          .filter(isRequestBodyParameter)
+        const inheritedParameters = inheritedBodyParameters
+          .filter(
+            ({ resolved: inherited }) =>
+              !operationBodies.some(
+                (override) =>
+                  // A body replaces the entire payload; form fields still combine by name.
+                  override.in === 'body' || inherited.in === 'body' || inherited.name === override.name,
+              ),
+          )
+          .map(({ original }) => original)
+
+        if (operationParameters.length || inheritedParameters.length) {
+          const migrationResult = migrateParameters(
+            [...structuredClone(inheritedParameters), ...operationParameters],
+            resolveDeclaredMediaTypes(operationItem.consumes, globalConsumes),
+            sharedBodyParameters,
+            globalConsumes,
+          )
+
+          operationItem.parameters = migrationResult.parameters
+
+          if (migrationResult.requestBody) {
+            operationItem.requestBody = migrationResult.requestBody
+          }
+        }
+
+        delete operationItem.consumes
+
+        migrateOperationSchemes(operationItem, serverLocation)
+
+        // Responses
+        if (operationItem.responses) {
+          const produces = resolveDeclaredMediaTypes(operationItem.produces, globalProduces)
+          const sourceOperation = own(sourcePathItem, methodOrParameters)
+          const sourceResponses = own(sourceOperation, 'responses')
+          for (const status in operationItem.responses) {
+            if (Object.hasOwn(operationItem.responses, status) && !status.startsWith('x-')) {
+              const response = operationItem.responses[status]
+              const shared = sharedResponseResolver?.resolve(own(sourceResponses, status), produces)
+              operationItem.responses[status] = transformResponseObject(shared?.reference ?? response, produces)
+            }
+          }
+        }
+
+        delete operationItem.produces
+
+        // Delete empty parameters
+        if (operationItem.parameters?.length === 0) {
+          delete operationItem.parameters
+        }
+      }
+    }
+  }
+
   // Paths
   if (typeof document.paths === 'object') {
     for (const path in document.paths) {
@@ -421,107 +511,16 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
           continue
         }
 
-        // Path parameters apply to every operation, regardless of their position in the document.
-        const pathParameters = (Array.isArray(pathItem.parameters) ? structuredClone(pathItem.parameters) : []).map(
-          (original: SwaggerParameter) => ({
-            original,
-            resolved: resolveBodyParameter(original, sharedBodyParameters),
-          }),
-        )
-        const inheritedBodyParameters = pathParameters.filter(({ resolved }) => isRequestBodyParameter(resolved))
-
-        if (Array.isArray(pathItem.parameters)) {
-          const parameters = pathParameters
-            .filter(({ resolved }) => !isRequestBodyParameter(resolved))
-            .map(({ original }) => transformParameterObject(original))
-          if (parameters.length === 0) {
-            delete pathItem.parameters
-          } else {
-            pathItem.parameters = parameters
-          }
-        }
-
-        for (const methodOrParameters in pathItem) {
-          if (methodOrParameters !== 'parameters' && Object.hasOwn(pathItem, methodOrParameters)) {
-            if (!isObjectLike(pathItem[methodOrParameters]) || methodOrParameters.startsWith('x-')) {
-              continue
-            }
-
-            const operationItem = (pathItem as any)[methodOrParameters]
-
-            const operationParameters: SwaggerParameter[] = Array.isArray(operationItem.parameters)
-              ? operationItem.parameters
-              : []
-            const operationBodies = operationParameters
-              .map((parameter) => resolveBodyParameter(parameter, sharedBodyParameters))
-              .filter(isRequestBodyParameter)
-            const inheritedParameters = inheritedBodyParameters
-              .filter(
-                ({ resolved: inherited }) =>
-                  !operationBodies.some(
-                    (override) =>
-                      // A body replaces the entire payload; form fields still combine by name.
-                      override.in === 'body' || inherited.in === 'body' || inherited.name === override.name,
-                  ),
-              )
-              .map(({ original }) => original)
-
-            if (operationParameters.length || inheritedParameters.length) {
-              const migrationResult = migrateParameters(
-                [...structuredClone(inheritedParameters), ...operationParameters],
-                resolveDeclaredMediaTypes(operationItem.consumes, globalConsumes),
-                sharedBodyParameters,
-                globalConsumes,
-              )
-
-              operationItem.parameters = migrationResult.parameters
-
-              if (migrationResult.requestBody) {
-                operationItem.requestBody = migrationResult.requestBody
-              }
-            }
-
-            delete operationItem.consumes
-
-            migrateOperationSchemes(operationItem, serverLocation)
-
-            // Responses
-            if (operationItem.responses) {
-              const produces = resolveDeclaredMediaTypes(operationItem.produces, globalProduces)
-              const sourceOperation = own(own(sourcePaths, path), methodOrParameters)
-              const sourceResponses = own(sourceOperation, 'responses')
-              for (const status in operationItem.responses) {
-                if (Object.hasOwn(operationItem.responses, status) && !status.startsWith('x-')) {
-                  const response = operationItem.responses[status]
-                  const shared = sharedResponseResolver?.resolve(own(sourceResponses, status), produces)
-                  operationItem.responses[status] = transformResponseObject(shared?.reference ?? response, produces)
-                }
-              }
-            }
-
-            delete operationItem.produces
-
-            // Delete empty parameters
-            if (operationItem.parameters?.length === 0) {
-              delete operationItem.parameters
-            }
-          }
-        }
+        migratePathItem(pathItem, own(sourcePaths, path))
       }
     }
   }
 
   // The 3.1 converter promotes these Path Items after the 2.0 server settings are gone.
   if (isObject(document['x-webhooks'])) {
-    for (const pathItem of Object.values(document['x-webhooks'])) {
-      if (!isObject(pathItem)) {
-        continue
-      }
-      for (const method of HTTP_METHODS) {
-        const operation = getOwnEntry(pathItem, method)
-        if (isObject(operation)) {
-          migrateOperationSchemes(operation, serverLocation)
-        }
+    for (const [name, pathItem] of Object.entries(document['x-webhooks'])) {
+      if (isObject(pathItem)) {
+        migratePathItem(pathItem, own(sourceWebhooks, name))
       }
     }
   }
