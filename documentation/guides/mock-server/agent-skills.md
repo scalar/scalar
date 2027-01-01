@@ -50,4 +50,5 @@ The `scalar-mock-server` skill includes guidance for:
 - Using `x-handler` for dynamic request handling
 - Using `x-seed` for startup data seeding
 - Working with authentication in OpenAPI operations
+- Mocking WebSocket and SSE channels from AsyncAPI documents
 - Running and troubleshooting `@scalar/mock-server` with Docker
