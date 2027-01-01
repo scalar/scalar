@@ -239,6 +239,64 @@ describe('mergeAllOfSchemas', () => {
     })
   })
 
+  it('keeps the allOf of a property with oneOf groups when merging the parent allOf (issue #11674)', () => {
+    const data = {
+      allOf: [
+        { type: 'object', properties: { insideObject: { type: 'string' } }, required: ['insideObject'] },
+        {
+          title: 'foo',
+          oneOf: [
+            { title: 'string foo', type: 'object', properties: { foo: { type: 'string' } } },
+            { title: 'number foo', type: 'object', properties: { foo: { type: 'number' } } },
+          ],
+        },
+        {
+          title: 'bar',
+          oneOf: [
+            { title: 'string bar', type: 'object', properties: { bar: { type: 'string' } } },
+            { title: 'number bar', type: 'object', properties: { bar: { type: 'number' } } },
+          ],
+        },
+      ],
+    }
+    const schema = {
+      allOf: [
+        { type: 'object', properties: { object: { type: 'string' } }, required: ['object'] },
+        { type: 'object', properties: { data }, required: ['data'] },
+      ],
+    }
+
+    const merged = mergeAllOfSchemas(schema as any) as any
+
+    expect(Object.keys(merged.properties)).toEqual(['object', 'data'])
+    expect(merged.required).toEqual(['object', 'data'])
+    expect(merged.properties.data).toStrictEqual(data)
+  })
+
+  it('still flattens the allOf of a property without oneOf or anyOf', () => {
+    const schema = {
+      allOf: [
+        { type: 'object', properties: { object: { type: 'string' } } },
+        {
+          type: 'object',
+          properties: {
+            data: {
+              allOf: [
+                { type: 'object', properties: { a: { type: 'string' } } },
+                { type: 'object', properties: { b: { type: 'number' } } },
+              ],
+            },
+          },
+        },
+      ],
+    }
+
+    const merged = mergeAllOfSchemas(schema as any) as any
+
+    expect(merged.properties.data.allOf).toBeUndefined()
+    expect(Object.keys(merged.properties.data.properties)).toEqual(['a', 'b'])
+  })
+
   it('lets a later allOf member override the title', () => {
     const schema = {
       allOf: [

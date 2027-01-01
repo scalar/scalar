@@ -2986,3 +2986,81 @@ describe('Schema', () => {
     wrapper.unmount()
   })
 })
+
+describe('allOf of oneOf groups inside an allOf property', () => {
+  it('shows every oneOf group and keeps the shared field outside them (issue #11674)', async () => {
+    const store = createWorkspaceStore()
+    await store.addDocument({
+      name: 'nested',
+      document: {
+        openapi: '3.1.0',
+        info: { title: 'Example', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Response: {
+              allOf: [
+                { type: 'object', properties: { object: { type: 'string' } }, required: ['object'] },
+                {
+                  type: 'object',
+                  properties: {
+                    data: {
+                      allOf: [
+                        {
+                          type: 'object',
+                          properties: { insideObject: { type: 'string' } },
+                          required: ['insideObject'],
+                        },
+                        {
+                          title: 'foo',
+                          oneOf: [
+                            { title: 'string foo', type: 'object', properties: { foo: { type: 'string' } } },
+                            { title: 'number foo', type: 'object', properties: { foo: { type: 'number' } } },
+                          ],
+                        },
+                        {
+                          title: 'bar',
+                          oneOf: [
+                            { title: 'string bar', type: 'object', properties: { bar: { type: 'string' } } },
+                            { title: 'number bar', type: 'object', properties: { bar: { type: 'number' } } },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                  required: ['data'],
+                },
+              ],
+            },
+          },
+        },
+      },
+    })
+    const document = store.workspace.documents.nested
+    if (!isOpenApiDocument(document)) {
+      throw new Error('Expected an OpenAPI document')
+    }
+
+    const wrapper = mount(Schema, {
+      props: {
+        eventBus: null,
+        level: 1,
+        noncollapsible: true,
+        hideHeading: true,
+        schema: getResolvedRef(document.components?.schemas?.Response),
+        options: {},
+      },
+    })
+
+    for (const button of wrapper.findAll('button[aria-expanded="false"]')) {
+      await button.trigger('click')
+    }
+    await nextTick()
+
+    const text = wrapper.text()
+
+    expect(text).toContain('string foo')
+    expect(text).toContain('string bar')
+    expect(text.indexOf('insideObject')).toBeLessThan(text.indexOf('string foo'))
+  })
+})

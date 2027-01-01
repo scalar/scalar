@@ -255,6 +255,27 @@ const mergeSchemaIntoResult = (
   Object.assign(result, mergedEnums)
 }
 
+const hasChoiceComposition = (members: unknown[], seenRefs: Set<string>): boolean =>
+  members.some((member) => {
+    if (!member || typeof member !== 'object') {
+      return false
+    }
+    const ref = (member as { $ref?: string }).$ref
+    if (typeof ref === 'string' && seenRefs.has(ref)) {
+      return false
+    }
+    const schema = resolve.schema(member as SchemaObject)
+    if (!schema || typeof schema !== 'object') {
+      return false
+    }
+    if (schema.oneOf?.length || schema.anyOf?.length) {
+      return true
+    }
+    return Array.isArray(schema.allOf)
+      ? hasChoiceComposition(schema.allOf, typeof ref === 'string' ? new Set(seenRefs).add(ref) : seenRefs)
+      : false
+  })
+
 /**
  * Efficiently merges properties into a result object without creating new objects.
  */
@@ -296,7 +317,9 @@ const mergePropertiesIntoResult = (
       const nextNewSeenRefs = typeof newSchemaRef === 'string' ? new Set(seenRefs).add(newSchemaRef) : seenRefs
 
       // Handle new property with allOf
-      if (schema.allOf) {
+      if (rawProperty && schema.allOf && hasChoiceComposition(schema.allOf, nextNewSeenRefs)) {
+        result[key] = rawProperty
+      } else if (schema.allOf) {
         result[key] = mergeAllOfSchemas(schema, undefined, nextNewSeenRefs)
       } else if (isArraySchema(schema) && resolve.schema(schema.items)?.allOf) {
         result[key] = {
