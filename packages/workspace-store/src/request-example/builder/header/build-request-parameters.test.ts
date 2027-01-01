@@ -1665,6 +1665,45 @@ describe('buildRequestParameters', () => {
         expect(result.urlParams.get('data')).toBe('{"key":"value"}')
       })
     })
+
+    describe('header, path, and cookie parameters with content', () => {
+      const build = (location: 'header' | 'path' | 'cookie', contentType: string, value: unknown) => {
+        const { headers, pathVariables, cookies } = buildRequestParameters([
+          {
+            name: 'arg',
+            in: location,
+            required: true,
+            content: { [contentType]: { examples: { default: { value } } } },
+          },
+        ])
+        return { header: headers, path: pathVariables, cookie: cookies.map(({ name, value }) => ({ [name]: value })) }[
+          location
+        ]
+      }
+
+      it.each([
+        ['an object', { path: '/a', tags: [1, { b: null }] }, '{"path":"/a","tags":[1,{"b":null}]}'],
+        ['an array', ['a', { b: 1 }], '["a",{"b":1}]'],
+        ['text typed in the editor', '{ "path": "/a" }', '{"path":"/a"}'],
+      ])('serializes %s as JSON', (_, value, expected) => {
+        expect(build('header', 'application/json', value)).toStrictEqual({ arg: expected })
+        expect(build('path', 'application/json', value)).toStrictEqual({ arg: expected })
+        expect(build('cookie', 'application/json', value)).toStrictEqual([{ arg: expected }])
+      })
+
+      it('escapes JSON text that is not allowed in headers and cookies', () => {
+        const value = { city: '東京' }
+        expect(build('header', 'application/json', value)).toStrictEqual({ arg: '{"city":"\\u6771\\u4eac"}' })
+        expect(build('cookie', 'application/json', value)).toStrictEqual([{ arg: '{"city":"\\u6771\\u4eac"}' }])
+        expect(build('path', 'application/json', value)).toStrictEqual({ arg: '{"city":"東京"}' })
+      })
+
+      it('keeps plain text and primitive values as they are', () => {
+        expect(build('header', 'text/plain', 'a b')).toStrictEqual({ arg: 'a b' })
+        expect(build('path', 'application/json', 5)).toStrictEqual({ arg: '5' })
+        expect(build('cookie', 'application/json', true)).toStrictEqual([{ arg: 'true' }])
+      })
+    })
   })
 
   describe('edge cases', () => {

@@ -28,6 +28,7 @@ import {
   serializePipeDelimitedStyle,
   serializeSimpleStyle,
   serializeSpaceDelimitedStyle,
+  serializeStructuredContent,
 } from './serialize-parameter'
 
 /** Helper to get explode value with default */
@@ -161,7 +162,10 @@ export const buildRequestParameters = (
         }
 
         /** Headers only support simple style according to OpenAPI 3.1.1 */
-        const serialized = serializeSimpleStyle(deSerializedValue, getExplode(param, false))
+        const serialized = serializeSimpleStyle(
+          serializeStructuredContent(param, deSerializedValue),
+          getExplode(param, false),
+        )
 
         // Remove undefined/null headers
         if (!isDefined(serialized)) {
@@ -183,7 +187,9 @@ export const buildRequestParameters = (
       case 'path': {
         const style = 'style' in param ? (param.style ?? 'simple') : 'simple'
         const explode = getExplode(param, false)
-        const originalValue = String(serializeSimpleStyle(deSerializedValue, explode))
+        const originalValue = String(
+          serializeSimpleStyle(serializeStructuredContent(param, deSerializedValue), explode),
+        )
         result.pathVariables[paramName] = originalValue
 
         const serialization = { value: deSerializedValue, originalValue, style, explode }
@@ -227,7 +233,12 @@ export const buildRequestParameters = (
           )
           break
         }
-        processCookieParameter(paramName, deSerializedValue, getExplode(param, true), result.cookies)
+        processCookieParameter(
+          paramName,
+          serializeStructuredContent(param, deSerializedValue),
+          getExplode(param, true),
+          result.cookies,
+        )
         break
       }
     }

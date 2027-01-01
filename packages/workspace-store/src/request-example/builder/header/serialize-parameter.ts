@@ -1,4 +1,5 @@
 import { isObjectLike } from '@scalar/helpers/object/is-object'
+import type { ParameterObject } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 
 /**
  * Shared parameter serialization utilities for OpenAPI style values.
@@ -8,8 +9,8 @@ import { isObjectLike } from '@scalar/helpers/object/is-object'
  */
 
 /**
- * Serializes a value based on the content type for content-based query parameters.
- * Content-based query parameters do not use style serialization and instead follow
+ * Serializes a value based on the content type for content-based parameters.
+ * Content-based parameters do not use style serialization and instead follow
  * their content type specification (e.g., application/json should be JSON.stringified).
  *
  * @param value - The value to serialize
@@ -29,6 +30,25 @@ export const serializeContentValue = (value: unknown, contentType: string): stri
 
   // Default: convert to string
   return String(value)
+}
+
+/**
+ * Turns the object or array of a content-based parameter into the text of its content type.
+ * Styles only apply to schema-based parameters, so call this before a style serializer splits the value.
+ * Other values and schema-based parameters are returned unchanged.
+ */
+export const serializeStructuredContent = (param: ParameterObject, value: unknown): unknown => {
+  if (!('content' in param && param.content && isObjectLike(value))) {
+    return value
+  }
+
+  const contentType = Object.keys(param.content)[0] ?? 'application/json'
+  const text = serializeContentValue(value, contentType)
+
+  // Browsers reject header and cookie text outside Latin-1. JSON can carry it as escapes.
+  return param.in !== 'path' && contentType.includes('json')
+    ? text.replace(/[\u007f-\uffff]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`)
+    : text
 }
 
 /**
