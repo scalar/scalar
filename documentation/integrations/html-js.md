@@ -32,6 +32,26 @@ To get started, load the ESM build from our CDN in a simple HTML file. No packag
 
 This renders our `@scalar/galaxy` OpenAPI example, using the latest version of `@scalar/api-reference`.
 
+## Embed with a web component
+
+Use `<scalar-api-reference>` to embed the API reference on a page with global styles such as Bootstrap. The component bundles its own stylesheet and renders inside a shadow root.
+
+```html
+<scalar-api-reference></scalar-api-reference>
+<script>
+  document.querySelector('scalar-api-reference').configuration = {
+    url: 'https://registry.scalar.com/@scalar/apis/galaxy?format=json',
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference/dist/webComponent/component.js"></script>
+```
+
+Mount one `<scalar-api-reference>` per page. Assign the options to the element’s JavaScript `configuration` property, either before or after the bundle loads. Reassign the property to update the options. HTML attributes such as `configuration` and `url` are unsupported.
+
+Put CSS that targets the reference in `configuration.customCss`. It renders inside the shadow root, where `:root` and `body` match nothing, so set `--scalar-*` variables on `:host` and color variables on `.light-mode` and `.dark-mode`. Page CSS can set variables other than colors on the element itself, for example `scalar-api-reference { --scalar-font: Georgia; }`, but not on `:root`. Inherited text styles such as `font-size` and `text-align` start from the browser defaults instead of the page’s. To keep one from the page, set it on the element, for example `scalar-api-reference { font-size: inherit; }`.
+
+If you use a bundler, import `@scalar/api-reference/component.js` on the client to register the element. See the [Vue setup](./vue.md#embed-with-a-web-component) for Vue template configuration.
+
 ## Configuration
 
 Check out the [Configuration](../configuration.md) page to learn more about customizing your API reference.
