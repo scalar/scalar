@@ -234,6 +234,16 @@ export type ViewComponent = {
 }
 
 /**
+ * A component a plugin adds to the header actions of an entry, next to the built-in actions. Renders inline,
+ * without a sidebar entry.
+ */
+export type ActionViewComponent = {
+  component: unknown
+  renderer?: unknown
+  props?: Record<string, any>
+}
+
+/**
  * A document format that API Reference does not support natively (it supports OpenAPI and AsyncAPI).
  *
  * The plugin detects documents of its format, optionally normalizes them, builds their sidebar entries,
@@ -307,6 +317,10 @@ export type ApiReferencePlugin = () => {
   views?: {
     'content.start'?: ViewComponent[]
     'content.end'?: ViewComponent[]
+    /** Header actions of every AsyncAPI operation (next to `Copy as Markdown`) */
+    'asyncapi.operation.actions'?: ActionViewComponent[]
+    /** Header actions of every AsyncAPI channel (next to `Copy as Markdown`) */
+    'asyncapi.channel.actions'?: ActionViewComponent[]
   }
   /** Document formats this plugin teaches API Reference to load and render. */
   documentTypes?: PluginDocumentType[]

@@ -1,6 +1,7 @@
 import type { MarkdownRenderHook } from '@scalar/helpers/markdown/markdown-render-hook'
 import type { ClientPlugin } from '@scalar/oas-utils/helpers'
 import type {
+  ActionViewComponent,
   ApiReferencePlugin as OriginalApiReferencePlugin,
   PluginAuthState,
   PluginDocumentType,
@@ -52,6 +53,9 @@ const createEmptyAuthState = (): PluginAuthState => ({
 const PLUGIN_VIEW_NAMES = ['content.start', 'content.end'] as const
 
 type PluginViewName = (typeof PLUGIN_VIEW_NAMES)[number]
+
+/** Plugin view slots that render inline in the header actions of an entry. They have no sidebar entries. */
+export type PluginActionViewName = 'asyncapi.operation.actions' | 'asyncapi.channel.actions'
 
 /** A plugin view component paired with the stable id used for the DOM and sidebar navigation */
 export type PluginViewComponent = ViewComponent & { id: string }
@@ -163,6 +167,18 @@ export const createPluginManager = ({
 
       return components
     },
+
+    /**
+     * Get all header action components for an entry type from registered plugins, in registration order.
+     *
+     * Action views render inline next to the built-in actions, so they carry no id and never become
+     * sidebar entries.
+     */
+    getActionComponents: (viewName: PluginActionViewName): ActionViewComponent[] =>
+      Array.from(registeredPlugins.values()).flatMap((plugin) => {
+        const components = plugin.views?.[viewName]
+        return Array.isArray(components) ? components : []
+      }),
 
     /**
      * Get all document types contributed by registered plugins, in registration order.

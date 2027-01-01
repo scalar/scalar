@@ -3,7 +3,10 @@ import type { AsyncApiDocument } from '@scalar/types/asyncapi/3.1'
 import { traverseAsyncApiDocument } from '@scalar/workspace-store/navigation'
 import type { TraversedAsyncApiChannel, TraversedAsyncApiMessage } from '@scalar/workspace-store/schemas/navigation'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+
+import { PLUGIN_MANAGER_SYMBOL, createPluginManager } from '@/plugins'
 
 import Channel from './Channel.vue'
 import Message from './Message.vue'
@@ -42,7 +45,46 @@ function createDocumentWithChannel(channel: Record<string, unknown>): AsyncApiDo
   } as AsyncApiDocument
 }
 
+vi.unmock('@/plugins/hooks/usePluginManager')
+
 describe('Channel', () => {
+  it.each(['modern', 'classic'] as const)('renders plugin header actions with the channel context in %s', (layout) => {
+    const ConnectButton = {
+      props: ['document', 'entry', 'channel', 'eventBus', 'options'],
+      setup: (props: Record<string, any>) => () =>
+        h('button', { class: 'connect' }, `Connect ${props.entry.channelName} ${props.channel.address}`),
+    }
+    const wrapper = mount(Channel, {
+      props: {
+        channel: createChannel(),
+        layout,
+        isCollapsed: false,
+        eventBus: null,
+        document: createDocumentWithChannel({ address: 'orders' }),
+      },
+      global: {
+        provide: {
+          [PLUGIN_MANAGER_SYMBOL]: createPluginManager({
+            plugins: [
+              () => ({
+                name: 'connect',
+                extensions: [],
+                views: {
+                  'asyncapi.channel.actions': [{ component: ConnectButton }],
+                  // Operation actions must not show up in the channel header
+                  'asyncapi.operation.actions': [{ component: { render: () => h('button', { class: 'try' }, 'Try') } }],
+                },
+              }),
+            ],
+          }),
+        },
+      },
+    })
+
+    expect(wrapper.findAll('button.connect').map((button) => button.text())).toEqual(['Connect userSignedUp orders'])
+    expect(wrapper.find('button.try').exists()).toBe(false)
+  })
+
   it.each(['modern', 'classic'] as const)('renders selected referenced extensions in %s', async (layout) => {
     const wrapper = mount(Channel, {
       props: {

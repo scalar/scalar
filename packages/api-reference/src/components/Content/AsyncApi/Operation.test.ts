@@ -7,10 +7,11 @@ import type { TraversedAsyncApiOperation } from '@scalar/workspace-store/schemas
 import { isAsyncApiDocument } from '@scalar/workspace-store/schemas/type-guards'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 
 import { PLUGIN_MANAGER_SYMBOL, createPluginManager } from '@/plugins'
 
+import CopyAsyncApiMarkdownButton from './CopyAsyncApiMarkdownButton.vue'
 import MessageExamples from './MessageExamples.vue'
 import Operation from './Operation.vue'
 import OperationMessageExamples from './OperationMessageExamples.vue'
@@ -52,6 +53,53 @@ afterEach(() => {
 vi.unmock('@/plugins/hooks/usePluginManager')
 
 describe('Operation', () => {
+  it('renders plugin header actions with the operation context, next to the Markdown action', () => {
+    const TryButton = {
+      props: ['document', 'entry', 'operation', 'eventBus', 'options', 'label'],
+      setup: (props: Record<string, any>) => () =>
+        h('button', { class: 'try' }, `${props.label} ${props.entry.operationName} ${props.operation.action}`),
+    }
+    const eventBus = createWorkspaceEventBus()
+    const wrapper = mount(Operation, {
+      props: {
+        operation: createOperation(),
+        document: createDocument({ action: 'receive', channel: { $ref: '#/channels/userSignedUp' } }),
+        eventBus,
+      },
+      global: {
+        provide: {
+          [PLUGIN_MANAGER_SYMBOL]: createPluginManager({
+            plugins: [
+              () => ({
+                name: 'try',
+                extensions: [],
+                views: { 'asyncapi.operation.actions': [{ component: TryButton, props: { label: 'Try' } }] },
+              }),
+            ],
+          }),
+        },
+      },
+    })
+
+    const button = wrapper.findComponent(TryButton)
+    expect(wrapper.find('.operation-header button.try').text()).toBe('Try onUserSignedUp receive')
+    expect(button.props('eventBus')).toBe(eventBus)
+    expect(button.props('document')).toEqual(wrapper.props('document'))
+    expect(wrapper.findComponent(CopyAsyncApiMarkdownButton).exists()).toBe(true)
+  })
+
+  it('renders no plugin header actions without plugins', () => {
+    const wrapper = mount(Operation, {
+      props: {
+        operation: createOperation(),
+        document: createDocument({ action: 'receive', channel: { $ref: '#/channels/userSignedUp' } }),
+        eventBus: null,
+      },
+    })
+
+    expect(wrapper.find('.operation-header button.try').exists()).toBe(false)
+  })
+
   it('renders plugin-only extensions without default selection', () => {
     const wrapper = mount(Operation, {
       props: {

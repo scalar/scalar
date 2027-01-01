@@ -115,6 +115,25 @@ const documentTypeSchema = z.object({
   }),
 })
 
+/**
+ * A component a plugin adds to the header actions of an entry, next to the built-in actions (like the
+ * `Copy as Markdown` button). Unlike content views, it renders inline and has no sidebar entry.
+ */
+const actionViewComponentSchema = z.object({
+  /**
+   * Vue component to render in the header actions
+   */
+  component: z.unknown(),
+  /**
+   * Custom renderer to render the component (e.g., ReactRenderer)
+   */
+  renderer: z.unknown().optional(),
+  /**
+   * Additional props to pass to the component
+   */
+  props: z.record(z.string(), z.any()).optional(),
+})
+
 const viewsSchema = z.object({
   /**
    * Renders before the Introduction/Info section
@@ -124,6 +143,18 @@ const viewsSchema = z.object({
    * Renders after the Models section
    */
   'content.end': z.array(viewComponentSchema).optional(),
+  /**
+   * Renders in the header actions of every AsyncAPI operation.
+   * The component receives `document`, `entry` (the navigation entry), `operation` (the resolved
+   * operation object), `eventBus` and `options`.
+   */
+  'asyncapi.operation.actions': z.array(actionViewComponentSchema).optional(),
+  /**
+   * Renders in the header actions of every AsyncAPI channel.
+   * The component receives `document`, `entry` (the navigation entry), `channel` (the resolved
+   * channel object), `eventBus` and `options`.
+   */
+  'asyncapi.channel.actions': z.array(actionViewComponentSchema).optional(),
 })
 
 /**
@@ -238,5 +269,6 @@ export const apiReferencePluginSchema = z.function({
 // Infer the types from the schemas
 export type SpecificationExtension = z.infer<typeof openApiExtensionSchema>
 export type ViewComponent = z.infer<typeof viewComponentSchema>
+export type ActionViewComponent = z.infer<typeof actionViewComponentSchema>
 export type LifecycleHooks = z.infer<typeof lifecycleHooksSchema>
 export type ApiReferencePlugin = z.infer<typeof apiReferencePluginSchema>
