@@ -583,6 +583,24 @@ completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
     expect(result).toContain('@"key": @"\\"quotes\\" and \\\\backslashes\\\\"')
   })
 
+  it('escapes quotes, backslashes, and control characters in object keys and HTTP method', () => {
+    const result = objcNsurlsession.generate({
+      url: 'https://example.com',
+      method: 'CU"ST\\OM',
+      headers: [{ name: 'X-"Test"\\Header', value: 'ok' }],
+      postData: {
+        mimeType: 'application/json',
+        text: JSON.stringify({
+          'a"b\\c\nd\re\tf': 'val',
+        }),
+      },
+    })
+
+    expect(result).toContain('[request setHTTPMethod:@"CU\\"ST\\\\OM"];')
+    expect(result).toContain('@"X-\\"Test\\"\\\\Header": @"ok"')
+    expect(result).toContain('@"a\\"b\\\\c\\nd\\re\\tf": @"val"')
+  })
+
   it('renders null JSON values as NSNull', () => {
     const result = objcNsurlsession.generate({
       url: 'https://example.com',
