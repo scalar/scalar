@@ -2378,11 +2378,19 @@ exports[`fixtures > Responses 1`] = `
             "content": {
               "application/json": {
                 "examples": {
-                  "default": {
+                  "Create new User automatic id": {
                     "value": {
                       "avatar": "https://assets.example.com/avatars/nelsonjoyce_128.jpg",
                       "createdAt": "2021-06-04T15:50:38.568Z",
                       "id": "54",
+                      "name": "Carol",
+                    },
+                  },
+                  "Create new User example": {
+                    "value": {
+                      "avatar": "https://assets.example.com/avatars/nelsonjoyce_128.jpg",
+                      "createdAt": "2021-06-04T15:50:38.568Z",
+                      "id": "51",
                       "name": "Carol",
                     },
                   },
@@ -2818,11 +2826,30 @@ exports[`fixtures > ResponsesEmpty 1`] = `
               "application/json": {
                 "examples": {
                   "default": {
-                    "value": "",
+                    "value": {
+                      "avatar": "https://assets.example.com/avatars/nelsonjoyce_128.jpg",
+                      "createdAt": "2021-06-04T15:50:38.568Z",
+                      "id": "51",
+                      "name": "Carol",
+                    },
                   },
                 },
                 "schema": {
-                  "type": "string",
+                  "properties": {
+                    "avatar": {
+                      "type": "string",
+                    },
+                    "createdAt": {
+                      "type": "string",
+                    },
+                    "id": {
+                      "type": "string",
+                    },
+                    "name": {
+                      "type": "string",
+                    },
+                  },
+                  "type": "object",
                 },
               },
             },
