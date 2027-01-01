@@ -347,6 +347,92 @@ describe('upgradeFromTwoToThree', () => {
     })
   })
 
+  it('moves the supported schema fields onto channel and component parameters', () => {
+    const document = upgradeFromTwoToThree({
+      asyncapi: '2.6.0',
+      channels: {
+        '{region}/{version}/{userId}': {
+          parameters: {
+            region: {
+              description: 'Where the event happened.',
+              location: '$message.header#/region',
+              'x-internal': true,
+              schema: {
+                type: 'string',
+                description: 'Not used, the parameter has its own description.',
+                enum: ['eu', 'us'],
+                default: 'eu',
+                examples: ['us'],
+              },
+            },
+            version: { schema: { type: 'integer', enum: [1, 2], default: 2, examples: [1] } },
+            userId: { $ref: '#/components/parameters/userId' },
+          },
+        },
+      },
+      components: {
+        parameters: {
+          userId: { schema: { type: 'string', description: 'The ID of the user.', const: 'me' } },
+        },
+      },
+    })
+
+    expect(document.channels).toEqual({
+      'region-version-userid': {
+        address: '{region}/{version}/{userId}',
+        parameters: {
+          region: {
+            description: 'Where the event happened.',
+            location: '$message.header#/region',
+            'x-internal': true,
+            enum: ['eu', 'us'],
+            default: 'eu',
+            examples: ['us'],
+          },
+          version: { enum: ['1', '2'], default: '2', examples: ['1'] },
+          userId: { $ref: '#/components/parameters/userId' },
+        },
+        messages: {},
+      },
+    })
+    expect(document.components).toEqual({
+      parameters: { userId: { description: 'The ID of the user.', enum: ['me'] } },
+    })
+  })
+
+  it('reads a parameter schema through a local $ref and keeps one it cannot resolve', () => {
+    const document = upgradeFromTwoToThree({
+      asyncapi: '2.6.0',
+      channels: {
+        '{region}/{city}/{loop}': {
+          parameters: {
+            region: { schema: { $ref: '#/components/schemas/geo~1region' } },
+            city: { schema: { $ref: './city.json' } },
+            loop: { schema: { $ref: '#/components/schemas/loop' } },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          'geo/region': { type: 'string', enum: ['eu', 'us'] },
+          loop: { $ref: '#/components/schemas/loop' },
+        },
+      },
+    })
+
+    expect(document.channels).toEqual({
+      'region-city-loop': {
+        address: '{region}/{city}/{loop}',
+        parameters: {
+          region: { enum: ['eu', 'us'] },
+          city: { schema: { $ref: './city.json' } },
+          loop: { schema: { $ref: '#/components/schemas/loop' } },
+        },
+        messages: {},
+      },
+    })
+  })
+
   it('creates both a receive and a send operation when a channel has both publish and subscribe', () => {
     const document = upgradeFromTwoToThree({
       asyncapi: '2.6.0',
@@ -620,7 +706,7 @@ describe('upgradeFromTwoToThree', () => {
           turnOnOff: { name: 'turnOnOff', payload: { type: 'object' } },
         },
         parameters: {
-          streetlightId: { description: 'The ID of the streetlight.', schema: { type: 'string' } },
+          streetlightId: { description: 'The ID of the streetlight.' },
         },
         securitySchemes: {
           apiKey: { type: 'apiKey', in: 'user' },
