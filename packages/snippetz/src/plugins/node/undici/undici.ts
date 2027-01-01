@@ -67,16 +67,21 @@ export const nodeUndici: Plugin = {
       ) {
         // The undici request API accepts a string body but not a URLSearchParams instance.
         options.body = new Raw(`${urlSearchParams(normalizedRequest.postData.params)}.toString()`)
-      } else {
+      } else if (normalizedRequest.postData.text !== undefined) {
         options.body = normalizedRequest.postData.text
       }
 
       // JSON
       if (
         normalizedRequest.postData._fileName === undefined &&
-        normalizedRequest.postData.mimeType === 'application/json'
+        normalizedRequest.postData.mimeType === 'application/json' &&
+        options.body !== undefined
       ) {
-        options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(options.body))})`)
+        try {
+          options.body = new Raw(`JSON.stringify(${objectToString(JSON.parse(options.body))})`)
+        } catch {
+          // Keep the raw text when the payload is not valid JSON.
+        }
       }
     }
 

@@ -73,16 +73,21 @@ export const jsOfetch: Plugin = {
         normalizedRequest.postData.params
       ) {
         options.body = new Raw(urlSearchParams(normalizedRequest.postData.params))
-      } else {
+      } else if (normalizedRequest.postData.text !== undefined) {
         options.body = normalizedRequest.postData.text
       }
 
       // JSON
       if (
         normalizedRequest.postData._fileName === undefined &&
-        normalizedRequest.postData.mimeType === 'application/json'
+        normalizedRequest.postData.mimeType === 'application/json' &&
+        options.body !== undefined
       ) {
-        options.body = JSON.parse(options.body)
+        try {
+          options.body = JSON.parse(options.body)
+        } catch {
+          // Keep the raw text when the payload is not valid JSON.
+        }
       }
     }
 

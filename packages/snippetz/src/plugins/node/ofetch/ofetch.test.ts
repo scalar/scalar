@@ -221,4 +221,30 @@ ofetch('https://example.com', {
   ])('escapes the request URL %s', (url, expected) => {
     expect(nodeOfetch.generate({ url })).toBe(`import { ofetch } from 'ofetch'\n\n${expected}`)
   })
+
+  it('falls back to raw text when JSON body is invalid or empty', () => {
+    expect(
+      nodeOfetch.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: '{"hello":' },
+      }),
+    ).toContain(`body: '{"hello":'`)
+
+    expect(
+      nodeOfetch.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: '' },
+      }),
+    ).toContain(`body: ''`)
+
+    expect(
+      nodeOfetch.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: undefined as unknown as string },
+      }),
+    ).not.toContain('body:')
+  })
 })

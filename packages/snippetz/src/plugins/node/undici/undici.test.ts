@@ -378,4 +378,30 @@ const { statusCode, body } = await request('https://example.com')`)
       "import { request } from 'undici'\n\nconst { statusCode, body } = await request('https://example.com/Products?%24filter=Name%20eq%20\\'John\\'')",
     )
   })
+
+  it('falls back to raw text when JSON body is invalid or empty', () => {
+    expect(
+      nodeUndici.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: '{"hello":' },
+      }),
+    ).toContain(`body: '{"hello":'`)
+
+    expect(
+      nodeUndici.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: '' },
+      }),
+    ).toContain(`body: ''`)
+
+    expect(
+      nodeUndici.generate({
+        url: 'https://example.com',
+        method: 'POST',
+        postData: { mimeType: 'application/json', text: undefined as unknown as string },
+      }),
+    ).not.toContain('body:')
+  })
 })
