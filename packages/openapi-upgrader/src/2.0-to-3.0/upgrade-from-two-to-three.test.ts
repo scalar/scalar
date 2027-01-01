@@ -4178,4 +4178,29 @@ describe('upgradeFromTwoToThree', () => {
     expect(response200.content?.['text/plain']?.example).toBe('active')
     expect((response200 as Record<string, unknown>).examples).toBeUndefined()
   })
+
+  it('skips null entries in securityDefinitions without throwing', () => {
+    const result = upgradeFromTwoToThree({
+      swagger: '2.0',
+      info: { title: 'Test', version: '1.0.0' },
+      paths: {},
+      securityDefinitions: {
+        broken: null,
+        apiKey: {
+          type: 'apiKey',
+          name: 'X-API-Key',
+          in: 'header',
+        },
+      },
+    } as unknown as Parameters<typeof upgradeFromTwoToThree>[0])
+
+    expect(result.securityDefinitions).toBeUndefined()
+    expect(result.components?.securitySchemes).toStrictEqual({
+      apiKey: {
+        type: 'apiKey',
+        name: 'X-API-Key',
+        in: 'header',
+      },
+    })
+  })
 })
