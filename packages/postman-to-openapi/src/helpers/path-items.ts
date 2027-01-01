@@ -234,6 +234,19 @@ export function processItem(
     }
   })
 
+  // Every variable in the path needs a parameter, even if the collection does not describe it
+  pathParameterNames.forEach((parameterName) => {
+    const param: OpenAPIV3_1.ParameterObject = {
+      name: parameterName,
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    }
+    if (!mergedParameters.has(getParameterKey(param))) {
+      mergedParameters.set(getParameterKey(param), param)
+    }
+  })
+
   // Parse parameters from the description's Markdown table if description exists
   if (operationObject.description) {
     const { descriptionWithoutTable, parametersFromTable } = parseParametersFromDescription(operationObject.description)
