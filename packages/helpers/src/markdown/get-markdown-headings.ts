@@ -1,29 +1,38 @@
+/** Matches inline code, including spans delimited by more than one backtick. */
+const INLINE_CODE = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g
+
 /**
  * Strips inline Markdown formatting to extract plain text.
  *
  * Handles: links, images, bold/italic, inline code, strikethrough, and HTML tags.
  */
 function stripInlineMarkdown(text: string): string {
+  // The content of inline code is literal, so set it aside while the other formatting is stripped.
+  const codeSpans: string[] = []
+
   return (
     text
+      .replace(INLINE_CODE, (_match, _fence, code: string) => `\0${codeSpans.push(code) - 1}\0`)
       // Images: ![alt](url) → alt
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
       // Links: [text](url) → text
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-      // Bold/italic combos: ***text*** or ___text___
-      .replace(/(\*{3}|_{3})(.+?)\1/g, '$2')
-      // Bold: **text** or __text__
-      .replace(/(\*{2}|_{2})(.+?)\1/g, '$2')
-      // Italic: *text* or _text_
-      .replace(/(\*|_)(.+?)\1/g, '$2')
+      // Bold/italic combos: ***text***
+      .replace(/(\*{3})(.+?)\1/g, '$2')
+      // Bold: **text**
+      .replace(/(\*{2})(.+?)\1/g, '$2')
+      // Italic: *text*
+      .replace(/(\*)(.+?)\1/g, '$2')
+      // Underscores only add emphasis around whole words: _text_, but not snake_case_text
+      .replace(/(?<![\p{L}\p{N}_])(_{1,3})(?!_)(.+?)(?<!_)\1(?![\p{L}\p{N}_])/gu, '$2')
       // Strikethrough: ~~text~~
       .replace(/~~(.+?)~~/g, '$1')
-      // Inline code: `code`
-      .replace(/`([^`]+)`/g, '$1')
       // HTML tags
       .replace(/<[^>]+>/g, '')
       // Remove any remaining angle brackets to avoid partial/malformed HTML fragments
       .replace(/[<>]/g, '')
+      // Inline code: `code`
+      .replace(/\0(\d+)\0/g, (_match, index: string) => codeSpans[Number(index)] ?? '')
       .trim()
   )
 }

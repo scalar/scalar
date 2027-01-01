@@ -112,6 +112,34 @@ describe('getMarkdownHeadings', () => {
     expect(headings).toStrictEqual([{ depth: 2, value: 'The getHeadings function' }])
   })
 
+  it.each([
+    ['## The user_account_id field', 'The user_account_id field'],
+    ['## GET /v1/user_accounts/{account_id}', 'GET /v1/user_accounts/{account_id}'],
+    ['## created_at and updated_at', 'created_at and updated_at'],
+  ])('keeps underscores inside words in %s', (markdown, value) => {
+    expect(getMarkdownHeadings(markdown)).toStrictEqual([{ depth: 2, value }])
+  })
+
+  it.each([
+    ['## _Really_ important', 'Really important'],
+    ['## __Really__ important', 'Really important'],
+    ['## ___Really___ important', 'Really important'],
+    ['## (_optional_) user_id', '(optional) user_id'],
+  ])('strips underscore emphasis from %s', (markdown, value) => {
+    expect(getMarkdownHeadings(markdown)).toStrictEqual([{ depth: 2, value }])
+  })
+
+  it.each([
+    ['## `user_account_id`', 'user_account_id'],
+    ['## `__init__` method', '__init__ method'],
+    ['## `Array<string>`', 'Array<string>'],
+    ['## **The `user_id` field**', 'The user_id field'],
+    ['## [`user_id`](#user-id)', 'user_id'],
+    ['## ``a ` b``', 'a ` b'],
+  ])('keeps the content of inline code in %s', (markdown, value) => {
+    expect(getMarkdownHeadings(markdown)).toStrictEqual([{ depth: 2, value }])
+  })
+
   it('strips strikethrough from headings', () => {
     const markdown = '## ~~old~~ new heading'
 

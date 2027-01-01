@@ -54,4 +54,19 @@ describe('getHeadings', () => {
 
     expect(headings).toStrictEqual([{ depth: 1, value: 'Example Heading' }])
   })
+
+  it('includes inline code', () => {
+    const markdown = `
+# The \`getHeadings\` function
+
+## \`user_id\`
+`
+
+    const headings = getHeadings(markdown)
+
+    expect(headings).toStrictEqual([
+      { depth: 1, value: 'The getHeadings function' },
+      { depth: 2, value: 'user_id' },
+    ])
+  })
 })

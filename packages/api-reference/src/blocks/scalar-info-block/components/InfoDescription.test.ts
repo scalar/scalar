@@ -1,4 +1,5 @@
 import { ScalarMarkdown } from '@scalar/components/markdown'
+import { createNavigation } from '@scalar/workspace-store/navigation'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
@@ -57,6 +58,29 @@ describe('InfoDescription', () => {
     const section = wrapper.find('[id="description/click-here"]')
     expect(section.exists()).toBe(true)
   })
+
+  it.each(['## The user_account_id field', '## The `getHeadings` function', '## `user_id`', '## `Array<string>`'])(
+    'uses the same id as the sidebar for %s',
+    (description) => {
+      const navigation = createNavigation('example', {
+        openapi: '3.1.0',
+        info: { title: 'Example', version: '1.0.0', description },
+        'x-scalar-original-document-hash': '',
+      })
+      const id = navigation.children?.[0]?.id
+
+      const wrapper = mount(InfoDescription, {
+        props: {
+          eventBus: null,
+          description,
+          headingSlugGenerator: (heading) => `example/description/${heading.slug}`,
+        },
+      })
+
+      expect(id).toBeDefined()
+      expect(wrapper.find(`[id="${id}"]`).exists()).toBe(true)
+    },
+  )
 
   it('links across sections to a heading with a custom ID', () => {
     const wrapper = mount(InfoDescription, {
