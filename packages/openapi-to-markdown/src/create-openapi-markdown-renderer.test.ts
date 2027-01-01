@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createMarkdownFromOpenApi as browserRender } from './browser'
 import { type OpenApiRenderOptions, createMarkdownFromOpenApi, createOpenApiMarkdownRenderer } from './index'
@@ -1012,6 +1012,185 @@ describe('create-openapi-markdown-renderer', () => {
     // Linked schemas are stubs in the model's own example, so it stays bounded on a recursive model.
     expect(model).toContain('"parent": {}')
     expect(model.length).toBeLessThan(2_000)
+  })
+
+  describe('generated examples in linked mode', () => {
+    type Limit = { maxLength?: number }
+    const order = {
+      description: 'An order',
+      content: { 'application/json': { schema: reference('Order') } },
+    }
+    const note = { content: { 'application/json': { schema: reference('NewOrder') } } }
+    const orders = {
+      openapi: '3.1.0',
+      info: { title: 'Orders', version: '1' },
+      paths: {
+        '/orders': {
+          post: {
+            requestBody: note,
+            responses: {
+              '201': order,
+              '400': {
+                description: 'Invalid',
+                content: {
+                  'application/json': { schema: reference('Problem'), example: { title: 'The note is far too long' } },
+                },
+              },
+            },
+          },
+        },
+        '/orders/{id}': { get: { responses: { '200': order } } },
+        '/customers': {
+          get: {
+            responses: {
+              '200': { description: 'A customer', content: { 'application/xml': { schema: reference('Customer') } } },
+            },
+          },
+        },
+        '/reports': {
+          get: {
+            responses: {
+              '200': { description: 'A report', content: { 'application/json': { schema: reference('Report') } } },
+            },
+          },
+        },
+      },
+      webhooks: { orderShipped: { post: { requestBody: note, responses: { '200': order } } } },
+      components: {
+        schemas: {
+          NewOrder: { type: 'object', properties: { note: { type: 'string' } } },
+          Order: {
+            type: 'object',
+            properties: { id: { type: 'integer', example: 42 }, customer: reference('Customer') },
+          },
+          Customer: { type: 'object', properties: { name: { type: 'string' } } },
+          Problem: { type: 'object', properties: { title: { type: 'string' } } },
+          // Its generated example is longer than the default limit and shorter than 10,000 characters.
+          Report: {
+            type: 'object',
+            properties: Object.fromEntries(
+              Array.from({ length: 300 }, (_, index) => [`field${index}`, { type: 'string' }]),
+            ),
+          },
+        },
+      },
+    }
+    const example = JSON.stringify({ id: 42, customer: { name: 'string' } }, null, 2)
+    const response = `\`\`\`json\n${example}\n\`\`\``
+    const payload = '```json\n{\n  "note": ""\n}\n```'
+    const linked = (generatedExamples?: Limit): { mode: 'linked'; generatedExamples?: Limit } => ({
+      mode: 'linked',
+      generatedExamples,
+    })
+    const page = async (
+      generatedExamples?: Limit,
+      path = '/orders',
+      method: 'get' | 'post' = 'post',
+    ): Promise<string> =>
+      await createMarkdownFromOpenApi(orders, {
+        operation: { path, method },
+        schemaReferences: linked(generatedExamples),
+      })
+    const whole = async (generatedExamples: Limit): Promise<string> =>
+      await createMarkdownFromOpenApi(orders, { schemaReferences: linked(generatedExamples) })
+
+    it('prints the examples the API reference generates, with linked schemas expanded', async () => {
+      // The reference names the type of a response string that has no example of its own.
+      const operation = await page({})
+      expect(operation).toContain(response)
+      expect(await page({}, '/customers', 'get')).toContain('<name>string</name>')
+      // A request leaves such a string empty. Only a webhook, which has no request sample, prints one.
+      const webhook = await createMarkdownFromOpenApi(orders, {
+        webhook: { name: 'orderShipped', method: 'post' },
+        schemaReferences: linked({}),
+      })
+      expect(webhook).toContain(payload)
+      expect(webhook).toContain(response)
+      expect(operation).not.toContain(payload)
+    })
+
+    it('leaves out a generated example longer than the limit, label included', async () => {
+      expect(await page({ maxLength: example.length })).toContain(response)
+      expect(await page({ maxLength: example.length - 1 })).toBe(await page())
+      // An authored example is never left out, whatever the limit.
+      expect(await page({ maxLength: 0 })).toBe(await page())
+    })
+
+    it('uses the default limit when the limit is not a usable number', async () => {
+      const field = '"field299": "string"'
+      const report = async (generatedExamples: Limit): Promise<string> =>
+        await page(generatedExamples, '/reports', 'get')
+      expect(await report({ maxLength: 10_000 })).toContain(field)
+      expect(await report({})).not.toContain(field)
+      expect(await report({ maxLength: Number.NaN })).not.toContain(field)
+      expect(await report({ maxLength: -1 })).not.toContain(field)
+      // Below zero is the default as well, not a limit that leaves everything out.
+      expect(await page({ maxLength: -1 })).toContain(response)
+      expect(await page({ maxLength: '10' as unknown as number })).toContain(response)
+    })
+
+    it('prints nothing for a schema graph too dense to generate from', async () => {
+      const renderer = await createOpenApiMarkdownRenderer(fanOut(5, 10))
+      const operation = { path: '/a', method: 'get' } as const
+      // No limit, so only the guard on the size of the graph keeps the example and its note out.
+      const unlimited = linked({ maxLength: Number.POSITIVE_INFINITY })
+      expect(await renderer.render({ operation, schemaReferences: unlimited })).toBe(
+        await renderer.render({ operation, schemaReferences: linked() }),
+      )
+    })
+
+    it('prints nothing for an example that is empty or cannot be generated', async () => {
+      const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const notes = {
+        openapi: '3.1.0',
+        info: { title: 'Notes', version: '1' },
+        webhooks: {
+          noted: {
+            post: {
+              // A string that has no example is empty in a request.
+              requestBody: { content: { 'text/plain': { schema: { type: 'string' } } } },
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    // XML needs an absolute namespace.
+                    'application/xml': {
+                      schema: {
+                        type: 'object',
+                        xml: { name: 'note', namespace: 'relative/ns' },
+                        properties: { text: { type: 'string' } },
+                      },
+                    },
+                    // The XML generator throws on a boolean schema.
+                    'text/xml': { schema: { type: 'object', properties: { id: { type: 'integer' }, anything: true } } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }
+      const render = async (generatedExamples?: Limit): Promise<string> =>
+        await createMarkdownFromOpenApi(notes, {
+          webhook: { name: 'noted', method: 'post' },
+          schemaReferences: linked(generatedExamples),
+        })
+      try {
+        expect(await render({})).toBe(await render())
+      } finally {
+        warning.mockRestore()
+      }
+    })
+
+    it('never links to an example it left out of a whole document', async () => {
+      const markdown = await whole({})
+      expect(markdown.match(/\*\*Generated example:\*\*/g)?.length).toBe(3)
+      expect(markdown.match(/\[Generated example\]\(#scalar-example-/g)?.length).toBe(2)
+      // Only the payload of the webhook is short enough.
+      const limited = await whole({ maxLength: 30 })
+      expect(limited.match(/\*\*Generated example:\*\*/g)?.length).toBe(1)
+      expect(limited).not.toContain('[Generated example](')
+    })
   })
 
   it('starts every single-item page with its item and never prints an empty version', async () => {

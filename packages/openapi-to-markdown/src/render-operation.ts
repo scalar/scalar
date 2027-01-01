@@ -58,6 +58,8 @@ type RenderContext = {
   sourceDocument: OpenApiDocument
   /** Generate a request example when the operation has no authored code samples. */
   codeSamples?: CodeSampleOptions['codeSamples']
+  /** In linked mode, generate response and webhook payload examples up to this many characters. */
+  maxGeneratedLength?: number
 }
 
 /** Destinations for defaults that a whole document explains once. */
@@ -143,6 +145,7 @@ export const renderOperation = async (
     level = 3,
     sourceDocument,
     codeSamples,
+    maxGeneratedLength,
     callbackRequests,
     tagLabels,
   }: RenderContext,
@@ -286,6 +289,9 @@ export const renderOperation = async (
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'write', openapiVersion, document.openapi, {
           linked: schemas.linked,
+          // The API reference shows an operation's generated body inside its request sample, which
+          // `codeSamples` prints. A webhook has no sample, so its payload is the example.
+          maxGeneratedLength: webhook ? maxGeneratedLength : undefined,
           examples,
           linkedSamples: samples?.linked,
         })),
@@ -356,6 +362,7 @@ export const renderOperation = async (
       nodes.push(
         ...(await renderExamples(content, description, mediaType, 'read', openapiVersion, document.openapi, {
           linked: schemas.linked,
+          maxGeneratedLength,
           examples,
         })),
       )

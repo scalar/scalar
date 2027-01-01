@@ -48,7 +48,10 @@ export type OpenApiRenderOptions = SchemaReferenceOptions &
 
 /** Control shared-schema expansion without assuming a documentation URL layout. */
 export type SchemaReferenceOptions = {
-  /** Expand root schemas, link nested references, and omit generated examples and the transitive appendix. */
+  /**
+   * Expand root schemas, link nested references, and omit the transitive appendix and, unless
+   * `generatedExamples` is set, generated examples.
+   */
   schemaReferences?: {
     mode: 'linked'
     /** Return a published URL, or undefined to retain the schema name as plain text. */
@@ -58,6 +61,19 @@ export type SchemaReferenceOptions = {
      * instead of linking them. Their whole definition fits on one line. Defaults to `true`.
      */
     inlinePrimitives?: boolean
+    /**
+     * Print a generated example for a response, as the API reference does, and for the payload
+     * of a webhook, when it has none of its own. A generated example expands every schema it
+     * reaches, so one whose text is longer than `maxLength` characters is left out. The generated
+     * request body of an operation is part of its request sample: see `codeSamples`.
+     */
+    generatedExamples?: {
+      /**
+       * The longest generated example to print, in characters. Defaults to 4,000, which also
+       * stands in for a value that is not a number or is below zero. At 0 nothing is generated.
+       */
+      maxLength?: number
+    }
   }
 }
 
