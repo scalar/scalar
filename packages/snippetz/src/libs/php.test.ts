@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { Raw, objectToString } from './php'
+import { Raw, objectToString, parseJsonBody } from './php'
 
 describe('php', () => {
   describe('objectToString', () => {
@@ -185,6 +185,22 @@ describe('php', () => {
           },
         }),
       ).toBe("[\n  'options' => [\n    'file' => fopen('test.txt', 'r'),\n    'mode' => 'read'\n  ]\n]")
+    })
+  })
+
+  describe('parseJsonBody', () => {
+    it('casts empty objects so PHP encodes them as {}', () => {
+      expect(objectToString(parseJsonBody('{"metadata":{},"tags":[],"items":[{},{"a":1}]}'))).toBe(
+        "[\n  'metadata' => (object) [],\n  'tags' => [],\n  'items' => [\n    (object) [],\n    [\n      'a' => 1\n    ]\n  ]\n]",
+      )
+    })
+
+    it('casts a body that is an empty object', () => {
+      expect(objectToString(parseJsonBody('{}'))).toBe('(object) []')
+    })
+
+    it('throws when the text is not valid JSON', () => {
+      expect(() => parseJsonBody('{"a":')).toThrow(SyntaxError)
     })
   })
 })

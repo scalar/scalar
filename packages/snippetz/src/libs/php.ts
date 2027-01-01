@@ -40,6 +40,16 @@ export class Raw {
   constructor(public value: string) {}
 }
 
+const isEmptyObject = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0
+
+/**
+ * Parses a JSON body for `objectToString`. PHP encodes an empty array as `[]`, so empty objects are cast to keep
+ * them `{}` in the request. Throws when the text is not valid JSON.
+ */
+export const parseJsonBody = (text: string): unknown =>
+  JSON.parse(text, (_key, value) => (isEmptyObject(value) ? new Raw('(object) []') : value))
+
 /**
  * Converts a JavaScript object or value into a PHP array or scalar string representation.
  * Handles nested arrays and objects, proper string escaping, and preserves indentation for readability.

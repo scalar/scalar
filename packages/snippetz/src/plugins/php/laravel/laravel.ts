@@ -3,7 +3,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { fileUploadHeaders } from '@/libs/file-upload'
 import { accumulateRepeatedValue, hasRepeatedName, joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, quotePhpString } from '@/libs/php'
+import { Raw, getCookieDomain, objectToString, openGuzzleUploadFile, parseJsonBody, quotePhpString } from '@/libs/php'
 
 /**
  * php/laravel
@@ -70,6 +70,9 @@ export const phpLaravel: Plugin = {
       )
     }
 
+    const requestMethod = normalizedRequest.method.toLowerCase()
+    // get() and send() take this array as query parameters or Guzzle options, where an object can be rejected.
+    const parsePayload = ['delete', 'patch', 'post', 'put'].includes(requestMethod) ? parseJsonBody : JSON.parse
     let payload: unknown
 
     if (postData && !multipartParams) {
@@ -80,7 +83,7 @@ export const phpLaravel: Plugin = {
       } else if (postData.mimeType === 'application/json') {
         if (postData.text) {
           try {
-            payload = JSON.parse(postData.text)
+            payload = parsePayload(postData.text)
           } catch {
             chain.push(`withBody(${quotePhpString(postData.text)}, 'application/json')`)
           }
@@ -100,14 +103,13 @@ export const phpLaravel: Plugin = {
         chain.push(`withBody(${quotePhpString(postData.text ?? '')}, 'application/octet-stream')`)
       } else if (postData.text) {
         try {
-          payload = JSON.parse(postData.text)
+          payload = parsePayload(postData.text)
         } catch {
           chain.push(`withBody(${quotePhpString(postData.text)}, ${quotePhpString(postData.mimeType || 'text/plain')})`)
         }
       }
     }
 
-    const requestMethod = normalizedRequest.method.toLowerCase()
     const supportsDirectMethod = ['delete', 'get', 'head', 'patch', 'post', 'put'].includes(requestMethod)
 
     let requestCall: string

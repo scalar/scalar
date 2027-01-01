@@ -3,7 +3,7 @@ import type { Plugin } from '@scalar/types/snippetz'
 import { getBasicAuth } from '@/libs/basic-auth'
 import { prepareRequestHeaders } from '@/libs/cookies'
 import { joinUrlAndQuery, normalizeMethod } from '@/libs/http'
-import { objectToString, quotePhpFilePath } from '@/libs/php'
+import { objectToString, parseJsonBody, quotePhpFilePath } from '@/libs/php'
 import { multipartFileBoundary, prepareRequest } from '@/libs/prepare-request'
 
 /**
@@ -113,7 +113,7 @@ export const phpCurl: Plugin = {
         // Convert JSON to PHP array syntax
         if (normalizedRequest.postData.text) {
           try {
-            const jsonData = JSON.parse(normalizedRequest.postData.text)
+            const jsonData = parseJsonBody(normalizedRequest.postData.text)
             const phpArray = objectToString(jsonData)
             parts.push(`curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(${phpArray}));`)
           } catch {
@@ -149,7 +149,7 @@ export const phpCurl: Plugin = {
       } else if (normalizedRequest.postData.text) {
         // Try to parse as JSON and convert to PHP array, otherwise use raw text
         try {
-          const jsonData = JSON.parse(normalizedRequest.postData.text)
+          const jsonData = parseJsonBody(normalizedRequest.postData.text)
           const phpArray = objectToString(jsonData)
           parts.push(`curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(${phpArray}));`)
         } catch {

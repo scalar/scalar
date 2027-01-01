@@ -743,4 +743,20 @@ $response = $client->request('GET', 'https://example.com', [
   ]
 ]);`)
   })
+
+  it('keeps empty objects in a JSON body', () => {
+    const result = phpGuzzle.generate({
+      url: 'https://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: '{"metadata":{},"tags":[]}' },
+    })
+    expect(result).toBe(`$client = new GuzzleHttp\\Client();
+
+$response = $client->request('POST', 'https://example.com', [
+  'json' => [
+    'metadata' => (object) [],
+    'tags' => []
+  ]
+]);`)
+  })
 })
