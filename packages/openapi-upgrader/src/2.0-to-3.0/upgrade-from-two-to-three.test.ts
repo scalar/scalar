@@ -253,6 +253,49 @@ describe('upgradeFromTwoToThree', () => {
     )
   })
 
+  it('keeps $refs to definitions in example and default data', () => {
+    const data = { link: { $ref: '#/definitions/Planet' } }
+    const result = upgradeFromTwoToThree({
+      swagger: '2.0',
+      paths: {
+        '/planets': {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                schema: {
+                  $ref: '#/definitions/Planet',
+                },
+                examples: {
+                  'application/json': structuredClone(data),
+                },
+              },
+            },
+          },
+        },
+      },
+      definitions: {
+        Planet: {
+          type: 'object',
+          example: structuredClone(data),
+          properties: {
+            moon: { $ref: '#/definitions/Planet', default: structuredClone(data) },
+          },
+        },
+      },
+    }) as any
+
+    const operation = result.paths['/planets'].get
+    const content = operation.responses['200'].content['application/json']
+    expect(content.schema.$ref).toBe('#/components/schemas/Planet')
+    expect(content.example).toStrictEqual(data)
+
+    const planet = result.components.schemas.Planet
+    expect(planet.example).toStrictEqual(data)
+    expect(planet.properties.moon.$ref).toBe('#/components/schemas/Planet')
+    expect(planet.properties.moon.default).toStrictEqual(data)
+  })
+
   it('transforms responses', () => {
     const result: OpenAPIV3.Document = upgradeFromTwoToThree({
       swagger: '2.0',

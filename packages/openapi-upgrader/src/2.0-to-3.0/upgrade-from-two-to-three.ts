@@ -256,9 +256,13 @@ export function upgradeFromTwoToThree(originalSpecification: UnknownObject) {
     delete document.definitions
 
     // Rewrite $refs to definitions
-    document = traverse(document, (schema) => {
-      // Rewrite $refs to components
-      if (typeof schema.$ref === 'string' && schema.$ref.startsWith('#/definitions/')) {
+    document = traverse(document, (schema, path) => {
+      // Rewrite $refs to components, but leave example and default data as it is
+      if (
+        typeof schema.$ref === 'string' &&
+        schema.$ref.startsWith('#/definitions/') &&
+        !isInsideDataValue(path, '2.0')
+      ) {
         schema.$ref = schema.$ref.replace(/^#\/definitions\//, '#/components/schemas/')
       }
 
