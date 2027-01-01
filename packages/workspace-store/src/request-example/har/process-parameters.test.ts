@@ -2520,6 +2520,40 @@ describe('parameter styles', () => {
         expect(result.queryString).toStrictEqual([{ name: 'data', value: '{"key":"value"}' }])
       })
     })
+
+    describe('header, path, and cookie parameters with content', () => {
+      const process = (location: 'header' | 'path' | 'cookie', contentType: string, value: unknown) => {
+        const { headers, url, cookies } = runProcessParameters({
+          harRequest: createHarRequest('/files/{arg}'),
+          parameters: [{ name: 'arg', in: location, required: true, content: { [contentType]: { example: value } } }],
+        })
+        return { header: headers, path: url, cookie: cookies }[location]
+      }
+
+      it.each([
+        ['an object', { path: '/a', tags: [1, { b: null }] }, '{"path":"/a","tags":[1,{"b":null}]}'],
+        ['an array', ['a', { b: 1 }], '["a",{"b":1}]'],
+        ['text typed in the editor', '{ "path": "/a" }', '{"path":"/a"}'],
+      ])('serializes %s as JSON', (_, value, expected) => {
+        expect(process('header', 'application/json', value)).toStrictEqual([{ name: 'arg', value: expected }])
+        expect(process('path', 'application/json', value)).toBe(`/files/${encodeURIComponent(expected)}`)
+        expect(process('cookie', 'application/json', value)).toStrictEqual([{ name: 'arg', value: expected }])
+      })
+
+      it('escapes JSON text that is not allowed in headers and cookies', () => {
+        const value = { city: '東京' }
+        const escaped = '{"city":"\\u6771\\u4eac"}'
+        expect(process('header', 'application/json', value)).toStrictEqual([{ name: 'arg', value: escaped }])
+        expect(process('cookie', 'application/json', value)).toStrictEqual([{ name: 'arg', value: escaped }])
+        expect(process('path', 'application/json', value)).toBe(`/files/${encodeURIComponent('{"city":"東京"}')}`)
+      })
+
+      it('keeps plain text and primitive values as they are', () => {
+        expect(process('header', 'text/plain', 'a b')).toStrictEqual([{ name: 'arg', value: 'a b' }])
+        expect(process('path', 'application/json', 5)).toBe('/files/5')
+        expect(process('cookie', 'application/json', true)).toStrictEqual([{ name: 'arg', value: 'true' }])
+      })
+    })
   })
 })
 

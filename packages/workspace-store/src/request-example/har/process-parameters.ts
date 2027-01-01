@@ -26,6 +26,7 @@ import {
   serializePipeDelimitedStyle,
   serializeSimpleStyle,
   serializeSpaceDelimitedStyle,
+  serializeStructuredContent,
 } from '@/request-example/builder'
 import { encodeReservedQueryValue } from '@/request-example/builder/helpers/apply-allow-reserved-to-url'
 import type { OperationObject, ParameterObject } from '@/schemas/v3.2/strict/openapi-document'
@@ -304,6 +305,9 @@ export const processParameters = ({
             param.name,
             serializeReservedPathParameter(param.name, { value: paramValue, style, explode }),
           )
+        } else if ('content' in param && param.content) {
+          // Media type text can contain URL delimiters, such as the braces and slashes of a JSON value.
+          substitutePathParameter(param.name, encodeURIComponent(String(serializeStructuredContent(param, paramValue))))
         } else {
           const value = style === 'simple' ? serializeSimpleStyle(paramValue, explode) : paramValue
           substitutePathParameter(param.name, String(value))
@@ -384,7 +388,7 @@ export const processParameters = ({
       // For arrays, simple style always produces comma-separated values regardless of explode
       // The explode parameter only affects object serialization
       case 'header': {
-        const serialized = serializeSimpleStyle(paramValue, explode)
+        const serialized = serializeSimpleStyle(serializeStructuredContent(param, paramValue), explode)
         newHeaders.push({ name: param.name, value: String(serialized) })
         break
       }
@@ -403,7 +407,7 @@ export const processParameters = ({
           cookieStyleEntries.push(...serializeCookieStyle(param.name, paramValue, explode))
           break
         }
-        const serialized = serializeFormStyleForCookies(paramValue, explode)
+        const serialized = serializeFormStyleForCookies(serializeStructuredContent(param, paramValue), explode)
 
         // If serialized is an array of key-value pairs (exploded object or array)
         if (Array.isArray(serialized)) {

@@ -30,6 +30,7 @@ export {
   serializePipeDelimitedStyle,
   serializeSimpleStyle,
   serializeSpaceDelimitedStyle,
+  serializeStructuredContent,
 } from './header/serialize-parameter'
 export { getEnvironmentVariables } from './helpers/get-environment-variables'
 export { getExample } from './helpers/get-example'
