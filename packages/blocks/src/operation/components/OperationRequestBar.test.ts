@@ -228,5 +228,9 @@ describe('OperationRequestBar', () => {
     // A mismatch makes Vue warn, which fails the test, and draw the path again
     expect(container.querySelector('.operation-request-bar-path')).toBe(serverPath)
     expect(serverPath?.textContent).toBe(path)
+    // Anything that reads the text of the page gets the method and the path as two words
+    expect(container.querySelector('.operation-request-bar-address-text')?.textContent).toMatch(
+      /^\s*get\s+\/organizations\//,
+    )
   })
 })

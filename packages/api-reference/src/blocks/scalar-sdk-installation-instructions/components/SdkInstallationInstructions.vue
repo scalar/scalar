@@ -389,10 +389,13 @@ onBeforeUnmount(() => {
 
       <!-- Hidden row used to measure the natural width of every tab. It is
            clipped to a zero-size box so it never contributes to the scrollable
-           width of the (horizontally scrollable) row above. -->
+           width of the (horizontally scrollable) row above. It repeats the tab
+           names as plain text, so `data-markdown-ignore` keeps a tool that
+           compares the page with its Markdown from reading it as content. -->
       <div
         aria-hidden="true"
-        class="client-libraries-measure-clip">
+        class="client-libraries-measure-clip"
+        data-markdown-ignore>
         <div
           ref="measureRef"
           class="client-libraries-row client-libraries-row--measure">

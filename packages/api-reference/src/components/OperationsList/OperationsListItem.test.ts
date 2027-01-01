@@ -44,6 +44,14 @@ describe('OperationsListItem', () => {
       expect(wrapper.text()).toContain('/api/users')
     })
 
+    it('keeps the method and the path two words in the text of the row', () => {
+      const wrapper = mount(OperationsListItem, {
+        props: { operation: createMockOperation({ path: '/api/users' }), eventBus: null },
+      })
+
+      expect(wrapper.get('a').element.textContent).toMatch(/get\s+\/api\/users/)
+    })
+
     it('renders webhook with title when webhook has no path property', () => {
       const webhook = createMockWebhook({ title: 'User Created Webhook' })
 

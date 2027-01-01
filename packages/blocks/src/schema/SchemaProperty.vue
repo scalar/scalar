@@ -1262,7 +1262,7 @@ const onBeforeMatch = (): void => {
     <span
       v-if="isTreeRow && treeChildCountLabel"
       :id="treeCountId"
-      class="screenreader-only"
+      class="screenreader-only sr-only"
       >{{ treeChildCountLabel }}</span
     >
 

@@ -11,7 +11,7 @@ withDefaults(
 <template>
   <span
     v-if="$props.if"
-    class="screenreader-only">
+    class="screenreader-only sr-only">
     <slot />
   </span>
   <slot v-else />

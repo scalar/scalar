@@ -501,7 +501,9 @@ const patternValue = computed(() => {
         <!-- Written across lines on purpose: Vue drops whitespace-only text
              between two elements, so a single-line label would read
              `Type:string`. -->
-        <span class="screenreader-only"> {{ translate('schema.type') }}: </span>
+        <span class="screenreader-only sr-only">
+          {{ translate('schema.type') }}:
+        </span>
         <LinkButton
           v-if="props.eventBus && modelLink?.schemaKey && modelLinkable"
           @click="
@@ -592,7 +594,7 @@ const patternValue = computed(() => {
         :truncate="property.truncate">
         <span
           v-if="property.key === 'format'"
-          class="screenreader-only">
+          class="screenreader-only sr-only">
           {{ translate('schema.format') }}:
         </span>
         <template

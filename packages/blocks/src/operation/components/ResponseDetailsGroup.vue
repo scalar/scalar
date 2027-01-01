@@ -57,7 +57,7 @@ const onGroupKeydown = (event: KeyboardEvent): void => {
     <span
       v-if="countLabel"
       :id="countId"
-      class="screenreader-only">
+      class="screenreader-only sr-only">
       {{ countLabel }}
     </span>
     <SchemaRailPanel
