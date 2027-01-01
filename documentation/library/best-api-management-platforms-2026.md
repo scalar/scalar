@@ -256,7 +256,7 @@ Published entry points range from free tiers (Zuplo, AWS API Gateway's 12-month 
 ## Related
 
 - **Learn:** [API management vs API gateway](/learn/api-management/api-management-vs-api-gateway) · [API governance with OpenAPI](/learn/api-management/api-governance) · [API catalog vs API registry](/learn/openapi/api-catalog)
-- **Library:** [Best API documentation tools (2026)](/library/best-api-documentation-tools-2026) · [Best MCP server generators (2026)](/library/best-mcp-server-generators-2026)
+- **Library:** [Best API governance tools (2026)](/library/best-api-governance-tools-2026) · [Best API developer portals (2026)](/library/best-api-developer-portals-2026) · [Best API documentation tools (2026)](/library/best-api-documentation-tools-2026) · [Best MCP server generators (2026)](/library/best-mcp-server-generators-2026)
 - **Product:** [Scalar Registry](/products/registry) — the lifecycle and governance layer that pairs with your gateway
 
 ---

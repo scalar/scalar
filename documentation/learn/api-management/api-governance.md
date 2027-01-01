@@ -1,21 +1,23 @@
 # API governance with OpenAPI: style guides, linting in CI, and breaking-change checks
 
-*Last updated: October 2026*
+*Last updated: December 2026*
 
-API governance is the set of rules an organization applies to how its APIs are designed, changed, and published, and the automation that enforces those rules so they hold across every team. With OpenAPI, governance becomes concrete: the style guide is a ruleset, the review is a lint step in CI, versioning and breaking-change checks compare two documents, and access control decides who can see or publish each API description.
+To enforce OpenAPI standards in CI, write your style guide as a Spectral-compatible ruleset, lint every pull request that changes an OpenAPI document against it, compare the change with the published version using a breaking-change checker such as oasdiff, and make both checks required before anything is merged or published. That is API governance: the set of rules an organization applies to how its APIs are designed, changed, and published, and the automation that enforces those rules so they hold across every team. With OpenAPI, governance becomes concrete: the style guide is a ruleset, the review is a lint step in CI, versioning and breaking-change checks compare two documents, and access control decides who can see or publish each API description.
 
-This guide covers the controls that make up API governance, shows a working GitHub Actions workflow that lints an OpenAPI document with the Scalar CLI, checks it for breaking changes, and publishes it to a registry, and gives an example Spectral-compatible rule you can copy. Every command on this page was run on 7 October 2026 with the versions listed at the end.
+This guide covers the controls that make up API governance, names the tools you can use for each, and shows two GitHub Actions workflows: one that lints an OpenAPI document with the Scalar CLI, checks it for breaking changes, and publishes it to a registry, and a minimal one built only from open-source actions. It also gives an example Spectral-compatible ruleset you can copy. Every validate, lint, and breaking-change command on this page was run on 19 December 2026 with the versions listed at the end. For a side-by-side comparison of governance platforms, including pricing, see [Best API governance tools (2026)](/library/best-api-governance-tools-2026).
 
 **On this page**
 
 - [The short answer](#the-short-answer)
 - [The five controls of API governance](#the-five-controls-of-api-governance)
+- [Tools you can use for each control](#tools-you-can-use-for-each-control)
 - [Control 1: the style guide as a ruleset](#control-1-the-style-guide-as-a-ruleset)
 - [Control 2: linting in CI](#control-2-linting-in-ci)
 - [Control 3: versioning and breaking-change checks](#control-3-versioning-and-breaking-change-checks)
 - [Control 4: a registry with access control](#control-4-a-registry-with-access-control)
 - [Control 5: ownership and lifecycle metadata](#control-5-ownership-and-lifecycle-metadata)
 - [The complete GitHub Actions workflow](#the-complete-github-actions-workflow)
+- [A minimal open-source workflow](#a-minimal-open-source-workflow)
 - [AsyncAPI and event-driven APIs](#asyncapi-and-event-driven-apis)
 - [Where governance ends and the gateway begins](#where-governance-ends-and-the-gateway-begins)
 - [Common mistakes](#common-mistakes)
@@ -42,6 +44,20 @@ Governance that lives in a wiki is advice. Governance that lives in CI is policy
 | Ownership and lifecycle | Who owns this, and is it still supported? | Required metadata in the document |
 
 The rest of this guide takes each in turn. The examples use a small `openapi.yaml` for an Orders API; any valid OpenAPI 3.x document works.
+
+## Tools you can use for each control
+
+No single open-source tool covers all five controls, so most teams combine a linter, a breaking-change checker, and a registry. This table shows where each common tool fits:
+
+| Control | [Spectral](https://github.com/stoplightio/spectral) | [vacuum](https://github.com/daveshanley/vacuum) | [Redocly CLI](https://redocly.com/docs/cli/commands/lint) | [oasdiff](https://github.com/oasdiff/oasdiff) | [Scalar](/products/registry) |
+| --- | --- | --- | --- | --- | --- |
+| Style guide | The reference ruleset format, with built-in `spectral:oas`, `spectral:asyncapi`, and `spectral:arazzo` rulesets | [Runs Spectral rulesets](https://quobix.com/vacuum/rulesets/understanding/); use `vacuum:` for its built-in rules | Its own rule format in `redocly.yaml`; does not run Spectral rulesets ([migration guide](https://github.com/Redocly/redocly-cli/blob/main/docs/@v2/guides/migrate-from-spectral.md)) | No (its `validate` command checks the OpenAPI Specification, not style) | Runs Spectral-compatible rulesets, stored in the repository or the Scalar Registry |
+| Linting in CI | [Exits 1 on errors](https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md); official [GitHub Action](https://github.com/stoplightio/spectral-action) | Single Go binary, also on npm and Docker | `--format=github-actions`, [non-zero exit on failure](https://github.com/Redocly/redocly-cli/blob/main/docs/@v2/guides/lint-and-bundle.md) | Not applicable | `scalar document lint --format github-actions`, non-zero exit on errors |
+| Breaking changes | No | No | Not covered in this guide | [`breaking --fail-on ERR`](https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md); official [GitHub Action](https://github.com/oasdiff/oasdiff-action) | Registry flags breaking changes between published versions; no CLI diff command |
+| Registry and access control | No | No | Catalog and scorecards on Redocly's Scale and Enterprise plans ([pricing](https://redocly.com/pricing)) | No (oasdiff Pro adds an approval workflow and audit trail, [$100 per month](https://www.oasdiff.com/pricing)) | Scalar Registry, with internal, team, or public visibility per document |
+| Ownership and lifecycle | A custom rule on `info.contact` | The same Spectral rule | Not covered in this guide | No | The same Spectral rule, enforced before publishing |
+
+Spectral, vacuum, and oasdiff are free and open source (Apache-2.0, MIT, and Apache-2.0); Redocly CLI is MIT. [Optic](https://github.com/opticdev/optic), once a common breaking-change choice, is archived: its repository is read-only, its last release was v1.0.9 in August 2025, and its README says Optic Labs is now part of Atlassian ([announcement](https://www.atlassian.com/blog/announcements/optic-acquisition)). Do not start new work on it.
 
 ## Control 1: the style guide as a ruleset
 
@@ -100,13 +116,27 @@ npx @scalar/cli document lint bad-openapi.yaml --rule ./ruleset.yaml --format gi
 ```
 
 ```text
-::error file=bad-openapi.yaml,line=2,col=6,endLine=4,endColumn=17,title=info-contact::Info object must have "contact" object.
-::error file=bad-openapi.yaml,line=7,col=9,endLine=10,endColumn=26,title=operation-description::Operation "description" must be present and non-empty string.
-::error file=bad-openapi.yaml,line=7,col=9,endLine=10,endColumn=26,title=operation-operationId::Operation must have "operationId".
-::warning file=bad-openapi.yaml,line=1,col=1,endLine=10,endColumn=26,title=oas3-api-servers::OpenAPI "servers" must be present and non-empty array.
+::error file=bad-openapi.yaml,line=2,col=6,endLine=4,endColumn=17,title=info-contact::Info object must have "contact" object.%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#info-contact
+::error file=bad-openapi.yaml,line=7,col=9,endLine=10,endColumn=40,title=operation-description::Operation "description" must be present and non-empty string.%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#operation-description
+::error file=bad-openapi.yaml,line=7,col=9,endLine=10,endColumn=40,title=operation-operationId::Operation must have "operationId".%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#operation-operationId
+::warning file=bad-openapi.yaml,line=1,col=1,endLine=10,endColumn=40,title=oas3-api-servers::OpenAPI "servers" must be present and non-empty array.%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#oas3-api-servers
+::warning file=bad-openapi.yaml,line=2,col=6,endLine=4,endColumn=17,title=info-description::Info "description" must be present and non-empty string.%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#info-description
+::warning file=bad-openapi.yaml,line=7,col=9,endLine=10,endColumn=40,title=operation-tags::Operation must have non-empty "tags" array.%0A%0AReference: https://meta.stoplight.io/docs/spectral/docs/reference/openapi-rules.md#operation-tags
 ```
 
-Other formats include `codeframe` (the default), `json`, `junit`, `markdown`, and `summary`. For a legacy API with hundreds of existing findings, `--generate-ignore-file` records the current findings as a baseline so the check only fails on new ones, which is the practical way to adopt governance on an API that predates it.
+Only the three errors fail the check; the warnings appear as annotations but do not change the exit code. Other formats include `codeframe` (the default), `text`, `json`, `junit`, `markdown`, and `summary`. For a legacy API with hundreds of existing findings, `--generate-ignore-file` records the current findings as a baseline so the check only fails on new ones, which is the practical way to adopt governance on an API that predates it.
+
+The same ruleset runs unchanged in Spectral's own CLI, if you would rather not depend on the Scalar CLI for this step. Spectral also exits with code 1 only on errors by default; add `--fail-severity=warn` to fail on warnings too:
+
+```bash
+npx @stoplight/spectral-cli lint bad-openapi.yaml --ruleset ruleset.yaml
+```
+
+It reports the same six findings as above, one per line, and ends with:
+
+```text
+✖ 6 problems (3 errors, 3 warnings, 0 infos, 0 hints)
+```
 
 The ruleset can live in the repository, as above, or in the Scalar Registry, where it has a stable URL and its own access control:
 
@@ -126,7 +156,8 @@ The OpenAPI `info.version` field is the place to record the API's version, and t
 The Scalar Registry detects breaking changes between the versions you publish and shows them in the dashboard, so a team that publishes from CI sees what each release would break before it goes out. For the pull-request check itself, this guide uses [oasdiff](https://github.com/oasdiff/oasdiff), an Apache-2.0 tool that classifies OpenAPI differences and runs as a Docker image, because the Scalar CLI has no diff command at the time of writing and a CI check needs an exit code. Given the published `openapi.yaml` and a proposed `openapi-next.yaml` in which the `orderId` path parameter changed from a string to an integer:
 
 ```bash
-docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi.yaml /specs/openapi-next.yaml
+docker run --rm -v "$PWD":/specs tufin/oasdiff:v1.46.0 \
+  breaking /specs/openapi.yaml /specs/openapi-next.yaml --fail-on ERR
 ```
 
 ```text
@@ -136,7 +167,7 @@ error	[request-parameter-type-changed] at /specs/openapi-next.yaml
 		for the `path` request parameter `orderId`, the `type` was changed from `string` to `integer`
 ```
 
-The command exits non-zero when it finds an error-level breaking change, so it works as a status check as is. In the workflow below, the published version is fetched from the registry before the comparison, so the check always runs against what consumers actually have.
+With `--fail-on ERR`, the command exits with code 1 when it finds an error-level breaking change, so it works as a status check. Leave the flag out and oasdiff prints the same report but exits 0, so the check passes whatever it finds. Use `--fail-on WARN` to fail on warnings as well. Pin the image tag, as above, so a new oasdiff release does not change your results without a commit. In the workflow below, the published version is fetched from the registry before the comparison, so the check always runs against what consumers actually have.
 
 Two judgement calls to make deliberately. First, decide which classifications count as breaking for you; oasdiff distinguishes errors, warnings, and informational changes, and removing an enum value or tightening a maximum may matter more or less depending on your consumers. Second, decide how to allow an intentional break: the usual rule is that the job passes if the major version in `info.version` was bumped in the same change.
 
@@ -199,10 +230,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -222,7 +253,7 @@ jobs:
 
       - name: Check for breaking changes
         run: |
-          docker run --rm -v "$PWD":/specs tufin/oasdiff \
+          docker run --rm -v "$PWD":/specs tufin/oasdiff:v1.46.0 \
             breaking /specs/published.yaml /specs/openapi.yaml \
             --fail-on ERR --format githubactions
 
@@ -243,11 +274,65 @@ Notes on the workflow:
 - The first run has nothing to compare against. Publish the current version once by hand, or make the breaking-change step conditional until a version exists.
 - To allow an intentional breaking change, add a step that reads the major version from `info.version` in both files and skips the oasdiff failure when it increased.
 
-We ran the validate, lint, and oasdiff steps locally with the files on this page. The registry steps use the documented CLI commands; run the workflow once against your own namespace before relying on it.
+We ran the validate, lint, and oasdiff steps locally with the files on this page and checked the workflow file with actionlint. The registry steps use the documented CLI commands; run the workflow once against your own namespace before relying on it.
+
+## A minimal open-source workflow
+
+If you do not use a registry yet, you can enforce the style guide and block breaking changes with two open-source actions and no account: [stoplightio/spectral-action](https://github.com/stoplightio/spectral-action) for linting and [oasdiff/oasdiff-action](https://github.com/oasdiff/oasdiff-action) for breaking changes. This version compares each pull request with the same file on its base branch:
+
+```yaml
+# .github/workflows/api-governance-oss.yml
+name: API governance (open source)
+
+on:
+  pull_request:
+    paths:
+      - 'openapi.yaml'
+      - 'ruleset.yaml'
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint against the style guide
+        uses: stoplightio/spectral-action@v0.8.13
+        with:
+          file_glob: 'openapi.yaml'
+          spectral_ruleset: 'ruleset.yaml'
+
+  breaking-changes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: git fetch --depth=1 origin ${{ github.base_ref }}
+
+      - name: Check for breaking changes
+        uses: oasdiff/oasdiff-action/breaking@v0
+        with:
+          base: 'origin/${{ github.base_ref }}:openapi.yaml'
+          revision: 'HEAD:openapi.yaml'
+          fail-on: ERR
+          review: false
+```
+
+Notes on this workflow:
+
+- v0.8.13 is the latest Spectral action release, and its `latest` tag points to the same commit. The action reports findings as a check run named "Lint", which is why the workflow grants `checks: write`, and it bundles its own copy of Spectral's libraries, so pin it and update it deliberately.
+- `@v0` is the oasdiff action's moving major tag; on 19 December 2026 it resolved to v0.2.8. Pin `@v0.2.8` if you want every run to be reproducible.
+- `fail-on` is empty by default, so without it the oasdiff action reports breaking changes and still passes. Set `ERR`, or `WARN` to also fail on warnings.
+- By default the oasdiff action uploads the two documents, encrypted client-side, to oasdiff.com so it can post a side-by-side review link. `review: false` skips the upload so no document leaves CI; detection and annotations are unaffected. Leave it on and add `pull-requests: write` if you want the review link as a pull-request comment.
+- The base branch is only a stand-in for the published version. If anything reaches production without passing through `main`, fetch the published document instead, as the registry workflow above does.
 
 ## AsyncAPI and event-driven APIs
 
-Governance that stops at HTTP misses the webhooks, Kafka topics, and WebSocket channels that are also contracts. `scalar document lint` detects an AsyncAPI document and runs Spectral's `spectral:asyncapi` ruleset instead of `spectral:oas`, and `scalar registry publish` accepts AsyncAPI documents with the same command. `scalar document validate` is OpenAPI-only today, so the validate step above should be skipped or replaced for AsyncAPI files. The [AsyncAPI guide](/asyncapi) covers rendering and publishing event-driven APIs.
+Governance that stops at HTTP misses the webhooks, Kafka topics, and WebSocket channels that are also contracts. `scalar document lint` detects an AsyncAPI document and runs Spectral's `spectral:asyncapi` ruleset instead of `spectral:oas`, `scalar document validate` checks it against the AsyncAPI specification, and `scalar registry publish` accepts AsyncAPI documents with the same command. oasdiff compares OpenAPI documents only, so the breaking-change step needs a different approach for AsyncAPI files. The [AsyncAPI guide](/products/api-references/asyncapi) covers rendering and publishing event-driven APIs.
 
 ## Where governance ends and the gateway begins
 
@@ -269,8 +354,16 @@ Everything on this page happens before a request is served. It makes the contrac
 The rules an organization applies to how APIs are designed, changed, and published, and the automation that enforces them. With OpenAPI, that means a style guide expressed as a ruleset, linting in CI, breaking-change checks between versions, a registry with access control, and required ownership metadata.
 </scalar-detail>
 
-<scalar-detail title="What are the best tools for API governance and OpenAPI linting?">
-Spectral is the common format for rulesets, and most tools run Spectral-compatible rules: the Scalar CLI's document lint command, Spectral's own CLI, and Redocly CLI among others. For breaking-change detection, oasdiff is a widely used open-source option. For storing rules and documents with access control, use a registry such as the Scalar Registry. Pick tools that run in CI and read the same OpenAPI document your documentation and SDKs are built from.
+<scalar-detail title="What are the best tools for API governance?">
+For linting, Spectral is the common ruleset format, and the Scalar CLI and vacuum run Spectral rulesets too; Redocly CLI lints with its own rule format. For breaking-change detection, oasdiff is the widely used open-source option. For storing rules and documents with access control, use a registry such as the Scalar Registry. Pick tools that run in CI and read the same OpenAPI document your documentation and SDKs are built from. [Best API governance tools (2026)](/library/best-api-governance-tools-2026) compares the platforms, including pricing.
+</scalar-detail>
+
+<scalar-detail title="Can I enforce OpenAPI standards in CI with only open-source tools?">
+Yes. Lint with Spectral (its CLI or stoplightio/spectral-action), check breaking changes with oasdiff (its Docker image or oasdiff/oasdiff-action), and make both jobs required status checks on your protected branch. The [minimal open-source workflow](#a-minimal-open-source-workflow) above does exactly that. What you give up without a registry is a single published version to compare against and per-API access control.
+</scalar-detail>
+
+<scalar-detail title="Does Spectral fail the build on warnings?">
+No. Since Spectral 5, only error-level findings produce exit code 1 by default. Add `--fail-severity=warn` to fail on warnings as well, or promote the rules you care about to `error` in your ruleset, as the example ruleset on this page does.
 </scalar-detail>
 
 <scalar-detail title="What is an API style guide?">
@@ -282,19 +375,20 @@ Compare the proposed document with the published version using a tool that class
 </scalar-detail>
 
 <scalar-detail title="Does Scalar enforce API governance at runtime?">
-Only for AI agent traffic. Scalar's governance runs on the API description: linting, versioning, breaking-change detection, registry access control, and the documentation, SDKs, and MCP servers generated from it. Its hosted MCP server then proxies and rate limits agent calls to the operations you chose to expose. Runtime enforcement for your applications' traffic, such as authentication, rate limits, and quotas across every consumer, is the job of an API gateway, which Scalar works alongside.
+No. The one exception is AI agent traffic. Scalar's governance runs on the API description: linting, versioning, breaking-change detection, registry access control, and the documentation, SDKs, and MCP servers generated from it. Its hosted MCP server then proxies and rate limits agent calls to the operations you chose to expose. Runtime enforcement for your applications' traffic, such as authentication, rate limits, and quotas across every consumer, is the job of an API gateway, which Scalar works alongside.
 </scalar-detail>
 
 <scalar-detail title="Can I govern AsyncAPI documents the same way?">
-Mostly. The Scalar CLI lints AsyncAPI documents with Spectral's AsyncAPI ruleset and publishes them to the registry with the same command. The validate command is OpenAPI-only today, and breaking-change tools for AsyncAPI are less mature than for OpenAPI.
+Yes. The Scalar CLI validates AsyncAPI documents, lints them with Spectral's AsyncAPI ruleset, and publishes them to the registry with the same commands. The one gap is breaking-change detection: oasdiff compares OpenAPI documents only, and tools for AsyncAPI are less mature.
 </scalar-detail>
 
 ## Related
 
+- **Library:** [Best API governance tools (2026)](/library/best-api-governance-tools-2026) · [Best API management platforms (2026)](/library/best-api-management-platforms-2026)
 - **Learn:** [Spectral rules](/learn/openapi/spectral-rules) · [API catalog vs API registry](/learn/openapi/api-catalog) · [API management vs API gateway](/learn/api-management/api-management-vs-api-gateway) · [OpenAPI 3.1 vs 3.0](/learn/openapi/openapi-3-1-vs-3-0)
 - **Docs:** [Registry rules](/products/registry/rules) · [Registry CLI](/products/registry/cli) · [GitHub Actions](/products/registry/github-actions)
 - **Product:** [Scalar Registry](/products/registry) — versioned OpenAPI and AsyncAPI documents, JSON Schema, and Spectral-compatible rules with access control, feeding docs, SDKs, and MCP servers
 
 ---
 
-*The lint, validate, and breaking-change commands on this page were run on 7 October 2026 with @scalar/cli 2.10.0 on Node.js 24.21.0 and the tufin/oasdiff Docker image (version 6de374d). Spectral was at 6.17.0 the same day. The registry publish and fetch steps follow the Scalar CLI documentation and were not executed against a live registry for this page. Scalar wrote this guide and sells the registry it describes. If something is wrong or out of date, [open an issue](https://github.com/scalar/scalar/issues).*
+*The validate, lint, and breaking-change commands on this page were run on 19 December 2026 with @scalar/cli 2.29.0 (on Node.js 24.8.0 and 26.15.1), @stoplight/spectral-cli 6.17.1 through npx, and the tufin/oasdiff:v1.46.0 Docker image. Both workflows were checked with actionlint, and every action reference was confirmed against its repository the same day: actions/checkout v7, actions/setup-node v7, stoplightio/spectral-action v0.8.13, and oasdiff/oasdiff-action v0 (resolving to v0.2.8). The workflows themselves were not run on GitHub, and the registry publish and fetch steps follow the Scalar CLI documentation and were not executed against a live registry for this page. Scalar wrote this guide and sells the registry it describes. If something is wrong or out of date, [open an issue](https://github.com/scalar/scalar/issues).*

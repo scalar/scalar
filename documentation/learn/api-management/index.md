@@ -23,6 +23,6 @@ The [OpenAPI guides](/learn/openapi) cover the contract itself, including [Spect
 
 ## Related
 
-- **Learn:** [What is OpenAPI?](/learn/openapi/what-is-openapi) · [Spectral rules](/learn/openapi/spectral-rules) · [What is MCP?](/learn/mcp/what-is-mcp)
+- **Learn:** [What is OpenAPI?](/learn/openapi/what-is-openapi) · [Spectral rules](/learn/openapi/spectral-rules) · [Best API governance tools (2026)](/library/best-api-governance-tools-2026)
 - **Docs:** [Scalar Registry](/products/registry) · [Enterprise](/enterprise)
 - **Product:** [Scalar Registry](/products/registry) — versioned OpenAPI and AsyncAPI documents, rules, and schemas, feeding docs, SDKs, and MCP servers alongside your gateway

@@ -1,10 +1,10 @@
 # How to host an MCP server: options compared (2026)
 
-*Last updated: October 2026*
+*Last updated: December 2026*
 
-A stdio MCP server only works on the machine that starts it, so hosting an MCP server means serving it over Streamable HTTP from somewhere other people can reach. You have two kinds of choice: deploy the server yourself on a platform such as Cloudflare Workers, Vercel, AWS Lambda, or Google Cloud Run, or use a managed host that runs the server for you. If the server exists to expose an API you already describe with OpenAPI, the easiest route with no infrastructure to manage is a managed host such as Scalar, which serves the server from the document. If the server contains its own logic, deploy it like any stateless HTTP service.
+A stdio MCP server only works on the machine that starts it, so hosting an MCP server means serving it over Streamable HTTP from somewhere other people can reach. You have three kinds of choice: deploy the server yourself on a platform such as Cloudflare Workers, Vercel, AWS Lambda, Google Cloud Run, Render, Railway, or Fly.io; push your server code to a managed MCP platform such as Prefect FastMCP Gateway or Arcade; or use a host that builds the server from your OpenAPI document, such as Scalar or Speakeasy. If the server exists to expose an API you already describe with OpenAPI, the easiest route with no infrastructure to manage is a managed host such as Scalar, which serves the server from the document. If the server contains its own logic, deploy it like any stateless HTTP service.
 
-This guide compares the realistic hosting options on the things that decide the choice: session state, duration and streaming limits, cost model, and what you have to run. It includes a deploy-ready server you can put in a container, the checklist a public MCP server must pass before launch, and a plain account of when Scalar's hosting is and is not the right fit. Platform limits and prices were checked against each vendor's documentation on 7 October 2026.
+This guide compares the realistic hosting options on the things that decide the choice: session state, duration and streaming limits, cost model, and what you have to run. It includes a deploy-ready server you can put in a container, the checklist a public MCP server must pass before launch, and a plain account of when Scalar's hosting is and is not the right fit. Platform limits and prices were checked against each vendor's documentation on 7 October 2026, and the managed hosts were re-checked on 19 December 2026. For a vendor-by-vendor roundup, see [best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026).
 
 **On this page**
 
@@ -37,7 +37,9 @@ The specification is the same whether you host the server yourself or someone ho
 | **AWS Lambda** | Stateless | 15-minute maximum timeout; response streaming on Node.js runtimes through function URLs or API Gateway, up to 200 MB per streamed response | Requests plus GB-seconds, plus a per-GB charge for streamed bytes beyond 6 MB per request | Teams on AWS with existing IAM, VPC, and observability |
 | **Google Cloud Run** (or any container platform) | You choose; a container can hold state, but it should not need to | Request timeout 5 minutes by default, up to 60 minutes; streaming supported | vCPU-seconds and GiB-seconds while serving requests, plus requests (request-based billing) | Servers with heavy dependencies or long tool calls; portable containers |
 | **Scalar (managed)** | Handled for you | Handled for you | Pro plan at $150 per month and above; usage draws on Agent Scalar credits | Exposing an API you describe with OpenAPI, with no deployment |
-| **Speakeasy (managed, formerly Gram)** | Handled for you | Handled for you | Not published; the pricing page lists one tailored Enterprise plan | Enterprises standardizing MCP across many servers |
+| **Speakeasy (managed, formerly Gram)** | Handled for you | Handled for you | Pay as you go with no platform fee, metered on gateway egress at $20 per GiB, or a tailored Enterprise plan ([pricing](https://www.speakeasy.com/pricing)) | Enterprises standardizing MCP across many servers |
+| **Prefect FastMCP Gateway (managed)** | Handled for you | Handled for you | Personal plan free; Developer $35 per developer per month plus usage ([pricing](https://www.prefect.io/pricing?product=horizon)) | Python teams who write servers with FastMCP |
+| **Arcade (managed)** | Handled for you | Handled for you | Free with 2,000 tool calls a month; Team $25 per month plus $0.01 per tool call ([pricing](https://www.arcade.dev/pricing)) | Agents that act on behalf of users with per-user OAuth |
 | **Zuplo (gateway handler)** | Stateless | Handled by the gateway | Zuplo gateway plan | Teams already running their API through Zuplo |
 
 The row that matters most is the first column. Because the current specification has no sessions, the "stateful MCP server" patterns from 2025, which needed sticky routing or Durable Objects, are no longer the default on any platform. Pick the platform you already operate, and keep the server stateless.
@@ -208,7 +210,7 @@ In the [Scalar Dashboard](https://dashboard.scalar.com), create an MCP server an
 </scalar-step>
 <scalar-step title="Choose what agents may do">
 
-For each operation, choose **search** (lookup only, no request is sent to your API) or **execute** (real, authenticated requests). Leave everything else out.
+Choose the operations that become tools and leave everything else out. For a small API, keep Individual mode, where each operation is its own tool. For a large one, switch to Dynamic mode and choose, per operation, whether the agent can **search** for it (lookup only) and whether it can **execute** it (real, authenticated requests).
 
 </scalar-step>
 <scalar-step title="Configure authentication to your API">
@@ -216,9 +218,9 @@ For each operation, choose **search** (lookup only, no request is sent to your A
 Store one credential on the installation (global auth), let each caller supply their own through a header you nominate, which Scalar forwards without storing (passthrough), or have callers sign in with your API's own OAuth authorization server (OAuth passthrough). Agents never receive a stored credential.
 
 </scalar-step>
-<scalar-step title="Share the installation URL">
+<scalar-step title="Share the server URL">
 
-The server runs at `https://mcp.scalar.com/mcp/YOUR_INSTALL_ID`. Installations are private by default: your team connects with a Personal Access Token, and people outside your team sign in with OAuth once you grant them access.
+Copy the connection URL from the dashboard, for example `https://mcp.scalar.com/@acme/payments`, or serve the server from your own subdomain such as `mcp.example.com`. Installations are private by default: your team connects with a Personal Access Token, and people outside your team sign in with OAuth once you grant them access.
 
 </scalar-step>
 </scalar-steps>
@@ -226,18 +228,16 @@ The server runs at `https://mcp.scalar.com/mcp/YOUR_INSTALL_ID`. Installations a
 From Claude Code:
 
 ```bash
-claude mcp add \
-  YOUR_MCP_SERVER_NAME \
-  https://mcp.scalar.com/mcp/YOUR_MCP_SERVER_ID \
-  --header "Authorization: YOUR_PERSONAL_ACCESS_TOKEN" \
-  --transport http
+claude mcp add --transport http payments https://mcp.scalar.com/@acme/payments
 ```
 
-How it relates to the checklist above: Scalar serves the endpoint over HTTPS, answers unauthenticated requests with a standard `401` and a `resource_metadata` pointer, runs the OAuth flow, keeps upstream credentials off the client, rate limits the traffic, reports consumption per installation, and exposes a small fixed set of tools rather than one per endpoint. That last point is the main design difference from generated servers. The server has three tools: summarize the available API descriptions, search operations, and execute a request. In Scalar's own benchmark on its own product against the Zoom Meetings API, a one-tool-per-endpoint server needed 183 tools and about 89,000 schema tokens, against about 400 tokens for Scalar's three tools. Treat that as one data point from an interested party, but the shape holds for any large API: a fixed tool surface does not grow with the document.
+How it relates to the checklist above: Scalar serves the endpoint over HTTPS, answers unauthenticated requests with a standard `401` and a `resource_metadata` pointer, runs the OAuth flow, keeps upstream credentials off the client, rate limits the traffic, and shows calls, errors, and latency per tool. Replace the example URL with your own; an OAuth-capable client starts sign-in when it connects, and team members can add `--header "Authorization: Bearer YOUR_PERSONAL_ACCESS_TOKEN"` instead.
+
+The main design difference from generated servers is the tool surface. A one-tool-per-operation server sends every tool's name, description, and schema to the model up front, so a large API crowds the context window. In Dynamic mode, a Scalar server exposes two tools, `search` and `execute`, however many operations the document has, and fetches an operation's details only when the agent needs it. A fixed tool surface does not grow with the document. See [tool modes](/products/agent/tools).
 
 Scalar also serves a separate Docs MCP at `your-docs-domain/mcp` that searches published documentation. It is a different endpoint from the hosted API MCP server described here and does not call your API.
 
-Hosted MCP servers are included on the Pro plan ($150 per month, or $125 per month billed yearly) and above, and are not included on the Free plan. Usage draws on Agent Scalar credits, with 500 credits a month on Pro and 2,000 on Business, where one credit covers 200 MCP tool calls. These figures are from the [pricing page](/pricing) as of 7 October 2026; check it before you decide.
+Hosted MCP servers are included on the Pro plan ($150 per month, or $125 per month billed yearly) and above, and are not included on the Free plan. Usage draws on Agent Scalar credits, with 500 credits a month on Pro and 2,000 on Business, where one credit covers 200 MCP tool calls. These figures are from the [pricing page](/pricing) as of 19 December 2026; check it before you decide.
 
 ## When not to pick Scalar
 
@@ -255,7 +255,7 @@ Serve it over Streamable HTTP at an HTTPS URL. Write the server with an official
 </scalar-detail>
 
 <scalar-detail title="What is the easiest way to host an MCP server without managing infrastructure?">
-Use a managed host. Scalar builds and serves the MCP server from your OpenAPI document at mcp.scalar.com, with OAuth, credential storage, and per-operation control, and nothing to deploy. Speakeasy offers a similar hosted service for enterprises, and some API gateways such as Zuplo can serve an MCP endpoint from the routes they already proxy. If your tools are not API operations, the next easiest option is a single container on Cloud Run or a Worker on Cloudflare.
+Use a managed host. Scalar builds and serves the MCP server from your OpenAPI document at mcp.scalar.com, with OAuth, credential storage, and per-operation control, and nothing to deploy. Speakeasy offers a similar hosted service, Prefect FastMCP Gateway and Arcade run server code you push to them, and some API gateways such as Zuplo can serve an MCP endpoint from the routes they already proxy. If your tools are not API operations, the next easiest option is a single container on Cloud Run or a Worker on Cloudflare.
 </scalar-detail>
 
 <scalar-detail title="Can I host an MCP server for free?">
@@ -282,4 +282,4 @@ Yes. Open the server in the Scalar dashboard, enter a subdomain you own such as 
 
 ---
 
-*Specification details refer to MCP revision 2026-07-28. Platform limits and prices were read from Cloudflare, Vercel, AWS, Google Cloud, Zuplo, Speakeasy, and Scalar documentation and pricing pages on 7 October 2026 and are linked inline. The container on this page was run on that date with @modelcontextprotocol/server 2.3.1, @modelcontextprotocol/node 2.1.1, zod 4.6.5, tsx 4.23.15, and Node.js 24.21.0, locally and in Docker. Scalar wrote this guide and sells managed MCP hosting, so read the Scalar sections with that in mind. If something is wrong or out of date, [open an issue](https://github.com/scalar/scalar/issues).*
+*Specification details refer to MCP revision 2026-07-28. Platform limits and prices were read from Cloudflare, Vercel, AWS, Google Cloud, and Zuplo documentation on 7 October 2026; Speakeasy, Prefect, Arcade, and Scalar pricing and the Scalar sections were re-checked on 19 December 2026. Sources are linked inline or in [best hosted MCP server platforms (2026)](/library/best-hosted-mcp-platforms-2026). The container on this page was run on that date with @modelcontextprotocol/server 2.3.1, @modelcontextprotocol/node 2.1.1, zod 4.6.5, tsx 4.23.15, and Node.js 24.21.0, locally and in Docker. Scalar wrote this guide and sells managed MCP hosting, so read the Scalar sections with that in mind. If something is wrong or out of date, [open an issue](https://github.com/scalar/scalar/issues).*
