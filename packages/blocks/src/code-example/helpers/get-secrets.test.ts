@@ -246,6 +246,31 @@ describe('getSecrets', () => {
     })
   })
 
+  describe('openIdConnect security schemes', () => {
+    const openIdConnectUrl = 'https://example.com/.well-known/openid-configuration'
+
+    it('should extract the tokens of every flow', () => {
+      const securitySchemes = [
+        {
+          type: 'openIdConnect',
+          openIdConnectUrl,
+          flows: {
+            implicit: { 'x-scalar-secret-token': 'oidc-implicit-token' },
+            authorizationCode: { 'x-scalar-secret-token': 'oidc-code-token' },
+          },
+        },
+      ] as SecuritySchemeObjectSecret[]
+
+      expect(getSecrets(securitySchemes)).toEqual(['oidc-implicit-token', 'oidc-code-token'])
+    })
+
+    it('should handle openIdConnect scheme without flows', () => {
+      const securitySchemes: SecuritySchemeObjectSecret[] = [{ type: 'openIdConnect', openIdConnectUrl }]
+
+      expect(getSecrets(securitySchemes)).toEqual([])
+    })
+  })
+
   describe('mixed security schemes', () => {
     it('should handle combination of different security scheme types', () => {
       const securitySchemes: SecuritySchemeObjectSecret[] = [
