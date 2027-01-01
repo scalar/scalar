@@ -1,4 +1,5 @@
 import { isObject } from '@scalar/helpers/object/is-object'
+import { isObjectEqual } from '@scalar/helpers/object/is-object-equal'
 import { slugify } from '@scalar/helpers/string/slugify'
 import type { UnknownObject } from '@scalar/types/utils'
 
@@ -248,20 +249,24 @@ function collectMessages(operation: unknown, channelMessages: Record<string, Unk
 
 /**
  * Derives a channel-message map key from a message: last `$ref` segment, `name`, or a generated
- * `message-N`. The generated fallback is checked against the keys already present in the shared
- * channel-message map so that anonymous inline messages from `publish` and `subscribe` do not
- * collide on `message-0` and overwrite each other.
+ * `message-N`. `publish` and `subscribe` share one channel-message map, so a key that already holds
+ * a different message gets a `-2`, `-3`, … suffix instead of overwriting it. The same message keeps
+ * its key, so both operations point to a single entry.
  */
 function messageId(message: UnknownObject, existingMessages: Record<string, UnknownObject>): string {
-  if (typeof message.$ref === 'string') {
-    const last = message.$ref.split('/').pop()
-    if (last) {
-      return last
+  const refName = typeof message.$ref === 'string' ? message.$ref.split('/').pop() : undefined
+  const base = refName || (typeof message.name === 'string' ? message.name : '')
+
+  if (base) {
+    let id = base
+    let suffix = 2
+    while (Object.hasOwn(existingMessages, id) && !isObjectEqual(existingMessages[id], message)) {
+      id = `${base}-${suffix}`
+      suffix += 1
     }
+    return id
   }
-  if (typeof message.name === 'string' && message.name) {
-    return message.name
-  }
+
   let index = 0
   while (`message-${index}` in existingMessages) {
     index += 1
