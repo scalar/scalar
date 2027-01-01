@@ -364,23 +364,32 @@ export const createAppState = async ({
     activeWorkspace.value = { ...active, label: name }
   }
 
+  /** Persistence of the store that is currently shown. */
+  let activePersistence: Awaited<ReturnType<typeof persistencePlugin>> | undefined
+
   /**
    * Creates a client-side workspace store with persistence enabled for
    * the given `workspaceUid`. The chunk tables are keyed by UID, so the
    * workspace survives any future slug rename without re-keying.
    */
   const createClientStore = async (workspaceUid: string): Promise<WorkspaceStore> => {
-    return createWorkspaceStore({
-      plugins: [
-        await persistencePlugin({
-          workspaceId: workspaceUid,
-          debounceDelay: DEFAULT_DEBOUNCE_DELAY,
-        }),
-      ],
+    // The previous store is no longer shown. Left connected, it would keep syncing with other tabs and
+    // write its own copy of the documents.
+    activePersistence?.dispose?.()
+    const plugin = await persistencePlugin({
+      workspaceId: workspaceUid,
+      debounceDelay: DEFAULT_DEBOUNCE_DELAY,
+      onDocumentSavedInOtherTab: (documentName, document) => client.syncSavedDocument(documentName, document),
+    })
+    activePersistence = plugin
+
+    const client = createWorkspaceStore({
+      plugins: [plugin],
       fileLoader,
       fetch: options?.customFetch,
       meta: defaultWorkspaceProxyMeta(),
     })
+    return client
   }
 
   /**

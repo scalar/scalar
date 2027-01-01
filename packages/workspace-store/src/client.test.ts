@@ -3139,6 +3139,73 @@ describe('create-workspace-store', () => {
     })
   })
 
+  describe('syncSavedDocument', () => {
+    const createStore = async () => {
+      const store = createWorkspaceStore()
+      await store.addDocument({
+        name: 'api',
+        document: {
+          openapi: '3.1.1',
+          info: { title: 'My API', version: '1.0.0', description: 'Old' },
+          paths: { '/users': { get: { summary: 'List users' } } },
+        },
+      })
+      return store
+    }
+
+    const savedElsewhere = {
+      openapi: '3.1.1',
+      info: { title: 'Saved title', version: '1.0.0', description: 'Old' },
+      paths: { '/users': { get: { summary: 'List users' } }, '/teams': { get: { summary: 'List teams' } } },
+    }
+
+    it('takes over the saved version when there are no local edits', async () => {
+      const store = await createStore()
+
+      expect(await store.syncSavedDocument('api', savedElsewhere)).toBe(true)
+
+      const document = getOpenApiDocument(store, 'api')
+      expect(document?.info.title).toBe('Saved title')
+      expect(document?.paths?.['/teams']).toMatchObject({ get: { summary: 'List teams' } })
+      expect(document?.['x-scalar-is-dirty']).toBe(false)
+      expect(JSON.stringify(document?.['x-scalar-navigation'])).toContain('List teams')
+      expect(store.getOriginalDocument('api')).toEqual(savedElsewhere)
+    })
+
+    it('keeps unsaved local edits on top of the saved version', async () => {
+      const store = await createStore()
+      getOpenApiDocument(store, 'api')!.info.description = 'Local edit'
+
+      await store.syncSavedDocument('api', savedElsewhere)
+
+      const document = getOpenApiDocument(store, 'api')
+      expect(document?.info).toMatchObject({ title: 'Saved title', description: 'Local edit' })
+      expect(document?.['x-scalar-is-dirty']).toBe(true)
+
+      await store.revertDocumentChanges('api')
+      expect(getOpenApiDocument(store, 'api')?.info).toMatchObject({ title: 'Saved title', description: 'Old' })
+    })
+
+    it('prefers the local edit when both changed the same value', async () => {
+      const store = await createStore()
+      getOpenApiDocument(store, 'api')!.info.title = 'Local title'
+
+      await store.syncSavedDocument('api', savedElsewhere)
+
+      expect(getOpenApiDocument(store, 'api')?.info.title).toBe('Local title')
+      expect(savedElsewhere.info.title).toBe('Saved title')
+      expect(store.getOriginalDocument('api')).toEqual(savedElsewhere)
+    })
+
+    it('does nothing for an unknown document or an unchanged version', async () => {
+      const store = await createStore()
+
+      expect(await store.syncSavedDocument('other', savedElsewhere)).toBe(false)
+      expect(await store.syncSavedDocument('api', store.getOriginalDocument('api')!)).toBe(false)
+      expect(Object.keys(store.workspace.documents)).toEqual(['api'])
+    })
+  })
+
   describe('getEditableDocument', () => {
     it('returns null when document name does not exist', async () => {
       const store = createWorkspaceStore()

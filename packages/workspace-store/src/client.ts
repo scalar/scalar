@@ -569,6 +569,20 @@ export type WorkspaceStore = {
    */
   revertDocumentChanges(documentName: string): Promise<void>
   /**
+   * Takes over a version of the document that was saved somewhere else, for example in another browser tab.
+   *
+   * The given document becomes the last saved version. Unsaved local edits are kept and applied on top of
+   * it. When both versions changed the same value, the local edit wins and the document stays dirty.
+   *
+   * @param documentName - The name of the document to update.
+   * @param savedDocument - The saved document, as returned by `getOriginalDocument`.
+   * @returns false if the document does not exist or already has this saved version, true otherwise.
+   *
+   * @example
+   * await store.syncSavedDocument('api', documentFromOtherTab)
+   */
+  syncSavedDocument(documentName: string, savedDocument: Record<string, unknown>): Promise<boolean>
+  /**
    * Promotes the intermediate document to the original document for the given document name.
    *
    * The intermediate document (last locally saved version) becomes the new baseline/original.
@@ -1960,6 +1974,52 @@ export const createWorkspaceStore = (workspaceProps?: WorkspaceProps): Workspace
           'x-scalar-registry-meta': workspaceDocument['x-scalar-registry-meta'],
         },
       })
+    },
+    async syncSavedDocument(documentName, savedDocument) {
+      const baseline = getOriginalDocument(documentName)
+      const activeDocument = await getEditableDocument(documentName)
+      // Used to preserve the original metadata of the document (we need to unpack so we don't store a proxy object)
+      const workspaceDocument = unpackProxyObject(getOwnEntry(workspace.documents, documentName), { depth: 1 })
+
+      if (!baseline || !activeDocument || !workspaceDocument) {
+        return false
+      }
+
+      // Applying the changes can write into the document they come from.
+      const incomingChanges = diff(baseline, deepClone(savedDocument))
+      if (incomingChanges.length === 0) {
+        return false
+      }
+
+      // A clean document can still differ from its baseline, because loading fills in defaults. Those
+      // differences are not edits, so only a dirty document is merged.
+      const isDirty = workspaceDocument['x-scalar-is-dirty'] === true
+      const getMergedDocument = (): Record<string, unknown> => {
+        const { diffs, conflicts } = merge(incomingChanges, diff(baseline, activeDocument))
+        const localChanges = conflicts.flatMap(([, local]) => local)
+        return apply(deepClone(baseline), diffs.concat(localChanges))
+      }
+
+      await addInMemoryDocument({
+        name: documentName,
+        document: isDirty ? getMergedDocument() : savedDocument,
+        documentSource: workspaceDocument['x-scalar-original-source-url'],
+        documentHash: workspaceDocument['x-scalar-original-document-hash'],
+        initialize: false,
+        meta: {
+          // Preserve the registry meta
+          'x-scalar-registry-meta': workspaceDocument['x-scalar-registry-meta'],
+          'x-scalar-is-dirty': isDirty,
+        },
+      })
+
+      originalDocuments[documentName] = deepClone(savedDocument)
+      intermediateDocuments[documentName] = deepClone(savedDocument)
+      if (isDirty) {
+        // The snapshot was taken with the unsaved edits. Without it, the next read takes one from the baseline.
+        delete requestBodyBaselines[documentName]
+      }
+      return true
     },
     commitDocument(documentName: string) {
       // TODO: Implement commit logic
