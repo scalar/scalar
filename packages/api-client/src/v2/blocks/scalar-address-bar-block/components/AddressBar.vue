@@ -727,6 +727,9 @@ defineExpose({
 }
 .scroll-timeline-x-hidden {
   overflow-x: auto;
+  /* Chromium 121+ ignores ::-webkit-scrollbar once a scrollbar-color is inherited,
+     so the standard property is what keeps the scrollbar hidden. */
+  scrollbar-width: none;
 }
 .scroll-timeline-x-hidden :deep(.cm-scroller) {
   scrollbar-width: none;
