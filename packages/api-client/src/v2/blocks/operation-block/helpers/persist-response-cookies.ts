@@ -68,9 +68,42 @@ const getRequestScope = (requestUrl: string): { hostname: string; defaultPath: s
   }
 }
 
+/**
+ * Common second levels below a country code, such as `co.uk` or `com.au`, which many
+ * unrelated sites share. This is a heuristic: the full public suffix list is too large
+ * to ship, so suffixes such as `github.io` are missed, and a regular domain that looks
+ * like one, such as `go.de`, keeps the exact-host scope.
+ */
+const COUNTRY_SUFFIX = /^(ac|co|com|edu|go|gob|gov|mil|ne|net|or|org)\.[a-z]{2}$/
+
+/**
+ * Turn a `Domain` attribute into the domain we store. A browser ignores a leading
+ * dot and the letter case (RFC 6265, section 5.2.3) and sends such a cookie to the
+ * domain and all of its subdomains (section 4.1.2.3). Our cookie jar writes that
+ * scope with a leading dot, so without it the cookie would never reach a subdomain,
+ * not even the one that set it.
+ *
+ * A country suffix such as `co.uk` is stored without the dot, so it only matches that
+ * exact host. Any other attribute, such as the single label `com`, is returned unchanged.
+ */
+const getCookieDomain = (attribute: string, hostname: string): string => {
+  const domain = attribute.toLowerCase().replace(/^\./, '')
+  const coversHost = hostname === domain || (domain.includes('.') && hostname.endsWith(`.${domain}`))
+
+  if (!coversHost) {
+    return attribute
+  }
+
+  return COUNTRY_SUFFIX.test(domain) ? domain : `.${domain}`
+}
+
 /** Two stored cookies share an identity when name, domain, and path all match. */
 const isSameCookie = (a: Pick<XScalarCookie, 'name' | 'domain' | 'path'>, b: XScalarCookie): boolean =>
   a.name === b.name && (a.domain ?? '') === (b.domain ?? '') && (a.path ?? '') === (b.path ?? '')
+
+/** The same identity as a string, to tell apart the cookies within one response. */
+const getCookieKey = ({ name, domain, path }: Pick<XScalarCookie, 'name' | 'domain' | 'path'>): string =>
+  `${name}\n${domain}\n${path}`
 
 /**
  * Translate a response's `Set-Cookie` headers into a list of changes for the
@@ -126,7 +159,7 @@ export const getResponseCookieActions = ({
     }
 
     // Scope the cookie the way a browser would, so it is only replayed on matching requests.
-    const domain = parsed.domain || hostname
+    const domain = parsed.domain ? getCookieDomain(parsed.domain, hostname) : hostname
     const path = parsed.path || defaultPath
 
     // Max-Age takes precedence over Expires (RFC 6265, section 5.3).
@@ -135,7 +168,7 @@ export const getResponseCookieActions = ({
         ? parsed.maxAge <= 0
         : parsed.expires instanceof Date && parsed.expires.getTime() <= now
 
-    resolved.set(`${parsed.name}\n${domain}\n${path}`, {
+    resolved.set(getCookieKey({ name: parsed.name, domain, path }), {
       cookie: { name: parsed.name, value: parsed.value, domain, path },
       expired,
     })
@@ -144,8 +177,31 @@ export const getResponseCookieActions = ({
   const upserts: ResponseCookieAction[] = []
   const deletes: ResponseCookieAction[] = []
 
+  /**
+   * Find the stored entry a cookie replaces. An exact match always wins. Jars saved
+   * before we stored the leading dot hold a domain cookie without it, and that stale
+   * value would otherwise be sent next to the new one, so we adopt such an entry.
+   * Only for the request host itself, where a cookie with and without `Domain` used to
+   * share one entry. A dot-less entry for any other host may be a live host-only cookie,
+   * so we leave it alone. Not when this response also holds the dot-less cookie, as that
+   * one owns the entry.
+   */
+  const findStoredIndex = (cookie: Pick<XScalarCookie, 'name' | 'domain' | 'path'>): number => {
+    const exactIndex = documentCookies.findIndex((existing) => isSameCookie(cookie, existing))
+
+    if (exactIndex !== -1 || cookie.domain !== `.${hostname}`) {
+      return exactIndex
+    }
+
+    const legacy = { ...cookie, domain: cookie.domain.slice(1) }
+
+    return resolved.has(getCookieKey(legacy))
+      ? -1
+      : documentCookies.findIndex((existing) => isSameCookie(legacy, existing))
+  }
+
   for (const { cookie, expired } of resolved.values()) {
-    const index = documentCookies.findIndex((existing) => isSameCookie(cookie, existing))
+    const index = findStoredIndex(cookie)
 
     if (expired) {
       if (index !== -1) {

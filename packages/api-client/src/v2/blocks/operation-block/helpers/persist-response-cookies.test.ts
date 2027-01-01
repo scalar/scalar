@@ -35,7 +35,7 @@ describe('getResponseCookieActions', () => {
     expect(actions).toEqual([
       {
         type: 'upsert',
-        cookie: { name: 'csrftoken', value: 'abc123', domain: 'example.com', path: '/' },
+        cookie: { name: 'csrftoken', value: 'abc123', domain: '.example.com', path: '/' },
       },
     ])
   })
@@ -67,7 +67,7 @@ describe('getResponseCookieActions', () => {
     expect(actions).toEqual([
       {
         type: 'upsert',
-        cookie: { name: 'csrftoken', value: 'new', domain: 'example.com', path: '/' },
+        cookie: { name: 'csrftoken', value: 'new', domain: '.example.com', path: '/' },
         index: 0,
       },
     ])
@@ -223,7 +223,7 @@ describe('getResponseCookieActions', () => {
     expect(actions).toEqual([
       { type: 'delete', cookieName: 'b', index: 1 },
       { type: 'delete', cookieName: 'a', index: 0 },
-      { type: 'upsert', cookie: { name: 'c', value: '3', domain: 'example.com', path: '/' } },
+      { type: 'upsert', cookie: { name: 'c', value: '3', domain: '.example.com', path: '/' } },
     ])
   })
 
@@ -237,7 +237,7 @@ describe('getResponseCookieActions', () => {
     expect(actions).toEqual([
       {
         type: 'upsert',
-        cookie: { name: 'csrftoken', value: 'second', domain: 'example.com', path: '/' },
+        cookie: { name: 'csrftoken', value: 'second', domain: '.example.com', path: '/' },
         index: 0,
       },
     ])
@@ -269,9 +269,160 @@ describe('getResponseCookieActions', () => {
     expect(actions).toEqual([
       {
         type: 'upsert',
-        cookie: { name: 'csrftoken', value: 'fresh', domain: 'example.com', path: '/' },
+        cookie: { name: 'csrftoken', value: 'fresh', domain: '.example.com', path: '/' },
         index: 0,
       },
+    ])
+  })
+
+  it.each(['Example.com', '.example.com'])('stores Domain=%s as a lower-case domain with a leading dot', (domain) => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: [`session=abc; Path=/; Domain=${domain}`],
+      documentCookies: [],
+      requestUrl: 'https://api.example.com/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: '.example.com', path: '/' } },
+    ])
+  })
+
+  it('updates a cookie stored without a leading dot in place', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=new; Path=/; Domain=example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://example.com/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'new', domain: '.example.com', path: '/' }, index: 0 },
+    ])
+  })
+
+  it('deletes a cookie stored without a leading dot', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=; Max-Age=0; Path=/; Domain=example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://example.com/logout',
+    })
+
+    expect(actions).toStrictEqual([{ type: 'delete', cookieName: 'session', index: 0 }])
+  })
+
+  it('leaves a dot-less entry of a parent host alone when a domain cookie expires', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=; Max-Age=0; Path=/; Domain=.example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://api.example.com/logout',
+    })
+
+    expect(actions).toStrictEqual([])
+  })
+
+  it('adds a domain cookie next to a dot-less entry of a parent host', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=new; Path=/; Domain=.example.com'],
+      documentCookies: [{ name: 'session', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://api.example.com/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'new', domain: '.example.com', path: '/' } },
+    ])
+  })
+
+  it.each(['.example.com', 'example.com'])(
+    'updates the exact match when Domain=%s and the jar holds both forms',
+    (domain) => {
+      const actions = getResponseCookieActions({
+        cookieHeaderKeys: [`s=new; Path=/; Domain=${domain}`],
+        documentCookies: [
+          { name: 's', value: 'old1', domain: 'example.com', path: '/' },
+          { name: 's', value: 'old2', domain: '.example.com', path: '/' },
+        ],
+        requestUrl: 'https://api.example.com/login',
+      })
+
+      expect(actions).toStrictEqual([
+        { type: 'upsert', cookie: { name: 's', value: 'new', domain: '.example.com', path: '/' }, index: 1 },
+      ])
+    },
+  )
+
+  it('deletes the exact match when the jar holds both forms', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['s=; Max-Age=0; Path=/; Domain=example.com'],
+      documentCookies: [
+        { name: 's', value: 'old1', domain: 'example.com', path: '/' },
+        { name: 's', value: 'old2', domain: '.example.com', path: '/' },
+      ],
+      requestUrl: 'https://api.example.com/logout',
+    })
+
+    expect(actions).toStrictEqual([{ type: 'delete', cookieName: 's', index: 1 }])
+  })
+
+  it('targets a stored entry only once when a response expires both forms', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['s=; Max-Age=0; Path=/', 's=; Max-Age=0; Path=/; Domain=example.com'],
+      documentCookies: [{ name: 's', value: 'old', domain: 'example.com', path: '/' }],
+      requestUrl: 'https://example.com/logout',
+    })
+
+    expect(actions).toStrictEqual([{ type: 'delete', cookieName: 's', index: 0 }])
+  })
+
+  it('keeps a domain cookie when the same response expires the host-only one', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['s=new; Path=/; Domain=example.com', 's=; Max-Age=0; Path=/'],
+      documentCookies: [],
+      requestUrl: 'https://example.com/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 's', value: 'new', domain: '.example.com', path: '/' } },
+    ])
+  })
+
+  it.each([
+    ['com', 'com'],
+    ['co.uk', 'co.uk'],
+    ['.co.uk', 'co.uk'],
+    ['com.au', 'com.au'],
+    ['or.jp', 'or.jp'],
+  ])('does not widen the scope of a cookie with Domain=%s', (domain, suffix) => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: [`session=abc; Path=/; Domain=${domain}`],
+      documentCookies: [],
+      requestUrl: `https://api.example.${suffix}/login`,
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: suffix, path: '/' } },
+    ])
+  })
+
+  it('widens the scope of a cookie for a domain registered below a public suffix', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=abc; Path=/; Domain=example.co.uk'],
+      documentCookies: [],
+      requestUrl: 'https://api.example.co.uk/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: '.example.co.uk', path: '/' } },
+    ])
+  })
+
+  it('keeps the leading dot for Domain=.localhost on a subdomain of localhost', () => {
+    const actions = getResponseCookieActions({
+      cookieHeaderKeys: ['session=abc; Path=/; Domain=.localhost'],
+      documentCookies: [],
+      requestUrl: 'http://api.localhost:3000/login',
+    })
+
+    expect(actions).toStrictEqual([
+      { type: 'upsert', cookie: { name: 'session', value: 'abc', domain: '.localhost', path: '/' } },
     ])
   })
 
@@ -343,5 +494,68 @@ describe('response cookies are replayed by the request builder', () => {
         disabledGlobalCookies: {},
       }),
     ).toBe(false)
+  })
+
+  it.each(['https://api.example.com/me', 'https://app.example.com/', 'https://example.com/'])(
+    'sends a cookie set with a Domain attribute to %s',
+    (url) => {
+      const [action] = getResponseCookieActions({
+        cookieHeaderKeys: ['session=abc; Domain=example.com; Path=/'],
+        documentCookies: [],
+        requestUrl: 'https://api.example.com/login',
+      })
+
+      if (action?.type !== 'upsert') {
+        throw new Error('expected an upsert action')
+      }
+
+      expect(filterGlobalCookie({ cookie: action.cookie, url, disabledGlobalCookies: {} })).toBe(true)
+    },
+  )
+
+  it('does not send a cookie set with a Domain attribute to a look-alike host', () => {
+    const [action] = getResponseCookieActions({
+      cookieHeaderKeys: ['session=abc; Domain=example.com; Path=/'],
+      documentCookies: [],
+      requestUrl: 'https://api.example.com/login',
+    })
+
+    if (action?.type !== 'upsert') {
+      throw new Error('expected an upsert action')
+    }
+
+    expect(
+      filterGlobalCookie({ cookie: action.cookie, url: 'https://notexample.com/', disabledGlobalCookies: {} }),
+    ).toBe(false)
+  })
+
+  it.each([
+    ['com', 'com'],
+    ['co.uk', 'co.uk'],
+    ['.co.uk', 'co.uk'],
+    ['com.au', 'com.au'],
+    ['or.jp', 'or.jp'],
+  ])('does not send a cookie set with Domain=%s to another site under that suffix', (domain, suffix) => {
+    const [action] = getResponseCookieActions({
+      cookieHeaderKeys: [`session=abc; Domain=${domain}; Path=/`],
+      documentCookies: [],
+      requestUrl: `https://api.example.${suffix}/login`,
+    })
+
+    if (action?.type !== 'upsert') {
+      throw new Error('expected an upsert action')
+    }
+
+    expect(
+      filterGlobalCookie({ cookie: action.cookie, url: `https://unrelated.${suffix}/`, disabledGlobalCookies: {} }),
+    ).toBe(false)
+  })
+
+  it('does not send a cookie without a Domain attribute to a subdomain of its host', () => {
+    const cookie = persistCsrfToken()
+
+    expect(filterGlobalCookie({ cookie, url: 'https://eu.api.example.com/things', disabledGlobalCookies: {} })).toBe(
+      false,
+    )
   })
 })
