@@ -58,7 +58,7 @@ import { generateText, stepCountIs } from 'ai'
 import { openai } from '@ai-sdk/openai'
 
 const scalar = agentScalar({ token: process.env.SCALAR_TOKEN })
-const model = openai('gpt-4o')
+const model = openai('gpt-6-luna')
 
 async function digest() {
   const installation = await scalar.installation(process.env.SCALAR_INSTALLATION_ID)
