@@ -12,6 +12,7 @@ import { normalizeResponseBody } from './normalize-response-body'
 import { parsePreferHeader } from './parse-prefer-header'
 import { pathParameters } from './path-parameters'
 import { findQuerystringParameter, parseQuerystringParameter } from './querystring-parameter'
+import { selectResponseExample } from './select-response-example'
 import { type StoreOperationTracking, createStoreWrapper } from './store-wrapper'
 import { getStreamingResponse } from './streaming-response'
 
@@ -80,9 +81,10 @@ function getExampleFromResponse(
     return null
   }
 
+  const exampleName = parsePreferHeader(c.req.header('Prefer')).example
   const streamingResponse = getStreamingResponse(acceptedResponse, acceptedContentType, {
     ...generationContext,
-    exampleName: parsePreferHeader(c.req.header('Prefer')).example,
+    exampleName,
     variables: pathParameters(c),
   })
   if (streamingResponse) {
@@ -91,9 +93,11 @@ function getExampleFromResponse(
 
   const responseSchema = acceptedResponse.schema ? getResolvedRefDeep(acceptedResponse.schema) : undefined
 
-  // Extract example from example property or generate from schema
-  if (acceptedResponse.example !== undefined) {
-    return normalizeResponseBody(acceptedResponse.example, responseSchema)
+  // Extract example (named, singular, or first) or generate from schema.
+  // Handlers work with values, so text that is already serialized for the wire is left out.
+  const selectedExample = selectResponseExample(acceptedResponse, exampleName)
+  if (selectedExample && selectedExample.provenance !== 'serialized') {
+    return normalizeResponseBody(selectedExample.value, responseSchema)
   }
   return responseSchema
     ? normalizeResponseBody(

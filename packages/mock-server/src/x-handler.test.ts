@@ -1290,6 +1290,71 @@ describe('x-handler', () => {
       expect(foundData.id).toBe(itemId)
     })
 
+    it('handler can access named examples via res[statusCode]', async () => {
+      const document = {
+        openapi: '3.1.0',
+        info: { title: 'Test API', version: '1.0.0' },
+        paths: {
+          '/user': {
+            get: {
+              'x-handler': "return res['200'];",
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { name: { type: 'string' } } },
+                      examples: {
+                        ada: { value: { name: 'Ada' } },
+                        alan: { value: { name: 'Alan' } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }
+      const server = await createMockServer({ document })
+
+      const first = await server.request('/user')
+      const preferred = await server.request('/user', { headers: { Prefer: 'example=alan' } })
+
+      expect(await first.json()).toStrictEqual({ name: 'Ada' })
+      expect(await preferred.json()).toStrictEqual({ name: 'Alan' })
+    })
+
+    it('exposes a value instead of a serialized example via res[statusCode]', async () => {
+      const document = {
+        openapi: '3.2.0',
+        info: { title: 'Test API', version: '1.0.0' },
+        paths: {
+          '/user': {
+            get: {
+              'x-handler': "return res['200'];",
+              responses: {
+                '200': {
+                  description: 'OK',
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { name: { type: 'string' } } },
+                      examples: { ada: { serializedValue: '{"name":"Ada"}' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }
+      const server = await createMockServer({ document })
+
+      const response = await server.request('/user')
+
+      expect(await response.json()).toStrictEqual({ name: 'string' })
+    })
+
     it('handler can access generated example from schema via res[statusCode]', async () => {
       const document = {
         openapi: '3.1.0',
