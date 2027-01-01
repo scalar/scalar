@@ -550,7 +550,12 @@ const { level: headingLevel } = useDocumentOutline('operation')
               :deprecated="isOperationDeprecated(operation)"
               :eventBus
               :exampleName="getExampleName"
-              :hideTestRequestButton="options.hideTestRequestButton"
+              :hideTestRequestButton="
+                options.hideTestRequestButton ||
+                (operation['x-scalar-hide-try-it'] !== undefined
+                  ? !!operation['x-scalar-hide-try-it']
+                  : !!document?.['x-scalar-hide-try-it'])
+              "
               :method
               :path
               :requestBodyCompositionSelection="

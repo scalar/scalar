@@ -10,6 +10,10 @@ import {
   type XScalarEnvironments,
   xScalarEnvironmentsSchema,
 } from '@/schemas/extensions/document/x-scalar-environments'
+import {
+  type XScalarHideTryItDocument,
+  XScalarHideTryItDocumentSchema,
+} from '@/schemas/extensions/document/x-scalar-hide-try-it'
 import { type XScalarIcon, XScalarIconSchema } from '@/schemas/extensions/document/x-scalar-icon'
 import { type XScalarIsDirty, XScalarIsDirtySchema } from '@/schemas/extensions/document/x-scalar-is-dirty'
 import {
@@ -121,6 +125,7 @@ export const OpenApiExtensionsSchema = compose(
   XScalarDefaultRequestBodyViewSchema,
   XPreRequestSchema,
   XPostResponseSchema,
+  XScalarHideTryItDocumentSchema,
 )
 
 export type OpenAPIExtensions = Partial<{
@@ -142,7 +147,8 @@ export type OpenAPIExtensions = Partial<{
   XScalarRegistryMeta &
   XScalarDefaultRequestBodyView &
   XPreRequest &
-  XPostResponse
+  XPostResponse &
+  XScalarHideTryItDocument
 
 const OpenApiDocumentSchemaDefinition = compose(
   Type.Object({

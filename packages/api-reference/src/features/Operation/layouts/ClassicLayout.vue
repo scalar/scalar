@@ -240,7 +240,13 @@ const isOpeningClient = computed<boolean>(
       <XBadges
         :badges="operation['x-badges']"
         position="after" />
-      <template v-if="!options.hideTestRequestButton">
+      <template
+        v-if="
+          !options.hideTestRequestButton &&
+          !(operation['x-scalar-hide-try-it'] !== undefined
+            ? operation['x-scalar-hide-try-it']
+            : document?.['x-scalar-hide-try-it'])
+        ">
         <TestRequestButton
           v-if="active || isOpeningClient"
           :id
