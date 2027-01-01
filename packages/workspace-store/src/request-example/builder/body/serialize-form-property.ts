@@ -121,3 +121,22 @@ export const serializeFormPropertyWithEncoding = (
 
   return params
 }
+
+/**
+ * Serialize an `application/x-www-form-urlencoded` property. Without explicit encoding styles,
+ * arrays use the OpenAPI default (`style: form`, `explode: true`) and repeat the field name per item.
+ *
+ * Returns `null` when the caller should keep its own handling (primitives, and objects without a style).
+ *
+ * @see https://spec.openapis.org/oas/v3.1.1.html#encoding-the-x-www-form-urlencoded-media-type
+ */
+export const serializeUrlEncodedProperty = (
+  key: string,
+  value: unknown,
+  encoding: EncodingObject | undefined,
+): SerializedFormProperty[] | null =>
+  serializeFormPropertyWithEncoding(
+    key,
+    value,
+    Array.isArray(value) && !hasEncodingStyle(encoding) ? { style: 'form', explode: true } : encoding,
+  )

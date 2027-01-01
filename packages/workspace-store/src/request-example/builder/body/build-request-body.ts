@@ -28,7 +28,7 @@ import {
 import { getExampleFromBody } from './get-request-body-example'
 import { getSelectedBodyContentType } from './get-selected-body-content-type'
 import { buildDottedNestedRowPredicate, coerceLeafValueToSchemaType, resolveLeafSchema } from './schema-value-coercion'
-import { serializeFormPropertyWithEncoding } from './serialize-form-property'
+import { serializeFormPropertyWithEncoding, serializeUrlEncodedProperty } from './serialize-form-property'
 import { type MultipartArrayPart, serializeMultipartArray } from './serialize-multipart-array'
 
 type FormData = {
@@ -349,6 +349,14 @@ export const buildRequestBody = (
           result.value.push(...arrayParts.map(toMultipartPart))
           return
         }
+      } else {
+        // Edited rows store arrays and objects as JSON text, so restore them from the schema first.
+        const restored = coerceLeafValueToSchemaType(value, resolveLeafSchema(resolvedBodySchema, [name]))
+        const fields = serializeUrlEncodedProperty(name, restored, partEncoding)
+        if (fields) {
+          result.value.push(...fields)
+          return
+        }
       }
 
       // When the encoding sets style/explode, serialize objects/arrays RFC6570-style
@@ -436,8 +444,8 @@ export const buildRequestBody = (
       if (key && value !== undefined && value !== null) {
         const partEncoding = requestBody.content[bodyContentType]?.encoding?.[key]
 
-        // Encoding style/explode turns objects into bracket or exploded notation.
-        const styleParts = serializeFormPropertyWithEncoding(key, value, partEncoding)
+        // Arrays repeat the field name. Encoding style/explode turns objects into bracket or exploded notation.
+        const styleParts = serializeUrlEncodedProperty(key, value, partEncoding)
         if (styleParts) {
           for (const part of styleParts) {
             result.value.push({ key: part.key, value: part.value })

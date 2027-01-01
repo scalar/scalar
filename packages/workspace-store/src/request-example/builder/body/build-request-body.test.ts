@@ -1,5 +1,9 @@
 import { coerceValue } from '@scalar/workspace-store/schemas/typebox-coerce'
-import { RequestBodyObjectSchema } from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
+import {
+  EncodingObjectSchema,
+  RequestBodyObjectSchema,
+  SchemaObjectSchema,
+} from '@scalar/workspace-store/schemas/v3.2/strict/openapi-document'
 import { assert, describe, expect, it } from 'vitest'
 
 import type { ExampleObject, RequestBodyObject } from '@/schemas/v3.2/strict/openapi-document'
@@ -873,7 +877,7 @@ describe('buildRequestBody', () => {
     expect(result.value[2].value).toBe('test')
   })
 
-  it('JSON-stringifies nested object and array values in form-urlencoded object format', () => {
+  it('repeats array fields and JSON-stringifies nested objects in form-urlencoded object format', () => {
     const requestBody = {
       content: {
         'application/x-www-form-urlencoded': {
@@ -893,12 +897,52 @@ describe('buildRequestBody', () => {
     expect(result?.mode).toBe('urlencoded')
     assert(result?.mode === 'urlencoded')
 
-    assert(result.value[0])
-    expect(result.value[0].key).toBe('tags')
-    expect(result.value[0].value).toBe('["a","b"]')
-    assert(result.value[1])
-    expect(result.value[1].key).toBe('meta')
-    expect(result.value[1].value).toBe('{"foo":"bar"}')
+    expect(result.value).toStrictEqual([
+      { key: 'tags', value: 'a' },
+      { key: 'tags', value: 'b' },
+      { key: 'meta', value: '{"foo":"bar"}' },
+    ])
+  })
+
+  it('restores arrays and encoding styles from edited form-urlencoded rows', () => {
+    const result = buildRequestBody({
+      content: {
+        'application/x-www-form-urlencoded': {
+          schema: coerceValue(SchemaObjectSchema, {
+            type: 'object',
+            properties: {
+              tags: { type: 'array', items: { type: 'string' } },
+              ids: { type: 'array', items: { type: 'integer' } },
+              filter: { type: 'object' },
+              note: { type: 'string' },
+            },
+          }),
+          encoding: {
+            ids: coerceValue(EncodingObjectSchema, { style: 'form', explode: false }),
+            filter: coerceValue(EncodingObjectSchema, { style: 'deepObject', explode: true }),
+          },
+          examples: {
+            default: {
+              value: [
+                { name: 'tags', value: '["a","b"]', isDisabled: false },
+                { name: 'ids', value: '[1,2]', isDisabled: false },
+                { name: 'filter', value: '{"status":"active"}', isDisabled: false },
+                { name: 'note', value: '["text"]', isDisabled: false },
+              ],
+            },
+          },
+        },
+      },
+    })
+
+    assert(result?.mode === 'urlencoded')
+    expect(result.value.map(({ key, value }) => [key, value])).toStrictEqual([
+      ['tags', 'a'],
+      ['tags', 'b'],
+      ['ids', '1,2'],
+      ['filter[status]', 'active'],
+      ['note', '["text"]'],
+    ])
   })
 
   it('skips null and undefined values in form-urlencoded object format', () => {
