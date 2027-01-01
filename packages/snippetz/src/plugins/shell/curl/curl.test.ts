@@ -487,10 +487,56 @@ describe('shellCurl', () => {
       postData: { mimeType: 'text/plain', text: '@literal' },
       parts: ["--data-raw '@literal'"],
     },
+    {
+      label: 'a JSON body',
+      postData: { mimeType: 'application/json', text: '1' },
+      parts: ["--data '1'"],
+    },
+    {
+      label: 'a plain text body',
+      postData: { mimeType: 'text/plain', text: 'hello' },
+      parts: ["--data 'hello'"],
+    },
+    {
+      label: 'a binary body',
+      postData: { mimeType: 'application/octet-stream', text: 'binary content' },
+      parts: ["--data-binary 'binary content'"],
+    },
+    {
+      label: 'URL-encoded params',
+      postData: { mimeType: 'application/x-www-form-urlencoded', params: [{ name: 'q', value: 'scalar' }] },
+      parts: ["--data-urlencode 'q=scalar'"],
+    },
+    {
+      label: 'multipart params',
+      postData: { mimeType: 'multipart/form-data', params: [{ name: 'q', value: 'scalar' }] },
+      parts: ["--form 'q=scalar'"],
+    },
   ])('keeps GET explicit when sending $label', ({ postData, parts }) => {
     expect(shellCurl.generate({ url: 'https://example.com', method: 'GET', postData })).toBe(
       ['curl https://example.com', '--request GET', ...parts].join(' \\\n  '),
     )
+  })
+
+  it('keeps GET explicit when piping a serialized multipart body', () => {
+    const snippet = shellCurl.generate({
+      url: 'https://example.com',
+      method: 'GET',
+      postData: { mimeType: 'multipart/form-data', params: [{ name: 'a;b', value: 'scalar' }] },
+    })
+
+    expect(snippet).toContain(`| curl https://example.com \\
+  --request GET \\
+`)
+    expect(snippet).toContain('--data-binary @-')
+  })
+
+  it.each([
+    { label: 'empty JSON text', postData: { mimeType: 'application/json', text: '' } },
+    { label: 'no URL-encoded params', postData: { mimeType: 'application/x-www-form-urlencoded', params: [] } },
+    { label: 'no multipart params', postData: { mimeType: 'multipart/form-data', params: [] } },
+  ])('leaves GET implicit with $label', ({ postData }) => {
+    expect(shellCurl.generate({ url: 'https://example.com', method: 'GET', postData })).toBe('curl https://example.com')
   })
 
   it('handles binary data flag', () => {
