@@ -527,4 +527,27 @@ let! result = client.SendAsync(httpRequestMessage)
     expect(result).toContain('let content = new StringContent("""{invalid json}""", Encoding.UTF8, "application/json")')
     expect(result).toContain('httpRequestMessage.Content <- content')
   })
+
+  it('escapes JSON bodies that cannot be safely wrapped in F# triple-quoted strings', () => {
+    const cases: Array<[string, string]> = [
+      ['"hello"', '"\\"hello\\""'],
+      ['""', '"\\"\\""'],
+      ['foo """ bar', '"foo \\"\\"\\" bar"'],
+    ]
+
+    for (const [text, expectedLiteral] of cases) {
+      const result = fsharpHttpclient.generate(
+        {
+          url: 'https://api.com/',
+          method: 'POST',
+          postData: {
+            mimeType: 'application/json',
+            text,
+          },
+        },
+        {},
+      )
+      expect(result).toContain(`let content = new StringContent(${expectedLiteral}, Encoding.UTF8, "application/json")`)
+    }
+  })
 })
