@@ -23,6 +23,7 @@ import { usesAspNetFormNaming } from '@/request-example/builder/body/aspnet-form
 import { needsMultipartEncoding } from '@/request-example/builder/body/build-multipart'
 import { buildRequestBody } from '@/request-example/builder/body/build-request-body'
 import { serializeMultipartBody } from '@/request-example/builder/body/encode-multipart-body'
+import { serializeUrlEncodedProperty } from '@/request-example/builder/body/serialize-form-property'
 import { resolve } from '@/resolve'
 import type { MediaTypeObject, RequestBodyObject, SchemaObject } from '@/schemas/v3.2/strict/openapi-document'
 import { isArraySchema, isObjectSchema } from '@/schemas/v3.2/strict/type-guards'
@@ -172,7 +173,14 @@ const objectToFormParams = (
      */
     const binaryPlaceholderFileName =
       isMultipart && !parentKey ? getBinaryPlaceholderFileName(value, resolveLeafSchema(schema, [key])) : undefined
-    const styleParams = parentKey ? null : serializeFormPropertyWithEncoding(key, value, partEncoding)
+    const styleParams = isMultipart
+      ? serializeFormPropertyWithEncoding(key, value, partEncoding)
+      : serializeUrlEncodedProperty(
+          key,
+          // Edited rows store arrays and objects as JSON text, so restore them like the request builder does.
+          Array.isArray(obj) ? coerceLeafValueToSchemaType(value, resolveLeafSchema(schema, [key])) : value,
+          partEncoding,
+        )
     if (styleParams) {
       for (const param of styleParams) {
         params.push({ name: param.key, value: param.value })

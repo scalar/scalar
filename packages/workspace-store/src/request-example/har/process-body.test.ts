@@ -2195,6 +2195,43 @@ describe('processBody', () => {
       })
     })
 
+    it.each([
+      ['object', { tags: ['a', 'b'], items: [{ sku: 'x' }, { sku: 'y' }] }],
+      [
+        'edited rows',
+        [
+          { name: 'tags', value: '["a","b"]', isDisabled: false },
+          { name: 'items', value: '[{"sku":"x"},{"sku":"y"}]', isDisabled: false },
+        ],
+      ],
+    ])('repeats array fields from an %s example', (_, value) => {
+      const result = processBody({
+        requestBody: {
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: coerceValue(SchemaObjectSchema, {
+                type: 'object',
+                properties: {
+                  tags: { type: 'array', items: { type: 'string' } },
+                  items: { type: 'array', items: { type: 'object' } },
+                },
+              }),
+              examples: { default: { value } },
+            },
+          },
+        },
+        contentType: 'application/x-www-form-urlencoded',
+        example: 'default',
+      })
+
+      expect(result?.params).toStrictEqual([
+        { name: 'tags', value: 'a' },
+        { name: 'tags', value: 'b' },
+        { name: 'items', value: '{"sku":"x"}' },
+        { name: 'items', value: '{"sku":"y"}' },
+      ])
+    })
+
     it('handles deeply nested objects in form data', () => {
       const content = {
         'application/x-www-form-urlencoded': {
