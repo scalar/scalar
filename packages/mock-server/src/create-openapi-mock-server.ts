@@ -419,5 +419,28 @@ export const createOpenApiMockServer = async (
   // OpenAPI YAML file
   app.get('/openapi.yaml', (c) => respondWithOpenApiDocument(c, exportDocument, 'yaml'))
 
+  // A path the document describes, called with a method it does not, is `405 Method Not Allowed`
+  // rather than `404`. Registered last, so it only answers what every route above passed on.
+  const methodsByRoute = new Map<string, Set<string>>()
+  for (const { method, path } of routes) {
+    const route = honoRouteFromPath(path)
+    const methods = methodsByRoute.get(route) ?? new Set<string>()
+    methods.add(method)
+    if (method === 'GET') {
+      methods.add('HEAD')
+    }
+    methodsByRoute.set(route, methods)
+  }
+  for (const [route, methods] of methodsByRoute) {
+    app.all(route, (c) => {
+      // A described method still ends up here when a query variant did not match: that is a 404.
+      if (methods.has(c.req.method)) {
+        return c.notFound()
+      }
+      c.header('Allow', [...methods].join(', '))
+      return c.text('Method Not Allowed', 405)
+    })
+  }
+
   return app
 }
