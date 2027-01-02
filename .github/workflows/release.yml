@@ -95,7 +95,7 @@ jobs:
       # protection rules.
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           client-id: ${{ secrets.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
@@ -170,7 +170,7 @@ jobs:
       # Request provenance explicitly to retain the previous provenance=true behavior.
       - name: Create Release Pull Request or Publish to npm
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           # The pull request title.
           pr-title: 'chore: release'

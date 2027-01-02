@@ -65,7 +65,7 @@ jobs:
       - name: Generate GitHub App token
         id: app-token
         if: steps.check-changes.outputs.has-changes == 'true'
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
@@ -75,7 +75,7 @@ jobs:
 
       - name: Create Pull Request
         if: steps.check-changes.outputs.has-changes == 'true'
-        uses: peter-evans/create-pull-request@v8.1.4
+        uses: peter-evans/create-pull-request@v8.1.7
         with:
           # The app token (not GITHUB_TOKEN) is what makes the PR trigger CI.
           token: ${{ steps.app-token.outputs.token }}
