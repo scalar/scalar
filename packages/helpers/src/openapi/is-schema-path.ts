@@ -41,6 +41,50 @@ const USER_KEYED_MAPS = new Set([
   'scopes',
 ])
 
+/** Scanner state for {@link isSchemaPath}, carried from one path segment to the next. */
+export type SchemaPathState = {
+  /** Number of upcoming segments that are user-defined map keys rather than keywords. */
+  userKeySegments: number
+  /** Whether a schema keyword in keyword position has been seen. */
+  schema: boolean
+}
+
+/** Fresh scanner state for an empty path. */
+export const initialSchemaPathState = (): SchemaPathState => ({ userKeySegments: 0, schema: false })
+
+/**
+ * Advance the scanner by one segment of the path without its `x-ext/<hash>` wrapper.
+ *
+ * Callers walking a document depth-first can keep one state per depth instead of
+ * re-scanning the whole path for every node.
+ */
+export const advanceSchemaPathState = (state: SchemaPathState, segment: string): void => {
+  if (state.schema) {
+    return
+  }
+
+  if (state.userKeySegments > 0) {
+    state.userKeySegments--
+    return
+  }
+
+  // A schema keyword in keyword position means everything below is a schema.
+  if (SCHEMA_SEGMENTS.has(segment) || segment.endsWith('Schema')) {
+    state.schema = true
+    return
+  }
+
+  // Callbacks nest two user-defined levels: the callback name, then the runtime expression.
+  if (segment === 'callbacks') {
+    state.userKeySegments = 2
+    return
+  }
+
+  if (USER_KEYED_MAPS.has(segment)) {
+    state.userKeySegments = 1
+  }
+}
+
 /**
  * Determine whether a document path points inside a JSON Schema.
  *
@@ -63,31 +107,11 @@ export const isSchemaPath = (path: readonly string[] | undefined): boolean => {
   }
 
   const segments = path[0] === 'x-ext' && path[1] !== undefined ? path.slice(2) : path
-
-  // Number of upcoming segments that are user-defined map keys rather than keywords.
-  let userKeySegments = 0
+  const state = initialSchemaPathState()
 
   for (const segment of segments) {
-    if (userKeySegments > 0) {
-      userKeySegments--
-      continue
-    }
-
-    // A schema keyword in keyword position means everything below is a schema.
-    if (SCHEMA_SEGMENTS.has(segment) || segment.endsWith('Schema')) {
-      return true
-    }
-
-    // Callbacks nest two user-defined levels: the callback name, then the runtime expression.
-    if (segment === 'callbacks') {
-      userKeySegments = 2
-      continue
-    }
-
-    if (USER_KEYED_MAPS.has(segment)) {
-      userKeySegments = 1
-    }
+    advanceSchemaPathState(state, segment)
   }
 
-  return false
+  return state.schema
 }

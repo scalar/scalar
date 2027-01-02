@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isSchemaPath } from './is-schema-path'
+import { advanceSchemaPathState, initialSchemaPathState, isSchemaPath } from './is-schema-path'
 
 describe('isSchemaPath', () => {
   it('identifies schema paths', () => {
@@ -89,5 +89,29 @@ describe('isSchemaPath', () => {
 
   it('returns false for an undefined path', () => {
     expect(isSchemaPath(undefined)).toBe(false)
+  })
+
+  it('matches the full scan when advanced one segment at a time', () => {
+    const paths = [
+      ['components', 'schemas', 'User', 'properties', 'address'],
+      ['paths', '/users', 'get', 'responses', '200', 'content', 'application/json', 'schema'],
+      ['components', 'parameters', 'not', 'schema'],
+      ['paths', '/users', 'post', 'callbacks', 'onSchema', '{$request.body#/url}', 'post', 'schema'],
+      ['x-ext', 'abc123', 'components', 'schemas', 'User'],
+    ]
+
+    for (const path of paths) {
+      // Callers strip the bundled `x-ext/<hash>` wrapper before advancing.
+      const wrapped = path[0] === 'x-ext' && path[1] !== undefined
+      const segments = wrapped ? path.slice(2) : path
+      const prefixOf = (end: number) => (wrapped ? [...path.slice(0, 2), ...segments.slice(0, end)] : segments.slice(0, end))
+      const state = initialSchemaPathState()
+
+      for (const [index, segment] of segments.entries()) {
+        advanceSchemaPathState(state, segment)
+        const prefix = prefixOf(index + 1)
+        expect(state.schema, prefix.join('/')).toBe(isSchemaPath(prefix))
+      }
+    }
   })
 })

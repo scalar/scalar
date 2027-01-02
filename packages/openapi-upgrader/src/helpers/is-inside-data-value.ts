@@ -2,9 +2,9 @@ import { isSchemaPath } from '@scalar/helpers/openapi/is-schema-path'
 
 // Segments whose value is a map of *named* subschemas. Keys inside these maps are
 // arbitrary names (property names, definition names), never schema keywords.
-const NAMED_SCHEMA_MAP_SEGMENTS = new Set(['properties', 'patternProperties', '$defs', 'definitions'])
+export const NAMED_SCHEMA_MAP_SEGMENTS = new Set(['properties', 'patternProperties', '$defs', 'definitions'])
 
-const OPENAPI_NAME_MAPS = new Set([
+export const OPENAPI_NAME_MAPS = new Set([
   'paths',
   'webhooks',
   'responses',
@@ -115,7 +115,7 @@ export const isInsideExtension = (path: string[] | undefined, sourceVersion: '2.
 
 // Keywords whose value is arbitrary data rather than a schema. The upgrade rules only make
 // sense for schema keywords, so nothing nested under these may be rewritten.
-const DATA_KEYWORDS = new Set(['example', 'default', 'const', 'enum'])
+export const DATA_KEYWORDS = new Set(['example', 'default', 'const', 'enum'])
 
 /**
  * Determine if the node at `path` lives inside a data value rather than a schema.

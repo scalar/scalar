@@ -1,17 +1,14 @@
 import { escapeJsonPointer } from '@scalar/helpers/json/escape-json-pointer'
 import { parseJsonPointerSegments } from '@scalar/helpers/json/parse-json-pointer-segments'
-import { isObject } from '@scalar/helpers/object/is-object'
+import { isObject, isObjectLike } from '@scalar/helpers/object/is-object'
 import { isSchemaPath } from '@scalar/helpers/openapi/is-schema-path'
 import type { OpenAPIV3_1 } from '@scalar/openapi-types'
 import type { UnknownObject } from '@scalar/types/utils'
 
-import {
-  isInsideDataValue,
-  isInsideExtension,
-  isNamedOpenApiMap,
-  isNamedSchemaMap,
-} from '@/helpers/is-inside-data-value'
+import { isInsideDataValue, isInsideExtension, isNamedSchemaMap } from '@/helpers/is-inside-data-value'
 import { traverse } from '@/helpers/traverse'
+
+import { type UpgradePosition, enterPosition, rootPosition } from './upgrade-position'
 
 // Keywords that only describe a schema. An arm made of these and `nullable` constrains nothing else.
 const ANNOTATION_KEYWORDS = new Set([
@@ -116,16 +113,31 @@ const getBundleContext = (content: UnknownObject): BundleContext => {
   return bundle
 }
 
-/** Determine if the node at `path` is one arm of a schema's `oneOf` or `anyOf`. */
-function isUnionArm(path: string[] | undefined): boolean {
-  if (!path || path.length < 2 || !isSchemaObjectPath(path.slice(0, -2))) {
+/** Determine if the node at `position` is one arm of a schema's `oneOf` or `anyOf`. */
+function isUnionArm(position: UpgradePosition): boolean {
+  if (position.depth < 2) {
     return false
   }
 
-  const keyword = path[path.length - 2]
-  const index = path[path.length - 1]
+  const keyword = position.parent!.path.segment
+  if (keyword !== 'oneOf' && keyword !== 'anyOf') {
+    return false
+  }
 
-  return (keyword === 'oneOf' || keyword === 'anyOf') && index !== undefined && /^\d+$/.test(index)
+  const index = position.path.segment
+  if (index === undefined || !/^\d+$/.test(index)) {
+    return false
+  }
+
+  const owner = position.parent!.parent!
+  return owner.path.schemaState.schema && !owner.path.namedSchemaMap && !owner.extension
+}
+
+/** Determine if `position` points at the schema of a media type (`content/<media>/schema`). */
+function isMediaTypeSchema(position: UpgradePosition): boolean {
+  return (
+    position.depth >= 3 && position.path.segment === 'schema' && position.parent!.parent!.path.segment === 'content'
+  )
 }
 
 /**
@@ -182,62 +194,19 @@ const relocateReference = (ref: string, compositions: ReadonlyMap<string, Nullab
     : `#/${output.map((segment) => encodeURIComponent(escapeJsonPointer(segment))).join('/')}`
 }
 
-/**
- * Upgrade from OpenAPI 3.0.x to 3.1.1
- *
- * https://www.openapis.org/blog/2021/02/16/migrating-from-openapi-3-0-to-3-1-0
- */
-export function upgradeFromThreeToThreeOne(originalContent: UnknownObject) {
-  let content = originalContent
-
-  // Version check - early return if not 3.0.x
-  if (content === null || typeof content.openapi !== 'string' || !content.openapi.startsWith('3.0')) {
-    return content
-  }
-
-  content.openapi = '3.1.1'
-
-  const bundle = getBundleContext(content)
-  const isPreservedResource = (path: string[] | undefined): boolean =>
-    path?.[0] === 'x-ext' && bundle.preserved.has(path[1] ?? '')
-  const compositions = new Map<string, NullableComposition>()
-  // Record moves in the original tree before applying them, including nested compositions.
-  traverse(content, (node, path = []) => {
-    const schemaPath = getResourcePath(path, bundle)
-    const composition = getNullableComposition(node)
-    if (
-      !isPreservedResource(path) &&
-      composition &&
-      isSchemaObjectPath(schemaPath) &&
-      !isInsideDataValue(schemaPath, '3.0')
-    ) {
-      compositions.set(JSON.stringify(path), composition)
-    }
-    return node
-  })
-  content = traverse(content, (node, path) => {
-    const schemaPath = getResourcePath(path, bundle)
-    if (isPreservedResource(path) || !schemaPath) {
-      return node
-    }
-    if (typeof node.$ref === 'string' && !isInsideDataValue(schemaPath, '3.0') && !isInsideExtension(schemaPath)) {
-      node.$ref = relocateReference(node.$ref, compositions)
-    }
-    return applyChangesToDocument(node, schemaPath)
-  })
-
-  return content as OpenAPIV3_1.Document
-}
-
 /** Apply one migration step to a node at its semantic OpenAPI location. */
-export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) => {
+const applyChanges = (schema: UnknownObject, position: UpgradePosition): UnknownObject => {
   // Data values and extension payloads are opaque, even when their keys look like schema keywords.
-  if (isInsideDataValue(path, '3.0') || isInsideExtension(path)) {
+  if (position.dataValue || position.extension) {
     return schema
   }
 
+  const schemaPath = position.path.schemaState.schema
+  const namedSchemaMap = position.path.namedSchemaMap
+  const namedOpenApiMap = position.path.nameLevels > 0
+
   // Only schema keywords migrate: a property named `nullable` or an extension payload is data.
-  if (isSchemaObjectPath(path)) {
+  if (schemaPath && !namedSchemaMap) {
     const composition = getNullableComposition(schema)
     if (schema.type !== undefined && schema.nullable === true) {
       schema.type = [schema.type, 'null']
@@ -251,7 +220,7 @@ export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) =
         schema.anyOf = [composition.base, { type: 'null' }]
         delete schema.allOf
         delete schema.oneOf
-      } else if (isUnionArm(path) && isNullableOnly(schema)) {
+      } else if (isUnionArm(position) && isNullableOnly(schema)) {
         // Some exporters use a nullable-only alternative to mean "or null".
         schema.type = 'null'
       }
@@ -277,21 +246,11 @@ export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) =
   }
 
   // 3. Handle examples
-  // Skip conversion if we're already inside an examples map to avoid double nesting
-  // Check if 'examples' appears as an exact path segment (not just a substring)
-  // BUT exclude cases where 'examples' is just a named-schema-map member (e.g. a property named 'examples')
-  const isInsideExamplesMap = path?.some((segment, index) => {
-    if (segment === 'examples' && index > 0) {
-      // If the parent node is a named-schema map, 'examples' is a member name, not an examples map
-      return !isNamedSchemaMap(path.slice(0, index)) && !isNamedOpenApiMap(path.slice(0, index))
-    }
-    return false
-  })
-
-  // If the current node is itself a map of named subschemas, a key called 'example' is a
-  // member name (property, $defs entry, components/schemas entry) and not the schema keyword.
-  if (schema.example !== undefined && !isInsideExamplesMap && !isNamedSchemaMap(path) && !isNamedOpenApiMap(path)) {
-    if (isSchemaPath(path)) {
+  // Skip conversion if we're already inside an examples map to avoid double nesting.
+  // A key called 'example' inside a map of named objects (a property, a component name, an
+  // examples map entry) is a member name, not the schema keyword.
+  if (schema.example !== undefined && !position.examplesMap && !namedSchemaMap && !namedOpenApiMap) {
+    if (schemaPath) {
       schema.examples = [schema.example]
     } else {
       schema.examples = {
@@ -311,7 +270,7 @@ export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) =
     if (schema.format === 'binary') {
       // Raw binary is outside JSON Schema's types, including nullable type unions.
       const { type: _type, ...binarySchema } = rest
-      const hasMediaType = path?.at(-1) === 'schema' && path.at(-3) === 'content'
+      const hasMediaType = isMediaTypeSchema(position)
 
       // A whole-body schema already has its media type. Reusable schemas and multipart
       // properties need a fallback, while explicit Encoding Objects remain authoritative.
@@ -331,10 +290,166 @@ export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) =
   // 5. Handle x-webhooks
   // `x-webhooks` is a document-root extension, so only rename it there. Anywhere else (a schema
   // property, an example) a key named `x-webhooks` is unrelated and must be left alone.
-  if (schema['x-webhooks'] !== undefined && (path === undefined || path.length === 0)) {
+  if (schema['x-webhooks'] !== undefined && position.depth === 0) {
     schema.webhooks = schema['x-webhooks']
     delete schema['x-webhooks']
   }
 
   return schema
+}
+
+/** Apply one migration step to a node at its semantic OpenAPI location. */
+export const applyChangesToDocument = (schema: UnknownObject, path?: string[]) => {
+  let position = rootPosition
+
+  for (const segment of path ?? []) {
+    position = enterPosition(position, segment)
+  }
+
+  return applyChanges(schema, position)
+}
+
+/**
+ * Upgrade documents that carry no bundled resources below `x-ext`.
+ *
+ * Without `x-ext` every path predicate depends only on the path itself, so one walk can carry
+ * the answers from parent to child. References into relocated nullable unions are rewritten
+ * after the walk, once every composition is known.
+ */
+const upgradeDocument = (content: UnknownObject): UnknownObject => {
+  const compositions = new Map<string, NullableComposition>()
+  const refHolders: UnknownObject[] = []
+  const segments: string[] = []
+
+  const visit = (node: UnknownObject, position: UpgradePosition): UnknownObject => {
+    // Define input keys as own properties before assignment, including literal __proto__ mapping keys.
+    const result: UnknownObject = { ...node }
+
+    for (const key of Object.keys(node)) {
+      const value = node[key]
+
+      if (Array.isArray(value)) {
+        const items = new Array<unknown>(value.length)
+        let childPosition: UpgradePosition | undefined
+
+        for (let index = 0; index < value.length; index++) {
+          const item = value[index]
+
+          if (typeof item === 'object' && item !== null && !Array.isArray(item)) {
+            childPosition ??= enterPosition(position, key)
+            segments.push(key, String(index))
+            items[index] = visit(item as UnknownObject, enterPosition(childPosition, String(index)))
+            segments.pop()
+            segments.pop()
+          } else {
+            items[index] = item
+          }
+        }
+
+        result[key] = items
+        continue
+      }
+
+      if (isObjectLike(value)) {
+        segments.push(key)
+        result[key] = visit(value as UnknownObject, enterPosition(position, key))
+        segments.pop()
+        continue
+      }
+
+      result[key] = value
+    }
+
+    if (
+      !position.dataValue &&
+      position.path.schemaState.schema &&
+      !position.path.namedSchemaMap &&
+      !position.extension &&
+      result.nullable === true
+    ) {
+      const composition = getNullableComposition(result)
+      if (composition) {
+        compositions.set(JSON.stringify(segments), composition)
+      }
+    }
+
+    const relocatesRef = typeof result.$ref === 'string' && !position.dataValue && !position.extension
+    const converted = applyChanges(result, position)
+
+    if (relocatesRef) {
+      if (typeof converted.$ref === 'string') {
+        refHolders.push(converted)
+      } else {
+        // A nullable reference moves into `anyOf[0]`; keep track of it there.
+        const first = Array.isArray(converted.anyOf) ? converted.anyOf[0] : undefined
+        if (isObject(first) && typeof first.$ref === 'string') {
+          refHolders.push(first)
+        }
+      }
+    }
+
+    return converted
+  }
+
+  const upgraded = visit(content, rootPosition)
+
+  if (compositions.size > 0) {
+    for (const holder of refHolders) {
+      holder.$ref = relocateReference(holder.$ref as string, compositions)
+    }
+  }
+
+  return upgraded
+}
+
+/** Upgrade documents that bundle external resources below `x-ext`. */
+const upgradeBundledDocument = (content: UnknownObject): UnknownObject => {
+  const bundle = getBundleContext(content)
+  const isPreservedResource = (path: string[] | undefined): boolean =>
+    path?.[0] === 'x-ext' && bundle.preserved.has(path[1] ?? '')
+  const compositions = new Map<string, NullableComposition>()
+  // Record moves in the original tree before applying them, including nested compositions.
+  traverse(content, (node, path = []) => {
+    const schemaPath = getResourcePath(path, bundle)
+    const composition = getNullableComposition(node)
+    if (
+      !isPreservedResource(path) &&
+      composition &&
+      isSchemaObjectPath(schemaPath) &&
+      !isInsideDataValue(schemaPath, '3.0')
+    ) {
+      compositions.set(JSON.stringify(path), composition)
+    }
+    return node
+  })
+  return traverse(content, (node, path) => {
+    const schemaPath = getResourcePath(path, bundle)
+    if (isPreservedResource(path) || !schemaPath) {
+      return node
+    }
+    if (typeof node.$ref === 'string' && !isInsideDataValue(schemaPath, '3.0') && !isInsideExtension(schemaPath)) {
+      node.$ref = relocateReference(node.$ref, compositions)
+    }
+    return applyChangesToDocument(node, schemaPath)
+  })
+}
+
+/**
+ * Upgrade from OpenAPI 3.0.x to 3.1.1
+ *
+ * https://www.openapis.org/blog/2021/02/16/migrating-from-openapi-3-0-to-3-1-0
+ */
+export function upgradeFromThreeToThreeOne(originalContent: UnknownObject) {
+  let content = originalContent
+
+  // Version check - early return if not 3.0.x
+  if (content === null || typeof content.openapi !== 'string' || !content.openapi.startsWith('3.0')) {
+    return content
+  }
+
+  content.openapi = '3.1.1'
+
+  content = content['x-ext'] === undefined ? upgradeDocument(content) : upgradeBundledDocument(content)
+
+  return content as OpenAPIV3_1.Document
 }
