@@ -955,6 +955,7 @@ describe('upgradeFromTwoToThree', () => {
       },
     })
     expect(result.paths?.['/mixed']?.post?.requestBody).toStrictEqual({
+      required: true,
       content: {
         'application/x-www-form-urlencoded': {
           schema: {
@@ -1045,6 +1046,7 @@ describe('upgradeFromTwoToThree', () => {
         get: {
           description: 'Returns all planets from the system that the user has access to',
           requestBody: {
+            required: true,
             content: {
               'multipart/form-data': {
                 schema: {
@@ -1088,6 +1090,7 @@ describe('upgradeFromTwoToThree', () => {
 
     // A strict comparison fails if the property carries an explicit `description: undefined`.
     expect(result.paths?.['/planets']?.get?.requestBody).toStrictEqual({
+      required: true,
       content: {
         'multipart/form-data': {
           schema: {
@@ -1133,6 +1136,7 @@ describe('upgradeFromTwoToThree', () => {
       '/submit': {
         post: {
           requestBody: {
+            required: true,
             content: {
               'application/x-www-form-urlencoded': {
                 schema: {
@@ -2256,6 +2260,7 @@ describe('upgradeFromTwoToThree', () => {
     })
 
     expect(result.paths?.['/planets/{planetId}']?.post?.requestBody).toStrictEqual({
+      required: true,
       content: {
         'multipart/form-data': {
           schema: {
@@ -2621,9 +2626,10 @@ describe('upgradeFromTwoToThree', () => {
     })
     expect(result.paths?.['/pets']?.put).toStrictEqual({
       responses,
-      requestBody: { content: { 'application/x-www-form-urlencoded': { schema } } },
+      requestBody: { required: true, content: { 'application/x-www-form-urlencoded': { schema } } },
     })
     expect(result.components?.requestBodies?.Caption).toStrictEqual({
+      required: true,
       content: { 'multipart/form-data': { schema } },
     })
   })
@@ -2657,6 +2663,7 @@ describe('upgradeFromTwoToThree', () => {
       parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer' } }],
       responses,
       requestBody: {
+        required: true,
         content: {
           'multipart/form-data': {
             schema: {
@@ -2704,6 +2711,7 @@ describe('upgradeFromTwoToThree', () => {
       post: {
         responses,
         requestBody: {
+          required: true,
           content: {
             'multipart/form-data': {
               schema: {
@@ -2722,6 +2730,7 @@ describe('upgradeFromTwoToThree', () => {
       put: {
         responses,
         requestBody: {
+          required: true,
           content: {
             'multipart/form-data': {
               schema: {
@@ -2733,6 +2742,32 @@ describe('upgradeFromTwoToThree', () => {
           },
         },
       },
+    })
+  })
+
+  it('keeps a form optional when an operation overrides the only required field', () => {
+    const responses = { '204': { description: 'No Content' } }
+    const caption = { name: 'caption', in: 'formData', type: 'string', required: true }
+    const result: OpenAPIV3.Document = upgradeFromTwoToThree({
+      swagger: '2.0',
+      info: { title: 'Pets', version: '1' },
+      consumes: ['multipart/form-data'],
+      paths: {
+        '/pets': {
+          parameters: [caption],
+          post: { parameters: [{ ...caption, required: false }], responses },
+          put: { responses },
+        },
+      },
+    })
+    const schema = { type: 'object', properties: { caption: { type: 'string' } } }
+
+    expect(result.paths?.['/pets']?.post?.requestBody).toStrictEqual({
+      content: { 'multipart/form-data': { schema } },
+    })
+    expect(result.paths?.['/pets']?.put?.requestBody).toStrictEqual({
+      required: true,
+      content: { 'multipart/form-data': { schema: { ...schema, required: ['caption'] } } },
     })
   })
 

@@ -75,6 +75,11 @@ console.log(locations)
 `consumes` and `produces` media types. Both default to `application/json`; form
 parameters use form-compatible types and fall back to `multipart/form-data`.
 
+If any OpenAPI 2.0 `formData` field is required after operation overrides,
+the upgrader sets `requestBody.required` to `true` and lists the required fields
+in each form schema's `required` array. If all form fields are optional, the
+request body stays optional.
+
 For `kind: 'document'`, the optional `sourceUrl` supplies the description's retrieval URL.
 When an OpenAPI 2.0 description sets `host` and omits `schemes`, the upgrader
 uses the retrieval URL's HTTP or HTTPS scheme for the generated server URL.

@@ -1012,6 +1012,7 @@ export function migrateFormDataParameter(
 
             // Only add `required` when a parameter is required: OpenAPI 3.0 does not allow an empty array.
             if (param.required) {
+              requestBodyObject.required = true
               formContent.schema.required ??= []
               formContent.schema.required.push(param.name)
             }
@@ -1281,6 +1282,7 @@ function migrateParameters(
   if (formDataParameters.length > 0) {
     const requestBodyObject = migrateFormDataParameter(formDataParameters, consumes)
     result.requestBody = {
+      ...requestBodyObject,
       ...result.requestBody,
       content: {
         ...result.requestBody?.content,
