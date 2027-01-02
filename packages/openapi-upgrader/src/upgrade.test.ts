@@ -507,6 +507,7 @@ describe('upgrade', () => {
       paths: { '/form': { post: { parameters: [parameter], responses: { 200: { description: 'OK' } } } } },
     })
     const expected = {
+      required: true,
       content: Object.fromEntries(
         consumes.map((mediaType) => [
           mediaType,

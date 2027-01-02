@@ -289,6 +289,7 @@ describe('upgrade-fragment', () => {
     const output = result.value as { paths: Record<string, { post: { parameters?: unknown; requestBody: unknown } }> }
     expect(output.paths['/upload']?.post.parameters).toBeUndefined()
     expect(output.paths['/upload']?.post.requestBody).toStrictEqual({
+      required: true,
       content: {
         'multipart/form-data': {
           schema: {
