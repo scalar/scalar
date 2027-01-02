@@ -542,6 +542,17 @@ class TestAdditionalFeatures:
         else:
             assert '"hideOpenInAiLinks"' not in html
 
+    def test_viewer_forwards_developer_tools_and_telemetry(self, api, request_factory):
+        viewer = ScalarViewer(
+            config=ScalarConfig(show_developer_tools="never", telemetry=False)
+        )
+        response = viewer.render_page(request_factory.get("/api/docs"), api)
+        html = response.content.decode()
+
+        assert response.status_code == 200
+        assert '"showDeveloperTools": "never"' in html
+        assert '"telemetry": false' in html
+
     def test_hide_search(self, api, request_factory):
         """Test hide_search configuration"""
         viewer = ScalarViewer(hide_search=True)
