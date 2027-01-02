@@ -21,8 +21,7 @@ internal sealed class DeprecatedOperationFilter : IOperationFilter
 
         if (!string.IsNullOrWhiteSpace(reason))
         {
-            operation.Description ??= string.Empty;
-            operation.Description += reason;
+            operation.Description = string.IsNullOrWhiteSpace(operation.Description) ? reason : $"{operation.Description}\n\n{reason}";
         }
     }
 }

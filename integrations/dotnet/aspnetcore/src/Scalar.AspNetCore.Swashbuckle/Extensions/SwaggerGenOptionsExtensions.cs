@@ -20,6 +20,7 @@ public static class SwaggerGenOptionsExtensions
         options.OperationFilter<StabilityOpenApiOperationFilter>();
         options.OperationFilter<CodeSampleOperationFilter>();
         options.OperationFilter<BadgeOperationFilter>();
+        options.OperationFilter<DeprecatedOperationFilter>();
         return options;
     }
 }
