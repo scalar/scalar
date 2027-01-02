@@ -83,7 +83,7 @@
     "lowlight": "^3.3.0",
     "rehype-parse": "^9.0.1",
     "rehype-stringify": "^10.0.1",
-    "unified": "^11.0.5",
+    "unified": "^11.0.6",
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
@@ -92,7 +92,7 @@
     "@types/mdast": "^4.0.4",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "vfile": "^6.0.3",
+    "vfile": "^6.0.4",
     "vite": "catalog:*"
   }
 }
