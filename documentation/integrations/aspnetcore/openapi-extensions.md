@@ -51,6 +51,22 @@ public IActionResult GetProducts() => Ok();
 - `Experimental`: API likely to change, not recommended for production  
 - `Deprecated`: API will be removed in a future release
 
+### Deprecated
+
+Use the `[Deprecated]` attribute to set the OpenAPI `deprecated` flag on an operation. The optional reason is added to the operation description:
+
+```csharp
+using Scalar.AspNetCore.Attributes;
+
+// Minimal APIs
+app.MapGet("/legacy", [Deprecated("Use /products instead.")] () => GetLegacyData());
+
+// Controllers
+[HttpGet]
+[Deprecated("Use /products instead.")]
+public IActionResult GetLegacyProducts() => Ok();
+```
+
 ### Exclude From API Reference
 
 Hide internal endpoints from the API Reference while keeping them in the OpenAPI document:
