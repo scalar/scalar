@@ -68,7 +68,7 @@
     "@docusaurus/tsconfig": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
     "@docusaurus/utils": "^3.10.2",
-    "@mdx-js/react": "^3.1.1",
+    "@mdx-js/react": "^3.2.0",
     "@types/react": "catalog:*",
     "@types/react-dom": "catalog:*",
     "clsx": "^2.1.1",

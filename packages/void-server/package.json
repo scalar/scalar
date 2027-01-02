@@ -45,7 +45,7 @@
     "@scalar/helpers": "workspace:*",
     "hono": "catalog:*",
     "js-base64": "catalog:*",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/ws": "catalog:*",

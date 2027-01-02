@@ -61,15 +61,15 @@
     "@nestjs/schematics": "catalog:*",
     "@nestjs/testing": "catalog:*",
     "@swc/cli": "^0.8.2",
-    "@swc/core": "^1.16.30",
+    "@swc/core": "^1.16.32",
     "@types/jest": "^30.0.0",
     "@types/node": "catalog:*",
     "@types/supertest": "catalog:*",
     "@typescript-eslint/parser": "catalog:*",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-prettier": "^5.5.7",
     "jest": "^30.5.2",
     "supertest": "catalog:*",
-    "ts-jest": "^29.4.15"
+    "ts-jest": "^29.4.16"
   }
 }
