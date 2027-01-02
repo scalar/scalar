@@ -22,6 +22,7 @@ English (`en`).
 * `ar` — Arabic (renders right-to-left by default)
 * `pt` — Portuguese
 * `ja` — Japanese
+* `hu` — Hungarian
 
 ## Configuration
 

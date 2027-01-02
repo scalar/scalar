@@ -10,6 +10,7 @@ import { ar } from './locales/ar'
 import { de } from './locales/de'
 import { es } from './locales/es'
 import { fr } from './locales/fr'
+import { hu } from './locales/hu'
 import { ja } from './locales/ja'
 import { pt } from './locales/pt'
 import { ru } from './locales/ru'
@@ -25,7 +26,7 @@ const Consumer = defineComponent({
 })
 
 describe('index', () => {
-  it.each(Object.entries({ en, ru, es, fr, de, 'zh-CN': zhCn, 'zh-TW': zhTw, ar, pt, ja }))(
+  it.each(Object.entries({ en, ru, es, fr, de, 'zh-CN': zhCn, 'zh-TW': zhTw, ar, pt, ja, hu }))(
     'includes every client key and preserves interpolation placeholders in %s',
     (_locale, dictionary) => {
       expect(Object.keys(dictionary).sort()).toStrictEqual(Object.keys(en).sort())
@@ -56,6 +57,7 @@ describe('index', () => {
     ['ar-EG', 'إرسال'],
     ['pt-BR', 'Enviar'],
     ['ja-JP', '送信'],
+    ['hu-HU', 'Küldés'],
   ])('selects built-in client translations for %s without overrides', (locale, send) => {
     expect(resolveLocalization({ locale }).translations.apiClient.addressBar.send).toBe(send)
   })

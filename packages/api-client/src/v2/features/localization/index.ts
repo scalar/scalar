@@ -9,6 +9,7 @@ import { ar } from './locales/ar'
 import { de } from './locales/de'
 import { es } from './locales/es'
 import { fr } from './locales/fr'
+import { hu } from './locales/hu'
 import { ja } from './locales/ja'
 import { pt } from './locales/pt'
 import { ru } from './locales/ru'
@@ -37,6 +38,7 @@ export const { provideLocalization, useLocalization, resolveLocalization } = cre
     ar: { apiClient: ar },
     pt: { apiClient: pt },
     ja: { apiClient: ja },
+    hu: { apiClient: hu },
   } satisfies Record<ApiReferenceBuiltInLocale, { apiClient: ApiClientTranslations }>,
   defaultLocale: 'en',
   rtlLocales: new Set(['ar', 'fa', 'he', 'ur']),

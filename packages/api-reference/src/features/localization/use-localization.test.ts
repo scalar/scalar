@@ -20,6 +20,7 @@ describe('use-localization', () => {
       ar: 'إرسال',
       pt: 'Enviar',
       ja: '送信',
+      hu: 'Küldés',
     }
     const Consumer = defineComponent({
       setup() {
