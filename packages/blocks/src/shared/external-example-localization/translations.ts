@@ -5,6 +5,7 @@ import { de } from './locales/de'
 import { en } from './locales/en'
 import { es } from './locales/es'
 import { fr } from './locales/fr'
+import { hu } from './locales/hu'
 import { ja } from './locales/ja'
 import { pt } from './locales/pt'
 import { ru } from './locales/ru'
@@ -23,4 +24,5 @@ export const externalExampleTranslations = {
   'zh-CN': zhCn,
   'zh-TW': zhTw,
   ja,
+  hu,
 } satisfies Record<ApiReferenceBuiltInLocale, Pick<ApiReferenceTranslations, 'externalExample'>>
