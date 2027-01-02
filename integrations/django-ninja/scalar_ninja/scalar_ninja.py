@@ -374,6 +374,16 @@ class ScalarConfig(BaseModel):
         description="The theme to use for Scalar. Default is 'default'.",
     )
 
+    show_developer_tools: Literal["always", "localhost", "never"] = Field(
+        default="localhost",
+        description="Control the visibility of the top developer tools panel. Options are 'always', 'localhost', or 'never'. Default is 'localhost'.",
+    )
+
+    telemetry: bool = Field(
+        default=True,
+        description="Whether to enable telemetry. Only tracks whether a request was sent through the API client. Default is True which means telemetry is enabled.",
+    )
+
     agent: Optional[AgentConfig] = Field(
         default=None,
         description="Agent Scalar configuration (e.g. disabled=True to disable globally).",
@@ -619,6 +629,12 @@ def get_scalar_api_reference(config: ScalarConfig) -> HttpResponse:
 
     if config.theme != Theme.DEFAULT:  # Default is DEFAULT
         js_config["theme"] = config.theme.value
+
+    if config.show_developer_tools != "localhost":  # Default is 'localhost'
+        js_config["showDeveloperTools"] = config.show_developer_tools
+
+    if not config.telemetry:  # Default is True
+        js_config["telemetry"] = config.telemetry
 
     if config.agent is not None:
         js_config["agent"] = config.agent.model_dump(exclude_none=True)

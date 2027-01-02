@@ -6,6 +6,7 @@ import json
 from html.parser import HTMLParser
 
 import pytest
+from pydantic import ValidationError
 
 from django.conf import settings
 from django.http import HttpResponse
@@ -263,6 +264,8 @@ class TestScalarConfig:
         assert config.custom_css == ""
         assert config.integration is None
         assert config.theme == Theme.DEFAULT
+        assert config.show_developer_tools == "localhost"
+        assert config.telemetry is True
         assert config.agent is None
 
     def test_with_custom_values(self):
@@ -1086,3 +1089,40 @@ class TestSelectedClientPersistence:
         viewer = ScalarViewer(persist_selected_client=False)
         html = get_scalar_api_reference(viewer.config).content.decode()
         assert '"persistSelectedClient": false' in html
+
+
+class TestDeveloperToolsAndTelemetry:
+    @pytest.mark.parametrize("options", [{}, {"show_developer_tools": "localhost"}])
+    def test_omits_developer_tools_for_default(self, options):
+        config = ScalarConfig(openapi_url="/openapi.json", **options)
+        assert config.show_developer_tools == "localhost"
+        html = get_scalar_api_reference(config).content.decode()
+        assert '"showDeveloperTools"' not in html
+
+    @pytest.mark.parametrize("value", ["always", "never"])
+    def test_serializes_developer_tools(self, value):
+        config = ScalarConfig(openapi_url="/openapi.json", show_developer_tools=value)
+        html = get_scalar_api_reference(config).content.decode()
+        assert f'"showDeveloperTools": "{value}"' in html
+
+    def test_rejects_unknown_developer_tools_value(self):
+        with pytest.raises(ValidationError):
+            ScalarConfig(show_developer_tools="sometimes")
+
+    @pytest.mark.parametrize("options", [{}, {"telemetry": True}])
+    def test_omits_telemetry_when_enabled(self, options):
+        config = ScalarConfig(openapi_url="/openapi.json", **options)
+        assert config.telemetry is True
+        html = get_scalar_api_reference(config).content.decode()
+        assert '"telemetry"' not in html
+
+    def test_serializes_disabled_telemetry(self):
+        config = ScalarConfig(openapi_url="/openapi.json", telemetry=False)
+        html = get_scalar_api_reference(config).content.decode()
+        assert '"telemetry": false' in html
+
+    def test_viewer_kwargs_forward_both_options(self):
+        viewer = ScalarViewer(show_developer_tools="never", telemetry=False)
+        html = get_scalar_api_reference(viewer.config).content.decode()
+        assert '"showDeveloperTools": "never"' in html
+        assert '"telemetry": false' in html
